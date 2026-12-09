@@ -400,7 +400,7 @@ static func capitals_of(battle_log: Dictionary, world: Dictionary = {}) -> Dicti
 	for s in battle_log.get("sides", []):
 		if not FactionData.row(String(s.faction)).is_empty() and not fids.has(String(s.faction)):
 			fids.append(String(s.faction))
-	return FactionData.capitals_for(fids)
+	return FactionData.capitals_for(fids, Board3D.active_map)  # Maps: the land the stage stands on is the board's map
 
 
 ## `faction`'s capital: `capitals`' (capitals_of) when it names one, else its row's own (the Crown's and the Clans' never move).

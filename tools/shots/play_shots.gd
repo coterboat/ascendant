@@ -12,6 +12,7 @@ extends SceneTree
 ##   --human=ID         the faction the bot plays for the person (default kingdom); the other seat is the computer
 ##   --foe=ID           the computer's faction (default: the first other playable faction, the Clans for the Crown); with
 ##                      --human or --foe set to candlewake the walk seats the Candlewake, as the preview box does
+##   --map=ID           Maps: play on map ID (MapRegistry: isle, the default, or noonfork); the new game screen's shot picks it too
 ##   --turns=N          stop after N turns (default 40) or when the game ends
 ##   --every=K          a map shot every K turns, plus every turn with a battle the person fought (default 5)
 ##   --battles=N        watch up to N of the person's battles in the battle host, one shot each (default 3)
@@ -60,6 +61,7 @@ var out := "user://shots"
 var game_seed := 4242
 var human := "kingdom"
 var foe_id := ""  ## --foe: the computer's faction ("" for _opponent's default)
+var map_id := ""  ## --map: the map ("" the default)
 var max_turns := 40
 var every := 5
 var max_battles := 3
@@ -95,6 +97,7 @@ func _initialize() -> void:
 			"seed": game_seed = int(kv[1])
 			"human": human = kv[1]
 			"foe": foe_id = kv[1]
+			"map": map_id = kv[1]
 			"turns": max_turns = int(kv[1])
 			"every": every = maxi(1, int(kv[1]))
 			"battles": max_battles = int(kv[1])
@@ -190,6 +193,8 @@ func _config() -> Dictionary:
 	for k in ["paths", "sieges", "fog", "magic", "independents"]:
 		if flags[k]:
 			cfg[k] = true
+	if not map_id.is_empty() and map_id != MapRegistry.DEFAULT:
+		cfg["map"] = map_id
 	return cfg
 
 
@@ -496,6 +501,11 @@ func _menus() -> void:
 		ng.set_fog(flags.fog)
 		ng.set_magic(flags.magic)
 		ng.set_independents(flags.independents)
+	if not map_id.is_empty():
+		ng.set_map(map_id)
+		if FactionData.is_preview(human) or FactionData.is_preview(_opponent()):
+			ng.set_preview(true)
+		ng.set_seats([human, _opponent()])
 	await _shot("new_game", "Config: %s" % JSON.stringify(ng.config()))
 	if flags.rulers:
 		ng.start()

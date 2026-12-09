@@ -352,3 +352,35 @@ func test_two_seat_games_on_noonfork_finish() -> void:
 			assert_eq(r.script_errors, [], "%s: no script error" % what)
 			assert_true(r.finished, "%s ends (%d turns, winner %s)" % [what, r.turns, r.winner])
 			print("    %s: %s on turn %d" % [what, r.winner if not r.draw else "draw", r.turns])
+
+
+# --- the new game screen's map picker -----------------------------------------------------------------
+
+func test_the_new_game_screen_picks_the_map() -> void:
+	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
+	assert_eq(screen.map_id(), MapRegistry.DEFAULT, "the old map is picked at first")
+	assert_false(screen.config().has("map"), "and the config has no map key, as before")
+	assert_eq(screen.map_picker.item_count, MapRegistry.ids().size(), "every map is offered")
+	assert_true(screen.set_map(NOON), "Noonfork can be picked")
+	assert_eq(screen.config().get("map"), NOON, "the config names it")
+	assert_true(screen.map_label.text.contains(MapRegistry.description(NOON)), "the line under the picker is its description")
+	screen.set_seats([CROWN, CLANS])
+	screen.set_independents(true)
+	assert_true(screen.map_label.text.contains("leaves Vigilmere free") and screen.map_label.text.contains("Free Holds"),
+		"it names the free capital and what it is: %s" % screen.map_label.text)
+	screen.set_independents(false)
+	assert_true(screen.map_label.text.contains("standing empty"), "empty without independents: %s" % screen.map_label.text)
+	screen.set_preview(true)
+	screen.set_seats([CROWN, WAKE])
+	assert_true(screen.map_label.text.contains("leaves Fangridge free"), "%s" % screen.map_label.text)
+	assert_true(screen.faction_labels[1].text.contains("the Long Vigil (at Vigilmere)"), "the Candlewake's line names their ground: %s" % screen.faction_labels[1].text)
+	assert_true(screen.is_valid(), "a Crown–Candlewake game on Noonfork can start: %s" % screen.error_text())
+	assert_false(screen.set_map("atlantis"), "an unknown map is refused")
+	var rematch := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
+	rematch.prefill({"players": [CLANS, CROWN], "seed": 4, "map": NOON})
+	assert_eq(rematch.map_id(), NOON, "a rematch keeps the map")
+	rematch.prefill({"players": [CLANS, CROWN], "seed": 4})
+	assert_eq(rematch.map_id(), MapRegistry.DEFAULT, "and a rematch of an old-map game is on the old map")
+	assert_false(NewGameScreen.quick_start_config().has("map"), "Quick start plays the old map")
+	screen.free()
+	rematch.free()
