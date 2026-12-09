@@ -142,7 +142,20 @@ when they win; the computer just wins more often (37 of 60 → 42). The sortie a
 61% Crown. Kept: the tools (a scripted "doom-stack" player, replay of a save with the computer planning live) and the storm-odds fix;
 dropped: the sortie. Being re-measured without it.
 
-**Lanes now:** aimid without the sortie (claude/b4-aimid2); newcomer round 5 (Aurel Crown, several armies, 1600x900).
+## 12-09 (afternoon): newcomer round 5
+
+**Newcomer round 5** (fresh player, Aurel Crown, 2-4 armies, loaded an autosave once; report `docs/newcomer/round5.md`): **lost on
+turn 23** (capital stormed, 13 provinces to 1), 0 crashes, 0 error lines. "Would play again: probably, once": numbers everywhere,
+but a 15-turn decline with no hint how to stop it. Findings, worst first:
+1. **A tooltip said "6 fighters ... = Fighters: 0"**; "+3" on an enemy plate read as 3 men (it was ~50 fighters); own "Rough
+   strength 312" can't be compared to enemy "≈50". Nothing said losing the capital loses the game; "likely loss" never said why.
+   **Lane clarity (claude/b5-clarity).**
+2. **Escape sometimes opened the Menu over a popup**; a first click on Research did nothing; the playback showed "Citadel: breached"
+   before the storm played and sat 40 s on "Movement"; 3-4 dismissals at the start of each turn; order circles piled 1-19 high.
+   **Lane turn (claude/b5-turn).**
+3. Recruiting every turn at one citadel: wants "repeat last turn's recruits". Not started.
+
+**Lanes now:** turn and clarity (above); aimid without the sortie (claude/b4-aimid2).
 
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
