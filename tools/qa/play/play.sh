@@ -3,7 +3,8 @@
 # agent given only this script). It runs Godot windowed on its own virtual X display (Xvfb) with its own empty user folder (no
 # settings, no saves: the first-game guide shows, as for a new player), and gives you a mouse, a keyboard and a camera.
 #
-#   tools/qa/play/play.sh start [--session=NAME] [--size=1600x900] [-- extra godot args]   start the game (waits for the window)
+#   tools/qa/play/play.sh start [--session=NAME] [--size=1600x900] [--resume] [-- extra godot args]   start the game (waits for
+#                                              the window); --resume keeps the session's saves and settings (after a crash)
 #   tools/qa/play/play.sh shot [NAME]          save a screenshot, prints its path (PNG, the window's size)
 #   tools/qa/play/play.sh click X Y [right|double]   move to X,Y (window pixels) and click (left by default)
 #   tools/qa/play/play.sh move X Y             move the mouse (hover: wait ~1 s then shot to see a tooltip)
@@ -28,6 +29,7 @@ GODOT="${GODOT:-$(command -v godot451 || command -v godot)}"
 BASE="${ASCENDANT_PLAY_DIR:-/tmp/ascendant-play}"
 SESSION="default"
 SIZE="1600x900"
+RESUME=0
 ARGS=()
 CMD="${1:-}"; shift || true
 REST=()
@@ -35,6 +37,7 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--session=*) SESSION="${1#*=}" ;;
 		--size=*) SIZE="${1#*=}" ;;
+		--resume) RESUME=1 ;;
 		--) shift; ARGS=("$@"); break ;;
 		*) REST+=("$1") ;;
 	esac
@@ -59,7 +62,9 @@ case "$CMD" in
 start)
 	if pid_alive; then echo "play: session '$SESSION' already running (stop it first)"; exit 0; fi
 	W="${SIZE%x*}"; H="${SIZE#*x}"
-	rm -rf "$DIR/userdata"; mkdir -p "$DIR/userdata"
+	# A fresh user folder (no settings, no saves) unless --resume keeps the last one (after a crash or a restart: Continue works).
+	[ "$RESUME" = 1 ] || rm -rf "$DIR/userdata"
+	mkdir -p "$DIR/userdata"
 	# A free display number: 90 + a hash of the session name, stepping on while one's taken.
 	n=$((90 + $(printf '%s' "$SESSION" | cksum | cut -d' ' -f1) % 50))
 	while [ -e "/tmp/.X11-unix/X$n" ] || [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
