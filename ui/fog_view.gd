@@ -64,13 +64,18 @@ static func garrison_of(st: GameState, pid: String, level: String) -> Dictionary
 		out.text = "?"
 		return out
 	var owner_id: String = p.owner if not p.owner.is_empty() else IndependentData.FACTION_ID
+	var pooled := false
 	for a in st.armies:
 		if a.location != pid or a.owner != owner_id or String(a.seen.get("level", "")) == FogData.MEMORY:
 			continue
 		out.armies += 1
 		if is_stand_in(a) and String(a.seen.get("level", "")) == FogRules.GLIMPSE:
 			out.approx = true
-			out.units += int((a.seen.get("total", {}) as Dictionary).get("shown", a.units.size()))
+			# Every stand-in of a glimpsed pool carries the pool's one rounded total (FogRules._note): count it once. Summing it per
+			# stand-in made Fangridge's 65 units (three stand-ins) read "≈214" to newcomer round 1.
+			if not pooled:
+				out.units += int((a.seen.get("total", {}) as Dictionary).get("shown", a.units.size()))
+				pooled = true
 		else:
 			out.units += a.units.size()
 		for lead in [a.commander, a.ruler]:

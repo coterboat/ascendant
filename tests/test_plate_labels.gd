@@ -384,6 +384,29 @@ func test_a_plain_game_plate_links_province_and_has_no_sight_words() -> void:
 
 ## Newcomer round 1 (t08): Stonegate's plate said garrison 0, and marching in was still a fight, because its Hold Captain (a commander,
 ## not a unit) still stood there. The garrison counts fighters, and a garrison of leaders alone says it still defends.
+## Newcomer round 1 (t32): Fangridge read "≈210" glimpsed and 69 once in clear sight. A glimpse pools a rival's armies in a province into
+## stand-ins that all carry the pool's one rounded total; the garrison summed it once per stand-in. It counts it once.
+func test_a_glimpsed_garrison_counts_its_sighting_once() -> void:
+	var s := F.state([
+		["beasts-1", "beasts", "fangridge", F.units("tuskers", 30) + ["warchief"]],
+		["beasts-2", "beasts", "fangridge", F.units("fangthrowers", 20) + ["warchief"]],
+		["beasts-3", "beasts", "fangridge", F.units("war_bear", 10) + ["warchief"]],
+		["kingdom-1", "kingdom", "crownkeep", F.units("knights", 2)],
+	], {"ironspike": "kingdom", "fangridge": "beasts"})
+	s.setup_fog([])
+	var session := GameSession.new(s, ["kingdom", "beasts"], 5, StubBattleResolver.new())
+	var view := session.state_for("kingdom")
+	var level := String(FogRules.sight(view, "kingdom").get("fangridge", ""))
+	assert_eq(level, FogRules.GLIMPSE, "glimpsed from Ironspike")
+	var stand_ins := view.armies.filter(func(a): return a.location == "fangridge")
+	assert_true(stand_ins.size() > 1, "more than one stand-in (%d), each with the pool's total" % stand_ins.size())
+	var g := FogView.garrison_of(view, "fangridge", level)
+	assert_true(bool(g.approx), "glimpsed: rounded")
+	assert_true(int(g.units) >= 50 and int(g.units) <= 70, "about 60 units, not %d" % int(g.units))
+	assert_eq(int(g.leaders), 3, "three Warchiefs")
+	assert_eq(String(g.text), "≈%d" % (int(g.units) + 3))
+
+
 func test_a_garrison_of_a_lone_commander_is_not_zero() -> void:
 	var s := GameState.with_sieges(5, {}, {"rulers": true})
 	assert_true(s.setup_independents([]), "a game with the Free Holds")
