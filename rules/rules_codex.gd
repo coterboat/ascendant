@@ -739,7 +739,7 @@ const ENTRIES := {
 	"computer_wick": {
 		"faction": "candlewake",
 		"title": "The computer and Wick",
-		"text": "Playing the Candlewake, the computer feeds a cold army's flame on a fight next door, brings an army with no fight in reach home to a harbour before its flame burns out, and lets its recruits form a new army beside a hot one rather than cool it. Playing against them, it pulls back from an army at flame %d or more that it would likely lose to, so that flame burns down waiting. Its notes in the turn report say when it does any of these." % AIWick.HOT,
+		"text": ("Playing the Candlewake, the computer feeds a cold army's flame on a fight it wins, next door or up to %d moves away, takes land next to a harbour with a cold army (the Wake grows from held land), brings an army with no fight in reach home to a harbour before its flame burns out, and lets its recruits form a new army beside a hot one rather than cool it. Playing against them, it pulls back from an army at flame %%d or more that it would likely lose to, so that flame burns down waiting. Its notes in the turn report say when it does any of these." % AIWick.MARCH_REACH) % AIWick.HOT,
 	},
 	"guttering": {
 		"faction": "candlewake",

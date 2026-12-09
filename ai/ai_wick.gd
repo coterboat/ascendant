@@ -12,7 +12,9 @@ extends RefCounted
 ##     counts as none). Forecast.battle_odds fights the real battle rules, which count it already.
 ##   * Fuel (§8.1, cold_moves and AIPlayer._attackers_for): an army at flame COLD or lower needs a fight it wins. A straggler is
 ##     worth its step, and a Free Holds garrison next door that it beats at the field moves' odds (AIPlayer.HOLD_ATTACK_RATE) is
-##     attacked before anything else. A capture that is a fight counts FUEL_WORTH more for a burning army (capture_bonus).
+##     attacked before anything else. A capture that is a fight counts FUEL_WORTH more for a burning army (capture_bonus). A cold
+##     army has no flame to keep on any step out, so a fight it wins up to MARCH_REACH moves away is in reach (marching), and it
+##     takes land one move from a shelter (worth_ending): the start army is cold, and without this it never left home.
 ##   * Harbour in time (§8.2, cold_moves, keep_in_time and guard): a cold army with no fight in reach keeps its flame in a shelter
 ##     (a harbour, WickRules.harbour: a fort of ours, the Wake-Line or Deep Wake, a cold wake of ours; or the province of a ruler of
 ##     ours with Vigil, whose floor relights it). Away from one it heads for the nearest; in one it stays with the field moves, so it
@@ -49,6 +51,8 @@ const DENY_WIN := 0.45
 const FUEL_WORTH := 6.0
 ## §8.6: what retaking a cold wake of ours is worth on top of the province (it is a harbour again at once, at the stage it had).
 const RELIGHT_WORTH := 8.0
+## §8.1: how many moves away a fight a cold army wins still counts as in reach (marching): it ends at most two turns cold on the way.
+const MARCH_REACH := 3
 
 var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
 ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
@@ -194,17 +198,31 @@ func in_time(armies: Array, pid: String) -> bool:
 
 ## Whether `armies` ending this turn at `pid`, with no battle there, are where a burning army should be (§8.1, §8.2): `pid` keeps
 ## their flame (keeps_flame), or brings a fight in reach (purposeful), or is land they take while every one at flame 1 or more stays
-## in time (in_time). A step that only burns the flame down, with no fight at its end and nothing taken, is no place to end a turn.
-## A fight always is.
+## in time (in_time), or, for a cold group (its coldest at COLD), land they take one move from a shelter. A step that only burns
+## the flame down, with no fight at its end and nothing taken, is no place to end a turn. A fight always is. A group at flame 0 ends
+## a turn outside a harbour only on its way to a fight it wins (marching), or where no harbour can be reached at all.
 func worth_ending(armies: Array, pid: String) -> bool:
 	if not on or fights(pid):
 		return true
 	if not armies.any(func(a): return a.flame >= 1):
-		return true
+		# §8.2: at flame 0 there is no flame left to keep, but it still ends no turn outside a harbour it can reach unless it is
+		# on its way to a fight it wins (only a win relights it): taking land at 0 is no reason.
+		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid)
 	if keeps_flame(pid) or purposeful(armies, pid):
 		return true
 	var p: Province = ai._state.find_province(pid)
-	return p != null and p.owner != String(ai._fid) and in_time(armies, pid)
+	if p == null or p.owner == String(ai._fid):
+		return false
+	if in_time(armies, pid):
+		return true
+	# §8.1, §3: a cold group has no flame to keep on any step out (from COLD it ends at 0 outside a harbour whatever it takes), so
+	# land it takes one move from a shelter is worth the step: the Wake grows from held land (its Wake-Line is a harbour), and the
+	# shelter is a step back. Further out, only a fight in reach is (purposeful).
+	var coldest := 99
+	for a in armies:
+		if a.flame >= 1:
+			coldest = mini(coldest, a.flame)
+	return coldest <= COLD and int(_dist.get(pid, 99)) <= 1
 
 
 ## Whether a fight is in reach of `armies` from `pid` (§8.1): one next door to `pid` (they fight it next turn, whatever their flame
@@ -224,7 +242,36 @@ func purposeful(armies: Array, pid: String) -> bool:
 		var d: int = ai._d(pid, String(t))
 		if d == 1 or (d >= 1 and after - loss * (d - 1) >= 1):
 			return true
+	if coldest <= COLD:
+		return marching(armies, pid)
 	return false
+
+
+## Whether cold `armies` (§8.1: flame COLD or lower) ending at `pid` march on a fight they win: a Free Holds garrison they beat or a
+## rival's army they match by the rough guess on its ground, at most MARCH_REACH moves from `pid`. Such an army has no flame to keep
+## on any march (from COLD it ends the first turn out at 0 whatever it does), and only a win lifts it, so §8.1's "a winnable fight
+## in reach" is one it reaches by marching, not only one next door; at flame 0 it gutters on the way, so the march is short.
+func marching(armies: Array, pid: String) -> bool:
+	for t in _wins_for(armies):
+		var d: int = ai._d(pid, String(t))
+		if d >= 1 and d <= MARCH_REACH:
+			return true
+	return false
+
+
+## The fights `armies` win by the rough guess: every province with a Free Holds garrison or a rival's army they match on its ground
+## (no fort or capital counted for its walls alone). By province id.
+func _wins_for(armies: Array) -> Array:
+	var out := {}
+	for pid in ai._holds:
+		if float(ai._ratio(armies, [ai._holds[pid]], 1.0, ai._ground_bonus(String(pid)))) >= 1.0:
+			out[String(pid)] = true
+	for e in ai._foes:
+		if not out.has(e.location) and float(ai._ratio(armies, ai._foes_at(e.location), 1.0, ai._ground_bonus(e.location))) >= 1.0:
+			out[e.location] = true
+	var ids: Array = out.keys()
+	ids.sort()
+	return ids
 
 
 ## Where `armies` could have a fight (purposeful): every province with a Free Holds garrison or a rival's army they match by the rough
@@ -346,6 +393,8 @@ func cold_moves() -> void:
 			continue
 		if shelter_at(here) or _floors.has(here):
 			continue  # left to the field moves, so it masses with the armies there; keep_in_time keeps its flame
+		if marching(armies, here):
+			continue  # §8.1: on its way to a fight it wins: the field moves take it on, and a win relights it
 		var home := _home_step(here, armies)
 		if home.is_empty():
 			continue
@@ -354,7 +403,8 @@ func cold_moves() -> void:
 		_bump("home_steps")
 		ai._note("Heading home in time: %s %s to %s, %s, with no fight in reach to win." % [who,
 			"goes" if armies.size() == 1 else "go", ai._province_name(home),
-			"a harbour, to keep the flame" if shelter_at(home) or _floors.has(home) else "toward the nearest harbour"])
+			("a harbour, to keep the flame" if armies.any(func(a): return a.flame >= 1) else "a harbour, to wait for a fight it wins") \
+				if shelter_at(home) or _floors.has(home) else "toward the nearest harbour"])
 
 
 ## The best fight next door for cold `armies` at `here` (§8.1): a province with a Free Holds garrison that no other group claimed,

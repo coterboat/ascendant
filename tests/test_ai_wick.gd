@@ -135,6 +135,56 @@ func test_no_army_ends_a_turn_at_flame_zero_outside_a_harbour_it_could_reach() -
 			"%s: most army-turns end in a harbour (%d of %d)" % [seats, int(w.harbour_turns), int(w.army_turns)])
 
 
+func test_a_cold_army_at_home_with_no_fight_in_reach_takes_land_next_to_its_harbour() -> void:
+	# The start army is at the start flame (cold): no step out keeps it, so it would never leave home. Land next to a harbour grows
+	# the Wake and keeps a harbour a step back, so it takes some (a game without Free Holds, the Crown far away).
+	var s := _cleared(_game())
+	var home := _home(s)
+	_army(s, CROWN, s.find_faction(CROWN).capital, _many("spearmen", 4))
+	var cold := _army(s, WAKE, home, _many("wickwardens", 6), AIWick.COLD)
+	var plan := _plan(s, WAKE)
+	var to := String(plan.moves.get(cold.id, home))
+	assert_true(s.find_province(home).neighbors.has(to), "the cold army steps out of the Long Vigil (went to %s): %s" % [to, plan.notes])
+	assert_true(s.find_province(to).owner != WAKE and not WickRules.harbour(s, WAKE, to), "to take land that is no harbour yet")
+	assert_true(_has_note(plan.notes, "Taking"), "a note says so: %s" % [plan.notes])
+
+
+func test_a_cold_army_marches_on_a_fight_it_wins_a_few_moves_away_instead_of_going_home() -> void:
+	# §8.1: a cold army has no flame to keep on any march, so a winnable fight up to MARCH_REACH moves away is in reach; one
+	# further away is not, and it goes home (§8.2).
+	var s := _cleared(_game())
+	var home := _home(s)
+	var dist := FogRules.distances(s, home, AIWick.MARCH_REACH + 2)
+	var at := ""
+	var far := ""
+	var ids: Array = dist.keys()
+	ids.sort()
+	for pid in ids:
+		if int(dist[pid]) != 1 or not at.is_empty() or WickRules.harbour(s, WAKE, String(pid)):
+			continue
+		var from := FogRules.distances(s, String(pid), AIWick.MARCH_REACH + 1)
+		for q in ids:
+			if far.is_empty() and int(from.get(q, 99)) == AIWick.MARCH_REACH and int(dist[q]) > int(dist[pid]) \
+					and s.find_province(String(q)).owner != CROWN and not s.find_province(String(q)).is_capital:
+				at = String(pid)
+				far = String(q)
+	assert_true(not at.is_empty(), "a province next to the capital with one %d moves further out" % AIWick.MARCH_REACH)
+	var cold := _army(s, WAKE, at, _many("wickwardens", 8), AIWick.COLD)
+	var prey := _army(s, CROWN, far, _many("spearmen", 1))
+	var ai := AIPlayer.new()
+	ai.configure(SEED, 1)
+	ai._begin(s, WAKE, SeededRNG.new(SEED), "normal")
+	ai._collect_armies()
+	assert_true(ai._wick.marching([cold], at), "a fight it wins %d moves away is in reach" % AIWick.MARCH_REACH)
+	var plan := _plan(s, WAKE)
+	assert_false(_has_note(plan.notes, "Heading home in time"), "it does not head home: %s" % [plan.notes])
+	# Out of reach: home it goes.
+	prey.location = s.find_faction(CROWN).capital
+	ai._collect_armies()
+	if int(FogRules.distances(s, at, 99).get(prey.location, 99)) > AIWick.MARCH_REACH:
+		assert_false(ai._wick.marching([cold], at), "a fight further away is not in reach")
+
+
 # --- §8.3: recruits --------------------------------------------------------------------------------
 
 func test_recruits_form_a_new_army_beside_a_hot_one_and_join_one_at_the_start_flame() -> void:
