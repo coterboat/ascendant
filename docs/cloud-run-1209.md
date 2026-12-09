@@ -210,7 +210,12 @@ builder fixed the guess (the capital's defence now uses the storm forecast's own
 as fighting outside the walls) and added a garrison sortie. Measured over 60 doom-stack games, the person still wins around turn 12-14
 when they win; the computer just wins more often (37 of 60 → 42). The sortie also moved computer-vs-computer siege games from 45% to
 61% Crown. Kept: the tools (a scripted "doom-stack" player, replay of a save with the computer planning live) and the storm-odds fix;
-dropped: the sortie. Being re-measured without it.
+dropped: the sortie. **Merged without the sortie (c53f41d, 9a37d1e, a15ffa8), verified (compile 585/0; 86 passed, 0 failed across byte
+gate, ai sieges, ai player, autoplay, codex; the builder's 256 across every test_ai_* and balance file):** measured neutral (Crown share
+of siege games 45% → 44%; doom-stack results the same game for game on the Crown side), so it doesn't give a mid-game; it makes the
+computer's capital defence honest. Byte gate: switched off, every game matches; on, 1 of 72 entries moves (a sieges game), re-recorded
+in the same commit. The mid-game needs the computer to win the early land race: a larger AI change, folded into the three-faction work
+where it's needed.
 
 
 
