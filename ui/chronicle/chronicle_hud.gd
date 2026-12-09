@@ -132,6 +132,7 @@ func on_report_ready(report_turn: int, context: Dictionary) -> void:
 	_remember_needs()
 	if bool(act.open):
 		open(String(act.at))
+		opened_by_itself = true
 
 
 # --- building ---------------------------------------------------------------------------------------
@@ -386,6 +387,11 @@ func is_open() -> bool:
 	return column != null and column.visible
 
 
+## Newcomer round 3: true while the column is open because the turn opened it (on_report_ready), not the player: the turn start's
+## one key (Esc, or Space) closes it with the turn's notice (GameScreen.dismiss_turn_start).
+var opened_by_itself := false
+
+
 func toggle() -> void:
 	if is_open():
 		close()
@@ -395,6 +401,7 @@ func toggle() -> void:
 
 ## Opens the column (at the card `at`, which it scrolls to and flashes). Nothing happens when nobody in particular is looking.
 func open(at: String = "") -> void:
+	opened_by_itself = false
 	_sync_game()
 	var eyes := _eyes()
 	if eyes.is_empty():
@@ -427,6 +434,7 @@ func open(at: String = "") -> void:
 
 
 func close() -> void:
+	opened_by_itself = false
 	if not is_open():
 		return
 	column.visible = false

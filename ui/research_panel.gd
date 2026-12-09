@@ -82,6 +82,14 @@ func _init() -> void:
 
 ## Shows the viewer's own path. `p_orders` are its queued orders; `p_can_order` is whether it can give
 ## orders now (its own turn).
+## What End turn will research by itself (the chip's "auto"): nothing is queued and the viewer is giving orders, as
+## GameSession.carried_research. "" otherwise.
+func carried_research() -> String:
+	if state == null or not can_order or AscensionRules.queued_research(orders) != null:
+		return ""
+	return AscensionRules.carry_on(state, viewer_fid)
+
+
 func show_for(p_state: GameState, p_viewer: String, p_orders: Array = [], p_can_order: bool = true) -> void:
 	state = p_state
 	viewer_fid = p_viewer
@@ -269,7 +277,7 @@ func _magic_column(col: Dictionary) -> VBoxContainer:
 
 
 func _fill_magic_sidebar() -> void:
-	var s := PathView.sidebar(state, viewer_fid, orders, true)
+	var s := PathView.sidebar(state, viewer_fid, orders, true, carried_research())
 	_heading(sidebar, "Research per turn", "research_points")
 	var rate := _label(sidebar, String(s.rate_text), 17, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
@@ -568,7 +576,7 @@ func _card_button(c: Dictionary) -> Button:
 
 
 func _fill_sidebar(own: bool) -> void:
-	var s := PathView.sidebar(state, showing_fid, orders if own else [], own)
+	var s := PathView.sidebar(state, showing_fid, orders if own else [], own, carried_research() if own else "")
 	_heading(sidebar, "Research per turn", "research_points")
 	var rate := _label(sidebar, String(s.rate_text), 18, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
@@ -607,7 +615,8 @@ func _fill_sidebar(own: bool) -> void:
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bd(none, s.progress)
 	else:
-		var t := _label(sidebar, "%s: %d of %d" % [String(s.target_name), mini(int(s.pool), int(s.cost)), int(s.cost)], 17, UiPalette.GILT)
+		var t := _label(sidebar, "%s: %d of %d%s" % [String(s.target_name), mini(int(s.pool), int(s.cost)), int(s.cost),
+			" · auto" if not String(s.carried).is_empty() else ""], 17, UiPalette.GILT)
 		t.name = "TargetLabel"
 		_bd(t, s.progress)
 		var bar := ProgressBar.new()

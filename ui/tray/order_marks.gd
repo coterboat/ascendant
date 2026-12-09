@@ -38,8 +38,11 @@ const CLASS_NAME := {
 ## What a tooltip ends with: why the numbers move, and what a token without one is.
 const RENUMBER_NOTE := "The numbers are places in this list, not names: cancel an order, or send a road move another way (it goes to the end), and the orders after it move up. Right-click a token, or press its cross, to cancel it."
 const REALM_NOTE := "A realm order has no number: you give one a turn, and a new one replaces it in place."
-## A label longer than this is cut (the tray token's text; the tooltip has the rest).
-const LABEL_MAX := 14
+## A label longer than this is cut (the tray token's text; the tooltip has the rest). Newcomer round 3 (1280x720): at 14 it cut
+## "Storm Blackwood" and "2 Sunstone Adepts" to "Storm Blackwo…" with the tray half empty: the token has room for 150 px of words
+## (OrderToken.LABEL_MAX, about 20 letters), and where the tray has no room for every token's words it shows them all as number and
+## icon instead (OrderTray's fit), so a word is only ever cut past what a token can hold, with the whole of it on hover.
+const LABEL_MAX := 20
 
 
 ## The class of an order (CLASS_ICON's keys).

@@ -221,16 +221,24 @@ static func their(text: String) -> String:
 ## Returns {"rate": breakdown, "rate_text", "pool", "pool_text", "progress": breakdown, "target", "target_name",
 ## "cost", "forecast" (Forecast.research), "target_text", "routes": [{"branch", "text", "breakdown", "eta"}],
 ## "people", "sworn_text", "complete"}.
-static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool = true) -> Dictionary:
+## `carried` (AscensionRules.carry_on, as the chip's "auto"): with nothing chosen, the node End turn will research by itself; the target
+## text then says so, and how to change it (newcomer round 3: "Nothing is being researched" sat beside the chip's "Sanctum Ward · auto").
+static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool = true, carried: String = "") -> Dictionary:
 	var rate := Breakdown.research_rate(state, fid)
 	var out := {"rate": rate, "rate_text": "Research per turn: %d" % int(rate.total), "pool": 0, "pool_text": "",
 		"progress": {}, "target": "", "target_name": "", "cost": 0, "forecast": {}, "target_text": "", "routes": [],
 		"people": AscensionRules.people_name(state, fid), "sworn_text": sworn_text(state, fid, own),
-		"complete": AscensionRules.all_complete(state, fid)}  # M5-5: the arcana too, in a magic game
+		"complete": AscensionRules.all_complete(state, fid), "carried": ""}  # M5-5: the arcana too, in a magic game
 	if not own:
 		return out
 	var view := view_state(state, fid, orders)
 	var fc := Forecast.research(state, fid, orders)
+	var auto := false
+	if String(fc.get("target", "")).is_empty() and not carried.is_empty():
+		var cfc := Forecast.research(state, fid, orders, carried)
+		if bool(cfc.get("ok", false)):
+			fc = cfc
+			auto = true
 	var pool := AscensionRules.research_points(view, fid)
 	out.pool = pool
 	out.pool_text = "Research saved: %d" % pool
@@ -240,6 +248,10 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.target_name = String(fc.get("name", ""))
 	out.cost = int(fc.get("cost", 0))
 	out.target_text = String(fc.get("text", ""))
+	out.carried = String(fc.target) if auto else ""
+	if auto:
+		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
+			String(fc.name), out.target_text]
 	for side in AscensionRules.branches_for(fid):  # CW-4: the preview's sides too (the Candlewake's Pouring)
 		var r := route(view, fid, side)
 		if not r.is_empty():

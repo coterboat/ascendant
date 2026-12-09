@@ -947,17 +947,46 @@ func _build_army_plates() -> void:
 			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hb.add_child(mk)
-		pc.tooltip_text = army_tooltip(a.id, false)
+		pc.tooltip_text = army_tooltip(a.id, false) + plate_click_note(st, a)
 		pc.mouse_filter = Control.MOUSE_FILTER_PASS  ## the wheel and drags go on to the board
 		pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		CodexLink.attach(pc, "ruler_army" if a.ruler != null else TooltipText.codex_for("army_units", Breakdown.army_units(st, a.id)), map.request_codex)
 		var aid: String = a.id
 		pc.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-				board.click_army(aid)
+				board.click_army(aid, true)
 				pc.accept_event())
 		add_child(pc)
 		_army_plates[a.id] = pc
+
+
+## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
+## province on a second click where several stand there, and how to march onto it instead.
+func plate_click_note(st: GameState, a: Army) -> String:
+	var map: Control = board.map
+	var here := 0
+	for o in st.armies:
+		if o.location == a.location:
+			here += 1
+	var lines: Array = []
+	if here > 1:
+		lines.append("%d armies stand at %s: click this plate again to select the next one there." % [here, st.find_province(a.location).name])
+	var mover: Army = map.board_army(map.selected_army_id) if map.has_method("board_army") else null
+	if mover != null and mover.owner == map.viewing_faction_id and mover.location != a.location and a.id != mover.id:
+		lines.append("A click on a plate selects its army. To march your army here, click the land around it.")
+	if lines.is_empty():
+		return ""
+	return "\n\n" + TooltipText.wrap_text(" ".join(lines))
+
+
+## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
+func army_plate_at(global: Vector2) -> String:
+	var found := ""
+	for id in _army_plates.keys():
+		var pc: Control = _army_plates[id]
+		if is_instance_valid(pc) and pc.is_visible_in_tree() and pc.get_global_rect().has_point(global):
+			found = String(id)
+	return found
 
 
 # ------------------------------------------------------------------ tooltips

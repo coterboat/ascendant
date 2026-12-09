@@ -122,6 +122,7 @@ var zoom := 0.0 ## 0 the whole map, 1 all the way in
 var goal := {} ## the rig the camera eases to
 var hover_id := "" ## the province under the mouse
 var hover_army := "" ## the army formation under the mouse
+var _hover_plate := "" ## the army whose plate is under the mouse (no march forecast there)
 var auto_quality := true
 var fps_samples: Array = [] ## (perf probes) recent frame times
 var _vp: SubViewport
@@ -1388,8 +1389,10 @@ func click(local: Vector2) -> void:
 		map.select_province(pid)
 
 
-## An army formation (or its count plate) was clicked.
-func click_army(aid: String) -> void:
+## An army formation or its count plate was clicked. Its plate (`plate`) is the army's own handle: it selects that army, and clicked
+## again the next army in its province (MapScreen.click_army_plate, newcomer round 3). Its figures stand on its land: with one of your
+## armies selected elsewhere, a click on them orders the march there, as a click on the land does.
+func click_army(aid: String, plate: bool = false) -> void:
 	if map == null or map.state == null:
 		return
 	var army: Army = map.state.find_army(aid)  # the formation clicked stands on the real board
@@ -1397,9 +1400,14 @@ func click_army(aid: String) -> void:
 		army = map.board_army(aid)
 	if army == null:
 		return
+	if plate and map.has_method("click_army_plate"):
+		map.click_army_plate(aid)
+		return
 	var mover: Army = map.board_army(map.selected_army_id)  # ARM-1: the selected army may be one a queued muster forms
 	if mover != null and mover.owner == map.viewing_faction_id and mover.location != army.location:
 		map.select_province(army.location) ## your army is selected: this orders the move there
+	elif map.has_method("click_army_plate"):
+		map.click_army_plate(aid)
 	else:
 		map.select_army(aid)
 
@@ -1410,11 +1418,19 @@ func hover(local: Vector2) -> void:
 	var aid := army_at(local)
 	hover_army = aid
 	set_meta(CodexLink.META, TooltipText.codex_for("army_units") if not aid.is_empty() else TooltipText.codex_for("province"))
-	if pid == hover_id:
+	## newcomer round 3: an army's plate selects its army (click_army), so over a plate no march is forecast, unless a destination is
+	## being picked (then the plate's province is one)
+	var plate := ""
+	if overlay != null and map != null and not (map.get("cards") != null and map.cards.marching):
+		plate = overlay.army_plate_at(get_global_transform() * local)
+	if pid == hover_id and plate == _hover_plate:
 		return
 	hover_id = pid
+	_hover_plate = plate
 	if map != null:
-		if pid.is_empty():
+		if not plate.is_empty():
+			map.clear_preview()
+		elif pid.is_empty():
 			map.leave_preview()  ## UX-3: the forecast stays (dimmer) in the card, so the pointer can travel to its "i"
 		else:
 			map.preview_move(pid)
@@ -1436,6 +1452,7 @@ func _notification(what: int) -> void:
 		hover_army = ""
 		if not hover_id.is_empty():
 			hover_id = ""
+			_hover_plate = ""
 			if map != null:
 				map.leave_preview()
 			_sync_marks()
