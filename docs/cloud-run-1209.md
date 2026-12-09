@@ -62,6 +62,27 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 
 ---
 
+
+## 12-09 (night): newcomer round 2, and three more lanes
+
+**Newcomer round 2** (a new fresh player, the Clans, on the build with round 1's lanes; report `docs/newcomer/round2.md`): **lost on
+turn 19** (the Crown took Fangridge, 12 provinces to 2, 17 battles). 0 crashes, 0 error lines. It did every rough path round 1 hit:
+recruited many of one unit with no misclicks, took a neutral fort, besieged and lifted a siege, split and merged, cast spells, used Esc
+throughout. Round 1's fixes held. New findings, worst first:
+1. **Space on the game-over screen started a rematch**: the player never saw that they had lost. The replay also shows "Game over" and
+   the captured capital before the playback gets there. **Lane endgame.**
+2. **The odds disagree**: a relief's march glance said "likely loss", its tooltip "close (12 of 24)"; three odds formats and "at range
+   top" nobody understood. **Lane odds.**
+3. **Danger unseen**: the capital (22 + ruler in a 9/9 citadel) fell in one turn to an army whose quality nothing showed; the ruler died
+   in a fight the player didn't know it was in; a siege warning was the 6th line behind "More". **Lane odds.**
+4. **A click fell through to the map after Merge all** (the card closed under the pointer); the camera ends up off to the side. **Lane endgame.**
+5. **The order tray scrolls its first orders out of sight** with the Chronicle open; recruiting is a click per unit; tooltips are still
+   walls of text. **Lane tray.**
+
+Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
+is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
+is the test rig's silent audio driver. So no Ludo credits spent yet: nothing a player hit was missing art.
+
 ## 12-09 (later): newcomer round 1, and three fix lanes
 
 **Newcomer round 1** (fresh agent, Age of Wonders fan, no source access, real window via `tools/qa/play/`; report in
