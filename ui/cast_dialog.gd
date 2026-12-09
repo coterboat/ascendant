@@ -166,10 +166,15 @@ func _queue_fit() -> void:
 	if _fit_queued:
 		return
 	_fit_queued = true
-	(func():
-		_fit_queued = false
-		if is_instance_valid(panel):
-			fit()).call_deferred()
+	# A method callable, never a lambda: Godot's message queue skips a deferred method call on a freed object, but a lambda
+	# runs anyway and reads this freed dialog's members (#323: "Bad address index" at the runner's exit).
+	_deferred_fit.call_deferred()
+
+
+func _deferred_fit() -> void:
+	_fit_queued = false
+	if is_instance_valid(panel):
+		fit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
