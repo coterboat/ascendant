@@ -122,6 +122,11 @@ the Candlewake's research panel on its own at 1600x900 and at 1280x720, top and 
 three games shared one settings file, so a hint the first marked seen changed the next. Each game now starts from the same settings
 (14/0).
 
+**Candlewake lane started: PR #319 (CW-6, the computer plays the Candlewake) breaks an existing test.** Merged onto this branch in a
+trial worktree (clean merge, compile 570/0): 399 passed, 1 failed. `test_three_factions::test_all_six_pairings_play_save_load_and_rematch`:
+against the Crown the computer's Candlewake never marches out of its capital ("1 held, 0 armies out"). It fails on the PR's own branch
+too, so it is the PR's, not tonight's. A builder is on it in `claude/trial-cw6`; nothing of #319 is on this branch until it passes.
+
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
 is the test rig's silent audio driver. So no Ludo credits spent yet: nothing a player hit was missing art.
