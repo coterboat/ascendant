@@ -1117,7 +1117,8 @@ static func wick_log_new(start: GameState) -> Dictionary:
 
 
 ## Adds one resolved turn to `log` (wick_log_new): `turn_start` is the state its orders were given on (every flame then is the
-## one its battles were fought at, §2.1), `state` the state after it, `events` its report's events.
+## one its battles were fought at, §2.1), `state` the state after it, `events` its report's events. Army-turns and battle flames
+## count only armies whose regulars burn (_burns).
 static func log_wick(log: Dictionary, turn_start: GameState, state: GameState, events: Array) -> void:
 	for e in events:
 		var type := str(e.get("type", ""))
@@ -1134,14 +1135,15 @@ static func log_wick(log: Dictionary, turn_start: GameState, state: GameState, e
 			var a := turn_start.find_army(str(aid))
 			if a == null or a.flame < 0 or not log.has(a.owner):
 				continue
-			log[a.owner].battle_flames.append(a.flame)
+			if _burns(a):
+				log[a.owner].battle_flames.append(a.flame)
 			stood[a.owner] = bool(stood.get(a.owner, false)) or not destroyed.has(aid)
 		for fid in stood:
 			log[fid].battles += 1
 			if stood[fid]:
 				log[fid].battles_won += 1
 	for a in state.armies:
-		if a.flame < 0 or not log.has(a.owner):
+		if a.flame < 0 or not log.has(a.owner) or not _burns(a):
 			continue
 		var l: Dictionary = log[a.owner]
 		l.army_turns += 1
@@ -1150,6 +1152,13 @@ static func log_wick(log: Dictionary, turn_start: GameState, state: GameState, e
 			l.harbour_turns += 1
 		elif a.flame == 0:
 			l.zero_outside += 1
+
+
+## Whether `a`'s flame touches anything: it holds a regular (not a summoned creature or a mage), whose attack the flame moves and
+## who gutters at 0. CW-6: a band of the Snuffed (Raise the Snuffed) carries a flame that touches none of them, so bands W1 and W2
+## count only the armies whose regulars burn.
+static func _burns(a: Army) -> bool:
+	return a.units.any(func(u): return not u.type.summoned and u.type.trait_id != AutoBattleResolver.MAGE)
 
 
 ## Whether `province_id` sheltered `faction_id`'s armies in the Wick step of the turn `state` has just resolved: WickRules.harbour

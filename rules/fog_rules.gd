@@ -854,6 +854,13 @@ static func _view_enchantments(state: GameState, viewer: String, view_sight: Dic
 		if not global and String(view_sight.get(pid, VEILED)) == VEILED:
 			continue
 		c.id = "%s%s" % [FogData.VIEW_PREFIX, c.ritual] if global else "%s%s-%s" % [FogData.VIEW_PREFIX, c.ritual, pid]
+		# CW-6: a one-army blessing (Candlemass) can lie twice in one province, on two of a rival's armies there; the second
+		# view id gets "-2", and so on, so the view still loads. Every other enchantment is one a province and keeps its id.
+		var base := String(c.id)
+		var n := 1
+		while out.any(func(o): return String(o.id) == String(c.id)):
+			n += 1
+			c.id = "%s-%d" % [base, n]
 		var seen_armies := []
 		if c.kind == "blessing":
 			for s in ins:

@@ -1082,6 +1082,8 @@ func _attack_armies() -> void:
 		# Worth: the enemy strength we expect to destroy, more next to our capital.
 		var ratio := _ratio(att, held, 1.0, _ground_bonus(p.id))
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
+		if _wick.against:
+			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -1103,6 +1105,11 @@ func _attack_armies() -> void:
 			if odds.rate > HOPELESS_RATIO or c.urgent:
 				_note("Not attacking the enemy at %s (odds: %s%s)." % [p.name, _odds_words(odds.rate, odds.label), _joiners_text(odds)])
 			continue
+		if not c.urgent and _wick.against:
+			var wait := _wick.wait_out(c.pid, _foes_at(c.pid), odds.rate)  # CW-6 (§8.8): a hot army outside its harbours cools if left
+			if not wait.is_empty():
+				_note(wait)
+				continue
 		if _skips():
 			_note("Letting a chance to attack %s pass." % p.name)
 			continue
@@ -2194,6 +2201,8 @@ func _choose_sacrifice() -> String:
 	var picks: Array = _preset.get("ai_sacrifices", []).duplicate()
 	picks = AIMagic.sacrifice_picks(_state, String(_preset.get("id", "")), picks)  # M5-10: Blood of the Fang puts Tithe of Blood first (a game with magic)
 	if _paths:
+		picks = AIPaths.side_sacrifices(String(_preset.get("id", "")), _fid, _branch, picks)  # CW-6: a Candlewake plan's mandates first
+	if _paths:
 		# M4: once transformed, the mandate it opened goes last; a forsworn pick fails sacrifice_check.
 		for mid in AscensionRules.opened_mandates(_state, _fid):
 			if not picks.has(mid):
@@ -2214,6 +2223,9 @@ func _choose_sacrifice() -> String:
 	var opened := ""
 	if _paths and AscensionRules.opened_mandates(_state, _fid).has(pick):
 		opened = "; %s opened it" % AscensionRules.branch_ref(AscensionRules.branch(_state, _fid))
+	if _paths and AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, _branch).get("sacrifices", []).has(pick):
+		opened = "; our %s plan wants %s" % [AscensionRules.branch_data(_branch).get("name", ""),
+			String(AIPaths.SIDE_PLANS[_branch].aim)]  # CW-6: the side's plan picked it
 	_note_top("Sacrificing %d of %s's power for %s (%d, +%d for a mid-game sacrifice%s), kept power %d to %d: %s." % [
 		cost, RulerRules.current_name(_state, _fid), RulerRules.mandate_name(pick), RulerRules.mandate_cost(pick),
 		MandateData.SACRIFICE_PREMIUM, opened, kept, kept - cost, why])
@@ -2674,6 +2686,9 @@ func _research_done_note(nid: String) -> String:
 		var roll := "we picked our side of the fork by a roll"
 		if pct > 0:
 			roll += " (%s)" % ("even odds" if pct == 50 else "%d%% for this side" % pct)
+		var plan := AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, side)  # CW-6: a Candlewake plan says why
+		if not plan.is_empty():
+			roll = "our plan is %s, %s (our build leans this way: %d%% for this side)" % [String(plan.aim), String(plan.why), pct]
 		return "We swore %s last turn: we will become %s%s, and %s is closed to us; %s." % [
 			AscensionRules.node_ref(nid), AscensionRules.branch_ref(side), when, AscensionRules.branch_ref(other), roll]
 	if kind == PathData.TRANSFORMATION:

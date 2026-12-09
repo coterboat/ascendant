@@ -14,8 +14,9 @@ extends SceneTree
 ##                    seat 2 gets the other one
 ##   --seat2 FACTION  CW-6 (#257): faction in seat 2. Name both seats to seat the Candlewake (candlewake, the preview faction):
 ##                    `--seat1 candlewake --seat2 kingdom`. Such a game is built as the new game screen builds it
-##                    (GameState.create), with only the systems the Candlewake can play yet (--rulers, --sieges,
-##                    --independents, --fog; not --paths or --magic), and the report adds its Wick lines: the share of its
+##                    (GameState.create), with any of the systems (--rulers, --paths, --magic, --sieges, --independents,
+##                    --fog: the Candlewake research their path and the Wick and Wax schools and cast all their spells and
+##                    rituals, CW-6), and the report adds its Wick lines: the share of its
 ##                    army-turns at each flame, in a harbour and guttering, and the flame its battles began at (with --list,
 ##                    one row a game). A Crown–Clans game is built and played exactly as before
 ##   --map ID         Maps: play on map ID (MapRegistry: isle, the default, or noonfork, the map made for three). A game off

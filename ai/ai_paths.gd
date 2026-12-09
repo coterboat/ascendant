@@ -40,6 +40,32 @@ const AI_PATHS := {
 		"weights": [["thorn_wild", 1], ["blood_pact", 1]]},
 	"blood_of_the_fang": {"faction": "beasts", "before": ["beasts_boar_hide", "beasts_bone_fangs"],
 		"weights": [["thorn_wild", 1], ["blood_pact", 1]]},
+	# CW-6 (design/CANDLEWAKE.md §6, §8.7): the Candlewake's plans. Each preset leans to the side that suits its build, and each
+	# side has a plan of its own ("sides"): the Golden Wake is economy and a sooner Wake (Sitting Up Early first, then the
+	# Oath of the Kept, and by sacrifice the gold mandates); the Red Wake is momentum and flame 4 (Thicker Tallow first, Hungry
+	# Gleaners after the transformation, and by sacrifice Kindling and Veteran Levies). "why" is the plan's reason, said in
+	# the note when the Oath is sworn. Only these three presets have "sides": every other plan reads as it always did.
+	"the_long_procession": {"faction": "candlewake", "before": ["wake_thicker_tallow", "wake_sitting_up_early"],
+		"weights": [["golden_wake", 1], ["red_wake", 3]], "sides": {
+			"golden_wake": {"why": "Half-Death keeps all its power, so the gold of Meadow Wake and a Wake that comes sooner buy the host it lacks"},
+			"red_wake": {"why": "Half-Death marches with the host and Harvests its battles, and the Red Wake's flame 4 and the Swelling feed on every win"}}},
+	"ninth_chandlers_vigil": {"faction": "candlewake", "before": ["wake_sitting_up_early", "wake_thicker_tallow"],
+		"weights": [["golden_wake", 3], ["red_wake", 1]], "sides": {
+			"golden_wake": {"why": "Mother Tallow keeps the capital and the build lives on gold, so Meadow Wake pays where the Wake cost and the Wake-Line comes sooner"},
+			"red_wake": {"why": "Kindling lights every new army at flame 2, and the Red Wake carries a hot army on to flame 4"}}},
+	"harvest_moot": {"faction": "candlewake", "before": ["wake_thicker_tallow", "wake_sitting_up_early"],
+		"weights": [["golden_wake", 1], ["red_wake", 2]], "sides": {
+			"golden_wake": {"why": "Iron Discipline holds the line while the Wake grows, and the Golden Wake makes it pay"},
+			"red_wake": {"why": "Half-Death Harvests the battles it fights beside the host, and the Swelling raises one more from each"}}},
+}
+
+## CW-6: the plan of each side of the Candlewake's fork, for a preset with "sides" (above): the ordinary nodes before the Oath,
+## the ordinary nodes after the transformation, in order, and the mandates the computer buys by sacrifice, first.
+const SIDE_PLANS := {
+	"golden_wake": {"before": ["wake_sitting_up_early", "wake_thicker_tallow"], "after": ["wake_hungry_gleaners", "wake_brighter_flare"],
+		"sacrifices": ["heavy_tithes", "tallow_levy"], "aim": "economy and a sooner Wake"},
+	"red_wake": {"before": ["wake_thicker_tallow", "wake_sitting_up_early"], "after": ["wake_hungry_gleaners", "wake_brighter_flare"],
+		"sacrifices": ["kindling", "veteran_levies"], "aim": "momentum and flame 4"},
 }
 
 
@@ -75,9 +101,34 @@ static func plan_for(preset_id: String, faction_id: String) -> Dictionary:
 		if AscensionRules.node_kind(nid) == PathData.TIER1:
 			before.append(nid)
 	var weights := []
-	for b in AscensionRules.branches_for(faction_id):  # CW-4: the Candlewake's sides too, until CW-6 gives them plans
+	for b in AscensionRules.branches_for(faction_id):  # a custom build of any faction, the Candlewake's too: even odds
 		weights.append([b, 1])
 	return {"faction": faction_id, "before": before, "weights": weights}
+
+
+## CW-6: the plan of side `branch_id` for `preset_id` (SIDE_PLANS, with the preset's "why"): {"before", "after", "sacrifices",
+## "aim", "why"}, or {} when the preset's plan has no "sides" (every Crown and Clans plan, and a custom build).
+static func side_plan_for(preset_id: String, faction_id: String, branch_id: String) -> Dictionary:
+	var plan := plan_for(preset_id, faction_id)
+	var sides: Dictionary = plan.get("sides", {})
+	if not sides.has(branch_id) or not SIDE_PLANS.has(branch_id):
+		return {}
+	var out: Dictionary = SIDE_PLANS[branch_id].duplicate(true)
+	out["why"] = String(sides[branch_id].get("why", ""))
+	return out
+
+
+## CW-6: the sacrifice picks of a preset that plans by side: the side's mandates first (SIDE_PLANS "sacrifices"), then the
+## preset's own picks. `picks` as they are for every plan without "sides".
+static func side_sacrifices(preset_id: String, faction_id: String, branch_id: String, picks: Array) -> Array:
+	var sp := side_plan_for(preset_id, faction_id, branch_id)
+	if sp.is_empty():
+		return picks
+	var out: Array = sp.sacrifices.duplicate()
+	for m in picks:
+		if not out.has(m):
+			out.append(m)
+	return out
 
 
 ## The side of the fork the computer in 0-based `seat` swears to (§8.1): a weighted pick over the plan's
@@ -119,7 +170,8 @@ static func sequence(faction_id: String, preset_id: String, branch_id: String, m
 	var plan := plan_for(preset_id, faction_id)
 	if plan.is_empty():
 		return []
-	var out: Array = plan.before.duplicate()
+	var side_plan := side_plan_for(preset_id, faction_id, branch_id)  # CW-6: {} for every plan without "sides"
+	var out: Array = side_plan.get("before", plan.before).duplicate()
 	var side := AscensionRules.branch_data(branch_id)
 	var arcana := AIMagic.arcana_order(faction_id, branch_id) if magic else {}
 	var aligned: Array = arcana.get("aligned", [])
@@ -130,6 +182,9 @@ static func sequence(faction_id: String, preset_id: String, branch_id: String, m
 		out.append(String(side.transformation))
 	if not aligned.is_empty():
 		out.append_array(aligned.slice(1))
+	for nid in side_plan.get("after", []):
+		if not out.has(nid):
+			out.append(nid)
 	for nid in AscensionRules.node_ids(faction_id):
 		if AscensionRules.is_ordinary(nid) and not out.has(nid):
 			out.append(nid)
