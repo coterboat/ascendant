@@ -62,6 +62,8 @@ func submit(state: GameState, faction_id: String, order) -> String:
 		_last_dropped = _recheck(state, faction_id)  # M5-5: a cast drops its army's move, given before it; ARM-1: a muster re-checks the rest
 	elif order is MoveOrder and _has_siege_orders(faction_id):
 		_last_dropped = _recheck_sieges(state, faction_id)  # M3c: a sally by an army that now moves is dropped
+	if order is MoveOrder:
+		_last_dropped.append_array(_recheck_engines(state, faction_id))  # an engine its carrier now leaves is dropped at once
 	return ""
 
 
@@ -87,6 +89,7 @@ func cancel(state: GameState, faction_id: String, index: int) -> Array:
 	_state = state
 	_remove_at(faction_id, index)
 	_last_dropped = _recheck(state, faction_id)
+	_last_dropped.append_array(_recheck_engines(state, faction_id))
 	return _last_dropped.duplicate()
 
 
@@ -151,7 +154,7 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 				recruits.append(o)
 		recruits.append(order)
 		var last: Dictionary = TurnResolver.price_recruits(board, faction_id, recruits, null,
-			MagicRules.queued_gold(board, faction_id, existing)).results.back()
+			MagicRules.queued_gold(board, faction_id, existing), TurnResolver.marches_of(existing)).results.back()
 		if last.ok and order is RecruitOrder and not order.into.is_empty():
 			return TurnResolver.check_into(board, faction_id, order, String(last.province))  # CW-2: the army it names
 		return {} if last.ok else {"code": last.code, "reason": last.reason}
@@ -436,6 +439,27 @@ func _replace_spellbook(state: GameState, faction_id: String) -> Array:
 
 
 ## Whether the faction has a storm or sally queued (M3c).
+## Newcomer round 1 (a Siege Ram refused only after End turn, its carrier having marched out): prices the faction's recruits again
+## with every queued march, wherever it stands in the list, and drops the siege engines nothing would carry, with the rules' reason,
+## as the recruitment phase would refuse them. Returns what it dropped, as last_dropped() reports it.
+func _recheck_engines(state: GameState, faction_id: String) -> Array:
+	var all: Array = _orders.get(faction_id, [])
+	var paid := all.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	if paid.is_empty() or not state.sieges:
+		return []
+	var board := RulerRules.state_after_orders(state, faction_id, all)
+	var priced: Array = TurnResolver.price_recruits(board, faction_id, paid, null, MagicRules.queued_gold(board, faction_id, all),
+		TurnResolver.marches_of(all)).results
+	var dropped := []
+	for r in priced:
+		if not bool(r.ok) and String(r.get("code", "")) == "engine_no_army":
+			dropped.append({"order": r.order, "code": r.code, "reason": r.reason,
+				"text": dropped_text(state, faction_id, r.order, {"code": r.code, "reason": r.reason})})
+	if not dropped.is_empty():
+		_orders[faction_id] = all.filter(func(o): return not dropped.any(func(d): return d.order == o))
+	return dropped
+
+
 func _has_siege_orders(faction_id: String) -> bool:
 	for o in _orders.get(faction_id, []):
 		if o is SiegeOrder:

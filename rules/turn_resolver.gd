@@ -468,7 +468,12 @@ static func recruit_cost(state: GameState, faction_id: String, unit_type_id: Str
 ## are counted per fort against its limit (results add "fort", "count", "limit"); and a siege engine needs an
 ## army with a fighter at its fort to carry it, one standing there now or one a recruit earlier in the list
 ## forms, or it is refused at no cost.
-static func price_recruits(state: GameState, faction_id: String, orders: Array, start_state: GameState = null, reserved: int = 0) -> Dictionary:
+## Newcomer round 1 (a Siege Ram refused only after End turn): `marches` ({army id: province}, marches_of) are the faction's queued
+## marches, for a check made before the turn resolves. Movement runs before recruitment, so an army marching out of a fort can't
+## carry an engine recruited there, and one marching in can; the check made while ordering counts them the same way. The
+## recruitment phase passes none: its `state` is the board after movement.
+static func price_recruits(state: GameState, faction_id: String, orders: Array, start_state: GameState = null, reserved: int = 0,
+		marches: Dictionary = {}) -> Dictionary:
 	var start := start_state if start_state != null else state
 	var faction := state.find_faction(faction_id)
 	var gold_before := (faction.gold if faction else 0) - reserved  # M5-5: gold queued rituals reserve comes off first
@@ -495,9 +500,9 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 			check.reason = "%s Your queued rituals hold %d of your %d gold." % [String(check.reason), reserved, gold_before + reserved]
 		var ut: UnitType = recruitable_type(faction, order.unit_type_id, state) if check.is_empty() else null
 		var engine := SiegeRules.is_engine(ut)
-		if engine and _carrier_room(state, faction_id, place, carriers) <= 0:
-			check = _reject("engine_no_army", "%s need an army at %s to carry them: recruit troops there first, or march an army in. No gold is spent." % [
-				SiegeRules.engine_plural(faction_id), _province_name(state, place)])
+		if engine and _carrier_room(state, faction_id, place, carriers, marches) <= 0:
+			check = _reject("engine_no_army", "%s need an army at %s to carry them%s: recruit troops there first, or march an army in. No gold is spent." % [
+				SiegeRules.engine_plural(faction_id), _province_name(state, place), _no_carrier_why(state, faction_id, place, marches)])
 		if check.is_empty():
 			var price := RulerRules.recruit_price(state, faction_id, ut)
 			gold -= price
@@ -513,7 +518,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 				"province": province, "max_hp": max_hp, "hp": 0 if engine else AscensionRules.arrival_hp(state, faction_id, ut, max_hp)}
 			if not place.is_empty():
 				at_counts[place] = int(at_counts.get(place, 0)) + 1
-				_carrier_room(state, faction_id, place, carriers)
+				_carrier_room(state, faction_id, place, carriers, marches)
 				if engine:
 					carriers[place].room = int(carriers[place].room) - 1
 				elif not bool(carriers[place].army):
@@ -528,6 +533,41 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 		else:
 			results.append({"ok": false, "order": order, "at": at, "code": check.code, "reason": check.reason})
 	return {"gold_before": gold_before, "spent": gold_before - gold, "gold_after": gold, "results": results}
+
+
+## Why no army at `place` can carry an engine, for the refusal (newcomer round 1: "King Corvane I at Crownkeep" stood there, and the
+## old words didn't say why he wouldn't do): "" when no army of yours is there at all; otherwise " (the army there marches out
+## first: marches come before recruits)" or " (a ruler's army never carries siege engines)" or " (the armies there carry all they can)".
+static func _no_carrier_why(state: GameState, faction_id: String, place: String, marches: Dictionary) -> String:
+	var leaving := false
+	var ruler := false
+	var full := false
+	for a in state.armies:
+		if a.owner != faction_id or a.location != place:
+			continue
+		if String(marches.get(a.id, place)) != place:
+			leaving = true
+		elif a.ruler != null:
+			ruler = true
+		elif not a.units.is_empty() or a.commander != null:
+			full = true
+	if leaving:
+		return " (the army there marches out this turn, and marches come before recruits)"
+	if full:
+		return " (the armies there carry all they can)"
+	if ruler:
+		return " (a ruler's army never carries siege engines)"
+	return ""
+
+
+## The faction's queued marches as {army id: the province it marches to} (MoveOrders in `orders`), for checks made before the turn
+## resolves (price_recruits' `marches`).
+static func marches_of(orders: Array) -> Dictionary:
+	var out := {}
+	for o in orders:
+		if o is MoveOrder:
+			out[o.army_id] = o.to
+	return out
 
 
 ## A Fortify order's price (M3c, §2.4): its checks (SiegeRules.check_fortify, against the start of the turn and,
@@ -547,12 +587,12 @@ static func _price_fortify(state: GameState, faction_id: String, order: FortifyO
 
 ## How many more engines `faction_id`'s armies at `place` can carry (M3c, §5), worked out once from `state` and
 ## then kept in `carriers` as recruits are priced.
-static func _carrier_room(state: GameState, faction_id: String, place: String, carriers: Dictionary) -> int:
+static func _carrier_room(state: GameState, faction_id: String, place: String, carriers: Dictionary, marches: Dictionary = {}) -> int:
 	if not carriers.has(place):
 		var room := 0
 		var army := false
 		for a in state.armies:
-			if a.owner == faction_id and a.location == place and a.ruler == null:
+			if a.owner == faction_id and String(marches.get(a.id, a.location)) == place and a.ruler == null:
 				army = true
 				if SiegeRules.can_carry(a):
 					room += FortData.ARMY_ENGINES_MAX - a.engines

@@ -1328,7 +1328,8 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 		return out
 	out.name = ut.name
 	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
-	var priced := TurnResolver.price_recruits(view, faction_id, paid + [RecruitOrder.new(unit_type_id, at)])
+	var priced := TurnResolver.price_recruits(view, faction_id, paid + [RecruitOrder.new(unit_type_id, at)], null, 0,
+		TurnResolver.marches_of(orders))
 	var r: Dictionary = priced.results.back()
 	if not r.ok:
 		out.code = String(r.code)
