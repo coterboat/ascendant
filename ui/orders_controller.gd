@@ -812,7 +812,10 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 	match kind:
 		"besiege":
 			var fc := FortView.siege_forecast(view, faction_id, to, with_move)  # with S-2's odds lines: they are on screen
-			var storm_odds := FortView.odds_text(FortView.siege_odds("storm", view, faction_id, to, with_move))
+			var storm_raw := FortView.siege_odds("storm", view, faction_id, to, with_move)
+			var storm_odds := FortView.odds_text(storm_raw)
+			if not storm_odds.is_empty() and Forecast.loss_risky(storm_raw):
+				storm_odds += ". A lost storm destroys every army of yours there"  # newcomer round 1: the cost of a loss, before it
 			var odds := ""  # the forecast's own lines carry the storm, the breach and a relief's odds
 			if queued and storm_index(to) >= 0:
 				var ruler := storm_armies(to).any(func(a): return a.ruler != null)
@@ -1028,7 +1031,10 @@ func siege_order_text(o: SiegeOrder) -> String:
 		# The odds are fought on the board your queued musters leave (view_state), as the march glance's are: newcomer round 1 merged
 		# an army into the one that marched, and a storm line on the bare state would not have counted the merge.
 		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(view_state(), a.id, a.owner))
-		var odds := FortView.odds_text(FortView.siege_odds("storm", view_state(), faction_id, o.province, orders()))
+		var storm_raw := FortView.siege_odds("storm", view_state(), faction_id, o.province, orders())
+		var odds := FortView.odds_text(storm_raw)
+		if not odds.is_empty() and Forecast.loss_risky(storm_raw):
+			odds += ". A lost storm destroys every army of yours there"
 		return "Storm the walls of %s with %s: the garrison defends behind %d of %d walls (+%d defense) and its %s. To keep an army out, move it away.%s" % [
 			p.name, RulerRules._and_list(who) if not who.is_empty() else "every army of yours there", p.walls, SiegeRules.walls_max(p.fort_level),
 			SiegeRules.walls_defense(p.walls), p.terrain, " Odds: %s." % odds if not odds.is_empty() else ""]
