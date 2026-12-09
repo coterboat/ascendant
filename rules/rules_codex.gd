@@ -282,6 +282,8 @@ const ENTRIES := {
 	"computer_opponent": {
 		"title": "Playing against the computer",
 		"text": "Any seat can be played by the computer instead of a person. The computer plays by exactly the same rules as you: it sees the same map, it gets the same gold and units, and its orders are checked the same way. It gives its orders at the same time as you, from the map as it stood at the start of the turn, so it never sees the orders you give. After the turn resolves, the turn report shows what it was thinking. Easy makes more mistakes than Normal: it passes up about one in three of its good attacks and captures, recruits at random instead of picking the best mix, works out the odds of fewer battles before it fights, and settles for a thinner guard on its capital. Neither level cheats."
+			# Newcomer round 4: a storm on its capital judged by the storm's own odds.
+			+ " In a game with forts, Normal judges a storm on its capital by the same storm odds you see before you storm, counting the armies it calls back as the relief they are, meeting the attackers outside the walls first."
 			# M5-4 (#115, design/M5_MAGIC_FOG.md §10.1): with fog of war the map it sees is its own view, and only that.
 			+ " In a game with fog of war it plays from its own view of the map, the one you would have in its place: it never sees an army you could not see, it plans its attacks against the numbers it has glimpsed, it counts the top of each estimate when it guards its capital, it forgets an army it saw more than %d turns ago, and it sends a scout to look at a target it cannot see. Its notes in the turn report say so, once the game is over." % AIFog.MEMORY_TRUST
 			# M5-10 (#121, design/M5_MAGIC_FOG.md §10.2): what the computer does with magic.

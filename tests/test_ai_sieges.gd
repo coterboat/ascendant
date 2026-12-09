@@ -312,6 +312,106 @@ func test_a_road_barred_by_our_army_needs_no_cover() -> void:
 	assert_eq(_covering(ai), [], "no cover: %s" % [ai.last_plan_notes()])
 
 
+# --- newcomer round 4: the storm on the capital, by its own odds -----------------------------------
+
+## Turn 12 of newcomer round 4's game, cut down: the Crown's 27 units in Crownkeep's citadel (walls 9), the Clans' `clans` units at
+## Westwatch, next door.
+func _turn_12(clans: int) -> GameState:
+	var crown := F.units("crossbowmen", 11) + F.units("knights", 10) + F.units("spearmen", 6)
+	var mix := ["war_bear", "war_bear", "tuskers"]
+	var theirs := []
+	for i in clans:
+		theirs.append(mix[i % mix.size()])
+	var s := F.state([["kingdom-1", CROWN, "crownkeep", crown.slice(0, 14)], ["kingdom-3", CROWN, "crownkeep", crown.slice(14)],
+		["beasts-5", CLANS, "westwatch", theirs]], {"westwatch": CLANS, "stonegate": CLANS})
+	s.current_turn = 11
+	return s
+
+
+func _holding_note(ai: AIPlayer) -> String:
+	for n in ai.last_plan_notes():
+		if String(n).begins_with("Holding Crownkeep:") or String(n).begins_with("Recalling"):
+			return String(n)
+	return ""
+
+
+func test_the_capital_s_defence_is_judged_by_the_storm_s_own_forecast() -> void:
+	for clans in [27, 35]:
+		var s := _turn_12(clans)
+		var st := s.deep_copy([])
+		var storm := Forecast.storm_odds(st, CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
+		assert_true(storm.get("ok", false), "the storm has a forecast: %s" % storm)
+		var ai := AIPlayer.new()
+		ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
+		var note := _holding_note(ai)
+		var words := "%s, %d%%" % [String(storm.label), roundi(float(storm.win_rate) * 100.0)]
+		assert_true(note.contains("(odds as defender: %s)" % words), "%d Clans units: the note has the storm's own odds (%s): %s" % [clans, words, ai.last_plan_notes()])
+	# The cliff the rough guess missed: 27 hold against 20 and fall to 35.
+	var even := Forecast.storm_odds(_turn_12(20), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
+	var outnumbered := Forecast.storm_odds(_turn_12(35), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
+	assert_true(float(even.win_rate) > float(outnumbered.win_rate) + 0.3, "%s vs %s" % [even.win_rate, outnumbered.win_rate])
+
+
+func test_a_garrison_is_thinned_only_when_the_storm_s_forecast_says_the_rest_hold() -> void:
+	# 20 Clans units next door: by the rough guess (the walls at 2.9 times) the Crown's 1st alone (14 units) is plenty and the other
+	# 13 could go; by the storm's forecast 14 fall to 20, so both armies stay.
+	var s := _turn_12(20)
+	var thin := Forecast.storm_odds(_scratch_with_only(s, "kingdom-1"), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
+	assert_true(float(thin.win_rate) < AIPlayer.SALLY_WIN, "14 alone: %s" % thin.get("win_rate"))
+	var ai := AIPlayer.new()
+	var orders := ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
+	assert_true(_moves_of(orders, "kingdom-1").is_empty() and _moves_of(orders, "kingdom-3").is_empty(),
+		"the whole garrison holds: %s" % [orders.map(func(o): return o.describe())])
+	assert_false(ai.last_plan_notes().any(func(n): return String(n).contains("is safe without")), "%s" % [ai.last_plan_notes()])
+
+
+## A computer game of round 4's doom-stack (seed 29, turn 11), cut down: 7 Spearmen in Crownkeep, five Crown armies (18 units) at
+## Westwatch next door, and the Clans' 14 at Rivermarch, next door too. The computer recalled 2 armies "at 88%", counting them
+## inside the walls; they met the Clans outside the walls, lost, and the 7 lost the storm.
+func _recall_turn() -> GameState:
+	var s := F.state([
+		["kingdom-9", CROWN, "crownkeep", F.units("spearmen", 7)],
+		["kingdom-1", CROWN, "westwatch", F.units("crossbowmen", 3) + F.units("spearmen", 2)],
+		["kingdom-4", CROWN, "westwatch", F.units("knights", 2) + ["crossbowmen"]],
+		["kingdom-6", CROWN, "westwatch", ["crossbowmen", "spearmen"]],
+		["kingdom-7", CROWN, "westwatch", F.units("crossbowmen", 2) + ["knights", "spearmen"]],
+		["kingdom-8", CROWN, "westwatch", F.units("knights", 2) + F.units("crossbowmen", 2)],
+		["beasts-3", CLANS, "rivermarch", F.units("tuskers", 5) + ["war_bear"]],
+		["beasts-1", CLANS, "rivermarch", F.units("war_bear", 4) + F.units("tuskers", 2) + ["warchief"]],
+		["beasts-5", CLANS, "rivermarch", ["fangthrowers", "tuskers"]],
+	], {"westwatch": CROWN, "highcrag": CROWN, "rivermarch": CLANS})
+	s.current_turn = 10
+	return s
+
+
+func test_a_recall_is_judged_as_the_relief_battle_outside_the_walls_it_is() -> void:
+	var s := _recall_turn()
+	var ai := AIPlayer.new()
+	var orders := ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
+	var called := orders.filter(func(o): return o is MoveOrder and o.to == "crownkeep")
+	var notes := ai.last_plan_notes().filter(func(n): return String(n).begins_with("Gathering against the Thornmane Clans' "))
+	assert_eq(notes.size(), 1, "the note says it gathers, in plain words: %s" % [ai.last_plan_notes()])
+	assert_true(String(notes[0]).contains("outside the walls") and String(notes[0]).contains("Rivermarch"), String(notes[0]))
+	# Its odds are the storm's own, the recalled armies fighting outside first: more of them come than counting them inside called for.
+	var relief := called.map(func(o): return o.army_id)
+	var st := s.deep_copy([])
+	var odds := Forecast.storm_odds(st, CLANS, "crownkeep", [MoveOrder.new("beasts-1", "crownkeep"), MoveOrder.new("beasts-3", "crownkeep"),
+		MoveOrder.new("beasts-5", "crownkeep")], relief, CROWN)
+	assert_true(String(notes[0]).contains("%d%%" % roundi(float(odds.win_rate) * 100.0)), "%s vs %s" % [notes[0], odds.win_rate])
+	assert_true(called.size() > 2, "more than the two the old count called: %s" % [orders.map(func(o): return o.describe())])
+	_assert_legal(s, CROWN, orders, "recall")
+	# Easy keeps the old count (every recalled army counted inside).
+	var easy := AIPlayer.new()
+	easy.plan_orders(_recall_turn(), CROWN, SeededRNG.new(7), "easy")
+	assert_false(easy.last_plan_notes().any(func(n): return String(n).begins_with("Gathering against")), "%s" % [easy.last_plan_notes()])
+
+
+func _scratch_with_only(s: GameState, army_id: String) -> GameState:
+	var c := s.deep_copy([])
+	c.armies = c.armies.filter(func(a): return a.owner != CROWN or a.id == army_id)
+	return c
+
+
 # --- §8.4 recruiting and building -----------------------------------------------------------------
 
 func test_the_palisade_site_is_the_one_nearest_the_enemy_capital() -> void:
