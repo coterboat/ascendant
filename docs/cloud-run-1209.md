@@ -134,7 +134,15 @@ one plate plus "+N" that opens on hover (round 4's turn-11 save: five plates no 
 the terrain. The tray keeps short words at 9+ orders ("→ Crow.", "Tusk."); at 125% with 10 orders it still drops to number and icon.
 Order lines are shorter and a cut one ends "… more on hover". Looked at: turn-11 plates at 1600, the full-fort picker.
 
-**Lanes now:** the Normal computer's mid-game (claude/b4-aimid).
+**Lane aimid, first pass (not merged):** the Normal computer's loss in round 4 was decided by turn 5 (it kept its whole garrison home
+from turn 3 and lost the land race 4 provinces to 9), and its storm defence used a rough guess that called a 24-of-24 loss "37%". The
+builder fixed the guess (the capital's defence now uses the storm forecast's own odds, and armies called back next to an attacker count
+as fighting outside the walls) and added a garrison sortie. Measured over 60 doom-stack games, the person still wins around turn 12-14
+when they win; the computer just wins more often (37 of 60 → 42). The sortie also moved computer-vs-computer siege games from 45% to
+61% Crown. Kept: the tools (a scripted "doom-stack" player, replay of a save with the computer planning live) and the storm-odds fix;
+dropped: the sortie. Being re-measured without it.
+
+**Lanes now:** aimid without the sortie (claude/b4-aimid2); newcomer round 5 (Aurel Crown, several armies, 1600x900).
 
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
