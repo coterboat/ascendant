@@ -1482,6 +1482,11 @@ static func odds_words(odds: Dictionary) -> String:
 	return "%s · won %d of %d test battles" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
+## odds_words without its last words, for a glance line that has a lead of its own: "likely win · won 20 of 24"; "" for none.
+static func odds_short(odds: Dictionary) -> String:
+	return odds_words(odds).trim_suffix(" test battles")
+
+
 ## Under fog, the odds at the top of what you glimpsed, in plain words, only when they change the verdict: "if they have as many as
 ## 20: likely loss · won 0 of 24 test battles"; "" otherwise (no fog, exact sight, or the same verdict either way).
 static func odds_if_more(odds: Dictionary) -> String:
@@ -1702,6 +1707,13 @@ static func ruler_loss_text(state: GameState, viewer: String) -> String:
 	var capital := state.find_province(f.capital)
 	return "Your ruler, %s, fights here: if the battle is lost, %s is lost with it. Until a successor comes you have no ruler ability, no ruler in battle and no sacrifice; mandates stay. %s" % [
 		name, name, RulerRules.succession_text(f.ruler_type, f.kept_power, f.ruler_generation, capital.name if capital else "your capital")]
+
+
+## ruler_loss_text's first two sentences, for a notice or a card line (the succession is one hover or one Ruler panel away).
+static func ruler_loss_short(state: GameState, viewer: String) -> String:
+	var text := ruler_loss_text(state, viewer)
+	var cut := text.find("; mandates stay.")
+	return text.substr(0, cut) + "." if cut >= 0 else text
 
 
 ## True when `state` is one player's view of a fog game (§2.7): its forecasts carry the fog text.

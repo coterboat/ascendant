@@ -778,7 +778,7 @@ static func danger_needs(state: GameState, viewer: String) -> Array:
 		for d in Forecast.dangers(state, viewer, String(pid)):
 			var text := String(d.text)
 			if bool(d.ruler):
-				text += " " + Forecast.ruler_loss_text(state, viewer)
+				text += " " + Forecast.ruler_loss_short(state, viewer)
 			out.append({"key": "danger.%s.%s" % [String(pid), String(d.faction)], "kind": "danger", "text": text, "province": String(pid),
 				"codex": "battle_odds", "variant": "danger"})
 	return out

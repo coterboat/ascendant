@@ -306,9 +306,10 @@ func load_game(save: Dictionary) -> String:
 	_turn_start_turns = session.turns_played()
 	_snapshot = SaveGame.computer_snapshot(computer, session)
 	_last_autosave_turn = session.turn_number()
-	_advance()
 	var saved_name := String(loaded_header.get("name", "your save"))
+	# First, so the turn's own notices (a danger, a lost province) are added to it rather than wiped by it.
 	show_notice("Game loaded", "\"%s\": the start of turn %d. %s" % [saved_name, session.turn_number(), SaveGame.ORDERS_NOTE])
+	_advance()
 	return ""
 
 
@@ -710,23 +711,24 @@ func announce_losses() -> String:
 ## "≈20"; t10: the ruler died in a fight the player didn't know it was in): when an enemy army the person can see could take their
 ## capital, or beat the armies holding it or their ruler's army (ChronicleModel.danger_needs: Forecast.dangers on their own view), a
 ## notice says so at the start of their turn, with the odds in the one format, once per seat and turn. Returns its text, or "".
-var _dangers_noticed := {}  # "<faction id>|<turn>" -> true
+var _dangers_noticed := {}  # "<faction id>|<turn>|<session>" -> true
 
 
 func announce_dangers() -> String:
 	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
-	var key := "%s|%d" % [fid, map.state.current_turn]
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]  # a loaded game is a new session
 	if _dangers_noticed.has(key):
 		return ""
 	_dangers_noticed[key] = true
-	var needs := ChronicleModel.danger_needs(map.state, fid)
+	var seen := session.state_for(fid)  # the person's own view (fog-safe), whatever the map shows yet
+	var needs := ChronicleModel.danger_needs(seen, fid)
 	if needs.is_empty():
 		return ""
 	var places := []
 	for n in needs:
-		var name := map.state.find_province(String(n.province)).name
+		var name := seen.find_province(String(n.province)).name
 		if not places.has(name):
 			places.append(name)
 	var text := "%s Move armies in, or out of harm's way, before you end the turn; the Chronicle's Needs you keeps this." % " ".join(
@@ -738,19 +740,20 @@ func announce_dangers() -> String:
 ## Newcomer round 2 (research went on by itself for ten turns, and the player learned it from the results screen): the first time the
 ## person's research carried on by itself (GameSession.first_auto_research), the next turn's start says so once, in plain words, with
 ## how to change it. Returns its text, or "".
-var _auto_research_noticed := {}  # faction id -> true
+var _auto_research_noticed := {}  # "<faction id>|<session>" -> true
 
 
 func announce_auto_research() -> String:
 	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
-	if _auto_research_noticed.has(fid):
+	var key := "%s|%d" % [fid, session.get_instance_id()]
+	if _auto_research_noticed.has(key):
 		return ""
 	var first := session.first_auto_research(fid)
 	if first.is_empty() or int(first.turn) != int(session.turn_report_for(fid).get("turn", 0)):
 		return ""
-	_auto_research_noticed[fid] = true
+	_auto_research_noticed[key] = true
 	var text := PathView.auto_research_text(String(first.node))
 	_add_notice("Research went on by itself", text)
 	return text

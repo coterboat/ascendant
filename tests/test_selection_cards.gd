@@ -332,7 +332,7 @@ const GLANCE_STRIP_MAX := 40
 
 
 func _assert_compact(g: Dictionary, where: String) -> void:
-	assert_true((g.lines as Array).size() >= 2 and (g.lines as Array).size() <= ForecastGlance.MAX_LINES, "%s: two to four lines: %s" % [where, g.lines])
+	assert_true((g.lines as Array).size() >= 2 and (g.lines as Array).size() <= ForecastGlance.MAX_LINES, "%s: two or three lines: %s" % [where, g.lines])
 	for i in (g.lines as Array).size():
 		# the first lines are short; a refused destination's second line is the rules' own reason, which wraps to two lines on the card
 		assert_true(String(g.lines[i]).length() <= (90 if i == 1 and not g.ok else GLANCE_LINE_MAX), "%s: a short line: %s" % [where, g.lines[i]])
@@ -439,7 +439,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	together.armies.erase(together.find_army("kingdom-2"))
 	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
 	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
-	assert_eq(String(g.lines[3]), Forecast.odds_words(same), "and the odds are the merged army's: %s" % g.lines[3])
+	assert_eq(String(g.lines[2]), "Storm now: %s" % Forecast.odds_short(same), "and the odds are the merged army's: %s" % g.lines[2])
 	assert_eq(String(same.label), "likely win", "ten fighters do")
 	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
 	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
@@ -487,8 +487,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
 	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_eq(besiege.lines[2], "tick Storm now to fight this turn:", "how to storm instead")
-	assert_eq(besiege.lines[3], Forecast.odds_words(storm), "with the storm odds, in the one format")
+	assert_eq(besiege.lines[2], "Storm now: %s" % Forecast.odds_short(storm), "how to storm instead, with the storm odds in the one format")
 	for line in besiege.lines:
 		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
 	assert_eq(besiege.codex, "storm")

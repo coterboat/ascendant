@@ -68,7 +68,7 @@ func test_a_fight_storm_and_breach_read_the_one_forecast_in_glance_and_paragraph
 	var oc := OrdersController.new(fresh, CLANS)
 	var storm := oc.march_odds("beasts-9", "stonegate")
 	assert_eq(storm.kind, "storm", "a march onto walls: Storm now's battle")
-	assert_true((MoveGlance.build(oc, "beasts-9", "stonegate").lines as Array).has(Forecast.odds_words(storm.odds)))
+	assert_true((MoveGlance.build(oc, "beasts-9", "stonegate").lines as Array).has("Storm now: %s" % Forecast.odds_short(storm.odds)))
 	assert_true(String(oc.move_preview("beasts-9", "stonegate").text).contains(Forecast.odds_text(storm.odds)))
 	assert_eq(oc.march_odds("beasts-9", "thornvale").kind, "", "no battle, no odds")
 
@@ -168,7 +168,8 @@ func test_a_storm_of_your_walled_capital_and_your_ruler_inside_say_what_it_costs
 	assert_eq([d.odds.label, d.odds.wins], [holding.label, holding.wins], "the garrison's odds of holding the storm")
 	assert_true(bool(d.ruler), "the ruler is in it")
 	var need: Dictionary = ChronicleModel.danger_needs(s, CROWN)[0]
-	assert_true(String(need.text).contains(Forecast.ruler_loss_text(s, CROWN)), need.text)
+	assert_true(String(need.text).contains(Forecast.ruler_loss_short(s, CROWN)), need.text)
+	assert_true(Forecast.ruler_loss_text(s, CROWN).begins_with(Forecast.ruler_loss_short(s, CROWN).trim_suffix(".")), "the short line is the long one's start")
 	assert_true(Forecast.ruler_loss_text(s, CROWN).contains("no ruler in battle"), Forecast.ruler_loss_text(s, CROWN))
 	# The ruler's own card says it first, under its name.
 	var map := _map(s)
@@ -191,7 +192,9 @@ func test_a_ruler_marching_into_a_risky_fight_says_what_losing_it_costs() -> voi
 	var march := o.march_odds(ruler.id, "westwatch")
 	assert_true(bool(march.ruler), "the ruler marches")
 	assert_true(Forecast.loss_risky(march.odds), "fixture: not a likely win")
-	assert_true(String(MoveGlance.build(o, ruler.id, "westwatch").lines.back()).ends_with("lose: army and ruler lost"))
+	var rg := MoveGlance.build(o, ruler.id, "westwatch")
+	assert_true(String(rg.lines.back()).ends_with("lose: army and ruler lost"), str(rg.lines))
+	assert_true((rg.lines as Array).size() <= ForecastGlance.MAX_LINES)
 	assert_true(String(o.move_preview(ruler.id, "westwatch").text).contains(Forecast.ruler_loss_text(s, CROWN)))
 
 
@@ -274,7 +277,7 @@ func test_the_first_carried_on_research_is_said_once_in_plain_words() -> void:
 	assert_true(o.auto and o.to_dict().auto, "it survives a save")
 	assert_false(ResearchOrder.new("x").to_dict().has("auto"), "an ordinary pick saves as before")
 	var text := PathView.auto_research_text("crown_arbalests")
-	assert_true(text.contains("by itself") and text.contains("click Research"), text)
+	assert_true(text.contains("by itself") and text.contains("click Research") and text.contains("Arbalests"), text)
 	var replayed := GameSession.replay(JSON.parse_string(JSON.stringify(session.record())))
 	assert_eq(JSON.stringify(replayed.state.to_dict()), JSON.stringify(session.state().to_dict()), "it replays the same")
 

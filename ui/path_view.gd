@@ -647,4 +647,4 @@ static func _cap(text: String) -> String:
 
 ## Newcomer round 2: the plain words of the first carried-on research (the turn-start notice and the turn report say it once): what was picked and why, and how to choose.
 static func auto_research_text(node_id: String) -> String:
-	return "You hadn't picked anything to research, so when you ended the turn your research carried on by itself, along the line you researched last: %s. It will keep doing so, never picking an Oath or a transformation for you. To choose yourself, click Research at the top left and pick a node; the chip reads \"auto\" while it chooses for you." % AscensionRules.node_name(node_id)
+	return "You hadn't picked anything, so your research carried on by itself: %s, next along the line you researched last. It never picks an Oath or a transformation for you. To choose, click Research at the top left; the chip says \"auto\" while it chooses." % AscensionRules.node_name(node_id)
