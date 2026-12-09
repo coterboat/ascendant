@@ -555,6 +555,17 @@ func test_the_start_of_a_turn_opens_on_important_news_at_the_battle() -> void:
 	assert_true(ChronicleModel.auto_open([], "always").open, "except by the player's own choice: every turn")
 	var land_only := items.filter(func(it): return it.type == "captured")
 	assert_true(ChronicleModel.auto_open(land_only, "important").open, "land won opens it with no battle")
+	# Newcomer round 1: the fresh-install default opens only for setbacks and choices, never for good news alone.
+	assert_eq(ChronicleSettings.new().auto_open, ChronicleSettings.default_auto_open)
+	assert_eq(ChronicleModel.AUTO_OPEN[0], "setbacks", "listed first, the default for a new player")
+	var good := items.filter(func(it): return bool(it.important) and ChronicleModel.is_good_news(it))
+	assert_false(good.is_empty(), "the fixture has good news: %s" % [items.map(func(it): return it.image)])
+	assert_false(ChronicleModel.auto_open(good, "setbacks").open, "a battle won and land taken only light the medallions")
+	var setbacks := ChronicleModel.auto_open(items, "setbacks")
+	assert_true(setbacks.open, "the fixture's army lost and the need open it")
+	var first: Dictionary = items.filter(func(it): return it.id == setbacks.at)[0]
+	assert_false(ChronicleModel.is_good_news(first), "at a setback or a need: %s" % first.image)
+	assert_true(ChronicleModel.AUTO_OPEN_HELP.has("setbacks") and ChronicleModel.AUTO_OPEN_NAMES.has("setbacks"), "it explains itself in the column's foot")
 
 
 func test_the_needs_are_one_pure_function_for_both_screens() -> void:

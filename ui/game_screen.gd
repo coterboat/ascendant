@@ -672,7 +672,7 @@ func _show_current_player(play: bool = true) -> void:
 	var f := map.state.find_faction(fid)
 	var capital: Province = map.state.find_province(f.capital) if f else null
 	if capital and capital.owner == fid:
-		map.select_province(capital.id)
+		map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
 	_fog_hint()
 	_update_hud()
 
@@ -1938,6 +1938,12 @@ func _play_turn(report: Dictionary) -> bool:
 		return false
 	var hush := _hotseat_fog()
 	GameAudio.hush(hush)
+	if "stay_on_action" in map.board:
+		# Newcomer round 1: the camera goes back where the player left it after the playback, unless the turn took a province of
+		# theirs: then it stays on the action, where the loss is.
+		var eyes := viewer()
+		var lost := ChronicleModel.lost_provinces(session.turn_report_for(eyes).get("events", []), eyes, map.state) if not eyes.is_empty() else []
+		map.board.set("stay_on_action", not lost.is_empty())
 	var played: bool = map.board.play_turn(before, report.events, map.state)
 	if hush and played:
 		map.board.playback_finished.connect(func(): GameAudio.hush(false), CONNECT_ONE_SHOT)

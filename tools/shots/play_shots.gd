@@ -40,7 +40,7 @@ extends SceneTree
 ##   --plan             UX-5: after each orders shot, press the End turn seal with review before sealing on (the Chronicle opens at
 ##                      the Plan: the orders as sentences with their forecasts, the checks, the seal) and shoot it as tNN_plan; on a build
 ##                      without the Plan, the Chronicle as it is (its Plan tab). Then the column closes and the walk ends the turn as ever.
-##   --chronicle=MODE   UX-6: when the Chronicle opens by itself, whatever the player's settings say: important (the default), needs_you, always,
+##   --chronicle=MODE   UX-6: when the Chronicle opens by itself, whatever the player's settings say: setbacks (the default), important, needs_you, always,
 ##                      never (the medallions only, to see them lit and unread) or report (today's modal report)
 ##   --fullmap          UX-2: after each orders shot, frame the whole map (the F key) and shoot it again as tNN_fullmap, then put the
 ##                      camera back, so the four veil looks and the three fort levels can be named without hovering

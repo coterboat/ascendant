@@ -67,10 +67,14 @@ const RANKS := {"needs_you": 0, "fought": 10, "army_lost": 11, "fought_minor": 1
 const SORTS := ["importance", "place", "kind"]
 const SORT_NAMES := {"importance": "Importance", "place": "Place", "kind": "Kind"}
 ## When the Chronicle opens by itself at the start of a turn (a setting). "report" is the old way: today's full report, as a modal.
-const AUTO_OPEN := ["important", "needs_you", "always", "never", "report"]
-const AUTO_OPEN_NAMES := {"important": "Important turns", "needs_you": "Needs you only", "always": "Every turn", "never": "Never",
-	"report": "Full report"}
+## Newcomer round 1 ("the chronicle pops open every turn and covers the right third of the map"): "setbacks" is what a fresh install
+## does. At war a player fights or takes something nearly every turn, so "important" opened the column nearly every turn; "setbacks"
+## opens it only for what went against the player or waits on them, and wins and gains light the medallions and the badge.
+const AUTO_OPEN := ["setbacks", "important", "needs_you", "always", "never", "report"]
+const AUTO_OPEN_NAMES := {"setbacks": "Setbacks and choices", "important": "Important turns", "needs_you": "Needs you only",
+	"always": "Every turn", "never": "Never", "report": "Full report"}
 const AUTO_OPEN_HELP := {
+	"setbacks": "Opens at the start of a turn only when something went against you or waits on you: a battle lost, an army, a province or your ruler lost, a refused order, or a new choice to make. Battles won and land taken only light the medallions and the badge on the Chronicle button.",
 	"important": "Opens at the start of a turn when something important happened: a battle you fought (at its card, its report a click away), an army lost, land won or lost, or anything that needs you. Quiet turns only light the medallions.",
 	"needs_you": "Opens at the start of a turn only when something needs you: a refused order, research waiting for a choice, a fort under siege.",
 	"always": "Opens at the start of every turn.",
@@ -925,6 +929,10 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			for it in order:
 				if String(it.kind) == "needs_you":
 					return {"open": true, "at": String(it.id)}
+		"setbacks":
+			for it in order:
+				if bool(it.important) and not is_good_news(it):
+					return {"open": true, "at": String(it.id)}
 		"important":
 			var first := ""
 			for it in order:
@@ -937,6 +945,12 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			if not first.is_empty():
 				return {"open": true, "at": first}
 	return {"open": false, "at": ""}
+
+
+## True for an announcement that is only good news for the viewer (its medallion's outcome ring is "good": a battle won, a province
+## taken, fealty sworn to you): "setbacks" doesn't open the Chronicle for it.
+static func is_good_news(item: Dictionary) -> bool:
+	return String(IMAGES.get(String(item.get("image", "")), {}).get("tone", "")) == "good"
 
 
 # --- what a pin keeps -----------------------------------------------------------------------------
