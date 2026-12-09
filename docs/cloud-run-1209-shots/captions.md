@@ -1,12 +1,12 @@
 # Pictures for the 12-09 morning report
 
 The real game window (scaled to 1280 wide). "Before" shots are what three first-time players (AI testers that never saw the code)
-met; "after" shots are this branch, `claude/ascendant-48h-1209`, with the fix. Refreshed 11:30Z.
+met; "after" shots are this branch, `claude/ascendant-48h-1209`, with the fix. Refreshed 13:50Z.
 
 | picture | what it shows | commit |
 | --- | --- | --- |
-| 01a_before_recruit_list_moves.jpg | Before (round 1): after one recruit a "Recruit ordered" line pushed the list down, so the next click on the same spot bought the unit above. | `next` 663a06d |
-| 01b_after_recruit_list_stays.jpg | After: the line has its own fixed slot; two clicks on Recruit Tuskers buy two Tuskers. (Recruit rows have since gained "+5" and "Max".) | 7a2b5ab, 63bbb22 |
+| 01a_before_battle_panel_said_0_hits.jpg | Before (round 4): watching the storm of Crownkeep, the "Why did that happen" panel read "0 of 0 hits" and "0 of 55 have landed" while both bars had fallen. | round 3's fixes merged |
+| 01b_after_battle_panel_matches_the_bars.jpg | After, the same battle and moment: "Round 4 begins: 55 attacks to come", "Battle so far: 438 of 710 hp · 214 of 439 hp" (as the bars), and round 3's real totals labelled as round 3. | 5d227a1 |
 | 02a_before_siege_forecast.jpg | Before (round 1): marching on walls said "besiege the citadel · storm now: likely loss", which read as a battle you'd fight. | `next` 663a06d |
 | 02b_after_siege_forecast.jpg | After: "besiege, no battle this turn · garrison ≈74 vs your 62 · tick Storm now to fight: likely loss". | d35ff7a, 903b00f |
 | 03a_before_space_started_a_rematch.jpg | Before (round 2): Space, pressed to skip the last turn's replay, went on to start a rematch: the player never saw that they had lost. | round 1's fixes merged |
