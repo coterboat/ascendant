@@ -88,7 +88,7 @@ static func plan(battle_log: Dictionary, t, world: Dictionary = {}, aspect: floa
 	var far: int = 1 - near if nsides > 1 else near
 	var spokes := {}
 	if many:
-		spokes = _spokes(battle_log, t, axis, near)
+		spokes = _spokes(battle_log, t, axis, near, capitals_of(battle_log, world))
 		far = _far_spoke(spokes, near)
 	## turn until no one stands in the sea (and never into a fortress)
 	var best := {}
@@ -203,7 +203,7 @@ static func spokes_extent(lines: Array) -> float:
 ## #265: each side's spoke, as its turn (radians) from the near side's (-axis): the near side 0, the others the spokes
 ## TAU / n apart in turn, given in the order of the roads home they came by (the signed angle of each side's home from
 ## `axis`; a side with no road home counts as straight along it), so each stands toward where it came from.
-static func _spokes(battle_log: Dictionary, t, axis: Vector2, near: int) -> Dictionary:
+static func _spokes(battle_log: Dictionary, t, axis: Vector2, near: int, caps: Dictionary = {}) -> Dictionary:
 	var sides: Array = battle_log.sides
 	var n := sides.size()
 	var pids: Array = battle_log.get("provinces", [])
@@ -217,7 +217,7 @@ static func _spokes(battle_log: Dictionary, t, axis: Vector2, near: int) -> Dict
 	for si in n:
 		if si == near:
 			continue
-		var h := home_dir(t, pid, String(sides[si].faction)) if pid != "" and t.index_of(pid) >= 0 else Vector2.ZERO
+		var h := home_dir(t, pid, String(sides[si].faction), caps) if pid != "" and t.index_of(pid) >= 0 else Vector2.ZERO
 		others.append([atan2(axis.cross(h), axis.dot(h)) if h != Vector2.ZERO else 0.0, si])
 	others.sort_custom(func(a, b): return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
 	var out := {near: 0.0}
@@ -389,14 +389,31 @@ static func fort_radius(faction: String) -> float:
 	return float(row.get("side", 26.0)) * 0.5
 
 
+## CW gaps: each fighting faction's capital ({faction id: province id}) in the battle's game: `world`'s "capitals" (the game's own,
+## BattleStage reads them from its state) when given, else derived from the battle's sides as a game of those factions would seat
+## them (FactionData.capitals_for: the Crown's and the Clans' are fixed, the Candlewake take the free one).
+static func capitals_of(battle_log: Dictionary, world: Dictionary = {}) -> Dictionary:
+	var given: Dictionary = world.get("capitals", {})
+	if not given.is_empty():
+		return given
+	var fids := []
+	for s in battle_log.get("sides", []):
+		if not FactionData.row(String(s.faction)).is_empty() and not fids.has(String(s.faction)):
+			fids.append(String(s.faction))
+	return FactionData.capitals_for(fids)
+
+
+## `faction`'s capital: `capitals`' (capitals_of) when it names one, else its row's own (the Crown's and the Clans' never move).
+static func _capital(faction: String, capitals: Dictionary) -> String:
+	return String(capitals.get(faction, FactionData.row(faction).get("capital", "")))
+
+
 ## The first step of the shortest road from province `pid` to faction `faction`'s capital, as a unit
 ## vector from the province's centre toward that border's crossing (ZERO at the capital or with no road).
-static func home_dir(t, pid: String, faction: String) -> Vector2:
+## `capitals` (capitals_of) places a capital the faction's row doesn't fix (the Candlewake's).
+static func home_dir(t, pid: String, faction: String, capitals: Dictionary = {}) -> Vector2:
 	var i: int = t.index_of(pid)
-	var cap := ""
-	for f in FactionData.FACTIONS:
-		if String(f.id) == faction:
-			cap = String(f.capital)
+	var cap := _capital(faction, capitals)
 	var goal: int = t.index_of(cap)
 	if i < 0 or goal < 0 or goal == i:
 		return Vector2.ZERO
@@ -424,11 +441,8 @@ static func home_dir(t, pid: String, faction: String) -> Vector2:
 
 
 ## How many roads it is from province `pid` to faction `faction`'s capital (1 << 20 when there is none).
-static func roads_home(t, pid: String, faction: String) -> int:
-	var cap := ""
-	for f in FactionData.FACTIONS:
-		if String(f.id) == faction:
-			cap = String(f.capital)
+static func roads_home(t, pid: String, faction: String, capitals: Dictionary = {}) -> int:
+	var cap := _capital(faction, capitals)
 	var goal: int = t.index_of(cap)
 	var i: int = t.index_of(pid)
 	if goal < 0 or i < 0:
@@ -496,6 +510,7 @@ static func _depth(ls: Array) -> float:
 ## middle (FRONT_GAP / 2 with two sides; #265: spoke_gap with more).
 static func _site(battle_log: Dictionary, t, world: Dictionary, depths: Array, gap: float = FRONT_GAP * 0.5) -> Dictionary:
 	var sides: Array = battle_log.get("sides", [])
+	var caps := capitals_of(battle_log, world)
 	var pids: Array = battle_log.get("provinces", [])
 	var pid := String(pids[0]) if not pids.is_empty() else ""
 	var i: int = t.index_of(pid) if pid != "" else -1
@@ -523,13 +538,13 @@ static func _site(battle_log: Dictionary, t, world: Dictionary, depths: Array, g
 			## #265: of more sides, the one whose home is nearest a (the first on a tie)
 			var best_d := 1 << 30
 			for si in sides.size():
-				var dsi_home := roads_home(t, a, String(sides[si].faction)) - roads_home(t, b, String(sides[si].faction))
+				var dsi_home := roads_home(t, a, String(sides[si].faction), caps) - roads_home(t, b, String(sides[si].faction), caps)
 				if dsi_home < best_d:
 					best_d = dsi_home
 					near = si
 		elif sides.size() > 1:
-			var d0 := roads_home(t, a, String(sides[0].faction)) - roads_home(t, b, String(sides[0].faction))
-			var d1 := roads_home(t, a, String(sides[1].faction)) - roads_home(t, b, String(sides[1].faction))
+			var d0 := roads_home(t, a, String(sides[0].faction), caps) - roads_home(t, b, String(sides[0].faction), caps)
+			var d1 := roads_home(t, a, String(sides[1].faction), caps) - roads_home(t, b, String(sides[1].faction), caps)
 			near = 1 if d1 < d0 else 0
 		out = {"site": site, "axis": axis, "near": near, "where": "border"}
 		out["site"] = _centred(out["site"], axis, depths, near)
@@ -545,13 +560,13 @@ static func _site(battle_log: Dictionary, t, world: Dictionary, depths: Array, g
 			## #265: the attackers' roads home, together
 			for si in sides.size():
 				if si != dsi:
-					a_dir += home_dir(t, pid, String(sides[si].faction))
+					a_dir += home_dir(t, pid, String(sides[si].faction), caps)
 			a_dir = a_dir.normalized() if a_dir.length() > 0.2 else Vector2.ZERO
 		else:
 			var asi := 1 - dsi
-			a_dir = home_dir(t, pid, String(sides[asi].faction))
+			a_dir = home_dir(t, pid, String(sides[asi].faction), caps)
 		if a_dir == Vector2.ZERO:
-			a_dir = -home_dir(t, pid, String(sides[dsi].faction))
+			a_dir = -home_dir(t, pid, String(sides[dsi].faction), caps)
 		if a_dir == Vector2.ZERO:
 			a_dir = _gate_dir(t, pid)
 		if fortresses.has(pid):
@@ -579,13 +594,13 @@ static func _site(battle_log: Dictionary, t, world: Dictionary, depths: Array, g
 				"fort": {"faction": fac, "world": false}}
 		return {"site": c, "axis": a_dir, "near": dsi, "where": "stage"}
 	## nobody defends: each side takes the end nearer its home
-	var h0 := home_dir(t, pid, String(sides[0].faction)) if sides.size() > 0 else Vector2.ZERO
-	var h1 := home_dir(t, pid, String(sides[1].faction)) if sides.size() > 1 else Vector2.ZERO
+	var h0 := home_dir(t, pid, String(sides[0].faction), caps) if sides.size() > 0 else Vector2.ZERO
+	var h1 := home_dir(t, pid, String(sides[1].faction), caps) if sides.size() > 1 else Vector2.ZERO
 	if sides.size() > 2:
 		## #265: side 0 at its end, the others toward their roads home together
 		h1 = Vector2.ZERO
 		for si in range(1, sides.size()):
-			h1 += home_dir(t, pid, String(sides[si].faction))
+			h1 += home_dir(t, pid, String(sides[si].faction), caps)
 		h1 = h1 / float(sides.size() - 1)
 	var axis2 := h1 - h0
 	if axis2.length() < 0.2:
@@ -779,7 +794,7 @@ static func _footprint(site: Vector2, axis: Vector2, depths: Array, near: int, f
 
 
 static func _roster(faction_id: String) -> Array:
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():  # CW gaps: the Candlewake's roster order too
 		if f.id == faction_id:
 			var ids := []
 			for u in f.unit_types:

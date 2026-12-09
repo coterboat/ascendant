@@ -188,7 +188,7 @@ static func prebake() -> void:
 static func _bake() -> void:
 	var t: RefCounted = Terrain3D.build()
 	WorldView.plan_of(t)
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():  # CW gaps: the Candlewake's colour party too (their kits fall back to the shared rows)
 		for kind in ["fortress", "fort", "camp"]:
 			Models.building_model(kind, String(f.id))
 		for extra in ["bearer", "musician"]:

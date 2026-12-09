@@ -457,7 +457,11 @@ func _world_info() -> Dictionary:
 	for i in terrain.ids.size():
 		if terrain.has_fort[i] and not terrain.is_capital[i]:
 			forts[terrain.ids[i]] = WorldView.fort_spot(terrain, i)
-	return {"fortresses": fz, "forts": forts, "walls": _walls_info(), "engines": _besieging_engines()}
+	var caps := {}  # CW gaps: the game's capitals, so a Candlewake side stands toward its own (BattleFormation.capitals_of)
+	if game_state != null:
+		for f in game_state.factions:
+			caps[String(f.id)] = String(f.capital)
+	return {"fortresses": fz, "forts": forts, "walls": _walls_info(), "engines": _besieging_engines(), "capitals": caps}
 
 
 # --- battles at walls (M3c S-5, #103; world3d/battle_walls.gd) --------------------------------------------------

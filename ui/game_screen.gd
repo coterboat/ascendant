@@ -600,6 +600,7 @@ func _report_turn() -> int:
 func _set_map_for(faction_id: String) -> void:
 	var eyes := faction_id if not faction_id.is_empty() else viewer()
 	var st := session.state_for(eyes)
+	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
 	map.set_state(st, faction_id)
