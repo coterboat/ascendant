@@ -432,7 +432,7 @@ static func record_death(state: GameState, faction_id: String, turn: int) -> Dic
 ## {} unless the faction's ruler is dead.
 static func succession_info(state: GameState, faction_id: String) -> Dictionary:
 	var f := state.find_faction(faction_id)
-	if f == null or not f.has_ruler() or f.ruler_status != DEAD:
+	if f == null or not f.has_ruler() or f.ruler_status != DEAD or f.out_turn > 0:  # three seats: no successor for one that is out
 		return {}
 	var r := ruler_data(f.ruler_type)
 	var kind := String(r.get("kind", ""))

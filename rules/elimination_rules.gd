@@ -89,6 +89,9 @@ static func remove(s: GameState, faction_id: String, by: String, turn: int) -> D
 	f.out_turn = turn
 	f.out_by = by
 	f.gold = 0
+	if f.has_ruler():
+		f.ruler_status = RulerRules.DEAD  # its ruler leaves the board with its armies, and no successor comes
+		f.successor_turn = 0
 	if s.paths:
 		f.research_target = ""
 	var gone := []
