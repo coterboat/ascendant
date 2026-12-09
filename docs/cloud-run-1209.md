@@ -14,7 +14,9 @@ any of them)
 
 - **Buttons stay where you click.** Recruiting twice used to buy the wrong unit; the research Close button, End turn and the order
   tray used to slide. They stay put, and the order tray never hides an order.
-- **Recruiting is quick:** "+5" and "Max" beside each unit, with the cost and gold left shown before you click.
+- **Recruiting is quick:** "+5" and "Max" beside each unit (siege engines too), with the cost and gold left shown before you click;
+  a fort that fills up greys its rows instead of moving them.
+- **Armies don't pile up over the sea.** Three or more armies in one province show as one plate with "+N"; hover to open them.
 - **Sieges explain themselves.** Marching onto walls says "besiege, no battle this turn", shows the garrison against your army, offers
   "Storm now" with the odds, and warns when the army inside could march out and meet you on the border.
 - **One way of saying the odds everywhere** ("likely loss · won 3 of 24 test battles"), and the hover always agrees with the line.
@@ -38,6 +40,9 @@ your verdict on the base batch (see For Alex).
 
 Decisions and things only you can do (nothing here blocks the run; I keep going on other work):
 
+- **Plate folding starts at three armies** (`STACK_FOLD = 3` in `world3d/board_overlay.gd`): an enemy stack of three or more shows one
+  plate plus "+N"; the hidden armies are named in the chip's hover. Easy to change. At 125% with 9+ orders the tray still shows only
+  number and icon; a hover list of every order would cover that if you want it.
 - **#249 CRASH-1 stays open only because #268 isn't merged into `main`.** `next` has had the fix since 10-22. Merging #268 into
   main (or promoting `next`) closes it.
 - **Art budget (12-09, relayed by the director):** this run may spend up to **1,500 Ludo credits** (and ElevenLabs freely). Confirmed the
@@ -121,7 +126,15 @@ probe on the round's own save). A won fight's cost is forecast from the same tes
 you win, you lose about 47% of your hit points"; the storm actually cost 48%). The opening frame takes in every figure. Looked at: the
 panel at round 4 of the storm. Not built: armies don't visibly close and clash in any battle (no approach motion exists; see For Alex).
 
-**Lanes now:** recruit (claude/b4-recruit) and the Normal computer's mid-game (claude/b4-aimid).
+**Lane recruit merged (c6bd692, cdf6991, 1ea3279, 86e3d68, ee6c029), verified (compile 583/0; full suite 2279 passed, 0 failed, no
+SCRIPT ERROR):** the recruit rows no longer move: each fort in the picker is one line ("Fangridge (citadel): 8 of 8 · full"), the
+reason sits under the rows, and a full fort keeps its rows greyed (real-click probe that fails 10 checks on the old code). The siege
+engine row has +5/Max too. A province's armies are one group of plates on its own land: two side by side, three or more fold into
+one plate plus "+N" that opens on hover (round 4's turn-11 save: five plates no longer climb over the sea). The selection glow keeps
+the terrain. The tray keeps short words at 9+ orders ("→ Crow.", "Tusk."); at 125% with 10 orders it still drops to number and icon.
+Order lines are shorter and a cut one ends "… more on hover". Looked at: turn-11 plates at 1600, the full-fort picker.
+
+**Lanes now:** the Normal computer's mid-game (claude/b4-aimid).
 
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
