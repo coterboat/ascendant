@@ -48,6 +48,62 @@ static func vision_level(state: GameState, viewer: String, pid: String, memory: 
 
 # --- numbers as players read them (§2.4) ---------------------------------------------------------------
 
+## The garrison of `pid` as the viewer may state it: {"count", "units", "leaders", "approx", "known", "text", "armies", "leader_names"}.
+## `count` is the fighters who defend it (units, commanders and a ruler), as a battle report counts them: newcomer round 1 saw a
+## "0" garrison at Stonegate and still had a fight, because its Hold Captain (a commander, not a unit) still stood there. The
+## armies are the owner's standing in the province (a neutral province's: the Free Holds'), read from `st`, which in a fog game is
+## the viewer's view: in clear sight exact, glimpsed the "≈" estimate of the units, and out of sight (`level` "veiled" or "never")
+## not known ("?"), never what is really there. The board's plates and the march forecast both read it.
+static func garrison_of(st: GameState, pid: String, level: String) -> Dictionary:
+	var out := {"count": 0, "units": 0, "leaders": 0, "approx": false, "known": true, "text": "0", "armies": 0, "leader_names": []}
+	var p := st.find_province(pid) if st != null else null
+	if p == null:
+		return out
+	if level == FogRules.VEILED or level == NEVER:
+		out.known = false
+		out.text = "?"
+		return out
+	var owner_id: String = p.owner if not p.owner.is_empty() else IndependentData.FACTION_ID
+	for a in st.armies:
+		if a.location != pid or a.owner != owner_id or String(a.seen.get("level", "")) == FogData.MEMORY:
+			continue
+		out.armies += 1
+		if is_stand_in(a) and String(a.seen.get("level", "")) == FogRules.GLIMPSE:
+			out.approx = true
+			out.units += int((a.seen.get("total", {}) as Dictionary).get("shown", a.units.size()))
+		else:
+			out.units += a.units.size()
+		for lead in [a.commander, a.ruler]:
+			if lead != null:
+				out.leaders += 1
+				(out.leader_names as Array).append(lead.type.name)
+	out.count = int(out.units) + int(out.leaders)
+	out.text = ("≈%d" if out.approx else "%d") % out.count
+	return out
+
+
+## The garrison's hover words for garrison_of's `g` at `where` (a province name): how many fighters, how sure, what a march meets.
+static func garrison_words(where: String, g: Dictionary) -> String:
+	if not bool(g.known):
+		return "You can't see %s now, so you can't say who stands in it. A rival's armies out of sight show only as grey ghosts of what you last saw. Land in clear sight shows its garrison exactly." % where
+	if int(g.armies) == 0:
+		return "No army stands in %s: an enemy that marches in takes it without a battle." % where
+	var units := int(g.units)
+	var leaders := int(g.leaders)
+	var names := "its " + RulerRules._and_list((g.leader_names as Array).map(func(n): return String(n)))
+	if units == 0:
+		return "No units stand in %s, but %s still %s, and a commander or ruler alone still defends: an enemy that marches in fights a battle there." % [
+			where, names, "does" if leaders == 1 else "do"]
+	var about := "about " if bool(g.approx) else ""
+	var count := int(g.count)
+	var body := "%s%d %s %s in %s, in %s, defending it: %s%d %s" % ["About " if bool(g.approx) else "", count,
+		"fighter" if count == 1 else "fighters", "stands" if count == 1 else "stand", where, TooltipText.count(int(g.armies), "army", "armies"),
+		about, units, "unit" if units == 1 else "units"]
+	body += " and %s, who %s too." % [names, "fights" if leaders == 1 else "fight"] if leaders > 0 else ", with no commander."
+	if bool(g.approx):
+		body += " You glimpse them, so the number is rounded."
+	return body
+
 ## The number of a round count without "about": "20", or "1-2".
 static func about(rc: Dictionary) -> String:
 	return FogData.FEW_TEXT if String(rc.get("text", "")) == FogData.FEW_TEXT else str(int(rc.get("shown", 0)))
