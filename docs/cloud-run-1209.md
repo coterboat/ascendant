@@ -89,6 +89,16 @@ hovered there). Reproduced on the lane's own branch; sent back to the lane, **fi
 frame near the stands' zoom threshold, so the hovered one was freed); tokens now rebuild only when their marks change. test_order_tray
 + test_endgame_ui on this branch: 36 passed, 0 failed.
 
+**Lane odds merged (d6531af, f0a114b, 85e90ce; conflict with endgame's turn-start notices resolved, both kept), verified:** compile
+565/0; 408 passed, 0 failed across endgame, odds_agree, alerts, game_screen, chronicle, fort_panel, selection_cards, fog_ui,
+orders_ui, siege, ruler_battles, autobattle, order_tray, research, save_load, muster_card, victory. Every battle forecast now reads
+"likely loss · won 3 of 24 test battles" from one function (turn 15's relief: the glance tested it without the garrison that a click
+sends out); a "Danger at X" notice, Chronicle need and first card line when a visible enemy could take your capital or beat your
+ruler's army, naming what it is made of; merge refusals that explain; auto research said once. **Cost bounded** on round 1's turn-32
+save: turn start 651 → 189 ms (stress case), a card build up to 1,965 → 29 ms; one deferred check of 250-320 ms per turn remains for
+very big armies (open). I trimmed the danger notice afterwards (it was ten lines). Looked at: the relief glance agreeing with its
+paragraph, the danger notice, the danger line on an army card.
+
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
 is the test rig's silent audio driver. So no Ludo credits spent yet: nothing a player hit was missing art.
