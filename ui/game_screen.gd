@@ -210,6 +210,7 @@ var fog_missed: Array = []
 var _fog_missed_from := 1
 var _fog_missed_turns := {}
 var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
+var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
 var _auto_watched := {}  # M3-5: faction id -> the report turn whose battles auto-watch already played for them
 var chronicle := SiegeChronicle.new()  # M3c S-3: the first-siege sentences and the victory screen's siege numbers
@@ -1064,8 +1065,9 @@ func show_notice(title: String, text: String) -> void:
 	notice_panel.visible = true
 	_fog_hint_up = false
 	_turn_notice = false
-	notice_ok.text = "OK"
-	notice_ok.tooltip_text = "Hide this notice."
+	_notice_shown_at = Time.get_ticks_usec()
+	notice_ok.text = "OK · Esc"
+	notice_ok.tooltip_text = TooltipText.plain("OK", "Hide this notice. Esc does the same.")
 	notice_watch.visible = false
 	_notice_battle = {}
 
@@ -1111,9 +1113,25 @@ func _on_notice_watch() -> void:
 
 
 ## Newcomer round 3: a turn-start notice (a province lost, a danger, research going on by itself, a first battle) is up. Game saved,
-## Game loaded and the fog hint are not: they keep their own OK.
+## Game loaded and the fog hint are not (Esc still closes them, newest first: notice_on_top).
 func turn_notice_up() -> bool:
 	return notice_panel != null and notice_panel.visible and _turn_notice
+
+
+## Any notice is up (a turn start's, Game saved, Game loaded, the fog hint).
+func notice_up() -> bool:
+	return notice_panel != null and notice_panel.visible
+
+
+## Newcomer round 5 (turn 23: the Chronicle had stayed open from the last turn's Plan, so Esc closed it and the "Danger at Crownkeep" notice
+## that came up after it stayed): Esc closes the newest thing first. True while a notice is up and came after the Chronicle opened (or the
+## Chronicle is shut).
+func notice_on_top() -> bool:
+	if not notice_up():
+		return false
+	if chronicle_hud == null or not chronicle_hud.is_open():
+		return true
+	return _notice_shown_at >= int(chronicle_hud.opened_at)
 
 
 func chronicle_opened_by_itself() -> bool:
@@ -1126,6 +1144,14 @@ func dismiss_turn_start() -> void:
 	if chronicle_opened_by_itself():
 		chronicle_hud.close()
 	if notice_panel != null and notice_panel.visible:
+		_on_notice_ok()
+
+
+## Esc on a notice: the turn start's closes as its OK does (dismiss_turn_start); any other as its own OK.
+func _close_notice() -> void:
+	if turn_notice_up():
+		dismiss_turn_start()
+	else:
 		_on_notice_ok()
 
 
@@ -1288,7 +1314,10 @@ func _register_cancel_layers() -> void:
 	# "chronicle" step (the turn's news): one Esc closes both when the Chronicle opened by itself; a Chronicle the player opened closes
 	# first on its own; the notice alone closes before the card (the capital's card is up at every turn start).
 	map.ui_cancel.register("chronicle", func(): return turn_notice_up() and chronicle_opened_by_itself(), dismiss_turn_start, 10)
-	map.ui_cancel.register("chronicle", turn_notice_up, dismiss_turn_start, -10)
+	# Newcomer round 5: newest first. A notice that came up after the Chronicle opened closes before it (any notice: Game saved, the fog
+	# hint...); the Chronicle's own provider (priority 0) closes a Chronicle opened after the notice; the notice closes after it.
+	map.ui_cancel.register("chronicle", notice_on_top, _close_notice, 5)
+	map.ui_cancel.register("chronicle", notice_up, _close_notice, -10)
 	map.ui_cancel.set_menu_opener(func(): if session != null: open_menu())
 	codex.cancel_router = func(): map.ui_cancel.cancel()
 
