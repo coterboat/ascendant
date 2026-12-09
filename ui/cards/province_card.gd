@@ -208,7 +208,15 @@ func _add_facts(p: Province) -> void:
 		for f in state.factions:
 			if f.capital == p.id:
 				capital_text = "Yes, the capital of %s" % f.faction_name
-	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", TooltipText.codex_text("capital")))
+	var capital_tip := TooltipText.codex_text("capital")
+	var stake := Forecast.capital_stake_text(state, viewing_faction_id)
+	var vf := state.find_faction(viewing_faction_id)
+	if vf != null and vf.capital == p.id and not stake.is_empty():
+		# Newcomer round 5: what is at stake, on the capital's own fact line (as long as the line it replaces, so the card keeps its
+		# facts in view at 125%: tests/test_table_geometry.gd).
+		capital_text = "yours; losing it loses the game"
+		capital_tip = "%s %s" % [stake, capital_tip]
+	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", capital_tip))
 	capital_label.name = "CapitalLabel"
 	link(capital_label, "capital")
 	if state.sieges:

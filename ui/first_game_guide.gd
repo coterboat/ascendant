@@ -102,7 +102,7 @@ var systems_toggle: Button  # the "Also on: ..." row: opens and folds the other 
 var systems_lines_box: VBoxContainer  # the other systems' lines, folded until the row is pressed
 var system_lines := {}  # system id -> the RichTextLabel of its line
 var closing_label: Label
-var goal_label: Label  # newcomer round 5: "If Crownkeep falls, you lose the game." (folded or not)
+var goal_label: Label  # newcomer round 5: "If Crownkeep falls, you lose the game." (unfolded; folded, the capital card says it)
 var how_button: Button
 var _showing := ""  # the faction id whose card is up
 var _turn := 0  # the turn it was shown for
@@ -187,6 +187,8 @@ func unfolded_height() -> float:
 		var check: Control = step_checks[id]
 		if not check.visible:
 			h += check.get_combined_minimum_size().y + sep
+	if not goal_label.visible and not goal_label.text.is_empty():
+		h += goal_label.get_combined_minimum_size().y + sep
 	return h + _in_box(_systems_height(false), sep) - _in_box(_systems_height(true), sep)
 
 
@@ -348,7 +350,9 @@ func _tick(states: Dictionary) -> void:
 
 ## Folded, only the step to do next shows (none once all are ticked), with the fog line; the "Also on" row waits for the unfold.
 func _apply_fold() -> void:
-	goal_label.visible = not goal_label.text.is_empty()  # folded too: the turn opens with the capital's card, which folds the guide
+	# Unfolded only: folded, the capital's card that folds the guide says it on its Capital line, and a line more here cost that card
+	# its facts at 125% (tests/test_table_geometry.gd).
+	goal_label.visible = not _folded and not goal_label.text.is_empty()
 	var next := next_step()
 	for id in step_checks:
 		(step_checks[id] as Control).visible = not _folded or id == next

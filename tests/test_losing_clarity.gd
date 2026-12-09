@@ -304,3 +304,15 @@ func test_the_sally_choice_comes_first_with_holding_ticked() -> void:
 	hold.button_pressed = true
 	assert_eq(map.orders.orders().filter(func(o): return o is SiegeOrder).size(), 0, "ticking hold calls the sally back")
 	map.free()
+
+
+func test_your_capitals_card_says_the_stake_on_its_capital_line_and_a_rivals_does_not() -> void:
+	var map := _map(GameState.new(5))
+	map.select_province("crownkeep")
+	var mine := _node(map.details, "CapitalLabel") as Label
+	assert_eq(mine.text, "Capital: yours; losing it loses the game")
+	assert_true(_flat(mine.tooltip_text).contains("If Crownkeep falls, you lose the game."), mine.tooltip_text)
+	map.selected_army_id = ""
+	map.select_province("fangridge")
+	assert_eq((_node(map.details, "CapitalLabel") as Label).text, "Capital: Yes, the capital of Thornmane Clans")
+	map.free()
