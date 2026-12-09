@@ -274,7 +274,7 @@ func test_with_no_other_province_the_rate_names_the_capital_alone() -> void:
 	var fresh := _game()
 	var crownkeep := fresh.find_province(fresh.find_faction(CROWN).capital).name
 	var fc := Forecast.research(fresh, CROWN)
-	assert_true(String(fc.text).contains("you gain %d a turn (%s %d)." % [capital, crownkeep, capital]), fc.text)
+	assert_true(String(fc.text).contains("you gain %d a turn (%s %d):" % [capital, crownkeep, capital]), fc.text)
 	AscensionRules.set_target(fresh, CROWN, _kind(CROWN, PathData.TIER1)[0])
 	fc = Forecast.research(fresh, CROWN)
 	assert_true(String(fc.text).contains("You gain %d a turn (%s %d)" % [capital, crownkeep, capital]), fc.text)
@@ -574,7 +574,7 @@ func test_forecast_text_and_the_progress_breakdown() -> void:
 	assert_true(String(b.description).begins_with("Arbalests needs 15, so it is done at the end of turn 1 and 6 carry over."), b.description)
 	# No target: what is waiting. An Oath: what it closes, and the transformation after it ("about").
 	s.find_faction(CROWN).research_target = ""
-	assert_eq(String(Forecast.research(s, CROWN).text), "Choose what to research: 12 research is waiting, and you gain 9 a turn (Crownkeep 5, 4 other provinces 4).")
+	assert_eq(String(Forecast.research(s, CROWN).text), "Nothing is being researched. 12 research points are saved, not lost, and you gain 9 a turn (Crownkeep 5, 4 other provinces 4): pick what to research next.")
 	var both := AscensionRules.with_nodes(s, CROWN, ["crown_charters"])
 	var oath := Forecast.research(both, CROWN, [], "crown_oath_forge")
 	assert_true(String(oath.text).contains("Swearing it closes the Celestial Host for the rest of the game"), oath.text)
@@ -698,3 +698,67 @@ func test_a_recorded_game_with_research_replays_to_an_identical_state() -> void:
 	assert_true(replayed.state.paths)
 	var history_text := JSON.stringify(rec.history)
 	assert_true(history_text.contains("\"type\":\"research\""), "research orders are in the history")
+
+
+# --- research carries on along its line (newcomer round 1: picks piled up unseen) ----------------------------
+
+func test_carry_on_follows_the_line_last_researched_and_never_picks_a_lock_in() -> void:
+	var s := _game()
+	assert_eq(AscensionRules.carry_on(s, CROWN), "", "nothing researched yet: the first pick is the player's")
+	var one := AscensionRules.with_nodes(s, CROWN, ["crown_drillyard"])
+	assert_eq(AscensionRules.carry_on(one, CROWN), "crown_arbalests", "the node that needs Drillyard comes first")
+	var two := AscensionRules.with_nodes(s, CROWN, ["crown_drillyard", "crown_arbalests"])
+	assert_eq(AscensionRules.carry_on(two, CROWN), "crown_charters", "then the rest of the line, cheapest first")
+	var four := AscensionRules.with_nodes(s, CROWN, ["crown_drillyard", "crown_arbalests", "crown_charters", "crown_stables"])
+	assert_true(AscensionRules.available_nodes(four, CROWN).has("crown_oath_dawn"), "an Oath is open")
+	assert_eq(AscensionRules.carry_on(four, CROWN), "", "but an Oath is never picked for you: the player must choose")
+	assert_true(PathView.needs_you(four, CROWN).begins_with("Pick what to research next"), "so it is a need")
+	assert_eq(PathView.needs_you(one, CROWN), "", "while research carries on, it is not")
+	one.find_faction(CROWN).research_target = "crown_charters"
+	assert_eq(AscensionRules.carry_on(one, CROWN), "", "a target is set: nothing to carry on")
+	# After an Oath and its transformation, the line is the last ordinary node.
+	var sworn := AscensionRules.with_nodes(s, CROWN, ["crown_drillyard", "crown_charters", "crown_oath_dawn", "crown_celestial_host"])
+	assert_eq(AscensionRules.carry_on(sworn, CROWN), "crown_stables", "Remount Stables needs Market Charters, done last before the Oath")
+
+
+func test_carry_on_in_a_magic_game_keeps_to_the_school() -> void:
+	var s := GameState.with_magic(7)
+	var lit := AscensionRules.with_nodes(s, CROWN, ["sunlance"])
+	assert_eq(AscensionRules.carry_on(lit, CROWN), "dawn_blessing", "the next spell of the Sun")
+	var path := AscensionRules.with_nodes(lit, CROWN, ["crown_drillyard"])
+	assert_eq(AscensionRules.carry_on(path, CROWN), "crown_arbalests", "the path line when the path was researched last")
+
+
+func test_a_person_who_ends_the_turn_with_nothing_chosen_carries_on_and_it_replays() -> void:
+	var s := AscensionRules.with_nodes(_game(13), CROWN, ["crown_drillyard"])
+	s.find_faction(CROWN).research_points = 40
+	var session := GameSession.new(s, [CROWN, CLANS], 13)
+	assert_eq(session.carried_research(), "crown_arbalests", "the chip can say what End turn will queue")
+	assert_eq(session.end_turn(), "")
+	assert_eq(session.current_player(), CLANS)
+	if session.phase() == GameSession.Phase.HANDOFF:
+		session.acknowledge_handoff()
+	session.end_turn()
+	var after := session.state()
+	assert_true(AscensionRules.has_node(after, CROWN, "crown_arbalests"), "Arbalests was researched without a pick")
+	var crown_orders: Array = session.history()[0].orders[CROWN]
+	assert_eq(crown_orders.size(), 1)
+	assert_eq(String(crown_orders[0].get("type", "")), "research", "it is an ordinary research order in the history")
+	assert_eq(AscensionRules.research_target(after, CLANS), "", "the second person had nothing to carry on to")
+	# A pick of the player's own is never replaced.
+	if session.phase() == GameSession.Phase.HANDOFF:
+		session.acknowledge_handoff()
+	assert_eq(session.carried_research(), "crown_charters")
+	assert_eq(session.queue_research("crown_stables").is_empty(), false, "Remount Stables needs Market Charters")
+	assert_eq(session.queue_research("crown_charters"), "")
+	assert_eq(session.carried_research(), "", "a research order is queued: nothing to carry on")
+	var replayed := GameSession.replay(JSON.parse_string(JSON.stringify(session.record())))
+	assert_eq(JSON.stringify(replayed.state.to_dict()), JSON.stringify(after.to_dict()), "the carried order replays to the same state")
+
+
+func test_a_computer_seat_plans_its_own_research() -> void:
+	var s := AscensionRules.with_nodes(_game(13), CLANS, ["beasts_boar_hide"])
+	var session := GameSession.new(s, [CROWN, CLANS], 13, null, {CLANS: "normal"})
+	session.end_turn()
+	assert_eq(session.current_player(), CLANS)
+	assert_eq(session.carried_research(), "", "the computer is never given a carried order")

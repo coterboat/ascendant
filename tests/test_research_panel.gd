@@ -203,7 +203,8 @@ func test_research_this_queues_through_the_session_with_its_forecast() -> void:
 	var game := _game({"paths": true})
 	var hud := game.research_hud
 	assert_true(hud.chip.visible, "the chip shows in a paths game")
-	assert_true(hud.chip.text.begins_with("Research: choose"), hud.chip.text)
+	assert_true(hud.chip.text.begins_with("Research: pick one"), hud.chip.text)
+	assert_true(hud.asks_for_pick(), "nothing chosen and nothing to carry on to: the chip wears its frame and pill")
 	hud.chip.pressed.emit()
 	var panel := hud.panel
 	assert_true(panel != null and panel.visible, "the chip opens the research panel")
@@ -443,7 +444,9 @@ func test_the_chip_appears_only_in_games_with_paths_and_fits_the_top_bar() -> vo
 	assert_true(chip.visible)
 	var c := PathView.chip(game.map.state, CROWN, [])
 	assert_eq(chip.text, String(c.text))
-	assert_true(chip.tooltip_text.begins_with(TooltipText.from_breakdown(Breakdown.research_progress(game.map.state, CROWN))), "the chip's tooltip is the research breakdown")
+	assert_true(chip.tooltip_text.begins_with(TooltipText.wrap_text(String(c.tooltip))), "the chip's tooltip first says plainly what it means now")
+	assert_true(String(c.tooltip).contains("not lost: they are saved"), c.tooltip)
+	assert_true(chip.tooltip_text.contains(TooltipText.from_breakdown(Breakdown.research_progress(game.map.state, CROWN))), "then the research breakdown")
 	assert_eq(String(chip.get_meta(CodexLink.META)), "research_order")
 	var top := preload("res://tests/test_table_hud.gd").new()
 	top._assert_fits(game.map, "paths game with the research chip")
@@ -493,8 +496,15 @@ func test_the_turn_report_speaks_to_you_about_your_transformation_and_needs_you(
 	assert_eq(game.session.current_player(), CROWN)
 	var own := _visible_text(game.report_panel)
 	assert_true(own.contains("Your people have become the Celestial Host."), "seat 1 reads its own transformation")
+	# Newcomer round 1: nothing is chosen after the transformation, but research carries on along the line last researched
+	# (a tier II node after the tier I ones), so it is not a need: the chip names what End turn will queue.
 	var needs := game.report_panel.needs_you_label
-	assert_true(needs != null and needs.text.begins_with("Needs you: Choose what to research"), "the needs-you line: nothing is chosen after a transformation")
+	assert_true(needs == null or not needs.visible or not needs.text.contains("research"), "no research need while research carries on")
+	var next := AscensionRules.carry_on(game.session.state(), CROWN)
+	assert_true(AscensionRules.node_kind(next) == PathData.TIER2, "it carries on to a tier II node: %s" % next)
+	assert_eq(game.session.carried_research(), next)
+	assert_true(game.research_hud.chip.text.begins_with("Research: %s" % AscensionRules.node_name(next)) and game.research_hud.chip.text.ends_with("auto"), game.research_hud.chip.text)
+	assert_false(game.research_hud.asks_for_pick())
 	game.close_turn_report()
 	game.end_turn()
 	game.handoff.ready_button.pressed.emit()

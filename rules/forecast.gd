@@ -742,11 +742,11 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 			out.text = "Nothing is left to research: your path and your arcana are researched or closed. At the end of this turn your scholars sell %d research for %d gold (%d research a gold)." % [
 				int(sold.research), int(sold.gold), MagicData.RESEARCH_SOLD]
 		elif AscensionRules.path_complete(view, faction_id) and MagicRules.has_magic(view):
-			out.text = "Path complete. Your arcana are still open: choose a spell in the Magic tab (%d research waiting, %d a turn)." % [pool, per_turn]
+			out.text = "Path complete. Your arcana are still open: choose a spell in the Magic tab (%d research points saved, %d a turn)." % [pool, per_turn]
 		elif AscensionRules.path_complete(view, faction_id):
 			out.text = "Path complete: everything on your path is researched or closed. Research keeps saving up (%d now, %d a turn)." % [pool, per_turn]
 		else:
-			out.text = "Choose what to research: %d research is waiting, and you gain %d a turn (%s)." % [pool, per_turn, rate.short]
+			out.text = "Nothing is being researched. %d research points are saved, not lost, and you gain %d a turn (%s): pick what to research next." % [pool, per_turn, rate.short]
 		return out
 	var check := AscensionRules.check_research(view, faction_id, target)
 	out.target = target
