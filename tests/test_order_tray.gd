@@ -427,6 +427,24 @@ func test_a_long_tray_drops_the_words_then_puts_the_newest_behind_more_and_never
 		words_w += t.width_for(true) + OrderTray.GAP
 		icons_w += t.width_for(false) + OrderTray.GAP
 	assert_true(icons_w < words_w, "a number and icon is narrower than the words")
+	# Newcomer round 4 ("1 → × 2 → × 3-5 ⚇ ×" at 9+ orders): room for short words, not whole ones: every token keeps a short name
+	var short_w := 0.0
+	for t in tray.tokens():
+		short_w += t.width_short() + OrderTray.GAP
+	assert_true(icons_w < short_w and short_w < words_w, "short words sit between: %d < %d < %d" % [icons_w, short_w, words_w])
+	tray.set_max_width(short_w + 20.0)
+	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.SHORT, n, false], "every token stays, with short words")
+	for t in tray.tokens():
+		var whole := String(t.mark.get("label", ""))
+		assert_eq(t.label.text, OrderToken.short_words(whole, tray.short_chars()), "%s says %s for %s" % [t.name, t.label.text, whole])
+		assert_true(t.label.visible == not whole.is_empty(), "%s shows them" % t.name)
+		assert_true(t.label.text.length() <= whole.length() + 1, "no longer than the words")
+	# less room: fewer letters, down to three, before none
+	var three := 0.0
+	for t in tray.tokens():
+		three += t.width_short(OrderToken.SHORT_MIN) + OrderTray.GAP
+	tray.set_max_width(three + 20.0)  # the divider before the realm token
+	assert_eq([tray.fit_mode(), tray.short_chars()], [OrderTray.Fit.SHORT, OrderToken.SHORT_MIN], "a tight tray keeps three letters a token")
 	# room for every token as number and icon, not with words
 	tray.set_max_width(icons_w + 20.0)
 	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.ICONS, n, false], "every token stays, as number and icon")
@@ -464,12 +482,13 @@ func test_a_long_tray_drops_the_words_then_puts_the_newest_behind_more_and_never
 	# room again: everything comes back to the strip
 	tray.set_max_width(10000.0)
 	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.WORDS, n, false], "and back")
+	assert_eq(tray.tokens().map(func(t): return t.label.text), tray.tokens().map(func(t): return String(t.mark.get("label", ""))), "with their whole words")
 	assert_eq(tray.tokens().map(func(t): return t.get_parent()), tray.tokens().map(func(_t): return tray.strip), "every token in the strip again")
 	assert_eq(_shape(tray).map(func(x): return x[0]).slice(0, 5), ["1", "2", "3", "4", "5"], "in their order")
 	tray.free()
 
 
-func test_below_1600_logical_a_token_keeps_its_number_or_icon_and_the_words_go_to_the_tooltip() -> void:
+func test_below_1600_logical_a_token_keeps_short_words_or_its_number_or_icon_and_the_words_go_to_the_tooltip() -> void:
 	var s := _world()
 	var c := OrdersController.new(s, CLANS)
 	var add := _adders(s)
@@ -480,12 +499,20 @@ func test_below_1600_logical_a_token_keeps_its_number_or_icon_and_the_words_go_t
 	for t in tray.tokens():
 		assert_true(t.label.visible, "wide: the words show")
 	tray.set_compact(true)
+	assert_eq([tray.fit_mode(), tray.short_chars()], [OrderTray.Fit.SHORT, OrderToken.SHORT_CHARS], "compact, with room: short words")
+	for t in tray.tokens():
+		assert_eq(t.label.text, OrderToken.short_words(String(t.mark.label)), "compact: short words (%s)" % t.label.text)
+		assert_true(t.icon.visible and (t.chip != null or bool(t.mark.realm)), "and the number or the icon stays")
+	tray.set_max_width(1.0)
+	tray.set_max_width(tray.tokens().reduce(func(acc, t): return acc + t.width_for(false) + OrderTray.GAP, 0.0) + 4.0)
+	assert_eq(tray.fit_mode(), OrderTray.Fit.ICONS, "compact, without room for short words: number and icon")
 	for t in tray.tokens():
 		assert_false(t.label.visible, "compact: the words are gone")
 		assert_true(t.icon.visible and (t.chip != null or bool(t.mark.realm)), "and the number or the icon stays")
 	assert_eq(tray.tokens().map(func(t): return t.get_tooltip(Vector2.ZERO)), tooltips, "the tooltip is the same, so the words are one hover away")
 	tray.refresh(c)
 	assert_false(tray.tokens()[0].label.visible, "a rebuilt tray stays compact")
+	tray.set_max_width(10000.0)
 	tray.set_compact(false)
 	assert_true(tray.tokens()[0].label.visible, "and goes back when the window is wide")
 	tray.free()
@@ -825,6 +852,19 @@ func test_the_live_tray_takes_real_clicks_and_keeps_clear_of_the_plates() -> voi
 ## Newcomer round 3 (1280x720, t10 and t13): the tray cut "Storm Blackwood" to "Storm Blackwo…" and "2 Sunstone Adepts" with the tray
 ## half empty: the marks cut every label at 14 letters though a token holds 150 px of words. A label is cut only past what a token can
 ## show (where the tray has no room for every token's words, the fit shows them all as number and icon instead).
+func test_short_words_keep_a_count_and_cut_a_long_name_with_a_stop() -> void:
+	assert_eq(OrderToken.short_words("Stonegate"), "Stoneg.")
+	assert_eq(OrderToken.short_words("×3 Fangthrowers"), "×3 Fangth.", "a count stays whole")
+	assert_eq(OrderToken.short_words("×3 Tuskers"), "×3 Tuskers", "a name one letter over is not cut to save a letter")
+	assert_eq(OrderToken.short_words("Merge"), "Merge", "short words stay whole")
+	assert_eq(OrderToken.short_words("Crownkeep"), "Crownk.")
+	assert_eq(OrderToken.short_words("Thornmane Shamans", 4), "Sham.", "a name of several words keeps its noun")
+	assert_eq(OrderToken.short_words("War Bear", 4), "Bear")
+	assert_eq(OrderToken.short_words("Ironspike", 8), "Ironspike", "one letter over is left whole")
+	assert_eq(OrderToken.short_words(""), "")
+	assert_eq(OrderToken.short_words("Crownkeep", 4), "Crow.", "fewer letters when the tray is tighter")
+
+
 func test_a_tray_word_is_not_cut_short_of_what_a_token_holds() -> void:
 	var font := ThemeDB.get_project_theme().get_font("font", "Label") if ThemeDB.get_project_theme() != null else ThemeDB.fallback_font
 	for words in ["Storm Blackwood", "×2 Sunstone Adepts", "Storm Fangridge"]:

@@ -528,7 +528,7 @@ func queue_sacrifice(mandate_id: String) -> String:
 	var reason := orders.queue_sacrifice(mandate_id)
 	if reason.is_empty():
 		GameAudio.sfx("sacrifice")
-		status_text = "Sacrifice ordered: %s. It resolves first when the turn ends, so your other orders already count on it; cancel it with the cross on its tray token." % \
+		status_text = "Sacrifice ordered: %s. It comes first; your other orders count on it." % \
 			RulerRules.mandate_name(mandate_id)
 		status_text += _removed_text(orders.last_removed())
 	else:
@@ -570,7 +570,7 @@ func queue_cast(ritual: String, army_id: String, target: String, pay: String = C
 	var reason := orders.queue_cast(ritual, army_id, target, pay, size, target_army)
 	if reason.is_empty():
 		GameAudio.sfx("sacrifice")
-		status_text = "Ritual ordered: %s. It is cast before anyone moves when the turn ends, and the army holds; Cancel order on its card, or the cross on its tray token, takes it back." % \
+		status_text = "Ritual ordered: %s, cast before anyone moves; the army holds this turn." % \
 			MagicRules.spell_name(ritual)
 		status_text += _removed_text(orders.last_removed())
 	else:
@@ -1063,11 +1063,11 @@ func _update_ruler_line(f: Faction) -> void:
 func queue_move(army_id: String, to_province: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_move(army_id, to_province)
-	status_text = reason if not reason.is_empty() else "Move ordered. Armies move when the turn ends; Cancel order on the army's card, or the cross on its tray token, takes it back."
+	status_text = reason if not reason.is_empty() else "Move ordered: it marches when the turn ends. Its tray token's cross takes it back."
 	if reason.is_empty() and not orders.last_relief.is_empty():  # M3c: the garrison comes out to join the relief
 		var place := state.find_province(to_province).name
-		status_text = "Relief ordered: it marches into %s when the turn ends, and the garrison comes out to join it: %s. Untick them in %s's fort panel to keep them in." % [
-			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id))), place]
+		status_text = "Relief ordered into %s; the garrison comes out to join it: %s. Untick them in the fort panel to keep them in." % [
+			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id)))]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
 		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
 		status_text = "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % state.find_province(to_province).name
@@ -1085,11 +1085,10 @@ func queue_muster(order: MusterOrder) -> String:
 	if reason.is_empty() and order.kind == MusterOrder.MERGE:
 		# Newcomer round 2: the merged army couldn't march that turn, and nothing said so.
 		var into := TurnReportText.army_name(orders.view_state(), order.to_army, viewing_faction_id)
-		status_text = "%s A merge is an order, carried out first when the turn ends: %s can't march on its own this turn; march %s, which takes everyone. Cancel muster, or the cross on its tray token, undoes it.%s" % [
-			orders.order_text(orders.orders().size() - 1), TurnReportText.army_name(state, order.from_army, viewing_faction_id), into,
-			_removed_text(orders.last_removed())]
+		status_text = "Merge ordered. %s can't march on its own this turn; march %s.%s" % [
+			RulerRules._cap(TurnReportText.army_name(state, order.from_army, viewing_faction_id)), into, _removed_text(orders.last_removed())]
 	elif reason.is_empty():
-		status_text = "%s Armies muster first when the turn ends, before anything moves, so a new army can be given a move now. Cancel muster on the army's card, or the cross on its tray token, undoes it.%s" % [
+		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
 			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]
 	else:
 		status_text = reason
@@ -1106,7 +1105,7 @@ func queue_muster(order: MusterOrder) -> String:
 func queue_recruit(unit_type_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_recruit(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins at your capital when the turn ends."
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at your capital when the turn ends."
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(f.capital)] if f != null else [])
 	_order_sound(reason, "recruit")
@@ -1138,8 +1137,8 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	if done == 0:
 		status_text = reason
 	else:
-		status_text = ("Recruits ordered: %s. They gather where %s stands and join your armies there when the turn ends." % [what, where]) if ruler != null \
-			else ("Recruits ordered: %s. They are paid and join your armies at %s when the turn ends." % [what, where])
+		status_text = ("Recruits ordered: %s join %s when the turn ends." % [what, where]) if ruler != null \
+			else ("Recruits ordered: %s join you at %s when the turn ends." % [what, where])
 		if done < n and not reason.is_empty():
 			status_text += " The next: %s" % reason
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
@@ -1153,7 +1152,7 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 func queue_recruit_with_ruler(unit_type_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_recruit_with_ruler(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins %s where it ends the turn, if you own that province then." % \
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins %s at the turn's end, if you hold that province." % \
 		RulerRules.current_name(state, viewing_faction_id)
 	var ruler := RulerRules.ruler_army(state, viewing_faction_id)
 	_status_about(before, [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [])
@@ -1167,7 +1166,7 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_recruit(unit_type_id, at)
 	var place := state.find_province(at)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins your armies at %s when the turn ends." % (
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at %s when the turn ends." % (
 		place.name if place != null else "your capital")
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(place.id if place != null else (f.capital if f != null else ""))])
@@ -1182,8 +1181,8 @@ func queue_fortify(province_id: String) -> String:
 	var reason := orders.queue_fortify(province_id)
 	if reason.is_empty():
 		var fc := orders.fortify_preview(province_id)
-		status_text = "Fortify ordered: %s at %s stands at the end of turn %d if no enemy army stands there, and takes recruits from turn %d. Cancel it with the cross on its tray token." % [
-			SiegeRules.fort_phrase(int(fc.level)), state.find_province(province_id).name, int(fc.stands), int(fc.recruit_from)]
+		status_text = "Fortify ordered: %s at %s, up at the end of turn %d if no enemy is there." % [
+			SiegeRules.fort_phrase(int(fc.level)), state.find_province(province_id).name, int(fc.stands)]
 	else:
 		status_text = reason
 	_status_about(before, [about_province(province_id)])
@@ -1198,7 +1197,7 @@ func set_storm(province_id: String, on: bool) -> String:
 	var reason := orders.set_storm(province_id, on)
 	var place := state.find_province(province_id).name
 	if reason.is_empty():
-		status_text = ("Storm ordered: every army of yours at %s attacks its garrison when the turn ends. Untick it to wait instead." if on \
+		status_text = ("Storm ordered: your armies attack %s's garrison when the turn ends." if on \
 			else "Storm cancelled: your armies wait at %s, and the walls keep dropping.") % place
 		if not on:
 			status_text += _removed_text(orders.last_removed())
@@ -1221,7 +1220,7 @@ func set_sally(army_id: String, on: bool) -> String:
 	var reason := orders.set_sally(army_id, on)
 	var name := TurnReportText.army_name(state, army_id)
 	if reason.is_empty():
-		status_text = ("Sally ordered: %s comes out when the turn ends and fights the siege lines in the open. Untick it to stay inside." if on \
+		status_text = ("Sally ordered: %s comes out to fight the siege lines when the turn ends." if on \
 			else "%s stays inside the walls.") % (name if on else RulerRules._cap(name))
 	else:
 		status_text = reason
@@ -1237,7 +1236,7 @@ func change_via(index: int) -> void:
 	var before := _orders_about()
 	var about: Array = before[index].about if index >= 0 and index < before.size() else []
 	var reason := orders.change_via(index)
-	status_text = reason if not reason.is_empty() else "Road move changed: it now goes the other way. It moved to the end of your orders."
+	status_text = reason if not reason.is_empty() else "Road move changed: it goes the other way now, last in your orders."
 	_status_about(before, about)  # the same order, at the end of the list now
 	_order_sound(reason, "")
 	_orders_changed()

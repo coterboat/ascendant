@@ -7,15 +7,18 @@ extends HBoxContainer
 ##
 ## A token's hover is its order's sentence and breakdown; a click asks the map screen to focus its place and open its card (Change and
 ## Cancel); its cross, or a right-click, cancels it. A run of the same recruit is one token ("×5 Tuskers", OrderMarks.tray_marks), its
-## cross taking back one at a time. Below 1600 logical width (the compact Table) a token shows its number or icon only and the words are
-## in the tooltip. While the tray is empty the tray's one line of "what to do now" shows in its place (TableHud.hint_label) and the gold
+## cross taking back one at a time. Below 1600 logical width (the compact Table) a token shows its short words ("→ Stoneg.") or, without
+## room for them, its number or icon only; the whole words are in the tooltip. While the tray is empty the tray's one line of "what to do now" shows in its place (TableHud.hint_label) and the gold
 ## line is hidden.
 ##
 ## Every order stays in reach without a hidden scroll (newcomer round 2, t06_tray_clipped.png: with the Chronicle open the strip scrolled
 ## and its first orders went out of sight). When the tokens don't fit the room the Table gives (max_width) the tray steps down:
 ##   1. every token with its words;
-##   2. every token as its number and icon (the board's own badge; the words are in the tooltip);
-##   3. the first tokens as number and icon and a last "+N more" token that opens the rest as a list, each with its words, click and cross.
+##   2. every token with short words ("→ Stoneg.", OrderToken.short_words: newcomer round 4 lost every word at 9+ orders), as many
+##      letters as fit, from six down to three;
+##   3. every token as its number and icon (the board's own badge; the words are in the tooltip);
+##   4. the first tokens as number and icon and a last "+N more" token that opens the rest as a list, each with its words, click and cross.
+## The compact Table (below 1600 logical width) starts at step 2.
 ## No second row: the bottom band is one token tall, and a second row would cover the board or push the seal. The first tokens never
 ## leave: only the newest go behind "+N more".
 ##
@@ -34,7 +37,7 @@ const GAP := 6
 const GOLD_PX := 16
 
 ## How the tray fits its tokens (see the header).
-enum Fit { WORDS, ICONS, MORE }
+enum Fit { WORDS, ICONS, MORE, SHORT }
 
 var strip: HBoxContainer
 ## The "+N more" token (Fit.MORE), and the list it opens with the tokens that didn't fit.
@@ -58,6 +61,7 @@ var _fit_queued := false
 var max_width := INF
 var _shown := 0
 var _fit_mode := Fit.WORDS
+var _short_chars := 0
 var _placed_key: Array = []
 
 
@@ -172,7 +176,12 @@ func more_tokens() -> Array:
 	return _tokens.slice(_shown)
 
 
-## How the tray fits its tokens now (Fit.WORDS, Fit.ICONS or Fit.MORE).
+## How many letters the short words keep now (Fit.SHORT), else 0.
+func short_chars() -> int:
+	return _short_chars
+
+
+## How the tray fits its tokens now (Fit.WORDS, Fit.SHORT, Fit.ICONS or Fit.MORE).
 func fit_mode() -> Fit:
 	return _fit_mode
 
@@ -262,7 +271,16 @@ func _fit() -> void:
 	var mode := Fit.WORDS
 	var shown := n
 	if compact or _strip_width(n, true, divider_w, first_realm) > max_width:
-		mode = Fit.ICONS
+		mode = Fit.SHORT
+	var chars := 0
+	if mode == Fit.SHORT:
+		for k in range(OrderToken.SHORT_CHARS, OrderToken.SHORT_MIN - 1, -1):
+			if _short_width(n, divider_w, first_realm, k) <= max_width:
+				chars = k
+				break
+		if chars == 0:
+			mode = Fit.ICONS
+	if mode == Fit.ICONS:
 		if _strip_width(n, false, divider_w, first_realm) > max_width:
 			mode = Fit.MORE
 			shown = 0
@@ -270,11 +288,10 @@ func _fit() -> void:
 				if _strip_width(k, false, divider_w, first_realm) + (GAP if k > 0 else 0) + _more_width(n - k) <= max_width:
 					shown = k
 					break
-	if mode == Fit.WORDS and compact:
-		mode = Fit.ICONS
 	_shown = shown
 	_fit_mode = mode
-	var key := [mode, shown, n, compact]
+	_short_chars = chars
+	var key := [mode, shown, n, compact, chars]
 	if key == _placed_key:
 		return
 	_placed_key = key
@@ -289,12 +306,14 @@ func _fit() -> void:
 			if i == first_realm and i > 0 and _divider != null:
 				strip.add_child(_divider)
 			strip.add_child(t)
-			if t.is_compact() != (mode != Fit.WORDS):
-				t.set_compact(mode != Fit.WORDS)
+			if t.is_compact() != (mode == Fit.ICONS or mode == Fit.MORE):
+				t.set_compact(mode == Fit.ICONS or mode == Fit.MORE)
+			t.set_short(chars if mode == Fit.SHORT else 0)
 		else:
 			more_list.add_child(t)
 			if t.is_compact():
 				t.set_compact(false)  # the list has room for the words
+			t.set_short(0)
 	strip.visible = shown > 0
 	more_button.visible = shown < n
 	more_button.text = "+%d more" % (n - shown)
@@ -313,6 +332,16 @@ func _strip_width(k: int, words: bool, divider_w: float, first_realm: int) -> fl
 	var w := 0.0
 	for i in k:
 		w += (_tokens[i] as OrderToken).width_for(words and not compact) + (GAP if i > 0 else 0.0)
+	if k > first_realm and first_realm > 0:
+		w += divider_w
+	return w
+
+
+## The strip's width with every token's words cut to `chars` letters.
+func _short_width(k: int, divider_w: float, first_realm: int, chars: int = OrderToken.SHORT_CHARS) -> float:
+	var w := 0.0
+	for i in k:
+		w += (_tokens[i] as OrderToken).width_short(chars) + (GAP if i > 0 else 0.0)
 	if k > first_realm and first_realm > 0:
 		w += divider_w
 	return w

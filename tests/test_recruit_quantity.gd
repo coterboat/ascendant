@@ -139,9 +139,49 @@ func test_each_row_has_plus_five_and_max_with_their_counts_shown_before_anything
 	assert_eq(map.orders.orders().size(), 0, "nothing is queued by showing them")
 	assert_true(section.find_child("RecruitFive_*", true, false) != null and section.find_children("Recruit_*", "Button", true, false).size() == map.orders.recruitable_types_at(capital).size(),
 		"one unit button per row, as before (the quantity buttons aren't Recruit_*)")
-	var engine := SiegeRules.engine_type(CLANS)
-	assert_true(section.find_child("RecruitFive_%s" % String(engine.id).validate_node_name(), true, false) == null, "an engine is a one-off: no quantity")
 	map.free()
+
+
+func test_the_engines_row_has_plus_five_and_max_too_greyed_with_why() -> void:
+	# Newcomer round 4 (t08): the Wallbreakers row had no +5/Max while every other row did. It has them now, live when the rules take
+	# two or more, greyed with what stops them otherwise (an engine needs an army there to carry it).
+	var s := _world(500)
+	var capital: String = s.find_faction(CLANS).capital
+	var engine := SiegeRules.engine_type(CLANS)
+	var eid := String(engine.id).validate_node_name()
+	var map := _map(s)
+	var section := _open_recruit(map, capital)
+	if section == null:
+		map.free()
+		return
+	var five := section.find_child("RecruitFive_%s" % eid, true, false) as Button
+	var most := section.find_child("RecruitMax_%s" % eid, true, false) as Button
+	assert_true(five != null and most != null, "the %s row has +5 and Max" % engine.name)
+	if five == null or most == null:
+		map.free()
+		return
+	assert_eq(five.get_parent().get_parent(), section.find_child("RecruitRow_%s" % eid, true, false), "in its row")
+	var room := Forecast.recruit_room(s, CLANS, String(engine.id), "", [])
+	assert_eq(most.disabled, int(room.max) < 2, "Max is live exactly when two or more fit (%d)" % int(room.max))
+	assert_eq(five.disabled, int(room.max) < 5, "+5 when five do")
+	if int(room.max) < 2:
+		assert_true(most.tooltip_text.contains(String(room.stop_reason).left(30)), "greyed, its hover says why: %s" % most.tooltip_text)
+	map.free()
+	# With nobody at the capital to carry one, both are greyed and say why.
+	var bare := _world(500)
+	bare.armies = bare.armies.filter(func(a): return a.location != capital or a.owner != CLANS)
+	var map2 := _map(bare)
+	var section2 := _open_recruit(map2, capital)
+	if section2 == null:
+		map2.free()
+		return
+	var room2 := Forecast.recruit_room(bare, CLANS, String(engine.id), "", [])
+	assert_eq(int(room2.max), 0, "no army to carry an engine: %s" % room2.stop_reason)
+	for n in ["RecruitFive_%s" % eid, "RecruitMax_%s" % eid]:
+		var q := section2.find_child(n, true, false) as Button
+		assert_true(q != null and q.disabled, "%s is there, greyed" % n)
+		assert_true(q != null and q.tooltip_text.contains(String(room2.stop_reason).left(30)), "and its hover says why: %s" % (q.tooltip_text if q != null else ""))
+	map2.free()
 
 
 func test_plus_five_queues_five_recruit_orders_one_token_and_the_rows_stay_put() -> void:

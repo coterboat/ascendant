@@ -9,7 +9,7 @@ extends CardBase
 ##   - "View fortress" on the 3D board, at a capital;
 ##   - with Warband Muster, "Recruit with <ruler>": how many are left and one button per regular unit;
 ##   - "Gold after recruits", with its breakdown, so the price of the next recruit is never a surprise.
-## Each recruit row is the unit's button (a click is one recruit) and, beside it, "+5" and "Max N" (newcomer rounds 1 and 2: one
+## Each recruit row (the engine's too) is the unit's button (a click is one recruit) and, beside it, "+5" and "Max N" (newcomer rounds 1 and 2: one
 ## click per unit, 6-8 clicks a turn): each says how many it queues and its hover what they cost, the gold they leave and the fort's
 ## recruits a turn after them (Forecast.recruit_room), before anything is queued. They queue one RecruitOrder a unit, as that many
 ## clicks would (MapScreen.queue_recruits). The rows keep one order (OrdersController.recruit_row_order: a unit that joins goes last),
@@ -201,22 +201,63 @@ func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> 
 	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
 
 
-## The picker's one row when you own a single fort: "Crownkeep (citadel): 0 of 8 this turn" with its breakdown, and the rules' reason
-## under it when the fort can't take recruits.
+## The picker's one row when you own a single fort: "Crownkeep (citadel): 0 of 8 this turn" with its breakdown. One line that never
+## wraps nor grows: when the fort can't take recruits it says so in a word ("· full") and its hover, and the rules' reason goes under the
+## recruit rows (newcomer round 4, t03: a reason appearing here mid-turn pushed every row down and a "Max" click missed).
 func _add_single_place(picker: Control, r: Dictionary) -> void:
-	var level := SiegeRules.level_word(int(r.level))
 	var limit := Breakdown.recruit_limit(state, String(r.province), viewing_faction_id, orders.orders())
 	var tip := TooltipText.from_breakdown(limit)
 	if not r.ok:
 		tip = TooltipText.plain("%s can't take recruits" % r.name, String(r.reason)) + "\n\n" + tip
-	var count := add_text("%s (%s): %d of %d this turn" % [r.name, level, int(r.count), int(r.limit)], tip, UiPalette.TEXT_PRIMARY, picker)
+	var count := add_text(place_line(r), tip, UiPalette.TEXT_PRIMARY, picker)
 	count.name = "RecruitAt_%s" % String(r.province).validate_node_name()
 	count.add_theme_font_size_override("font_size", 16)
+	_one_line(count)
 	link(count, "recruit_at")
-	if not r.ok:
-		var why := add_text(String(r.reason), TooltipText.plain("Why not", String(r.reason)), UiPalette.NEGATIVE.lightened(0.25), picker)
-		why.name = "RecruitAtReason_%s" % String(r.province).validate_node_name()
-		why.add_theme_font_size_override("font_size", 15)
+
+
+## A picker row's words: "Blackwood (keep): 2 of 4 this turn", or, when the fort can't take recruits, its count and a word for why
+## ("Blackwood (keep): 4 of 4 · full", "Stonegate (keep): 0 of 4 · from turn 10"); the whole reason is in the row's hover and under
+## the recruit rows.
+static func place_line(r: Dictionary) -> String:
+	var head := "%s (%s): %d of %d" % [r.name, SiegeRules.level_word(int(r.level)), int(r.count), int(r.limit)]
+	if bool(r.ok):
+		return head + " this turn"
+	return head + " · " + place_marker(r)
+
+
+## A word for why a fort can't take recruits, from the rules' code (the reason itself is SiegeRules.check_recruit_at's).
+static func place_marker(r: Dictionary) -> String:
+	match String(r.get("code", "")):
+		"fort_full":
+			return "full"
+		"fort_just_taken":
+			var m := RegEx.create_from_string("from turn (\\d+)").search(String(r.reason))
+			return "from turn %s" % m.get_string(1) if m != null else "just taken"
+		"fort_cut_off":
+			return "cut off"
+		"fort_not_held":
+			return "not yours"
+	return "closed"
+
+
+## A picker row never wraps: its height can't change with its words.
+func _one_line(c: Control) -> void:
+	if c is Label:
+		(c as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+		(c as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		(c as Label).clip_text = true
+	elif c is Button:
+		(c as Button).autowrap_mode = TextServer.AUTOWRAP_OFF
+		(c as Button).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		(c as Button).clip_text = true
+
+
+## A fort's reason under the recruit rows: "Blackwood has taken 4 of its 4 recruits this turn (keep)."
+func _add_place_reason(r: Dictionary) -> void:
+	var why := add_text(String(r.reason), TooltipText.plain("Why not", String(r.reason)), UiPalette.NEGATIVE.lightened(0.25))
+	why.name = "RecruitAtReason_%s" % String(r.province).validate_node_name()
+	why.add_theme_font_size_override("font_size", 15)
 
 
 ## M3c S-3: "Recruit at <fort>": a picker of every fort you own (each with its count this turn, greyed with the
@@ -227,6 +268,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 	if here.is_empty():
 		return
 	var place: Dictionary = here[0]
+	var every := places
 	var heading := add_heading("Recruit at %s" % place.name, 18)
 	heading.name = "RecruitHeading"
 	heading.tooltip_text = TooltipText.plain("Recruit at", RulesCodex.text("recruit_at_forts"))
@@ -248,8 +290,8 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 16)
-		var level := SiegeRules.level_word(int(r.level))
-		b.text = "%s (%s): %d of %d this turn" % [r.name, level, int(r.count), int(r.limit)]
+		b.text = place_line(r)
+		_one_line(b)
 		var limit := Breakdown.recruit_limit(state, String(r.province), viewing_faction_id, orders.orders())
 		var tip := TooltipText.from_breakdown(limit)
 		if not r.ok:
@@ -264,23 +306,25 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			map.cards.carry_sections = true  # the picker moves between your forts: the Recruit section stays open
 			map.select_province(pid))
 		picker.add_child(b)
-		if not r.ok:
-			var why := add_text(String(r.reason), TooltipText.plain("Why not", String(r.reason)), UiPalette.NEGATIVE.lightened(0.25), picker)
-			why.name = "RecruitAtReason_%s" % pid.validate_node_name()
-			why.add_theme_font_size_override("font_size", 15)
-	if not place.ok:
-		if place.province == f.capital:
-			_add_fortress_view_button(f.capital)
-		return
-	var at: String = "" if place.province == f.capital else String(place.province)
+	# Every fort's reason is a line under the recruit rows, never in the picker above them: a fort that fills up mid-turn says so
+	# without pushing a row down under the pointer (newcomer round 4, t03). The fort picked that can't take recruits keeps its rows,
+	# greyed, so nothing below the picker comes or goes either.
 	var notes := []
+	var place_notes := []
+	for r in every:
+		if not r.ok:
+			place_notes.append(_add_place_reason.bind(r))
+	var at: String = "" if place.province == f.capital else String(place.province)
 	for ut in orders.recruitable_types_at(String(place.province)):
 		var b := Button.new()
 		b.name = "Recruit_%s" % ut.id.validate_node_name()
 		b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at))
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
-		if not fc.ok and String(fc.code) != "not_enough_gold":
+		if not place.ok:
+			b.disabled = true  # the fort's reason, once, under the rows
+			tip = TooltipText.plain("Can't recruit at %s" % place.name, String(place.reason)) + "\n\n" + tip
+		elif not fc.ok and String(fc.code) != "not_enough_gold":
 			b.disabled = true
 			tip = TooltipText.plain("Can't recruit %s here" % ut.name, String(fc.reason)) + "\n\n" + tip
 		b.tooltip_text = tip
@@ -292,21 +336,21 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		var type_id: String = ut.id
 		b.pressed.connect(func(): map.queue_recruit_at(type_id, at))
 		_add_row(b, ut, at)
-		if b.disabled:
-			notes.append(_add_reason.bind(ut, String(fc.reason)))
-		else:
-			notes.append(_add_rank_warning.bind(ut, at))
+		if place.ok:
+			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
 	# the pointer (newcomer playtest, 12-09).
 	if place.province == f.capital:
 		_add_fortress_view_button(f.capital)
-	for note in notes:
+	for note in place_notes + notes:
 		(note as Callable).call()
 
 
-## One recruit row: the unit's button `b` (a click is one recruit) and, for a regular unit that can be recruited, "+5" and "Max N"
+## One recruit row: the unit's button `b` (a click is one recruit) and "+5" and "Max N"
 ## beside it. Each quantity button says how many it queues, and its hover what they cost, the gold left and the fort's count after
-## them, from Forecast.recruit_room (the rules' own pricing, before anything is queued). An engine is a one-off: no quantity.
+## them, from Forecast.recruit_room (the rules' own pricing, before anything is queued). Every row has them, the siege engine's too
+## (newcomer round 4, t08: the Wallbreakers row had none while every other row did): greyed, with what stops them in their hover,
+## when fewer than two fit (an engine needs an army there to carry it, at most FortData.ARMY_ENGINES_MAX an army).
 func _add_row(b: Button, ut: UnitType, at: String, prefix: String = "Recruit") -> void:
 	var row := HBoxContainer.new()
 	row.name = "%sRow_%s" % [prefix, String(ut.id).validate_node_name()]
@@ -314,8 +358,6 @@ func _add_row(b: Button, ut: UnitType, at: String, prefix: String = "Recruit") -
 	add_child(row)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(b)
-	if SiegeRules.is_engine(ut):
-		return
 	var room := Forecast.recruit_room(orders.view_state(), viewing_faction_id, String(ut.id), at, orders.orders())
 	var side := VBoxContainer.new()
 	side.name = "Quantity"

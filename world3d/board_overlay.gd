@@ -40,7 +40,7 @@ const ARROW_HALO := Color(0.102, 0.086, 0.071, 0.85)
 var _taken: Array = []
 ## How far a province plate may slide to clear another before it folds instead (UI-FIT, _declutter_plates).
 const PLATE_NUDGE := 40.0
-const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. Cancelling an order moves the numbers after it up. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
+const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. Cancelling an order moves the numbers after it up. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
 
 var board: Control ## board3d.gd
 var _plates := {} ## province id -> {"root": _Plate, "name": Label, "dot": SeatEmblem, "glyph": Control, "pennant": Control, "badge": Label, "chip": FortChip or null (only while it warns),
@@ -62,6 +62,13 @@ var _lens_open := Callable()
 var _focus_tip: PanelContainer = null
 var _focus_label: Label = null
 var _army_plates := {} ## army id -> PanelContainer
+var _army_group := {} ## army id -> "province|owner": a province's armies of one owner make one group of plates (_place_stack)
+var _stack_chips := {} ## group -> its "+N" chip, for a group of STACK_FOLD or more armies (the others' plates fold behind it)
+var _stack_open := "" ## the group whose folded plates show, while the mouse is on its chip or its plates
+var _stack_open_rect := Rect2()
+var _stack_open_lead := "" ## the opened group's lead when it opened
+var _pointer := Vector2(-100000, -100000) ## the mouse, in this overlay's pixels, from the last motion seen (_input)
+var _stack_open_at := Vector2(INF, INF) ## where the opened group's first row stands: it stays there while open (the pointer is on it)
 var _built_for: GameState = null
 var _army_sig := ""
 var _order_marks: Array = [] ## [OrderToken], one per mark of the viewer's queued orders (UX-4)
@@ -113,6 +120,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## The pointer, for an opened group of plates to fold when it leaves (_process): seen here before any control takes the motion.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_pointer = (make_input_local(event) as InputEventMouseMotion).position
 
 
 # ------------------------------------------------------------------ building
@@ -900,6 +913,11 @@ func _build_army_plates() -> void:
 		remove_child(p)
 		(p as Node).queue_free()
 	_army_plates.clear()
+	_army_group.clear()
+	for c in _stack_chips.values():
+		remove_child(c)
+		(c as Node).queue_free()
+	_stack_chips.clear()
 	var map: Control = board.map
 	var st: GameState = map.state
 	var seats: Array = map.seat_order()
@@ -958,6 +976,13 @@ func _build_army_plates() -> void:
 				pc.accept_event())
 		add_child(pc)
 		_army_plates[a.id] = pc
+		_army_group[a.id] = "%s|%s" % [a.location, a.owner]
+	var count := {}
+	for id in _army_group:
+		count[_army_group[id]] = int(count.get(_army_group[id], 0)) + 1
+	for key in count:
+		if int(count[key]) >= STACK_FOLD:
+			_stack_chips[key] = _make_stack_chip(String(key), int(count[key]), st, seats)
 
 
 ## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
@@ -1150,6 +1175,10 @@ func _process(_delta: float) -> void:
 	if board == null or not board.prepared or board.map == null or not is_visible_in_tree():
 		return
 	_poll_detail() ## UX-2: a plate's detail follows the mouse, the focus and the selection
+	if not _stack_open.is_empty() and not _stack_open_rect.grow(8.0).has_point(_pointer):
+		_stack_open = ""  ## the mouse left the opened group: its plates fold behind the chip again
+		_stack_open_lead = ""
+		_dirty = true
 	## only when the camera moved, a turn is playing, or the map changed: an idle board costs nothing here
 	var view: Transform3D = board.wv.cam_xform
 	if not _dirty and not _playing and view.is_equal_approx(_last_view):
@@ -1172,6 +1201,10 @@ func _process(_delta: float) -> void:
 	var blocked := _declutter_plates(spots)
 	_place_focus_tip()
 	var placed: Array = []
+	## Newcomer round 4 (turns 11-12): five plates in a column above Stonegate, out over the sea. A province's armies of one owner are
+	## one compact group now, kept over their own province's land (_place_stack), never pushed up and away.
+	var groups := {}
+	var order: Array = []
 	for id in _army_plates.keys():
 		var pc: PanelContainer = _army_plates[id]
 		if _playing:
@@ -1183,25 +1216,25 @@ func _process(_delta: float) -> void:
 			continue
 		if pc.size.x <= 1.0:
 			pc.reset_size()
-		var rect := Rect2(s2 - Vector2(pc.size.x * 0.5, pc.size.y), pc.size)
-		## a plate that would sit on another one (or on a province's plate, UI-FIT) takes the nearest clear spot beside it, within
-		## PLATE_NUDGE (UI-CLUTTER: moving only up, a province's garrison badges stacked into a tower away from it); else it moves up above it
-		var near := _clear_spot(rect, blocked)
-		if near.size.x > 0.0:
-			rect = near
-		else:
-			for k in 4:
-				var hit := false
-				for o in blocked:
-					if (o as Rect2).grow(1.0).intersects(rect):
-						rect.position.y = (o as Rect2).position.y - rect.size.y - 2.0
-						hit = true
-				if not hit:
-					break
-		placed.append(rect)
-		blocked.append(rect)
-		pc.position = rect.position.round()
-		pc.visible = s2.x > -100 and s2.x < vp.x + 100 and s2.y > -50 and s2.y < vp.y + 50
+		var key := String(_army_group.get(id, ""))
+		if not groups.has(key):
+			groups[key] = []
+			order.append(key)
+		(groups[key] as Array).append([id, s2])
+	var chips_shown := {}
+	for key in order:
+		for pr in _place_stack(String(key), groups[key], blocked):
+			var pc: Control = pr[0]
+			chips_shown[pc] = true
+			var rect: Rect2 = pr[1]
+			placed.append(rect)
+			blocked.append(rect)
+			pc.position = rect.position.round()
+			var c := rect.get_center()
+			pc.visible = c.x > -100 and c.x < vp.x + 100 and c.y > -50 and c.y < vp.y + 50
+	for c in _stack_chips.values():  ## a chip whose group shows every plate (or none) hides; one in use is never hidden a frame (its hover)
+		if not chips_shown.has(c):
+			(c as Control).visible = false
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
 	_taken = blocked.duplicate()  ## UI-CLUTTER: what the Chronicle's markers keep clear of
@@ -1212,6 +1245,209 @@ func _process(_delta: float) -> void:
 		_play_label.text = _play_text()
 		_update_caption()
 	queue_redraw()
+
+
+## A province's armies of one owner are one group of plates: up to STACK_FOLD - 1 side by side; from STACK_FOLD on, the lead army's plate
+## (the selected one, else the first) and a "+N" chip, the others' plates folded behind it until the chip is hovered.
+const STACK_FOLD := 3
+## How many plates stand side by side in an opened group's rows.
+const STACK_COLUMNS := 2
+
+
+## The "+N" chip of group `key` ("province|owner") of `n` armies, in its owner's colour; its hover (_stack_tip) is set as it is placed.
+func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> PanelContainer:
+	var owner := key.get_slice("|", 1)
+	var pc := PanelContainer.new()
+	pc.name = "ArmyStack_%s" % key.replace("|", "_").validate_node_name()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiPalette.PANEL_BG, 0.9)
+	sb.border_color = UiPalette.seat_color(UiPalette.seat_index(st, owner, seats))
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	pc.add_theme_stylebox_override("panel", sb)
+	var lb := Label.new()
+	lb.name = "Count"
+	lb.text = "+%d" % (n - 1)
+	lb.add_theme_font_size_override("font_size", 15)
+	lb.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(lb)
+	pc.mouse_filter = Control.MOUSE_FILTER_PASS
+	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pc.mouse_entered.connect(func():
+		if _stack_open != key:
+			_stack_open = key
+			_stack_open_lead = String(pc.get_meta("lead", ""))
+			_stack_open_rect = Rect2(pc.position, pc.size)  # till it is placed open: the pointer is on the chip
+			_stack_open_at = Vector2(INF, INF)
+		_dirty = true)
+	pc.visible = false
+	add_child(pc)
+	return pc
+
+
+## The army whose plate leads a group: the selected one, else a ruler's army (a ruler is never folded away), else the board's first.
+func _stack_lead(members: Array) -> String:
+	if not _stack_open_lead.is_empty() and members.any(func(m): return m[0] == _stack_open_lead):
+		return _stack_open_lead  # an opened group keeps its order: a click on one of its plates never moves the plates under the pointer
+	var sel := String(board.map.selected_army_id)
+	for m in members:
+		if m[0] == sel:
+			return sel
+	var st: GameState = board.map.state
+	for m in members:
+		var a := st.find_army(String(m[0])) if st != null else null
+		if a != null and a.ruler != null:
+			return String(m[0])
+	return String(members[0][0])
+
+
+## The "+N" chip's hover: what it folds (each folded plate's words) and how to see them.
+func _stack_tip(key: String, members: Array) -> String:
+	var st: GameState = board.map.state
+	var pid := key.get_slice("|", 0)
+	var owner := key.get_slice("|", 1)
+	var p := st.find_province(pid)
+	var f := st.find_faction(owner)
+	var whose := "of yours" if owner == String(board.map.viewing_faction_id) else ("of the %s" % f.faction_name if f != null else "")
+	var folded: Array = []
+	for m in members.slice(1):
+		var a := st.find_army(String(m[0]))
+		if a != null:
+			folded.append(plate_text(st, a))
+	return TooltipText.plain("%d more armies here" % folded.size(), "%d armies%s stand at %s; this folds %s. Hover it to show their plates, then click one to select its army (a click on the first plate also goes round them all)." % [
+		members.size(), (" " + whose) if not whose.is_empty() else "", p.name if p != null else pid, ", ".join(folded)])
+
+
+## Where the plates of group `key` go: `members` is [[army id, the point its figures put its plate at]], in the board's order. Its
+## first row (every plate, or the lead's and the "+N" chip) is one compact group whose bottom middle sits over the middle of those
+## points, at the nearest spot that keeps clear of `blocked` and stays on the province's land (_stack_spot). An opened group shows the
+## folded plates in rows above that row, which stays put under the pointer. Returns [[Control, Rect2]] for what shows; hides the rest.
+func _place_stack(key: String, members: Array, blocked: Array) -> Array:
+	var lead := _stack_lead(members)
+	members = members.filter(func(m): return m[0] == lead) + members.filter(func(m): return m[0] != lead)  # the board's order otherwise
+	var chip: Control = _stack_chips.get(key)
+	var folds := chip != null and members.size() >= STACK_FOLD
+	var row: Array = [_army_plates[members[0][0]], chip] if folds else members.map(func(m): return _army_plates[m[0]])
+	var extra: Array = members.slice(1).map(func(m): return _army_plates[m[0]]) if folds else []
+	if chip != null and chip.size.x <= 1.0:
+		chip.reset_size()
+	if folds and String(chip.get_meta("lead", "")) != lead:
+		chip.set_meta("lead", lead)
+		chip.tooltip_text = _stack_tip(key, members)
+	var gap := 2.0
+	var w := 0.0
+	var h := 0.0
+	for c in row:
+		w += (c as Control).size.x + (gap if w > 0.0 else 0.0)
+		h = maxf(h, (c as Control).size.y)
+	var x := 0.0
+	var top := INF
+	for m in members:
+		x += (m[1] as Vector2).x
+		top = minf(top, (m[1] as Vector2).y)
+	var group := _stack_spot(key.get_slice("|", 0), Rect2(Vector2(x / members.size() - w * 0.5, top - h), Vector2(w, h)), blocked)
+	if folds and _stack_open == key:
+		if _stack_open_at.x == INF:
+			_stack_open_at = group.position
+		group.position = _stack_open_at  # a hover that lights the province must not slide the chip from under the pointer
+	var out: Array = []
+	var cx := group.position.x
+	for c in row:
+		var sz: Vector2 = (c as Control).size
+		out.append([c, Rect2(Vector2(cx, group.position.y + (h - sz.y) * 0.5), sz)])
+		cx += sz.x + gap
+	if folds and _stack_open == key:
+		var y := group.position.y
+		var open := group
+		for i in range(0, extra.size(), STACK_COLUMNS):
+			var line: Array = extra.slice(i, i + STACK_COLUMNS)
+			var lw := 0.0
+			var lh := 0.0
+			for c in line:
+				lw += (c as Control).size.x + (gap if lw > 0.0 else 0.0)
+				lh = maxf(lh, (c as Control).size.y)
+			y -= lh + gap
+			var lx := group.get_center().x - lw * 0.5
+			for c in line:
+				var r := Rect2(Vector2(lx, y), (c as Control).size)
+				out.append([c, r])
+				open = open.merge(r)
+				lx += r.size.x + gap
+		_stack_open_rect = open
+		for c in extra:
+			move_child(c, get_child_count() - 1)  # over the plates around it while it is open
+	else:
+		for c in extra:
+			(c as Control).visible = false
+	return out
+
+
+## The spot for a group of plates `base` (where the armies' figures put it), the nearest of a few steps around it, in this order: clear of
+## `blocked` and on `loc`'s land; clear and touching the province; clear (a name is never covered, at any size); on the land; `base`.
+## Steps go no further than five half-widths or rows (only a map shown very small needs the far ones), so a plate never wanders off
+## from its armies (newcomer round 4: a column of them went up over the sea).
+func _stack_spot(loc: String, base: Rect2, blocked: Array) -> Rect2:
+	var tries: Array = [base.position]
+	var dx := base.size.x * 0.5 + 6.0
+	var dy := base.size.y + 2.0
+	for k in [1.0, 2.0, 3.0, 4.0, 5.0]:
+		for v in [Vector2(0, -dy), Vector2(0, dy), Vector2(-dx, 0), Vector2(dx, 0), Vector2(-dx, -dy), Vector2(dx, -dy), Vector2(-dx, dy), Vector2(dx, dy)]:
+			tries.append(base.position + (v as Vector2) * k)
+	for o: Rect2 in blocked:
+		if o.intersects(base):
+			tries.append_array([Vector2(o.end.x + 2.0, base.position.y), Vector2(o.position.x - 2.0 - base.size.x, base.position.y),
+				Vector2(base.position.x, o.end.y + 2.0), Vector2(base.position.x, o.position.y - 2.0 - base.size.y)])
+	tries.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(base.position) < b.distance_squared_to(base.position))
+	var reach := maxf(dx, dy) * 5.0 + 1.0
+	var best: Array = [null, null, null, null]  # clear + on land, clear + touching, clear, on land
+	for p: Vector2 in tries:
+		if p.distance_to(base.position) > reach:
+			continue
+		var r := Rect2(p, base.size)
+		var clear := true
+		for o: Rect2 in blocked:
+			if o.intersects(r):
+				clear = false
+				break
+		var land := on_province(r, loc)
+		if clear and land:
+			return r
+		if clear and best[1] == null and _touches(r, loc):
+			best[1] = r
+		if clear and best[2] == null:
+			best[2] = r
+		if land and best[3] == null:
+			best[3] = r
+	for r in best:
+		if r != null:
+			return r
+	return base
+
+
+## True when any of `rect`'s corners or its middle is over province `loc`.
+func _touches(rect: Rect2, loc: String) -> bool:
+	if loc.is_empty() or board == null or not board.prepared:
+		return true
+	for c in [rect.get_center(), rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
+		if board.province_at(c) == loc:
+			return true
+	return false
+
+
+## True when `rect` (this overlay's pixels) is on province `loc`'s land: its middle over the province and none of its corners over the
+## sea (a corner may touch a neighbour). True when the board can't tell (not ready, or no province named).
+func on_province(rect: Rect2, loc: String) -> bool:
+	if loc.is_empty() or board == null or not board.prepared:
+		return true
+	if board.province_at(rect.get_center()) != loc:
+		return false
+	for c in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
+		if String(board.province_at(c)).is_empty():
+			return false
+	return true
 
 
 ## UI-FIT (#237): the province plates where the camera put them, with the ones that would overlap moved a little or folded. Zoomed out with the map framed

@@ -154,7 +154,7 @@ func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
 	assert_eq(line.custom_minimum_size.y, height, "in the same slot height")
 	assert_eq(line.get_index(), index, "at the same place in the card")
 	assert_eq(line.max_lines_visible, 2, "a longer line ends in ... instead of growing")
-	assert_true(line.tooltip_text.replace("\n", " ").contains("Recruit ordered. It is paid"), "the whole line on hover")
+	assert_true(line.tooltip_text.replace("\n", " ").contains(map.status_text.left(30)), "the whole line on hover")
 	assert_true(map.cards.find_child(button_name, true, false) != null, "the button is still there")
 	# With the section closed, the facts keep the room: no empty slot at rest.
 	map.cards.open_section("recruit", false)
@@ -188,3 +188,31 @@ func test_a_click_after_an_armys_march_selects_the_province_without_a_stale_refu
 	assert_eq(map.status_text, "", "and no refusal of a second march shows: \"%s\"" % map.status_text)
 	assert_eq(_status(map), "", "on its card either")
 	game.free()
+
+
+## Newcomer round 4: "Move ordered… Cancel order on the army's card, or…": a cut line ended in a bare "…". The order lines are short now
+## (two lines of the card), and a line that is still too long ends at a word with "… more on hover", all of it in the tooltip.
+func test_an_order_line_fits_two_lines_or_says_there_is_more() -> void:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", CardBase.STATUS_FONT)
+	l.size = Vector2(360, 60)  # the card's line (372 px at 1600x900), a little narrower
+	for line in ["Move ordered: it marches when the turn ends. Its tray token's cross takes it back.",
+			"Recruit ordered: it joins your armies at Crownkeep when the turn ends.",
+			"Recruits ordered: 5 Thornthrowers join you at Fangridge when the turn ends.",
+			"Storm ordered: your armies attack Stonegate's garrison when the turn ends.",
+			"Ritual ordered: Far Sight, cast before anyone moves; the army holds this turn.",
+			"Sacrifice ordered: Royal Armories. It comes first; your other orders count on it.",
+			"Merge ordered. The Clans' 6th can't march on its own this turn; march the Clans' 5th.",
+			"Fortify ordered: a palisade at Stonegate, up at the end of turn 12 if no enemy is there.",
+			"Sally ordered: the Crown's 3rd comes out to fight the siege lines when the turn ends."]:
+		CardBase.fit_status(l, line)
+		assert_eq(l.text, line, "it fits whole: %s" % line)
+		assert_true(CardBase.status_lines(l, l.text) <= CardBase.STATUS_LINES, "in two lines: %s" % line)
+	var long := "Relief ordered into Stonegate; the garrison comes out to join it: the Crown's 3rd, the Crown's 4th and the Crown's 7th. Untick them in the fort panel to keep them in."
+	CardBase.fit_status(l, long)
+	assert_true(l.text.ends_with(CardBase.STATUS_MORE), "a long one says there is more: %s" % l.text)
+	assert_true(CardBase.status_lines(l, l.text) <= CardBase.STATUS_LINES, "in two lines")
+	assert_true(CardBase.status_lines(l, long) > CardBase.STATUS_LINES, "(it was longer)")
+	assert_true(long.begins_with(l.text.trim_suffix(CardBase.STATUS_MORE)), "cut at a word: %s" % l.text)
+	l.free()

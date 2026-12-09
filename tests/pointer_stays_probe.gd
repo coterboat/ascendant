@@ -6,6 +6,8 @@ extends SceneTree
 ##   * the research panel's Close stays put after a pick on the path and on the Magic tab, and across the tabs (turns 13, 16);
 ##   * a card's own toggle (Fortify, on a short province card) stays put as it opens its section and closes it (turn 25's fix);
 ##   * End turn stays put, and so do the tray's earlier tokens, as the tray takes order after order (turn 11);
+##   * the recruit rows stay put as a "Max" click fills the fort (its "full" says so under the rows, not above them) and as the picker
+##     moves to another fort (newcomer round 4, t03: a reason line appeared above the rows and the next "Max" click missed);
 ##   * Esc with nothing open drops the menu down under the Menu button, off the board, and a click on the board then only closes it
 ##     (turn 33: the next map click landed on "Load game");
 ## It prints one PASS or FAIL line a check and a last line, "POINTER_PROBE OK" or "POINTER_PROBE FAILED n". Never touches the
@@ -95,6 +97,7 @@ func _run() -> void:
 	await _research_close_stays()
 	await _card_buttons_stay()
 	await _seal_stays()
+	await _recruit_rows_stay()
 	await _menu_off_the_board()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("POINTER_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
@@ -236,5 +239,110 @@ func _card_buttons_stay() -> void:
 	toggle = map.cards.pinned.find_child("FortifyToggle", true, false) as Button
 	_check(_same(toggle.get_global_rect(), at), "and as it closes: %s, was %s" % [toggle.get_global_rect(), at])
 	map.state.find_province(pid).owner = owner_was
+	map.select_province(capital)
+	await _frames(4)
+
+
+func _row_rects(map: MapScreen) -> Dictionary:
+	var out := {}
+	for b in map.cards.details.find_children("Recruit_*", "Button", true, false):
+		if (b as Control).is_visible_in_tree():
+			out[String(b.name)] = (b as Control).get_global_rect()
+	return out
+
+
+## Newcomer round 4 (t03, turn 12): a fort that filled up mid-turn grew a red line in the picker above the recruit rows, the rows slid
+## down and the next "Max" click missed. A click that fills the fort, and a click on another fort in the picker, leave every row put.
+func _recruit_rows_stay() -> void:
+	var map := game.map
+	var capital := String(map.state.find_faction("kingdom").capital)
+	# The session checks orders against the whole state and the card reads the viewer's fog view: both are staged, then put back below.
+	var states: Array = [map.state, game.session._state]
+	var undo := []
+	var garrisons := {}  # the Free Holds garrisons step off the board meanwhile (a garrison only holds a neutral province)
+	var picked := []  # two provinces beside the capital, made forts of yours: one that takes recruits, one taken last turn
+	for n in map.state.find_province(capital).neighbors:
+		if picked.size() < 2:
+			picked.append(String(n))
+	_check(picked.size() == 2, "two provinces beside the capital to make forts of")
+	if picked.size() < 2:
+		return
+	for st in states:
+		var gs := st as GameState
+		var f := gs.find_faction("kingdom")
+		undo.append([f, f.gold])
+		f.gold = 5000
+		garrisons[gs] = gs.armies.filter(func(a): return a.location in picked and a.owner != "kingdom")
+		for a in garrisons[gs]:
+			gs.armies.erase(a)
+		for i in 2:
+			var p := gs.find_province(picked[i])
+			undo.append([p, p.owner, p.fort_level, p.owned_since, p.has_fort, p.walls])
+			p.owner = "kingdom"
+			p.fort_level = 1
+			p.has_fort = true
+			p.walls = SiegeRules.walls_max(1)
+			p.owned_since = 0 if i == 0 else gs.current_turn
+	var errs := []
+	map.state.deep_copy(errs)
+	_check(errs.is_empty(), "the staged forts are a legal state: %s" % [errs])
+	map.select_province(capital)
+	await _frames(4)
+	map.cards.open_section("recruit")
+	await _frames(8)
+	var picker := map.cards.details.find_child("RecruitAtPicker", true, false) as Control
+	_check(picker != null and picker.get_child_count() == 3, "the picker lists the capital and the two forts")
+	var before := _row_rects(map)
+	_check(not before.is_empty(), "the capital's recruit rows show")
+	var most: Button = null
+	for b in map.cards.details.find_children("RecruitMax_*", "Button", true, false):
+		if (b as Button).is_visible_in_tree() and not (b as Button).disabled:
+			most = b
+			break
+	_check(most != null, "a Max button to click")
+	if most != null:
+		var n := game.session.current_orders().size()
+		var label := most.text
+		var where := _centre(most)
+		await _click(where)
+		await _frames(6)
+		_check(game.session.current_orders().size() > n, "%s at %s queued them (%d orders, were %d): %s" % [label, where, game.session.current_orders().size(), n, map.status_text.left(80)])
+		# newcomer round 4: "Move ordered… Cancel order on the army's card, or…": the order line fits its two lines, or says there is more
+		var line := map.cards.details.find_child("StatusLabel", true, false) as Label
+		_check(line != null and CardBase.status_lines(line, line.text) <= CardBase.STATUS_LINES, "the order line is two lines at most: %s" % (line.text if line != null else "none"))
+		_check(line != null and line.text == map.status_text, "and whole: %s" % (line.text if line != null else "none"))
+		var cap := map.cards.details.find_child("RecruitAt_%s" % capital.validate_node_name(), true, false) as Button
+		_check(cap != null and cap.text.ends_with("· full"), "Max filled the capital, and its picker row says so in a word: %s" % (cap.text if cap != null else "none"))
+		var reason := map.cards.details.find_child("RecruitAtReason_%s" % capital.validate_node_name(), true, false) as Control
+		_check(reason != null and reason.is_visible_in_tree(), "the fort's reason shows")
+		var after := _row_rects(map)
+		_check(after.keys() == before.keys(), "every row is still there, greyed: %s" % [after.keys()])
+		for k in before:
+			_check(after.has(k) and _same(after[k], before[k]), "%s stays put as the fort fills: %s, was %s" % [k, after.get(k), before[k]])
+		if reason != null:
+			_check(after.values().all(func(r): return reason.get_global_rect().position.y >= (r as Rect2).end.y - 0.5), "the reason is under every row")
+	var other := map.cards.details.find_child("RecruitAt_%s" % String(picked[0]).validate_node_name(), true, false) as Button
+	_check(other != null and not other.disabled, "the other fort in the picker takes recruits")
+	if other != null:
+		await _click(_centre(other))
+		await _frames(8)
+		_check(map.selected_province_id == String(picked[0]), "the picker moved to %s" % picked[0])
+		var there := _row_rects(map)
+		var shared := there.keys().filter(func(k): return before.has(k))
+		_check(not shared.is_empty(), "its rows show")
+		for k in shared:
+			_check(_same(there[k], before[k]), "%s is where it was at the capital: %s, was %s" % [k, there[k], before[k]])
+	for u in undo:
+		if u[0] is Faction:
+			u[0].gold = u[1]
+		else:
+			var p: Province = u[0]
+			p.owner = u[1]
+			p.fort_level = u[2]
+			p.owned_since = u[3]
+			p.has_fort = u[4]
+			p.walls = u[5]
+	for gs in garrisons:
+		(gs as GameState).armies.append_array(garrisons[gs])
 	map.select_province(capital)
 	await _frames(4)
