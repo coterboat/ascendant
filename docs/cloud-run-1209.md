@@ -108,6 +108,13 @@ weights; their balance has never been measured as a matrix (one 24-game smoke: g
 real art (waiting on your base verdict). The engine seats exactly two players, nothing eliminates a player, and there is one map,
 read as a fixed global (no map id), drawn by a procedural 3D board mirrored down the middle and capped at 16 provinces.
 
+**Lane clarity merged (38faf14, 5ca56ba, b33bf14, 038516d, bc8ad9e); one test fails after the merge, fix in progress:**
+test_table_geometry's province card at 125% loses its fort line (passed on the commit before the merge). Fixed: the "= Fighters: 0"
+tooltip, the doubled Siege Ram sentence; "If Crownkeep falls, you lose the game." in the first-turn guide, the Danger notice and the
+besieged capital's lines; "Fighters" on your own army card (the same count as the rivals'); the "+N" chip reads as armies; a likely
+loss names its main reason ("they have 56 fighters to your 51"); the full danger shows once per province; the sally choice comes first.
+"2 rulers lost" was right (the reload was before the first death; both rulers are "the Ever-Regent").
+
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
 1. **Pickable like the others.** With the preview box ticked, nothing on screen says "preview", "placeholder" or a developer word for
