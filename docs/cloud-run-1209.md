@@ -115,6 +115,14 @@ besieged capital's lines; "Fighters" on your own army card (the same count as th
 loss names its main reason ("they have 56 fighters to your 51"); the full danger shows once per province; the sally choice comes first.
 "2 rulers lost" was right (the reload was before the first death; both rulers are "the Ever-Regent").
 
+**Lane turn merged (ba0e324, 305a7da, 3831f13, 6be4da2, 7361839, 39eef73, 84d4748), verified (compile 588/0; turn flow probe, Chronicle
+markers, armies3d, plates, losing clarity: 48 passed, 0 failed):** Escape closes the newest thing first (every notice now in its one
+list, "OK · Esc") and opens the Menu only when nothing is open. Round 5's "Research did nothing" was the Menu sliding under the pointer
+where the Chronicle's × had been; Menu now ignores a press for 1.2 s after it moves. Far Sight's Cast moved when the forecast grew; the
+dialog now keeps its height. The "+N" chip opens its group instead of selecting what's under it. The playback no longer shows the
+end-of-turn countdown early, plays movement in at most 4 s, and keeps real time on slow machines; the turn's notices wait until it
+ends, and one Esc or Space clears them. The pile of numbered circles was the Chronicle's markers: three or more fold to "1 +4".
+
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
 1. **Pickable like the others.** With the preview box ticked, nothing on screen says "preview", "placeholder" or a developer word for
