@@ -29,6 +29,8 @@ var march_button: Button = null
 var recruit_button: Button = null
 var route_button: Button = null
 var siege_button: Button = null
+var storm_toggle: CheckBox = null  # newcomer round 3: a besieger's Storm now
+var storm_odds_line: Label = null
 var cast_button: Button = null
 var cancel_buttons: Array = []
 var siege_panel: FortPanel = null
@@ -342,11 +344,17 @@ func _add_actions(a: Army, box: Control) -> void:
 		route_button.pressed.connect(map.change_via.bind(i))
 		actions.add_child(route_button)
 	# Storm or lift a siege: at a fort it besieges (Storm now or wait), or inside a fort that is besieged (Sally): the fort panel.
+	# Newcomer round 3: "Storm the walls" on a besieger only opened the fort panel, its toggle under "More", and the player found no
+	# confirm. A besieger's card now has the march card's own "Storm now" tick in its action row, the storm's odds right under the row,
+	# and the order's tray token as soon as it is ticked; "Siege details" opens the whole fort panel.
 	var choice := FortPanel.siege_choice(map, a.location)
+	if choice == "storm":
+		storm_toggle = storm_now_toggle(a.location)
+		actions.add_child(storm_toggle)
 	if not choice.is_empty():
-		siege_button = action_button("SiegeButton", "Storm the walls" if choice == "storm" else "Sally: lift the siege", "siege", "")
+		siege_button = action_button("SiegeButton", "Siege details" if choice == "storm" else "Sally: lift the siege", "siege", "")
 		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
-		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each." \
+		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Opens the fort panel: the walls and when they fall, who is inside, and the odds of storming now or waiting. Storm now, beside it, orders the storm." \
 			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out (a win lifts the siege) or to stay inside, with the odds.") % [
 				state.find_province(a.location).name])
 		CodexLink.attach(siege_button, "storm" if choice == "storm" else "sally", map.request_codex)
@@ -354,6 +362,8 @@ func _add_actions(a: Army, box: Control) -> void:
 		siege_button.button_pressed = cards.section_open("siege")
 		siege_button.toggled.connect(func(on: bool): cards.open_section("siege", on))
 		actions.add_child(siege_button)
+	if choice == "storm":
+		_add_storm_odds(a.location)
 	# Storm now: a move into an enemy fort besieges it (no battle this turn) unless the fort's storm is ticked. The toggle sits with
 	# the actions, so it is in view as soon as the march is ordered.
 	for i in list:
@@ -374,6 +384,29 @@ func _add_actions(a: Army, box: Control) -> void:
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		actions.add_child(cancel)
+
+
+## Newcomer round 3: a besieger's storm odds, pinned under the action row beside its Storm now tick: what storming now gives, ticked
+## or not, in the one odds format (FortView.siege_forecast, as the fort panel's StormOdds line), and what ticking it does.
+func _add_storm_odds(pid: String) -> void:
+	var fc := FortView.siege_forecast(map.board_state(), viewing_faction_id, pid, orders.orders())
+	var odds := FortView.odds_text(fc.get("storm_odds", {}))
+	var on := orders.storm_index(pid) >= 0
+	var place := state.find_province(pid).name
+	var text := ""
+	if on:
+		text = "Storm ordered: your armies at %s attack its walls when the turn ends%s. Untick Storm now to wait instead." % [place,
+			(": " + odds) if not odds.is_empty() else ""]
+	elif not odds.is_empty():
+		text = "Storming %s now: %s. Tick Storm now to order it; unticked, you wait and the walls drop." % [place, odds]
+	else:
+		text = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+	storm_odds_line = add_text(text, TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds")) if not odds.is_empty() else "",
+		UiPalette.GILT if on else UiPalette.TEXT_SECONDARY)
+	storm_odds_line.name = "StormOddsLine"
+	storm_odds_line.add_theme_font_size_override("font_size", 15)
+	link_key(storm_odds_line, "storm")
+	pinned_nodes.append(storm_odds_line)
 
 
 ## An army of yours besieging a fort: the garrison's size (as fog allows) and the odds if it sallies (FortView.sally_risk), at the top

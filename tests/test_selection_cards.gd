@@ -735,7 +735,7 @@ func test_storm_and_sally_open_the_fort_panel_from_the_army_card() -> void:
 	var map := _map(s, CLANS)
 	map.select_army("beasts-5")
 	var button := _node(map.details, "SiegeButton") as Button
-	assert_eq(button.text, "Storm the walls")
+	assert_eq(button.text, "Siege details")
 	assert_true(map.cards.pinned.is_ancestor_of(button), "an action of the card")
 	var frame := _node(map.details, "SiegeFrame") as Control
 	assert_false(frame.visible, "the fort panel is closed until the button opens it")
@@ -763,6 +763,32 @@ func test_storm_and_sally_open_the_fort_panel_from_the_army_card() -> void:
 	m2.select_army("kingdom-7")
 	assert_false(_has(m2.details, "SiegeButton"), "Westwatch is quiet")
 	m2.free()
+
+
+## Newcomer round 3: "Storm the walls" on a besieger opened the fort panel and the player found no confirm. The besieger's card has the
+## march card's Storm now tick in its action row, with the storm's odds under it: a tick queues the storm (its tray token follows the
+## orders), the line then says it is ordered, and an untick takes it back.
+func test_a_besiegers_storm_now_orders_the_storm_with_its_odds_in_view() -> void:
+	var s := FortTest.besieged_keep()
+	var map := _map(s, CLANS)
+	map.select_army("beasts-5")
+	var tick := _node(map.details, "StormNowToggle") as BaseButton
+	assert_true(tick != null and map.cards.pinned.is_ancestor_of(tick), "Storm now is in the card's action row")
+	assert_eq((tick as Button).text, "Storm now", "the same words as the march card's")
+	var line := _node(map.details, "StormOddsLine") as Label
+	assert_true(line != null and map.cards.pinned.is_ancestor_of(line), "its odds line is pinned under the row")
+	var odds := FortView.odds_text(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()).get("storm_odds", {}))
+	assert_false(odds.is_empty(), "there are storm odds to show")
+	assert_true(line.text.contains(odds), "the line shows them in the one format: %s" % line.text)
+	assert_true(line.text.contains("Tick Storm now"), "and says what to press")
+	tick.button_pressed = true
+	var storms := map.orders.orders().filter(func(o): return o is SiegeOrder and o.is_storm())
+	assert_eq(storms.size(), 1, "a tick queues the storm (SiegeOrder), so its tray token shows")
+	assert_true((_node(map.details, "StormNowToggle") as BaseButton).button_pressed, "the rebuilt card shows it ticked")
+	assert_true((_node(map.details, "StormOddsLine") as Label).text.begins_with("Storm ordered"), "and the line says it is ordered")
+	(_node(map.details, "StormNowToggle") as BaseButton).button_pressed = false
+	assert_eq(map.orders.orders().filter(func(o): return o is SiegeOrder and o.is_storm()).size(), 0, "an untick takes it back")
+	map.free()
 
 
 func test_a_cast_order_is_the_armys_order_and_the_card_cancels_it() -> void:
