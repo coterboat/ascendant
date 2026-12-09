@@ -426,7 +426,10 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var alone: GameState = make.call()
 	var o := OrdersController.new(alone, CROWN)
 	var before := MoveGlance.build(o, "kingdom-1", "stonegate")
-	assert_true(String(before.lines[1]).begins_with("garrison 6 vs your 3 · "), before.lines[1])
+	# Newcomer round 3: three fighters would lose the border battle if the garrison marched out at them, so the glance says that instead
+	# of the garrison line; the fighters a storm brings are still the 3 the garrison line would show.
+	assert_eq(String(before.lines[1]), "if the army inside marches out at you:", str(before.lines))
+	assert_eq(MoveGlance.storm_fighters(alone, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")]), 3)
 	var weak := FortView.siege_odds("storm", alone, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
 	assert_eq(String(weak.label), "likely loss", "two Knights and their captain can't storm a keep")
 	# Merge the 7 Knights into the army that marches: the glance counts them.
@@ -462,8 +465,12 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var marching: GameState = make.call()
 	var o2 := OrdersController.new(marching, CROWN)
 	assert_eq(o2.queue_move("kingdom-4", "stonegate"), "")
+	# The march from Thornvale counts for the storm (10 fighters); the border battle is the Westwatch army's alone (it comes another way),
+	# so the glance warns of it.
+	assert_eq(MoveGlance.storm_fighters(marching, CROWN, "stonegate", o2.orders() + [MoveOrder.new("kingdom-1", "stonegate")]), 10, "the march from Thornvale counts")
 	var g2 := MoveGlance.build(o2, "kingdom-1", "stonegate")
-	assert_true(String(g2.lines[1]).begins_with("garrison 6 vs your 10 · "), "the march from Thornvale counts: %s" % g2.lines[1])
+	assert_eq(String(g2.lines[1]), "if the army inside marches out at you:", str(g2.lines))
+	assert_eq(o2.border_armies("kingdom-1", "stonegate").map(func(a): return a.id), ["kingdom-1"], "only the Westwatch march meets it on that border")
 
 
 func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
@@ -482,7 +489,10 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	_assert_compact(besiege, "a siege")
 	# Newcomer round 1: a siege says plainly that it fights no battle this turn, the garrison it faces against your own, and how to fight
 	# now instead, with the storm's odds. Each line fits the march strip (about 40 characters show; t32's first try was cut off).
-	assert_eq(besiege.lines[0], "Stonegate: besiege, no battle this turn")
+	# Newcomer round 3: no battle at the walls, since the garrison may march out and meet you on the border (a likely win for 6 Bloodtuskers
+	# against 4 Spearmen in the open, so the garrison and the storm keep their lines; see the next test for one that isn't).
+	assert_false(Forecast.loss_risky(o.march_odds("beasts-9", "stonegate").border), "the border battle is a likely win")
+	assert_eq(besiege.lines[0], "Stonegate: besiege, no fight at walls")
 	var garrison := FogView.garrison_of(fresh, "stonegate", "")
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
 	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
@@ -514,6 +524,93 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 			unseen = pid
 	if not unseen.is_empty():
 		assert_eq(MoveGlance.build(vo, "kingdom-1", unseen).kind, "unseen")
+
+
+## Newcomer round 3 (t13, t14): marching from Ebonpeak on Blackwood (a keep with the Clans' army inside) read "Blackwood: besiege, no
+## battle this turn"; the army inside marched out toward Ebonpeak, the two met on the border, and the Crown lost two armies and its ruler.
+func _blackwood(crown: Array, with_ruler := false) -> GameState:
+	var specs := [
+		["kingdom-5", CROWN, "ebonpeak", crown],
+		["beasts-7", CLANS, "blackwood", Fx.units("war_bear", 3) + Fx.units("fangthrowers", 4)],
+		["beasts-1", CLANS, "fangridge", Fx.units("tuskers", 3)],
+	]
+	if not with_ruler:
+		return Fx.state(specs, {"ebonpeak": CROWN, "blackwood": CLANS})
+	var s := GameState.with_sieges(99, {}, {"rulers": true})
+	var king: Army = s.armies.filter(func(a): return a.owner == CROWN and a.ruler != null)[0]
+	king.location = "ebonpeak"
+	s.armies.clear()
+	s.armies.append(king)
+	for spec in specs:
+		s.armies.append(Fx.army(s, spec))
+	s.find_province("ebonpeak").owner = CROWN
+	s.find_province("blackwood").owner = CLANS
+	return s
+
+
+func test_a_siege_march_warns_of_the_border_battle_if_the_army_inside_marches_out() -> void:
+	var s := _blackwood(Fx.units("spearmen", 5) + Fx.units("crossbowmen", 4))
+	var o := OrdersController.new(s, CROWN)
+	assert_eq(o.siege_kind("kingdom-5", "blackwood"), "besiege")
+	var m := o.march_odds("kingdom-5", "blackwood")
+	var border: Dictionary = m.border
+	assert_false(border.is_empty(), "the army inside could march out toward Ebonpeak")
+	# The one odds function: the border battle is the rules' own (nobody defends, no terrain, no walls), fought by Forecast.border_odds.
+	var direct := Forecast.border_odds(s, CROWN, ["kingdom-5"], "ebonpeak", "blackwood")
+	assert_eq([int(border.wins), String(border.label)], [int(direct.wins), String(direct.label)], "march_odds' border is Forecast.border_odds")
+	assert_true(Forecast.loss_risky(border), "9 Spearmen and Crossbowmen against 3 War Bears and 4 Fangthrowers in the open: %s" % Forecast.odds_words(border))
+	var g := MoveGlance.build(o, "kingdom-5", "blackwood")
+	_assert_compact(g, "a siege with a border battle")
+	assert_eq(g.lines, ["Blackwood: besiege, no fight at walls", "if the army inside marches out at you:", "border battle: %s" % Forecast.odds_short(border)])
+	for line in g.lines:
+		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
+		assert_false(String(line).contains("no battle this turn"), "no promise of no battle: %s" % line)
+	assert_eq(g.codex, "swap", "the \"i\" links the codex's swap rule")
+	# The paragraph (the "i", the map's preview) says the same, with the odds in the one format and what a loss costs.
+	assert_eq(g.full, o.move_preview("kingdom-5", "blackwood").text)
+	assert_true(String(g.full).begins_with("Click to besiege Blackwood: no battle at the walls this turn."), g.full)
+	assert_true(String(g.full).contains("If the Clans' 7th marches out toward you instead, you meet on the border, where nobody gets walls or ground: %s." % Forecast.odds_text(border)), g.full)
+	assert_true(String(g.full).contains(Forecast.LOSS_WARNING), "a loss destroys the army: %s" % g.full)
+	# Once ordered, the order line says it too.
+	assert_eq(o.queue_move("kingdom-5", "blackwood"), "")
+	assert_true(o.order_texts()[0].contains("you meet on the border"), o.order_texts()[0])
+	# The rules agree: the army inside marching to Ebonpeak meets the march on the border.
+	var r := TurnResolver.resolve(s, {CROWN: [MoveOrder.new("kingdom-5", "blackwood")], CLANS: [MoveOrder.new("beasts-7", "ebonpeak")]}, 3, AutoBattleResolver.new())
+	assert_true(r.events.any(func(e): return e.type == "border_battle"), "a border battle")
+
+
+func test_the_border_warning_names_the_ruler_and_keeps_to_what_you_can_see() -> void:
+	# The ruler marches with the army: the paragraph says what losing it costs.
+	var s := _blackwood(Fx.units("spearmen", 2), true)
+	var king: Army = s.armies.filter(func(a): return a.owner == CROWN and a.ruler != null)[0]
+	var o := OrdersController.new(s, CROWN)
+	assert_eq(o.queue_move(king.id, "blackwood"), "")
+	var m := o.march_odds("kingdom-5", "blackwood")
+	assert_true(bool(m.border_ruler), "the ruler marches the same road")
+	assert_true(String(o.move_preview("kingdom-5", "blackwood").text).contains(Forecast.ruler_loss_text(s, CROWN)), "the ruler's cost is said")
+	# A strong army: the border battle is a likely win, so the glance keeps the garrison and the storm, and the "i" has the border.
+	var strong := _blackwood(Fx.units("knights", 12) + Fx.units("crossbowmen", 6))
+	var so := OrdersController.new(strong, CROWN)
+	var sg := MoveGlance.build(so, "kingdom-5", "blackwood")
+	assert_false(Forecast.loss_risky(so.march_odds("kingdom-5", "blackwood").border), "a likely win")
+	assert_eq(sg.lines[0], "Blackwood: besiege, no fight at walls")
+	assert_true(String(sg.lines[2]).begins_with("Storm now: "), str(sg.lines))
+	assert_true(String(sg.full).contains("you meet on the border"), sg.full)
+	# Under fog: an army only remembered inside is not there as far as you know, so there is no border battle to warn of; a sighted one is
+	# fought at the numbers you see (the view's stand-in).
+	var f := _blackwood(Fx.units("spearmen", 5) + Fx.units("crossbowmen", 4))
+	f.setup_fog([])
+	var session := GameSession.new(f, [CROWN, CLANS], 99, StubBattleResolver.new())
+	var view := session.state_for(CROWN)
+	var inside: Array = view.armies.filter(func(a): return a.location == "blackwood" and a.owner == CLANS)
+	assert_false(inside.is_empty(), "the keep next door is in sight")
+	var vo := OrdersController.new(view, CROWN)
+	assert_false((vo.march_odds("kingdom-5", "blackwood").border as Dictionary).is_empty(), "a sighted army inside: the border battle is forecast")
+	for a in inside:
+		a.seen["level"] = FogData.MEMORY
+	var mo := OrdersController.new(view, CROWN)
+	assert_true((mo.march_odds("kingdom-5", "blackwood").border as Dictionary).is_empty(), "a remembered ghost: no border battle")
+	assert_true(Forecast.border_rivals(view, CROWN, "blackwood").is_empty())
 
 
 func test_the_forecast_shows_in_the_card_and_in_the_strip_with_the_whole_paragraph_one_step_away() -> void:

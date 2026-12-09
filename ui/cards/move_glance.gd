@@ -82,12 +82,26 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			# bring, counting your queued merges and other marches there (round 1, t30); the last how to fight now instead (Storm now, on
 			# the army's card once the march is ordered) and the storm's odds. The rate the walls drop is in the paragraph.
 			var joins := SiegeRules.besiegers(view, dest.id).any(func(a): return a.owner == viewer)
-			lines.append("%s: join the siege, no battle" % dest.name if joins else "%s: besiege, no battle this turn" % dest.name)
+			var march := orders.march_odds(army_id, dest.id)
+			var border: Dictionary = march.get("border", {})
+			if not border.is_empty():
+				# Newcomer round 3 (t13, t14): "no battle this turn", and the army inside marched out toward the player; they met on the border
+				# and the player lost two armies and the ruler. There is no battle at the walls; there may be one on the border, and when it
+				# could go against you (Forecast.loss_risky) that is what the other two lines say, with its odds (march_odds' "border"). The
+				# garrison, the walls and the storm's odds are in the "i".
+				lines.append("%s: %s, no fight at walls" % [dest.name, "join siege" if joins else "besiege"])
+				if Forecast.loss_risky(border):
+					var many := Forecast.border_rivals(view, viewer, dest.id).size() > 1
+					lines.append("if the %s inside %s out at you:" % ["armies" if many else "army", "march" if many else "marches"])
+					lines.append("border battle: %s" % Forecast.odds_short(border))
+					return {"ok": true, "kind": kind, "icon": "battle", "lines": lines, "full": full, "codex": "swap"}
+			else:
+				lines.append("%s: join the siege, no battle" % dest.name if joins else "%s: besiege, no battle this turn" % dest.name)
 			var g: Dictionary = FortView.garrison_facts(view, viewer, dest.id).garrison
 			lines.append("garrison %s vs your %d · walls %d/%d" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
 				SiegeRules.walls_max(dest.fort_level)])
 			# Newcomer round 2: the storm's odds in the one format (the line is short: "won 20 of 24", the test battles are in the "i").
-			var storm := Forecast.odds_short(orders.march_odds(army_id, dest.id).odds)
+			var storm := Forecast.odds_short(march.odds)
 			lines.append("Storm now: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":

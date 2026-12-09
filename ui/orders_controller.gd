@@ -510,7 +510,69 @@ func march_odds(army_id: String, to: String) -> Dictionary:
 			out_kind = "fight" if not odds.is_empty() else ""
 	if not bool(odds.get("ok", false)) or not odds.has("label"):
 		odds = {}
-	return {"kind": out_kind if not odds.is_empty() else "", "odds": odds, "ruler": ruler_fights(army_id, to, out_kind)}
+	var out := {"kind": out_kind if not odds.is_empty() else "", "odds": odds, "ruler": ruler_fights(army_id, to, out_kind), "border": {}, "border_ruler": false}
+	if kind == "besiege":
+		# Newcomer round 3 (t13, t14): no battle at the walls, but the army inside may march out toward you, and you meet on the border.
+		out.border = border_odds(army_id, to)
+		out.border_ruler = not out.border.is_empty() and border_armies(army_id, to).any(func(a): return a.ruler != null)
+	return out
+
+
+## Newcomer round 3 (t13, t14): "Blackwood: besiege, no battle this turn", and the army inside marched out toward the player; the two met
+## on the border and the player lost two armies and the ruler. The odds of that border battle (Forecast.border_odds: nobody defends, no
+## terrain, no walls) for a march of `army_id` to `to`, with your other one-step marches from the same province to the same place, against
+## every army there you can see that could march toward you. {} for a road move (it never meets anyone on a border) or when nobody there
+## could march out. march_odds carries it for a siege; the glance, the paragraph and the order line all read it there.
+func border_odds(army_id: String, to: String) -> Dictionary:
+	var view := view_state()
+	var ours := border_armies(army_id, to)
+	if ours.is_empty() or Forecast.border_rivals(view, faction_id, to).is_empty():
+		return {}
+	var ids: Array = ours.map(func(a): return a.id)
+	ids.sort()
+	var key := "border|%s>%s|%s" % [",".join(ids), to, _view_key if view != state else ""]
+	if _odds_cache.has(key):
+		return _odds_cache[key]
+	var odds := Forecast.border_odds(view, faction_id, ids, ours[0].location, to)
+	if not bool(odds.get("ok", false)) or not odds.has("label"):
+		odds = {}
+	_odds_cache[key] = odds
+	return odds
+
+
+## Your armies that would meet the rivals of `to` on the border if they marched out: `army_id` and every other army of yours queued to march
+## from the same province into `to` in one step. [] for a road move.
+func border_armies(army_id: String, to: String) -> Array:
+	var view := view_state()
+	var army: Army = view.find_army(army_id) if view != null else null
+	if army == null or not move_order_for(army_id, to).via.is_empty():
+		return []
+	var out := [army]
+	for o in orders():
+		if o is MoveOrder and o.to == to and o.via.is_empty() and o.army_id != army_id:
+			var a := view.find_army(o.army_id)
+			if a != null and a.location == army.location and not out.has(a):
+				out.append(a)
+	return out
+
+
+## The paragraph's and the order line's sentence for the border battle of a siege march (border_odds, march_odds' "border"): "If the Clans' 7th marches out toward you
+## instead, you meet on the border, where nobody gets walls or ground: likely loss · won 0 of 24 test battles." and what a loss costs.
+## "" when nobody there could march toward you.
+func border_text(army_id: String, to: String) -> String:
+	var odds := border_odds(army_id, to)  # march_odds' own "border" (cached), read directly so a queued order line doesn't count its move twice
+	if odds.is_empty():
+		return ""
+	var view := view_state()
+	var rivals := Forecast.border_rivals(view, faction_id, to)
+	var names := RulerRules._and_list(rivals.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))
+	var text := "If %s %s out toward you instead, you meet on the border, where nobody gets walls or ground: %s." % [
+		names, "marches" if rivals.size() == 1 else "march", Forecast.odds_text(odds)]
+	if Forecast.loss_risky(odds):
+		text += " " + Forecast.LOSS_WARNING
+		if border_armies(army_id, to).any(func(a): return a.ruler != null):
+			text += " " + Forecast.ruler_loss_text(view, faction_id)
+	return text
 
 
 ## The orders a click relieving `to` with `army_id` would leave queued (queue_move's): the move, and a sally tied to it for every garrison
@@ -940,10 +1002,13 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 					", your ruler's included" if ruler else "", " Odds: %s." % storm_odds if not storm_odds.is_empty() else ""]
 			var joins := SiegeRules.besiegers(view, to).any(func(a): return a.owner == faction_id)
 			var verb := "Join the siege of %s" % p.name if joins else "Besiege %s" % p.name
+			var border := border_text(army_id, to)  # newcomer round 3: the army inside may march out and meet you on the border
+			if not border.is_empty():
+				odds = " " + border
 			if queued:
 				return "%s: %s %s To storm instead, tick Storm now under this order.%s" % [verb, _decap(arrive), String(fc.text), odds]
-			return "Click to %s: no battle this turn. %s %s To attack the walls this turn instead, click, then tick Storm now on the army's card.%s" % [
-				verb.left(1).to_lower() + verb.substr(1), arrive, String(fc.text), odds]
+			return "Click to %s: no battle %sthis turn. %s %s To attack the walls this turn instead, click, then tick Storm now on the army's card.%s" % [
+				verb.left(1).to_lower() + verb.substr(1), "at the walls " if not border.is_empty() else "", arrive, String(fc.text), odds]
 		"breach":
 			var fc2 := Forecast.siege(view, faction_id, to, with_move)
 			var breach_odds := FortView.odds_text(FortView.siege_odds("breach", view, faction_id, to, with_move))
