@@ -13,9 +13,9 @@ extends "res://tests/test_case.gd"
 const PROBE := "res://tests/screen_fit_probe.gd"
 const SCRATCH := "user://screen_fit_probe"  # the probe's own settings and saves (tests/screen_fit_probe.gd)
 const SIZES := {"1600x900": Vector2(1600, 900), "1280x720": Vector2(1280, 720)}
-const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "new_game_candlewake", "title_candlewake", "build_candlewake", "victory", "victory_actions", "victory_everything",
+const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three", "title_candlewake", "build_candlewake", "victory", "victory_actions", "victory_everything",
 	"victory_draw", "build", "codex", "settings", "load", "guide", "game", "game_research", "game_research_clans", "game_report", "game_over_report", "game_cast"]
-const NEW_GAMES := ["new_game", "new_game_full", "new_game_error", "new_game_candlewake"]
+const NEW_GAMES := ["new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three"]
 const VICTORIES := ["victory", "victory_actions", "victory_everything", "victory_draw"]
 ## A scroll container smaller than this is not a visible way to the content in it.
 const MIN_SCROLL_HEIGHT := 200.0

@@ -57,6 +57,7 @@ const PHASE_TITLES := {
 	"income": "Income",
 	"rituals": "Rituals",  # M5-6
 	"enchantments": "Enchantments",  # M5-6
+	"elimination": "Out of the game",  # three seats: EliminationRules
 	"victory": "Victory",
 }
 const GAME_OVER_TYPE := "game_over"

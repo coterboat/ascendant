@@ -129,7 +129,8 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	var winner := String(summary.get("winner", ""))
 	var held: Dictionary = summary.get("provinces_held", {})
 	var seats: Array = players.duplicate() if not players.is_empty() else held.keys()
-	var entry_key := "simultaneous_capture" if is_draw else "victory"
+	var three_way := summary.has("fallen_order")  # three seats: the last one standing wins (VictoryCheck, EliminationRules)
+	var entry_key := "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
 	var rule := RulesCodex.entry(entry_key)
 	var rule_tip := TooltipText.plain(String(rule.get("title", "")), String(rule.get("text", "")))
 	var turn := int(summary.get("turn", 0))
@@ -148,7 +149,8 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	if is_draw:
 		headline_label.text = "It's a draw"
 		headline_label.add_theme_color_override("font_color", UiPalette.GILT)
-		seat_label.text = "Both capitals fell in the same turn, so nobody wins."
+		seat_label.text = "The last two capitals fell in the same turn, so nobody wins." if three_way \
+			else "Both capitals fell in the same turn, so nobody wins."
 	else:
 		headline_label.text = "%s wins" % _faction_name(winner, state)
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))
@@ -198,7 +200,21 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 
 	_clear(captures_box, _capture_labels)
 	var capture_tip := TooltipText.plain(String(RulesCodex.entry("capture").get("title", "")), "%s %s" % [RulesCodex.text("capture"), rule.get("text", "")])
-	for c in summary.get("captures", []):
+	captures_heading.text = "The order they fell" if three_way else "Capitals captured"
+	if three_way:
+		var out_tip := TooltipText.plain(String(RulesCodex.entry("faction_out").get("title", "")), RulesCodex.text("faction_out"))
+		var order: Array = summary.get("fallen_order", [])
+		for k in order.size():
+			var o: Dictionary = order[k]
+			var l := _label(fallen_line(k + 1, o, state), 20, UiPalette.TEXT_PRIMARY)
+			l.name = "Fallen%d" % (k + 1)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.tooltip_text = out_tip
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+			CodexLink.attach(l, "faction_out", codex_requested.emit)
+			captures_box.add_child(l)
+			_capture_labels.append(l)
+	for c in ([] if three_way else summary.get("captures", [])):
 		var l := _label("%s captured %s, the %s capital." % [_faction_name(String(c.get("captor", "")), state),
 			_capital_name(String(c.get("capital", "")), String(c.get("of", "")), state), _faction_name(String(c.get("of", "")), state)], 20, UiPalette.TEXT_PRIMARY)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -414,6 +430,12 @@ static func _province_name(pid: String, state: GameState) -> String:
 
 ## The seat line of a game with a computer seat: "You beat the computer (Normal)." when the only person
 ## won, "The computer (Normal) wins the game." when a computer seat did.
+## Three seats: one line of the order the factions fell in: "1. The Thornmane Clans, out on turn 9: the Candlewake took Fangridge."
+static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> String:
+	return "%d. The %s, out on turn %d: the %s took %s." % [n, _faction_name(String(o.get("faction", "")), state), int(o.get("turn", 0)),
+		_faction_name(String(o.get("by", "")), state), _capital_name(String(o.get("capital", "")), String(o.get("faction", "")), state)]
+
+
 static func _computer_game_line(winner: String, seat: int, seats: Array, computer_seats: Dictionary) -> String:
 	if computer_seats.has(winner):
 		return "Player %d, the computer (%s), wins the game." % [seat + 1, AISeat.level_name(String(computer_seats[winner]))]

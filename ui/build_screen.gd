@@ -451,8 +451,8 @@ func _state_for(build: Dictionary) -> GameState:
 ## CW-7: whether the config seats the Crown and the Clans (or names no valid pair): the screens' legacy model then.
 func _legacy_seating() -> bool:
 	var players := _players()
-	if not GameState.seating_problems(players).is_empty():
-		return true
+	if not GameState.seating_problems(players, {}, {}, GameScreen.map_of(game_config)).is_empty():
+		return true  # three seats: a seating is checked on its own map (Noonfork seats three)
 	if not GameScreen.map_of(game_config).is_empty() and GameScreen.map_of(game_config) != MapRegistry.DEFAULT:
 		return false  # Maps: a game on another map is built as the game will be (GameState.create on its map)
 	var sorted := players.map(func(fid): return String(fid))

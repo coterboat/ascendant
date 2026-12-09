@@ -117,6 +117,7 @@ const IMAGES := {
 	"muster": {"kind": "realm", "icon": "orders", "tone": "", "title": "Armies split, joined or swapped"},
 	"army_seen": {"kind": "abroad", "icon": "march", "tone": "", "title": "A rival army on the move"},
 	"sighting": {"kind": "abroad", "icon": "sight", "tone": "", "title": "A sighting"},
+	"faction_out": {"kind": "land", "icon": "flag", "tone": "", "title": "A faction out of the game"},
 }
 
 const FLAG_ROUTINE := "r"
@@ -254,6 +255,12 @@ const TABLE := {
 	},
 	# CW-3 (#254, §3.6): the dead rising from Deep Wake are their owner's news alone.
 	"risen": {"default": ["realm", "recruits_raised", "realm_minor", "The dead rose at {place}", "{row}", "o"]},
+	# Three seats (EliminationRules): a faction going out is everyone's news, and the first card of the turn.
+	"faction_out": {
+		"you": ["land", "faction_out", "needs_you", "You are out of the game", "{row}", "io"],
+		"captor": ["land", "faction_out", "fought", "{Who} are out: you took {place}", "{row}", "io"],
+		"rival": ["abroad", "faction_out", "fought", "{Who} are out of the game", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -267,11 +274,11 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
-	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen"]  # CW-1, CW-3: the Candlewake's
+	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out"]  # CW-1, CW-3: the Candlewake's
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
-	"enchantments": "magic", "view": "abroad", "victory": "realm"}
+	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
 	"realm": "realm", "abroad": "abroad"}
@@ -457,6 +464,10 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "you" if mine else "rival"
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
+		"faction_out":
+			if mine:
+				return "you"
+			return "captor" if factions.size() > 1 and String(factions[1]) == viewer else "rival"
 		"research_done":
 			return "spell" if AscensionRules.is_arcana(String(numbers.get("node", ""))) else "node"
 		"curse_bit":
@@ -545,7 +556,9 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		"captured":
 			var gone := factions.size() > 1 and String(factions[1]) == viewer
 			var note := ""
-			if bool(numbers.get("is_capital", false)):
+			if bool(numbers.get("is_capital", false)) and EliminationRules.in_play(state):
+				note = " It was your capital: you are out of the game." if gone else " It is a capital: its owner is out of the game."
+			elif bool(numbers.get("is_capital", false)):
 				note = " It was your capital: you cannot recruit until you retake it." if gone \
 					else " It is a capital: its owner cannot recruit until they retake it."
 			f["capital"] = note

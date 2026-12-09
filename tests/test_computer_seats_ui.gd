@@ -73,7 +73,7 @@ func _assert_no_raw_ids(text: String, what: String) -> void:
 
 func test_new_game_screen_offers_human_or_computer_per_seat() -> void:
 	var screen := load(NEW_GAME_SCENE).instantiate() as NewGameScreen
-	assert_eq(screen.kind_pickers.size(), 2)
+	assert_eq(screen.seat_count(), 2, "two seats on the old map (a third row waits for a map for three)")
 	# Start from the hotseat setup without systems (the default is you against the computer, with every system:
 	# tests/test_mvp_defaults.gd), so the pickers are walked from Human to Computer.
 	assert_true(screen.set_seat_kind(2, "human"))
