@@ -115,6 +115,13 @@ cut off. Looked at: the tray with 11 orders and the Chronicle open, the +5 hover
 **Round 2 verified together: full suite 2219 passed, 0 failed** (21 min; 2218 + 1 after one probe check was relaxed: the first tray
 token may widen as recruits fold, so long as it stays where it was), 0 SCRIPT ERROR; compile 568/0; boot OK.
 
+**#302 (the Red Wake's card past the research panel's bottom): already fixed on `next`** by #287 (the tree scrolls in the body). Shot
+the Candlewake's research panel on its own at 1600x900 and at 1280x720, top and scrolled to the bottom: the Red Wake card shows whole,
+"What it brings" included. Not changed; the issue can close (I don't comment on GitHub without the owner's say-so).
+**Flaky test fixed:** `test_research_panel::test_the_rivals_research_target_is_never_on_screen` failed when run on its own (13/1): its
+three games shared one settings file, so a hint the first marked seen changed the next. Each game now starts from the same settings
+(14/0).
+
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
 is the test rig's silent audio driver. So no Ludo credits spent yet: nothing a player hit was missing art.
