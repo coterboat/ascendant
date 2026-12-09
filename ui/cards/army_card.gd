@@ -81,7 +81,7 @@ func order_indexes(a: Army) -> Array:
 func _build() -> void:
 	var a: Army = state.find_army(army_id) if state else null
 	if a == null:
-		add_text("This army is no longer on the map.", "", UiPalette.TEXT_SECONDARY)
+		_build_gone()
 		return
 	add_status([MapScreen.about_army(a.id)], a.owner == viewing_faction_id and orders != null)
 	if FogView.is_stand_in(a):
@@ -93,6 +93,57 @@ func _build() -> void:
 		_add_siege_section(a)
 		if a.ruler != null:
 			_add_other_armies(a, self)  # a ruler's card lists the others at its foot; an army's own has Armies here under its portraits
+
+
+## The army is not on the board the card reads. Newcomer playtest (12-09, turns 4 and 30): after a merge the card said only "This
+## army is no longer on the map", which read as if it had died. When a queued muster of yours takes it into another army, the card
+## says so, names that army and offers the way to it; the merge happens when the turn ends and its tray token cancels it.
+func _build_gone() -> void:
+	var into := merged_into(army_id)
+	if into.is_empty():
+		add_text("This army is no longer on the map: it was destroyed, or it left your sight. The turn report says what happened to it.",
+			"", UiPalette.TEXT_SECONDARY)
+		return
+	var target: String = into.army
+	var name := TurnReportText.army_name(state, target, viewing_faction_id)
+	var number := int(into.number)
+	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). Until then it stands where it is: %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
+		name, number, name, number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+		UiPalette.TEXT_PRIMARY)
+	line.name = "MergedLine"
+	link_key(line, "muster")
+	var go := action_button("ShowMergedInto", "Show %s" % name, "", "Select %s, the army this one merges into." % name)
+	go.pressed.connect(map.select_army.bind(target))
+	add_child(go)
+
+
+## Where army `id` goes when the turn ends, by your queued musters: {"army": the army it ends up in, on the board the card reads,
+## "number": the tray number of the order that takes it there}, or {} when no muster of yours empties it. (The rules refuse a muster
+## into an army a muster already emptied, so one hop is the whole story; the loop just stops on anything stranger.)
+func merged_into(id: String) -> Dictionary:
+	if orders == null:
+		return {}
+	var marks := OrderMarks.marks(orders)
+	var list := orders.orders()
+	var at := id
+	var number := 0
+	for _hop in list.size():
+		var next := ""
+		for i in list.size():
+			var o = list[i]
+			if o is MusterOrder and o.from_army == at and o.kind != MusterOrder.SWAP and not String(o.to_army).is_empty():
+				next = o.to_army
+				for m: Dictionary in marks:
+					if int(m.index) == i:
+						number = int(m.number)
+				break
+		if next.is_empty() or next == id:
+			break
+		at = next
+		if state.find_army(at) != null:
+			return {"army": at, "number": number}
+	return {}
 
 
 # --- your army or a rival's, seen exactly -------------------------------------------------------------

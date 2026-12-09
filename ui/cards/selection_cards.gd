@@ -339,6 +339,7 @@ func is_showing() -> bool:
 	return visible
 
 
+
 ## An order's card closes (its order is gone, or Back): the card under it comes back, or nothing shows.
 func _leave_order() -> void:
 	_order = null
@@ -433,7 +434,7 @@ func section_open(section: String) -> bool:
 	return bool(_sections.get(section, false))
 
 
-## Opens or closes a section of the open card ("recruit", "fort" on a province, "siege" on an army) and rebuilds the card with it.
+## Opens or closes a section of the open card ("recruit", "fort", "fortify" on a province, "siege" on an army) and rebuilds the card with it.
 func open_section(section: String, on: bool = true) -> void:
 	if section_open(section) == on:
 		return
@@ -471,13 +472,34 @@ func fit(max_height: float) -> void:
 
 
 ## The height the card asks for now (its content, its header and its padding), before the cap. The strip is as tall as it is.
+## What a card with action buttons asks for: more than any column, so the Table gives it the column's whole height (finite, so the
+## probes' JSON can carry it).
+const FULL_COLUMN := 100000.0
+
+
 func desired_height() -> float:
 	var style := get_theme_stylebox("panel")
 	var padding := style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM)
 	if marching:
 		return strip.get_combined_minimum_size().y + padding
+	if has_actions():
+		return FULL_COLUMN  # the column's whole height (TableHud caps it): see has_actions
 	var header_h := _header.get_combined_minimum_size().y + 4.0
 	return holder.get_combined_minimum_size().y + _pinned_height() + header_h + padding
+
+
+## True when the card shows action buttons (your army's March, your province's Recruit and Fortify, an order's Cancel). Such a card
+## takes the left column's whole height, so its top, and the buttons pinned under its header, stay put however its content grows or
+## shrinks. Docked bottom left and as tall as its content, it grew upward when one of its own buttons opened a section (Recruit,
+## Fortify), and the row slid up under the pointer (newcomer playtest, 12-09). The column is the card's anyway: the board frames the
+## map to its right (TableLayout.framing_area).
+func has_actions() -> bool:
+	if marching or pinned == null or not pinned.visible:
+		return false
+	for c in pinned.get_children():
+		if c is Control and (c as Control).visible:
+			return true
+	return false
 
 
 # --- internals ------------------------------------------------------------------------------------

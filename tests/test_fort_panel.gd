@@ -203,6 +203,36 @@ func test_a_game_without_sieges_has_no_fort_section() -> void:
 
 # --- Fortify ---------------------------------------------------------------------------------------
 
+## Newcomer playtest (12-09, turn 25): the province card's first action was "Fortify: build a palisade (30 gold)", in the spot where
+## an army card's March sits, so a click meant for March, after a click that had landed on the land instead of the army, queued a
+## palisade. The action row has a Fortify toggle; the button that spends the gold is under it, shown once the toggle is on.
+func test_fortify_spends_nothing_from_the_cards_first_click() -> void:
+	var s := GameState.with_sieges(5)
+	s.armies.clear()
+	s.find_province("rivermarch").owner = CROWN
+	var map := _map(s, CROWN)
+	map.select_province("rivermarch")
+	var toggle := _node(map.cards.pinned, "FortifyToggle") as Button
+	assert_true(toggle != null and toggle.toggle_mode and toggle.text == "Fortify", "a Fortify toggle in the action row")
+	assert_true(toggle.tooltip_text.contains("nothing is ordered until"), toggle.tooltip_text)
+	var build := _node(map.cards.pinned, "FortifyButton") as Button
+	assert_false(build.is_visible_in_tree(), "the build button waits under the toggle")
+	toggle.button_pressed = true  # toggled -> the section opens and the card is rebuilt
+	assert_true(map.orders.orders().is_empty(), "opening it orders nothing")
+	build = _node(map.cards.pinned, "FortifyButton") as Button
+	assert_true(build.visible and build.get_parent().visible, "now the build button shows")
+	assert_true(build.get_parent().get_index() > _node(map.cards.pinned, "ProvinceActions").get_index(), "under the action row, not in the first action's spot")
+	build.pressed.emit()
+	assert_eq(map.orders.orders().filter(func(o): return o is FortifyOrder).size(), 1, "its press orders the palisade")
+	# Ordered, the card shows the order's line without asking, and no toggle.
+	map.select_province("greenglade")
+	map.select_province("rivermarch")
+	assert_true(map.cards.pinned.find_child("FortifyToggle", true, false) == null, "no toggle once ordered")
+	var line := _node(map.cards.pinned, "FortifyQueued") as Label
+	assert_true(line.get_parent().visible and line.text.begins_with("Fortify ordered"), line.text)
+	map.free()
+
+
 func test_fortify_queues_the_order_with_its_preview() -> void:
 	var s := GameState.with_sieges(5)
 	s.armies.clear()

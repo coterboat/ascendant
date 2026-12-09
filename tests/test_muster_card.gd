@@ -524,3 +524,28 @@ static func _remove_tree(path: String) -> void:
 	for file in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(file))
 	DirAccess.remove_absolute(path)
+
+
+## Newcomer playtest (12-09, turns 4 and 30): after a merge the card of the army merged away said only "This army is no longer on
+## the map", which read as if it had died. It says where the army goes and when, and offers the way to the army it joins.
+func test_a_merged_armys_card_says_where_it_goes_and_shows_the_way() -> void:
+	var t := _two_armies()
+	var map: MapScreen = t.map
+	var b: Army = t.b
+	var a: Army = t.a
+	map.select_army(b.id)
+	assert_eq(map.queue_muster(MusterOrder.merge(b.id, a.id)), "", "the merge is queued")
+	map.cards.refresh_selection()
+	var card := _card(map)
+	var text := " ".join(_texts(card))
+	assert_false(text.contains("no longer on the map"), "never reads as if the army died: %s" % text)
+	var into := TurnReportText.army_name(map.board_state(), a.id, CROWN)
+	assert_true(text.contains("merges into %s when the turn ends" % into), text)
+	assert_true(text.contains("order 1"), "names its order in the tray: %s" % text)
+	var line := card.find_child("MergedLine", true, false) as Label
+	assert_true(line != null and not line.tooltip_text.is_empty(), "the line explains itself on hover")
+	var go := card.find_child("ShowMergedInto", true, false) as Button
+	assert_true(go != null and go.text == "Show %s" % into, "a button to the army it joins")
+	go.pressed.emit()
+	assert_eq(map.selected_army_id, a.id, "and it selects that army")
+	map.free()

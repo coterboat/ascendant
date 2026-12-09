@@ -241,6 +241,11 @@ func _select_province(province_id: String, keep_army: bool, frame: bool = true) 
 		return
 	# Two-click move: with one of your armies selected, clicking another province orders it there.
 	var mover := board_army(selected_army_id)  # ARM-1: an army a queued muster forms can be given its move too
+	# An army that already has its move (or a ritual) is done for the turn: a click elsewhere just selects there. Newcomer playtest
+	# (12-09, turn 2): after ordering a march the player clicked Highcrag to look at it, and its card said "The Crown's 3rd already
+	# has a move order this turn", a refusal of a second march they never meant, which read as the last march's message left over.
+	if mover and orders and _has_its_move(mover.id) and not cards.marching:
+		mover = null
 	if mover and orders and mover.owner == viewing_faction_id and mover.location != province_id:
 		var refused := queue_move(mover.id, province_id)
 		if refused.is_empty():
@@ -265,6 +270,14 @@ func _select_province(province_id: String, keep_army: bool, frame: bool = true) 
 	if frame and board != null and board.has_method("keep_in_view") and hud.has_layout():
 		board.call("keep_in_view", province_id, hud.framing_area())  # UI-FIT (#237): never left under the card it opens
 	province_selected.emit(province_id)
+
+
+## True when army `army_id` already has its order for the turn: a march or a ritual (the two the army card's March offers).
+func _has_its_move(army_id: String) -> bool:
+	for o in orders.orders():
+		if (o is MoveOrder or o is CastOrder) and o.army_id == army_id:
+			return true
+	return false
 
 
 ## The state the cards and the orders read (ARM-1, design/ARM1_SPLIT_MERGE.md §3): `state`, or, when a muster is queued, the board
