@@ -327,6 +327,8 @@ func test_under_fog_the_army_card_says_how_far_it_sees() -> void:
 
 ## The longest a compact line is: they are short lines (the card shows them at about 40 characters), never the paragraph.
 const GLANCE_LINE_MAX := 56
+## What the march strip shows of a line at 1600x900 before it cuts it off (newcomer round 1's lane, shot t32_glance).
+const GLANCE_STRIP_MAX := 40
 
 
 func _assert_compact(g: Dictionary, where: String) -> void:
@@ -351,7 +353,12 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	_assert_compact(fight, "a fight")
 	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
 	assert_eq(fight.lines[1], "odds %d%%, %s" % [roundi(float(odds.win_rate) * 100.0), odds.label], "the odds are the battle test's own")
-	assert_true(String(fight.lines[2]).contains("win: +%d gold a turn" % dest.income), "what a win brings: %s" % fight.lines[2])
+	if Forecast.loss_risky(odds):
+		assert_true(String(fight.lines[2]).contains("lose: whole army lost"), "not a likely win: what a loss costs: %s" % fight.lines[2])
+		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
+	else:
+		assert_true(String(fight.lines[2]).contains("win: +%d gold a turn" % dest.income), "what a win brings: %s" % fight.lines[2])
+		assert_false(fight.full.contains(Forecast.LOSS_WARNING), "a likely win has no warning")
 	assert_true(String(fight.lines[2]).contains(dest.terrain), "and the ground it is fought on: %s" % fight.lines[2])
 	assert_eq(fight.full, orders.move_preview("kingdom-1", "westwatch").text, "the paragraph is today's preview, word for word")
 	assert_eq(fight.codex, "battle_odds")
@@ -381,6 +388,84 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_true(String(far.full).begins_with("This move can't be ordered:"), "and the paragraph is the preview's")
 
 
+## Newcomer round 1 (t11): a lost battle took the whole army, and nothing had said so before. A march into a fight that is not a likely
+## win says that losing destroys the whole army, in the glance and in its paragraph; a likely win does not.
+func test_a_risky_fight_says_a_loss_destroys_the_whole_army() -> void:
+	var s := GameState.new(5)
+	s.find_army("beasts-1").location = "westwatch"
+	s.find_army("beasts-1").units.append_array(s.find_army("beasts-1").units.duplicate())  # twice as many Clans: not a likely win
+	var orders := OrdersController.new(s, CROWN)
+	var odds := Forecast.battle_odds(s, CROWN, ["kingdom-1"], "westwatch")
+	assert_true(Forecast.loss_risky(odds), "the setup is risky: %s" % odds.label)
+	var g := MoveGlance.build(orders, "kingdom-1", "westwatch")
+	_assert_compact(g, "a risky fight")
+	assert_true(String(g.lines[2]).ends_with("lose: whole army lost"), g.lines[2])
+	assert_true(String(g.lines[2]).length() <= GLANCE_STRIP_MAX, g.lines[2])
+	assert_true(g.full.contains(Forecast.LOSS_WARNING), g.full)
+	# And a storm that is not a likely win says it in the siege paragraph.
+	var fresh := Fx.state([["kingdom-3", CROWN, "stonegate", Fx.units("spearmen", 12) + ["knight_captain"]], ["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 2)]],
+		{"stonegate": CROWN, "thornvale": CLANS})
+	var fc := Forecast.siege(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")], true)
+	assert_true(Forecast.loss_risky(fc.storm_odds), "two Tuskers storming twelve Spearmen behind walls")
+	assert_true(String(fc.text).contains("; a lost storm destroys every army of yours there."), fc.text)
+
+
+## Newcomer round 1 (t30): a merge was queued into the army that marched on Fangridge, and the player could not tell whether the storm
+## odds counted it. They do: the march glance, the siege paragraph and the storm order's own line all fight on the board the queued
+## musters leave, with every other march into the fort. The glance says how many of yours the storm brings, so it is visible.
+func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
+	var make := func() -> GameState:
+		var s := Fx.state([
+			["kingdom-1", CROWN, "westwatch", Fx.units("knights", 2) + ["knight_captain"]],
+			["kingdom-2", CROWN, "westwatch", Fx.units("knights", 7)],
+			["kingdom-4", CROWN, "thornvale", Fx.units("knights", 7)],
+			["beasts-4", CLANS, "stonegate", Fx.units("tuskers", 5) + ["warchief"]],
+		], {"stonegate": CLANS, "westwatch": CROWN, "thornvale": CROWN})
+		s.current_turn = 5
+		return s
+	var alone: GameState = make.call()
+	var o := OrdersController.new(alone, CROWN)
+	var before := MoveGlance.build(o, "kingdom-1", "stonegate")
+	assert_true(String(before.lines[1]).begins_with("garrison 6 vs your 3 · "), before.lines[1])
+	var weak := FortView.siege_odds("storm", alone, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
+	assert_eq(String(weak.label), "likely loss", "two Knights and their captain can't storm a keep")
+	# Merge the 7 Knights into the army that marches: the glance counts them.
+	var merged: GameState = make.call()
+	var om := OrdersController.new(merged, CROWN)
+	assert_eq(om.queue_muster(MusterOrder.merge("kingdom-2", "kingdom-1")), "")
+	var g := MoveGlance.build(om, "kingdom-1", "stonegate")
+	var together: GameState = make.call()
+	together.find_army("kingdom-1").units.append_array(together.find_army("kingdom-2").units)
+	together.armies.erase(together.find_army("kingdom-2"))
+	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
+	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
+	assert_eq(String(g.lines[2]), "tick Storm now to fight: %s" % same.label, "and the odds are the merged army's: %s" % g.lines[2])
+	assert_eq(String(same.label), "likely win", "ten fighters do")
+	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
+	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
+	assert_eq(om.set_storm("stonegate", true), "")
+	var line := ""
+	for t in om.order_texts():
+		if String(t).begins_with("Storm the walls of Stonegate"):
+			line = t
+	assert_true(line.contains("Odds: %s" % FortView.odds_text(same)), "the storm line's odds are the merged army's: %s" % line)
+	assert_false(line.contains("A lost storm destroys"), "a likely win carries no warning: %s" % line)
+	# Without the merge the storm is a likely loss, and its line says what a loss costs.
+	var ow := OrdersController.new(make.call(), CROWN)
+	assert_eq(ow.queue_move("kingdom-1", "stonegate"), "")
+	assert_eq(ow.set_storm("stonegate", true), "")
+	var weak_lines: Array = Array(ow.order_texts()).filter(func(t): return String(t).contains("Odds: likely loss"))
+	assert_false(weak_lines.is_empty(), str(ow.order_texts()))
+	for t in weak_lines:
+		assert_true(String(t).contains("test battles). A lost storm destroys every army of yours there."), t)
+	# Another army already marching in counts as well.
+	var marching: GameState = make.call()
+	var o2 := OrdersController.new(marching, CROWN)
+	assert_eq(o2.queue_move("kingdom-4", "stonegate"), "")
+	var g2 := MoveGlance.build(o2, "kingdom-1", "stonegate")
+	assert_true(String(g2.lines[1]).begins_with("garrison 6 vs your 10 · "), "the march from Thornvale counts: %s" % g2.lines[1])
+
+
 func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	# The rows of a move into a fort: relief, besiege, an empty fort, your own.
 	var keep := FortTest.besieged_keep()
@@ -395,8 +480,17 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	var p := fresh.find_province("stonegate")
 	assert_eq(besiege.kind, "besiege")
 	_assert_compact(besiege, "a siege")
-	assert_eq(besiege.lines[0], "Stonegate: besiege the %s" % SiegeRules.level_name(p.fort_level).to_lower())
-	assert_true(String(besiege.lines[1]).begins_with("walls %d of %d" % [p.walls, SiegeRules.walls_max(p.fort_level)]), "the walls: %s" % besiege.lines[1])
+	# Newcomer round 1: a siege says plainly that it fights no battle this turn, the garrison it faces against your own, and how to fight
+	# now instead, with the storm's odds. Each line fits the march strip (about 40 characters show; t32's first try was cut off).
+	assert_eq(besiege.lines[0], "Stonegate: besiege, no battle this turn")
+	var garrison := FogView.garrison_of(fresh, "stonegate", "")
+	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
+	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
+	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
+	assert_eq(besiege.lines[2], "tick Storm now to fight: %s" % storm.label, "how to storm instead, with the storm odds")
+	for line in besiege.lines:
+		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
+	assert_eq(besiege.codex, "storm")
 	assert_eq(besiege.full, o.move_preview("beasts-9", "stonegate").text, "the siege paragraph is kept whole")
 	var empty := Fx.state([["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 6)]], {"stonegate": CROWN, "thornvale": CLANS})
 	assert_eq(MoveGlance.build(OrdersController.new(empty, CLANS), "beasts-9", "stonegate").kind, "empty")

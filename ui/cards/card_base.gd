@@ -187,7 +187,7 @@ func storm_now_toggle(province_id: String) -> CheckBox:
 	t.button_pressed = orders.storm_index(province_id) >= 0
 	var check := orders.storm_check(province_id)
 	var p := state.find_province(province_id)
-	var tip := "Off: your armies besiege %s and the walls drop each turn. On: every army of yours there storms it this turn, from the march, against its walls (+%d defense) and its %s." % [
+	var tip := "Off: your armies besiege %s: no battle this turn, and the walls drop each turn. On: every army of yours there storms it this turn, from the march, against its walls (+%d defense) and its %s." % [
 		p.name, SiegeRules.walls_defense(p.walls), p.terrain]
 	if not check.is_empty():
 		t.disabled = true

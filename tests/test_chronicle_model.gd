@@ -339,6 +339,17 @@ func test_a_battle_and_the_capture_of_its_province_are_one_card_and_nothing_else
 	var blackwood := _by_place(items, "Blackwood")
 	assert_eq(blackwood.size(), 1, "a battle without a capture stands alone")
 	assert_eq(blackwood[0].image, "army_lost", "and says an army was lost")
+	# Newcomer round 1: "8 of your 22 fell" hid that the rest went with the army. The card says where the others went.
+	# (t11 at Wildmoor: 13 fighters, 5 fell, the rest broke and fled.)
+	var e := {"type": "battle", "factions": [CLANS, CROWN], "numbers": {"winner": CLANS, "report": {"sides": [
+		{"faction": CLANS, "fighters_start": 19, "fighters_lost": 3}, {"faction": CROWN, "fighters_start": 13, "fighters_lost": 5, "routed": true}]}}}
+	var f := {}
+	ChronicleModel._battle_fields(e, t.state, CROWN, f)
+	assert_eq(String(f.toll), "5 of your 13 fell in the fight and the other 8 fled and were cut down; 3 of theirs fell")
+	var won := {}
+	e.numbers.winner = CROWN
+	ChronicleModel._battle_fields(e, t.state, CROWN, won)
+	assert_eq(String(won.toll), "5 of your 13 fell, 3 of theirs", "a win's toll is as it was")
 	assert_eq(blackwood[0].source_rows.size(), 1)
 	var deepwood := _by_place(items, "Deepwood")
 	assert_eq(deepwood.size(), 1, "a capture without a battle stands alone")
