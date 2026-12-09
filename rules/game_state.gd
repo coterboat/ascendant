@@ -217,15 +217,20 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 
 
 ## Why `faction_ids` (in seat order) can't be seated together with `flags`, in plain words, or []: a game has two players
-## (FactionData.SEATS), each a faction this game has, no faction twice, and every faction able to play the systems
+## (FactionData.SEATS; up to FactionData.max_seats on a map with more capitals), each a faction this game has, no faction twice, and every faction able to play the systems
 ## (system_problems).
 static func seating_problems(faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, map_id: String = "") -> Array:
 	var problems := []
 	if not MapRegistry.has(map_id):
 		return ["There is no map called '%s' in this version of the game." % map_id]
-	if faction_ids.size() != FactionData.SEATS:
-		problems.append("A game has two players, one for each of two factions, but %d %s chosen." % [faction_ids.size(),
-			"was" if faction_ids.size() == 1 else "were"])
+	var most := FactionData.max_seats(map_id)
+	if faction_ids.size() < FactionData.MIN_SEATS or faction_ids.size() > most:
+		if most == FactionData.SEATS:
+			problems.append("A game has two players, one for each of two factions, but %d %s chosen." % [faction_ids.size(),
+				"was" if faction_ids.size() == 1 else "were"])
+		else:
+			problems.append("A game on %s has two to %d players, one for each faction, but %d %s chosen." % [
+				MapRegistry.display_name(map_id), most, faction_ids.size(), "was" if faction_ids.size() == 1 else "were"])
 	var seen := {}
 	for i in faction_ids.size():
 		var fid := str(faction_ids[i])
@@ -735,6 +740,8 @@ func _living_rulers_on_map(errors) -> bool:
 			continue
 		if view_relaxes(f.id):
 			continue  # M5-1 (§2.7): a view may know a rival's ruler lives without knowing where (RulerRules.ruler_alive)
+		if f.out_turn > 0:
+			continue  # three-seat games: a faction that is out has left the board, its ruler with it (EliminationRules)
 		if RulerRules.ruler_army(self, f.id) == null:
 			_report(errors, "%s (%s) is alive but has no ruler's army on the map. A living ruler always travels as its own army, and a ruler whose army is gone is dead." % [
 				Serial.cap(RulerRules.current_name(self, f.id)), f.faction_name if not f.faction_name.is_empty() else f.id])

@@ -39,6 +39,12 @@ var spellbook: Dictionary = {}  # the battle spellbook (SpellbookOrder): {} for 
 var enchant_counter: int = 0  # how many enchantments it has begun; its ids count per faction ("beasts-e3")
 var bastions: Array = []  # province ids Bastion has raised a fort in, ever (for the cap)
 
+# --- out of the game (three-seat games, card ASC-3WAY-1209). Rules: EliminationRules. ---
+# Only a faction that is out carries these, and only it saves them ("out": {"turn", "by"}), so every game where nobody
+# is out (every two-seat game) saves exactly as before.
+var out_turn: int = 0  # the turn (as players count) at whose end it went out; 0 while it plays
+var out_by: String = ""  # the faction that held its capital then
+
 
 func has_ruler() -> bool:
 	return not ruler_type.is_empty()
@@ -93,6 +99,8 @@ func to_dict(with_path: bool = false, with_magic: bool = false) -> Dictionary:
 		d["spellbook"] = spellbook_copy(spellbook)
 		d["enchant_counter"] = enchant_counter
 		d["bastions"] = bastions.duplicate()
+	if out_turn > 0:
+		d["out"] = {"turn": out_turn, "by": out_by}
 	return d
 
 
@@ -180,6 +188,11 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Fact
 		return null
 	f.bastions = Serial.to_string_array(raised)
 	f.enchant_counter = Serial.to_int(data.get("enchant_counter", 0))
+	var out = Serial.expect(data, "out", TYPE_DICTIONARY, errors, who, {})  # only a faction that is out
+	if out == null:
+		return null
+	f.out_turn = Serial.to_int(out.get("turn", 0))
+	f.out_by = str(out.get("by", ""))
 
 	# The other ruler fields are only present for a faction with a ruler (see to_dict). GameState.from_dict
 	# checks them and rebuilds ruler_unit_type.

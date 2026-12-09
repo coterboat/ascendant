@@ -27,6 +27,9 @@ func _samples(s: GameState) -> Array:
 	with.call("captured", ["blackwood"], [CLANS, CROWN], ["beasts-1"], {"income": 8, "is_capital": false, "fort_level": 2, "walls": 4, "recruit_from": 5})
 	with.call("captured", ["crownkeep"], [CLANS, CROWN], ["beasts-1"], {"income": 12, "is_capital": true})
 	with.call("vassal_joined", ["ebonpeak"], [CLANS], [], {"income": 6})
+	# three seats (EliminationRules): a faction going out is told to everyone, whole
+	with.call("faction_out", ["fangridge"], [CLANS, CROWN], [], {"capital": "fangridge", "by": CROWN, "armies": 2, "provinces": 3, "turn": 4},
+		"faction_out")
 	with.call("vassal_contested", ["thornvale"], [CLANS, CROWN], [], {"income": 6})
 	with.call("ruler_died", ["thornvale"], [CLANS], ["beasts-2"], {"ruler": "thornmane_avatar", "kind": "god", "name": "the Great Thornmane",
 		"generation": 1, "kept_power": 7, "successor_turn": 9, "successor_power": 5, "won": true})

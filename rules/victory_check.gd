@@ -1,6 +1,9 @@
 class_name VictoryCheck
 extends RefCounted
 ## Win condition for M1 (#8): capturing the enemy capital ends the game. Pure rules code.
+## Three seats (card ASC-3WAY-1209): a faction whose capital falls is out (EliminationRules) and the game goes on until at most one
+## faction stands: the last one standing wins, and if the last two fall in the same turn it is a draw. A faction that is out
+## counts as fallen whoever holds its capital now ("captor" is who took it, "turn" when it went out).
 ##
 ##   VictoryCheck.check(state, player_ids) -> {"over", "winner", "draw", "fallen", "standing"}
 ##
@@ -22,14 +25,21 @@ static func check(state: GameState, player_ids: Array) -> Dictionary:
 	ids.sort()
 	var fallen := []
 	var standing := []
+	var three_way := EliminationRules.in_play(state)
 	for fid in ids:
 		var f := state.find_faction(str(fid))
 		if f == null:
 			continue
+		if f.out_turn > 0:  # three-seat games: out on an earlier turn, or this turn's end (EliminationRules)
+			fallen.append({"faction": f.id, "capital": f.capital, "captor": f.out_by, "turn": f.out_turn})
+			continue
 		var capital := state.find_province(f.capital)
 		var owner: String = capital.owner if capital != null else ""
 		if not owner.is_empty() and owner != f.id:
-			fallen.append({"faction": f.id, "capital": f.capital, "captor": owner})
+			var entry := {"faction": f.id, "capital": f.capital, "captor": owner}
+			if three_way:
+				entry["turn"] = state.current_turn
+			fallen.append(entry)
 		else:
 			standing.append(f.id)
 	var over := not fallen.is_empty() and standing.size() <= 1
@@ -77,7 +87,25 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 	var cause: String
 	var codex: String
 	var involved := []
-	if draw:
+	var order := []  # three-seat games: who fell when, in order (EliminationRules.fallen_order)
+	if EliminationRules.in_play(state):
+		order = EliminationRules.fallen_order(state)
+		var fell := fallen_text(state, order)
+		if draw:
+			var last := order.filter(func(o): return int(o.turn) == turn).map(func(o): return EliminationRules.the_name(state, o.faction))
+			text = "%s fell in the same turn, turn %d, so the game is a draw after %s. %s" % [Serial.cap(RulerRules._and_list(last)),
+				turn, length, fell]
+			cause = "last_two_fell"
+			codex = "simultaneous_capture"
+			involved = players.duplicate()
+			involved.sort()
+		else:
+			text = "%s win on turn %d, the last faction standing, after %s. %s" % [Serial.cap(EliminationRules.the_name(state, winner)),
+				turn, length, fell]
+			cause = "last_standing"
+			codex = "last_standing"
+			involved = [winner]
+	elif draw:
 		text = "%s, both on turn %d. Both capitals fell in the same turn, so the game is a draw after %s." % [
 			", and ".join(clauses), turn, length]
 		cause = "both_capitals_captured"
@@ -109,7 +137,22 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 	if not player_builds.is_empty():
 		out["builds"] = player_builds
 		event.numbers["builds"] = player_builds.duplicate(true)
+	if not order.is_empty() or EliminationRules.in_play(state):
+		out["fallen_order"] = order
+		event.numbers["fallen_order"] = order.duplicate(true)
 	return out
+
+
+## Three-seat games: "The order they fell: the Thornmane Clans on turn 9 (the Candlewake took Fangridge), then the Aurel Crown
+## on turn 14 (the Candlewake took Crownkeep)." from EliminationRules.fallen_order.
+static func fallen_text(state: GameState, order: Array) -> String:
+	if order.is_empty():
+		return ""
+	var parts := []
+	for o in order:
+		parts.append("%s on turn %d (%s took %s)" % [EliminationRules.the_name(state, o.faction), int(o.turn),
+			EliminationRules.the_name(state, o.by), _province_name(state, o.capital)])
+	return "The order they fell: %s." % ", then ".join(parts)
 
 
 ## Each player's ruler build at the end of the game (design/M2_RULER.md §5.3), in seat order:

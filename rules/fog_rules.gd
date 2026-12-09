@@ -776,6 +776,8 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		c["spellbook"] = {}
 		c["enchant_counter"] = 0
 		c["bastions"] = []
+	if f.has("out"):
+		c["out"] = Dictionary(f.out).duplicate()  # being out of the game is public
 	return c
 
 
