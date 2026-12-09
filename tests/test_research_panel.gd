@@ -552,3 +552,32 @@ func test_the_ruler_panel_names_the_people_and_the_battle_report_names_path_part
 	assert_eq(BattleReportViewer._part_name("path_crown_oath_forge"), "Deep Mines")
 	assert_eq(BattleReportViewer._part_entry("path_crown_arbalests"), "node_crown_arbalests")
 	assert_true(BattleReportViewer.MORALE_PART_NAMES.has("Dread Lands"))
+
+
+## Newcomer round 3 (t14): the panel said "Nothing is being researched" while the top bar read "Research: Sanctum Ward 11/15 · auto".
+## With nothing chosen and a line to carry on along, both tabs of the panel name what End turn researches by itself, as the chip does,
+## and how to change it; once something is picked, the "auto" goes from both.
+func test_the_panel_says_what_research_carries_on_with_as_the_chip_does() -> void:
+	var s := AscensionRules.with_nodes(GameState.with_magic(21), CROWN, ["crown_drillyard"])
+	s.find_faction(CROWN).research_points = 11
+	var carried := AscensionRules.carry_on(s, CROWN)
+	assert_false(carried.is_empty(), "research has a line to carry on along")
+	var chip := PathView.chip(s, CROWN, [], carried)
+	assert_eq(String(chip.carried), carried, "the chip says auto")
+	var name := AscensionRules.node_name(carried)
+	var panel := _panel(s, CROWN)
+	assert_eq(panel.carried_research(), carried, "the panel knows what End turn carries on with")
+	for tab in ["path", "magic"]:
+		if tab == "magic":
+			panel.show_magic()
+		var text := _visible_text(panel.sidebar)
+		assert_false(text.contains("Nothing is being researched"), "%s tab: no 'nothing is being researched' beside the chip's auto" % tab)
+		assert_true(text.contains("carries on by itself with %s" % name), "%s tab: it names what research carries on with" % tab)
+		assert_true(text.contains("Research this on another card"), "%s tab: and how to change it" % tab)
+	panel.free()
+	# picked: no auto anywhere
+	var picked := [ResearchOrder.new(carried)]
+	var chosen := _panel(s, CROWN, picked)
+	assert_eq(chosen.carried_research(), "", "a pick is not carried on")
+	assert_false(_visible_text(chosen.sidebar).contains("carries on by itself"), "and the panel says nothing of carrying on")
+	chosen.free()
