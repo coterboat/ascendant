@@ -4,7 +4,7 @@ extends SceneTree
 ## on the 3D board at 1600x900, loaded from newcomer round 5's autosaves (tests/fixtures/saves/newcomer5_turn22.json and _turn23.json: the
 ## Crown's capital besieged, then breached, with the Clans' host at its walls), pressed with real keys and clicks.
 ## Newcomer round 5:
-##   * turn 22 sealed through the Plan: the Plan's seal closes the Chronicle, and no notice shows while the turn plays out; after it, the
+##   * turn 22 sealed through the Plan: the Plan's seal closes the Chronicle, and no notice or card shows while the turn plays out; after it, the
 ##     "Danger at Crownkeep" notice (newer than anything else open) closes on one Esc, with a Chronicle that opened by itself;
 ##   * Esc walks a stack of open things, one a press, newest and topmost first: the codex over the research panel, the research panel, the
 ##     notice, the card, the lens, then (nothing left) the menu, and Esc closes the menu;
@@ -145,6 +145,7 @@ func _turn_22() -> void:
 	_check(b.is_playing(), "turn 22 plays out on the board")
 	_check(not g.chronicle_hud.is_open(), "the Plan's seal closed the Chronicle: the turn plays on the whole board")
 	_check(not g.notice_panel.visible, "no notice while it plays: %s" % g.notice_title.text)
+	_check(not g.map.cards.visible, "and no card (the capital's read \"Walls 0 of 9\" while the board stood the turn's start)")
 	await _wait_playback(b)
 	_check(g.turn_notice_up() and g.notice_title.text.contains("Danger"), "after it, the turn's notice: %s" % g.notice_title.text)
 	if g.chronicle_hud.is_open():

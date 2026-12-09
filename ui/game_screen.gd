@@ -679,7 +679,17 @@ func _show_current_player(play: bool = true) -> void:
 	var f := map.state.find_faction(fid)
 	var capital: Province = map.state.find_province(f.capital) if f else null
 	if capital and capital.owner == fid:
-		map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
+		if play and map.board != null and map.board.is_playing():
+			# newcomer round 5: the capital's card, up during the playback, read "Walls 0 of 9, breached" while the board still stood the
+			# turn's start; like the notices, it comes when the playback ends (unless the player picked something meanwhile)
+			var cap_id := capital.id
+			var t := session.turn_number()
+			map.board.playback_finished.connect(func():
+				if session != null and session.current_player() == fid and session.turn_number() == t and map.selected_province_id.is_empty() \
+						and map.selected_army_id.is_empty():
+					map.select_province(cap_id, false), CONNECT_ONE_SHOT)
+		else:
+			map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
 	_fog_hint()
 	_update_hud()
 
