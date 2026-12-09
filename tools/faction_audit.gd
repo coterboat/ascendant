@@ -28,7 +28,7 @@ const TESTS := "safe: tests build Crown–Clans games on purpose; the Candlewake
 ## {path: [hits, disposition]}: what was done about every hit in the file.
 const MARKS := {
 	# --- the engine: tests/test_faction_audit.gd checks these counts ---
-	"ai/ai_paths.gd": [6, "safe: the Crown's and the Clans' path plans by preset; the Candlewake's are CW-6 (#257, lane AI), after their path (CW-4)"],
+	"ai/ai_paths.gd": [9, "safe: each preset's path plan by faction: the Crown's and the Clans', and the Candlewake's Golden or Red Wake lean (three presets)"],
 	"data/build_presets.gd": [3, "safe: presets by faction; the Candlewake's three (CW-2, #253) wait behind the preview (PREVIEW_PRESETS)"],
 	"data/factions.gd": [22, "fixed: the faction rows themselves, the Candlewake's behind the preview (PREVIEW_FACTIONS; CW-12 #263 adds the candlebeasts' three rows), LEGACY_PAIR, and capitals derived from the seated factions (capitals_for)"],
 	"data/fog.gd": [1, "fixed: the Gleaners are the Candlewake's scouts (SCOUTS, CW-2 #253, §4.1)"],
