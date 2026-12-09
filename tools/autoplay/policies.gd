@@ -25,6 +25,14 @@ extends RefCounted
 ##   ai_aggressive (#184) AIPlayer at "normal" with the aggressive temperament (AIPlayer.set_temperament).
 ##   ai_roll  (#184) AIPlayer at "normal" with the temperament the new game screen rolls for a computer in this seat on
 ##           this seed (AIPlayer.choose_temperament). Plain "ai" always plays the normal temperament, so its games stay the same.
+##   doomstack (newcomer round 4) a first-time player's single big army. For its first 6 turns it plays as the computer at
+##           Easy does (land, research, recruits); from turn 7 its research, sacrifice and recruits are still the computer's,
+##           but every
+##           army (the ruler's too) marches to join the strongest group (the stack), and the stack walks the shortest road to
+##           the enemy capital. It waits a turn where the next step is a battle the forecast doesn't call a likely win, or
+##           while armies at least half its strength are within two moves behind it; at the enemy capital it storms when
+##           Forecast.storm_odds gives it at least even odds, and otherwise sits in the siege. Armies at home stay there while
+##           an enemy army is within two moves of it (the game's danger warning), and nowhere else is guarded.
 ##   ai_bleed (M5-11, #122) AIPlayer at "normal" playing Tithe of Blood the way a person who loves it might: every ritual a
 ##           Shaman's army can pay in blood is paid in blood, down to the last hit point each soldier can give
 ##           (the computer itself keeps two thirds of its hit points). The scripted build of band G9.
@@ -36,7 +44,7 @@ extends RefCounted
 ##   var policy = Policies.make("greedy")
 ##   var orders: Array = policy.orders(state, "kingdom", SeededRNG.new(7))
 
-const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll"]
+const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll", "doomstack"]
 
 
 ## A new policy by name, or null for an unknown name.
@@ -58,6 +66,8 @@ static func make(policy_name: String) -> Base:
 			return AIPolicy.new("ai_aggressive", "normal", false, "aggressive")
 		"ai_roll":
 			return AIPolicy.new("ai_roll", "normal", false, "roll")
+		"doomstack":
+			return DoomStack.new()
 	return null
 
 
@@ -342,6 +352,104 @@ class Greedy extends Base:
 				for id in groups[dest]:
 					plan.erase(id)
 					bump("held_back")
+
+
+class DoomStack extends Base:
+	## Most Forecast calls per turn.
+	var odds_cap := 4
+	## Turns of growing (played as the computer plays them: land, research, recruits) before everything gathers into one
+	## stack. Newcomer round 4 took 10 provinces by turn 6, then merged at Stonegate on turns 10-11 and stormed on turn 12.
+	var grab_turns := 6
+	## The brain that plays the growing turns, and picks the research, the sacrifice and the recruits after them: the computer
+	## at Easy (a first-time player makes mistakes too), and so untouched by what changes only the Normal computer.
+	var brain := AIPolicy.new("ai_easy", "easy")
+
+	func _init() -> void:
+		policy_name = "doomstack"
+
+	func configure(game_seed: int, seat: int, forced_branch: String = "") -> void:
+		brain.configure(game_seed, seat, forced_branch)
+
+	func orders(state: GameState, faction_id: String, rng: SeededRNG) -> Array:
+		var planned: Array = brain.orders(state, faction_id, rng)
+		if state.current_turn < grab_turns:
+			return planned
+		var out := planned.filter(func(o): return o is SacrificeOrder or o is ResearchOrder)
+		var recruits := planned.filter(func(o): return o is RecruitOrder)
+		var target := enemy_capital(state, faction_id)
+		var armies := armies_of(state, faction_id)
+		var me := state.find_faction(faction_id)
+		if me == null or target.is_empty() or armies.is_empty():
+			return out + recruits
+		var to_target := distances(state, target)
+		# The stack: the province where our armies are strongest (the ruler counts big; ties: nearer the target, then by id).
+		var at := {}
+		for a in armies:
+			at[a.location] = int(at.get(a.location, 0)) + power(a) + (1000 if a.ruler != null else 0)
+		var stack := ""
+		for pid in at:
+			var closer := int(to_target.get(pid, 999)) < int(to_target.get(stack, 999))
+			var same := int(to_target.get(pid, 999)) == int(to_target.get(stack, 999))
+			if stack.is_empty() or int(at[pid]) > int(at[stack]) or (int(at[pid]) == int(at[stack]) and (closer or (same and String(pid) < stack))):
+				stack = pid
+		# The game's danger warning: what stands at home stays while an enemy army it can see is within two moves.
+		var home_danger := false
+		var to_home := distances(state, me.capital)
+		for a in state.armies:
+			if a.owner != faction_id and a.owner != "independents" and int(to_home.get(a.location, 999)) <= 2:
+				home_danger = true
+		var to_stack := distances(state, stack)
+		var plan := {}
+		var behind := 0
+		var ruler_bonus := 0
+		for a in armies:
+			if a.location == stack:
+				if a.ruler != null:
+					ruler_bonus = 1000
+				continue
+			if home_danger and a.location == me.capital and stack != me.capital:
+				bump("kept_home")
+				continue
+			var step := step_toward(state, a.location, to_stack, to_target, rng)
+			if not step.is_empty():
+				plan[a.id] = step
+			if int(to_stack.get(a.location, 999)) <= 2:
+				behind += power(a)
+		# The stack waits while armies at least half its strength are within two moves behind it.
+		var go := stack != target and behind * 2 < int(at[stack]) - ruler_bonus
+		var step := step_toward(state, stack, to_target, {}, rng) if stack != target else ""
+		var ids: Array = armies.filter(func(a): return a.location == stack).map(func(a): return a.id)
+		_odds_used = 0
+		if go and not step.is_empty():
+			if step != target and not enemies_at(state, step, faction_id).is_empty() and _calls() < odds_cap:
+				bump("odds_calls")
+				var odds := Forecast.battle_odds(state, faction_id, ids, step)
+				if odds.get("ok", false) and float(odds.get("win_rate", 0.0)) < 0.65:
+					go = false
+					bump("waited")
+			if go:
+				for id in ids:
+					plan[id] = step
+				if step == target:
+					bump("arrived")
+		out.append_array(checked_moves(state, faction_id, plan))
+		var storm_at := target if stack == target or (go and step == target) else ""
+		if not storm_at.is_empty() and state.sieges:
+			var p := state.find_province(storm_at)
+			if p != null and p.fort_level > 0 and p.walls > 0 and _calls() < odds_cap:
+				bump("odds_calls")
+				var so := Forecast.storm_odds(state, faction_id, storm_at, out)
+				if so.get("ok", false) and float(so.get("win_rate", 0.0)) >= 0.5:
+					out.append(SiegeOrder.storm(storm_at))
+					bump("storms")
+		out.append_array(recruits)
+		return out
+
+	var _odds_used := 0
+
+	func _calls() -> int:
+		_odds_used += 1
+		return _odds_used - 1
 
 
 class RandomPolicy extends Base:

@@ -433,6 +433,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		result.replay = replay_check(session)
 	if options.get("record_digest", false):
 		result["record_md5"] = JSON.stringify(session.record()).md5_text()
+	if options.get("keep_record", false):
+		result["record"] = session.record()  # newcomer round 4 (tools/autoplay/doom_check.gd --save-dir): replayable with replay_save.gd
 	return result
 
 
