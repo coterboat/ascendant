@@ -149,3 +149,66 @@ func test_the_greyed_siege_ram_on_the_card_says_its_reason_once() -> void:
 		assert_eq(tip.count("need an army at Crownkeep to carry them"), 1, "the reason once: %s" % tip)
 	game.free()
 
+
+# --- losing the capital loses the game, said plainly ----------------------------------------------------------
+
+## Turn 2 of a siege of Crownkeep: the Crown's start army inside, 30 Tuskers outside, walls 4 of 9.
+func _besieged_capital() -> GameState:
+	var s := GameState.with_sieges(99, {}, {"rulers": false})
+	s.armies.append(Fx.army(s, ["beasts-9", CLANS, "crownkeep", Fx.units("tuskers", 30), 1]))
+	s.next_army_ids = {"kingdom": 20, "beasts": 20}
+	var p := s.find_province("crownkeep")
+	p.walls = 4
+	p.siege_since = 1
+	s.current_turn = 2
+	return s
+
+
+func test_the_stake_follows_the_victory_rule() -> void:
+	var s := GameState.new(5)
+	assert_eq(Forecast.capital_stake_text(s, CROWN), "If Crownkeep falls, you lose the game.")
+	# The rule it says: a player whose capital another faction owns has lost (and with two seats the game is over).
+	s.find_province("crownkeep").owner = CLANS
+	var check := VictoryCheck.check(s, [CROWN, CLANS])
+	assert_true(bool(check.over) and String(check.winner) == CLANS, "losing Crownkeep loses the game: %s" % [check])
+	assert_eq(Forecast.capital_stake_text(s, CROWN), "", "nothing to say once it has fallen")
+	assert_eq(FirstGameGuide.goal_text(GameState.new(5), CROWN), "If Crownkeep falls, you lose the game.", "the first turn's guide says it")
+
+
+func test_a_danger_at_the_capital_says_what_is_at_stake_and_elsewhere_does_not() -> void:
+	var s := GameState.new(5)
+	s.armies.append(Fx.army(s, ["beasts-9", CLANS, "westwatch", Fx.units("tuskers", 20)]))
+	var d: Dictionary = Forecast.dangers(s, CROWN, "crownkeep")[0]
+	assert_true(String(d.text).contains("If Crownkeep falls, you lose the game."), d.text)
+	var needs := ChronicleModel.danger_needs(s, CROWN)
+	assert_true(String(needs[0].text).contains("you lose the game"), "the Danger notice and the Chronicle read it: %s" % needs[0].text)
+	# An army in danger away from the capital: no such line.
+	var t := GameState.new(5)
+	var a := t.find_army("kingdom-1")
+	a.location = "highcrag"
+	t.find_province("highcrag").owner = CROWN
+	t.armies.append(Fx.army(t, ["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 20)]))
+	for x in Forecast.dangers(t, CROWN, "highcrag"):
+		assert_false(String(x.text).contains("lose the game"), x.text)
+
+
+func test_the_besieged_capital_says_what_is_at_stake() -> void:
+	var s := _besieged_capital()
+	var needs := FortView.needs_you(s, CROWN, 1)
+	assert_eq(needs.size(), 1, str(needs))
+	assert_true(String(needs[0].text).ends_with("If Crownkeep falls, you lose the game."), needs[0].text)
+	var map := _map(s)
+	map.select_province("crownkeep")
+	var status := _node(map.details, "SiegeStatusLabel") as Label
+	assert_true(status.text.ends_with("If Crownkeep falls, you lose the game."), status.text)
+	map.free()
+	# The besieger's needs say nothing of it.
+	for n in FortView.needs_you(s, CLANS, 1):
+		assert_false(String(n.text).contains("lose the game"), n.text)
+
+
+func test_repeated_commanders_are_counted_once() -> void:
+	assert_eq(Forecast._count_repeats(["Tuskers", "a Warchief", "Bears", "a Warchief", "a Warchief", "their ruler"]),
+		["Tuskers", "3 Warchiefs", "Bears", "their ruler"])
+	assert_eq(Forecast._count_repeats(["Tuskers", "a Warchief"]), ["Tuskers", "a Warchief"])
+

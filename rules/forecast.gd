@@ -1837,10 +1837,30 @@ static func dangers_known(state: GameState, viewer: String, province_id: String)
 
 ## The board as dangers() reads it at `p`: the turn, the viewer, and every army there and next door (id, owner, place, fighters and
 ## hit points, and what is seen of it), so a cached answer is never read for a different board.
+	names = _count_repeats(names)
 static func _danger_key(state: GameState, viewer: String, p: Province) -> String:
 	var parts := ["%d|%s|%s|%d|%d" % [state.current_turn, viewer, p.id, p.walls, p.fort_level]]
 	for a in state.armies:
 		if a.location == p.id or p.neighbors.has(a.location):
+## Newcomer round 5 (t17, t23): "a Warchief, a Warchief and a Warchief" made the danger line a wall. Repeated "a X" names become one
+## "3 Xs", in the place of the first; every other name is kept as it is, in its order.
+static func _count_repeats(names: Array) -> Array:
+	var n := {}
+	for x in names:
+		n[x] = int(n.get(x, 0)) + 1
+	var out := []
+	for x in names:
+		var name := String(x)
+		if out.has(name) or n[x] <= 0:
+			continue
+		if int(n[x]) > 1 and name.begins_with("a "):
+			out.append("%d %ss" % [int(n[x]), name.trim_prefix("a ")])
+			n[x] = 0
+		else:
+			out.append(name)
+	return out
+
+
 			var hp := 0
 			for u in a.units:
 				hp += u.current_hp
@@ -1956,13 +1976,24 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 	var who := String(d.who)
 	match String(d.kind):
 		"open":
-			return "Danger: %s could walk into %s this turn: no army of yours holds it." % [who, where]
+			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]
 		"storm":
-			return "Danger: %s could storm %s this turn. Your odds of holding: %s." % [who, where, odds_text(d.odds)]
+			return "Danger: %s could storm %s this turn. Your odds of holding: %s.%s" % [who, where, odds_text(d.odds), stake]
 		"relief":
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
 				who, p.name, odds_text(d.odds)]
-	return "Danger: %s could attack your armies at %s this turn. Your odds: %s." % [who, where, odds_text(d.odds)]
+	return "Danger: %s could attack your armies at %s this turn. Your odds: %s.%s" % [who, where, odds_text(d.odds), stake]
+
+
+## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has
+## two seats, so it is over then, a draw only if both capitals fall in the same turn): "If Crownkeep falls, you lose the game." "" when
+## `viewer` has no capital on the map or no longer holds it.
+static func capital_stake_text(state: GameState, viewer: String) -> String:
+	var f := state.find_faction(viewer) if state != null else null
+	var capital := state.find_province(f.capital) if f != null else null
+	if capital == null or capital.owner != viewer:
+		return ""
+	return "If %s falls, you lose the game." % capital.name
 
 
 ## What losing `viewer`'s ruler costs, from the ruler rules, for a forecast where the ruler fights and it is not a likely win: "If the
@@ -2004,6 +2035,8 @@ static func view_odds(state: GameState, faction_id: String, army_ids: Array, pro
 		plain["fog"] = false
 		return plain
 	var p := state.find_province(province_id)
+	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
+	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
 	if p == null:
 		return {"ok": false, "fog": true, "no_odds": true, "level": "", "short": "That is not a province on the map.",
 			"text": "That is not a province on the map.", "assumptions": []}
@@ -2276,6 +2309,7 @@ static func sight_text(state: GameState, army_sight: Dictionary, to: String, see
 	var r := int(army_sight.get("range", 1))
 	if sees.is_empty():
 		return "From %s it sees nothing new (%s: range %d): everything that close is in your sight already." % [
+	names = _count_repeats(names)
 			TurnResolver._province_name(state, to), why, r]
 	var names := sees.map(func(pid): return TurnResolver._province_name(state, String(pid)))
 	return "Next turn this army will see %s, out of your sight now (%s: range %d)." % [RulerRules._and_list(names), why, r]

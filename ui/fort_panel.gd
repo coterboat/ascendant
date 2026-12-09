@@ -131,6 +131,9 @@ func _add_status(p: Province, stands: bool) -> void:
 		var who := FortView.besieger_name(s, province_id)
 		var n := SiegeRules.turn_of_siege(s, province_id)
 		var text := ("Breached, with the %s outside: turn %d of the siege" if p.walls <= 0 else "Besieged by the %s: turn %d of the siege") % [who, n]
+		var vf := s.find_faction(map.viewing_faction_id)
+		if vf != null and vf.capital == province_id and p.owner == vf.id:
+			text += ". " + Forecast.capital_stake_text(s, vf.id)  # newcomer round 5: what is at stake at the capital, where the siege is
 		var status := _number("SiegeStatusLabel", text, FortView.turn_of_siege_breakdown(s, province_id), UiPalette.NEGATIVE.lightened(0.15))
 		status.set_meta("summary", true)  # a siege that stands shows on the closed card
 		return

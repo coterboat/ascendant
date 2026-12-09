@@ -102,6 +102,7 @@ var systems_toggle: Button  # the "Also on: ..." row: opens and folds the other 
 var systems_lines_box: VBoxContainer  # the other systems' lines, folded until the row is pressed
 var system_lines := {}  # system id -> the RichTextLabel of its line
 var closing_label: Label
+var goal_label: Label  # newcomer round 5: "If Crownkeep falls, you lose the game." (folded or not)
 var how_button: Button
 var _showing := ""  # the faction id whose card is up
 var _turn := 0  # the turn it was shown for
@@ -316,10 +317,16 @@ func _show_for(session: GameSession, view: GameState, fid: String, turn: int) ->
 		_set_systems(view)
 		_seat_title = "First game guide" if session.human_seats() <= 1 else "Guide: Player %d" % session.current_seat()
 		title_label.text = _seat_title
+		goal_label.text = goal_text(view, fid)
 		closing_label.visible = false
 		how_button.visible = true
 	_tick(step_states(session.current_orders(), _ended.has(fid), _plan_seen.has(fid)))
 	visible = true
+
+
+## The goal line for `fid` on `view` (its own capital is public): "If Crownkeep falls, you lose the game." "" without a capital it holds.
+static func goal_text(view: GameState, fid: String) -> String:
+	return Forecast.capital_stake_text(view, fid)
 
 
 func _tick(states: Dictionary) -> void:
@@ -341,6 +348,7 @@ func _tick(states: Dictionary) -> void:
 
 ## Folded, only the step to do next shows (none once all are ticked), with the fog line; the "Also on" row waits for the unfold.
 func _apply_fold() -> void:
+	goal_label.visible = not goal_label.text.is_empty()  # folded too: the turn opens with the capital's card, which folds the guide
 	var next := next_step()
 	for id in step_checks:
 		(step_checks[id] as Control).visible = not _folded or id == next
@@ -474,6 +482,16 @@ func _build() -> void:
 	hide_button.tooltip_text = TooltipText.plain("Hide the guide", "Closes this card. Settings has \"Show the first-game guide again\" to bring it back in your next game.")
 	hide_button.pressed.connect(_on_hide_pressed)
 	head.add_child(hide_button)
+
+	# Newcomer round 5: nothing had said that losing the capital loses the game. Said once, here, on the first turn; the Danger notice
+	# and the capital's siege lines say it again when it is at stake (Forecast.capital_stake_text).
+	goal_label = _label("GoalLabel", "", 15, UiPalette.GILT)
+	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal_label.custom_minimum_size = Vector2(WIDTH - 16.0, 0)
+	goal_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	goal_label.tooltip_text = TooltipText.plain("How the game is won", RulesCodex.text("victory"))
+	CodexLink.attach(goal_label, "victory", codex_requested.emit)
+	box.add_child(goal_label)
 
 	for step in STEPS:
 		var check := CheckBox.new()
