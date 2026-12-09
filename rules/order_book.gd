@@ -438,7 +438,6 @@ func _replace_spellbook(state: GameState, faction_id: String) -> Array:
 	return out
 
 
-## Whether the faction has a storm or sally queued (M3c).
 ## Newcomer round 1 (a Siege Ram refused only after End turn, its carrier having marched out): prices the faction's recruits again
 ## with every queued march, wherever it stands in the list, and drops the siege engines nothing would carry, with the rules' reason,
 ## as the recruitment phase would refuse them. Returns what it dropped, as last_dropped() reports it.
@@ -460,6 +459,7 @@ func _recheck_engines(state: GameState, faction_id: String) -> Array:
 	return dropped
 
 
+## Whether the faction has a storm or sally queued (M3c).
 func _has_siege_orders(faction_id: String) -> bool:
 	for o in _orders.get(faction_id, []):
 		if o is SiegeOrder:
