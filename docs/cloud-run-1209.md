@@ -56,6 +56,9 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   cap it (faster columns past about 8 s at 1x). Your timing call.
 - **After Merge all, the card now follows the merged army** (round 2's fix for a click falling through to the map), replacing round 1's
   "merges into X" card. Keep?
+- **Judge the Candlewake's base art** (Review Table, batch "Candlewake base (CW-10)", `review/cw_base` in your main checkout; PR #266).
+  Everything else of the Candlewake's art waits on it by the base gate (#179), so I spent no credits there. It's the one place the
+  playtests found missing art (the preview's grey pennant and blank portraits).
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -90,6 +93,17 @@ gate, test_autoplay); smoke 24 games, 0 errors: Candlewake vs Crown 4/8 and 5/8 
 length 19-28.5 turns (W5's band is 10-16: CW-11's tuning). **Full suite on this branch with #319: 2228 passed, 2 failed** (23 min,
 0 SCRIPT ERROR): the faction audit (CW-0) wanted marks for #319's new hits, both benign (a key string split in two; the codex's Wick
 entry naming its faction); marked, `test_faction_audit` 4/4. So: **2230 passed, 0 failed.**
+
+**CW-7 #258 merged (abeb4bc), verified:** the "Candlewake (preview)" box on the new game screen (off by default, never saved) seats any
+two of the three factions, no mirrors; the build, title and victory screens name the Long Vigil and the Candlewake; Crown–Clans
+configs stay byte-identical. On this branch: 96 passed, 0 failed (cw7, screens_fit, defaults_flip, the byte gate, new game, build,
+title, victory, three factions). Looked at the new game screen with the Candlewake in seat 1 at 1280x720. Its builder played the
+Candlewake 4 turns through play.sh with no error, and found a Chronicle bug I fixed: Wick cards read "Flame Highcrag at Highcrag"
+(now "Flame 2 at Highcrag", with a test).
+
+**No Ludo credits spent on the Candlewake's art, on purpose:** its base batch (`review/cw_base`, 61 cr, 10-22, PR #266) is waiting for
+Alex's verdict, and the base gate (#179) forbids deriving anything from an unjudged base. Until then the Candlewake shows a grey
+placeholder pennant and blank portraits (preview only; the default game is untouched). See For Alex.
 
 **Lanes now:** ai (claude/b3-ai), clicks (claude/b3-clicks), and the Candlewake's CW-7 #258, three factions on the new game and build
 screens (claude/b3-cw7).
