@@ -59,6 +59,13 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 - **Judge the Candlewake's base art** (Review Table, batch "Candlewake base (CW-10)", `review/cw_base` in your main checkout; PR #266).
   Everything else of the Candlewake's art waits on it by the base gate (#179), so I spent no credits there. It's the one place the
   playtests found missing art (the preview's grey pennant and blank portraits).
+- **The byte gate had gone stale unseen on `next`:** 12 magic games in `tests/fixtures/cw0_legacy_digests.json` no longer matched from
+  turn 4-7 (work after its recording moved them), and the suite replays only 3 turns. Re-recorded here along with lane ai's change,
+  with proof. Consider running the full `tools/cw0_gate.gd` in CI or raising `PLAYED_TURNS`.
+- **The computer's capital cover runs only in games with sieges** (every game the screens make). Extending it to games without forts
+  means re-recording `main_records` and `m5_base_records`. Want it?
+- **The computer overrates walls when it holds a small garrison** (it called a defence "likely win, 92%" and lost the relief battle and
+  the storm). The capital cover works around it; the fort-defence odds themselves are a ticket.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -100,6 +107,14 @@ configs stay byte-identical. On this branch: 96 passed, 0 failed (cw7, screens_f
 title, victory, three factions). Looked at the new game screen with the Candlewake in seat 1 at 1280x720. Its builder played the
 Candlewake 4 turns through play.sh with no error, and found a Chronicle bug I fixed: Wick cards read "Flame Highcrag at Highcrag"
 (now "Flame 2 at Highcrag", with a test).
+
+**Lane ai merged (042ea4b, 2a70dcd), testing:** the computer covers its capital when an enemy it sees could reach it (replayed on round
+3's own save: the main army now holds at Ebonpeak and destroys the Crown's 17 at the gates); runs in games with sieges (every game the
+screens make), so the other recorded games replay unchanged. A siege march's glance warns of the border battle ("if the army inside
+marches out at you: border battle: likely loss · won 0 of 24"). Balance, computer vs computer, seeds 1-60: Crown first 26/33 → 28/32,
+Clans first 25/35 → 23/37; capitals walked into 3 → 1; siege matrix bands keep their verdicts. **Byte gate re-recorded with proof**
+(switched off, the tool's output is byte-identical to the base); the re-record also takes **12 magic games that had already drifted on
+`next`** unseen, because the suite replays only 3 of the fixture's 12 turns (see For Alex).
 
 **No Ludo credits spent on the Candlewake's art, on purpose:** its base batch (`review/cw_base`, 61 cr, 10-22, PR #266) is waiting for
 Alex's verdict, and the base gate (#179) forbids deriving anything from an unjudged base. Until then the Candlewake shows a grey
