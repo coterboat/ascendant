@@ -150,7 +150,21 @@ func set_chronicle_open(open: bool) -> void:
 	if open == chronicle_open:
 		return
 	chronicle_open = open
+	if not open:
+		menu_slid_at = Time.get_ticks_msec()
 	queue_layout()
+
+
+## Newcomer round 5 (turns 19 and 22): the Chronicle's close × stands where Menu goes when the Chronicle closes, so a click meant for the ×
+## (just after Esc had closed the Chronicle, or a double-click on the ×) opened the Menu, and the next click (Research) only closed it.
+## For MENU_SLIDE_GUARD_MS after Menu slid there, a press on it does nothing (menu_slid_under()).
+const MENU_SLIDE_GUARD_MS := 1200
+var menu_slid_at := -100000
+
+
+## True for a short while after the Chronicle closed and Menu slid into the place of its ×.
+func menu_slid_under() -> bool:
+	return Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
 
 
 ## Puts `button` in the system row at the place SYSTEM_ORDER gives `id`. A second button for the same id replaces the first.

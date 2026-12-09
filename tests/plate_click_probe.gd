@@ -3,7 +3,7 @@ extends SceneTree
 ## the runner's tests run before the scene tree is live (no layout pass, no event routed). A real (headless) main loop with a whole game
 ## screen on the 3D board at 1280x720 (newcomer round 3's window), clicked with real events pushed through the viewport.
 ## Newcomer round 3 (turns 3, 4, 6, 13): a click on an army's plate selected the province, or ordered a march, instead of the army.
-##   * a click on a plate selects its army; clicked again, the next army in that province, round and round; never the province card;
+##   * a click on a plate selects its army, clicked again too (newcomer round 5: every army there has its own plate); never the province card;
 ##   * with your army selected, a click on another province's army plate selects that army: no march is ordered or refused;
 ##   * hovering a plate forecasts no march; the plate's tooltip says what a second click does;
 ##   * while picking a march destination, a plate is a destination when the march can be ordered, and selects its army when it can't;
@@ -112,22 +112,25 @@ func _plates_select_and_cycle(map) -> void:
 	await _frames(10)
 	var p: Vector2 = await _plate_spot("kingdom-1")
 	_check(p.x >= 0.0, "the first army's plate is in reach at 1280x720")
-	var tip := String(ov._army_plates["kingdom-1"].tooltip_text).replace("\n", " ")
-	_check(tip.contains("click this plate again to select the next one there"), "its tooltip says what a second click does")
 	await _click(p)
 	await _frames(10)
 	_check(map.selected_army_id == "kingdom-1" and map.cards.mode == "army", "a click on the plate selects its army (%s, %s card)" % [map.selected_army_id, map.cards.mode])
-	var seen := [map.selected_army_id]
-	for i in here.size():
+	# newcomer round 5: the capital's armies' plates stand side by side (none folded), so a click on one, again, keeps that army: the
+	# other has its own plate (the going round is for a folded group's lead plate, tests/plate_stack_probe.gd)
+	for i in 2:
 		await _click(p)
 		await _frames(10)
-		_check(map.cards.mode == "army" and not map.selected_army_id.is_empty(), "click %d on the same spot keeps an army's card (%s)" % [i + 2, map.selected_army_id])
-		seen.append(map.selected_army_id)
-	_check(seen[1] != seen[0] and here.has(seen[1]), "the second click picks the next army there: %s" % [seen])
-	var all_seen := true
+		_check(map.cards.mode == "army" and map.selected_army_id == "kingdom-1", "click %d on the same plate keeps its army (%s)" % [i + 2, map.selected_army_id])
+	var other := ""
 	for id in here:
-		all_seen = all_seen and seen.has(id)
-	_check(all_seen and seen.back() == seen[here.size()] and seen[here.size()] == seen[0], "the clicks go round every army there and back: %s" % [seen])
+		if id != "kingdom-1":
+			other = String(id)
+	var q: Vector2 = await _plate_spot(other)
+	_check(q.x >= 0.0, "the other army's plate is in reach beside it")
+	if q.x >= 0.0:
+		await _click(q)
+		await _frames(10)
+		_check(map.selected_army_id == other, "a click on it selects that army (%s)" % map.selected_army_id)
 
 
 func _other_plate_with_army_selected(map) -> void:

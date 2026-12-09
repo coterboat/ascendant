@@ -63,6 +63,10 @@ var panel: PanelContainer
 var scroll: ScrollContainer
 var _inner: VBoxContainer
 var _fit_queued := false
+## Newcomer round 5 (turn 4: Far Sight's Cast "needed two clicks"): picking a target with a longer forecast grew the panel and moved Cast
+## down, from under the pointer that went for it. While one ritual is shown the panel keeps its height (the forecast scrolls inside it,
+## with its More); only opening the dialog or choosing another ritual sizes it again.
+var _hold_height := false
 
 
 func _init() -> void:
@@ -155,6 +159,8 @@ func _notification(what: int) -> void:
 func fit() -> void:
 	var vp := get_viewport_rect().size if is_inside_tree() else Vector2(1600, 900)
 	var room := maxf(vp.y - TOP - TableLayout.BOTTOM_H - TableLayout.GAP, 120.0)
+	if _hold_height and visible and scroll.custom_minimum_size.y > 0.0 and panel.offset_bottom <= TOP + room + 0.5:
+		return  # the same ritual: Cast stays where it is (the scroll takes what the new choice adds)
 	var fixed := panel.get_combined_minimum_size().y - scroll.custom_minimum_size.y
 	var want := clampf(_inner.get_combined_minimum_size().y, 60.0, maxf(room - fixed, 60.0))
 	if not is_equal_approx(scroll.custom_minimum_size.y, want):
@@ -189,6 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func show_for(p_orders: OrdersController, p_army_id: String, select: String = "") -> void:
 	orders = p_orders
 	army_id = p_army_id
+	_hold_height = false
 	for c in options_box.get_children():
 		options_box.remove_child(c)
 		c.queue_free()
@@ -242,6 +249,7 @@ func select_ritual(ritual_id: String) -> void:
 	var o := _option(ritual_id)
 	if o.is_empty():
 		return
+	_hold_height = false  # another ritual: the panel fits it; a choice among its targets, payment or size then holds it
 	ritual = ritual_id
 	for rid in ritual_buttons:
 		ritual_buttons[rid].set_pressed_no_signal(rid == ritual_id)
@@ -255,6 +263,7 @@ func select_ritual(ritual_id: String) -> void:
 
 
 func select_target(province_id: String) -> void:
+	_hold_height = true
 	target = province_id
 	target_army = ""  # CW-5: a named army stands at the target, so a new target starts from the rules' pick
 	_refresh()
@@ -262,16 +271,19 @@ func select_target(province_id: String) -> void:
 
 ## CW-5: the army a one-army ritual lands on ("" for the rules' pick).
 func select_army(p_army_id: String) -> void:
+	_hold_height = true
 	target_army = p_army_id
 	_refresh()
 
 
 func set_pay(how: String) -> void:
+	_hold_height = true
 	pay = how
 	_refresh()
 
 
 func set_wolves(n: int) -> void:
+	_hold_height = true
 	wolves = n
 	_refresh()
 

@@ -8,6 +8,9 @@ extends SceneTree
 ##     itself;
 ##   * Esc walks a stack of open things, one a press, newest and topmost first: the codex over the research panel, the research panel, the
 ##     notice, the card, the lens, then (nothing left) the menu, and Esc closes the menu;
+##   * with the menu open, a click on the Research button closes the menu and opens Research (turn 19: "the first click did nothing");
+##     Menu right after the Chronicle closed (where its x was) takes no click;
+##   * Far Sight's Cast stays where it was when a target with a longer forecast is picked (turn 4: Cast "needed two clicks");
 ## It prints one PASS or FAIL line a check and a last line, "TURN_FLOW_PROBE OK" or "TURN_FLOW_PROBE FAILED n". Never touches the
 ## player's settings or saves (they go to a scratch folder under user://).
 ##
@@ -113,6 +116,8 @@ func _run() -> void:
 	root.size = Vector2i(1600, 900)
 	await _turn_22()
 	await _esc_stack()
+	await _menu_clicks()
+	await _cast_stays()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("TURN_FLOW_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	if game != null:
@@ -170,3 +175,82 @@ func _esc_stack() -> void:
 	g.map.ui_cancel.cancelled.disconnect(note)
 	var after_modals := closed.filter(func(l): return l != "modal")
 	_check(after_modals.slice(0, 4) == ["chronicle", "card", "lens", "menu"], "one layer a press, topmost first: %s" % [closed])
+
+
+## The menu open by mistake: a click on Research opens Research; Menu just slid under the Chronicle's x takes no click.
+func _menu_clicks() -> void:
+	var g := game
+	g.open_menu()
+	await _frames(4)
+	_check(g.menu_overlay.visible, "the menu is open")
+	await _click(g.research_hud.chip.get_global_rect().get_center())
+	await _frames(4)
+	_check(not g.menu_overlay.visible and g.research_hud.panel.visible, "one click on Research closes the menu and opens Research")
+	await _key(KEY_ESCAPE)
+	g.map.select_province("thornvale", false)
+	await _frames(4)
+	var sel: String = g.map.selected_province_id
+	g.open_menu()
+	await _frames(4)
+	await _click(Vector2(800, 450))
+	_check(not g.menu_overlay.visible and g.map.selected_province_id == sel, "a click on the board only closes the menu")
+	g.chronicle_hud.open()
+	await _frames(10)
+	var spot: Vector2 = g.chronicle_hud.column.close_button.get_global_rect().get_center()
+	await _key(KEY_ESCAPE)  # the Chronicle closes; Menu slides to where its x was
+	await _frames(6)
+	_check(not g.chronicle_hud.is_open(), "Esc closed the Chronicle")
+	_check(g.map.back_button.get_global_rect().grow(4.0).has_point(spot), "Menu now stands where the Chronicle's x was: %s, %s" % [g.map.back_button.get_global_rect(), spot])
+	await _click(spot)
+	await _frames(4)
+	_check(not g.menu_overlay.visible, "the click meant for the x opens no menu")
+	await create_timer(float(TableHud.MENU_SLIDE_GUARD_MS) / 1000.0 + 0.2).timeout
+	await _click(g.map.back_button.get_global_rect().get_center())
+	await _frames(4)
+	_check(g.menu_overlay.visible, "a moment later, Menu opens the menu")
+	await _key(KEY_ESCAPE)
+
+
+## Far Sight's Cast stays put when a target with a longer forecast is picked.
+func _cast_stays() -> void:
+	var g := game
+	var st: GameState = g.map.state
+	var caster := ""
+	for a in st.armies:
+		if a.owner == g.session.current_player() and not g.map.orders.cast_options(a.id).is_empty():
+			for o in g.map.orders.cast_options(a.id):
+				if String(o.ritual) == "far_sight" and bool(o.ok):
+					caster = a.id
+	_check(not caster.is_empty(), "an army of the Crown can cast Far Sight")
+	if caster.is_empty():
+		return
+	g.map.select_army(caster)
+	await _frames(4)
+	g.map.open_cast_dialog(caster)
+	await _frames(10)
+	var d: CastDialog = g.map.cast_dialog
+	_check(d.visible, "the cast dialog opens")
+	var longest := ""
+	var most := 0
+	var first := ""
+	for pid in d.target_buttons:
+		if String(pid).is_empty():
+			continue
+		d.select_target(String(pid))
+		if first.is_empty():
+			first = String(pid)
+		if d.shown_forecast().length() > most:
+			most = d.shown_forecast().length()
+			longest = String(pid)
+	d.select_ritual("far_sight")  # as it opens: the first target, the panel fitted to it
+	await _frames(20)
+	_check(d.target != longest, "it opens on a target with a shorter forecast than %s's" % longest)
+	var at := d.confirm_button.get_global_rect()
+	await _click((d.target_buttons[longest] as Control).get_global_rect().get_center())
+	await _frames(10)
+	_check(d.target == longest, "a click on %s picks it" % longest)
+	_check(d.confirm_button.get_global_rect().position.distance_to(at.position) < 1.0, "Cast stays where it was: %s, was %s" % [d.confirm_button.get_global_rect(), at])
+	var before: int = g.session.current_orders().size()
+	await _click(at.get_center())
+	await _frames(6)
+	_check(not d.visible and g.session.current_orders().size() == before + 1, "so the next click there casts")

@@ -995,12 +995,46 @@ func _place_menu() -> void:
 	panel.position = Vector2(x, y)
 
 
-## A press anywhere off the menu closes it, and goes no further (it was most likely meant for the board under the dim).
+## A press anywhere off the menu closes it. On the board it goes no further (it was most likely meant for the board under the dim); on a
+## button (Research, Chronicle, a card's March...) it presses that button too. Newcomer round 5 (turn 19): with the Menu open by mistake, a
+## click on Research only closed the Menu, and read as "the first click did nothing".
 func _on_menu_dim_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed:
+		var dim := menu_overlay.get_node("Dim") as Control
+		var at := dim.get_global_transform() * mb.position
 		close_menu()
-		menu_overlay.get_node("Dim").accept_event()
+		dim.accept_event()
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		var b := button_at(at)
+		if b != null and b != map.back_button:
+			if b.toggle_mode:
+				b.button_pressed = not b.button_pressed
+			else:
+				b.pressed.emit()
+
+
+## The enabled button drawn at global point `at` outside the menu (the last one in tree order, as drawn on top), or null. A button
+## clipped away (scrolled out of its card) is not there.
+func button_at(at: Vector2) -> BaseButton:
+	var found: BaseButton = null
+	for n in find_children("*", "BaseButton", true, false):
+		var b := n as BaseButton
+		if b.disabled or not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE or menu_overlay.is_ancestor_of(b):
+			continue
+		if not b.get_global_rect().has_point(at):
+			continue
+		var clipped := false
+		var up := b.get_parent()
+		while up != null and up != self:
+			if up is Control and (up as Control).clip_contents and not (up as Control).get_global_rect().has_point(at):
+				clipped = true
+				break
+			up = up.get_parent()
+		if not clipped:
+			found = b
+	return found
 
 
 func close_menu() -> void:

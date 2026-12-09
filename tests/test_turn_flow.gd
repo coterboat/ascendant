@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
-## Newcomer round 5: Escape is one rule everywhere (the newest, topmost thing closes first; the menu only when nothing is open). tests/turn_flow_probe.gd is a real (headless) main loop in a child process, loaded from the
+## Newcomer round 5: Escape is one rule everywhere (the newest, topmost thing closes first; the menu only when nothing is open), clicks do
+## what they say (Research with the menu open, Cast after picking a target, the Chronicle's x after Esc). tests/turn_flow_probe.gd is a real (headless) main loop in a child process, loaded from the
 ## round's autosaves, pressed with real keys and clicks; it reports a PASS or FAIL line a check (the same arrangement as
 ## tests/turn_start_probe.gd).
 
@@ -19,8 +20,8 @@ func test_the_turn_flows_and_every_key_and_click_does_what_it_says() -> void:
 			passed += 1
 		elif line.begins_with("FAIL "):
 			failed.append(line)
-	assert_true(passed >= 15, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
-	assert_eq(failed, [], "Esc closes one thing a press, topmost first")
+	assert_true(passed >= 28, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
+	assert_eq(failed, [], "Esc, the menu and Cast behave")
 	assert_true(text.contains("TURN_FLOW_PROBE OK"), "and it said so")
 	_remove_tree(SCRATCH)
 
