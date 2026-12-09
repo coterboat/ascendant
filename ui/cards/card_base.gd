@@ -100,7 +100,46 @@ func add_status(about: Array, reserve: bool = false) -> Label:
 		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		status.clip_text = true
 		status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		if has:
+			var full := String(map.status_text)
+			status.resized.connect(func(): fit_status(status, full))
 	return status
+
+
+## Newcomer round 4: a line cut by the slot ended in a bare "…" and the player couldn't tell there was more. Most order lines fit two
+## lines now; one that doesn't (a long name, a rules' refusal) ends at a word with STATUS_MORE, which says the rest is on hover (the
+## label's tooltip has all of it).
+const STATUS_MORE := "… more on hover"
+
+
+static func fit_status(status: Label, full: String) -> void:
+	if status.size.x <= 1.0:
+		return
+	status.text = full
+	if status_lines(status, full) <= STATUS_LINES:
+		return
+	var words := full.split(" ", false)
+	var lo := 0
+	var hi := words.size() - 1
+	while lo < hi:  # the most words that fit with the marker
+		var mid := (lo + hi + 1) / 2
+		if status_lines(status, " ".join(words.slice(0, mid)).rstrip(",;:.") + STATUS_MORE) <= STATUS_LINES:
+			lo = mid
+		else:
+			hi = mid - 1
+	status.text = " ".join(words.slice(0, lo)).rstrip(",;:.") + STATUS_MORE
+
+
+## How many lines `text` takes in `label` at its width and font (measured with the font: a Label shapes its own text only on its next
+## frame).
+static func status_lines(label: Label, text: String) -> int:
+	var font := label.get_theme_font("font")
+	var px := label.get_theme_font_size("font_size")
+	var style := label.get_theme_stylebox("normal")
+	var w := label.size.x - (style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT) if style != null else 0.0)
+	var h := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, px, -1,
+		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+	return maxi(1, roundi(h / font.get_height(px)))
 
 
 ## A row in a card: the unit's portrait (its face, with a count badge for more than one), then the caller's label. Returns the row.

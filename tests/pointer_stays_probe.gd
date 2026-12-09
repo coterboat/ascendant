@@ -307,6 +307,10 @@ func _recruit_rows_stay() -> void:
 		await _click(where)
 		await _frames(6)
 		_check(game.session.current_orders().size() > n, "%s at %s queued them (%d orders, were %d): %s" % [label, where, game.session.current_orders().size(), n, map.status_text.left(80)])
+		# newcomer round 4: "Move ordered… Cancel order on the army's card, or…": the order line fits its two lines, or says there is more
+		var line := map.cards.details.find_child("StatusLabel", true, false) as Label
+		_check(line != null and CardBase.status_lines(line, line.text) <= CardBase.STATUS_LINES, "the order line is two lines at most: %s" % (line.text if line != null else "none"))
+		_check(line != null and line.text == map.status_text, "and whole: %s" % (line.text if line != null else "none"))
 		var cap := map.cards.details.find_child("RecruitAt_%s" % capital.validate_node_name(), true, false) as Button
 		_check(cap != null and cap.text.ends_with("· full"), "Max filled the capital, and its picker row says so in a word: %s" % (cap.text if cap != null else "none"))
 		var reason := map.cards.details.find_child("RecruitAtReason_%s" % capital.validate_node_name(), true, false) as Control
