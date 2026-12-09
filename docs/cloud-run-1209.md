@@ -124,6 +124,16 @@ Clans first 25/35 → 23/37; capitals walked into 3 → 1; siege matrix bands ke
 (switched off, the tool's output is byte-identical to the base); the re-record also takes **12 magic games that had already drifted on
 `next`** unseen, because the suite replays only 3 of the fixture's 12 turns (see For Alex).
 
+**Lane clicks merged (93565a8 … 1acbfea; conflict in the Storm now tooltip resolved, both kept):** a plate click always selects its
+army and a second click cycles a stack (the cause, from round 3's own action log: with an army selected, a click on another army's
+plate was taken as a march, refused, and opened the province); the army card's first button is Recruit where the army stands at a
+place you recruit in, so Recruit never becomes March under the pointer; one Esc (or Space, or OK · Esc) clears the turn-start notice and
+a self-opened Chronicle together, and the camera always returns to your framing; the research panel names what research carries on
+with; a besieger's card has "Storm now" with its odds; a transformation's renamed units are announced ("Spearmen → Sunspears"); tray
+words are no longer cut at 14 letters. Looked at: the turn start after one Esc at 1280x720.
+
+**Round 3 verified together: full suite 2254 passed, 0 failed** (0 SCRIPT ERROR), compile 575/0, boot OK.
+
 **No Ludo credits spent on the Candlewake's art, on purpose:** its base batch (`review/cw_base`, 61 cr, 10-22, PR #266) is waiting for
 Alex's verdict, and the base gate (#179) forbids deriving anything from an unjudged base. Until then the Candlewake shows a grey
 placeholder pennant and blank portraits (preview only; the default game is untouched). See For Alex.
