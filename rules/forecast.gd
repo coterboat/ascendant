@@ -892,7 +892,7 @@ static func _besieger_odds(state: GameState, fid: String, p: Province, orders: A
 	var storm := storm_odds(state, fid, p.id, orders)
 	out["storm_odds"] = storm
 	if storm.ok:
-		out.text += " Storming now: %s." % _odds_words(storm)
+		out.text += " Storming now: %s%s." % [_odds_words(storm), "; a lost storm destroys every army of yours there" if loss_risky(storm) else ""]
 	var breach := breach_odds(state, fid, p.id, orders)
 	out["breach_odds"] = breach
 	if breach.ok:
@@ -1425,6 +1425,20 @@ static func _sieges_of(state: GameState, faction_id: String) -> Array:
 
 ## The mark that a forecast's guesses are one hover away (§2.10).
 const INFO := "ⓘ"
+## Newcomer round 1: "5 of 13 fell", yet the whole army was gone, and nothing had warned of it. There are no retreats (TurnResolver:
+## every army of a side that loses a battle is destroyed, the fighters who flee cut down), so a forecast that isn't a likely win says so.
+const LOSS_WARNING := "If you lose, every army of yours in the battle is destroyed, not only the fighters who fall: there are no retreats, and those who flee are cut down."
+
+
+## True when `odds` (a battle_odds-shaped result, or a fog view_odds one with its "top" figure) is a real battle that is not a likely win,
+## so its forecast warns that losing destroys the whole army (LOSS_WARNING).
+static func loss_risky(odds: Dictionary) -> bool:
+	if odds.is_empty() or not odds.has("label") or bool(odds.get("no_odds", false)):
+		return false
+	if String(odds.label) != "likely win":
+		return true
+	var top: Dictionary = odds.get("top", {})
+	return top.has("label") and String(top.label) != "likely win"
 
 
 ## True when `state` is one player's view of a fog game (§2.7): its forecasts carry the fog text.

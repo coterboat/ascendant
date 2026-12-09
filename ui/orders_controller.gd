@@ -446,7 +446,11 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
 	if not siege.is_empty():
 		return {"ok": true, "text": siege}
-	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, move_odds(army_id, to).line]}
+	var odds := move_odds(army_id, to)
+	var line := String(odds.line)
+	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
+		line += " " + Forecast.LOSS_WARNING  # newcomer round 1: say what a loss costs before the march, not after
+	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, line]}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,

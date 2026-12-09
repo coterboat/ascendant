@@ -604,17 +604,25 @@ static func _battle_fields(e: Dictionary, state: GameState, viewer: String, f: D
 	var mine_lost := 0
 	var their_lost := 0
 	var counted := false
+	var mine_routed := false
 	for s in numbers.get("report", {}).get("sides", []):
 		counted = true
 		if String(s.get("faction", "")) == viewer:
 			mine_start += int(s.get("fighters_start", 0))
 			mine_lost += int(s.get("fighters_lost", 0))
+			mine_routed = mine_routed or bool(s.get("routed", false))
 		else:
 			their_lost += int(s.get("fighters_lost", 0))
 	if counted:
 		var mine := "none of yours fell" if mine_lost == 0 else "%d of your %d fell" % [mine_lost, mine_start]
 		var theirs := "none of theirs" if their_lost == 0 else "%d of theirs" % their_lost
 		f["toll"] = "%s, %s" % [mine, theirs]
+		var rest := mine_start - mine_lost
+		if not winner.is_empty() and winner != viewer and mine_start > 0 and rest > 0:
+			# Newcomer round 1: "8 of your 22 fell" read as 14 coming home. The rest went with the army: there are no retreats.
+			f["toll"] = "%d of your %d fell in the fight and the other %d %s; %s fell" % [mine_lost, mine_start, rest,
+				("fled and %s cut down" % ("was" if rest == 1 else "were")) if mine_routed else ("%s lost with the army" % ("was" if rest == 1 else "were")),
+				"none of theirs" if their_lost == 0 else "%d of theirs" % their_lost]
 	var lost := _own_destroyed(numbers, viewer)
 	if not lost.is_empty():
 		f["armies"] = RulerRules._and_list(TurnReportText.sort_ids(lost).map(func(id): return TurnReportText.army_name(state, String(id), viewer)))

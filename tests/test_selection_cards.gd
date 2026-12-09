@@ -351,7 +351,12 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	_assert_compact(fight, "a fight")
 	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
 	assert_eq(fight.lines[1], "odds %d%%, %s" % [roundi(float(odds.win_rate) * 100.0), odds.label], "the odds are the battle test's own")
-	assert_true(String(fight.lines[2]).contains("win: +%d gold a turn" % dest.income), "what a win brings: %s" % fight.lines[2])
+	if Forecast.loss_risky(odds):
+		assert_true(String(fight.lines[2]).contains("lose: the whole army is destroyed"), "not a likely win: what a loss costs: %s" % fight.lines[2])
+		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
+	else:
+		assert_true(String(fight.lines[2]).contains("win: +%d gold a turn" % dest.income), "what a win brings: %s" % fight.lines[2])
+		assert_false(fight.full.contains(Forecast.LOSS_WARNING), "a likely win has no warning")
 	assert_true(String(fight.lines[2]).contains(dest.terrain), "and the ground it is fought on: %s" % fight.lines[2])
 	assert_eq(fight.full, orders.move_preview("kingdom-1", "westwatch").text, "the paragraph is today's preview, word for word")
 	assert_eq(fight.codex, "battle_odds")
@@ -379,6 +384,27 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_eq(far.lines[0], "Stonegate: can't be ordered")
 	assert_eq(far.lines[1], TurnResolver.check_move(GameState.new(5), CROWN, MoveOrder.new("kingdom-1", "stonegate")).reason, "in the rules' own words")
 	assert_true(String(far.full).begins_with("This move can't be ordered:"), "and the paragraph is the preview's")
+
+
+## Newcomer round 1 (t11): a lost battle took the whole army, and nothing had said so before. A march into a fight that is not a likely
+## win says that losing destroys the whole army, in the glance and in its paragraph; a likely win does not.
+func test_a_risky_fight_says_a_loss_destroys_the_whole_army() -> void:
+	var s := GameState.new(5)
+	s.find_army("beasts-1").location = "westwatch"
+	s.find_army("beasts-1").units.append_array(s.find_army("beasts-1").units.duplicate())  # twice as many Clans: not a likely win
+	var orders := OrdersController.new(s, CROWN)
+	var odds := Forecast.battle_odds(s, CROWN, ["kingdom-1"], "westwatch")
+	assert_true(Forecast.loss_risky(odds), "the setup is risky: %s" % odds.label)
+	var g := MoveGlance.build(orders, "kingdom-1", "westwatch")
+	_assert_compact(g, "a risky fight")
+	assert_true(String(g.lines[2]).ends_with("lose: the whole army is destroyed"), g.lines[2])
+	assert_true(g.full.contains(Forecast.LOSS_WARNING), g.full)
+	# And a storm that is not a likely win says it in the siege paragraph.
+	var fresh := Fx.state([["kingdom-3", CROWN, "stonegate", Fx.units("spearmen", 12) + ["knight_captain"]], ["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 2)]],
+		{"stonegate": CROWN, "thornvale": CLANS})
+	var fc := Forecast.siege(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")], true)
+	assert_true(Forecast.loss_risky(fc.storm_odds), "two Tuskers storming twelve Spearmen behind walls")
+	assert_true(String(fc.text).contains("; a lost storm destroys every army of yours there."), fc.text)
 
 
 func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:

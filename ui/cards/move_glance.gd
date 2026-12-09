@@ -45,6 +45,8 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		var reward := "win: +%d gold a turn" % dest.income if dest.owner != viewer else "win: you hold it"
 		var odds := odds_line(info)
 		var ground_text := ground(dest)
+		if Forecast.loss_risky(info.get("odds", {})):
+			reward = "lose: the whole army is destroyed"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
 		var lines := ["%s: fight %s" % [dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
