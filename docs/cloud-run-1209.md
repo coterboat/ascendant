@@ -87,7 +87,9 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 a fight it wins within 3 moves and takes land next to a harbour, so it leaves home against the Crown. Builder's checks: 395 passed, 0
 failed over 27 files (test_three_factions 16/16, test_ai_wick with 2 new tests, all test_ai_*, all test_cw* with the Crown–Clans byte
 gate, test_autoplay); smoke 24 games, 0 errors: Candlewake vs Crown 4/8 and 5/8 wins (both seat orders), vs Clans 3/4 and 2/4; median
-length 19-28.5 turns (W5's band is 10-16: CW-11's tuning). Full suite on this branch: running.
+length 19-28.5 turns (W5's band is 10-16: CW-11's tuning). **Full suite on this branch with #319: 2228 passed, 2 failed** (23 min,
+0 SCRIPT ERROR): the faction audit (CW-0) wanted marks for #319's new hits, both benign (a key string split in two; the codex's Wick
+entry naming its faction); marked, `test_faction_audit` 4/4. So: **2230 passed, 0 failed.**
 
 **Lanes now:** ai (claude/b3-ai), clicks (claude/b3-clicks), and the Candlewake's CW-7 #258, three factions on the new game and build
 screens (claude/b3-cw7).
