@@ -88,6 +88,14 @@ saved"; a lost province is a notice that stays and heads the report; a siege eng
 the Chronicle opens itself only for setbacks and choices, and the camera returns to where you left it. Shots looked at: the
 research chip, the Province lost notice in a real default game (turn 8).
 
+**All three lanes merged (sieges 9 commits, input 8, alerts 6) and verified together on this branch:** full suite **2181 passed,
+0 failed** (20 min, baseline was 2158; +23 tests), 0 SCRIPT ERROR lines; compile 562/0; boot OK. One test updated after the merge
+(the research chip's tooltip now leads with its plain line). Shots looked at for each lane: the recruit list after two clicks, the
+siege glance, the loss line in a battle report, the research chip, the Province lost notice, End turn with four orders, Fortify as a
+toggle. Also fixed: `tools/qa/run_monkey.sh` on Linux (GNU stat).
+
+**Newcomer round 2** (a new fresh player, the Clans this time, steered into round 1's rough paths without being told how): playing.
+
 Lanes run as builders in their own worktrees (claude/b-sieges, claude/b-input, claude/b-alerts); every Godot run on the box goes
 through a two-slot lock. Each lane is verified on my branch (tests, compile, boot, shots looked at) before it's kept.
 
