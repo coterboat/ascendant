@@ -188,6 +188,12 @@ the Candlewake 26.7% (band 25-42%); 1 draw (1.7%); median length 32 turns (13-60
 first in half the games. Looked at: the new game screen with three seats, and a staged "You put a rival out" notice (the rival's capital
 emptied for the picture; the real rules then put it out).
 
+**Bar line 1 (no placeholder words), ecad0dd:** the Oath preview's portrait tips said "Placeholder until the portraits land"; they now
+describe the frame and mark you see. What's left of "preview" on screen is the "Candlewake (preview)" box and its lines, which stay until
+the bar is met and the director says.
+
+**Newcomer round 6 started** (a fresh player as the Candlewake, a game of three on Noonfork, on ecad0dd in a frozen worktree).
+
 **Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal). Full suite on the seat3 merge running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
