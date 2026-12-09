@@ -942,6 +942,15 @@ func _raise(overlay: Control) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_inside_tree():
 		return
+	# Esc while a hover tooltip shows over the map: Godot's GUI would take the press to hide the tooltip and the march pick (or the
+	# card, the lens...) would stay, so the one cancel runs here, before the GUI, and hides the tooltip too (UiCancel's header).
+	# A modal panel on top (research, a battle, the load screen) keeps its own Esc handling.
+	if event.is_action_pressed("ui_cancel") and session != null and not map.ui_cancel.is_open("modal") \
+			and UiCancel.tooltip_up(get_viewport()):
+		UiCancel.hide_tooltip(get_viewport())
+		_unhandled_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if not CodexLink.is_open_key(event):
 		return
 	var key := CodexLink.key_at(get_viewport().gui_get_hovered_control())
