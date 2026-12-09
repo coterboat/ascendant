@@ -411,3 +411,33 @@ func test_a_guttering_band_counts_the_host_it_ends_the_turn_beside_when_it_judge
 	ai._busy[host.id] = true
 	assert_true(ai._wick.marching([mine_band], next), "beside the host that ends there, the fight two moves on is one they win")
 	assert_true(ai._wick.worth_ending([mine_band], next), "so the band goes with it rather than gutter at home")
+
+
+# --- 6. a siege camp is no harbour: the Candlewake storm sooner -------------------------------------------
+
+func test_a_candlewake_siege_storms_at_the_race_odds_because_waiting_burns_its_flame() -> void:
+	var s := _game([], {"ruler": "half_death", "mandates": []})
+	s.sieges = true
+	var fort := _home(s, CROWN)
+	var host := _army(s, WAKE, fort, _many("wickwardens", 6), 2)
+	var ai := AIPlayer.new()
+	ai.configure(23, 1)
+	ai._begin(AIFog.trusted_view(s), WAKE, SeededRNG.new(1), "normal")
+	var ours: Array = [ai._state.find_army(host.id)]
+	assert_true(ai._wick.burns_waiting(ours, fort), "a siege camp at the Crown's capital is no harbour of ours")
+	assert_false(ai._wick.burns_waiting(ours, _home(s)), "our own capital is")
+	if not SiegeRules.garrison(ai._state, fort).is_empty():
+		assert_false(ai._wick.shelter_at(fort), "a held fort is besieged, not taken, by ending there: no shelter")
+	assert_eq(ai._sieges._storm_need(fort, [], ours), ai._risk(AISieges.RACE_STORM_WIN), "a race against its own flame")
+	assert_eq(ai._sieges._storm_need(fort, []), ai._risk(AISieges.CAPITAL_STORM_WIN), "without armies named, as before")
+	var mages := _army(s, WAKE, fort, ["chandlers_apprentices"])
+	var ai2 := AIPlayer.new()
+	ai2.configure(23, 1)
+	ai2._begin(AIFog.trusted_view(s), WAKE, SeededRNG.new(1), "normal")
+	assert_false(ai2._wick.burns_waiting([ai2._state.find_army(mages.id)], fort), "mages alone have no regulars to burn")
+	# The Crown keeps no flame: its storms need what they did.
+	var crown := AIPlayer.new()
+	crown.configure(23, 0)
+	crown._begin(AIFog.trusted_view(s), CROWN, SeededRNG.new(1), "normal")
+	var spear := _army(s, CROWN, _home(s), ["spearmen"])
+	assert_false(crown._wick.burns_waiting([spear], _home(s)))

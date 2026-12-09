@@ -150,7 +150,8 @@ func attack_part(u: Unit) -> int:
 
 ## Whether an army of ours that ends this turn at `pid` without a battle keeps its flame there: a harbour as the land will be at the
 ## end of the turn. Our own land is a harbour as it is (a fort, the Wake-Line or Deep Wake, WickRules.harbour); land we take this
-## turn by ending there is one when it has a fort, or when it holds a cold wake of ours, which relights at the stage it had.
+## turn by ending there is one when it has a fort, or when it holds a cold wake of ours, which relights at the stage it had. CW-6:
+## a fort with a garrison, in a game with sieges, is not taken by ending there: we besiege it, and a siege camp is no harbour.
 func shelter_at(pid: String) -> bool:
 	var state: GameState = ai._state
 	var p: Province = state.find_province(pid)
@@ -158,8 +159,8 @@ func shelter_at(pid: String) -> bool:
 		return false
 	if p.owner == String(ai._fid):
 		return WickRules.harbour(state, String(ai._fid), pid)
-	if p.has_fort or p.fort_level > 0:
-		return true
+	if (p.has_fort or p.fort_level > 0) and not (state.sieges and not SiegeRules.garrison(state, pid).is_empty()):
+		return true  # CW-6: a held fort isn't taken by ending there: its siege camp is no harbour (§2.2)
 	var scar := own_scar(pid)
 	return not scar.is_empty() and bool(MarkData.stage(String(ai._fid), int(scar.stage)).get("harbour", false))
 
@@ -518,6 +519,15 @@ func _committed(a: Army) -> bool:
 	if fights(dest) or dest == String(ai._me.capital):
 		return true
 	return ai._state.sieges and ai._sieges.engaged(a)
+
+
+## Whether `armies` keep a flame that a turn of waiting at `pid` without a battle burns down (§2.2: a siege camp is no harbour): an
+## army of ours with regulars for the flame to touch ends a siege turn at `pid` outside every harbour of ours, so it loses the
+## idle loss, or gutters at 0. AISieges storms sooner for it. False for a faction that keeps no flame.
+func burns_waiting(armies: Array, pid: String) -> bool:
+	if not on or WickRules.harbour(ai._state, String(ai._fid), pid) or _floors.has(pid):
+		return false
+	return armies.any(func(a): return WickRules.carries_flame(a) and a.units.any(func(u): return not u.type.summoned and u.type.trait_id != AutoBattleResolver.MAGE))
 
 
 # --- §8.3: where recruits go ----------------------------------------------------------------------------

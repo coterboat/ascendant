@@ -405,7 +405,7 @@ func _siege_turn(p: Province, ours: Array) -> void:
 	var relief := _relief_for(p.id)
 	if p.walls > 0:
 		var storm := _storm_odds(p.id, ours, [], relief)
-		if float(storm.rate) >= _storm_need(p.id, relief):
+		if float(storm.rate) >= _storm_need(p.id, relief, ours):
 			_storm(p, ours, [], storm, relief)
 			return
 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
@@ -467,7 +467,7 @@ func _fort_next_door(p: Province) -> void:
 			ai._note("Not attacking through the breach at %s yet (odds: %s)." % [p.name, _odds_text(odds)])
 		return
 	var storm := _storm_odds(p.id, [], att, relief)
-	if float(storm.rate) >= _storm_need(p.id, relief):
+	if float(storm.rate) >= _storm_need(p.id, relief, att):
 		_storm(p, [], att, storm, relief)
 		return
 	var open := _open_odds(p.id, att, true)
@@ -511,6 +511,8 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
 	ai._stats.attacks += 1
 	var why := "its relief army at %s could reach it this turn" % ai._places_text(relief) if not relief.is_empty() \
 		else "over walls of %d" % p.walls
+	if relief.is_empty() and ai._wick.burns_waiting(staying + moving, p.id):
+		why += ": a siege camp is no harbour, and every turn of waiting burns the flame down"  # CW-6
 	ai._note("Storming %s now: %s (odds: %s)." % [p.name, why, _odds_text(odds)])
 
 
@@ -518,8 +520,11 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
 ## army can reach the fort this turn, and STORM_WIN otherwise.
 ## #184: less AIPlayer.RISK_DISCOUNT for the aggressive temperament (AIPlayer._risk), as are _start_win, the stay odds, the
 ## breach, the sallies and the relief.
-func _storm_need(pid: String, relief: Array) -> float:
-	if not relief.is_empty():
+## CW-6 (design/CANDLEWAKE.md §2.2: "siege camps are not harbours: they want the storm, not the wait"): when `armies` keep a
+## flame that waiting at `pid` burns down (AIWick.burns_waiting), a storm is a race against their own flame, and needs only
+## RACE_STORM_WIN. Only the Candlewake's armies keep a flame, so every other storm needs what it did.
+func _storm_need(pid: String, relief: Array, armies: Array = []) -> float:
+	if not relief.is_empty() or ai._wick.burns_waiting(armies, pid):
 		return ai._risk(RACE_STORM_WIN)
 	return ai._risk(CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN)
 
