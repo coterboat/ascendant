@@ -4,8 +4,8 @@ extends SceneTree
 ## on the 3D board at 1600x900, loaded from newcomer round 5's autosaves (tests/fixtures/saves/newcomer5_turn22.json and _turn23.json: the
 ## Crown's capital besieged, then breached, with the Clans' host at its walls), pressed with real keys and clicks.
 ## Newcomer round 5:
-##   * turn 22 ends: the "Danger at Crownkeep" notice (newer than anything else open) closes on one Esc, with a Chronicle that opened by
-##     itself;
+##   * turn 22 sealed through the Plan: the Plan's seal closes the Chronicle, and no notice shows while the turn plays out; after it, the
+##     "Danger at Crownkeep" notice (newer than anything else open) closes on one Esc, with a Chronicle that opened by itself;
 ##   * Esc walks a stack of open things, one a press, newest and topmost first: the codex over the research panel, the research panel, the
 ##     notice, the card, the lens, then (nothing left) the menu, and Esc closes the menu;
 ##   * with the menu open, a click on the Research button closes the menu and opens Research (turn 19: "the first click did nothing");
@@ -131,13 +131,20 @@ func _run() -> void:
 	quit()
 
 
-## Turn 22 ends; the turn start's news, after the playback; one Esc clears it.
+## Turn 22 sealed through the Plan; the turn start's news, after the playback; one Esc clears it.
 func _turn_22() -> void:
 	var b := await _load(SAVE22)
 	var g := game
-	g.end_turn()
+	g.plan_hud.set_review("always")
+	await _click(g.end_turn_button.get_global_rect().get_center())
+	await _frames(6)
+	_check(g.plan_hud.is_showing(), "End turn opens the Plan (review before sealing)")
+	await _click((g.plan_hud.page.seal_button as Control).get_global_rect().get_center())
 	await _frames(20)
-	_check(g.session.turn_number() == 23, "turn 22 ends: turn %d" % g.session.turn_number())
+	_check(g.session.turn_number() == 23, "the Plan's seal ends the turn: turn %d" % g.session.turn_number())
+	_check(b.is_playing(), "turn 22 plays out on the board")
+	_check(not g.chronicle_hud.is_open(), "the Plan's seal closed the Chronicle: the turn plays on the whole board")
+	_check(not g.notice_panel.visible, "no notice while it plays: %s" % g.notice_title.text)
 	await _wait_playback(b)
 	_check(g.turn_notice_up() and g.notice_title.text.contains("Danger"), "after it, the turn's notice: %s" % g.notice_title.text)
 	if g.chronicle_hud.is_open():

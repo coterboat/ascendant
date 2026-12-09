@@ -21,7 +21,7 @@ func test_the_turn_flows_and_every_key_and_click_does_what_it_says() -> void:
 			passed += 1
 		elif line.begins_with("FAIL "):
 			failed.append(line)
-	assert_true(passed >= 34, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
+	assert_true(passed >= 38, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
 	assert_eq(failed, [], "Esc, the menu, Cast and the playback behave")
 	assert_true(text.contains("TURN_FLOW_PROBE OK"), "and it said so")
 	_remove_tree(SCRATCH)

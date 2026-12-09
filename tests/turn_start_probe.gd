@@ -102,6 +102,8 @@ func _run() -> void:
 		g.handoff.ready_button.pressed.emit()
 	t0 = Time.get_ticks_msec()
 	await _frames(20)
+	_check(b.is_playing(), "the turn plays out on the board")
+	_check(not g.notice_panel.visible, "newcomer round 5: no notice while it plays (it would give the ending away): %s" % g.notice_title.text)
 	while b.is_playing() and Time.get_ticks_msec() - t0 < 240000:
 		await create_timer(0.2).timeout
 	await _frames(60)

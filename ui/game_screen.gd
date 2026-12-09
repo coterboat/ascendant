@@ -659,11 +659,7 @@ func _advance() -> void:
 				_show_watch()
 				return
 			_show_current_player()
-			announce_losses()
-			announce_dangers()
-			announce_auto_research()
-			announce_transformation()
-			offer_first_watch()  # last: its Watch button joins whatever notice is up
+			_announce_when_played()
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
 				_open_report_when_played(REPORT_CUE_DELAY if new_turn else 0.2)
@@ -686,6 +682,29 @@ func _show_current_player(play: bool = true) -> void:
 		map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
 	_fog_hint()
 	_update_hud()
+
+
+## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
+func announce_turn_start() -> void:
+	announce_losses()
+	announce_dangers()
+	announce_auto_research()
+	announce_transformation()
+	offer_first_watch()  # last: its Watch button joins whatever notice is up
+
+
+## Newcomer round 5 (start of turn: the notice, the Chronicle and the playback, 3-4 dismissals; "Province lost" up while the playback was
+## still on Movement): the turn start's notices wait for the board's playback, like the report and the Chronicle do, so the playback
+## gives nothing away and plays under nothing but its bar; then one Esc or Space clears the notice and a Chronicle the turn opened.
+func _announce_when_played() -> void:
+	if map.board != null and map.board.is_playing():
+		var seat := session.current_player()
+		var t := session.turn_number()
+		map.board.playback_finished.connect(func():
+			if session != null and session.phase() == GameSession.Phase.ORDERS and session.current_player() == seat and session.turn_number() == t:
+				announce_turn_start(), CONNECT_ONE_SHOT)
+		return
+	announce_turn_start()
 
 
 ## Newcomer round 1 (Stonegate on turn 20 and Bloodfen on turn 29 were lost and noticed only from the map's colour, the Chronicle being
@@ -891,11 +910,7 @@ func _clear_kept_frame() -> bool:
 ## The cover is down (after _rebuild_under_cover): the last turn plays on the board, then the report opens.
 func _on_handoff_acknowledged() -> void:
 	_play_on_board(session.current_player())
-	announce_losses()
-	announce_dangers()
-	announce_auto_research()
-	announce_transformation()
-	offer_first_watch()  # last: its Watch button joins whatever notice is up
+	_announce_when_played()
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
 
