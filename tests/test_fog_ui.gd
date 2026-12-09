@@ -23,7 +23,7 @@ const CLANS := "beasts"
 ## regeneration for a participant, and the one place the game screen picks the observer (watch mode, game over).
 const TRUTH := ["state", "turn_report", "battle_events", "builds", "record", "history", "victory"]
 const OBSERVER_PATHS := {
-	"res://ui/game_screen.gd": ["viewer", "load_game", "rebuild_battle_log", "_sync_chronicle", "_show_game_over", "_fog_lift_data"],
+	"res://ui/game_screen.gd": ["viewer", "load_game", "rebuild_battle_log", "_sync_chronicle", "_show_game_over", "_end_game_over_hold", "_fog_lift_data"],
 	"res://ui/victory_screen.gd": ["show_for"],
 }
 

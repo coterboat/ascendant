@@ -83,6 +83,9 @@ const FOV := 30.0
 const DRAG_START := 6.0 ## pixels before a press becomes a pan
 const LAND := Rect2(-6, -6, 1012, 618) ## what "the whole map" frames (design units)
 const FOCUS_ZOOM := 0.55
+## Newcomer round 2: a province focused from a list, the Chronicle or C is framed with its neighbours round it, a step further out
+## than a double-click's FOCUS_ZOOM (at that one, from the Chronicle, the player felt "zoomed in and off to the side").
+const FRAME_ZOOM := 0.4
 const PINCH_ZOOM := 1.5 ## zoom per unit of a pinch's factor (a 1.05 spread is about one wheel click)
 const SCROLL_ZOOM := 0.02 ## zoom per unit of a two-finger scroll's delta (macOS sends a few units an event)
 const MAX_PX := 2.0 ## the 3D renders at most at 2 physical pixels per screen pixel
@@ -213,6 +216,7 @@ static func terrain_now() -> RefCounted:
 func build_now() -> void:
 	_ensure_viewport()
 	terrain_now()
+	_land_shown = true  ## tests and tools draw (or read) the board at once: no loading veil
 	if not prepared:
 		_build_world()
 
@@ -265,6 +269,7 @@ func _build_world() -> void:
 	wv.add_child(trays)
 	overlay = BoardOverlay.new()
 	overlay.board = self
+	overlay.modulate.a = 1.0 if _land_shown else 0.0  ## newcomer round 2: the plates wait for the land (over the veil they read as broken)
 	add_child(overlay)
 	prepared = true
 	_fit_viewport(true)
@@ -697,6 +702,8 @@ func _on_captured(province_id: String, owner_id: String) -> void:
 	if wv.fortresses.has(province_id):
 		wv.set_fortress_colour(province_id, c)
 	wv.set_fort_colour(province_id, c)
+	if overlay != null:
+		overlay.plate_owner(province_id, owner_id)  # newcomer round 2: the plate's emblem changes with the capture, not before
 
 
 func _on_playback_finished() -> void:
@@ -829,16 +836,54 @@ func fit_whole(instant: bool = false) -> void:
 
 
 ## Glides the camera to a province (a double-click, a turn report line), at least at the default zoom.
-func focus_on(province_id: String, instant: bool = false) -> void:
+## Newcomer round 2 (turn 11): focusing from a list or the Chronicle left the province zoomed in and off to the side, centred on the
+## window behind the card and the Chronicle. With `area` (the Table's framing area, in this board's local pixels: right of the card
+## column, left of the Chronicle, between the plaques and the tray) the province is put in the middle of that area, at FRAME_ZOOM
+## exactly (the province with its neighbours round it), wherever the camera was. Without it (a double-click), as before.
+func focus_on(province_id: String, instant: bool = false, area: Rect2 = Rect2()) -> void:
 	if not prepared or wv.terrain.index_of(province_id) < 0:
 		return
 	if not closeup.is_empty():
 		exit_closeup(true)
-	zoom = maxf(zoom, FOCUS_ZOOM)
-	goal = rig_for(wv.terrain.centre_of(province_id) + Vector2(0, 6), zoom)
+	zoom = FRAME_ZOOM if area.has_area() else maxf(zoom, FOCUS_ZOOM)
+	var at: Vector2 = wv.terrain.centre_of(province_id) + Vector2(0, 6)
+	goal = rig_for(at, zoom)
+	if area.has_area():
+		goal = _framed_in(at, zoom, area)
 	_flash[province_id] = 1.0
 	if instant:
 		_snap_rig()
+
+
+## The rig at zoom `z` under which the map point `at` is seen in the middle of `area` (local pixels): the camera's ground point is
+## moved by what the area's middle shows instead of `at`, twice (the hills under the camera shift it a little the first time).
+func _framed_in(at: Vector2, z: float, area: Rect2) -> Dictionary:
+	var rig := rig_for(at, z)
+	if size.x < 1.0 or size.y < 1.0:
+		return rig
+	var keep: Dictionary = wv.rig.duplicate()
+	var look := at
+	for i in 2:
+		wv.rig = rig.duplicate()
+		wv.apply_rig()
+		var seen: Vector2 = wv.unproject(area.get_center() * _scale())
+		look += at - seen
+		rig = rig_for(look, z)
+	wv.rig = keep
+	wv.apply_rig()
+	return rig
+
+
+## The Table's framing area (where the board shows the map uncovered) in this board's local pixels, or an empty rect.
+func framing_area() -> Rect2:
+	if map == null or not map.has_method("table") or not is_inside_tree():
+		return Rect2()
+	var hud: Control = map.table()
+	if hud == null or not hud.has_method("framing_area") or not (hud.has_method("has_layout") and hud.has_layout()):
+		return Rect2()
+	var r: Rect2 = hud.framing_area()
+	var inv := get_global_transform().affine_inverse()
+	return Rect2(inv * r.position, r.size).intersection(Rect2(Vector2.ZERO, size))
 
 
 ## UI-FIT (#237): a selected province whose centre is outside `area` (the Table's framing area: under the card it opens, a plaque, the
@@ -858,7 +903,7 @@ func focus_capital() -> void:
 		return
 	var f: Faction = map.state.find_faction(map.viewing_faction_id)
 	if f != null:
-		focus_on(f.capital)
+		focus_on(f.capital, false, framing_area())  ## newcomer round 2: framed in the uncovered map, at FRAME_ZOOM
 
 
 func _snap_rig() -> void:
@@ -1143,6 +1188,7 @@ func _process(delta: float) -> void:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
 	if not live:
 		return
+	_watch_land()
 	_fit_viewport()
 	if overlay != null and (hover_id != "" or _playing):
 		overlay.queue_redraw()
@@ -1211,15 +1257,45 @@ func set_quality_rung(q: int) -> void:
 			overlay.refresh()
 
 
+## Newcomer round 2 (turn 1): the map was black for its first seconds. Once the world was built the board drew its viewport's
+## texture at once, before the viewport had rendered a frame (it renders from the next frame on, and the first one, compiling the
+## shaders, can take seconds on a slow or software renderer), so the player saw black and took it for broken. The sea veil and the
+## loading line stay until the viewport has rendered LAND_FRAMES frames while shown (land_shown()).
+const LAND_FRAMES := 2
+const LOADING_TEXT := "Raising the land..."
+const LOADING_NOTE := "The map appears in a moment."
+var _land_from := -1  ## Engine.get_frames_drawn() when the viewport first rendered live (-1: not yet)
+var _land_shown := false
+
+
+## True once the board's viewport has drawn the land (until then the board shows the sea veil and "Raising the land...").
+func land_shown() -> bool:
+	return _land_shown
+
+
+func _watch_land(frames: int = -1) -> void:
+	if _land_shown:
+		return
+	var now := frames if frames >= 0 else Engine.get_frames_drawn()
+	if _land_from < 0:
+		_land_from = now
+	elif now - _land_from >= LAND_FRAMES:
+		_land_shown = true
+		if overlay != null:
+			overlay.modulate.a = 1.0
+		queue_redraw()
+
+
 func _draw() -> void:
-	if prepared:
+	if prepared and _land_shown:
 		draw_texture_rect(_vp.get_texture(), Rect2(Vector2.ZERO, size), false)
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), SEA_VEIL)
 	var f := get_theme_default_font()
-	var text := "Raising the land..."
-	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiPalette.TEXT_SECONDARY)
+	var w: float = f.get_string_size(LOADING_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5), LOADING_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiPalette.TEXT_PRIMARY)
+	var w2: float = f.get_string_size(LOADING_NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string(f, Vector2((size.x - w2) * 0.5, size.y * 0.5 + 34.0), LOADING_NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiPalette.TEXT_SECONDARY)
 
 
 # ------------------------------------------------------------------ input
@@ -1241,6 +1317,11 @@ func _gui_input(event: InputEvent) -> void:
 			zoom_at(mb.position, 0.07 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.07)
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and map != null and map.has_method("click_swallowed") and map.click_swallowed(get_global_transform() * mb.position):
+				_press = false  ## newcomer round 2: where a card just closed or shrank, a click does nothing on the board
+				_drag = false
+				accept_event()
+				return
 			if mb.pressed:
 				_press = true
 				_drag = false

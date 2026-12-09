@@ -187,12 +187,15 @@ var notice_panel: PanelContainer  # "Game saved", "Game loaded": in the map, ove
 var notice_title: Label
 var notice_label: Label
 var notice_ok: Button
+var notice_watch: Button  # newcomer round 2: "Watch it" on the first battle you fought (offer_first_watch)
+var _notice_battle := {}
 var _report_seen := 0  # the last turn report shown to the only human, so each one opens once
 var _snapshot := {}  # SaveGame.computer_snapshot from the start of the turn being played
 var _turn_start_turns := -1  # session.turns_played() when the current turn started (and was autosaved)
 var _last_autosave_turn := 0  # the turn the last autosave was made at the start of (0: none)
 var _audio_turn := 0  # the turn turn_start last sounded for
 var _battle_audio := false  # the battle report viewer's music is on
+var _ending_held := false  # newcomer round 2: the last turn of a finished game still plays out; the ending waits (_show_game_over)
 var _bound := false
 var _opponents_key := ""  # the viewer and turn the opponent plaque was built for
 var _turn_from := -1  # M3a.1: current_turn when the turn being resolved started (M5-2: its state is view_before)
@@ -653,6 +656,7 @@ func _advance() -> void:
 				return
 			_show_current_player()
 			announce_losses()
+			offer_first_watch()
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
 				_open_report_when_played(REPORT_CUE_DELAY if new_turn else 0.2)
@@ -776,30 +780,49 @@ func _clear_kept_frame() -> bool:
 func _on_handoff_acknowledged() -> void:
 	_play_on_board(session.current_player())
 	announce_losses()
+	offer_first_watch()
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
 
 
 ## The final map, seen by nobody in particular, under the victory screen.
+## Newcomer round 2 (turn 19): the HUD read "Game over" and Results stood in the seal's place while the last turn was still on
+## "Movement", which gave the ending away. While the last turn plays out on the board the ending is held back (ending_held()): the
+## HUD reads as during any turn's playback, and the game-over line, Results and the victory screen come when the playback reaches
+## its end or is skipped. (The board's plates follow the playback's own captures, BoardOverlay.begin_playback.)
 func _show_game_over() -> void:
 	map.visible = true
 	map.selected_army_id = ""
 	map.selected_province_id = ""
 	_set_map_for("")  # the observer: the fog lifts
 	var played := _play_on_board("")
+	_battle_audio = false
+	if played:
+		## the last turn plays out on the board first, then the game-over line, the sting and the victory screen
+		_ending_held = true
+		map.faction_label.text = "Playing out"
+		map.faction_label.tooltip_text = TooltipText.plain("The turn plays out", "The turn that just resolved plays out on the board. Skip (Space) jumps to its end.")
+		_update_hud()
+		map.board.playback_finished.connect(_end_game_over_hold, CONNECT_ONE_SHOT)
+	else:
+		_end_game_over_hold()
+
+
+## True while the last turn of a finished game still plays out on the board, before the ending is shown.
+func ending_held() -> bool:
+	return _ending_held
+
+
+func _end_game_over_hold() -> void:
+	_ending_held = false
+	if session == null or not session.is_over():
+		return
 	map.faction_label.text = "Game over"
 	map.faction_label.tooltip_text = TooltipText.plain("Game over", "Nobody gives orders any more. The map shows the final positions.")
 	CodexLink.attach(map.faction_label, TooltipText.codex_for("draw" if session.victory().get("draw", false) else "game_over"), open_codex)
 	_update_hud()
-	_battle_audio = false
-	if played:
-		## the last turn plays out on the board first, then the sting and the victory screen
-		map.board.playback_finished.connect(func():
-			GameAudio.music(GameAudio.ending_sting(session.victory(), session.players(), session.computer_seats()))
-			_show_victory(session.victory()), CONNECT_ONE_SHOT)
-	else:
-		GameAudio.music(GameAudio.ending_sting(session.victory(), session.players(), session.computer_seats()))
-		_show_victory(session.victory())
+	GameAudio.music(GameAudio.ending_sting(session.victory(), session.players(), session.computer_seats()))
+	_show_victory(session.victory())
 
 
 ## Clicking a report line closes the report and shows that province on the map.
@@ -927,11 +950,56 @@ func show_notice(title: String, text: String) -> void:
 	notice_panel.visible = true
 	_fog_hint_up = false
 	notice_ok.text = "OK"
+	notice_watch.visible = false
+	_notice_battle = {}
+
+
+## Newcomer round 2: the player never found that a battle can be watched ("battles are text only, no visible fight"); Watch was on
+## each battle's Chronicle card and in the reports. The first time a person at the controls has fought a battle, at the start of
+## their next turn the notice says so with a "Watch it" button (beside the "Province lost" notice when that one is up). Once per
+## installation (the settings' hint FIRST_WATCH_HINT). Returns the battle offered ({} when nothing was).
+const FIRST_WATCH_HINT := "first_battle_watch"
+const FIRST_WATCH_TEXT := "Your armies fought at %s. Every battle can be watched as a fight on the field: Watch it plays this one. Later battles have Watch on their Chronicle card and in the turn report, and Settings can play your battles at each turn's start."
+
+
+func offer_first_watch() -> Dictionary:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return {}
+	if GameSettings.hint_seen(FIRST_WATCH_HINT) or GameSettings.load_from().auto_watch_battles:  # auto-watch plays them anyway
+		return {}
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var mine := BattleHost.watchable(BattleHost.battles_of(report.get("events", []), fid), true)
+	if mine.is_empty():
+		return {}
+	var battle: Dictionary = mine[0]
+	var where := ""
+	var provinces: Array = battle.get("provinces", [])
+	if not provinces.is_empty() and map.state != null:
+		var p := map.state.find_province(String(provinces[0]))
+		where = p.name if p != null else ""
+	GameSettings.mark_hint_seen(FIRST_WATCH_HINT)
+	if not notice_panel.visible:
+		show_notice("Your first battle", FIRST_WATCH_TEXT % (where if not where.is_empty() else "the border"))
+	_notice_battle = battle.duplicate(true)
+	notice_watch.visible = true
+	notice_watch.tooltip_text = TooltipText.plain("Watch the battle", "Play %s back as a fight on the field, round by round. Watching never changes anything; Esc goes back to the map. Every battle you fight has Watch on its Chronicle card and in the turn report." % (
+		"the battle at %s" % where if not where.is_empty() else "this battle"))
+	return _notice_battle
+
+
+func _on_notice_watch() -> void:
+	var battle := _notice_battle
+	_on_notice_ok()
+	if not battle.is_empty():
+		watch_battle(battle)
 
 
 ## The notice's button: OK hides it; on the first fog turn's hint it is Got it, and the hint never shows again.
 func _on_notice_ok() -> void:
 	notice_panel.visible = false
+	notice_watch.visible = false
+	_notice_battle = {}
 	if _fog_hint_up:
 		_fog_hint_up = false
 		GameSettings.mark_hint_seen("fog")
@@ -1176,7 +1244,7 @@ func _update_hud() -> void:
 	var watching := is_watching()
 	var playing: bool = session != null and session.phase() == GameSession.Phase.ORDERS and not watching
 	var n: int = session.current_orders().size() if playing else 0
-	var over: bool = session != null and session.is_over()
+	var over: bool = session != null and session.is_over() and not _ending_held  # newcomer round 2: not before the replay ends
 	var hud := map.table()
 	# The seal: "End turn" and the order count (UX-1; it was the top bar's "End turn (2 orders)"). Results takes its place at the
 	# end of a game.
@@ -1220,6 +1288,9 @@ func _update_hud() -> void:
 	elif playing:
 		map.set_hint("Player %d of %d: select an army, then click a neighboring province to move it there. Select your capital to recruit." % [
 			session.current_seat(), session.players().size()], _orders_help())
+	elif _ending_held:
+		map.set_hint("The turn plays out on the board. Skip (Space) jumps to its end.",
+			TooltipText.plain("The turn plays out", "The turn that just resolved plays out on the board: the marches, then the battles, the sieges and the captures. Skip (Space), or a click on the board, jumps to its end."))
 	elif over:
 		map.set_hint("The game is over. Results shows the summary; Turn report shows the last turn.",
 			TooltipText.plain("Game over", "Results shows who won and the game in numbers. Turn report shows how the last turn went. The map shows the final positions; hover any number to see where it comes from."))
@@ -1280,7 +1351,7 @@ func _computer_names() -> String:
 
 func _end_turn_tooltip(n: int) -> String:
 	if session == null or session.phase() != GameSession.Phase.ORDERS:
-		var idle := "The game is over, so there are no more turns." if session and session.is_over() else "Nobody is giving orders right now."
+		var idle := "The game is over, so there are no more turns." if session and session.is_over() and not _ending_held else "Nobody is giving orders right now."
 		return TooltipText.plain("End turn", idle)
 	var seat := session.current_seat()
 	var players := session.players()
@@ -1304,6 +1375,8 @@ func _turn_tooltip() -> String:
 	var state := map.state
 	# The seed opens its own paragraph so the wrapping never splits it.
 	var seed_text := "\n\n" + TooltipText.wrap_text("Game seed %d. Start a game with the same players and this seed, give the same orders, and every turn and battle plays out the same." % config.seed)
+	if session.is_over() and _ending_held:  # newcomer round 2: the ending is not given away before the replay reaches it
+		return TooltipText.plain("Turn %d" % session.turn_number(), "The turn that just resolved plays out on the board.") + seed_text
 	if session.is_over():
 		return TooltipText.plain("Turn %d" % session.turn_number(), "The game ended on turn %d." % session.turn_number()) + seed_text
 	var who := "Player %d of %d is giving orders. %s" % [session.current_seat(), session.players().size(), RulesCodex.text("hotseat")]
@@ -1379,7 +1452,7 @@ func _build_hud() -> void:
 	codex_button = _hud_button("CodexButton", "Codex", open_codex.bind(""))
 	codex_button.tooltip_text = TooltipText.plain("Codex", "Every rule of the game in plain language, searchable. Right-click a number, or hover it and press F1, to open the codex at the rule behind it.")
 	hud.add_system_button("codex", codex_button)
-	help_button = hud.make_system_button("help", "?", TooltipText.plain("Keys and mouse", "Every key and mouse binding, and how to give orders."), open_controls_help)
+	help_button = hud.make_system_button("help", "?", TooltipText.plain("Keys and mouse", "Every key and mouse binding, and how to give orders. C (or Home) brings the map back to your capital; F shows the whole map."), open_controls_help)
 	help_button.custom_minimum_size.x = 34
 	for b in [ruler_button, report_button, codex_button]:
 		b.add_theme_font_size_override("font_size", 15)
@@ -1820,6 +1893,16 @@ func _build_notice() -> void:
 	ok.add_theme_font_size_override("font_size", 16)
 	ok.tooltip_text = "Hide this notice."
 	ok.pressed.connect(_on_notice_ok)
+	notice_watch = Button.new()
+	notice_watch.name = "NoticeWatchButton"
+	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size = Vector2(96, 32)
+	notice_watch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	notice_watch.add_theme_font_size_override("font_size", 16)
+	notice_watch.add_theme_color_override("font_color", UiPalette.GILT)
+	notice_watch.visible = false
+	notice_watch.pressed.connect(_on_notice_watch)
+	head.add_child(notice_watch)
 	head.add_child(ok)
 	notice_ok = ok
 	notice_label = _label("NoticeText", 17, UiPalette.TEXT_PRIMARY)
