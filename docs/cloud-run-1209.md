@@ -40,6 +40,12 @@ Ranked findings (worst first) and who is on them:
    every turn. **Lane alerts** (defaults); the rest after round 2.
 7. Tooltips are walls of rules text ("milestone" leaks dev jargon). Open: a pass after the lanes land.
 
+**Lane alerts merged (73c692a), verification running** (broad tests; full suite after all lanes): research carries on along its
+line when nothing is chosen (recorded as an ordinary order; lock-ins never auto-picked) and the chip says "pick one · N points
+saved"; a lost province is a notice that stays and heads the report; a siege engine with no carrier is refused while ordering;
+the Chronicle opens itself only for setbacks and choices, and the camera returns to where you left it. Shots looked at: the
+research chip, the Province lost notice in a real default game (turn 8).
+
 Lanes run as builders in their own worktrees (claude/b-sieges, claude/b-input, claude/b-alerts); every Godot run on the box goes
 through a two-slot lock. Each lane is verified on my branch (tests, compile, boot, shots looked at) before it's kept.
 
