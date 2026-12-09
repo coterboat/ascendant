@@ -32,6 +32,7 @@ const FOG_FOOTER := "Fog of war is on: you see a rival's ruler, mandates and kep
 const PORTRAIT_SIZE := Vector2(120, 160)
 
 var state: GameState = null
+var seats: Array = []  # #283: the session's seat order (the person first), so each heading takes its seat's colour
 var viewing_faction_id := ""
 var orders: OrdersController = null  # the viewing faction's orders (a queued sacrifice shows here)
 var columns: HBoxContainer  # one column per faction: yours first, then the others, read-only
@@ -109,8 +110,9 @@ func _init() -> void:
 ## Shows the panel for `viewing_fid` (your column first, every other faction read-only after it) on
 ## `p_state`. `p_orders` are your orders (a queued sacrifice is shown, and the Sacrifice button is only
 ## there while they can change); null for a read-only panel.
-func show_for(p_state: GameState, viewing_fid: String, p_orders: OrdersController = null) -> void:
+func show_for(p_state: GameState, viewing_fid: String, p_orders: OrdersController = null, p_seats: Array = []) -> void:
 	state = p_state
+	seats = p_seats
 	viewing_faction_id = viewing_fid
 	orders = p_orders
 	refresh()
@@ -161,7 +163,7 @@ func _column(fid: String, own: bool) -> VBoxContainer:
 	heading.name = "FactionHeading"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	heading.add_theme_color_override("font_color", UiPalette.owner_color(state, fid).lightened(0.3))
+	heading.add_theme_color_override("font_color", UiPalette.owner_color(state, fid, seats).lightened(0.3))
 	var people := AscensionRules.people_name(state, fid)  # M4-4: the people line (design/M4_ASCENSION.md §9.1)
 	if not people.is_empty():
 		heading.text += " · %s" % people

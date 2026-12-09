@@ -343,3 +343,16 @@ func test_the_panel_says_when_no_mandate_fits_and_explains_a_sacrificed_mandate(
 	assert_eq(kept.text, "Kept power: 6 of 10")
 	assert_true(kept.tooltip_text.contains("Royal Armories, sacrificed on turn 1: -4"), kept.tooltip_text)
 	map.free()
+
+
+func test_headings_take_the_seat_colours_when_you_play_the_second_faction() -> void:
+	# #283: as the Clans (seat 1, red), "Your ruler" was painted in the Crown's blue.
+	var state := _rulers({"kingdom": {"ruler": "aurel_king", "mandates": []}, "beasts": {"ruler": "fang_chieftain", "mandates": []}})
+	var seats := ["beasts", "kingdom"]
+	var panel := RulerPanel.new()
+	panel.show_for(state, "beasts", null, seats)
+	var own := panel.columns.find_child("Column_beasts", false, false).find_child("FactionHeading", true, false) as Label
+	var enemy := panel.columns.find_child("Column_kingdom", false, false).find_child("FactionHeading", true, false) as Label
+	assert_eq(own.get_theme_color("font_color"), UiPalette.seat_color(0).lightened(0.3), "your ruler in your seat's colour")
+	assert_eq(enemy.get_theme_color("font_color"), UiPalette.seat_color(1).lightened(0.3), "the enemy in theirs")
+	panel.free()

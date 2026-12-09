@@ -431,7 +431,7 @@ func open_ruler_panel() -> void:
 	clear_preview()
 	ruler_panel.fog_intel = fog_intel  # M5-2: what you know of each rival
 	move_child(ruler_panel, get_child_count() - 1)
-	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null)
+	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null, seat_order())
 	_raise_own_codex()
 
 
@@ -636,7 +636,7 @@ func _follow_ruler_panel() -> void:
 			or ruler_panel.state.current_turn != state.current_turn or not RulerRules.has_rulers(state):
 		close_ruler_panel()
 		return
-	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null)
+	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null, seat_order())
 
 
 ## In the map preview the map's own codex sits above the panels it opens from.
