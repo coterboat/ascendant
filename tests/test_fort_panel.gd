@@ -347,7 +347,7 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var map := _map(s, CLANS)
 	map.select_army("beasts-9")
 	var preview := map.preview_move("stonegate")
-	assert_true(preview.begins_with("Click to join the siege of Stonegate: no battle this turn."), "the Clans already besiege it: %s" % preview)
+	assert_true(preview.begins_with("Click to join the siege of Stonegate: no battle at the walls this turn."), "the Clans already besiege it: %s" % preview)
 	assert_true(preview.contains("tick Storm now on the army's card"), "and says where Storm now is: %s" % preview)
 	assert_false(preview.contains("+2 fort") or preview.contains("its fort gives"), "no promise of the old fort bonus: %s" % preview)
 	var fc := Forecast.siege(s, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
@@ -362,7 +362,7 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var actions := _node(map.details, "ArmyActions")
 	var row_toggle := _node(actions, "StormNowToggle") as BaseButton
 	assert_true(map.cards.pinned.is_ancestor_of(row_toggle), "the toggle is pinned above the scrolling card")
-	assert_true(row_toggle.tooltip_text.contains("no battle this turn"), row_toggle.tooltip_text)
+	assert_true(row_toggle.tooltip_text.contains("no battle at the walls this"), row_toggle.tooltip_text)
 	assert_false(row_toggle.button_pressed)
 	row_toggle.button_pressed = true
 	assert_eq(_siege_orders(map).size(), 1, "Storm now on the move queues the fort's storm")
@@ -374,7 +374,7 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var m2 := _map(fresh, CLANS)
 	m2.select_army("beasts-9")
 	var p2 := m2.preview_move("stonegate")
-	assert_true(p2.begins_with("Click to besiege Stonegate: no battle this turn."), p2)
+	assert_true(p2.begins_with("Click to besiege Stonegate: no battle at the walls this turn."), p2)
 	assert_true(p2.contains("Storm now"), p2)
 	assert_true(p2.contains("From next turn (2) Stonegate is cut off"), "the cut-off from Forecast.siege: %s" % p2)
 	m2.free()

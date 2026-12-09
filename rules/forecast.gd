@@ -135,6 +135,9 @@ static func _fort_move(state: GameState, fid: String, order: MoveOrder, others: 
 		out.siege_row = "besiege"
 		var fc := siege(state, fid, dest.id, others + [order])
 		out.text += " It doesn't fight there: it besieges %s. %s" % [dest.name, String(fc.text)]
+		if order.via.is_empty() and not border_rivals(state, fid, dest.id).is_empty():
+			# Newcomer round 3 (t13, t14): no battle at the walls, but an army inside may march out toward you (a swap, TurnResolver).
+			out.text += " If an army inside marches out toward you instead, you meet on the border, where nobody gets walls or ground."
 		return out
 	out.siege_row = "empty"
 	out.would_capture = true
@@ -321,6 +324,73 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		"province_ids": [province_id], "state": state}
 	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
+	return odds
+
+
+## Newcomer round 3 (t13, t14): "Blackwood: besiege, no battle this turn", and the army inside marched out toward the player and
+## the two met on the border. The rivals' armies standing in `to_id` that could march the other way, as `army_ids` (`faction_id`'s
+## one-step marches from `from_id` into `to_id`) march in: every army there you can see (a remembered ghost is not there as far as
+## you know) and never a Free Holds garrison, which never moves. [] when there are none.
+static func border_rivals(state: GameState, faction_id: String, to_id: String) -> Array:
+	var out := []
+	for a in state.armies:
+		if a.location == to_id and a.owner != faction_id and a.owner != IndependentData.FACTION_ID \
+				and String(a.seen.get("level", "")) != FogData.MEMORY:
+			out.append(a)
+	return out
+
+
+## The odds of the battle on the border between `from_id` and `to_id` if every rival army there (border_rivals) marches toward
+## `from_id` while `army_ids` march in: TurnResolver fights a swap as one border battle, where nobody defends and nobody gets
+## terrain, walls or cover. battle_odds' shape, plus "border": true; {"ok": false} when nobody there could march toward you.
+## Under fog it is fought on what you can see (a rival's unknown spells assumed, as view_odds does), with "top" and "top_count"
+## for the top of a glimpsed range.
+static func border_odds(state: GameState, faction_id: String, army_ids: Array, from_id: String, to_id: String,
+		samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
+	var ours := []
+	for id in army_ids:
+		var a := state.find_army(String(id))
+		if a != null and a.owner == faction_id and a.location == from_id:
+			ours.append(a)
+	if ours.is_empty() or border_rivals(state, faction_id, to_id).is_empty():
+		return {"ok": false, "text": "No army there could march toward you."}
+	var fog := is_fog_view(state)
+	var seen: GameState = assume_spells(state, faction_id, to_id).state if fog else state
+	var odds := _border_fight(seen, faction_id, army_ids, from_id, to_id, samples)
+	if fog and String(FogRules.sight(state, faction_id).get(to_id, FogRules.VEILED)) == FogRules.GLIMPSE:
+		var top_state := top_of_range(seen, faction_id, to_id)
+		if top_state != seen:
+			var top := _border_fight(top_state, faction_id, army_ids, from_id, to_id, samples)
+			if bool(top.get("ok", false)):
+				odds["top"] = top
+				var n := 0
+				for a in border_rivals(top_state, faction_id, to_id):
+					n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+				odds["top_count"] = n
+	return odds
+
+
+static func _border_fight(state: GameState, faction_id: String, army_ids: Array, from_id: String, to_id: String, samples: int) -> Dictionary:
+	var by_faction := {faction_id: []}
+	for id in army_ids:
+		var a := state.find_army(String(id))
+		if a != null and a.owner == faction_id and a.location == from_id:
+			by_faction[faction_id].append(a)
+	for a in border_rivals(state, faction_id, to_id):
+		if not by_faction.has(a.owner):
+			by_faction[a.owner] = []
+		by_faction[a.owner].append(a)
+	var fids: Array = by_faction.keys()
+	fids.sort()
+	var sides := []
+	for fid in fids:
+		sides.append({"faction": fid, "armies": by_faction[fid]})
+	var ends := [from_id, to_id]
+	ends.sort()
+	var ctx := {"kind": "border", "defender": "", "province": null, "province_ids": ends, "state": state}
+	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	odds["ok"] = true
+	odds["border"] = true
 	return odds
 
 
