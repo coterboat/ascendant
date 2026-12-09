@@ -88,6 +88,45 @@ var _want_queued := false
 var _scroll_to := ""
 
 
+## Newcomer round 2 (turn 19): a card that closes or shrinks under the pointer after its own action (Merge all, Cancel, its close
+## button, Esc) left the player's next click to land on the board where its buttons had been, and the board glided to a far province
+## and opened its card. For VACATED_MS after the card gives up part of its rect (but not when it folds into the march strip: a click
+## on the board is then the pick it asks for), a click there does nothing on the board (MapScreen.click_swallowed).
+const VACATED_MS := 700
+var _last_rect := Rect2()
+var _vacated := Rect2()
+var _vacated_ms := -1
+
+
+func _process(_delta: float) -> void:
+	_track_rect()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_RESIZED:
+		_track_rect()
+
+
+## Notes the rect the card covers now; when it gave up part of the last one, outside a march pick, that part is vacated.
+func _track_rect() -> void:
+	var r := get_global_rect() if is_inside_tree() and is_visible_in_tree() else Rect2()
+	if r == _last_rect:
+		return
+	if _last_rect.has_area() and not r.encloses(_last_rect) and not marching:
+		_vacated = _last_rect
+		_vacated_ms = Time.get_ticks_msec()
+	_last_rect = r
+
+
+## True for a click at `global` (viewport coordinates) on the board where this card stood a moment ago (VACATED_MS), and no longer
+## stands: the board ignores it.
+func swallows_click(global: Vector2) -> bool:
+	_track_rect()
+	if _vacated_ms < 0 or Time.get_ticks_msec() - _vacated_ms >= VACATED_MS:
+		return false
+	return _vacated.has_point(global) and not _last_rect.has_point(global)
+
+
 func _init() -> void:
 	name = "SelectionCards"
 	visible = false

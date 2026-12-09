@@ -43,6 +43,14 @@ extends Control
 ##   signal codex_requested(key) a linked number or line was right-clicked (or F1)
 ##   add_action(name, text, tooltip) -> Button   a smaller button in a row above New game, for the
 ##                               host's own actions (the game screen's "Final turn report", "View the map")
+##   settling() -> bool          newcomer round 2: true for the first moments the screen is up, while it takes no key or click
+##
+## Newcomer round 2 (turn 19): the player pressed Space twice to skip the last turn's replay, as every turn; the first press ended
+## the replay and opened this screen, the second pressed New game, which had the focus, and they landed on a rematch without ever
+## seeing they had lost. So the screen never puts the focus on a button by itself, and for its first KEY_SETTLE seconds (CLICK_SETTLE
+## for a click) it swallows every key and click: a key held over from skipping can't start a rematch, leave the results or skip past
+## "You won" / "You lost". After that a click on a button works; with the keys, Tab first lights a button (its focus ring and its
+## name), then Enter or Space presses it. The line under the buttons (KeysLabel) says so.
 
 signal new_game_requested
 signal title_requested
@@ -87,6 +95,12 @@ var _box: VBoxContainer
 ## between the panel's top and its buttons, which are pinned, so New game and Back to title are always on screen.
 const SCREEN_MARGIN := 20
 const PANEL_PADDING := 26
+## Newcomer round 2: how long the screen takes no key, and no click, once it is up (seconds).
+const KEY_SETTLE := 1.2
+const CLICK_SETTLE := 0.5
+const KEYS_HELP := "Click a button to go on. With the keys: Tab picks a button, then Enter."
+var keys_label: Label
+var _shown_at_ms := -1
 var _siege_labels: Array[Label] = []
 
 
@@ -211,9 +225,46 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	paths_heading.visible = paths_box.visible
 	_show_siege_stats(state, seats)  # M3c S-3
 	_show_fog_lift(state)  # M5-2
+	if not visible:
+		_shown_at_ms = Time.get_ticks_msec()
 	visible = true
+	# Newcomer round 2: no button takes the focus by itself (Space pressed New game), and whatever had it behind lets it go.
 	if is_inside_tree():
-		new_game_button.grab_focus.call_deferred()
+		var owner_now := get_viewport().gui_get_focus_owner()
+		if owner_now != null and not is_ancestor_of(owner_now):
+			owner_now.release_focus()
+
+
+## Newcomer round 2: true while the screen has just come up and takes no key (KEY_SETTLE) or click (`click`: CLICK_SETTLE).
+func settling(click: bool = false) -> bool:
+	if not visible or _shown_at_ms < 0:
+		return false
+	return Time.get_ticks_msec() - _shown_at_ms < int((CLICK_SETTLE if click else KEY_SETTLE) * 1000.0)
+
+
+## Newcomer round 2: while settling, every key and click is swallowed before the GUI sees it. After that, Tab with no button of
+## this screen focused lights the first one (Final turn report when the host added it), so a key never presses a button the player
+## has not seen lit.
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+	var key := event is InputEventKey or event is InputEventJoypadButton
+	var click := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
+	if (key and settling()) or (click and settling(true)):
+		get_viewport().set_input_as_handled()
+		return
+	if key and event.is_pressed() and (event.is_action("ui_focus_next") or event.is_action("ui_focus_prev")):
+		var f := get_viewport().gui_get_focus_owner()
+		if f == null or not is_ancestor_of(f):
+			_first_button().grab_focus()
+			get_viewport().set_input_as_handled()
+
+
+func _first_button() -> Button:
+	for c in actions_row.get_children():
+		if c is Button and (c as Button).visible and actions_row.visible:
+			return c
+	return new_game_button
 
 
 ## M3c S-3: each faction's forts built, sieges won and storms, in a game with sieges.
@@ -623,6 +674,13 @@ func _build() -> void:
 	title_button = _button("TitleButton", "Back to title", "Leave this game and go back to the title screen.")
 	title_button.pressed.connect(_on_title_pressed)
 	buttons.add_child(title_button)
+	keys_label = _label(KEYS_HELP, 15, UiPalette.TEXT_SECONDARY)
+	keys_label.name = "KeysLabel"
+	keys_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	keys_label.tooltip_text = TooltipText.plain("Keys on this page",
+		"For a moment after this page opens it takes no key or click, so a key still pressed from skipping the replay can't start a new game or leave it. Then click a button, or press Tab to light one and Enter to press it.")
+	frame.add_child(keys_label)
 
 
 func _button(node_name: String, text: String, tooltip: String) -> Button:

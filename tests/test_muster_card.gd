@@ -535,7 +535,11 @@ func test_a_merged_armys_card_says_where_it_goes_and_shows_the_way() -> void:
 	var a: Army = t.a
 	map.select_army(b.id)
 	assert_eq(map.queue_muster(MusterOrder.merge(b.id, a.id)), "", "the merge is queued")
-	map.cards.refresh_selection()
+	# Newcomer round 2: the card stays open, on the army the fighters went to (MapScreen._follow_vanished_army).
+	assert_eq(map.selected_army_id, a.id, "the selection follows the fighters to the army they join")
+	assert_true(map.cards.visible and map.cards.mode == "army", "the card stays open")
+	# The merged army's own card, shown on purpose, still says where it goes.
+	map.cards.show_army(b.id, b.location)
 	var card := _card(map)
 	var text := " ".join(_texts(card))
 	assert_false(text.contains("no longer on the map"), "never reads as if the army died: %s" % text)

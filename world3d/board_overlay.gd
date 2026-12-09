@@ -386,7 +386,8 @@ func _build_province_plates() -> void:
 		gold.get_child(1).name = "IncomeLabel"
 		gold.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-				board.map.select_province(pid)
+				if not (board.map.has_method("click_swallowed") and board.map.click_swallowed(gold.get_global_transform() * (e as InputEventMouseButton).position)):
+					board.map.select_province(pid)  ## newcomer round 2: not where a card just closed
 				gold.accept_event())
 		stat_row.add_child(gold)
 		pl["parts"]["gold"] = gold
@@ -410,6 +411,8 @@ func _build_province_plates() -> void:
 			pl["parts"]["enchantments"] = ench
 	_apply_lens_chips()
 	update_sight()
+	if _playing and board.shown != null:
+		show_plate_owners(board.shown)  # newcomer round 2: rebuilt mid-playback, the plates still follow the playback
 
 
 ## One stat of the detail: a 16 px icon (tinted by `colour`, as UiIcons are masks) and its number, with a hover and a codex link.
@@ -1457,8 +1460,49 @@ func _draw_clash(at: Vector2, k: float, label: String) -> void:
 
 # ------------------------------------------------------------------ playback bar and legend
 
+## Each plate's owner emblem as `st` has it (and, during a playback, the captures it has reached).
+func show_plate_owners(st: GameState) -> void:
+	if st == null or board.map == null:
+		return
+	var seats: Array = board.map.seat_order()
+	for pid in _plates.keys():
+		var p: Province = st.find_province(pid)
+		var dot: SeatEmblem = _plates[pid].get("dot")
+		if p == null or dot == null:
+			continue
+		var owner_id: String = String(_play_owners.get(pid, p.owner))
+		dot.seat = UiPalette.seat_index(st, owner_id, seats)
+
+
+## A capture of the playback reached `province_id`: its plate wears `owner_id`'s emblem from now on.
+func plate_owner(province_id: String, owner_id: String) -> void:
+	if not _playing:
+		return
+	_play_owners[province_id] = owner_id
+	var st: GameState = board.shown if board.shown != null else (board.map.state if board.map != null else null)
+	var pl: Dictionary = _plates.get(province_id, {})
+	if st == null or pl.is_empty() or pl.get("dot") == null:
+		return
+	(pl["dot"] as SeatEmblem).seat = UiPalette.seat_index(st, owner_id, board.map.seat_order())
+
+
+## The seat index a plate's owner emblem shows now (tests).
+func plate_owner_seat(province_id: String) -> int:
+	var pl: Dictionary = _plates.get(province_id, {})
+	return (pl["dot"] as SeatEmblem).seat if pl.get("dot") != null else -2
+
+
+## Newcomer round 2 (turn 19): the plates' owner emblems were drawn from the state after the turn, so a captured capital already
+## wore its captor's emblem while the playback was still on Movement, giving the ending away. During a playback each plate's emblem
+## shows its owner at the turn's start (the board's `shown`), and changes as the playback's own capture reaches it (plate_owner);
+## at the end every plate is the state's again.
+var _play_owners := {}  # province id -> owner id, the captures the playback has reached
+
+
 func begin_playback(plan: Dictionary, after: GameState) -> void:
 	_playing = true
+	_play_owners = {}
+	show_plate_owners(board.shown if board.shown != null else after)
 	_play_bar.set_meta("turn", int(plan.get("turn", after.current_turn)))
 	_play_bar.set_meta("battles", (plan.get("battles", []) as Array).size())
 	_play_bar.visible = true
@@ -1471,6 +1515,9 @@ func begin_playback(plan: Dictionary, after: GameState) -> void:
 
 func end_playback() -> void:
 	_playing = false
+	_play_owners = {}
+	if board.map != null and board.map.state != null:
+		show_plate_owners(board.map.state)
 	_play_bar.visible = false
 	_caption.visible = false
 	_army_sig = ""

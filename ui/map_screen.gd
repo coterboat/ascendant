@@ -195,8 +195,12 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 			continue
 		var region := ProvinceRegion.new()
 		region.setup(state, p, MapLayout.position_of(p.id), seats, faction_id)
-		region.pressed.connect(select_province)
-		region.army_pressed.connect(select_army)
+		region.pressed.connect(func(pid: String):
+			if not click_swallowed(get_viewport().get_mouse_position() if is_inside_tree() else Vector2(-1, -1)):
+				select_province(pid))
+		region.army_pressed.connect(func(aid: String):
+			if not click_swallowed(get_viewport().get_mouse_position() if is_inside_tree() else Vector2(-1, -1)):
+				select_army(aid))
 		region.codex_requested.connect(request_codex)
 		region.mouse_entered.connect(preview_move.bind(p.id))
 		region.mouse_exited.connect(leave_preview)
@@ -662,9 +666,11 @@ func _raise_own_codex() -> void:
 
 ## Selects a province and flashes its region so the eye finds it (e.g. from a turn report line).
 func focus_province(province_id: String) -> void:
-	select_province(province_id)
+	select_province(province_id, false)  # the framing below is the one that counts
 	if board != null:
-		board.focus_on(province_id)  # M3a.1: the camera glides there, and the land flashes
+		# M3a.1: the camera glides there, and the land flashes. Newcomer round 2: in the middle of the uncovered map (right of the card,
+		# left of the Chronicle), at the default zoom, wherever the camera was.
+		board.focus_on(province_id, false, board.framing_area() if board.has_method("framing_area") else Rect2())
 	var region: ProvinceRegion = regions.get(province_id)
 	if region and region.is_inside_tree():
 		region.modulate = Color(1.6, 1.6, 1.6)
@@ -948,6 +954,9 @@ func _open_sea(at: Vector2, links: Array) -> bool:
 
 # --- the realm plaque -----------------------------------------------------------------------------
 
+## Newcomer round 2: the key back to your capital, in the realm plaque's tooltip (and the ? panel's list, ControlsHelp).
+const CAPITAL_KEY_HELP := "Press C (or Home) to bring the map back to your capital."
+
 ## The realm plaque (top left): the viewing faction's banner and name, its gold with the income, the turn and, in a game with
 ## rulers, the ruler and its kept power. Every number keeps its breakdown tooltip and its codex link.
 func _update_realm_plaque() -> void:
@@ -968,7 +977,7 @@ func _update_realm_plaque() -> void:
 		var fog_line := " Fog of war is on: you see exactly only your own land and armies, the rest roughly or as you last saw it." \
 			if FogView.active(state) else ""
 		faction_label.tooltip_text = TooltipText.plain("You are playing %s" % faction_label.text,
-			"The map, gold and forecasts are shown from this faction's point of view.%s%s" % [colour, fog_line])
+			"The map, gold and forecasts are shown from this faction's point of view.%s%s %s" % [colour, fog_line, CAPITAL_KEY_HELP])
 		CodexLink.attach(faction_label, TooltipText.codex_for("faction"), request_codex)
 	# Without a faction (game over, spectator) the gold label is hidden, so the plaque has no empty gap.
 	gold_label.visible = f != null
@@ -1175,6 +1184,7 @@ func _orders_changed() -> void:
 	if arrow_layer:
 		arrow_layer.queue_redraw()
 	clear_preview()
+	_follow_vanished_army()
 	_update_map_marks()
 	_show_details()
 	if ruler_panel != null and ruler_panel.visible:
@@ -1182,6 +1192,40 @@ func _orders_changed() -> void:
 	_sync_board()
 	_refresh_order_marks()
 	orders_changed.emit()
+
+
+## Newcomer round 2 (turn 19): "Merge all" merged the selected army into its partner, the army was gone from the board those orders
+## leave, and its card closed under the pointer; the player's next click, where March had been, fell through to the board, which
+## glided to a far province and opened its card. Whenever an order makes the selected army vanish (Merge all, a transfer of all its
+## fighters, cancelling the muster that formed it), the selection moves to the army its fighters went to (its muster partner),
+## else your biggest army still in that province, else the province itself, so the card stays open where it was.
+## Returns the id the selection moved to ("" when nothing moved).
+## Newcomer round 2: true for a click at `global` (viewport coordinates) where the selection card stood a moment ago and has just
+## closed or shrunk (SelectionCards.swallows_click): the board and the 2D map ignore it, so it can't land there as a surprise.
+func click_swallowed(global: Vector2) -> bool:
+	return cards != null and cards.swallows_click(global)
+
+
+func _follow_vanished_army() -> String:
+	if selected_army_id.is_empty() or state == null or orders == null or board_army(selected_army_id) != null:
+		return ""
+	var gone := selected_army_id
+	var board := board_state()
+	var next := ""
+	var partner := String(orders.muster_partners.get(gone, ""))
+	var pa: Army = board.find_army(partner) if not partner.is_empty() else null
+	if pa != null and pa.owner == viewing_faction_id and pa.location == selected_province_id:
+		next = partner
+	else:
+		var best := -1
+		for a in board.armies:
+			if a.owner == viewing_faction_id and a.location == selected_province_id and a.units.size() > best:
+				best = a.units.size()
+				next = a.id
+	selected_army_id = next
+	if cards != null and cards.visible:  # a card the player closed stays closed
+		_announce_selection(false)
+	return next if not next.is_empty() else selected_province_id
 
 
 ## UX-4: the tray's tokens and the 2D map's order marks follow the orders (the 3D board's marks follow board.sync(), above). Their numbers
