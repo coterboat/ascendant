@@ -59,12 +59,10 @@ func clear_art() -> void:
 	queue_redraw()
 
 
-## A province's player-facing name from the map data (never its id).
+## A province's player-facing name from the map data (never its id): the map the screens show (MapLayout.active).
 static func province_name(pid: String) -> String:
-	for p in MapData.PROVINCES:
-		if p.id == pid:
-			return String(p.name)
-	return pid.capitalize()
+	var named := MapRegistry.province_name(MapLayout.active, pid)
+	return named if not named.is_empty() else pid.capitalize()
 
 
 func _draw() -> void:

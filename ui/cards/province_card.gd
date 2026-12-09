@@ -203,12 +203,16 @@ func _add_facts(p: Province) -> void:
 	income_label.name = "IncomeLabel"
 	link(income_label, "province_income", income)
 	var capital_text := "No"
+	var capital_tip := TooltipText.codex_text("capital")
 	if p.is_capital:
-		capital_text = "Yes"
+		# Maps: a map with more capitals than players (Noonfork in a two-player game) leaves one free: nobody's seat
+		capital_text = "Free: no player's"
+		capital_tip = "A free capital: this map has more capitals than the game has players, so nobody rules from here. Whoever holds it earns its %d gold a turn; taking it wins nothing more.\n\n%s" % [p.income, capital_tip]
 		for f in state.factions:
 			if f.capital == p.id:
 				capital_text = "Yes, the capital of %s" % f.faction_name
-	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", TooltipText.codex_text("capital")))
+				capital_tip = TooltipText.codex_text("capital")
+	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", capital_tip))
 	capital_label.name = "CapitalLabel"
 	link(capital_label, "capital")
 	if state.sieges:

@@ -1461,6 +1461,9 @@ static func entry(id: String) -> Dictionary:
 ## as it shows a game. Display only, never read by a rule; empty (the default, outside a game) reads as the Crown and the Clans,
 ## so every Crown–Clans text is what it always was.
 static var shown_factions: Array = []
+## The map of the game the screens show (MapRegistry id; "" the default, the Twin Isle): the forts list names that map's forts.
+## GameScreen sets it with shown_factions. Display only.
+static var shown_map: String = ""
 
 ## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
 ## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
@@ -1469,26 +1472,32 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
 static func text(id: String) -> String:
-	return text_for(id, shown_factions)
+	return text_for(id, shown_factions, shown_map)
 
 
 ## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
 ## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
-static func text_for(id: String, factions: Array) -> String:
+## Maps: on any map but the default (`map_id`), the forts list is that map's own forts and capitals (MapRegistry.forts).
+static func text_for(id: String, factions: Array, map_id: String = "") -> String:
 	var t := String(entry(id).get("text", ""))
-	if factions.is_empty() or not t.contains(FORTS_PHRASE):
+	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
+	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t
-	return t.replace(FORTS_PHRASE, forts_named(factions))
+	return t.replace(FORTS_PHRASE, forts_named(factions if not factions.is_empty() else FactionData.LEGACY_PAIR, map_id))
 
 
 ## The map's forts as a game of `factions` names them, in FORTS_PHRASE's order (FORTS_PHRASE itself for the Crown and the Clans).
-static func forts_named(factions: Array) -> String:
+## Maps: on another map than the default (`map_id`), that map's forts and capitals in map order (MapRegistry.forts).
+static func forts_named(factions: Array, map_id: String = "") -> String:
 	var names := PackedStringArray()
-	for place in FORTS_PHRASE.replace(" and ", ", ").split(", "):
+	var places: Array = Array(FORTS_PHRASE.replace(" and ", ", ").split(", "))
+	if MapRegistry.resolve(map_id) != MapRegistry.DEFAULT:
+		places = MapRegistry.forts(map_id)
+	for place in places:
 		var shown := String(place)
-		for fid in FactionData.capitals_for(factions):
-			if FactionData.capital_ground(String(fid), factions) == String(place):
-				shown = FactionData.capital_shown(String(fid), factions)
+		for fid in FactionData.capitals_for(factions, map_id):
+			if FactionData.capital_ground(String(fid), factions, map_id) == String(place):
+				shown = FactionData.capital_shown(String(fid), factions, map_id)
 		names.append(shown)
 	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]

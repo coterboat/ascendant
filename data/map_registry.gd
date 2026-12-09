@@ -1,0 +1,163 @@
+class_name MapRegistry
+## The maps a game can be played on, and what each one is: its provinces (the rules' data), where they are drawn (the layout),
+## its symmetry (how the 3D land and the 2D regions repeat its fairness), its name and a line about it for the new game screen.
+## The Twin Isle (data/map.gd, MapData) is the default: a game on it saves no map key (GameState.to_dict), so every game, record
+## and save from before the registry is byte for byte what it was. Any other map is saved by id ("map": "noonfork") and loaded
+## by it, and the screens draw whichever map the shown game is on (MapLayout.use_map, Board3D.use_map).
+##
+##   ids()                       every map, in the picker's order (the default first)
+##   has(id), resolve(id)        whether a map exists; "" means the default
+##   display_name, description   for the new game screen
+##   provinces(id)               the map's rows (MapData.PROVINCES' shape), in its order
+##   capital_ids(id)             its capitals in map order: how many factions it seats (seats(id)); FactionData.capitals_for
+##                               seats the factions on them (a row's own `capital`, then the capital whose "home" is that faction)
+##   home_capital(id, faction)   the capital a map made for that faction gives it first ("" when none)
+##   positions(id)               {province id: Vector2} in the 1000 x 600 design space (ui/map_layout.gd, world3d/terrain3d.gd)
+##   symmetry(id)                {"mode": "mirror", "axis_x"} | {"mode": "rotate3", "centre", "scale", "axis_deg"} | {"mode": "none"}
+##   twin_of(id, province)       {"canon": the province it repeats, "turn": thirds turned, "flip": mirrored}: drawn shapes repeat too
+##   forts(id)                   the names of the provinces with a fort or a capital, in map order (the Codex's forts list)
+## Data only: no scene, no rules. Rules read a game's own provinces (GameState.provinces, saved whole), never this, except to seat
+## a new game and to name a place a report mentions that a view no longer holds.
+
+const DEFAULT := "isle"
+const Noonfork := preload("res://data/maps/noonfork.gd")
+## The maps, in the picker's order.
+const ORDER := ["isle", "noonfork"]
+
+static var _positions := {} ## map id -> {province id: Vector2}, filled on first use
+
+
+static func ids() -> Array:
+	return ORDER.duplicate()
+
+
+## `map_id`, or the default for "".
+static func resolve(map_id: String) -> String:
+	return DEFAULT if map_id.is_empty() else map_id
+
+
+static func has(map_id: String) -> bool:
+	return ORDER.has(resolve(map_id))
+
+
+static func display_name(map_id: String) -> String:
+	match resolve(map_id):
+		"isle":
+			return MapData.NAME
+		"noonfork":
+			return Noonfork.NAME
+	return map_id
+
+
+static func description(map_id: String) -> String:
+	match resolve(map_id):
+		"isle":
+			return MapData.DESCRIPTION
+		"noonfork":
+			return Noonfork.DESCRIPTION
+	return ""
+
+
+## The map's province rows, in its order ([] for a map that doesn't exist).
+static func provinces(map_id: String) -> Array:
+	match resolve(map_id):
+		"isle":
+			return MapData.PROVINCES
+		"noonfork":
+			return Noonfork.PROVINCES
+	return []
+
+
+## The row of `province_id` on the map, or {}.
+static func row(map_id: String, province_id: String) -> Dictionary:
+	for p in provinces(map_id):
+		if String(p.id) == province_id:
+			return p
+	return {}
+
+
+## A province's name on the map ("" when the map has no such province).
+static func province_name(map_id: String, province_id: String) -> String:
+	return String(row(map_id, province_id).get("name", ""))
+
+
+static func capital_ids(map_id: String) -> Array:
+	var out := []
+	for p in provinces(map_id):
+		if p.is_capital:
+			out.append(String(p.id))
+	return out
+
+
+## How many factions the map seats: one per capital.
+static func seats(map_id: String) -> int:
+	return capital_ids(map_id).size()
+
+
+## The capital whose row names `faction_id` as its "home" ("" when none does).
+static func home_capital(map_id: String, faction_id: String) -> String:
+	for p in provinces(map_id):
+		if p.is_capital and String(p.get("home", "")) == faction_id:
+			return String(p.id)
+	return ""
+
+
+static func forts(map_id: String) -> Array:
+	var out := []
+	for p in provinces(map_id):
+		if p.is_capital or p.has_fort:
+			out.append(String(p.name))
+	return out
+
+
+static func symmetry(map_id: String) -> Dictionary:
+	match resolve(map_id):
+		"isle":
+			return {"mode": "mirror", "axis_x": 500.0}
+		"noonfork":
+			return {"mode": "rotate3", "centre": Noonfork.CENTRE, "scale": Noonfork.SCALE, "axis_deg": Noonfork.AXIS_DEG}
+	return {"mode": "none"}
+
+
+## {province id: centre} in the design space.
+static func positions(map_id: String) -> Dictionary:
+	var id := resolve(map_id)
+	if _positions.has(id):
+		return _positions[id]
+	var out := {}
+	match id:
+		"isle":
+			for w in MapData.WEST:
+				var at: Vector2 = MapData.WEST[w]
+				out[w] = at
+				out[MapData.MIRROR[w]] = Vector2(1000.0 - at.x, at.y)
+		"noonfork":
+			for k in Noonfork.THIRDS.size():
+				var third: Dictionary = Noonfork.THIRDS[k]
+				for kind in third:
+					out[String(third[kind])] = wheel_point(Noonfork.SHAPE[kind], k)
+	_positions[id] = out
+	return out
+
+
+## Noonfork's wheel: the point at `polar` (Vector2(radius, degrees off the axis)) in third `k`, in design units.
+static func wheel_point(polar: Vector2, k: int) -> Vector2:
+	var a := deg_to_rad(Noonfork.AXIS_DEG + 120.0 * k + polar.y)
+	return Noonfork.CENTRE + Noonfork.SCALE * polar.x * Vector2(cos(a), sin(a))
+
+
+## The province `province_id` repeats under the map's symmetry, and how: {"canon", "turn" (0-2 thirds), "flip" (mirrored)}.
+## A province no symmetry repeats is its own canon.
+static func twin_of(map_id: String, province_id: String) -> Dictionary:
+	match resolve(map_id):
+		"isle":
+			for w in MapData.MIRROR:
+				if MapData.MIRROR[w] == province_id:
+					return {"canon": String(w), "turn": 0, "flip": true}
+		"noonfork":
+			for k in Noonfork.THIRDS.size():
+				var third: Dictionary = Noonfork.THIRDS[k]
+				for kind in third:
+					if String(third[kind]) == province_id:
+						return {"canon": String(Noonfork.THIRDS[0][kind]), "turn": k, "flip": false}
+	return {"canon": province_id, "turn": 0, "flip": false}

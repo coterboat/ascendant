@@ -173,7 +173,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	for i in policies.size():
 		policies[i].configure(game_seed, i, str(forced_sides[i]) if i < forced_sides.size() and forced_sides[i] != null else "")
 
-	if not _legacy_seats(seat_factions):
+	if not _legacy_seats(seat_factions) or MapRegistry.resolve(str(options.get("map", ""))) != MapRegistry.DEFAULT:
 		# CW-6 (#257): a game with the Candlewake is built the way GameScreen.starting_state builds it, through GameState.create;
 		# the Crown and the Clans keep the legacy constructors below, byte for byte.
 		var seated := _seated_start(game_seed, seat_factions, options, rngs, result)
@@ -275,7 +275,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 			builds[fid] = {"preset": parsed.preset, "ruler": parsed.ruler, "mandates": parsed.mandates}
 			result.builds[fid] = str(parsed.id)
 	var errors := []
-	var start := GameState.create(game_seed, seat_factions, flags, builds, errors)
+	var start := GameState.create(game_seed, seat_factions, flags, builds, errors, str(options.get("map", "")))  # Maps: --map
 	if start == null:
 		for e in errors:
 			_error(result, 0, "setup: %s" % e)

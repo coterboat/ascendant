@@ -183,6 +183,7 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 	orders.fog_intel = fog_intel
 	state = new_state
 	viewing_faction_id = faction_id
+	MapLayout.use_map(state.map_id)  # Maps: the regions stand where this game's map puts them
 	_bind()
 	for child in map_canvas.get_children():
 		map_canvas.remove_child(child)

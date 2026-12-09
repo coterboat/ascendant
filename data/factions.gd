@@ -91,7 +91,8 @@ const PREVIEW_FACTIONS: Array[Dictionary] = [
 ## The two factions the legacy constructors seat (GameState.new and the with_* factories), frozen byte for byte, and the
 ## pair a config gets when it names no players (GameScreen.default_config).
 const LEGACY_PAIR := ["kingdom", "beasts"]
-## Players in a game: always two (§1.1, §13: three-player maps are out of scope). GameSession checks it.
+## Players in a game: always two (§1.1). GameSession checks it. A map may have more capitals than that (Noonfork has three, the
+## owner's ask of 12-09 over §13): MapRegistry.seats(map id) says how many factions a map can seat.
 const SEATS := 2
 
 
@@ -125,25 +126,33 @@ static func playable(preview: bool) -> Array:
 	return ids().filter(func(fid): return preview or not is_preview(fid))
 
 
-## Each faction's capital in a game of `faction_ids` ({faction id: province id}), derived and never stored apart from the
-## faction: a row with a `capital` keeps it, whatever the seat order; each row without one takes the first map capital (in
-## map order) no other seated faction holds. An id with no row, or one left without a free capital, is not in the result.
-static func capitals_for(faction_ids: Array) -> Dictionary:
+## Each faction's capital in a game of `faction_ids` on map `map_id` ({faction id: province id}; "" the default map), derived and
+## never stored apart from the faction: a row with a `capital` keeps it, whatever the seat order, when that is a capital on the
+## map; each other row takes the capital the map made for it (MapRegistry.home_capital: Noonfork's Vigilmere for the Candlewake)
+## when it is free, else the first map capital (in map order) no other seated faction holds. An id with no row, or one left
+## without a free capital, is not in the result.
+static func capitals_for(faction_ids: Array, map_id: String = "") -> Dictionary:
 	var out := {}
 	var taken := {}
+	var on_map := MapRegistry.capital_ids(map_id)
 	for fid in faction_ids:
 		var cap := String(row(String(fid)).get("capital", ""))
-		if not cap.is_empty():
+		if not cap.is_empty() and on_map.has(cap) and not taken.has(cap):
 			out[String(fid)] = cap
 			taken[cap] = true
 	for fid in faction_ids:
 		var r := row(String(fid))
 		if r.is_empty() or out.has(String(fid)):
 			continue
-		for p in MapData.PROVINCES:
-			if p.is_capital and not taken.has(String(p.id)):
-				out[String(fid)] = String(p.id)
-				taken[String(p.id)] = true
+		var home := MapRegistry.home_capital(map_id, String(fid))
+		if not home.is_empty() and not taken.has(home):
+			out[String(fid)] = home
+			taken[home] = true
+			continue
+		for cap in on_map:
+			if not taken.has(cap):
+				out[String(fid)] = cap
+				taken[cap] = true
 				break
 	return out
 
@@ -151,28 +160,25 @@ static func capitals_for(faction_ids: Array) -> Dictionary:
 ## CW-7 (#258): the name `faction_id`'s capital goes by in a game of `faction_ids` (seat order or any order): the row's
 ## `capital_name` when it has one ("the Long Vigil"), else the map's name for the derived capital ("Crownkeep"); "" when it
 ## has none. What a game shows (GameState._seat renames the province the same way), for screens that have no game yet.
-static func capital_shown(faction_id: String, faction_ids: Array) -> String:
+static func capital_shown(faction_id: String, faction_ids: Array, map_id: String = "") -> String:
 	var shown := String(row(faction_id).get("capital_name", ""))
 	if not shown.is_empty():
 		return shown
-	return capital_ground(faction_id, faction_ids)
+	return capital_ground(faction_id, faction_ids, map_id)
 
 
 ## CW-7: the map's name for the province `faction_id`'s capital stands on in a game of `faction_ids` ("Fangridge" for the
 ## Candlewake against the Crown), whatever the faction calls it; "" when it has none.
-static func capital_ground(faction_id: String, faction_ids: Array) -> String:
-	var cap := String(capitals_for(faction_ids).get(faction_id, ""))
-	for p in MapData.PROVINCES:
-		if String(p.id) == cap:
-			return String(p.name)
-	return ""
+static func capital_ground(faction_id: String, faction_ids: Array, map_id: String = "") -> String:
+	var cap := String(capitals_for(faction_ids, map_id).get(faction_id, ""))
+	return MapRegistry.province_name(map_id, cap) if not cap.is_empty() else ""
 
 
 ## The Faction objects of `faction_ids` (the legacy pair by default), in rows() order whatever order they are asked in, each
 ## with its derived capital (capitals_for).
-static func create_factions(faction_ids: Array = LEGACY_PAIR) -> Array[Faction]:
+static func create_factions(faction_ids: Array = LEGACY_PAIR, map_id: String = "") -> Array[Faction]:
 	var factions: Array[Faction] = []
-	var capitals := capitals_for(faction_ids)
+	var capitals := capitals_for(faction_ids, map_id)
 	for f in rows():
 		if not faction_ids.has(f.id):
 			continue

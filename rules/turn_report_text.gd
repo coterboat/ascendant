@@ -1420,9 +1420,9 @@ static func _province_name(s: GameState, pid: String) -> String:
 	var p: Province = s.find_province(pid) if s != null else null
 	if p != null:
 		return p.name
-	for d in MapData.PROVINCES:
-		if String(d.id) == pid:
-			return String(d.name)
+	var named := MapRegistry.province_name(s.map_id if s != null else "", pid)  # the game's own map
+	if not named.is_empty():
+		return named
 	return "a place not on the map"
 
 

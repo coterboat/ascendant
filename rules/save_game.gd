@@ -198,7 +198,7 @@ static func restore(save, battle_resolver: BattleResolver = null) -> Dictionary:
 
 ## The GameScreen config of a loaded game ({"players", "seed"}, "ai" for computer seats, "temperaments" (#184) for computers
 ## that aren't Steady, "rulers" and "builds" in a game with rulers, and "paths", "sieges", "magic", "fog", "independents" for
-## the systems it has), which is what a rematch (NewGameScreen.prefill) starts from (it rolls new styles with its new seed).
+## the systems it has, and "map" off the default map), which is what a rematch (NewGameScreen.prefill) starts from (it rolls new styles with its new seed).
 static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 	var config := {"players": session.players(), "seed": game_seed}
 	if not session.computer_seats().is_empty():
@@ -218,6 +218,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 	for key in ["paths", "sieges", "magic", "fog", "independents"]:
 		if state.get(key) == true:
 			config[key] = true
+	if state.map_id != MapRegistry.DEFAULT:
+		config["map"] = state.map_id  # Maps: a rematch is on the same map (the default map's config has no key, as before)
 	return config
 
 

@@ -59,7 +59,8 @@ extends Control
 ##                        Quick start ask for all six, NewGameScreen.default_systems; a config without the keys is the
 ##                        basic game, byte for byte as before): "rulers": true, or "builds": {faction id: build or preset
 ##                        id}, "paths", "sieges", "magic", "fog", "independents", or the `-- --rulers` (and so on)
-##                        command-line switches for playtests (starting_state()).
+##                        command-line switches for playtests (starting_state()). Maps: "map" names the map (MapRegistry
+##                        id; absent, the default Twin Isle, as every config before maps), map_of().
 ##                        If the screen enters the tree without start_game(), it starts a default game.
 ##   load_game(save)      plays on from a save (SaveGame): "" or why it can't be loaded, in plain words.
 ##                        Used by SceneFlow.make_loaded_game and by Menu > Load game (in place).
@@ -432,7 +433,14 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
 	return GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
-		builds if builds is Dictionary else {}, errors)
+		builds if builds is Dictionary else {}, errors, map_of(game_config))
+
+
+## Maps: the map `game_config` names ("map": a MapRegistry id), "" for the default (a config without the key, as every config before
+## maps). A name that isn't a map is passed on, so GameState.create refuses it in its own words.
+static func map_of(game_config: Dictionary) -> String:
+	var m = game_config.get("map", "")
+	return String(m) if m is String or m is StringName else ""
 
 
 ## The players `game_config` seats (CW-0): its "players" when they can be seated together (GameState.seating_problems: two
@@ -440,7 +448,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 static func seated_players(game_config: Dictionary) -> Array:
 	var players = game_config.get("players")
 	if players is Array and players.all(func(fid): return fid is String or fid is StringName) \
-			and GameState.seating_problems(players).is_empty():
+			and GameState.seating_problems(players, {}, {}, map_of(game_config)).is_empty():
 		return players.map(func(fid): return String(fid))
 	return FactionData.LEGACY_PAIR.duplicate()
 
@@ -601,6 +609,8 @@ func _set_map_for(faction_id: String) -> void:
 	var eyes := faction_id if not faction_id.is_empty() else viewer()
 	var st := session.state_for(eyes)
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
+	if st != null:
+		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
 	map.set_state(st, faction_id)
@@ -2194,6 +2204,19 @@ func use_board(kind: String) -> void:
 		map.set_board(b)
 	elif kind != "3d" and map.board != null:
 		map.set_board(null)
+
+
+## Maps: the screens draw the map this game is on: the 2D layout (MapLayout), the Codex's forts list (RulesCodex.shown_map) and the
+## 3D board, whose land is baked per map (Board3D.use_map): a board built for another map is replaced by one for this map.
+func _use_map(map_id: String) -> void:
+	RulesCodex.shown_map = MapRegistry.resolve(map_id)
+	MapLayout.use_map(map_id)
+	if Board3D.active_map == MapRegistry.resolve(map_id):
+		return
+	Board3D.use_map(map_id)
+	if map.board != null:
+		map.set_board(null)
+		_apply_board_setting()
 
 
 ## Settings "Board" (default 3D), when the screen enters the tree and when the settings close.
