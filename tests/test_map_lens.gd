@@ -593,6 +593,11 @@ func test_keys_toggle_a_lens_and_the_same_key_esc_or_backquote_turn_it_off() -> 
 	map._unhandled_key_input(_key(KEY_3))
 	map._unhandled_key_input(_key(KEY_5))
 	assert_eq(host.active_id(), "making", "one lens at a time")
+	# Esc closes the newest thing first (newcomer round 5). Once the suite has seen the first-game guide, the first fog turn's hint ("Fog of
+	# war", a notice) comes up after the capital's card is selected: it closes first, then the card.
+	if game.notice_up():
+		assert_eq(map.ui_cancel.cancel(), "chronicle", "Esc closes the newest thing first: the fog hint over the card")
+		assert_false(game.notice_up())
 	assert_eq(map.ui_cancel.cancel(), "card", "Esc closes the topmost thing first: the capital's card")
 	assert_eq(host.active_id(), "making")
 	assert_eq(map.ui_cancel.cancel(), "lens", "then the lens (UiCancel's order)")
