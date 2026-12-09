@@ -506,6 +506,20 @@ func test_a_long_march_speeds_every_column_up_to_keep_movement_short() -> void:
 	assert_eq(Armies.move_pace(Armies.MOVE_CAP * 10.0), 10.0, "a ten-times-too-long one marches ten times faster")
 
 
+## Newcomer round 5: on a machine drawing a few frames a second Godot hands a frame at most 8 physics ticks of time, and 1x ran at half
+## speed or less. The playback's step is the wall's time since the last frame (at least Godot's delta, at most MAX_STEP).
+func test_the_playback_follows_the_wall_clock() -> void:
+	var a = load("res://world3d/armies.gd").new()
+	assert_eq(a.wall_step(0.016), 0.016, "the first frame takes Godot's delta")
+	OS.delay_msec(300)
+	var s: float = a.wall_step(0.133)  # what Godot gives a frame that took 0.3 s at 60 ticks a second, 8 at most
+	assert_true(s >= 0.29 and s <= a.MAX_STEP, "a frame that took 0.3 s moves the playback 0.3 s: %.3f" % s)
+	OS.delay_msec(900)
+	assert_eq(a.wall_step(0.133), a.MAX_STEP, "a long hitch moves it MAX_STEP at most")
+	assert_true(a.wall_step(0.05) >= 0.05, "never less than Godot's delta")
+	a.free()
+
+
 func test_battles_play_a_strike_and_fall_exchange_and_the_fallen_lie_in_their_pose() -> void:
 	var turns := _autoplay(4242, 14, true).filter(func(t): return _has_battle(t))
 	assert_false(turns.is_empty(), "the autoplayed game has a battle")

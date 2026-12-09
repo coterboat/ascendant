@@ -1195,8 +1195,8 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	_camera(delta)
 	if not wv.sweeps.is_empty():
-		wv.step_sweeps(delta * (armies.speed if _playing else 1.0))
-	wv.step_fx(delta * (armies.speed if _playing else 1.0))
+		wv.step_sweeps(armies.frame_step * armies.speed if _playing else delta)  # the playback's clock: the wall's (Armies.wall_step)
+	wv.step_fx(armies.frame_step * armies.speed if _playing else delta)
 	if not _flash.is_empty():
 		for id in _flash.keys():
 			_flash[id] = float(_flash[id]) - delta * 1.6

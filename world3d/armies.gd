@@ -2418,8 +2418,27 @@ func _rest_way(pts: PackedVector2Array, d: float) -> PackedVector2Array:
 func _process(delta: float) -> void:
 	clock += delta
 	if _play.is_empty():
+		_wall_us = 0
+		frame_step = delta
 		return
-	step_playback(delta * speed)
+	frame_step = wall_step(delta)
+	step_playback(frame_step * speed)
+
+
+## Newcomer round 5 (turn 23's movement still playing after 40 s at 1x, on a machine drawing a few frames a second): Godot gives a frame
+## at most max_physics_steps_per_frame physics ticks of time (8 / 60 s), so below 7.5 frames a second the playback's clock fell behind
+## the wall's and 1x ran at half speed or less. The playback follows the wall clock instead: the real time since the last frame, at least
+## Godot's delta, at most MAX_STEP (a long hitch skips no more than that).
+const MAX_STEP := 0.5
+var frame_step := 0.0  ## the time the playback moved this frame (before speed): the board steps its sweeps and effects by it too
+var _wall_us := 0
+
+
+func wall_step(delta: float) -> float:
+	var now := Time.get_ticks_usec()
+	var real := delta if _wall_us == 0 else float(now - _wall_us) / 1000000.0
+	_wall_us = now
+	return clampf(maxf(real, delta), 0.0, maxf(MAX_STEP, delta))
 
 
 ## Advances the playback by `delta` seconds of playback time (tests and the shot script step it).
