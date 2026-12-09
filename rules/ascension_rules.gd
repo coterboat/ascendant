@@ -458,6 +458,62 @@ static func available_nodes(state: GameState, faction_id: String) -> Array:
 	return out
 
 
+## The node research carries on to when the faction has nothing chosen (newcomer round 1: picks piled up unseen; the brief's
+## busywork rule: a sensible default): the next node along the line it researched last, or "" when there is none and the
+## player must choose. The line is the latest researched node that is not an Oath or a transformation: a node that needs it
+## comes first (Drillyard, then Arbalests); then the rest of the same line (another ordinary path node; an arcana node of the
+## same school); the cheapest first, then data order. Never an Oath or a transformation: a lock-in is always the player's own
+## choice. "" while a target is set, before anything is researched, or when the line is finished. GameSession.end_turn
+## queues it as an ordinary ResearchOrder for a person who ends a turn with nothing chosen, so it is recorded and replays.
+static func carry_on(state: GameState, faction_id: String) -> String:
+	if not has_paths(state) or state.find_faction(faction_id) == null or not research_target(state, faction_id).is_empty():
+		return ""
+	var done := researched(state, faction_id)
+	var last := ""
+	for i in range(done.size() - 1, -1, -1):
+		var nid := String(done[i])
+		if not is_oath(nid) and node_kind(nid) != PathData.TRANSFORMATION:
+			last = nid
+			break
+	if last.is_empty():
+		return ""
+	var ids := node_ids(faction_id)
+	if MagicRules.has_magic(state):
+		ids = ids + arcana_ids(faction_id)
+	var best := ""
+	var best_key := []
+	for i in ids.size():
+		var nid := String(ids[i])
+		if is_oath(nid) or node_kind(nid) == PathData.TRANSFORMATION or not check_research(state, faction_id, nid).is_empty():
+			continue
+		var rank := -1
+		if (node_data(nid).get("requires", []) as Array).has(last):
+			rank = 0
+		elif _same_line(last, nid):
+			rank = 1
+		if rank < 0:
+			continue
+		var key := [rank, node_cost(nid), i]
+		if best.is_empty() or _key_less(key, best_key):
+			best = nid
+			best_key = key
+	return best
+
+
+## True when `a` and `b` are on the same line of research: both ordinary path nodes, or arcana of one school.
+static func _same_line(a: String, b: String) -> bool:
+	if is_arcana(a) and is_arcana(b):
+		return String(node_data(a).get("school", "")) == String(node_data(b).get("school", ""))
+	return is_ordinary(a) and is_ordinary(b)
+
+
+static func _key_less(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if int(a[i]) != int(b[i]):
+			return int(a[i]) < int(b[i])
+	return false
+
+
 ## Turns until a node costing `cost` is done with `pool` saved and `rate` a turn, counting the turn being
 ## ordered as 1 (§2.3): 1 when the pool already covers it, otherwise ceil((cost - pool) / rate). The
 ## research phase gains before it pays, so a node is done at the end of turn now + eta - 1. -1 when the

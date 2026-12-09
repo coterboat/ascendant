@@ -67,10 +67,14 @@ const RANKS := {"needs_you": 0, "fought": 10, "army_lost": 11, "fought_minor": 1
 const SORTS := ["importance", "place", "kind"]
 const SORT_NAMES := {"importance": "Importance", "place": "Place", "kind": "Kind"}
 ## When the Chronicle opens by itself at the start of a turn (a setting). "report" is the old way: today's full report, as a modal.
-const AUTO_OPEN := ["important", "needs_you", "always", "never", "report"]
-const AUTO_OPEN_NAMES := {"important": "Important turns", "needs_you": "Needs you only", "always": "Every turn", "never": "Never",
-	"report": "Full report"}
+## Newcomer round 1 ("the chronicle pops open every turn and covers the right third of the map"): "setbacks" is what a fresh install
+## does. At war a player fights or takes something nearly every turn, so "important" opened the column nearly every turn; "setbacks"
+## opens it only for what went against the player or waits on them, and wins and gains light the medallions and the badge.
+const AUTO_OPEN := ["setbacks", "important", "needs_you", "always", "never", "report"]
+const AUTO_OPEN_NAMES := {"setbacks": "Setbacks and choices", "important": "Important turns", "needs_you": "Needs you only",
+	"always": "Every turn", "never": "Never", "report": "Full report"}
 const AUTO_OPEN_HELP := {
+	"setbacks": "Opens at the start of a turn only when something went against you or waits on you: a battle lost, an army, a province or your ruler lost, a refused order, or a new choice to make. Battles won and land taken only light the medallions and the badge on the Chronicle button.",
 	"important": "Opens at the start of a turn when something important happened: a battle you fought (at its card, its report a click away), an army lost, land won or lost, or anything that needs you. Quiet turns only light the medallions.",
 	"needs_you": "Opens at the start of a turn only when something needs you: a refused order, research waiting for a choice, a fort under siege.",
 	"always": "Opens at the start of every turn.",
@@ -652,6 +656,7 @@ static func facts_of(e: Dictionary, variant_key: String, f: Dictionary, ctx: Dic
 				out["province"] = 1
 			elif variant_key == "lost":
 				out["province"] = -1
+				out["lost_place"] = String(f.get("place", ""))
 			else:
 				out["seen_capture"] = _first_faction(e)
 		"vassal_joined":
@@ -688,6 +693,33 @@ static func _join_capture(card: Dictionary, e: Dictionary, row_text: String, ctx
 	for key in captured_facts:
 		facts[key] = captured_facts[key]
 	card["grouped"] = true
+
+
+# --- provinces lost (newcomer round 1) ---------------------------------------------------------------
+
+## The provinces `viewer` lost in the turn whose `events` these are (the viewer's own report): [{"province", "name", "by", "text"}], in
+## report order. "Stonegate was taken by the Thornmane Clans." plus ", your capital: you cannot recruit until you retake it" for a
+## capital. The turn report's top lines and the game screen's lost-province notice read it, so a loss is never only a map colour.
+static func lost_provinces(events: Array, viewer: String, state: GameState) -> Array:
+	var out := []
+	if viewer.is_empty():
+		return out
+	for e in events:
+		if String(e.get("type", "")) != "captured":
+			continue
+		var factions: Array = e.get("factions", [])
+		var provinces: Array = e.get("provinces", [])
+		if factions.size() < 2 or String(factions[1]) != viewer or provinces.is_empty():
+			continue
+		var pid := String(provinces[0])
+		var by := String(factions[0])
+		var name := _province_name(state, pid)
+		var who := TurnReportText.faction_short(state, by, "a rival") if not by.is_empty() else "a rival"
+		var text := "%s was taken by %s." % [name, who]
+		if bool((e.get("numbers", {}) as Dictionary).get("is_capital", false)):
+			text = "%s, your capital, was taken by %s: you cannot recruit until you retake it." % [name, who]
+		out.append({"province": pid, "name": name, "by": by, "text": text})
+	return out
 
 
 # --- needs (the current state, not events) --------------------------------------------------------
@@ -826,6 +858,7 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 	var lost := 0
 	var armies := 0
 	var provinces := 0
+	var lost_places := []
 	var units := []
 	var abroad := {}
 	for it in items:
@@ -837,6 +870,9 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 				lost += 1
 		armies += int(facts.get("army_lost", 0))
 		provinces += int(facts.get("province", 0))
+		if not String(facts.get("lost_place", "")).is_empty():
+			lost_places.append(String(facts.lost_place))
+			provinces += 1  # a loss is its own chip, which names it; the gain chip counts only what was gained
 		units.append_array(facts.get("units", []))
 		var rival := String(facts.get("seen_capture", ""))
 		if not rival.is_empty():
@@ -848,9 +884,13 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 		chips.append({"text": "%d %s lost" % [lost, "battle" if lost == 1 else "battles"], "tone": "bad", "tip": "Battles you fought and lost this turn."})
 	if armies > 0:
 		chips.append({"text": "%d %s lost" % [armies, "army" if armies == 1 else "armies"], "tone": "bad", "tip": "Armies of yours that were destroyed."})
-	if provinces != 0:
-		chips.append({"text": "%s%d %s" % ["+" if provinces > 0 else "-", absi(provinces), "province" if absi(provinces) == 1 else "provinces"],
-			"tone": "good" if provinces > 0 else "bad", "tip": "Provinces you took or lost this turn, net."})
+	# Newcomer round 1 (Stonegate lost on turn 20 and only noticed from the map's colour): a loss is never netted against a gain, and it
+	# names the province.
+	if not lost_places.is_empty():
+		chips.append({"text": "Lost %s" % ", ".join(lost_places), "tone": "bad", "tip": "Provinces of yours a rival took this turn."})
+	if provinces > 0:
+		chips.append({"text": "+%d %s" % [provinces, "province" if provinces == 1 else "provinces"], "tone": "good",
+			"tip": "Provinces you took or that swore fealty to you this turn."})
 	if not units.is_empty():
 		chips.append({"text": "+%s" % _counted(units), "tone": "", "tip": "Troops you raised this turn."})
 	var factions := abroad.keys()
@@ -889,6 +929,10 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			for it in order:
 				if String(it.kind) == "needs_you":
 					return {"open": true, "at": String(it.id)}
+		"setbacks":
+			for it in order:
+				if bool(it.important) and not is_good_news(it):
+					return {"open": true, "at": String(it.id)}
 		"important":
 			var first := ""
 			for it in order:
@@ -901,6 +945,12 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			if not first.is_empty():
 				return {"open": true, "at": first}
 	return {"open": false, "at": ""}
+
+
+## True for an announcement that is only good news for the viewer (its medallion's outcome ring is "good": a battle won, a province
+## taken, fealty sworn to you): "setbacks" doesn't open the Chronicle for it.
+static func is_good_news(item: Dictionary) -> bool:
+	return String(IMAGES.get(String(item.get("image", "")), {}).get("tone", "")) == "good"
 
 
 # --- what a pin keeps -----------------------------------------------------------------------------

@@ -96,6 +96,7 @@ var notes_scroll: ScrollContainer
 var notes_body: VBoxContainer
 var _note_labels: Array[Label] = []
 var _viewer := ""  # M4-4: the faction the report is shown to ("" for public text only)
+var lost_box: VBoxContainer = null  # newcomer round 1: "Province lost: Stonegate was taken by the Clans." at the very top
 var needs_you_label: Label = null  # M4-4: "Choose what to research: ..." at the top, when it applies
 ## M3c S-3: the game's siege chronicle (the game screen sets it), for the first-siege sentences; null: none.
 var chronicle: SiegeChronicle = null
@@ -136,6 +137,9 @@ func show_report(session: GameSession, computer_notes: Array = [], eyes: String 
 		var research := needs.filter(func(n): return String(n.kind) == "research")
 		show_needs_you(String(research[0].text) if not research.is_empty() else "")
 		show_siege_needs_you(needs.filter(func(n): return String(n.kind) == "siege").map(func(n): return {"text": n.text, "province": n.province, "codex": n.codex}))  # M3c
+		show_lost(ChronicleModel.lost_provinces(report.get("events", []), viewer, after))
+	else:
+		show_lost([])
 	_show_seats(session, after)
 	show_computer_notes(computer_notes)
 
@@ -471,6 +475,38 @@ func show_siege_needs_you(lines: Array) -> void:
 	rows_box.move_child(siege_needs_you, 1 if needs_you_label != null else 0)
 
 
+## Newcomer round 1 (Stonegate and Bloodfen lost without the player noticing): the provinces you lost this turn
+## (ChronicleModel.lost_provinces) head the report, above any "needs you" line, in the bad tone, each showing its province on the
+## map when clicked. [] removes them.
+func show_lost(lines: Array) -> void:
+	if lost_box != null:
+		rows_box.remove_child(lost_box)
+		lost_box.queue_free()
+		lost_box = null
+	if lines.is_empty():
+		return
+	lost_box = VBoxContainer.new()
+	lost_box.name = "ProvincesLost"
+	lost_box.add_theme_constant_override("separation", 2)
+	for line in lines:
+		var b := Button.new()
+		b.name = "Lost_%s" % String(line.province).validate_node_name()
+		b.text = "Province lost: %s" % String(line.text)
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size", 18)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, UiPalette.NEGATIVE)
+		b.tooltip_text = TooltipText.plain("Province lost", "%s Its income and its recruits are theirs now. Click to show it on the map." % String(line.text))
+		CodexLink.attach(b, "capture", codex_requested.emit)
+		var pid := String(line.province)
+		b.pressed.connect(func(): province_focus_requested.emit(pid))
+		lost_box.add_child(b)
+	rows_box.add_child(lost_box)
+	rows_box.move_child(lost_box, 0)
+
+
 ## UX-9: the width a wrapping row's words measure their height at (narrower than the panel at its smallest, 1280x720 logical).
 const WRAP_W := 620.0
 
@@ -626,6 +662,7 @@ func _on_codex_pressed(key: String) -> void:
 
 func _clear_rows() -> void:
 	needs_you_label = null  # freed with the rows below
+	lost_box = null
 	siege_needs_you = null
 	_event_rows.clear()
 	_battle_buttons.clear()

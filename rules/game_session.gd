@@ -589,16 +589,40 @@ func cancel_order(index: int) -> String:
 	return ""
 
 
-## Ends the current player's turn: hands off to the next seat, or resolves the turn after the last.
+## Ends the current player's turn: hands off to the next seat, or resolves the turn after the last. A person who ends the
+## turn with nothing being researched and no research order queued gets carry_on_research()'s order first.
 func end_turn() -> String:
 	var why := _not_ordering("end the turn")
 	if not why.is_empty():
 		return why
+	carry_on_research()
 	if _seat < _players.size() - 1:
 		_seat += 1
 		_phase = Phase.HANDOFF if _needs_handoff(_seat) else Phase.ORDERS
 		return ""
 	return _resolve_turn()
+
+
+## Newcomer round 1 (research picks piled up unseen): the node a person's research carries on to when they end this turn
+## with nothing chosen (AscensionRules.carry_on: the next along the line they researched last, never a lock-in), or "" when
+## nothing would be queued (a research order is queued, a target is set, the line is finished, or a computer seat, which
+## plans its own research). Read only: the research chip says it before the turn ends.
+func carried_research() -> String:
+	if _phase != Phase.ORDERS or is_computer(current_player()):
+		return ""
+	var fid := current_player()
+	if AscensionRules.queued_research(_books[fid].orders_for(fid)) != null:
+		return ""
+	return AscensionRules.carry_on(_state, fid)
+
+
+## Queues carried_research() as an ordinary ResearchOrder, so it is checked, recorded and replayed like any order the
+## player gives. Returns the node queued, or "". end_turn calls it.
+func carry_on_research() -> String:
+	var nid := carried_research()
+	if nid.is_empty() or not queue_research(nid).is_empty():
+		return ""
+	return nid
 
 
 ## The next player confirms they have the computer: their ORDERS phase starts.

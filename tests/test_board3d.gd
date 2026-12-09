@@ -613,6 +613,34 @@ func test_the_turns_action_is_framed_with_its_neighbours_and_the_camera_settles_
 	_free_board(b)
 
 
+## Newcomer round 1 ("the camera resets on the new turn", zoomed in on the capital, and the player zoomed out the same way every
+## turn): the playback frames the action, then the camera goes back to where the player had it, unless the turn took a province of
+## theirs (stay_on_action): then it stays on the action.
+func test_after_the_playback_the_camera_goes_back_where_the_player_left_it() -> void:
+	var s := GameState.new(21)
+	var b := _board_for(s)
+	var pid := "westwatch"
+	var plan := {"battles": [{"provinces": [pid], "armies": []}], "marches": [], "forts": []}
+	b.fit_whole(true)
+	var theirs: Dictionary = b.goal.duplicate()
+	b._pre_play = {"goal": theirs.duplicate(), "zoom": b.zoom}
+	b._frame_action(plan)
+	var framed: Dictionary = b.goal.duplicate()
+	assert_ne(framed, theirs, "the playback frames the action")
+	b.zoom = Board3D.BATTLE_ZOOM
+	b.goal = b.rig_for(b.wv.terrain.centre_of(pid), b.zoom)
+	b.settle_on_action()
+	assert_eq(b.goal, theirs, "the playback ends where the player had the camera")
+	assert_eq(b.zoom, 0.0, "zoomed out as they left it")
+	# A province of theirs lost: the camera stays on the action.
+	b.stay_on_action = true
+	b._pre_play = {"goal": theirs.duplicate(), "zoom": 0.0}
+	b._frame_action(plan)
+	b.settle_on_action()
+	assert_eq(b.goal, framed, "something needs the player there: it settles on the action")
+	_free_board(b)
+
+
 func test_a_game_plays_out_on_the_board_before_the_report_opens() -> void:
 	var game := _game_with_board({"players": ["kingdom", "beasts"], "seed": 21, "ai": {"beasts": "normal"}})
 	var b: Board3D = game.map.board
