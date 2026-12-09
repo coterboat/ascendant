@@ -181,7 +181,7 @@ func filter(text: String) -> int:
 	for key in entry_keys():
 		var e := RulesCodex.entry(key)
 		var title := String(e.get("title", ""))
-		var body := String(e.get("text", ""))
+		var body := RulesCodex.text_for(key, factions)  # CW gaps: the forts list names this game's capitals
 		if needle.is_empty() or title.to_lower().contains(needle) or body.to_lower().contains(needle):
 			var idx := _list.add_item(title, SpellIcons.texture(SpellIcons.of_codex(key)))
 			_list.set_item_metadata(idx, key)
@@ -208,7 +208,7 @@ func show_entry(key: String) -> bool:
 	_plate.texture = plate
 	_plate.visible = plate != null
 	_fit_plate()
-	_body.text = _linked_text(key, String(e.get("text", "")))
+	_body.text = _linked_text(key, RulesCodex.text_for(key, factions))  # CW gaps: the Long Vigil where the Candlewake sit
 	if _body.is_inside_tree():
 		_body.scroll_to_line(0)
 	_select_current_in_list()

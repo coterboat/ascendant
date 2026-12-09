@@ -1455,5 +1455,38 @@ static func entry(id: String) -> Dictionary:
 	return ENTRIES.get(id, {})
 
 
+## The factions of the game the screens show (seat order), for the entries that name places (the forts list): GameScreen sets it
+## as it shows a game. Display only, never read by a rule; empty (the default, outside a game) reads as the Crown and the Clans,
+## so every Crown–Clans text is what it always was.
+static var shown_factions: Array = []
+
+## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
+## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
+const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
+
+
+## The text of entry `id` as the shown game reads it: text_for with shown_factions.
 static func text(id: String) -> String:
-	return entry(id).get("text", "")
+	return text_for(id, shown_factions)
+
+
+## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
+## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
+## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
+static func text_for(id: String, factions: Array) -> String:
+	var t := String(entry(id).get("text", ""))
+	if factions.is_empty() or not t.contains(FORTS_PHRASE):
+		return t
+	return t.replace(FORTS_PHRASE, forts_named(factions))
+
+
+## The map's forts as a game of `factions` names them, in FORTS_PHRASE's order (FORTS_PHRASE itself for the Crown and the Clans).
+static func forts_named(factions: Array) -> String:
+	var names := PackedStringArray()
+	for place in FORTS_PHRASE.replace(" and ", ", ").split(", "):
+		var shown := String(place)
+		for fid in FactionData.capitals_for(factions):
+			if FactionData.capital_ground(String(fid), factions) == String(place):
+				shown = FactionData.capital_shown(String(fid), factions)
+		names.append(shown)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
