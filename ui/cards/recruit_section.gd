@@ -9,7 +9,7 @@ extends CardBase
 ##   - "View fortress" on the 3D board, at a capital;
 ##   - with Warband Muster, "Recruit with <ruler>": how many are left and one button per regular unit;
 ##   - "Gold after recruits", with its breakdown, so the price of the next recruit is never a surprise.
-## Each recruit row is the unit's button (a click is one recruit) and, beside it, "+5" and "Max N" (newcomer rounds 1 and 2: one
+## Each recruit row (the engine's too) is the unit's button (a click is one recruit) and, beside it, "+5" and "Max N" (newcomer rounds 1 and 2: one
 ## click per unit, 6-8 clicks a turn): each says how many it queues and its hover what they cost, the gold they leave and the fort's
 ## recruits a turn after them (Forecast.recruit_room), before anything is queued. They queue one RecruitOrder a unit, as that many
 ## clicks would (MapScreen.queue_recruits). The rows keep one order (OrdersController.recruit_row_order: a unit that joins goes last),
@@ -346,9 +346,11 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		(note as Callable).call()
 
 
-## One recruit row: the unit's button `b` (a click is one recruit) and, for a regular unit that can be recruited, "+5" and "Max N"
+## One recruit row: the unit's button `b` (a click is one recruit) and "+5" and "Max N"
 ## beside it. Each quantity button says how many it queues, and its hover what they cost, the gold left and the fort's count after
-## them, from Forecast.recruit_room (the rules' own pricing, before anything is queued). An engine is a one-off: no quantity.
+## them, from Forecast.recruit_room (the rules' own pricing, before anything is queued). Every row has them, the siege engine's too
+## (newcomer round 4, t08: the Wallbreakers row had none while every other row did): greyed, with what stops them in their hover,
+## when fewer than two fit (an engine needs an army there to carry it, at most FortData.ARMY_ENGINES_MAX an army).
 func _add_row(b: Button, ut: UnitType, at: String, prefix: String = "Recruit") -> void:
 	var row := HBoxContainer.new()
 	row.name = "%sRow_%s" % [prefix, String(ut.id).validate_node_name()]
@@ -356,8 +358,6 @@ func _add_row(b: Button, ut: UnitType, at: String, prefix: String = "Recruit") -
 	add_child(row)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(b)
-	if SiegeRules.is_engine(ut):
-		return
 	var room := Forecast.recruit_room(orders.view_state(), viewing_faction_id, String(ut.id), at, orders.orders())
 	var side := VBoxContainer.new()
 	side.name = "Quantity"
