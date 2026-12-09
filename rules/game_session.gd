@@ -286,8 +286,8 @@ func state() -> GameState:
 func state_for(viewer: String) -> GameState:
 	if _state == null:
 		return null
-	if not _state.fog or viewer == FogRules.OBSERVER:
-		return state()
+	if not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
+		return state()  # three seats: for a faction that is out the fog lifts, as it does for everyone at the end
 	if _state.find_faction(viewer) == null:
 		return null
 	var key := "state|" + viewer
@@ -307,7 +307,7 @@ func view_state(viewer: String) -> GameState:
 func view_before(viewer: String) -> GameState:
 	if _before == null:
 		return null
-	if not _before.fog or viewer == FogRules.OBSERVER:
+	if not _before.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return _before.deep_copy()
 	if _before.find_faction(viewer) == null:
 		return null
@@ -322,7 +322,7 @@ func view_before(viewer: String) -> GameState:
 ## observer; otherwise {"turn", "header", "events": FogRules.report_for(...), "fog": true, "viewer"}, with the
 ## game_over event whole for everyone (the fog lifts).
 func turn_report_for(viewer: String) -> Dictionary:
-	if _state == null or not _state.fog or viewer == FogRules.OBSERVER:
+	if _state == null or not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return turn_report()
 	var plain := turn_report()
 	plain["fog"] = true

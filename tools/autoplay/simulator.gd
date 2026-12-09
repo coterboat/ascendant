@@ -668,6 +668,11 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		if not owners_at.has(a.location):
 			owners_at[a.location] = {}
 		owners_at[a.location][a.owner] = true
+	var freed := {}  # three seats: provinces left empty by a faction that went out this turn, after the capture phase
+	for e in events:
+		if str(e.get("type", "")) == EliminationRules.EVENT:
+			for pid in e.get("provinces", []):
+				freed[str(pid)] = true
 	var occupied: Array = owners_at.keys()
 	occupied.sort()
 	for pid in occupied:
@@ -680,7 +685,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			if not siege:  # M3c: a garrison and its besiegers share their fort's province
 				out.append({"check": "hostile_armies_share_province", "detail": "%s holds armies of %s after the turn." % [pid, ", ".join(owners)]})
 		elif provinces.has(pid) and provinces[pid].owner != owners[0] \
-				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()):  # IND-1: a garrison holds a neutral province
+				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()) \
+				and not freed.has(pid):  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end
 			out.append({"check": "occupied_not_captured", "detail": "%s holds only %s armies but belongs to '%s'." % [pid, owners[0], provinces[pid].owner]})
 	var spent := {}
 	var income := {}
