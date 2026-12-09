@@ -840,13 +840,19 @@ func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITA
 	var cost := recruit_cost(unit_type_id)
 	var f := state.find_faction(faction_id)
 	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f else null
-	var rules := RulesCodex.text("recruit")
+	# Newcomer rounds 1 and 2: this hover was half a screen (every stat explained, the recruiting rules for every faction). Now: the
+	# breakdown, where it goes and whom it joins, the unit in one line, and what is special to this recruit; the rules are the codex's
+	# (the hover's F1).
+	var rules := ""
 	var title := "Recruit %s" % _unit_name(unit_type_id)
 	if at == RecruitOrder.AT_RULER:
 		var info := ruler_recruit_info()
 		rules = String(info.get("text", RulesCodex.text("field_recruit")))
 		title = "Recruit %s with %s" % [_unit_name(unit_type_id), RulerRules.current_name(state, faction_id)]
-	var desc := "%s %s" % [Breakdown.unit_type_description(ut, price_text(unit_type_id)) if ut else "", rules]
+	var unit_line := Breakdown.unit_type_short(ut) if ut != null and not SiegeRules.is_engine(ut) else ""
+	if ut != null and not state.sieges and SiegeRules.is_engine(ut):
+		unit_line = "%s: %s" % [ut.trait_id, ut.get_trait_desc()]
+	var desc := "%s %s" % [unit_line, rules]
 	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(view_state(), faction_id):  # M5-5: the mage gate
 		desc = "%s %s" % [MagicRules.mage_gate_reason(view_state(), faction_id, ut), desc]
 	if MagicRules.is_mage(ut):  # M5-8 (§11.2): the mage's card lists the spellbook in order, one line each
@@ -859,7 +865,7 @@ func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITA
 		desc = "%s %s" % [fc.text, desc]
 	if state.sieges and at != RecruitOrder.AT_RULER:  # M3c: the fort, its count, and the army it joins
 		var at_fort := Forecast.recruit_at(state, faction_id, unit_type_id, at, orders())
-		desc = "%s %s %s" % [String(at_fort.text), desc, RulesCodex.text("recruit_at_forts")]
+		desc = "%s %s" % [String(at_fort.text), desc]
 	return _bd(title, desc.strip_edges(), [_line("Gold left after queued recruits", g.gold_after, ""),
 		_line("Cost of one %s" % _unit_name(unit_type_id), -cost, _price_note(unit_type_id))],
 		"Gold left if you recruit it", g.gold_after - cost)
@@ -1196,7 +1202,8 @@ func recruit_places() -> Array:
 	return out
 
 
-## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel.
+## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel, in the recruit rows' stable
+## order (recruit_row_order).
 func recruitable_types_at(province_id: String) -> Array:
 	var out := recruitable_types()
 	var view := view_state()
@@ -1204,7 +1211,24 @@ func recruitable_types_at(province_id: String) -> Array:
 	var engine := SiegeRules.engine_type(faction_id)
 	if p != null and view.sieges and engine != null and SiegeRules.may_recruit(p.fort_level, engine):
 		out.append(engine)
-	return out
+	return recruit_row_order(out)
+
+
+## The recruit rows' order (newcomer round 2, t09_recruit_list_shifted.png: after the Oath a new unit took a row in the middle and
+## the same spots bought other units): the starting roster as it was, then the siege engine, then the units a transformation added,
+## in the order they joined. A unit that joins never pushes an old row down.
+static func recruit_row_order(types: Array) -> Array:
+	var old := []
+	var engines := []
+	var joined := []
+	for ut in types:
+		if SiegeRules.is_engine(ut):
+			engines.append(ut)
+		elif not AscensionRules.new_unit_data(String(ut.id)).is_empty():
+			joined.append(ut)
+		else:
+			old.append(ut)
+	return old + engines + joined
 
 
 ## "Spearmen", "a Siege Ram", "an Iron Colossus", "Wallbreakers" for a recruit order line (UX-9: a unit named in the plural is

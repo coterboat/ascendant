@@ -19,6 +19,7 @@ extends RefCounted
 ##   army      the army it is about (a march, a sally, a ritual's caster, a muster's source), "" when it has none
 ##   to, via   a march's destination and the province a road move goes through
 ##   units     a recruit's one unit
+##   unit      a recruit's unit type id, and unit_name its whole name (the tray folds a run of the same recruit into one token)
 ## A BOARD MARK folds every recruit made at one place into one token (several recruits at a capital are one block of ghosts), and
 ## has "indices", "numbers" and "units" instead of one index and number (board_marks).
 ##
@@ -122,6 +123,29 @@ static func board_marks(all: Array) -> Array:
 	return out
 
 
+## The marks the TRAY shows (newcomer round 2: eight recruits were eight tokens, and the strip scrolled the first orders out of sight):
+## a run of recruits of the same unit at the same place, one after another in the list, is one token, "×5 Tuskers" numbered "4-8";
+## every other order is its own token. Only a run folds, so a token's numbers are always one range and the tokens keep the list's
+## order. Each has "indices" and "numbers" (ascending) and "units", like a board mark.
+static func tray_marks(all: Array) -> Array:
+	var out := []
+	for m in all:
+		var mark: Dictionary = (m as Dictionary).duplicate()
+		mark["indices"] = [int(m.index)]
+		mark["numbers"] = [int(m.number)]
+		var last: Dictionary = out.back() if not out.is_empty() else {}
+		if String(m["class"]) == "recruit" and not last.is_empty() and String(last["class"]) == "recruit" \
+				and String(last.get("unit", "")) == String(m.get("unit", "")) and String(last.place) == String(m.place) \
+				and int(last.numbers.back()) + 1 == int(m.number):
+			last.indices.append(int(m.index))
+			last.numbers.append(int(m.number))
+			last.units = int(last.units) + int(m.units)
+			last.label = "×%d %s" % [last.indices.size(), _cut(String(m.get("unit_name", m.label)))]
+			continue
+		out.append(mark)
+	return out
+
+
 ## "3", "3, 6", "3-5": a token's number or numbers in words.
 static func numbers_text(numbers: Array) -> String:
 	var parts := []
@@ -178,7 +202,9 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 	elif o is RecruitOrder:
 		m.place = recruit_place(c, o)
 		m.units = 1
-		m.label = _unit_name(c, o.unit_type_id)
+		m.unit = o.unit_type_id
+		m.unit_name = _unit_name(c, o.unit_type_id)
+		m.label = m.unit_name
 		m.board = "+1 unit"
 	elif o is FortifyOrder:
 		var p: Province = st.find_province(o.province)

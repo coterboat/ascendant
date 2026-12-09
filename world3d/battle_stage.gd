@@ -2594,7 +2594,7 @@ static func stage_rows(seat: int = 0) -> Array:
 				var top := SiegeRules.walls_max(2)
 				var sample := FortView.siege_chip({"kind": "storm", "walls": top, "walls_max": top, "walls_defense": SiegeRules.walls_defense(top)})
 				draw_walls_plate(ci, BattleLegend._font(ci), r.get_center() + Vector2(0, 14), String(sample.text).get_slice(" (", 0).replace("Walls: ", ""), top, top, r, 11)),
-		BattleLegend._row("file3d", "\"×3\" beside a plate", "In a battle of more than 280 fighters one figure stands for a file of a few fighters of the same army and type (M3's files). Once a file loses someone, the badge counts those still standing; hover it to see each one.",
+		BattleLegend._row("file3d", "\"×3\" beside a plate", "In a battle of more than 280 fighters one figure stands for a file of a few fighters of the same army and type. Once a file loses someone, the badge counts those still standing; hover it to see each one.",
 			"battle_formation", "BattleStage3D.draw_file_badge", func(ci: CanvasItem, r: Rect2):
 				BattleCard.draw_hp_bar(ci, Rect2(r.get_center() + Vector2(-8, -3), Vector2(30, 6)), 14, 24, 0)
 				draw_file_badge(ci, BattleLegend._font(ci), r.get_center() + Vector2(-11, 0), 3)),

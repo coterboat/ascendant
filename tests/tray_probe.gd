@@ -346,7 +346,8 @@ func _real_clicks() -> void:
 	before = game.session.current_orders().size()
 	await _right_click(_centre(board_tokens[0]))
 	_check(game.session.current_orders().size() == before - 1, "a real right-click on a board token cancels its order")
-	# more than seven tokens scroll: two splits, a march for each of the three armies, two recruits and the research pick
+	# newcomer round 2 (t06_tray_clipped.png): with the Chronicle open and a long list, every order stays in reach without a hidden scroll.
+	# Two splits, a march for each of the three armies, six recruits of two units taken in turn (so none fold) and the research pick.
 	while not game.session.current_orders().is_empty():
 		map.cancel_order(0)
 	var here: String = map.state.find_army("kingdom-1").location
@@ -356,24 +357,50 @@ func _real_clicks() -> void:
 	for k in 3:
 		map.queue_move(["kingdom-3", "kingdom-4", "kingdom-1"][k], nb[k % nb.size()])
 	map.select_province(here)
-	for i in 2:
-		map.queue_recruit(String(map.orders.recruitable_types()[0].id))
+	var types: Array = map.orders.recruitable_types()
+	for i in 6:
+		map.queue_recruit(String(types[i % mini(2, types.size())].id))
 	for n in PathData.PATHS["kingdom"].nodes:
 		if AscensionRules.check_research(map.state, "kingdom", String(n.id)).is_empty():
 			game.session.queue_order(ResearchOrder.new(String(n.id)))
 			break
 	map._orders_changed()
-	await _frames(8)
-	var count: int = tray.tokens().size()
-	_check(count > OrderTray.VISIBLE_TOKENS and tray.scrolls(), "with %d tokens the tray scrolls sideways" % count)
-	_check(tray.visible_tokens() == OrderTray.VISIBLE_TOKENS, "seven show at once")
+	game.chronicle_hud.open()
+	await _frames(10)
+	_check(game.chronicle_hud.is_open(), "the Chronicle is open beside the long tray")
+	var count: int = game.session.current_orders().size()
+	_check(tray.find_children("*", "ScrollContainer", true, false).is_empty(), "the tray has no scroll to hide orders in")
 	var tray_rect := hud.tray.get_global_rect()
-	_check(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(0.5).encloses(tray_rect) and tray_rect.end.x <= hud.seal.get_global_rect().position.x + 0.5,
+	var window := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(0.5)
+	_check(window.encloses(tray_rect) and tray_rect.end.x <= hud.seal.get_global_rect().position.x + 0.5,
 		"the long tray still fits the window and clears the seal (%s)" % tray_rect)
-	var before_scroll: int = tray.scroll.scroll_horizontal
-	await _wheel(_centre(tray.scroll), MOUSE_BUTTON_WHEEL_DOWN)
-	await _wheel(_centre(tray.scroll), MOUSE_BUTTON_WHEEL_DOWN)
-	_check(tray.scroll.scroll_horizontal != before_scroll or tray.scroll.scroll_horizontal > 0, "the wheel over the tray scrolls it (%d -> %d)" % [before_scroll, tray.scroll.scroll_horizontal])
+	var reach := {}
+	for t in tray.tokens().slice(0, tray.visible_tokens()):
+		var r := (t as OrderToken).get_global_rect()
+		_check((t as OrderToken).is_visible_in_tree() and tray_rect.grow(0.5).encloses(r), "token %s is shown whole in the tray (%s)" % [(t as OrderToken).name, r])
+		for i in (t as OrderToken).indices:
+			reach[int(i)] = true
+	var hidden: Array = tray.more_tokens()
+	_check(tray.more_button.visible == not hidden.is_empty(), "\"+N more\" shows exactly when tokens are behind it (%d behind it, fit %d)" % [hidden.size(), tray.fit_mode()])
+	if not hidden.is_empty():
+		_check(tray_rect.grow(0.5).encloses(tray.more_button.get_global_rect()), "and it is in the tray")
+		await _click(_centre(tray.more_button))
+		await _frames(3)
+		_check(tray.more_popup.visible, "a click on \"+N more\" opens the list")
+		var pr := Rect2(Vector2(tray.more_popup.position), Vector2(tray.more_popup.size))
+		_check(root.get_visible_rect().grow(1.0).encloses(pr) and pr.end.y <= tray_rect.position.y + 1.0, "the list is inside the window, over the tray (%s)" % pr)
+		for t in hidden:
+			_check((t as OrderToken).is_visible_in_tree() and (t as OrderToken).label.visible, "the list shows %s with its words" % (t as OrderToken).name)
+			for i in (t as OrderToken).indices:
+				reach[int(i)] = true
+		var listed: OrderToken = hidden[0]
+		await _click(Vector2(tray.more_popup.position) + _body(listed))  # the list is its own window: its tokens' rects are inside it
+		await _frames(3)
+		_check(not tray.more_popup.visible and map.cards.mode == "order", "a click on an order in the list opens its card and closes the list")
+		await _key(KEY_ESCAPE)
+	_check(reach.size() == count, "every one of the %d orders is in reach: in the strip or in the list (%d)" % [count, reach.size()])
+	game.chronicle_hud.close()
+	await _frames(4)
 	while not game.session.current_orders().is_empty():
 		map.cancel_order(0)
 	await _frames(4)

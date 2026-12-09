@@ -167,6 +167,46 @@ static func sources(state: GameState, viewer: String, pid: String) -> Array:
 	return out
 
 
+## Why `viewer` sees `pid`, said once (newcomer round 2: the Ironspike tooltip repeated "Glimpsed from..." for every source): the
+## first reason as sources() gives it, then the others folded into one "Also seen from ..." sentence. "" when out of sight.
+static func sources_sentence(state: GameState, viewer: String, pid: String) -> String:
+	var why := sources(state, viewer, pid)
+	if why.is_empty():
+		return ""
+	var out := String(why[0].text)
+	if out.begins_with("In clear sight"):
+		return out  # one reason says it
+	var lands := []
+	var forts := []
+	var armies := []
+	var far := []
+	for i in range(1, why.size()):
+		var src: Dictionary = why[i]
+		var where := _province_name(state, String(src.province))
+		match String(src.kind):
+			"owned":
+				lands.append(where)
+			"fort":
+				forts.append(where)
+			"army":
+				if not armies.has(where):
+					armies.append(where)
+			"far_sight":
+				far.append(where)
+	var also := []
+	if not lands.is_empty():
+		also.append("your land at %s" % RulerRules._and_list(lands))
+	if not forts.is_empty():
+		also.append("your %s at %s" % ["fort" if forts.size() == 1 else "forts", RulerRules._and_list(forts)])
+	if not armies.is_empty():
+		also.append("your %s at %s" % ["army" if armies.size() == 1 else "armies", RulerRules._and_list(armies)])
+	if not far.is_empty():
+		also.append("your Far Sight")
+	if not also.is_empty():
+		out += " Also seen from %s." % RulerRules._and_list(also)
+	return out
+
+
 ## One line on how far `viewer` sees at `pid` (§11.1): the first reason sources() gives, or "Out of sight: ..."
 static func sight_text(state: GameState, viewer: String, pid: String) -> String:
 	var why := sources(state, viewer, pid)

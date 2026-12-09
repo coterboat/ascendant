@@ -133,8 +133,9 @@ func _build(c: OrdersController) -> void:
 		cross.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 		cross.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 		cross.tooltip_text = TooltipText.plain("Cancel this order",
-			"Takes the order back. Nothing happens until the turn ends, so you can change your mind. The orders after it move up one number.")
-		cross.pressed.connect(func(): cancel_requested.emit(index))
+			"Takes the order back. Nothing happens until the turn ends, so you can change your mind. The orders after it move up one number.") \
+			if indices.size() <= 1 else TooltipText.plain("Cancel one", "Takes back the last of these %d recruits; press again for the next." % indices.size())
+		cross.pressed.connect(func(): cancel_requested.emit(cancel_index()))
 		_row.add_child(cross)
 	_controller = c
 	tooltip_text = " "  # the real text is built when it is asked for (_get_tooltip): nine tokens are rebuilt with every order, and a forecast costs
@@ -156,6 +157,28 @@ func set_compact(on: bool) -> void:
 	if label != null:
 		label.visible = not _tight and not label.text.is_empty() and (look == Look.BOARD or not on)
 	update_minimum_size()
+
+
+## The order a cancel takes back: the order itself, or the last of a folded run of recruits (one fewer a press, the numbers before it
+## stay where they are).
+func cancel_index() -> int:
+	return int(indices.back()) if look == Look.TRAY and indices.size() > 1 else index
+
+
+## The token's width with its words, or as its number and icon (without changing it): the tray fits by these before it moves a token.
+func width_for(words: bool) -> float:
+	var w := 0.0
+	var parts := 0
+	for child in _row.get_children():
+		var c := child as Control
+		var shows := c.visible if c != label else (words and not label.text.is_empty() and not _tight)
+		if not shows:
+			continue
+		w += c.get_combined_minimum_size().x
+		parts += 1
+	w += maxf(parts - 1, 0) * _row.get_theme_constant("separation")
+	var style := get_theme_stylebox("panel")
+	return ceilf(w + style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT))
 
 
 func is_compact() -> bool:
@@ -185,7 +208,7 @@ func _on_gui_input(event: InputEvent) -> void:
 		pressed.emit(index)
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
-		cancel_requested.emit(index)
+		cancel_requested.emit(cancel_index())
 
 
 func _style(hover: bool) -> StyleBoxFlat:

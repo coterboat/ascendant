@@ -46,7 +46,7 @@ var board: Control ## board3d.gd
 var _plates := {} ## province id -> {"root": _Plate, "name": Label, "dot": SeatEmblem, "glyph": Control, "pennant": Control, "badge": Label, "chip": FortChip or null (only while it warns),
 ## "cut": the cut-off mark or null, "marks": the row of always-on marks or null, "detail": the hover box, "parts": {part: Control}, "garrison": the garrison stat}
 ## M3c S-4: the forts and sieges part of the legend (a game with sieges), between the close-up line and the keys.
-const SIEGE_LEGEND := "\n\nForts and sieges (M3c preview):\n- A fort's kit shows its level: a palisade (a ring of stakes round a small yard), a keep (a walled fort), a citadel (a capital's fortress). Each level is drawn bigger than the one below, so from the whole-map view the palisade is the smallest, the keep in the middle and the citadel the biggest. A fort someone built wears its builder's kit; a captured fort keeps its look and flies its new owner's colours. Its plate gives the exact walls (and the level, with the besieger's chevrons, while it is besieged, breached or being built) on hover.\n- Damaged walls: one step of 3 wall strength lost knocks a corner of the gate-side wall down; two steps (battered) knock it lower, with smoke, fire and rubble at its foot; at 0 the whole gate side is down to its footing, rubble in the gap: breached. The look changes exactly where a storm's defense does.\n- Scaffolding round a fort: a level being built. The new walls rise inside it as the work is done (solid up to the turns of work done, faint above). Translucent scaffolding is a Fortify you queued: only you see it.\n- A besieged fort: the besiegers camp in a ring round its walls (a tent and a fire behind each army, facing the walls), their siege works stand before the gate (ladders and mantlets, or a mound, stakes and logs), the siege engines they carry stand at the walls, and chevron banners in their colour are planted round the walls. The garrison stands packed inside, tighter the bigger it is; what doesn't fit packs at the gate.\n- During a turn's playback, Sieges: the camps go up, the camp and engines strike the walls in a burst of dust and the damage look changes; a breach collapses the gate side and shakes the camera; a lifted siege folds its camps. In the Battles, a sally's garrison files out of the gate two abreast, a storm meets at the walls, a breach battle in the gap. Recruits at any fort march in through its gate."
+const SIEGE_LEGEND := "\n\nForts and sieges:\n- A fort's kit shows its level: a palisade (a ring of stakes round a small yard), a keep (a walled fort), a citadel (a capital's fortress). Each level is drawn bigger than the one below, so from the whole-map view the palisade is the smallest, the keep in the middle and the citadel the biggest. A fort someone built wears its builder's kit; a captured fort keeps its look and flies its new owner's colours. Its plate gives the exact walls (and the level, with the besieger's chevrons, while it is besieged, breached or being built) on hover.\n- Damaged walls: one step of 3 wall strength lost knocks a corner of the gate-side wall down; two steps (battered) knock it lower, with smoke, fire and rubble at its foot; at 0 the whole gate side is down to its footing, rubble in the gap: breached. The look changes exactly where a storm's defense does.\n- Scaffolding round a fort: a level being built. The new walls rise inside it as the work is done (solid up to the turns of work done, faint above). Translucent scaffolding is a Fortify you queued: only you see it.\n- A besieged fort: the besiegers camp in a ring round its walls (a tent and a fire behind each army, facing the walls), their siege works stand before the gate (ladders and mantlets, or a mound, stakes and logs), the siege engines they carry stand at the walls, and chevron banners in their colour are planted round the walls. The garrison stands packed inside, tighter the bigger it is; what doesn't fit packs at the gate.\n- During a turn's playback, Sieges: the camps go up, the camp and engines strike the walls in a burst of dust and the damage look changes; a breach collapses the gate side and shakes the camera; a lifted siege folds its camps. In the Battles, a sally's garrison files out of the gate two abreast, a storm meets at the walls, a breach battle in the gap. Recruits at any fort march in through its gate."
 ## IND-2 (#161): the Free Holds' part of the legend (a game with independents), between the siege lines and the keys.
 const INDEPENDENTS_LEGEND := "\n\nThe Free Holds (independents):\n- A neutral province's garrison: plain local militia in undyed wool and grey (spearmen, slingers, the grey badger Wildkin of the deep woods, a grey-bearded Hold Captain at the back), on slate bases under a slate banner with a heater shield. They answer to no ruler, never move or heal, and everyone knows their strength even through fog (the plate gives the exact count). Take the province by beating them."
 ## UX-2: what makes a plate show its detail (hover, keyboard focus, selection, a lens), and the focus tip.
@@ -1005,25 +1005,23 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 		marks += " Capital (the crown, and the fortress whose yard musters its armies)."
 	elif p.has_fort:
 		marks += " Fort (the tower)."
+	## Newcomer rounds 1 and 2: the answer first (the 2D region's: title, income, what a click does, why you see it), and how the board
+	## draws it in one last paragraph, after a blank line; its income's breakdown is on the plate's gold.
 	var text: String = String(region.tooltip_text)
 	var at := text.rfind("\n\nCodex: ")
 	if at >= 0:
 		text = text.substr(0, at)
-	text = text.replace(TooltipText.wrap_text(region.marks_text(p)), TooltipText.wrap_text(marks))
-	text = text.replace(region.marks_text(p), marks)
-	text = text.replace("dashed gilt ring", "dashed gilt band").replace("Click to see its terrain, income and armies.",
-		"Click to see its terrain, income and armies; double-click to glide there.")
-	## the income's breakdown lines (its long explanation is on the plate's gold, with the income's codex link)
-	var income: Dictionary = Breakdown.province_income(st, pid).duplicate(true)
-	income["description"] = ""
-	text += "\n\n" + TooltipText.from_breakdown(income).strip_edges()
+	var drawn := [marks]
 	## M3c S-4: what the board shows at its fort, in words (its kit, damage look, scaffolding, the camp ring)
 	var fort_words := SiegeBoard.describe(st, pid, FortView.besieger_name(st, pid) if SiegeRules.is_besieged(st, pid) else "")
 	if not fort_words.is_empty():
-		text += "\n\n" + TooltipText.wrap_text("On the board: " + fort_words)
+		drawn.append(fort_words)
 	var sight_words := Vision.words(String(board.vision_levels.get(pid, ""))) ## M5-3: how the ground shows its sight level
 	if not sight_words.is_empty():
-		text += "\n\n" + TooltipText.wrap_text("On the board: " + sight_words)
+		drawn.append(sight_words)
+	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn)))
+	text = text.replace("dashed gilt ring", "dashed gilt band").replace(region.click_hint_line(), TooltipText.wrap_text(region.click_hint_line().replace("\n", " ").replace(
+		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there.")))
 	return CodexLink.with_link(text, link_key if not link_key.is_empty() else TooltipText.codex_for("province"))
 
 

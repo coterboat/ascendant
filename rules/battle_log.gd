@@ -482,7 +482,7 @@ static func _validate_siege(r: Array, battle_log: Dictionary) -> void:
 		_add(r, "The battle log's siege kind is '%s'; it should be storm, open or breach." % kind)
 		return
 	if not Array(SIEGE_WHYS[kind]).has(String(sg.why)):
-		_add(r, "A %s battle can't be one of kind '%s' (§3.9)." % [kind, String(sg.why)])
+		_add(r, "A %s battle can't be one of kind '%s'." % [kind, String(sg.why)])
 	if not SIEGE_FORTS.has(String(sg.fort)):
 		_add(r, "The battle log's siege fort is '%s'; it should be a palisade, a keep or a citadel." % String(sg.fort))
 	if not bool(battle_log.fort):

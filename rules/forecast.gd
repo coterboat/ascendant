@@ -1310,6 +1310,39 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 	return out
 
 
+## How many more of `unit_type_id` one recruit row can queue at `at` (RecruitOrder.at: "" for the capital, a fort's id, or AT_RULER),
+## after `orders` (newcomer rounds 1 and 2: recruiting was one click per unit, 6-8 clicks a turn; the card's "+5" and "Max" read this).
+## It prices `orders` and then up to `upto` more of the unit with the same TurnResolver.price_recruits the recruitment phase pays with,
+## so the gold, the fort's recruits a turn, Warband Muster's limit and an engine's carrier all count. Returns {"max": how many in a row
+## are accepted, "price": one's price, "gold_before": the gold the first starts from, "gold_after": [the gold left after 1, 2, ... max],
+## "count", "limit": the fort's recruits this turn before them and its limit (0 and 0 without sieges or with the ruler),
+## "stop_code", "stop_reason": why the next one would be refused ("" when `upto` were all accepted)}. Pure: `state` is never changed.
+static func recruit_room(state: GameState, faction_id: String, unit_type_id: String, at: String = "", orders: Array = [], upto: int = 40) -> Dictionary:
+	var out := {"max": 0, "price": 0, "gold_before": 0, "gold_after": [], "count": 0, "limit": 0, "stop_code": "", "stop_reason": ""}
+	var view := RulerRules.state_after_orders(state, faction_id, orders)
+	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var more := []
+	for i in upto:
+		more.append(RecruitOrder.new(unit_type_id, at))
+	var priced := TurnResolver.price_recruits(view, faction_id, paid + more, null, MagicRules.queued_gold(view, faction_id, orders),
+		TurnResolver.marches_of(orders))
+	var results: Array = priced.results.slice(paid.size())
+	var before: Array = priced.results.slice(0, paid.size()).filter(func(r): return bool(r.ok))
+	out.gold_before = int(before.back().gold_after) if not before.is_empty() and before.back().has("gold_after") else int(priced.gold_before)
+	for r in results:
+		if not bool(r.ok):
+			out.stop_code = String(r.code)
+			out.stop_reason = String(r.reason)
+			break
+		if int(out.max) == 0:
+			out.price = int(r.cost)
+			out.count = int(r.get("count", 1)) - 1
+			out.limit = int(r.get("limit", 0))
+		out.max = int(out.max) + 1
+		out.gold_after.append(int(r.gold_after))
+	return out
+
+
 ## The recruit forecast at a fort (§9.2): "Spearmen at Stonegate (3 of 4 this turn): they join the Aurel Crown
 ## army there." `at` is where (RecruitOrder.at: "" for the capital, or a fort's id); `orders` the faction's
 ## queued orders, paid first. For a siege engine it says which army carries it, and what one more engine

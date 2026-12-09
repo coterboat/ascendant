@@ -6,9 +6,18 @@ extends HBoxContainer
 ## (tray_slot()).
 ##
 ## A token's hover is its order's sentence and breakdown; a click asks the map screen to focus its place and open its card (Change and
-## Cancel); its cross, or a right-click, cancels it. Past seven tokens the strip scrolls sideways (the wheel, or its bar). Below 1600
-## logical width (the compact Table) a token shows its number or icon only and the words are in the tooltip. While the tray is empty the
-## tray's one line of "what to do now" shows in its place (TableHud.hint_label) and the gold line is hidden.
+## Cancel); its cross, or a right-click, cancels it. A run of the same recruit is one token ("×5 Tuskers", OrderMarks.tray_marks), its
+## cross taking back one at a time. Below 1600 logical width (the compact Table) a token shows its number or icon only and the words are
+## in the tooltip. While the tray is empty the tray's one line of "what to do now" shows in its place (TableHud.hint_label) and the gold
+## line is hidden.
+##
+## Every order stays in reach without a hidden scroll (newcomer round 2, t06_tray_clipped.png: with the Chronicle open the strip scrolled
+## and its first orders went out of sight). When the tokens don't fit the room the Table gives (max_width) the tray steps down:
+##   1. every token with its words;
+##   2. every token as its number and icon (the board's own badge; the words are in the tooltip);
+##   3. the first tokens as number and icon and a last "+N more" token that opens the rest as a list, each with its words, click and cross.
+## No second row: the bottom band is one token tall, and a second row would cover the board or push the seal. The first tokens never
+## leave: only the newest go behind "+N more".
 ##
 ## It holds no rules: it reads the viewing faction's OrdersController (OrderMarks) and tells its host what was clicked (order_pressed,
 ## order_cancelled), which goes back through the map screen's order API. It is rebuilt by refresh() whenever the orders change, so the
@@ -21,15 +30,17 @@ signal order_cancelled(index: int)
 ## The tray holds this many tokens now (the host shows the hint line while it is none).
 signal changed(count: int)
 
-## How many tokens show at once; past it the strip scrolls sideways.
-const VISIBLE_TOKENS := 7
 const GAP := 6
 const GOLD_PX := 16
-## The room the sideways scroll bar takes under the tokens when there are more than fit.
-const SCROLL_BAR_H := 10.0
 
-var scroll: ScrollContainer
+## How the tray fits its tokens (see the header).
+enum Fit { WORDS, ICONS, MORE }
+
 var strip: HBoxContainer
+## The "+N more" token (Fit.MORE), and the list it opens with the tokens that didn't fit.
+var more_button: Button
+var more_popup: PopupPanel
+var more_list: VBoxContainer
 var gold_box: HBoxContainer
 var gold_icon: TextureRect
 var gold_label: Label
@@ -42,30 +53,42 @@ var _tokens: Array = []
 var _last_count := 0
 var _divider: Control = null
 var _fit_queued := false
-## UI-CLUTTER (#238): the widest the token strip may be, from the Table (the bottom band beside the seal, less the tray's own padding):
-## it shows the tokens that fit, VISIBLE_TOKENS at most, and scrolls for the rest. With the Chronicle open the tray ran off the window's
-## left edge. INF until the Table says.
+## UI-CLUTTER (#238): the widest the token strip may be, from the Table (the bottom band beside the seal, less the tray's own padding).
+## INF until the Table says.
 var max_width := INF
 var _shown := 0
+var _fit_mode := Fit.WORDS
+var _placed_key: Array = []
 
 
 func _init() -> void:
 	name = "OrderTray"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 10)
-	scroll = ScrollContainer.new()
-	scroll.name = "TokenScroll"
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	scroll.visible = false
-	add_child(scroll)
 	strip = HBoxContainer.new()
 	strip.name = "Tokens"
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	strip.add_theme_constant_override("separation", GAP)
-	strip.minimum_size_changed.connect(_queue_fit)  # the tokens' real sizes are known once the tray is in the tree: fit again then
-	scroll.add_child(strip)
+	strip.visible = false
+	add_child(strip)
+	more_button = Button.new()
+	more_button.name = "MoreOrders"
+	more_button.focus_mode = Control.FOCUS_NONE
+	more_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	more_button.custom_minimum_size = Vector2(0, OrderToken.TRAY_H)
+	more_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	more_button.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
+	more_button.visible = false
+	more_button.pressed.connect(open_more)
+	add_child(more_button)
+	more_popup = PopupPanel.new()
+	more_popup.name = "MoreOrdersList"
+	add_child(more_popup)
+	more_list = VBoxContainer.new()
+	more_list.name = "List"
+	more_list.add_theme_constant_override("separation", 4)
+	more_popup.add_child(more_list)
 	gold_box = HBoxContainer.new()
 	gold_box.name = "GoldAfter"
 	gold_box.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -97,16 +120,16 @@ func _init() -> void:
 ## Rebuilds the tokens from `c`'s orders (the viewing faction's own; null or none gives an empty tray).
 func refresh(c: OrdersController) -> void:
 	_controller = c
-	var keep := scroll.scroll_horizontal
 	for t in _tokens:
-		strip.remove_child(t)
+		(t as Node).get_parent().remove_child(t)
 		t.queue_free()
 	_tokens.clear()
 	if _divider != null:
-		strip.remove_child(_divider)
+		if _divider.get_parent() != null:
+			_divider.get_parent().remove_child(_divider)
 		_divider.queue_free()
 		_divider = null
-	var all := OrderMarks.marks(c)
+	var all := OrderMarks.tray_marks(OrderMarks.marks(c))
 	var placed := all.filter(func(m): return not bool(m.realm))
 	var realm := all.filter(func(m): return bool(m.realm))
 	for m in placed:
@@ -115,21 +138,18 @@ func refresh(c: OrdersController) -> void:
 		_divider = VSeparator.new()
 		_divider.name = "RealmDivider"
 		_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.add_child(_divider)
 	for m in realm:
 		_add_token(m, c)
 	_refresh_gold(c)
-	scroll.visible = not _tokens.is_empty()
+	strip.visible = not _tokens.is_empty()
+	_placed_key = []
 	_fit()
-	scroll.scroll_horizontal = keep
-	if all.size() > _last_count and not placed.is_empty() and all.size() > VISIBLE_TOKENS:
-		_show_newest.call_deferred()
 	var count := _tokens.size()
 	_last_count = count
 	changed.emit(count)
 
 
-## The tokens now, placed ones by number and then the realm ones.
+## The tokens now, placed ones by number and then the realm ones (those behind "+N more" too).
 func tokens() -> Array:
 	return _tokens.duplicate()
 
@@ -142,14 +162,29 @@ func token_for(index: int) -> OrderToken:
 	return null
 
 
-## How many tokens show without scrolling (VISIBLE_TOKENS at most, fewer when max_width holds fewer).
+## How many tokens show in the strip itself (the rest are behind "+N more").
 func visible_tokens() -> int:
 	return _shown
 
 
-## True when the strip has more tokens than fit and scrolls sideways.
-func scrolls() -> bool:
-	return _shown < _tokens.size()
+## The tokens behind "+N more" (in its list), in order.
+func more_tokens() -> Array:
+	return _tokens.slice(_shown)
+
+
+## How the tray fits its tokens now (Fit.WORDS, Fit.ICONS or Fit.MORE).
+func fit_mode() -> Fit:
+	return _fit_mode
+
+
+## Opens the list of the tokens behind "+N more", just above its token.
+func open_more() -> void:
+	if more_tokens().is_empty() or not more_button.is_inside_tree():
+		return
+	more_popup.reset_size()
+	var h := more_list.get_combined_minimum_size().y + 16.0
+	var at := more_button.get_global_transform_with_canvas().origin - Vector2(0, h + 4.0)  # an embedded popup stands in the viewport's own coordinates
+	more_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 
 
 ## The tray's width besides its strip: the gold it leaves and the gap before it, counted whether it shows or not, so the room the Table
@@ -176,6 +211,7 @@ func set_compact(on: bool) -> void:
 	for t in _tokens:
 		(t as OrderToken).set_compact(on)
 	_refresh_gold(_controller)
+	_placed_key = []
 	_fit()
 
 
@@ -183,8 +219,11 @@ func set_compact(on: bool) -> void:
 
 func _add_token(m: Dictionary, c: OrdersController) -> void:
 	var t := OrderToken.make(m, c, OrderToken.Look.TRAY, compact)
-	t.pressed.connect(func(i: int): order_pressed.emit(i))
-	t.cancel_requested.connect(func(i: int): order_cancelled.emit(i))
+	t.pressed.connect(func(i: int):
+		if more_popup.visible:
+			more_popup.hide()  # the card it opens is the next thing to read
+		order_pressed.emit(i))
+	t.cancel_requested.connect(func(i: int): order_cancelled.emit(i))  # the list stays open to cancel another
 	strip.add_child(t)
 	_tokens.append(t)
 
@@ -203,34 +242,93 @@ func _refresh_gold(c: OrdersController) -> void:
 	CodexLink.attach(gold_box, TooltipText.codex_for("gold_after_recruits"), func(key): _open_codex(key))
 
 
-## Sizes the scroll to the first tokens: all of them up to seven, so a short list never scrolls and a long one shows seven, and fewer
-## when max_width holds fewer (one at the least).
+## Fits the tokens to max_width (see the header): with their words, else as number and icon, else the first ones and "+N more". Moves
+## nodes only when the fit changed, so a fit never sets off another.
 func _fit() -> void:
 	if _tokens.is_empty():
-		scroll.custom_minimum_size = Vector2.ZERO
 		_shown = 0
+		_fit_mode = Fit.WORDS
+		more_button.visible = false
+		if more_popup.visible:
+			more_popup.hide()
 		return
-	var width := 0.0
-	var height := 0.0
-	var shown := 0
-	var divider := 0.0  # the divider's room, counted when a token after it shows
-	for child in strip.get_children():
-		if child == _divider:
-			divider = GAP + (child as Control).get_combined_minimum_size().x
-			continue
-		if shown >= VISIBLE_TOKENS:
+	var n := _tokens.size()
+	var divider_w := GAP + _divider.get_combined_minimum_size().x if _divider != null else 0.0
+	var first_realm := n
+	for i in n:
+		if bool((_tokens[i] as OrderToken).mark.get("realm", false)):
+			first_realm = i
 			break
-		var more := divider + (child as Control).get_combined_minimum_size().x + (GAP if shown > 0 else 0)
-		if shown > 0 and width + more > max_width:
-			break
-		width += more
-		divider = 0.0
-		height = maxf(height, (child as Control).get_combined_minimum_size().y)
-		shown += 1
+	var mode := Fit.WORDS
+	var shown := n
+	if compact or _strip_width(n, true, divider_w, first_realm) > max_width:
+		mode = Fit.ICONS
+		if _strip_width(n, false, divider_w, first_realm) > max_width:
+			mode = Fit.MORE
+			shown = 0
+			for k in range(n - 1, -1, -1):
+				if _strip_width(k, false, divider_w, first_realm) + (GAP if k > 0 else 0) + _more_width(n - k) <= max_width:
+					shown = k
+					break
+	if mode == Fit.WORDS and compact:
+		mode = Fit.ICONS
 	_shown = shown
-	var scrolling := shown < _tokens.size()
-	scroll.custom_minimum_size = Vector2(ceilf(width), ceilf(height) + (SCROLL_BAR_H if scrolling else 0.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if scrolling else ScrollContainer.SCROLL_MODE_DISABLED
+	_fit_mode = mode
+	var key := [mode, shown, n, compact]
+	if key == _placed_key:
+		return
+	_placed_key = key
+	# place each token: the first `shown` in the strip (the divider before the first realm one), the rest in the "+N more" list
+	for child in strip.get_children():
+		strip.remove_child(child)
+	for child in more_list.get_children():
+		more_list.remove_child(child)
+	for i in n:
+		var t: OrderToken = _tokens[i]
+		if i < shown:
+			if i == first_realm and i > 0 and _divider != null:
+				strip.add_child(_divider)
+			strip.add_child(t)
+			if t.is_compact() != (mode != Fit.WORDS):
+				t.set_compact(mode != Fit.WORDS)
+		else:
+			more_list.add_child(t)
+			if t.is_compact():
+				t.set_compact(false)  # the list has room for the words
+	strip.visible = shown > 0
+	more_button.visible = shown < n
+	more_button.text = "+%d more" % (n - shown)
+	more_button.tooltip_text = TooltipText.plain("%d more orders" % (n - shown),
+		"The tray has no room for these with the Chronicle open. Click to see them as a list: click one to open its card, its cross cancels it.\n\n" +
+		"\n".join(more_tokens().map(func(t): return "%s %s" % [t.chip.text if t.chip != null else "·", String(t.mark.get("label", ""))])))
+	if more_popup.visible:
+		if shown >= n:
+			more_popup.hide()
+		else:
+			more_popup.reset_size()
+
+
+## The strip's width with its first `k` tokens, with their words or as number and icon.
+func _strip_width(k: int, words: bool, divider_w: float, first_realm: int) -> float:
+	var w := 0.0
+	for i in k:
+		w += (_tokens[i] as OrderToken).width_for(words and not compact) + (GAP if i > 0 else 0.0)
+	if k > first_realm and first_realm > 0:
+		w += divider_w
+	return w
+
+
+## The "+N more" token's width.
+func _more_width(hidden: int) -> float:
+	var font := more_button.get_theme_font("font")
+	var style := more_button.get_theme_stylebox("normal")
+	return ceilf(font.get_string_size("+%d more" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, UiPalette.TYPE_FLOOR).x
+		+ style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)) + 2.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+		_queue_fit()  # the tokens' real sizes are known once the tray is in the tree, with the Table's theme: fit again then
 
 
 func _queue_fit() -> void:
@@ -242,19 +340,9 @@ func _queue_fit() -> void:
 
 func _run_fit() -> void:
 	_fit_queued = false
-	if is_instance_valid(scroll):
+	if is_instance_valid(strip):
+		_placed_key = []
 		_fit()
-
-
-func _show_newest() -> void:
-	if not is_instance_valid(scroll) or _tokens.is_empty():
-		return
-	var newest := -1
-	for t in _tokens:
-		if not bool((t as OrderToken).mark.get("realm", false)):
-			newest = _tokens.find(t)
-	if newest >= 0:
-		scroll.ensure_control_visible(_tokens[newest])
 
 
 func _open_codex(key: String) -> void:

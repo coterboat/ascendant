@@ -52,6 +52,35 @@ func _init() -> void:
 ## An army's header as [the one-line header: its report name and where it is ("The Crown's 1st at Crownkeep"), the line under
 ## it: who is in it ("Spearmen, Crossbowmen and Knight Captain"; a ruler's army: "Ruler of the Aurel Crown")], from
 ## TurnReportText.army_title's own words (#125).
+## The most lines who is in an army takes under its name (the rest is in its hover), and the width they wrap in (the card's text
+## column).
+const MEMBERS_LINES := 2
+const MEMBERS_W := TableLayout.CARD_W - 50.0
+
+
+## Who is in army `a`, as its header says it (header_parts), when it fits MEMBERS_LINES lines of `width` in `font` at `size`;
+## otherwise its first entries and "and N more", shortened at a whole entry (the hover has them all). Newcomer round 2: one
+## clipped line cut it mid-word ("...and Thornmane Sha...").
+static func members_line(st: GameState, a: Army, font: Font, size: int, width: float) -> String:
+	var full := String(header_parts(st, a)[1])
+	if a.ruler != null or font == null or _fits(full, font, size, width):
+		return full
+	var parts := []
+	for role in ["unit", "commander", "ruler"]:
+		for en in TurnReportText._army_entries(a):
+			if en.role == role:
+				parts.append(String(en.name) if int(en.count) == 1 else "%d %s" % [int(en.count), TurnReportText._plural_name(String(en.name))])
+	for k in range(parts.size() - 1, 0, -1):
+		var text := RulerRules._cap("%s and %d more" % [", ".join(parts.slice(0, k)), parts.size() - k])
+		if _fits(text, font, size, width):
+			return text
+	return RulerRules._cap("%s and %d more" % [parts[0], parts.size() - 1])
+
+
+static func _fits(text: String, font: Font, size: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width * MEMBERS_LINES * 0.85  # wrapping wastes a little
+
+
 static func header_parts(st: GameState, a: Army) -> Array:
 	var name := TurnReportText.army_name(st, a.id, a.owner)
 	var bare := TurnReportText.army_title(st, a, false)
@@ -151,12 +180,14 @@ func _build_panel(a: Army, mine: bool) -> void:
 		_add_danger(a, box)  # newcomer round 2: the danger is the first line under the name, never behind "More"
 	# Who is in it goes on the line under the name (#125: a big army's header wrapped to three lines), on one line here: the
 	# full list is its tooltip and the fighters are under it.
-	var who := add_text(String(parts[1]), title.tooltip_text, UiPalette.TEXT_SECONDARY, box)
+	# Newcomer round 2: one clipped line cut it mid-word ("...and Thornmane Sha..."). Now up to two lines, cut only at a word with an
+	# ellipsis when even that is too short, and the hover starts with the whole list.
+	var who := add_text(String(parts[1]), "%s\n\n%s" % [TooltipText.wrap_text(String(parts[1])), title.tooltip_text], UiPalette.TEXT_SECONDARY, box)
 	who.name = "ArmyMembers"
 	who.add_theme_font_size_override("font_size", 15)
-	who.autowrap_mode = TextServer.AUTOWRAP_OFF
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.max_lines_visible = MEMBERS_LINES
+	who.text = members_line(state, a, who.get_theme_font("font"), 15, MEMBERS_W)
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
@@ -281,7 +312,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.
 	var holds := _march_refusal(a, list)
 	march_button = action_button("MarchButton", "March", "march", "", "move")
-	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends. %s" % RulesCodex.text("move")) \
+	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends.") \
 		if holds.is_empty() else TooltipText.plain("March", holds)
 	CodexLink.attach(march_button, "move", map.request_codex)
 	march_button.disabled = not holds.is_empty()
@@ -299,9 +330,10 @@ func _add_actions(a: Army, box: Control) -> void:
 	var choice := FortPanel.siege_choice(map, a.location)
 	if not choice.is_empty():
 		siege_button = action_button("SiegeButton", "Storm the walls" if choice == "storm" else "Sally: lift the siege", "siege", "")
-		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies at %s besiege its fort. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each. To lift a siege you are not part of, march away. %s" \
-			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out against the besiegers, which lifts the siege if the sally wins, or to stay inside. %s") % [
-				state.find_province(a.location).name, RulesCodex.text("storm" if choice == "storm" else "sally")])
+		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
+		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each." \
+			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out (a win lifts the siege) or to stay inside, with the odds.") % [
+				state.find_province(a.location).name])
 		CodexLink.attach(siege_button, "storm" if choice == "storm" else "sally", map.request_codex)
 		siege_button.toggle_mode = true
 		siege_button.button_pressed = cards.section_open("siege")

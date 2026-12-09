@@ -76,6 +76,12 @@ var _is_capital := false
 var _has_fort := false
 var _east := false
 var _base_tooltip := ""
+## The tooltip's parts (_compose_tooltip): the title and its answer line, the fog paragraph, how the map draws it.
+var _head_tooltip := ""
+var _fog_tooltip := ""
+var _marks_text := ""
+var _answer := ""
+const CLICK_HINT := "Click to see its terrain, income and armies."
 
 var name_label: Label
 var income_label: Label
@@ -143,9 +149,13 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var owner_name := "nobody (neutral)" if p.owner.is_empty() else state.find_faction(p.owner).faction_name
 	var grown := AscensionRules.terrain_note(p)  # M4-2: "grown by the Wild Spreads; it was hills"
-	tooltip_text = TooltipText.plain("%s: %s%s, owned by %s" % [p.name, p.terrain.capitalize(), " (%s)" % grown if not grown.is_empty() else "",
-		owner_name], "%s Click to see its terrain, income and armies." % marks_text(p, state.sieges))
-	_base_tooltip = tooltip_text
+	# Newcomer rounds 1 and 2: the province tooltip was a wall (the Ironspike one filled half the screen). The answer first: what it
+	# earns and what a click does; then the fog paragraph; how the map draws it last (the legend's words), the codex behind F1.
+	_answer = "Income %d gold a turn. %s" % [int(Breakdown.province_income(state, p.id).total), CLICK_HINT]
+	_head_tooltip = TooltipText.plain("%s: %s%s, owned by %s" % [p.name, p.terrain.capitalize(), " (%s)" % grown if not grown.is_empty() else "",
+		owner_name], _answer)
+	_marks_text = marks_text(p, state.sieges)
+	_compose_tooltip()
 	CodexLink.attach(self, TooltipText.codex_for("province"), codex_requested.emit)
 
 	var box := VBoxContainer.new()
@@ -301,9 +311,8 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 	vision_level = FogView.vision_level(state, viewer, province_id, memory)
 	if vision_level.is_empty():
 		return
-	var text := FogView.province_text(state, viewer, province_id, memory)
-	_base_tooltip += "\n\n" + TooltipText.wrap_text(text)
-	tooltip_text = _base_tooltip
+	_fog_tooltip = FogView.province_text(state, viewer, province_id, memory)
+	_compose_tooltip()
 	for a in state.armies:
 		if a.location != province_id:
 			continue
@@ -311,7 +320,9 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 		if b == null:
 			continue
 		if a.owner == viewer:
-			b.tooltip_text += "\n\n" + TooltipText.wrap_text(FogView.army_sight_line(a))
+			var sight := "\n\n" + TooltipText.wrap_text(FogView.army_sight_line(a))
+			var codex_at := String(b.tooltip_text).rfind("\n\nCodex: ")
+			b.tooltip_text = b.tooltip_text + sight if codex_at < 0 else b.tooltip_text.insert(codex_at, sight)  # the codex line stays last
 			continue
 		if not FogView.is_stand_in(a):
 			continue
@@ -498,6 +509,27 @@ func _draw_sprout() -> void:
 ## What the ring and markers say, in words: "Player 1's province: Vermilion ring, circle emblem.
 ## Capital (the crown). Fort (the tower)." Neutral provinces get the slate ring and shield. With sieges (M3c) the
 ## fort is the chip under the income.
+## The tooltip from its parts: the answer first, the fog paragraph, then how the map draws it (the board's tooltip swaps that last
+## paragraph for its own words: marks_paragraph()).
+func _compose_tooltip() -> void:
+	var parts := [_head_tooltip]
+	if not _fog_tooltip.is_empty():
+		parts.append(TooltipText.wrap_text(_fog_tooltip))
+	parts.append(TooltipText.wrap_text(_marks_text))
+	_base_tooltip = "\n\n".join(parts)
+	tooltip_text = _base_tooltip
+
+
+## The answer line as it stands in the tooltip (wrapped): its income and what a click does.
+func click_hint_line() -> String:
+	return TooltipText.wrap_text(_answer)
+
+
+## The tooltip's last paragraph as it stands in it: how the map draws this province.
+func marks_paragraph() -> String:
+	return TooltipText.wrap_text(_marks_text)
+
+
 func marks_text(p: Province, sieges: bool = false) -> String:
 	var text := "Neutral: slate ring, shield emblem." if owner_seat < 0 else "Player %d's province: %s ring, %s emblem." % [
 		owner_seat + 1, UiPalette.seat_color_name(owner_seat), SeatEmblem.shape_of(owner_seat)]

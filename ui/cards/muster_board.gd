@@ -133,7 +133,7 @@ func _add_engines(me: Army) -> void:
 	engines_label.name = "EnginesLabel"
 	engines_label.add_theme_font_size_override("font_size", 16)
 	engines_label.tooltip_text = TooltipText.plain("Siege engines", "Engines move only when you say so. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
-		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, RulesCodex.text("muster")])
+		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, WHEN])
 	engines_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	engines_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	engines_row.add_child(engines_label)
@@ -235,6 +235,10 @@ func button_order(kind: String) -> MusterOrder:
 	return null
 
 
+## When a muster happens, in one line (the muster codex entry, F1 on any of these, has the rest).
+const WHEN := "It is an order: it happens first when the turn resolves, before any march, so a new army can be given its own move this turn."
+
+
 func _refresh_buttons() -> void:
 	var texts := {"split": "Split", "merge": "Merge all", "swap": "Swap commanders", "engines": "Send engines"}
 	for pair in _button_pairs():
@@ -243,26 +247,28 @@ func _refresh_buttons() -> void:
 		var order := button_order(kind)
 		var why := ""
 		var body := ""
+		# Newcomer round 1 (t31_merge_all_wall_of_text.png): these hovers carried the whole muster codex entry. Now what the button does
+		# and when; the rules are the codex's (F1 on the button).
 		match kind:
 			"split":
-				body = "Split the fighters you ticked off into a new army that can be given its own move this turn, or, with none ticked, the back half of this army. %s" % RulesCodex.text("muster")
+				body = "Split the fighters you ticked off into a new army, or, with none ticked, the back half of this army. %s" % WHEN
 				if order == null:
 					why = "Click portraits to tick the fighters to split off. An army of one fighter can't be split."
 			"merge":
 				# Newcomer round 2: a merge is an order, and the army it empties can't march that turn; say so where it is ordered.
 				var into := TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "your partner army"
-				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. It is an order, carried out first when the turn ends: this army then can't march on its own this turn, but %s can, and takes everyone with it. %s" % [
-					into if not partner_id.is_empty() else "none yet", into, RulesCodex.text("muster")]
+				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. This army then can't march on its own this turn, but %s can, and takes everyone with it. %s" % [
+					into if not partner_id.is_empty() else "none yet", into, WHEN]
 				if order == null:
 					why = "You have no other army here to merge with. Armies muster only within one province."
 			"swap":
 				body = "This army and your partner army (%s) exchange commanders at once, so neither is ever without one. %s" % [
-					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
 				if order == null:
 					why = "You have no other army here to swap commanders with."
 			"engines":
 				body = "Send the engines the stepper says (%d) from this army to your partner army (%s), without any fighters: it carries them from here on. %s" % [
-					engines_going, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+					engines_going, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
 				if partner_id.is_empty():
 					why = "You have no other army here to carry the engines."
 				elif order == null:
@@ -471,7 +477,7 @@ func _line(text: String, colour: Color, node_name: String) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
 	l.add_theme_color_override("font_color", colour)
-	l.tooltip_text = TooltipText.plain("Muster forecast", "What the order would do, worked out with the rules the turn uses, before you give it. Strength is the army card's rough size guide (attack plus defense of its fighters); sight is how many provinces around it the army sees. %s" % RulesCodex.text("muster"))
+	l.tooltip_text = TooltipText.plain("Muster forecast", "What the order would do, worked out with the rules the turn uses, before you give it. Strength is the army card's rough size guide (attack plus defense of its fighters); sight is how many provinces around it the army sees. %s" % WHEN)
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	CodexLink.attach(l, MusterRules.CODEX, map.request_codex)
 	forecast_lines.add_child(l)
@@ -599,7 +605,7 @@ class DropZone extends PanelContainer:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		z.add_child(l)
-		z.tooltip_text = TooltipText.plain("New army", "Drop fighters here to split them off into a new army at this place. It gets the next number, appears at once, and can be given a move this turn. %s" % RulesCodex.text("muster"))
+		z.tooltip_text = TooltipText.plain("New army", "Drop fighters here to split them off into a new army at this place. It gets the next number, appears at once, and can be given a move this turn. %s" % WHEN)
 		return z
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
