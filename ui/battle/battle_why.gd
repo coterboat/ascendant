@@ -15,7 +15,15 @@ extends RefCounted
 ##                     sum to the log's numbers, the attack and defense, the roll
 ##     "morale"        [BattleExplain.explain_morale] for this round's morale checks so far
 ##     "caption"       the caption on screen (BattleCaptions lines of the last caption beat fired)
-##     "totals"        [{side, name, attacks, hits, dealt, expected}] this round so far; "totals_text"
+##     "totals"        [{side, name, attacks, hits, dealt, expected}] this round so far
+##     "totals_round"  the round "totals_text" speaks of: this round once an attack of it has landed, before that the
+##                     round before (whose caption is the one on screen), so the caption and the numbers under it are
+##                     always the same round's (newcomer round 4: "Round 3: the walls..." over round 4's empty "0 of 0")
+##     "totals_text"   "Round 3: Thornmane Clans dealt 80 (19 of 33 hits, about 79 expected) · ..." ("Round 4 so far: ..."
+##                     while its attacks are still landing); "" before any attack has landed
+##     "so_far"        the whole battle so far in the strength bars' own numbers (BattleExplain.side_strength), so
+##                     the panel never reads as if nothing happened while the bars have fallen: "Battle so far:
+##                     Thornmane Clans 438 of 710 hp (lost 272) · Aurel Crown 214 of 439 hp (lost 225)."; "" before round 1
 ##     "feed"          this round's notable events so far, newest last, at most FEED_MAX:
 ##                     [{beat, event, kind, text, codex}]; "feed_more" counts the older ones left out
 ##     "selected"      BattleExplain.explain_fighter of the selected fighter now ({} when none)
@@ -40,6 +48,7 @@ var _round_at := PackedInt32Array()  # per position p (beats fired): the round o
 var _attack_at := PackedInt32Array()  # per p: the event of the last attack landed in that round, -1
 var _caption_at := PackedInt32Array()  # per p: the beat of the last caption fired, -1
 var _totals_at: Array = []  # per p: [[attacks, hits, dealt, expected] per side] this round so far (shared arrays)
+var _round_totals := {}  # round -> its final totals (the same shape), for every round that another round followed
 var _rounds := {}  # round -> {"attacks": A, "morale": [[beat, event]], "feed": [entries], "end": round_end event,
                    #           "rout": {side: beat}, "last_attack_beat": beat}
 
@@ -83,6 +92,8 @@ func _build() -> void:
 		var ev := int(b.event)
 		match String(b.kind):
 			"round_start":
+				if rnd >= 1:
+					_round_totals[rnd] = tot
 				rnd = int(b.round)
 				atk = -1
 				tot = _zero_totals()
@@ -198,11 +209,22 @@ func at(p: int, state: Dictionary, selected: int = -1) -> Dictionary:
 	var out := {"position": p, "round": n}
 	var totals := []
 	var tot: Array = _totals_at[p]
-	for si in _log.sides.size():
-		totals.append({"side": si, "name": _side_name(si), "attacks": int(tot[si][0]), "hits": int(tot[si][1]), "dealt": int(tot[si][2]),
-			"expected": float(tot[si][3])})
+	totals = _totals_of(tot)
 	out.totals = totals
-	out.totals_text = _totals_text(totals) if n >= 1 else ""
+	var landed := 0
+	for t in totals:
+		landed += int(t.attacks)
+	var shown_round := n
+	var shown := totals
+	if landed == 0 and _round_totals.has(n - 1):
+		shown_round = n - 1
+		shown = _totals_of(_round_totals[n - 1])
+	out.totals_round = shown_round
+	out.totals_text = ""
+	if shown_round >= 1 and shown.any(func(t): return int(t.attacks) > 0):
+		var still := shown_round == n and landed < int(info.attacks)
+		out.totals_text = "Round %d%s: %s" % [shown_round, " so far" if still else "", _totals_text(shown)]
+	out.so_far = _so_far(state) if n >= 1 else ""
 	var feed := []
 	for f in info.feed:
 		if int(f.beat) < p:
@@ -222,6 +244,23 @@ func at(p: int, state: Dictionary, selected: int = -1) -> Dictionary:
 	out.selected = _player.explain(selected) if selected >= 0 else {}
 	out.chips = _chips(p, n, info, state)
 	return out
+
+
+func _totals_of(tot: Array) -> Array:
+	var out := []
+	for si in _log.sides.size():
+		out.append({"side": si, "name": _side_name(si), "attacks": int(tot[si][0]), "hits": int(tot[si][1]), "dealt": int(tot[si][2]),
+			"expected": float(tot[si][3])})
+	return out
+
+
+## The whole battle so far, in the numbers under the strength bars.
+func _so_far(state: Dictionary) -> String:
+	var parts := []
+	for si in _log.sides.size():
+		var st := BattleExplain.side_strength(_log, state, si)
+		parts.append("%s %d of %d hp (lost %d)" % [_side_name(si), int(st.hp), int(st.hp_start), int(st.hp_start) - int(st.hp)])
+	return "Battle so far: %s." % " · ".join(parts)
 
 
 func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, feed: Array) -> String:
@@ -254,6 +293,9 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 			for t in totals:
 				landed += int(t.attacks)
 				hits += int(t.hits)
+			if landed == 0:
+				# Newcomer round 4: "0 of 55 have landed" over bars that had fallen read as a broken count.
+				return "Round %d begins: %d attacks to come, none landed yet." % [n, int(info.attacks)]
 			return "Round %d · attacks: %d of %d have landed, %d %s." % [n, landed, int(info.attacks), hits, "hit" if hits == 1 else "hits"]
 		"wounds":
 			var fell := feed.filter(func(f): return f.kind == "death").size()
