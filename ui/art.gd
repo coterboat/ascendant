@@ -264,6 +264,7 @@ class PortraitCard extends Control:
 	## CW gaps: the unit's (or ruler's) name, written on the placeholder's foot when the card is tall enough (LABEL_MIN_HEIGHT), so a
 	## card whose art hasn't landed (the Candlewake's, waiting on the owner's review) reads as a named card, not a blank.
 	var label := ""
+	var _label_top := -1.0  # the name band's top as last drawn (-1 without one): the count badge sits above it
 	var ruler := false  # a ruler's card: the placeholder shows a crown over the bust
 	## A count drawn in a badge at the bottom right ("2" for two of this unit), or 0 for none.
 	var count := 0:
@@ -284,6 +285,7 @@ class PortraitCard extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		var inner := r.grow(-2.0)
 		draw_rect(r, UiPalette.KEYLINE_INK)
+		_label_top = -1.0
 		if texture != null:
 			var src := Rect2(Vector2.ZERO, texture.get_size())
 			if crop == Art.Crop.FACE:
@@ -331,26 +333,37 @@ class PortraitCard extends Control:
 		var foot := r.end.y
 		if not label.is_empty() and r.size.y >= Art.LABEL_MIN_HEIGHT:
 			foot = _draw_label(r)
+			_label_top = foot
 		if not initial.is_empty() and r.size.y >= 40.0:
 			# The initial sits on the chest like a monogram, under the head (above the name's band when there is one).
 			var font := get_theme_default_font()
 			var fs := int(clampf(unit * 0.3, 12.0, 40.0))
 			var pos := Vector2(r.position.x, minf(top + unit * 0.2 + fs * 0.75, foot - 4.0))
-			draw_string_outline(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, 4, UiPalette.KEYLINE_INK)
-			draw_string(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, UiPalette.GILT)
+			# With a count badge lifted above the name band, the monogram keeps to the left of it.
+			var span := r.size.x * 0.55 if count > 1 and foot < r.end.y else r.size.x
+			draw_string_outline(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, span, fs, 4, UiPalette.KEYLINE_INK)
+			draw_string(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, span, fs, UiPalette.GILT)
 
-	## The name on a keyline band across the placeholder's foot, in the text colour, shrunk to fit the width; returns the band's top.
+	## The name on a keyline band across the placeholder's foot, in the text colour, shrunk to fit the width (a name that still
+	## doesn't fit at the smallest size breaks at its last space onto a second line: "Mother / Tallow"); returns the band's top.
 	func _draw_label(r: Rect2) -> float:
 		var font := get_theme_default_font()
+		var room := r.size.x - 6.0
 		var fs := int(clampf(r.size.x * 0.13, 10.0, 16.0))
-		while fs > 9 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 6.0:
+		while fs > 9 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
 			fs -= 1
-		var h := fs + 8.0
+		var lines := [label]
+		var cut := label.rfind(" ")
+		if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room and cut > 0:
+			lines = [label.substr(0, cut), label.substr(cut + 1)]
+		var line_h := fs + 3.0
+		var h := line_h * lines.size() + 5.0
 		var band := Rect2(r.position.x, r.end.y - h, r.size.x, h)
 		draw_rect(band, Color(UiPalette.KEYLINE_INK, 0.82))
 		draw_line(band.position, Vector2(band.end.x, band.position.y), frame, 1.0)
-		draw_string(font, Vector2(band.position.x + 3.0, band.end.y - 5.0), label, HORIZONTAL_ALIGNMENT_CENTER, band.size.x - 6.0, fs,
-			UiPalette.TEXT_PRIMARY)
+		for k in lines.size():
+			draw_string(font, Vector2(band.position.x + 3.0, band.position.y + 2.0 + line_h * (k + 1) - 3.0), String(lines[k]),
+				HORIZONTAL_ALIGNMENT_CENTER, room, fs, UiPalette.TEXT_PRIMARY)
 		return band.position.y
 
 	func _draw_count() -> void:
@@ -359,7 +372,8 @@ class PortraitCard extends Control:
 		var text := "×%d" % count
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0
 		var h := fs + 4.0
-		var box := Rect2(size.x - w - 2.0, size.y - h - 2.0, w, h)
+		var bottom := _label_top if _label_top >= 0.0 else size.y - 2.0  # above the placeholder's name, never over it
+		var box := Rect2(size.x - w - 2.0, bottom - h, w, h)
 		draw_rect(box, Color(UiPalette.KEYLINE_INK, 0.88))
 		draw_rect(box, UiPalette.GILT, false, 1.0)
 		draw_string(font, Vector2(box.position.x + 4.0, box.end.y - 4.0 - fs * 0.08), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiPalette.TEXT_PRIMARY)
