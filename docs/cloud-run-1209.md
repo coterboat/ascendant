@@ -32,5 +32,9 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 - compile_check: 559 scripts, 0 failed (84 s)
 - full suite: (running)
 - boot_check: (pending)
-- screenshot walk (`play_shots.gd --defaults --fresh --every=4 --battles=3 --fast`): (running)
+- screenshot walk (`play_shots.gd --defaults --fresh --every=4 --battles=3 --fast`, Xvfb 1600x900): a whole game in 15 min, 49 shots,
+  0 ERROR lines. The bot's Crown lost to the computer's Clans on turn 17 (13 provinces to 1, 10 battles). Looked at the title, build
+  screen, turn-1 board, turn-16 report and victory screen: all legible, nothing clipped apart from the victory screen's Paths list
+  (it scrolls).
+- newcomer round 1 (a fresh agent, Age of Wonders fan, no source access, `tools/qa/play/`): playing.
 - focused tests after the three fixes: `--only=test_ruler_panel,test_magic_ui,test_cast` 42 passed, 0 failed, 0 SCRIPT ERROR lines.
