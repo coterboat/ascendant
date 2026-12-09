@@ -91,6 +91,11 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 - **Armies never visibly meet in a battle** (round 4: "two blobs, nothing touching"). The playback has no approach or clash motion, only
   a step forward and a short lunge. It needs new animation: a "close to contact" walk in the first round; ladders and the ram in a storm
   (climb and ram poses from the art lead, the rig line #228); and your call on whether formations may move during playback.
+- **Games of three (Noonfork), four calls I made that are yours:** (1) Player 3 can be "Nobody", which keeps the two-player Noonfork
+  game reachable; (2) picking Noonfork ticks the Candlewake box, since a game of three needs all three factions; (3) with two rivals
+  equally near, the computer marches on the one whose fighters it sees fewer of; (4) a player who is out sees the whole board and
+  watches the computers finish with Next turn. **Length:** three-way games run a median 32 turns; the bar sets no length for them.
+  Say if you want one.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -160,7 +165,30 @@ turns (target 10-16), guttering in 73-80% of games (target 10-40%), and most arm
 long stretches at flame 0, which points at the flame budget. Looked at: a Crown game against the Candlewake computer, turn 11's ritual
 dialog and turn 14's report (the Raise the Snuffed line and the computer's note with its reason).
 
-**Lanes now:** seat3 (three seats, elimination, warnings; claude/b6-seat3); full suite on the cwai merge running.
+**Full suite after the cwai merge: 2335 passed, 0 failed, no SCRIPT ERROR.**
+
+**Lane seat3 merged (d809d58, a812cf5, 406046e, 4febc29, 4b3217a, e3a1a88, 869c311, 884870e), verified (compile 597/0; three
+seats, three-way records, byte gate, faction audit, Candlewake computer, Wick, magic, screens fit, computer seats, fog report, map
+registry: 136 passed, 1 failed, then 18/0 on the re-record):** Noonfork seats two or three players. In a game of three, a faction
+whose capital another faction holds at the end of a turn is out: its armies and ruler leave, its land is left unowned and
+ungarrisoned, its enchantments and Wake marks lift. The last one standing wins; the last two falling in the same turn is a draw.
+Two-player games still end on the capture, byte for byte as before (byte gate, main_records, m5, fog/magic/sieges off all pass with
+no two-seat fixture re-recorded). Each ruling sits behind one seam (card ASC-3WAY-1209): who may sit at a map
+(`FactionData.max_seats`), whether anyone can go out (`EliminationRules.MIN_SEATS`), what puts a faction out
+(`EliminationRules.falls`), what going out does (`EliminationRules.remove`), who wins (`VictoryCheck.check`); elimination is the
+turn's last phase. Warnings: your capital card reads "yours; losing it puts you out", and the danger notice names the turn it can fall;
+a rival going out is a notice that names who took what and who is left, and the opponent plaque strikes them through ("Out, turn N").
+The new game screen has a third seat with a gilt paragraph explaining a game of three. The computer, with two rivals, marches on the
+nearer capital (the one with fewer fighters it can see when equally near). Three-way games have their own recorded fixture
+(`tests/fixtures/three_way_records.json`, three rotations, 40 turns each), **re-recorded on this branch after the merge**: the seat3
+tip matched the old file (4/0), and only the cwai lane (merged just before) moves the games; the dice are unchanged. Fixed on the way:
+a fog view with two rivals' armies remembered in one hidden province refused to load. **60 computer-only games on Noonfork (seeds
+1-60, all six seat orders, every system on, Normal everywhere, before cwai):** seats 31.7/31.7/30.0%; the Crown 40.0%, the Clans 26.7%,
+the Candlewake 26.7% (band 25-42%); 1 draw (1.7%); median length 32 turns (13-60, 3 unfinished at the 60-turn cap); the Clans go out
+first in half the games. Looked at: the new game screen with three seats, and a staged "You put a rival out" notice (the rival's capital
+emptied for the picture; the real rules then put it out).
+
+**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal). Full suite on the seat3 merge running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
