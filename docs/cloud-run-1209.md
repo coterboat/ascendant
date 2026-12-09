@@ -79,6 +79,14 @@ throughout. Round 1's fixes held. New findings, worst first:
 5. **The order tray scrolls its first orders out of sight** with the Chronicle open; recruiting is a click per unit; tooltips are still
    walls of text. **Lane tray.**
 
+**Lane endgame merged (c5293c1), one regression open:** the results page can't be skipped by a held key (no button focused, keys
+wait 1.2 s, Tab then Enter); the last turn's replay holds back "Game over" and each plate's owner until the capture plays; Merge all
+keeps the card open on the merged army, and for 0.7 s a click where a card just closed does nothing on the board; focusing frames the
+province in the uncovered map (C/Home centres on the capital, now named in tooltips); the map waits behind "Raising the land..."
+instead of black; the first battle you fight offers Watch. Looked at: the results page, the last turn playing out. Tests on the merged
+branch: compile 564/0; 479 passed, **1 failed**: `test_order_tray`'s live probe ("the mouse over a board token hovers it": nothing is
+hovered there). Reproduced on the lane's own branch; sent back to the lane to fix.
+
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
 is the test rig's silent audio driver. So no Ludo credits spent yet: nothing a player hit was missing art.
