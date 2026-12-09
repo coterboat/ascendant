@@ -113,7 +113,8 @@ art, battle stage, simple view, codex, turn report text, victory, three-sided; b
 art, the turn report and battle rosters; its side marches home to the Long Vigil; the codex's fort list follows the seated capitals; its
 missing art shows a deliberate placeholder (a named silhouette and initial; a "C" pennant), looked at. No art generated.
 
-**Lane battle merged (5d227a1, 6e9fcab, b69e272, e560944), testing:** the Why panel's "0 of 0 hits" was two rounds mixed (the counts
+**Lane battle merged (5d227a1, 6e9fcab, b69e272, e560944), verified (compile 581/0; 558 passed, 0 failed across test_battle*, fort
+panel, odds_agree, selection cards, siege, test_ai_*, codex, endgame):** the Why panel's "0 of 0 hits" was two rounds mixed (the counts
 were right): every totals line now names its round, "Round 4 begins: 55 attacks to come", and a "Battle so far" line equals the bars
 (test against the recorded storm). Space played nothing because the Watch button kept the focus and Space pressed it again (real-input
 probe on the round's own save). A won fight's cost is forecast from the same test battles ("likely win · won 24 of 24 test battles; if
