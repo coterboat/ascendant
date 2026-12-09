@@ -652,6 +652,7 @@ func _advance() -> void:
 				_show_watch()
 				return
 			_show_current_player()
+			announce_losses()
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
 				_open_report_when_played(REPORT_CUE_DELAY if new_turn else 0.2)
@@ -674,6 +675,33 @@ func _show_current_player(play: bool = true) -> void:
 		map.select_province(capital.id)
 	_fog_hint()
 	_update_hud()
+
+
+## Newcomer round 1 (Stonegate on turn 20 and Bloodfen on turn 29 were lost and noticed only from the map's colour, the Chronicle being
+## dismissed every turn): when the turn that just resolved took provinces from the person at the controls, a notice says so and stays
+## until they press OK or end the turn, once per seat and turn. Returns the notice's text, or "" when nothing was lost.
+var _losses_noticed := {}  # "<faction id>|<report turn>" -> true
+
+
+func announce_losses() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var key := "%s|%d" % [fid, int(report.get("turn", 0))]
+	if int(report.get("turn", 0)) <= 0 or _losses_noticed.has(key):
+		return ""
+	var lost := ChronicleModel.lost_provinces(report.get("events", []), fid, map.state)
+	if lost.is_empty():
+		return ""
+	_losses_noticed[key] = true
+	var lines := PackedStringArray()
+	for l in lost:
+		lines.append(String(l.text))
+	var text := "%s Its income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines) if lost.size() == 1 \
+		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
+	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
+	return text
 
 
 ## M5-2 (§11.1): the first fog turn's one-line hint, until a player presses Got it (remembered in the settings). Only
@@ -747,6 +775,7 @@ func _clear_kept_frame() -> bool:
 ## The cover is down (after _rebuild_under_cover): the last turn plays on the board, then the report opens.
 func _on_handoff_acknowledged() -> void:
 	_play_on_board(session.current_player())
+	announce_losses()
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
 

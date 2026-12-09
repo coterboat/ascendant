@@ -493,7 +493,16 @@ func test_the_summary_line_counts_what_happened() -> void:
 	assert_eq(sum.gold.text, "Gold %d → %d, +%d a turn" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 a turn")
 	var rival := ChronicleModel.summary(ChronicleModel.build(t.report, t.state, CLANS), t.report, t.state, CLANS)
 	var rt: Variant = rival.chips.map(func(c): return String(c.text))
-	assert_true(rt.has("1 battle won") and rt.has("-2 provinces"), "the Clans: %s" % [rt])
+	assert_true(rt.has("1 battle won"), "the Clans: %s" % [rt])
+	# Newcomer round 1: a loss names the provinces, and is never netted against a gain.
+	var lost_chip: Array = rival.chips.filter(func(c): return String(c.text).begins_with("Lost "))
+	assert_eq(lost_chip.size(), 1, "one chip for the losses: %s" % [rt])
+	assert_true(String(lost_chip[0].text).contains("Wildmoor") and String(lost_chip[0].text).contains("Deepwood"), lost_chip[0].text)
+	assert_eq(String(lost_chip[0].tone), "bad")
+	assert_false(rt.has("-2 provinces"), "no net count")
+	var mixed := ChronicleModel.summary([{"facts": {"province": 1}}, {"facts": {"province": -1, "lost_place": "Stonegate"}}], {"events": []}, t.state, CROWN)
+	var mt: Variant = mixed.chips.map(func(c): return String(c.text))
+	assert_eq(mt, ["Lost Stonegate", "+1 province"], "one taken and one lost: both said, not 0")
 	var quiet := ChronicleModel.summary([], {"events": []}, t.state, CROWN)
 	assert_true(quiet.empty, "a quiet turn has no chips")
 
@@ -511,6 +520,21 @@ func test_the_summary_names_the_units_a_turn_raised_and_a_rivals_gains() -> void
 	var seen := [{"facts": {"seen_capture": CLANS}}, {"facts": {"seen_capture": CLANS}}]
 	var abroad: Variant = ChronicleModel.summary(seen, {"events": []}, t.state, CROWN).chips.map(func(c): return String(c.text))
 	assert_true(abroad.has("Clans +2 provinces"), "Clans +2 provinces: %s" % [abroad])
+
+
+func test_the_provinces_you_lost_are_named_for_the_report_and_the_notice() -> void:
+	var t := _grouping_turn()
+	var lost := ChronicleModel.lost_provinces(t.report.events, CLANS, t.state)
+	var names: Variant = lost.map(func(l): return String(l.name))
+	assert_true(names.has("Wildmoor") and names.has("Deepwood"), "%s" % [names])
+	for l in lost:
+		assert_eq(String(l.by), CROWN)
+		assert_eq(String(l.text), "%s was taken by the Crown." % l.name)
+	assert_eq(ChronicleModel.lost_provinces(t.report.events, CROWN, t.state), [], "the taker lost nothing")
+	assert_eq(ChronicleModel.lost_provinces(t.report.events, "", t.state), [], "nobody at the controls")
+	var capital := [_event("captured", ["crownkeep"], [CLANS, CROWN], [], {"is_capital": true})]
+	assert_eq(String(ChronicleModel.lost_provinces(capital, CROWN, t.state)[0].text),
+		"Crownkeep, your capital, was taken by the Clans: you cannot recruit until you retake it.")
 
 
 # --- opening, needs, pins ------------------------------------------------------------------------------------------
