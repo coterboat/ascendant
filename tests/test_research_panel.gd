@@ -581,3 +581,34 @@ func test_the_panel_says_what_research_carries_on_with_as_the_chip_does() -> voi
 	assert_eq(chosen.carried_research(), "", "a pick is not carried on")
 	assert_false(_visible_text(chosen.sidebar).contains("carries on by itself"), "and the panel says nothing of carrying on")
 	chosen.free()
+
+
+## Newcomer round 3: after the Oath, Spearmen became Sunspears and the recruit list changed with no notice the player saw. The turn
+## that transforms your people names each renamed unit, old → new, in the turn-start notice, once; a rival's transformation doesn't.
+func test_a_transformation_names_its_renamed_units_in_the_turn_start_notice() -> void:
+	var s := AscensionRules.with_nodes(_paths(), CROWN, ["crown_drillyard", "crown_charters", "crown_oath_dawn"])
+	s.find_faction(CROWN).research_points = AscensionRules.node_cost("crown_celestial_host")
+	var game := _game_from(s)
+	game.autosave_enabled = false
+	assert_eq(game.session.queue_research("crown_celestial_host"), "", "the transformation is queued")
+	assert_eq(game.end_turn(), "")
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	assert_eq(game.end_turn(), "")
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	assert_eq(game.session.current_player(), CROWN)
+	var event := {}
+	for e in game.session.turn_report_for(CROWN).get("events", []):
+		if String(e.get("type", "")) == "transformed":
+			event = e
+	assert_false(event.is_empty(), "the turn transformed the Crown")
+	var n := AscensionRules.transformation_notice(event)
+	var old_name := AscensionRules.base_unit_name(CROWN, "spearmen")
+	assert_true(String(n.get("title", "")).contains("%s → Sunspears" % old_name), "old → new in the title: %s" % n)
+	assert_true(game.notice_panel.visible and game.notice_title.text.contains("%s → Sunspears" % old_name), "the notice is up: %s" % game.notice_title.text)
+	assert_true(game.notice_label.text.contains("recruit list shows Sunspears"), "and says the recruit list changed: %s" % game.notice_label.text)
+	assert_true(game.turn_notice_up(), "a turn-start notice (its OK says Esc)")
+	assert_eq(game.announce_transformation(), "", "once")
+	assert_eq(AscensionRules.transformation_notice({"type": "research_done", "numbers": {}}), {}, "an ordinary node says nothing")
+	game.free()

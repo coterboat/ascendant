@@ -1423,6 +1423,31 @@ static func after_research(state: GameState, faction_id: String, orders: Array =
 
 # The transformed event (§9.5) ------------------------------------------------------------------------
 
+## Newcomer round 3 ("Spearmen became Sunspears and the recruit list changed with no notice I saw"): the turn-start notice of a
+## transformation of the viewer's that renamed or added units, from its transformed event (TurnResolver: numbers.renamed
+## {type id: {"from", "to"}}, numbers.new_unit, numbers.own_text). {"title": "Spearmen → Sunspears", "text"}, or {} when it renamed
+## and added nothing.
+static func transformation_notice(event: Dictionary) -> Dictionary:
+	if String(event.get("type", "")) != "transformed":
+		return {}
+	var numbers: Dictionary = event.get("numbers", {})
+	var renamed: Dictionary = numbers.get("renamed", {})
+	var pairs := []
+	var names := []
+	for type_id in renamed:
+		var r: Dictionary = renamed[type_id]
+		pairs.append("%s → %s" % [String(r.get("from", "")), String(r.get("to", ""))])
+		names.append(String(r.get("to", "")))
+	var new_unit := String(numbers.get("new_unit", ""))
+	if pairs.is_empty() and new_unit.is_empty():
+		return {}
+	var title := ", ".join(pairs) if not pairs.is_empty() else "New in your roster"
+	var text := String(numbers.get("own_text", event.get("text", "")))
+	if not pairs.is_empty():
+		text += " The units in your armies changed with it, and the recruit list shows %s in their place." % RulerRules._and_list(names)
+	return {"title": title, "text": text}
+
+
 ## The transformed sentence for a transformation `faction_id` just completed in `state` (the state after
 ## it). `own` speaks to the faction ("Your people have become the Celestial Host. Your Spearmen are
 ## Sunspears now ..."), otherwise to the rival ("The Aurel Crown has become the Celestial Host. Their ...").

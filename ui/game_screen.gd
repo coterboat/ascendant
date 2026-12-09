@@ -660,6 +660,7 @@ func _advance() -> void:
 			announce_losses()
 			announce_dangers()
 			announce_auto_research()
+			announce_transformation()
 			offer_first_watch()  # last: its Watch button joins whatever notice is up
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
@@ -773,6 +774,33 @@ func announce_auto_research() -> String:
 	return text
 
 
+## Newcomer round 3: after the Oath's transformation the player's Spearmen became Sunspears and the recruit list changed, and only the
+## Chronicle (closed: it opens by itself for setbacks and choices) said so. The turn that transformed the person's people names each
+## renamed unit, old → new, in the turn-start notice (AscensionRules.transformation_notice), once per seat and turn. Returns its text.
+var _transformations_noticed := {}  # "<faction id>|<report turn>|<session>" -> true
+
+
+func announce_transformation() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var key := "%s|%d|%d" % [fid, int(report.get("turn", 0)), session.get_instance_id()]
+	if int(report.get("turn", 0)) <= 0 or _transformations_noticed.has(key):
+		return ""
+	for e in report.get("events", []):
+		var factions: Array = (e as Dictionary).get("factions", [])
+		if factions.is_empty() or String(factions[0]) != fid:
+			continue
+		var n := AscensionRules.transformation_notice(e)
+		if n.is_empty():
+			continue
+		_transformations_noticed[key] = true
+		_add_notice(String(n.title), String(n.text))
+		return String(n.text)
+	return ""
+
+
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
 func _add_notice(title: String, text: String) -> void:
 	_bind()
@@ -864,6 +892,7 @@ func _on_handoff_acknowledged() -> void:
 	announce_losses()
 	announce_dangers()
 	announce_auto_research()
+	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
