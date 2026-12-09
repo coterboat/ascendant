@@ -107,3 +107,44 @@ func test_the_layer_hides_its_discs_under_the_bar_and_puts_them_back_when_it_goe
 		assert_true(disc.visible, "marker %d is back" % disc.number)
 		assert_eq(disc.position, (row.position + Vector2(i * (W + ChronicleMarkers.GAP), 0.0)).round(), "on its province, side by side in the cards' order")
 	m.free()
+
+
+## Newcomer round 5 (1 to 19 gilt discs over Stonegate and Westwatch, lifted over each other into a column): from FOLD cards on, a
+## province shows its first card's disc and a "+N" chip, like the board's army plates; fewer stay side by side.
+func test_many_cards_on_one_province_fold_into_the_first_disc_and_a_more_chip() -> void:
+	var m := StandIn.new()
+	m.at = Vector2(800, 500)
+	var list := []
+	for i in 6:
+		list.append({"number": [2, 5, 7, 8, 9, 10][i], "province": "stonegate", "id": "c%d" % i, "headline": "Card %d" % i})
+	list.append({"number": 1, "province": "westwatch", "id": "w0", "headline": "Westwatch card"})
+	list.append({"number": 3, "province": "westwatch", "id": "w1", "headline": "Another"})
+	m.set_markers(list)
+	var chip := m.chip("stonegate")
+	assert_true(chip != null and chip.visible, "Stonegate's six cards have a +N chip")
+	assert_eq(chip.text(), "+5", "it counts the cards folded behind the first")
+	assert_true(m.marker("c0").visible, "the first card's disc stands")
+	for i in range(1, 6):
+		assert_false(m.marker("c%d" % i).visible, "card %d folds behind it" % i)
+	assert_eq(chip.position.y, m.marker("c0").position.y, "the chip stands in the disc's row")
+	assert_eq(chip.position.x, m.marker("c0").position.x + W + ChronicleMarkers.GAP, "just after the disc")
+	assert_true(m.chip("westwatch") == null, "two cards stay side by side, with no chip")
+	assert_true(m.discs().has(chip), "the chip takes the mouse like a disc (a Table piece)")
+	assert_true(chip.mouse_filter == Control.MOUSE_FILTER_STOP, "it takes the click")
+	var tip := chip.tooltip_text.replace("\n", " ")
+	for i in 6:
+		assert_true(tip.contains("%d. Card %d" % [[2, 5, 7, 8, 9, 10][i], i]), "its hover lists card %d: %s" % [i, tip])
+	# a click opens the folded cards in turn, round and round
+	var opened := []
+	m.marker_pressed.connect(func(id): opened.append(id))
+	for i in 6:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		chip.gui_input.emit(click)
+	assert_eq(opened, ["c1", "c2", "c3", "c4", "c5", "c1"], "each click opens the next folded card")
+	# fewer cards: the chip goes and the discs stand side by side again
+	m.set_markers(list.slice(0, 2))
+	assert_true(m.chip("stonegate") == null, "two cards: no chip")
+	assert_true(m.marker("c0").visible and m.marker("c1").visible, "both discs show")
+	m.free()

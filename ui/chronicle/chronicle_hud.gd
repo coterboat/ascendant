@@ -390,6 +390,8 @@ func is_open() -> bool:
 ## Newcomer round 3: true while the column is open because the turn opened it (on_report_ready), not the player: the turn start's
 ## one key (Esc, or Space) closes it with the turn's notice (GameScreen.dismiss_turn_start).
 var opened_by_itself := false
+## When the column last opened (Time.get_ticks_usec): Esc closes the newer of it and the turn's notice first (GameScreen.notice_on_top).
+var opened_at := 0
 
 
 func toggle() -> void:
@@ -416,6 +418,8 @@ func open(at: String = "") -> void:
 		for it in stack_items():
 			if not seen.has(String(it.id)):
 				_fresh[String(it.id)] = true
+	if not was_open:
+		opened_at = Time.get_ticks_usec()
 	column.visible = true
 	_hud.set_chronicle_open(true)
 	_on_layout()

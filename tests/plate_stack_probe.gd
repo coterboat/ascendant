@@ -180,9 +180,44 @@ func _fold_and_open(map, stack: Array) -> void:
 	await _click(target)
 	await _frames(8)
 	_check(map.selected_army_id == pick, "a click on an opened plate selects its army: %s (wanted %s)" % [map.selected_army_id, pick])
+	# newcomer round 5: in the opened group every click selects exactly the army under the pointer, the selected one's plate too; a click
+	# on the "+N" chip itself selects nothing (it went through to the board and picked whatever figures stood under it)
+	await _frames(4)
+	if _shown().has(pick):
+		await _click((ov._army_plates[pick] as Control).get_global_rect().get_center())
+		await _frames(8)
+		_check(map.selected_army_id == pick, "a second click on the selected army's opened plate keeps that army: %s (wanted %s)" % [map.selected_army_id, pick])
+	var other := ""
+	shown = _shown()
+	for id in stack:
+		if id != pick and shown.has(id):
+			other = String(id)
+	_check(not other.is_empty(), "the group is still open, with another plate to click: %s" % [shown.keys()])
+	if not other.is_empty():
+		await _click((ov._army_plates[other] as Control).get_global_rect().get_center())
+		await _frames(8)
+		_check(map.selected_army_id == other, "a click on another opened plate selects that one: %s (wanted %s)" % [map.selected_army_id, other])
+	var chip_now: Control = ov._stack_chips.get("stonegate|beasts")
+	var before := String(map.selected_army_id)
+	if chip_now != null and chip_now.is_visible_in_tree():
+		await _click(chip_now.get_global_rect().get_center())
+		await _frames(8)
+		_check(map.selected_army_id == before and map.cards.mode == "army", "a click on the +N chip selects nothing else: %s (was %s)" % [map.selected_army_id, before])
+		_check(stack.all(func(id): return _shown().has(id)), "and the group shows open")
+	if not other.is_empty():
+		pick = other
 	_motion(Vector2(root.size.x - 40, root.size.y * 0.5))
 	await _frames(8)
 	shown = _shown()
 	_check(stack.filter(func(id): return shown.has(id)) == [pick], "the pointer gone, the stack folds again behind the selected army's plate: %s" % [shown.keys()])
+	# the folded group's lead plate (the selected army's): a second click still goes on to the next army there
+	var lead_spot: Control = ov._army_plates.get(pick)
+	if lead_spot != null and lead_spot.is_visible_in_tree():
+		_check(ov.plate_cycles(pick), "the folded group's lead plate goes round on a second click")
+		await _click(lead_spot.get_global_rect().get_center())
+		await _frames(8)
+		_check(map.selected_army_id != pick and map.armies_sharing(pick).has(map.selected_army_id), "it selects the next army there: %s (was %s)" % [map.selected_army_id, pick])
+		_motion(Vector2(root.size.x - 40, root.size.y * 0.5))
+		await _frames(8)
 	map.select_province("greenglade", false)
 	await _frames(8)

@@ -1195,8 +1195,8 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	_camera(delta)
 	if not wv.sweeps.is_empty():
-		wv.step_sweeps(delta * (armies.speed if _playing else 1.0))
-	wv.step_fx(delta * (armies.speed if _playing else 1.0))
+		wv.step_sweeps(armies.frame_step * armies.speed if _playing else delta)  # the playback's clock: the wall's (Armies.wall_step)
+	wv.step_fx(armies.frame_step * armies.speed if _playing else delta)
 	if not _flash.is_empty():
 		for id in _flash.keys():
 			_flash[id] = float(_flash[id]) - delta * 1.6
@@ -1392,7 +1392,7 @@ func click(local: Vector2) -> void:
 ## An army formation or its count plate was clicked. Its plate (`plate`) is the army's own handle: it selects that army, and clicked
 ## again the next army in its province (MapScreen.click_army_plate, newcomer round 3). Its figures stand on its land: with one of your
 ## armies selected elsewhere, a click on them orders the march there, as a click on the land does.
-func click_army(aid: String, plate: bool = false) -> void:
+func click_army(aid: String, plate: bool = false, cycle: bool = true) -> void:
 	if map == null or map.state == null:
 		return
 	var army: Army = map.state.find_army(aid)  # the formation clicked stands on the real board
@@ -1401,7 +1401,7 @@ func click_army(aid: String, plate: bool = false) -> void:
 	if army == null:
 		return
 	if plate and map.has_method("click_army_plate"):
-		map.click_army_plate(aid)
+		map.click_army_plate(aid, cycle)  ## `cycle`: BoardOverlay.plate_cycles (a folded group's lead only)
 		return
 	var mover: Army = map.board_army(map.selected_army_id)  # ARM-1: the selected army may be one a queued muster forms
 	if mover != null and mover.owner == map.viewing_faction_id and mover.location != army.location:
