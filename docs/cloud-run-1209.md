@@ -88,6 +88,23 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 
 
 
+
+## 12-09 (midday): newcomer round 4, and round 4's lanes
+
+**Newcomer round 4** (a new fresh player who reads everything, the Clans, 1600x900, on the build with rounds 1-3's nine lanes and CW-7;
+report `docs/newcomer/round4.md`): **won on turn 12** (13 provinces to 1), 0 crashes, 0 error lines, about 33 minutes. It used the
+Codex, sacrificed ruler power twice, swore an Oath, picked spells, watched battles. **"Would I play a second game? Yes, probably"**, but
+the win came too fast: one big stack stormed the capital on turn 12. Findings, worst first:
+1. **The battle viewer's "Why" panel read "0 of 0 hits" while the bars fell**; "Press Space to play" did nothing from the final
+   report; a "won 24 of 24" storm cost 40% of the army with no hint. **Lane battle.**
+2. **The recruit list still moves**: the fort picker above the rows gains red lines mid-turn (a fort's cap reached, a fort not yet
+   able to recruit). The Wallbreakers row had no +5/Max. Plates float over the sea in stacks; the tray's words vanish at 9+ orders.
+   **Lane recruit.**
+3. **The Normal computer offered no mid-game.** Next lane when a builder slot frees.
+4. Still too much text (6-10 line hovers): the volume, not missing information.
+
+**Lanes now:** battle (claude/b4-battle), recruit (claude/b4-recruit), and the Candlewake's fallbacks (claude/b4-cwgaps).
+
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
 **Newcomer round 3** (a new fresh player, the Crown, at **1280x720**, on the build with rounds 1-2's six lanes; report
