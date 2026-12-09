@@ -683,7 +683,7 @@ func _show_current_player(play: bool = true) -> void:
 ## Newcomer round 1 (Stonegate on turn 20 and Bloodfen on turn 29 were lost and noticed only from the map's colour, the Chronicle being
 ## dismissed every turn): when the turn that just resolved took provinces from the person at the controls, a notice says so and stays
 ## until they press OK or end the turn, once per seat and turn. Returns the notice's text, or "" when nothing was lost.
-var _losses_noticed := {}  # "<faction id>|<report turn>" -> true
+var _losses_noticed := {}  # "<faction id>|<report turn>|<session>" -> true
 
 
 func announce_losses() -> String:
@@ -691,7 +691,7 @@ func announce_losses() -> String:
 		return ""
 	var fid := session.current_player()
 	var report := session.turn_report_for(fid)
-	var key := "%s|%d" % [fid, int(report.get("turn", 0))]
+	var key := "%s|%d|%d" % [fid, int(report.get("turn", 0)), session.get_instance_id()]  # a loaded game is a new session
 	if int(report.get("turn", 0)) <= 0 or _losses_noticed.has(key):
 		return ""
 	var lost := ChronicleModel.lost_provinces(report.get("events", []), fid, map.state)

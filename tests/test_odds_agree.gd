@@ -135,7 +135,10 @@ func test_a_strong_enemy_next_to_your_capital_is_a_need_with_the_same_odds() -> 
 	var d: Dictionary = Forecast.dangers(s, CROWN, "crownkeep")[0]
 	assert_eq(d.kind, "battle")
 	assert_true(bool(d.capital))
-	var odds := Forecast.flipped(Forecast.battle_odds(s, CLANS, ["beasts-1", "beasts-9"].filter(func(id): return s.find_army(id).location == "westwatch"), "crownkeep"))
+	var odds := Forecast.flipped(Forecast.battle_odds(s, CLANS, ["beasts-1", "beasts-9"].filter(func(id): return s.find_army(id).location == "westwatch"), "crownkeep",
+		Forecast.DANGER_SAMPLES))
+	assert_eq(int(d.odds.samples), Forecast.DANGER_SAMPLES, "a danger is judged on the forecast's first seeds, and says so")
+	assert_true(String(d.text).contains("of %d test battles" % Forecast.DANGER_SAMPLES), d.text)
 	assert_eq([d.odds.label, d.odds.wins], [odds.label, odds.wins], "the defender's side of the battle forecast")
 	assert_true(String(needs[0].text).contains(Forecast.odds_text(d.odds)), needs[0].text)
 	assert_true(String(needs[0].text).contains("Tuskers"), "it names what they are, not only how many: %s" % needs[0].text)
@@ -164,7 +167,7 @@ func test_a_storm_of_your_walled_capital_and_your_ruler_inside_say_what_it_costs
 	var d: Dictionary = ds[0]
 	assert_eq(d.kind, "storm", "behind walls they storm")
 	var moves := (d.armies as Array).filter(func(id): return s.find_army(String(id)).location != "crownkeep").map(func(id): return MoveOrder.new(String(id), "crownkeep"))
-	var holding := Forecast.storm_odds(s, CLANS, "crownkeep", moves, [], CROWN)
+	var holding := Forecast.storm_odds(s, CLANS, "crownkeep", moves, [], CROWN, Forecast.DANGER_SAMPLES)
 	assert_eq([d.odds.label, d.odds.wins], [holding.label, holding.wins], "the garrison's odds of holding the storm")
 	assert_true(bool(d.ruler), "the ruler is in it")
 	var need: Dictionary = ChronicleModel.danger_needs(s, CROWN)[0]
@@ -227,8 +230,9 @@ func test_besiegers_that_a_relief_could_beat_are_warned_first() -> void:
 	var ds := Forecast.dangers(s, CLANS, "stonegate")
 	assert_eq(ds.size(), 1, str(ds))
 	assert_eq(ds[0].kind, "relief")
-	var relief := Forecast.relief_odds(s, CROWN, MoveOrder.new("kingdom-7", "stonegate"), ["kingdom-3"], [MoveOrder.new("kingdom-7", "stonegate")])
-	assert_eq(int(ds[0].odds.wins), 24 - int(relief.wins), "the besiegers' side of the relief forecast")
+	var relief := Forecast.relief_odds(s, CROWN, MoveOrder.new("kingdom-7", "stonegate"), ["kingdom-3"], [MoveOrder.new("kingdom-7", "stonegate")],
+		Forecast.DANGER_SAMPLES)
+	assert_eq(int(ds[0].odds.wins), Forecast.DANGER_SAMPLES - int(relief.wins), "the besiegers' side of the relief forecast")
 	var map := _map(s, CLANS)
 	map.select_army("beasts-5")
 	var card := map.cards.holder.get_child(0) as ArmyCard
@@ -301,3 +305,58 @@ func test_the_game_screen_says_it_at_the_turns_start_once() -> void:
 	assert_true(game.notice_panel.visible and game.notice_label.text.contains(PathView.auto_research_text("crown_arbalests")), game.notice_label.text)
 	assert_eq(game.announce_auto_research(), "", "once")
 	game.free()
+
+
+# --- the cost of a danger check (round 1's turn 32: 62 against 70) ----------------------------------------------------
+
+## A late-game board: 55 of the Crown's and the ruler at Highcrag, 65 Clans at Thornvale next to it.
+func _big_board() -> GameState:
+	var s := GameState.with_sieges(99, {}, {"rulers": true})
+	var ruler: Army = s.armies.filter(func(a): return a.owner == CROWN and a.ruler != null)[0]
+	ruler.location = "highcrag"
+	s.armies.append(Fx.army(s, ["kingdom-30", CROWN, "highcrag", Fx.units("knights", 25) + Fx.units("spearmen", 30) + ["knight_captain"]]))
+	s.armies.append(Fx.army(s, ["beasts-30", CLANS, "thornvale", Fx.units("tuskers", 45) + Fx.units("fangthrowers", 20) + ["warchief"]]))
+	s.find_province("highcrag").owner = CROWN
+	s.find_province("thornvale").owner = CLANS
+	s.next_army_ids = {"kingdom": 40, "beasts": 40}
+	return s
+
+
+func test_a_danger_check_of_big_armies_stays_within_its_budget() -> void:
+	var s := _big_board()
+	var found := []
+	var check := func():
+		Forecast._danger_cache.clear()
+		found.clear()
+		found.append_array(Forecast.dangers(s, CROWN, "highcrag"))
+	var ms := best_ms(check, 3)
+	# The result: a danger exactly when the screen's test battles (the forecast's first DANGER_SAMPLES seeds) aren't a likely win.
+	var screen := Forecast.flipped(Forecast.battle_odds(s, CLANS, ["beasts-30"], "highcrag", Forecast.DANGER_SAMPLES))
+	assert_eq(int(screen.samples), Forecast.DANGER_SAMPLES)
+	assert_eq(found.size(), 1 if Forecast.loss_risky(screen) else 0, "danger as the screen says: %s" % screen.label)
+	if not found.is_empty():
+		assert_eq([found[0].odds.label, found[0].odds.wins], [screen.label, screen.wins])
+	assert_perf(ms <= 250.0, "one big danger check: %.0f ms (budget 250)" % ms)
+	# A card never waits for it: the answer is not known before it is fought, so the card defers it.
+	Forecast._danger_cache.clear()
+	assert_true(Forecast.danger_fighters(s, CROWN, "highcrag") > Forecast.DANGER_QUICK_FIGHTERS)
+	assert_eq(Forecast.dangers_known(s, CROWN, "highcrag"), null, "big: worked out after the card is drawn")
+	var map := _map(s)
+	var build := func():
+		Forecast._danger_cache.clear()
+		map.select_army("kingdom-30")
+	var card_ms := best_ms(build, 3)
+	var card := map.cards.holder.get_child(0) as ArmyCard
+	assert_true(card.danger_line != null and card.danger_line.text.begins_with("Checking"), "a line in place while it is worked out")
+	card._fill_danger()
+	assert_eq(card.danger_line.text.begins_with("Danger: "), not found.is_empty(), card.danger_line.text)
+	assert_perf(card_ms <= 100.0, "a big army's card: %.0f ms (budget 100)" % card_ms)
+	map.free()
+	# The turn start (the capital and the ruler's province) stays within its budget too.
+	var needs := []
+	var start := best_ms(func():
+		Forecast._danger_cache.clear()
+		needs.clear()
+		needs.append_array(ChronicleModel.danger_needs(s, CROWN)), 3)
+	assert_eq(needs.size(), found.size(), "the ruler's province is checked at the turn start")
+	assert_perf(start <= 250.0, "the turn start's danger work: %.0f ms (budget 250)" % start)

@@ -280,7 +280,8 @@ static func _fort_ground(province: Province) -> String:
 ## M3c (S-2): at a fort in a game with sieges the odds fight SiegeRules.next_battle's plan (_plan_odds), so they
 ## read the walls and the open-battle rule; where no battle happens (the armies would besiege) "ok" is false and
 ## "code" is "siege".
-static func battle_odds(state: GameState, faction_id: String, army_ids: Array, province_id: String) -> Dictionary:
+static func battle_odds(state: GameState, faction_id: String, army_ids: Array, province_id: String,
+		samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
 	var province := state.find_province(province_id)
 	if province == null:
 		return {"ok": false, "text": "That is not a province on the map."}
@@ -306,7 +307,7 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		for a in by_faction[faction_id]:
 			if a.location != province_id:
 				moves.append(MoveOrder.new(a.id, province_id))
-		var odds := _plan_odds(state, faction_id, province_id, moves, {"storms": {}, "sallies": {}})
+		var odds := _plan_odds(state, faction_id, province_id, moves, {"storms": {}, "sallies": {}}, -1, samples)
 		if not odds.ok and odds.get("siege", false):
 			odds["code"] = "siege"
 			odds["text"] = "No battle this turn: the walls of %s stand and a garrison is inside, so your armies besiege it instead of fighting. Order a storm to attack the walls." % province.name
@@ -318,7 +319,7 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		sides.append({"faction": fid, "armies": by_faction[fid]})
 	var ctx := {"kind": "province", "defender": defenders[0] if defenders.size() == 1 else "", "province": province,
 		"province_ids": [province_id], "state": state}
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id)
+	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	return odds
 
@@ -1076,7 +1077,7 @@ static func _armies_phrase(state: GameState, ids: Array, whose: String) -> Strin
 # than one battle)}. `viewer` (storm_odds) counts the odds for another faction, the garrison's ("you likely hold").
 
 static func storm_odds(state: GameState, faction_id: String, province_id: String, orders: Array = [], relief: Array = [],
-		viewer: String = "") -> Dictionary:
+		viewer: String = "", samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
 	var p := state.find_province(province_id)
 	var moves := _own_moves(state, faction_id, orders)
 	var check := SiegeRules.check_siege_order(state, faction_id, SiegeOrder.storm(province_id), moves)
@@ -1087,7 +1088,7 @@ static func storm_odds(state: GameState, faction_id: String, province_id: String
 		if a != null and a.owner == p.owner and a.location != province_id:
 			moves.append(MoveOrder.new(a.id, province_id))
 	var orders_at := {"storms": {province_id: {faction_id: true}}, "sallies": {}}
-	return _plan_odds(state, viewer if not viewer.is_empty() else faction_id, province_id, moves, orders_at)
+	return _plan_odds(state, viewer if not viewer.is_empty() else faction_id, province_id, moves, orders_at, -1, samples)
 
 
 static func sally_odds(state: GameState, faction_id: String, army_ids: Array, orders: Array = []) -> Dictionary:
@@ -1112,7 +1113,8 @@ static func sally_odds(state: GameState, faction_id: String, army_ids: Array, or
 	return _plan_odds(state, faction_id, pid, moves, orders_at)
 
 
-static func relief_odds(state: GameState, faction_id: String, move: MoveOrder, sally_ids: Array = [], orders: Array = []) -> Dictionary:
+static func relief_odds(state: GameState, faction_id: String, move: MoveOrder, sally_ids: Array = [], orders: Array = [],
+		samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
 	var check := TurnResolver.check_move(state, faction_id, move)
 	if not check.is_empty():
 		return {"ok": false, "code": String(check.code), "reason": String(check.reason), "text": String(check.reason)}
@@ -1127,7 +1129,7 @@ static func relief_odds(state: GameState, faction_id: String, move: MoveOrder, s
 			return {"ok": false, "code": String(sally_check.code), "reason": String(sally_check.reason), "text": String(sally_check.reason)}
 		given.append(order)
 		orders_at.sallies[String(id)] = {"faction": faction_id, "with": move.army_id, "from": ""}
-	return _plan_odds(state, faction_id, move.to, moves, orders_at)
+	return _plan_odds(state, faction_id, move.to, moves, orders_at, -1, samples)
 
 
 static func breach_odds(state: GameState, faction_id: String, province_id: String, orders: Array = []) -> Dictionary:
@@ -1151,7 +1153,7 @@ static func _own_moves(state: GameState, faction_id: String, orders: Array) -> A
 ## The odds of `perspective` at the fort `province_id` when `moves` happen and `siege_orders` are given, the walls
 ## taken as `walls` when it isn't -1 (see the block comment above).
 static func _plan_odds(state: GameState, perspective: String, province_id: String, moves: Array, siege_orders: Dictionary,
-		walls: int = -1) -> Dictionary:
+		walls: int = -1, samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
 	var copy := state.deep_copy([])
 	if copy == null:
 		return {"ok": false, "code": "bad_state", "reason": "The game can't be copied to test this battle.", "text": "The game can't be copied to test this battle."}
@@ -1170,7 +1172,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 	var briefs := {}
 	var first := []
 	var chained := false
-	for i in AutoBattleResolver.ODDS_SAMPLES:
+	for i in samples:
 		var armies: Array[Army] = []
 		for a in originals:
 			armies.append(_clone_army(a))
@@ -1204,7 +1206,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 	if first.is_empty():
 		var why := "No battle happens at %s this turn as things stand: an army that arrives at a fort with standing walls and a garrison inside besieges it." % p.name
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
-	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy)
+	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
@@ -1548,20 +1550,12 @@ static func dangers(state: GameState, viewer: String, province_id: String) -> Ar
 	var mine := state.armies.filter(func(a): return a.owner == viewer and a.location == province_id)
 	if mine.is_empty() and not capital:
 		return []
+	var by_faction := _danger_rivals(state, viewer, p)
+	if by_faction.is_empty():
+		return []
 	var key := _danger_key(state, viewer, p)
 	if _danger_cache.has(key):
 		return _danger_cache[key]
-	var by_faction := {}
-	for a in state.armies:
-		if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
-			continue
-		var next_door := p.neighbors.has(a.location)
-		var besieging := a.location == province_id and state.sieges and p.owner == viewer and SiegeRules.besiegers(state, province_id).has(a)
-		if not next_door and not besieging:
-			continue
-		if not by_faction.has(a.owner):
-			by_faction[a.owner] = []
-		by_faction[a.owner].append(a)
 	var out := []
 	var fids: Array = by_faction.keys()
 	fids.sort()
@@ -1612,6 +1606,50 @@ static func _foes_short(state: GameState, fid: String, pid: String) -> String:
 	return "%s (%s)" % [head, RulerRules._and_list(names)] if n > 0 and not names.is_empty() else head
 
 
+## The rivals' armies `viewer` can see that could attack `viewer` at `p` this turn: {faction id: [armies]} (see dangers()). Cheap.
+static func _danger_rivals(state: GameState, viewer: String, p: Province) -> Dictionary:
+	var by_faction := {}
+	for a in state.armies:
+		if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
+			continue
+		var next_door := p.neighbors.has(a.location)
+		var besieging := a.location == p.id and state.sieges and p.owner == viewer and SiegeRules.besiegers(state, p.id).has(a)
+		if not next_door and not besieging:
+			continue
+		if not by_faction.has(a.owner):
+			by_faction[a.owner] = []
+		by_faction[a.owner].append(a)
+	return by_faction
+
+
+## Fighters a danger check at `province_id` would put in its test battles (yours there and every rival army that could attack): above
+## DANGER_QUICK_FIGHTERS a card works it out after it is drawn (ArmyCard), since one test battle of armies that size takes tens of ms.
+const DANGER_QUICK_FIGHTERS := 40
+
+
+static func danger_fighters(state: GameState, viewer: String, province_id: String) -> int:
+	var p := state.find_province(province_id) if state != null else null
+	if p == null:
+		return 0
+	var n := 0
+	var rivals := _danger_rivals(state, viewer, p)
+	if rivals.is_empty():
+		return 0
+	for a in state.armies:
+		if (a.owner == viewer and a.location == province_id) or rivals.get(a.owner, []).has(a):
+			n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+	return n
+
+
+## dangers()' answer when it is already known for this board (or needs no test battle), null when it would have to fight them first.
+static func dangers_known(state: GameState, viewer: String, province_id: String) -> Variant:
+	var p := state.find_province(province_id) if state != null else null
+	if p == null or _danger_rivals(state, viewer, p).is_empty() or danger_fighters(state, viewer, province_id) <= DANGER_QUICK_FIGHTERS:
+		return dangers(state, viewer, province_id)
+	var key := _danger_key(state, viewer, p)
+	return _danger_cache[key] if _danger_cache.has(key) else null
+
+
 ## The board as dangers() reads it at `p`: the turn, the viewer, and every army there and next door (id, owner, place, fighters and
 ## hit points, and what is seen of it), so a cached answer is never read for a different board.
 static func _danger_key(state: GameState, viewer: String, p: Province) -> String:
@@ -1625,8 +1663,19 @@ static func _danger_key(state: GameState, viewer: String, p: Province) -> String
 	return "|".join(parts)
 
 
-## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there, at the shown numbers and at the top of
-## what is glimpsed.
+## Newcomer round 2, the cost (round 1's turn 32: 62 against 70 next door): one 24-battle forecast of armies that size takes about a
+## second on the build box, and a turn start or a card can't wait that long for a warning. A danger is judged on the first DANGER_SAMPLES of
+## the forecast's own fixed seeds (the same battles, a prefix of the 24, so it is deterministic and says its count: "won 1 of 6 test
+## battles"), and not fought at all when what you can see is lopsided your way (DANGER_SAFE_RATIO, a rough strength guess that only ever
+## clears a danger, never makes one). Its odds are its own battle's: no other forecast fights the enemy's attack on you.
+const DANGER_SAMPLES := 6
+## Your rough strength against theirs, with your ground or walls, at which no danger is fought out: far past what the battle rules turn
+## into a loss (the computer's forecast shortcut, AIPlayer.SURE_RATIO, is 4).
+const DANGER_SAFE_RATIO := 3.0
+
+
+## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there. Under fog it is judged at the top of what
+## is glimpsed (the most they could have), and only a danger fights the shown numbers too, for its first figure.
 static func _danger_from(state: GameState, viewer: String, p: Province, fid: String, armies: Array, mine: Array) -> Dictionary:
 	if mine.is_empty():
 		return {"kind": "open", "odds": {}}
@@ -1635,9 +1684,6 @@ static func _danger_from(state: GameState, viewer: String, p: Province, fid: Str
 		kind = "relief"
 	elif state.sieges and p.fort_level > 0 and p.owner == viewer and p.walls > 0:
 		kind = "storm"
-	var odds := _danger_odds(state, viewer, p, fid, armies, kind)
-	if odds.is_empty() or not bool(odds.get("ok", false)):
-		return {}
 	var top_state := state
 	if is_fog_view(state):
 		var from := []
@@ -1646,23 +1692,61 @@ static func _danger_from(state: GameState, viewer: String, p: Province, fid: Str
 				from.append(a.location)
 		for pid in from:
 			top_state = top_of_range(top_state, viewer, String(pid))
-	if top_state != state:
-		var top_armies := top_state.armies.filter(func(a): return armies.any(func(b): return b.id == a.id))
-		var top := _danger_odds(top_state, viewer, p, fid, top_armies, kind)
-		if bool(top.get("ok", false)):
-			odds["top"] = top
-			var n := 0
-			for a in top_armies:
-				n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
-			odds["top_count"] = n
-	if not loss_risky(odds):
+	var top_armies := top_state.armies.filter(func(a): return armies.any(func(b): return b.id == a.id)) if top_state != state else armies
+	if danger_ratio(top_state, viewer, p, top_armies, kind) >= DANGER_SAFE_RATIO:
 		return {}
+	var judged := _danger_odds(top_state, viewer, p, fid, top_armies, kind)
+	if not bool(judged.get("ok", false)) or not loss_risky(judged):
+		return {}
+	if top_state == state:
+		return {"kind": kind, "odds": judged}
+	var odds := _danger_odds(state, viewer, p, fid, armies, kind)
+	if not bool(odds.get("ok", false)):
+		return {"kind": kind, "odds": judged}
+	odds["top"] = judged
+	var n := 0
+	for a in top_armies:
+		n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+	odds["top_count"] = n
 	return {"kind": kind, "odds": odds}
 
 
-## `viewer`'s odds at `p` if `fid`'s `armies` attack this turn, on the board `state`: they storm your walls from the march (and the
-## besiegers already there with them), relieve their fort you besiege (every garrison army but a ruler coming out with them), or fight
-## you in the open.
+## A rough guess of `viewer`'s strength at `p` against `attackers`: every fighter's hit points times its attack and defense, yours with the
+## ground you hold (a fort's walls when they storm, the terrain otherwise). Only used to skip fighting out a danger that can't be one.
+static func danger_ratio(state: GameState, viewer: String, p: Province, attackers: Array, kind: String) -> float:
+	var theirs := 0.0
+	for a in attackers:
+		theirs += _rough_power(a)
+	var ours := 0.0
+	for a in state.armies:
+		if a.owner == viewer and a.location == p.id:
+			ours += _rough_power(a)
+	if kind == "relief":
+		for a in SiegeRules.garrison(state, p.id):
+			if a.ruler == null and a.owner != viewer:
+				theirs += _rough_power(a)
+	var ground := 1.0
+	if kind == "storm":
+		ground = 1.0 + 0.1 * float(SiegeRules.walls_defense(p.walls))
+	elif kind == "battle":
+		var bonus: Dictionary = AutoBattleResolver.TERRAIN.get(p.terrain, {})
+		ground = 1.0 + 0.1 * float(int(bonus.get("defense", 0)) + int(bonus.get("attack", 0)))
+	return ours * ground / theirs if theirs > 0.0 else 99.0
+
+
+static func _rough_power(a: Army) -> float:
+	var total := 0.0
+	for u in a.units:
+		total += float(u.current_hp) * float(u.type.attack + u.type.defense)
+	for u in [a.commander, a.ruler]:
+		if u != null:
+			total += float(u.current_hp) * float(u.type.attack + u.type.defense)
+	return total
+
+
+## `viewer`'s odds at `p` if `fid`'s `armies` attack this turn, on the board `state`, on the first DANGER_SAMPLES test seeds: they storm your
+## walls from the march (and the besiegers already there with them), relieve their fort you besiege (every garrison army but a ruler
+## coming out with them), or fight you in the open.
 static func _danger_odds(state: GameState, viewer: String, p: Province, fid: String, armies: Array, kind: String) -> Dictionary:
 	var moves := []
 	for a in armies:
@@ -1670,15 +1754,15 @@ static func _danger_odds(state: GameState, viewer: String, p: Province, fid: Str
 			moves.append(MoveOrder.new(a.id, p.id))
 	match kind:
 		"storm":
-			return storm_odds(state, fid, p.id, moves, [], viewer)
+			return storm_odds(state, fid, p.id, moves, [], viewer, DANGER_SAMPLES)
 		"relief":
 			if moves.is_empty():
 				return {}
 			var sallies := SiegeRules.garrison(state, p.id).filter(func(a): return a.ruler == null and a.owner == fid).map(func(a): return a.id)
-			return flipped(relief_odds(state, fid, moves[0], sallies, moves))
+			return flipped(relief_odds(state, fid, moves[0], sallies, moves, DANGER_SAMPLES))
 	if state.sieges and p.fort_level > 0:
-		return _plan_odds(state, viewer, p.id, moves, {"storms": {}, "sallies": {}})
-	return flipped(battle_odds(state, fid, armies.map(func(a): return a.id), p.id))
+		return _plan_odds(state, viewer, p.id, moves, {"storms": {}, "sallies": {}}, -1, DANGER_SAMPLES)
+	return flipped(battle_odds(state, fid, armies.map(func(a): return a.id), p.id, DANGER_SAMPLES))
 
 
 ## One plain sentence for a danger: who, from where, what they could do, and your odds in the one format.

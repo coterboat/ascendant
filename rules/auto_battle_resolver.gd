@@ -414,12 +414,13 @@ static func red_harvest(sides: Array, winner: String) -> Dictionary:
 ## Pre-battle odds for `perspective` (a faction id among the sides): the real battle fought on
 ## ODDS_SAMPLES fixed seeds. Armies are not changed. Returns {"win_rate", "wins", "samples",
 ## "label": "likely win" | "close" | "likely loss", "reasons": [plain-language strings], "text"}.
-static func estimate(sides: Array, ctx: Dictionary, perspective: String) -> Dictionary:
+## `samples` (newcomer round 2's danger screen, Forecast.DANGER_SAMPLES) fights only the first that many of the same fixed seeds.
+static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples: int = ODDS_SAMPLES) -> Dictionary:
 	var wins := 0
 	var scores := {}  # factor key -> summed impact from the perspective's point of view
 	var briefs := {}
 	var spells := {}  # M5-7: faction -> {spell: true}, every spell its casters cast in the test battles
-	for i in ODDS_SAMPLES:
+	for i in samples:
 		var r := fight(sides, ctx, SeededRNG.new(odds_seed(i)))
 		if r.result.winner == perspective:
 			wins += 1
@@ -429,7 +430,7 @@ static func estimate(sides: Array, ctx: Dictionary, perspective: String) -> Dict
 				if not spells.has(sr.faction):
 					spells[sr.faction] = {}
 				spells[sr.faction][sid] = true
-	return odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells)
+	return odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
 
 
 ## Adds one test battle's "why" factors to `scores` (factor key -> summed impact from `perspective`'s point of view,
@@ -448,8 +449,9 @@ static func add_odds_factors(report: Dictionary, perspective: String, scores: Di
 ## The odds of `perspective` from `wins` of ODDS_SAMPLES test battles and the summed factors (add_odds_factors):
 ## {"win_rate", "wins", "samples", "label", "reasons", "text"}. M5-7: `spells` ({faction: {spell: true}}, the spells
 ## cast in the test battles) adds a sentence naming them and "spells" ({faction: [ids in spellbook order]}).
-static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, perspective: String, state, spells: Dictionary = {}) -> Dictionary:
-	var rate := float(wins) / ODDS_SAMPLES
+static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, perspective: String, state, spells: Dictionary = {},
+		samples: int = ODDS_SAMPLES) -> Dictionary:
+	var rate := float(wins) / samples
 	var label := "close"
 	if rate >= LIKELY_WIN:
 		label = "likely win"
@@ -475,7 +477,7 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 			reasons.append(briefs[neg[0]])
 	var name := _faction_name(perspective, state)
 	var text := "%s: %s won %d of %d test battles fought with these armies (%d%%)." % [
-		_cap(label), name, wins, ODDS_SAMPLES, roundi(rate * 100)]
+		_cap(label), name, wins, samples, roundi(rate * 100)]
 	if not reasons.is_empty():
 		text += " Main reasons: %s." % "; ".join(reasons)
 	var cast := {}
@@ -492,7 +494,7 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 			parts.append("%s: %s" % [_faction_name(String(fid), state), " and ".join(ids.map(func(x): return MagicRules.spell_name(String(x))))])
 		text += " Spells cast in the test battles (they always land): %s." % "; ".join(parts)
 	text += " Each real battle still has its own rolls."
-	var out := {"win_rate": rate, "wins": wins, "samples": ODDS_SAMPLES, "label": label, "reasons": reasons, "text": text}
+	var out := {"win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": reasons, "text": text}
 	if not cast.is_empty():
 		out["spells"] = cast
 	return out
