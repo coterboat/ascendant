@@ -40,6 +40,14 @@ your verdict on the base batch (see For Alex).
 
 Decisions and things only you can do (nothing here blocks the run; I keep going on other work):
 
+- **Noonfork, the map for three:** the name is from the Held Sun lore; the Candlewake's capital ground is "Vigilmere" (they call it the
+  Long Vigil). In a two-player game its third capital is a free citadel held by the Free Holds; the other option is an ordinary fort.
+  The board is 1000x600, wider than a three-way wheel likes, so Noonfork is drawn as a stretched wheel (distances and incomes exactly
+  equal; on screen they only look alike). A per-map board size would fix that.
+- **Menu clicks:** with the Menu open, a click on a button now closes the Menu and presses the button (a click on the board still only
+  closes the Menu). An earlier round had decided "a press off the Menu goes no further"; say if you want that back.
+- **The danger line on the ruler's card is still about 11 lines at 1600x900**, mostly the list of enemy unit types. Cutting it to a
+  count plus "hover for kinds" is your call.
 - **Plate folding starts at three armies** (`STACK_FOLD = 3` in `world3d/board_overlay.gd`): an enemy stack of three or more shows one
   plate plus "+N"; the hidden armies are named in the chip's hover. Easy to change. At 125% with 9+ orders the tray still shows only
   number and icon; a hover list of every order would cover that if you want it.
@@ -122,6 +130,21 @@ where the Chronicle's × had been; Menu now ignores a press for 1.2 s after it m
 dialog now keeps its height. The "+N" chip opens its group instead of selecting what's under it. The playback no longer shows the
 end-of-turn countdown early, plays movement in at most 4 s, and keeps real time on slow machines; the turn's notices wait until it
 ends, and one Esc or Space clears them. The pile of numbered circles was the Chronicle's markers: three or more fold to "1 +4".
+
+**Lane map merged (3c793f9, d636692), verified (compile 591/0; 153 passed, 0 failed across maps, byte gate, three factions, new game,
+screens fit, saves, codex, losing clarity, map screen, table geometry):** a map registry with each game's map id (saved only off the
+default map, so every old record and digest is byte for byte the same; no fixture re-recorded), the board draws any map (mirror,
+three-way turn or none; up to 32 provinces; the old map's land bakes to identical bytes), and **Noonfork**, 18 provinces made for
+three: each third earns 48 gold on the same land, each capital is 5 moves from each rival and 2 from its own fort, the three middle
+forests are the contested ring. Picked on the new game screen ("Map", default the old map). In a two-player game its third capital is
+a free citadel held by the Free Holds (empty without Independents). Looked at: Noonfork at 1600x900 turn 1 (every label readable).
+Two-seat samples on Noonfork (8 games a pairing, far too few to read balance): the second seat won more each time.
+
+**Round-5 follow-ups merged (5d14265, 9907a60):** a likely loss's "main reason" could be "they only have to hold for 8 rounds" (a
+fixed score that beat every real cause); now the real cause wins and that one is listed with the others. A lens test expected Escape
+to skip the fog hint; the hint now closes first, as the rule says.
+
+**Lanes now:** seat3 (three seats, elimination, warnings; claude/b6-seat3), cwai (the Candlewake's computer; claude/b6-cwai).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
