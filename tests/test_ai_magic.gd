@@ -163,6 +163,8 @@ func test_the_research_plan_follows_the_spec_for_every_preset_and_side() -> void
 	for preset_id in AIPaths.AI_PATHS:
 		var plan: Dictionary = AIPaths.AI_PATHS[preset_id]
 		var fid := String(plan.faction)
+		if plan.has("sides"):
+			continue  # CW-6: the Candlewake's side plans (tests/test_ai_candlewake.gd)
 		for weight in plan.weights:
 			var branch := String(weight[0])
 			var seq := AIPaths.sequence(fid, preset_id, branch, true)
@@ -210,6 +212,8 @@ func test_without_magic_the_research_plan_is_the_one_of_m4() -> void:
 	for preset_id in AIPaths.AI_PATHS:
 		var plan: Dictionary = AIPaths.AI_PATHS[preset_id]
 		var fid := String(plan.faction)
+		if plan.has("sides"):
+			continue  # CW-6: the Candlewake's side plans (tests/test_ai_candlewake.gd)
 		for weight in plan.weights:
 			var side := AscensionRules.branch_data(String(weight[0]))
 			var want: Array = plan.before.duplicate()

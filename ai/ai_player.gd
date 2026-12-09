@@ -2194,6 +2194,8 @@ func _choose_sacrifice() -> String:
 	var picks: Array = _preset.get("ai_sacrifices", []).duplicate()
 	picks = AIMagic.sacrifice_picks(_state, String(_preset.get("id", "")), picks)  # M5-10: Blood of the Fang puts Tithe of Blood first (a game with magic)
 	if _paths:
+		picks = AIPaths.side_sacrifices(String(_preset.get("id", "")), _fid, _branch, picks)  # CW-6: a Candlewake plan's mandates first
+	if _paths:
 		# M4: once transformed, the mandate it opened goes last; a forsworn pick fails sacrifice_check.
 		for mid in AscensionRules.opened_mandates(_state, _fid):
 			if not picks.has(mid):
@@ -2214,6 +2216,9 @@ func _choose_sacrifice() -> String:
 	var opened := ""
 	if _paths and AscensionRules.opened_mandates(_state, _fid).has(pick):
 		opened = "; %s opened it" % AscensionRules.branch_ref(AscensionRules.branch(_state, _fid))
+	if _paths and AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, _branch).get("sacrifices", []).has(pick):
+		opened = "; our %s plan wants %s" % [AscensionRules.branch_data(_branch).get("name", ""),
+			String(AIPaths.SIDE_PLANS[_branch].aim)]  # CW-6: the side's plan picked it
 	_note_top("Sacrificing %d of %s's power for %s (%d, +%d for a mid-game sacrifice%s), kept power %d to %d: %s." % [
 		cost, RulerRules.current_name(_state, _fid), RulerRules.mandate_name(pick), RulerRules.mandate_cost(pick),
 		MandateData.SACRIFICE_PREMIUM, opened, kept, kept - cost, why])
@@ -2674,6 +2679,9 @@ func _research_done_note(nid: String) -> String:
 		var roll := "we picked our side of the fork by a roll"
 		if pct > 0:
 			roll += " (%s)" % ("even odds" if pct == 50 else "%d%% for this side" % pct)
+		var plan := AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, side)  # CW-6: a Candlewake plan says why
+		if not plan.is_empty():
+			roll = "our plan is %s, %s (our build leans this way: %d%% for this side)" % [String(plan.aim), String(plan.why), pct]
 		return "We swore %s last turn: we will become %s%s, and %s is closed to us; %s." % [
 			AscensionRules.node_ref(nid), AscensionRules.branch_ref(side), when, AscensionRules.branch_ref(other), roll]
 	if kind == PathData.TRANSFORMATION:
