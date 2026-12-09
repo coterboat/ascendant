@@ -22,6 +22,27 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 
 ---
 
+## 12-09 (later): newcomer round 1, and three fix lanes
+
+**Newcomer round 1** (fresh agent, Age of Wonders fan, no source access, real window via `tools/qa/play/`; report in
+`docs/newcomer/round1.md`): a whole default game as the Crown, **won on turn 34** (10 provinces to 4, 22 battles). 0 crashes, 0 error
+lines in 34 turns. About 3-5 min a turn. What it liked: the odds forecasts, the battle report's Why, the Chronicle, the order tray.
+
+Ranked findings (worst first) and who is on them:
+1. Controls move under the pointer: the recruit list (fixed, 7a2b5ab), research Close, End turn, tray badges renumbering. **Lane input.**
+2. Siege vs storm is invisible: a march onto walls only besieges; Storm is a separate toggle found on turn 21. **Lane sieges.**
+3. Losses come without warning: a lost battle destroys the whole army (no retreats), sally risk and garrison size unseen, the
+   forecast ignores a queued merge. **Lane sieges.**
+4. Nothing says what needs you: 27 research picks waiting unseen, provinces lost silently, a Siege Ram refused only after End
+   turn. **Lane alerts.**
+5. Esc: doesn't cancel march mode; with nothing open opens the Menu under the next click. **Lane input.**
+6. Busywork: one click per recruit, 5 actions per march, new recruits form a new army each turn, the Chronicle and the camera jump
+   every turn. **Lane alerts** (defaults); the rest after round 2.
+7. Tooltips are walls of rules text ("milestone" leaks dev jargon). Open: a pass after the lanes land.
+
+Lanes run as builders in their own worktrees (claude/b-sieges, claude/b-input, claude/b-alerts); every Godot run on the box goes
+through a two-slot lock. Each lane is verified on my branch (tests, compile, boot, shots looked at) before it's kept.
+
 ## 12-09: baseline and first fixes
 
 **Landed**
