@@ -461,7 +461,8 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var weak_lines: Array = Array(ow.order_texts()).filter(func(t): return String(t).contains("Odds: likely loss"))
 	assert_false(weak_lines.is_empty(), str(ow.order_texts()))
 	for t in weak_lines:
-		assert_true(String(t).contains("test battles. A lost storm destroys every army of yours there."), t)
+		# newcomer round 5: after the odds, the main reason of the likely loss ("; the main reason: they have 6 fighters to your 3")
+		assert_true(String(t).contains("test battles") and String(t).contains(". A lost storm destroys every army of yours there."), t)
 	# Another army already marching in counts as well.
 	var marching: GameState = make.call()
 	var o2 := OrdersController.new(marching, CROWN)

@@ -228,3 +228,57 @@ func test_your_army_card_counts_fighters_as_a_rivals_does() -> void:
 	assert_true(label.text.begins_with("Fighters: "), label.text)
 	map.free()
 
+
+# --- a likely loss says why -------------------------------------------------------------------------------
+
+func test_why_words_say_the_main_reason_of_a_likely_loss_only() -> void:
+	var odds := {"label": "likely loss", "wins": 0, "samples": 24, "why": {"id": "numbers", "faction": CLANS, "brief": "x", "theirs": 56, "ours": 51}}
+	assert_eq(Forecast.why_words(odds), "they have 56 fighters to your 51")
+	assert_eq(Forecast.why_short(odds), "56 fighters to your 51")
+	assert_true(Forecast.odds_text(odds).ends_with("; the main reason: they have 56 fighters to your 51"), Forecast.odds_text(odds))
+	var walls := {"label": "likely loss", "wins": 1, "samples": 24, "why": {"id": "walls", "faction": CLANS, "brief": "the walls of Stonegate (9 of 9) give the defending Thornmane Clans +6 defense"}}
+	assert_true(Forecast.why_words(walls).begins_with("the walls of Stonegate"), "another reason is its brief")
+	var close := odds.duplicate(true)
+	close.label = "close"
+	assert_eq(Forecast.why_words(close), "", "only a likely loss")
+	assert_false(Forecast.odds_text(close).contains("main reason"))
+	# Turned round, the side that lost has the winner's best reason against it.
+	var won := {"wins": 24, "samples": 24, "label": "likely win", "why_for": {"id": "numbers", "faction": CLANS, "brief": "x", "theirs": 56, "ours": 20}}
+	assert_eq(Forecast.why_words(Forecast.flipped(won)), "they have 56 fighters to your 20")
+
+
+func test_a_real_likely_loss_names_its_reason_from_the_test_battles() -> void:
+	var s := GameState.new(5)
+	s.armies.append(Fx.army(s, ["beasts-9", CLANS, "westwatch", Fx.units("tuskers", 20)]))
+	var d: Dictionary = Forecast.dangers(s, CROWN, "crownkeep")[0]
+	assert_eq(String(d.odds.label), "likely loss", "fixture: 20 Tuskers against the start army")
+	var why := Forecast.why_words(d.odds)
+	assert_false(why.is_empty(), "a reason: %s" % [d.odds])
+	assert_true(String(d.text).contains("the main reason: " + why), d.text)
+	# The march the other way: the Crown attacking them is a likely loss too, and its glance says why when it fits.
+	var o := OrdersController.new(s, CROWN)
+	var march := o.march_odds("kingdom-1", "westwatch")
+	if String(march.odds.label) == "likely loss":
+		assert_false(Forecast.why_words(march.odds).is_empty(), "the march's odds have a reason")
+		var g := MoveGlance.build(o, "kingdom-1", "westwatch")
+		for l in g.lines:
+			assert_true(String(l).length() <= 60, "a glance line stays short: %s" % l)
+		assert_true(String(g.full).contains(Forecast.why_words(march.odds)), "the full forecast has it: %s" % g.full)
+
+
+func test_a_provinces_danger_is_said_in_full_once() -> void:
+	var s := GameState.new(5)
+	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "crownkeep", Fx.units("spearmen", 2)]))
+	s.armies.append(Fx.army(s, ["beasts-9", CLANS, "westwatch", Fx.units("tuskers", 20)]))
+	var map := _map(s)
+	map.select_army("kingdom-1")
+	var first := (_node(map.details, "DangerLine") as Label).text
+	assert_true(first.begins_with("Danger: ") and first.contains("you lose the game"), first)
+	map.selected_army_id = ""
+	map.select_army("kingdom-8")
+	var second := _node(map.details, "DangerLine") as Label
+	assert_true(second.text.begins_with("Danger here: likely loss"), second.text)
+	assert_true(second.text.length() < first.length() / 2, "one short line: %s" % second.text)
+	assert_true(_flat(second.tooltip_text).contains(_flat(first.trim_prefix("Danger: ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
+	map.free()
+

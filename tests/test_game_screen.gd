@@ -301,7 +301,10 @@ func test_move_into_an_enemy_held_province_shows_forecast_battle_odds() -> void:
 	var s := game.session.state()
 	var odds := Forecast.battle_odds(s, "kingdom", ["kingdom-1"], "blackwood")
 	assert_true(odds.ok, "the Thornmane army holds Blackwood, next to Stonegate")
-	var verdict := "Odds: %s · won %d of %d test battles." % [odds.label, odds.wins, odds.samples]  # newcomer round 2: the one format
+	var verdict := "Odds: %s · won %d of %d test battles" % [odds.label, odds.wins, odds.samples]  # newcomer round 2: the one format
+	# Newcomer round 5: a likely loss then says its main reason, once; the reasons said are every one of the odds' reasons.
+	var said := func(text: String, r: String) -> bool:
+		return text.contains(r) or (r == String(odds.get("why", {}).get("brief", "")) and text.contains(Forecast.why_words(odds)))
 
 	# Hovering before the click previews the move with its odds.
 	game.map.select_army("kingdom-1")
@@ -309,7 +312,7 @@ func test_move_into_an_enemy_held_province_shows_forecast_battle_odds() -> void:
 	assert_true(game.map.hover_panel.visible)
 	assert_true(preview.contains(verdict), preview)
 	for r in odds.reasons:
-		assert_true(preview.contains(r), "preview reason: %s" % r)
+		assert_true(said.call(preview, r), "preview reason: %s" % r)
 	assert_true(game.map.preview_move("thornvale").contains(OrdersController.NO_ENEMY_TEXT))
 
 	# The click queues it: the order line has the verdict and reasons, its tooltip Forecast's full text.
@@ -321,7 +324,7 @@ func test_move_into_an_enemy_held_province_shows_forecast_battle_odds() -> void:
 	var line: Label = game.map.details.find_child("OrderLine", true, false)
 	assert_true(line.text.contains(verdict), line.text)
 	for r in odds.reasons:
-		assert_true(line.text.contains(r), "order line reason: %s" % r)
+		assert_true(said.call(line.text, r), "order line reason: %s" % r)
 	assert_true(line.tooltip_text.replace("\n", " ").contains(odds.text), "the tooltip has the full odds text")
 	game.free()
 

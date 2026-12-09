@@ -481,6 +481,12 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 		tip = "%s %s" % ["\n\n".join(dangers.map(func(d): return String(d.text))), RulesCodex.text("battle_odds")]
 		if FogView.active(state):
 			tip += " " + RulesCodex.text("view_odds")
+		# Newcomer round 5: the same eight-line warning stood on every army card in the province. It is said in full once, on the card of
+		# the province's lead army (danger_lead); the others say in one line that it is there, the whole of it on hover.
+		var lead := danger_lead(state, viewing_faction_id, a.location)
+		if lead != null and lead.id != a.id:
+			text = "Danger here: %s. The whole warning is on %s's card (hover for it)." % [Forecast.odds_short(dangers[0].odds),
+				TurnReportText.army_name(state, lead.id, lead.owner)]
 	else:
 		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
 		if not bool(risk.get("show", false)) or not bool(risk.risky):
@@ -495,6 +501,20 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 			text += " Your ruler is here: if the battle is lost, it is lost too."
 			tip = "%s\n\n%s" % [tip, cost]
 	return {"text": text, "tip": tip, "codex": codex}
+
+
+## The army whose card says a province's danger in full: `viewer`'s ruler's army there, else its first army there (board order). null for
+## none.
+static func danger_lead(st: GameState, viewer: String, pid: String) -> Army:
+	var first: Army = null
+	for x in st.armies:
+		if x.owner != viewer or x.location != pid:
+			continue
+		if x.ruler != null:
+			return x
+		if first == null:
+			first = x
+	return first
 
 
 func _show_danger(words: Dictionary) -> void:

@@ -1636,7 +1636,42 @@ static func odds_if_more(odds: Dictionary) -> String:
 	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), odds_words(top)]
 
 
-## The whole verdict: odds_words, then what winning costs (cost_words) and odds_if_more when they matter, after semicolons.
+## Newcomer round 5: "likely loss" said nothing of why. The biggest reason the test battles found against you (AutoBattleResolver's
+## odds "why"), in a few words: "they have 56 fighters to your 51" for the bigger force, the factor's own brief otherwise ("the walls of
+## Crownkeep (9 of 9) give the defending Aurel Crown +6 defense"). Read from the odds alone, so it says only what the forecast was fought
+## on (your view under fog). "" unless the odds are a likely loss with a reason.
+static func why_words(odds: Dictionary) -> String:
+	var why: Dictionary = odds.get("why", {})
+	if why.is_empty() or String(odds.get("label", "")) != "likely loss":
+		return ""
+	if String(why.id) == "numbers" and int(why.get("theirs", 0)) > 0:
+		return "they have %d %s to your %d" % [int(why.theirs), "fighter" if int(why.theirs) == 1 else "fighters", int(why.get("ours", 0))]
+	return String(why.get("brief", ""))
+
+
+## The odds' reasons for a paragraph that follows odds_text: " Main reasons: a; b." as before, or, once odds_text has said the main
+## reason of a likely loss (why_words), the others only (" Other reasons: b."), so no reason is said twice. "" for none.
+static func more_reasons(odds: Dictionary) -> String:
+	var reasons: Array = odds.get("reasons", []) if odds.get("reasons") is Array else []
+	if why_words(odds).is_empty():
+		return "" if reasons.is_empty() else " Main reasons: %s." % "; ".join(reasons)
+	var said := String(odds.get("why", {}).get("brief", ""))
+	var rest := reasons.filter(func(r): return String(r) != said)
+	return "" if rest.is_empty() else " Other reasons: %s." % "; ".join(rest)
+
+
+## The longest glance line (a card's forecast line is one line, cut with "…" past about this many characters).
+const GLANCE_CHARS := 56
+
+
+## why_words for a glance line, where room is short: "56 fighters to your 51"; the brief otherwise. "" for none.
+static func why_short(odds: Dictionary) -> String:
+	var words := why_words(odds)
+	return words.trim_prefix("they have ") if String(odds.get("why", {}).get("id", "")) == "numbers" else words
+
+
+## The whole verdict: odds_words, then what winning costs (cost_words), the main reason of a likely loss (why_words) and odds_if_more
+## when they matter, after semicolons.
 static func odds_text(odds: Dictionary) -> String:
 	var words := odds_words(odds)
 	if words.is_empty():
@@ -1644,6 +1679,9 @@ static func odds_text(odds: Dictionary) -> String:
 	var cost := cost_words(odds)
 	if not cost.is_empty():
 		words += "; " + cost
+	var why := why_words(odds)
+	if not why.is_empty():
+		words += "; the main reason: " + why
 	var more := odds_if_more(odds)
 	return words if more.is_empty() else "%s; %s" % [words, more]
 
@@ -1676,6 +1714,13 @@ static func cost_short(odds: Dictionary) -> String:
 ## there is no cost to say; "" when there are no odds.
 static func odds_line(odds: Dictionary) -> String:
 	var cost := cost_short(odds)
+	var why := why_short(odds)
+	if not why.is_empty():
+		# Newcomer round 5: a likely loss says its main reason where it fits a glance line ("likely loss · won 0 of 24 · 56 fighters to
+		# your 51"); a longer one stays in the paragraph (odds_text).
+		var line := "%s · %s" % [odds_short(odds), why]
+		if line.length() <= GLANCE_CHARS:
+			return line
 	if cost.is_empty():
 		return odds_words(odds)
 	return "%s · %s" % [odds_short(odds), cost]
@@ -1703,8 +1748,13 @@ static func flipped(odds: Dictionary) -> Dictionary:
 		label = "likely win"
 	elif rate <= AutoBattleResolver.LIKELY_LOSS:
 		label = "likely loss"
-	return {"ok": true, "code": "", "win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": [],
+	var out := {"ok": true, "code": "", "win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": [],
 		"text": "%s: won %d of %d test battles." % [RulerRules._cap(label), wins, samples]}
+	if odds.has("why_for"):
+		out["why"] = odds.why_for  # newcomer round 5: what most helped the first side is what most hurt this one
+	if odds.has("why"):
+		out["why_for"] = odds.why
+	return out
 
 
 # --- danger (newcomer round 2) ---------------------------------------------------------------------------------
@@ -1787,8 +1837,28 @@ static func _foes_short(state: GameState, fid: String, pid: String) -> String:
 			names.append("a %s" % a.commander.type.name)
 		if a.ruler != null:
 			names.append("their ruler")
+	names = _count_repeats(names)
 	var head := "%d %s of the %s" % [n, "fighter" if n == 1 else "fighters", _faction_name(state, fid)] if n > 0 else "the ruler of the %s" % _faction_name(state, fid)
 	return "%s (%s)" % [head, RulerRules._and_list(names)] if n > 0 and not names.is_empty() else head
+
+
+## Newcomer round 5 (t17, t23): "a Warchief, a Warchief and a Warchief" made the danger line a wall. Repeated "a X" names become one
+## "3 Xs", in the place of the first; every other name is kept as it is, in its order.
+static func _count_repeats(names: Array) -> Array:
+	var n := {}
+	for x in names:
+		n[x] = int(n.get(x, 0)) + 1
+	var out := []
+	for x in names:
+		var name := String(x)
+		if out.has(name) or n[x] <= 0:
+			continue
+		if int(n[x]) > 1 and name.begins_with("a "):
+			out.append("%d %ss" % [int(n[x]), name.trim_prefix("a ")])
+			n[x] = 0
+		else:
+			out.append(name)
+	return out
 
 
 ## The rivals' armies `viewer` can see that could attack `viewer` at `p` this turn: {faction id: [armies]} (see dangers()). Cheap.
@@ -1837,30 +1907,10 @@ static func dangers_known(state: GameState, viewer: String, province_id: String)
 
 ## The board as dangers() reads it at `p`: the turn, the viewer, and every army there and next door (id, owner, place, fighters and
 ## hit points, and what is seen of it), so a cached answer is never read for a different board.
-	names = _count_repeats(names)
 static func _danger_key(state: GameState, viewer: String, p: Province) -> String:
 	var parts := ["%d|%s|%s|%d|%d" % [state.current_turn, viewer, p.id, p.walls, p.fort_level]]
 	for a in state.armies:
 		if a.location == p.id or p.neighbors.has(a.location):
-## Newcomer round 5 (t17, t23): "a Warchief, a Warchief and a Warchief" made the danger line a wall. Repeated "a X" names become one
-## "3 Xs", in the place of the first; every other name is kept as it is, in its order.
-static func _count_repeats(names: Array) -> Array:
-	var n := {}
-	for x in names:
-		n[x] = int(n.get(x, 0)) + 1
-	var out := []
-	for x in names:
-		var name := String(x)
-		if out.has(name) or n[x] <= 0:
-			continue
-		if int(n[x]) > 1 and name.begins_with("a "):
-			out.append("%d %ss" % [int(n[x]), name.trim_prefix("a ")])
-			n[x] = 0
-		else:
-			out.append(name)
-	return out
-
-
 			var hp := 0
 			for u in a.units:
 				hp += u.current_hp
@@ -1974,6 +2024,8 @@ static func _danger_odds(state: GameState, viewer: String, p: Province, fid: Str
 static func _danger_text(state: GameState, viewer: String, p: Province, d: Dictionary) -> String:
 	var where := "%s, your capital," % p.name if bool(d.capital) else p.name
 	var who := String(d.who)
+	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
+	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
 	match String(d.kind):
 		"open":
 			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]
@@ -2035,8 +2087,6 @@ static func view_odds(state: GameState, faction_id: String, army_ids: Array, pro
 		plain["fog"] = false
 		return plain
 	var p := state.find_province(province_id)
-	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
-	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
 	if p == null:
 		return {"ok": false, "fog": true, "no_odds": true, "level": "", "short": "That is not a province on the map.",
 			"text": "That is not a province on the map.", "assumptions": []}
@@ -2259,6 +2309,7 @@ static func _sighting_short(state: GameState, fid: String, pid: String) -> Strin
 				names.append(u.type.name)
 		if a.commander != null:
 			names.append("a %s" % a.commander.type.name)
+	names = _count_repeats(names)
 	var total: Dictionary = note.get("total", FogRules.round_count(0))
 	var count := _range_words(total) if String(note.get("level", "")) == FogRules.GLIMPSE else str(int(total.get("shown", 0)))
 	var head := "%s fighters of the %s" % [count, _faction_name(state, fid)] if not note.is_empty() else "the ruler of the %s" % _faction_name(state, fid)
@@ -2309,7 +2360,6 @@ static func sight_text(state: GameState, army_sight: Dictionary, to: String, see
 	var r := int(army_sight.get("range", 1))
 	if sees.is_empty():
 		return "From %s it sees nothing new (%s: range %d): everything that close is in your sight already." % [
-	names = _count_repeats(names)
 			TurnResolver._province_name(state, to), why, r]
 	var names := sees.map(func(pid): return TurnResolver._province_name(state, String(pid)))
 	return "Next turn this army will see %s, out of your sight now (%s: range %d)." % [RulerRules._and_list(names), why, r]

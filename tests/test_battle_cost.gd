@@ -79,7 +79,9 @@ func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> voi
 	var worse := Forecast.battle_odds(s, CROWN, ["kingdom-1"], "westwatch")
 	assert_eq(String(worse.label), "likely loss", "the setup")
 	assert_eq(Forecast.cost_words(worse), "", "no cost of winning for a likely loss")
-	assert_eq(Forecast.odds_line(worse), Forecast.odds_words(worse), "its line is the plain odds")
+	# Newcomer round 5: with its main reason in place of a cost, where it fits ("likely loss · won 0 of 24 · 25 fighters to your 4").
+	assert_eq(Forecast.odds_line(worse), "%s · %s" % [Forecast.odds_short(worse), Forecast.why_short(worse)], "its line is the odds and why")
+	assert_true(Forecast.odds_line(worse).length() <= 56, Forecast.odds_line(worse))
 
 
 func test_the_cost_is_the_average_of_the_won_test_battles() -> void:

@@ -488,6 +488,10 @@ static func add_odds_factors(report: Dictionary, perspective: String, scores: Di
 		var signed: float = f.impact if f.faction == perspective else -f.impact
 		scores[key] = scores.get(key, 0.0) + signed
 		briefs[key] = f.brief
+	# Newcomer round 5: each side's fighters, for the one-line why of a likely loss ("they have 56 fighters to your 51"). Kept under
+	# keys no factor has ("@fighters|<faction>"), so the factor scores and briefs are as they were.
+	for sr in report.get("sides", []):
+		briefs["@fighters|%s" % String(sr.faction)] = int(sr.get("fighters_start", 0))
 
 
 ## The odds of `perspective` from `wins` of ODDS_SAMPLES test battles and the summed factors (add_odds_factors):
@@ -539,6 +543,29 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 		text += " Spells cast in the test battles (they always land): %s." % "; ".join(parts)
 	text += " Each real battle still has its own rolls."
 	var out := {"win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": reasons, "text": text}
+	# Newcomer round 5: "likely loss" with no why. The biggest reason against the perspective ("why") and for it ("why_for", which is the
+	# other side's "why" when Forecast.flipped turns the odds round), with what Forecast.why_words needs to say it in a few words: the
+	# factor's id and brief, and for the bigger force each side's fighters ("theirs", "ours", from the side the reason is against).
+	var fighters := {}
+	for k in briefs:
+		if String(k).begins_with("@fighters|"):
+			fighters[String(k).get_slice("|", 1)] = int(briefs[k])
+	var others := 0
+	for fid in fighters:
+		if fid != perspective:
+			others += int(fighters[fid])
+	if not neg.is_empty():
+		var why := {"id": String(neg[0]).get_slice("|", 0), "faction": String(neg[0]).get_slice("|", 1), "brief": String(briefs[neg[0]])}
+		if why.id == "numbers":
+			why["theirs"] = int(fighters.get(why.faction, 0))
+			why["ours"] = int(fighters.get(perspective, 0))
+		out["why"] = why
+	if not pos.is_empty():
+		var why_for := {"id": String(pos[0]).get_slice("|", 0), "faction": String(pos[0]).get_slice("|", 1), "brief": String(briefs[pos[0]])}
+		if why_for.id == "numbers":
+			why_for["theirs"] = int(fighters.get(perspective, 0))
+			why_for["ours"] = others
+		out["why_for"] = why_for
 	if not cast.is_empty():
 		out["spells"] = cast
 	return out
