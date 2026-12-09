@@ -169,7 +169,7 @@ func _fill_roster(fid: String) -> void:
 func _fill_look(fid: String) -> void:
 	var look: Dictionary = data.look
 	var colour := String(look.colour)
-	var note := "Placeholder until the portraits land: the base portrait inside a frame in the fork's colour with %s." % String(look.glyph)
+	var note := "Your %s after the change: their portrait in a frame of the fork's colour, marked with %s." % [String(look.changed_name), String(look.glyph)]
 	if not String(look.changed).is_empty():
 		var now := Art.portrait_card(String(look.changed), PORTRAIT, fid)
 		look_box.add_child(_captioned(now, "%s now" % String(look.changed_was), TooltipText.plain(String(look.changed_was), "Your %s as they look now." % String(look.changed_was))))
@@ -187,7 +187,7 @@ func _fill_look(fid: String) -> void:
 		spacer.custom_minimum_size = Vector2(24, 0)
 		look_box.add_child(spacer)
 		var card := PathPortrait.make(String(look.new_unit), fid, colour, PORTRAIT)
-		var new_tip := "A new unit, in the fork's frame." if card.has_art() else "A new unit. Placeholder until its portrait lands: a card with its initial in the fork's frame."
+		var new_tip := "A new unit, in the fork's frame." if card.has_art() else "A new unit: its card shows its initial in the fork's frame."
 		look_box.add_child(_captioned(card, "%s (new)" % String(look.new_name), TooltipText.plain(String(look.new_name), new_tip)))
 
 
