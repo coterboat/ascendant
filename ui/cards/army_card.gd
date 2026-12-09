@@ -52,6 +52,35 @@ func _init() -> void:
 ## An army's header as [the one-line header: its report name and where it is ("The Crown's 1st at Crownkeep"), the line under
 ## it: who is in it ("Spearmen, Crossbowmen and Knight Captain"; a ruler's army: "Ruler of the Aurel Crown")], from
 ## TurnReportText.army_title's own words (#125).
+## The most lines who is in an army takes under its name (the rest is in its hover), and the width they wrap in (the card's text
+## column).
+const MEMBERS_LINES := 2
+const MEMBERS_W := TableLayout.CARD_W - 50.0
+
+
+## Who is in army `a`, as its header says it (header_parts), when it fits MEMBERS_LINES lines of `width` in `font` at `size`;
+## otherwise its first entries and "and N more", shortened at a whole entry (the hover has them all). Newcomer round 2: one
+## clipped line cut it mid-word ("...and Thornmane Sha...").
+static func members_line(st: GameState, a: Army, font: Font, size: int, width: float) -> String:
+	var full := String(header_parts(st, a)[1])
+	if a.ruler != null or font == null or _fits(full, font, size, width):
+		return full
+	var parts := []
+	for role in ["unit", "commander", "ruler"]:
+		for en in TurnReportText._army_entries(a):
+			if en.role == role:
+				parts.append(String(en.name) if int(en.count) == 1 else "%d %s" % [int(en.count), TurnReportText._plural_name(String(en.name))])
+	for k in range(parts.size() - 1, 0, -1):
+		var text := RulerRules._cap("%s and %d more" % [", ".join(parts.slice(0, k)), parts.size() - k])
+		if _fits(text, font, size, width):
+			return text
+	return RulerRules._cap("%s and %d more" % [parts[0], parts.size() - 1])
+
+
+static func _fits(text: String, font: Font, size: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width * MEMBERS_LINES * 0.85  # wrapping wastes a little
+
+
 static func header_parts(st: GameState, a: Army) -> Array:
 	var name := TurnReportText.army_name(st, a.id, a.owner)
 	var bare := TurnReportText.army_title(st, a, false)
@@ -171,12 +200,14 @@ func _build_panel(a: Army, mine: bool) -> void:
 		link(title, "army_units")
 	# Who is in it goes on the line under the name (#125: a big army's header wrapped to three lines), on one line here: the
 	# full list is its tooltip and the fighters are under it.
-	var who := add_text(String(parts[1]), title.tooltip_text, UiPalette.TEXT_SECONDARY, box)
+	# Newcomer round 2: one clipped line cut it mid-word ("...and Thornmane Sha..."). Now up to two lines, cut only at a word with an
+	# ellipsis when even that is too short, and the hover starts with the whole list.
+	var who := add_text(String(parts[1]), "%s\n\n%s" % [TooltipText.wrap_text(String(parts[1])), title.tooltip_text], UiPalette.TEXT_SECONDARY, box)
 	who.name = "ArmyMembers"
 	who.add_theme_font_size_override("font_size", 15)
-	who.autowrap_mode = TextServer.AUTOWRAP_OFF
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.max_lines_visible = MEMBERS_LINES
+	who.text = members_line(state, a, who.get_theme_font("font"), 15, MEMBERS_W)
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)

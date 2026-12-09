@@ -612,6 +612,10 @@ static func _province_rule_line(after: GameState, fid: String, trans: String, fi
 
 # --- the victory screen ------------------------------------------------------------------------------------
 
+## How many nodes a victory line lists in full; past it the line is the outcome and a count, the list in its hover.
+const VICTORY_NODES := 4
+
+
 ## Each faction's path for the victory screen (§9.1): [{"faction", "name", "text", "tooltip"}], "Aurel Crown:
 ## Drillyard (turn 2), Market Charters (turn 3), the Oath of the Dawn (turn 5), Celestial Host (turn 8).
 ## Became the Celestial Host." [] without paths.
@@ -627,10 +631,13 @@ static func victory_lines(state: GameState) -> Array:
 		var side := AscensionRules.branch(state, f.id)
 		var outcome := "Became %s." % AscensionRules.branch_ref(side) if not people.is_empty() \
 			else ("Sworn to %s, not yet transformed." % AscensionRules.branch_ref(side) if not side.is_empty() else "Swore no Oath.")
-		var text := "%s: %s. %s" % [f.faction_name, ", ".join(taken) if not taken.is_empty() else "nothing researched", outcome]
-		out.append({"faction": f.id, "name": f.faction_name, "text": text,
-			"tooltip": TooltipText.plain("The path of the %s" % f.faction_name, "%s %s" % [AscensionRules.path_name(f.id).capitalize(),
-				RulesCodex.text("path")])})
+		var full := "%s: %s. %s" % [f.faction_name, ", ".join(taken) if not taken.is_empty() else "nothing researched", outcome]
+		# Newcomer round 2: a long game's list ran past the results page's edge. Past VICTORY_NODES nodes the line is the outcome and
+		# how many, deliberately; the whole list, in order with its turns, is the hover.
+		var text := full if taken.size() <= VICTORY_NODES else "%s: %s %d researched, the last %s. Hover for the list." % [
+			f.faction_name, outcome, taken.size(), String(taken.back())]
+		out.append({"faction": f.id, "name": f.faction_name, "text": text, "full": full,
+			"tooltip": TooltipText.plain("The path of the %s" % f.faction_name, "%s\n\n%s" % [full, AscensionRules.path_name(f.id).capitalize()])})
 	return out
 
 
