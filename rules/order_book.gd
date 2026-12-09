@@ -379,7 +379,7 @@ static func order_from_dict(data: Dictionary, errors = null):
 		"sacrifice":
 			return SacrificeOrder.new(str(data.get("mandate", "")))
 		"research":
-			return ResearchOrder.new(str(data.get("node", "")))
+			return ResearchOrder.new(str(data.get("node", "")), bool(data.get("auto", false)))
 		"fortify":  # M3c
 			return FortifyOrder.new(str(data.get("province", "")))
 		"siege":  # M3c

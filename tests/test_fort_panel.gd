@@ -388,9 +388,11 @@ func test_a_besieging_army_shows_the_garrison_and_the_sally_risk() -> void:
 	# On the besieging army's card, above its portraits, without opening the fort panel.
 	var map := _map(s, CLANS)
 	map.select_army("beasts-5")
-	var line := _node(map.details, "SallyRisk") as Label
-	assert_eq(line.text, String(big.text))
-	assert_true(String(line.tooltip_text).contains("29 fighters stand in Stonegate"), line.tooltip_text)
+	# Newcomer round 2: a risky siege is the danger line, first under the army's name; Kingdom-7 at Westwatch could relieve the keep, so
+	# that danger leads, and the sally's own words are one fort panel away.
+	var line := _node(map.details, "DangerLine") as Label
+	assert_true(line.text.begins_with("Danger: "), line.text)
+	assert_eq(String(line.get_parent().get_child(line.get_index() - 1).name), "ArmyTitle", "first under the name")
 	map.free()
 
 
@@ -897,7 +899,7 @@ func test_the_odds_come_from_s2s_forecast_through_the_seam() -> void:
 	var storm := FortView.siege_odds("storm", s, CLANS, "stonegate", [])
 	assert_eq(storm, Forecast.storm_odds(s, CLANS, "stonegate", []), "the storm odds are Forecast.storm_odds")
 	assert_true(bool(storm.ok) and not FortView.odds_text(storm).is_empty(), "with a verdict: %s" % FortView.odds_text(storm))
-	assert_eq(FortView.odds_text(storm), "%s (%d of %d test battles)" % [storm.label, int(storm.wins), int(storm.samples)])
+	assert_eq(FortView.odds_text(storm), "%s · won %d of %d test battles" % [storm.label, int(storm.wins), int(storm.samples)])  # newcomer round 2: the one format
 	var sally_orders := [SiegeOrder.sally("kingdom-3")]
 	assert_eq(FortView.siege_odds("sally", s, CROWN, "stonegate", sally_orders), Forecast.sally_odds(s, CROWN, ["kingdom-3"], sally_orders),
 		"the sally odds are Forecast.sally_odds for the armies ticked")

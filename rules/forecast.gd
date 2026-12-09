@@ -1263,9 +1263,9 @@ static func _holds(state: GameState, province_id: String, fid: String) -> bool:
 	return mine
 
 
-## "likely win (21 of 24)".
+## The one odds format (newcomer round 2: odds_words).
 static func _odds_words(odds: Dictionary) -> String:
-	return "%s (%d of %d test battles won)" % [String(odds.label), int(odds.wins), int(odds.samples)]
+	return odds_text(odds)
 
 
 ## The Fortify forecast for `province_id` (§9.2): what the next level costs, when it stands, when it takes
@@ -1468,6 +1468,242 @@ static func loss_risky(odds: Dictionary) -> bool:
 	return top.has("label") and String(top.label) != "likely win"
 
 
+# --- the one odds format (newcomer round 2) ------------------------------------------------------------------
+# Newcomer round 2 saw "0% (likely loss) · 0% at range top", "likely loss", "close (12 of 24 test battles)" and "Odds against what
+# you can see: 100% (likely win)" for battles, and never understood "at range top". Every place that forecasts a battle (the march
+# glance, the move and siege paragraphs, the order lines, the fort panel, the danger warnings) words its odds with these, so they
+# read the same everywhere: "likely loss · won 3 of 24 test battles", and under fog, only when it changes the verdict, "if they
+# have as many as 20: likely loss · won 0 of 24 test battles".
+
+## "likely loss · won 3 of 24 test battles" for a battle_odds-shaped result; "" when there are no odds.
+static func odds_words(odds: Dictionary) -> String:
+	if odds.is_empty() or not odds.has("label") or not odds.has("wins"):
+		return ""
+	return "%s · won %d of %d test battles" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+
+
+## Under fog, the odds at the top of what you glimpsed, in plain words, only when they change the verdict: "if they have as many as
+## 20: likely loss · won 0 of 24 test battles"; "" otherwise (no fog, exact sight, or the same verdict either way).
+static func odds_if_more(odds: Dictionary) -> String:
+	var top: Dictionary = odds.get("top", {})
+	if not top.has("label") or String(top.label) == String(odds.get("label", "")):
+		return ""
+	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), odds_words(top)]
+
+
+## The whole verdict: odds_words, then odds_if_more when it matters, after a semicolon.
+static func odds_text(odds: Dictionary) -> String:
+	var words := odds_words(odds)
+	var more := odds_if_more(odds)
+	return words if more.is_empty() or words.is_empty() else "%s; %s" % [words, more]
+
+
+## The odds of the other side of a battle: `odds` (battle_odds' shape, one side's wins) seen from the side it fought, with its verdict
+## worked out again from the same thresholds. A test battle the first side did not win counts as the other side's.
+static func flipped(odds: Dictionary) -> Dictionary:
+	if odds.is_empty() or not odds.has("wins"):
+		return odds
+	var samples := int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))
+	var wins := samples - int(odds.wins)
+	var rate := float(wins) / maxf(1.0, float(samples))
+	var label := "close"
+	if rate >= AutoBattleResolver.LIKELY_WIN:
+		label = "likely win"
+	elif rate <= AutoBattleResolver.LIKELY_LOSS:
+		label = "likely loss"
+	return {"ok": true, "code": "", "win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": [],
+		"text": "%s: won %d of %d test battles." % [RulerRules._cap(label), wins, samples]}
+
+
+# --- danger (newcomer round 2) ---------------------------------------------------------------------------------
+# Newcomer round 2: the player's capital (22 units and the ruler in a 9/9 citadel) fell in one turn to an army whose quality the
+# plates never showed, their ruler died in a fight they didn't know it was in, and an enemy that could reach the besiegers of
+# Deepwood was the sixth line behind "More". dangers() is the one place that says when an enemy army you can see could beat your
+# armies where they stand, with the odds in the one format; the army card's first line, the capital's "needs you" warning and the
+# turn-start notice all read it. Fog-safe: it reads only `state` (the viewer's view under fog), and armies only remembered (ghosts)
+# never count.
+
+## The kept results of dangers(): fighting dozens of test battles per enemy, they are kept per board and viewer.
+static var _danger_cache := {}
+
+
+## The enemy armies `viewer` can see that could attack `viewer`'s armies at `province_id` this turn (those next to it, and those already
+## besieging it), each rival faction's together, with `viewer`'s odds of coming through, only where that is not a likely win.
+## [{"faction", "from" (province ids), "armies" (ids), "who" (what you see of them, with their kinds), "odds" (viewer's, battle_odds'
+## shape, with "top" and "top_count" under fog when the top of the range changes the verdict), "kind" ("storm": they storm your walls;
+## "relief": they relieve the fort you besiege, its garrison coming out with them; "battle"), "ruler" (your ruler is there),
+## "capital" (it is your capital), "text" (one plain sentence)}]. A capital of yours with no army in it is in danger from any enemy next
+## to it: odds {} and "kind" "open".
+static func dangers(state: GameState, viewer: String, province_id: String) -> Array:
+	var p := state.find_province(province_id) if state != null else null
+	if p == null or viewer.is_empty():
+		return []
+	var f := state.find_faction(viewer)
+	var capital := f != null and f.capital == province_id and p.owner == viewer
+	var mine := state.armies.filter(func(a): return a.owner == viewer and a.location == province_id)
+	if mine.is_empty() and not capital:
+		return []
+	var key := _danger_key(state, viewer, p)
+	if _danger_cache.has(key):
+		return _danger_cache[key]
+	var by_faction := {}
+	for a in state.armies:
+		if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
+			continue
+		var next_door := p.neighbors.has(a.location)
+		var besieging := a.location == province_id and state.sieges and p.owner == viewer and SiegeRules.besiegers(state, province_id).has(a)
+		if not next_door and not besieging:
+			continue
+		if not by_faction.has(a.owner):
+			by_faction[a.owner] = []
+		by_faction[a.owner].append(a)
+	var out := []
+	var fids: Array = by_faction.keys()
+	fids.sort()
+	var ruler := mine.any(func(a): return a.ruler != null)
+	for fid in fids:
+		var armies: Array = by_faction[fid]
+		var d := _danger_from(state, viewer, p, String(fid), armies, mine)
+		if d.is_empty():
+			continue
+		d["faction"] = String(fid)
+		d["armies"] = armies.map(func(a): return a.id)
+		d["ruler"] = ruler
+		d["capital"] = capital
+		var from := []
+		for a in armies:
+			if not from.has(a.location):
+				from.append(a.location)
+		d["from"] = from
+		d["who"] = " and ".join(from.map(func(pid): return "%s at %s" % [_foes_short(state, String(fid), String(pid)),
+			state.find_province(String(pid)).name]))
+		d["text"] = _danger_text(state, viewer, p, d)
+		out.append(d)
+	if _danger_cache.size() > 128:
+		_danger_cache.clear()
+	_danger_cache[key] = out
+	return out
+
+
+## "about 20 (18-22) fighters of the Aurel Crown (Iron Knights, an Iron Colossus and a Knight Captain)": what you see of `fid`'s armies at
+## `pid`, with their kinds (newcomer round 2: the plates said only "≈20"); exact without fog.
+static func _foes_short(state: GameState, fid: String, pid: String) -> String:
+	if is_fog_view(state):
+		return _sighting_short(state, fid, pid)
+	var n := 0
+	var names := []
+	for a in state.armies:
+		if a.owner != fid or a.location != pid:
+			continue
+		n += a.units.size() + (1 if a.commander != null else 0)
+		for u in a.units:
+			if not names.has(u.type.name):
+				names.append(u.type.name)
+		if a.commander != null:
+			names.append("a %s" % a.commander.type.name)
+		if a.ruler != null:
+			names.append("their ruler")
+	var head := "%d %s of the %s" % [n, "fighter" if n == 1 else "fighters", _faction_name(state, fid)] if n > 0 else "the ruler of the %s" % _faction_name(state, fid)
+	return "%s (%s)" % [head, RulerRules._and_list(names)] if n > 0 and not names.is_empty() else head
+
+
+## The board as dangers() reads it at `p`: the turn, the viewer, and every army there and next door (id, owner, place, fighters and
+## hit points, and what is seen of it), so a cached answer is never read for a different board.
+static func _danger_key(state: GameState, viewer: String, p: Province) -> String:
+	var parts := ["%d|%s|%s|%d|%d" % [state.current_turn, viewer, p.id, p.walls, p.fort_level]]
+	for a in state.armies:
+		if a.location == p.id or p.neighbors.has(a.location):
+			var hp := 0
+			for u in a.units:
+				hp += u.current_hp
+			parts.append("%s@%s:%d/%d/%d/%s" % [a.id, a.location, a.units.size(), hp, 1 if a.ruler != null else 0, JSON.stringify(a.seen)])
+	return "|".join(parts)
+
+
+## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there, at the shown numbers and at the top of
+## what is glimpsed.
+static func _danger_from(state: GameState, viewer: String, p: Province, fid: String, armies: Array, mine: Array) -> Dictionary:
+	if mine.is_empty():
+		return {"kind": "open", "odds": {}}
+	var kind := "battle"
+	if state.sieges and p.fort_level > 0 and p.owner != viewer and SiegeRules.besiegers(state, p.id).any(func(a): return a.owner == viewer):
+		kind = "relief"
+	elif state.sieges and p.fort_level > 0 and p.owner == viewer and p.walls > 0:
+		kind = "storm"
+	var odds := _danger_odds(state, viewer, p, fid, armies, kind)
+	if odds.is_empty() or not bool(odds.get("ok", false)):
+		return {}
+	var top_state := state
+	if is_fog_view(state):
+		var from := []
+		for a in armies:
+			if a.location != p.id and not from.has(a.location):
+				from.append(a.location)
+		for pid in from:
+			top_state = top_of_range(top_state, viewer, String(pid))
+	if top_state != state:
+		var top_armies := top_state.armies.filter(func(a): return armies.any(func(b): return b.id == a.id))
+		var top := _danger_odds(top_state, viewer, p, fid, top_armies, kind)
+		if bool(top.get("ok", false)):
+			odds["top"] = top
+			var n := 0
+			for a in top_armies:
+				n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+			odds["top_count"] = n
+	if not loss_risky(odds):
+		return {}
+	return {"kind": kind, "odds": odds}
+
+
+## `viewer`'s odds at `p` if `fid`'s `armies` attack this turn, on the board `state`: they storm your walls from the march (and the
+## besiegers already there with them), relieve their fort you besiege (every garrison army but a ruler coming out with them), or fight
+## you in the open.
+static func _danger_odds(state: GameState, viewer: String, p: Province, fid: String, armies: Array, kind: String) -> Dictionary:
+	var moves := []
+	for a in armies:
+		if a.location != p.id:
+			moves.append(MoveOrder.new(a.id, p.id))
+	match kind:
+		"storm":
+			return storm_odds(state, fid, p.id, moves, [], viewer)
+		"relief":
+			if moves.is_empty():
+				return {}
+			var sallies := SiegeRules.garrison(state, p.id).filter(func(a): return a.ruler == null and a.owner == fid).map(func(a): return a.id)
+			return flipped(relief_odds(state, fid, moves[0], sallies, moves))
+	if state.sieges and p.fort_level > 0:
+		return _plan_odds(state, viewer, p.id, moves, {"storms": {}, "sallies": {}})
+	return flipped(battle_odds(state, fid, armies.map(func(a): return a.id), p.id))
+
+
+## One plain sentence for a danger: who, from where, what they could do, and your odds in the one format.
+static func _danger_text(state: GameState, viewer: String, p: Province, d: Dictionary) -> String:
+	var where := "%s, your capital," % p.name if bool(d.capital) else p.name
+	var who := String(d.who)
+	match String(d.kind):
+		"open":
+			return "Danger: %s could walk into %s this turn: no army of yours holds it." % [who, where]
+		"storm":
+			return "Danger: %s could storm %s this turn. Your odds of holding: %s." % [who, where, odds_text(d.odds)]
+		"relief":
+			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
+				who, p.name, odds_text(d.odds)]
+	return "Danger: %s could attack your armies at %s this turn. Your odds: %s." % [who, where, odds_text(d.odds)]
+
+
+## What losing `viewer`'s ruler costs, from the ruler rules, for a forecast where the ruler fights and it is not a likely win: "If the
+## battle is lost, the Great Thornmane is lost with it. Until a successor comes you have no ruler ability, no ruler in battle and no
+## sacrifice; mandates stay. God: ...". "" without a living ruler.
+static func ruler_loss_text(state: GameState, viewer: String) -> String:
+	var f := state.find_faction(viewer) if state != null else null
+	if f == null or not RulerRules.has_living_ruler(state, viewer):
+		return ""
+	var name := RulerRules.current_name(state, viewer)
+	var capital := state.find_province(f.capital)
+	return "Your ruler, %s, fights here: if the battle is lost, %s is lost with it. Until a successor comes you have no ruler ability, no ruler in battle and no sacrifice; mandates stay. %s" % [
+		name, name, RulerRules.succession_text(f.ruler_type, f.kept_power, f.ruler_generation, capital.name if capital else "your capital")]
+
+
 ## True when `state` is one player's view of a fog game (§2.7): its forecasts carry the fog text.
 static func is_fog_view(state: GameState) -> bool:
 	return state != null and state.fog and state.is_view
@@ -1506,14 +1742,18 @@ static func view_odds(state: GameState, faction_id: String, army_ids: Array, pro
 	if not bool(odds.get("ok", false)):
 		odds["short"] = String(odds.get("text", ""))
 		return odds
-	var short := "Odds against what you can see: %d%% (%s)" % [roundi(float(odds.win_rate) * 100), String(odds.label)]
 	var top_state: GameState = top_of_range(assumed_view, faction_id, province_id) if level == FogRules.GLIMPSE else assumed_view
 	if top_state != assumed_view:  # the top of the range adds fighters: the second odds (a "1-2" is at its top already)
 		var top := battle_odds(top_state, faction_id, army_ids, province_id)
 		if bool(top.get("ok", false)):
 			odds["top"] = top
-			short += ", %d%% if they are at the top of the range" % roundi(float(top.win_rate) * 100)
-	odds["short"] = "%s %s" % [short, INFO]
+			var n := 0
+			for a in top_state.armies:
+				if a.location == province_id and a.owner != faction_id:
+					n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+			odds["top_count"] = n
+	# Newcomer round 2: the one format (odds_text), the top of the range said in plain words only when it changes the verdict.
+	odds["short"] = "Odds against what you can see: %s %s" % [odds_text(odds), INFO]
 	odds["assumptions"] = fog_assumptions(state, faction_id, province_id, intel, asm.assumed)
 	return odds
 

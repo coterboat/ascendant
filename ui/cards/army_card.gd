@@ -107,8 +107,9 @@ func _build_gone() -> void:
 	var target: String = into.army
 	var name := TurnReportText.army_name(state, target, viewing_faction_id)
 	var number := int(into.number)
-	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). Until then it stands where it is: %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
-		name, number, name, number],
+	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
+	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
+		name, number, name, RulerRules._cap(name), number],
 		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
 		UiPalette.TEXT_PRIMARY)
 	line.name = "MergedLine"
@@ -118,32 +119,9 @@ func _build_gone() -> void:
 	add_child(go)
 
 
-## Where army `id` goes when the turn ends, by your queued musters: {"army": the army it ends up in, on the board the card reads,
-## "number": the tray number of the order that takes it there}, or {} when no muster of yours empties it. (The rules refuse a muster
-## into an army a muster already emptied, so one hop is the whole story; the loop just stops on anything stranger.)
+## Where army `id` goes when the turn ends, by your queued musters (OrdersController.merged_into).
 func merged_into(id: String) -> Dictionary:
-	if orders == null:
-		return {}
-	var marks := OrderMarks.marks(orders)
-	var list := orders.orders()
-	var at := id
-	var number := 0
-	for _hop in list.size():
-		var next := ""
-		for i in list.size():
-			var o = list[i]
-			if o is MusterOrder and o.from_army == at and o.kind != MusterOrder.SWAP and not String(o.to_army).is_empty():
-				next = o.to_army
-				for m: Dictionary in marks:
-					if int(m.index) == i:
-						number = int(m.number)
-				break
-		if next.is_empty() or next == id:
-			break
-		at = next
-		if state.find_army(at) != null:
-			return {"army": at, "number": number}
-	return {}
+	return orders.merged_into(id) if orders != null else {}
 
 
 # --- your army or a rival's, seen exactly -------------------------------------------------------------
@@ -169,6 +147,8 @@ func _build_panel(a: Army, mine: bool) -> void:
 	else:
 		title.tooltip_text = TooltipText.from_breakdown(Breakdown.army_units(state, a.id))
 		link(title, "army_units")
+	if mine:
+		_add_danger(a, box)  # newcomer round 2: the danger is the first line under the name, never behind "More"
 	# Who is in it goes on the line under the name (#125: a big army's header wrapped to three lines), on one line here: the
 	# full list is its tooltip and the fighters are under it.
 	var who := add_text(String(parts[1]), title.tooltip_text, UiPalette.TEXT_SECONDARY, box)
@@ -180,7 +160,8 @@ func _build_panel(a: Army, mine: bool) -> void:
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
-		_add_sally_risk(a, box)
+		if danger_line == null:
+			_add_sally_risk(a, box)  # a sally that is a likely win for you: the garrison's size, quietly, under the orders
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
@@ -358,6 +339,44 @@ func _add_sally_risk(a: Army, box: Control) -> void:
 		UiPalette.NEGATIVE.lightened(0.25) if bool(risk.risky) else UiPalette.TEXT_SECONDARY, box)
 	line.name = "SallyRisk"
 	link_key(line, "sally")
+
+
+## Newcomer round 2 (t18): that the enemy at Greenglade could reach the besiegers of Deepwood was the sixth line behind "More", and the
+## ruler died in a fight the player didn't know it was in (t10). When an enemy army you can see could beat this army where it stands
+## (Forecast.dangers: next to it, or besieging it, with your odds in the one format), or a sally could (FortView.sally_risk, not a likely
+## win), that is the first line under the army's name, in the bad tone; a ruler there adds what losing it costs (the tooltip has the
+## succession). Nothing when there is no danger.
+var danger_line: Label = null
+
+
+func _add_danger(a: Army, box: Control) -> void:
+	var dangers := Forecast.dangers(state, viewing_faction_id, a.location)
+	var text := ""
+	var tip := ""
+	var codex := "battle_odds"
+	if not dangers.is_empty():
+		text = String(dangers[0].text)
+		if dangers.size() > 1:
+			text += " And %d more %s next to it." % [dangers.size() - 1, "rival" if dangers.size() == 2 else "rivals"]
+		tip = "%s %s" % ["\n\n".join(dangers.map(func(d): return String(d.text))), RulesCodex.text("battle_odds")]
+		if FogView.active(state):
+			tip += " " + RulesCodex.text("view_odds")
+	else:
+		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
+		if not bool(risk.get("show", false)) or not bool(risk.risky):
+			return
+		text = "Danger: %s" % String(risk.text)
+		tip = String(risk.tip)
+		codex = "sally"
+	var ruler := state.armies.any(func(x): return x.owner == viewing_faction_id and x.location == a.location and x.ruler != null)
+	if ruler:
+		var cost := Forecast.ruler_loss_text(state, viewing_faction_id)
+		if not cost.is_empty():
+			text += " Your ruler is here: if the battle is lost, it is lost too."
+			tip = "%s\n\n%s" % [tip, cost]
+	danger_line = add_text(text, TooltipText.plain("Danger", tip), UiPalette.NEGATIVE.lightened(0.25), box)
+	danger_line.name = "DangerLine"
+	link_key(danger_line, codex)
 
 
 ## Why March is not offered, or "" when it is: an army that already has a move holds for it, one that casts holds still.

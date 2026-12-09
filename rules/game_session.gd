@@ -620,9 +620,19 @@ func carried_research() -> String:
 ## player gives. Returns the node queued, or "". end_turn calls it.
 func carry_on_research() -> String:
 	var nid := carried_research()
-	if nid.is_empty() or not queue_research(nid).is_empty():
+	if nid.is_empty() or not queue_order(ResearchOrder.new(nid, true)).is_empty():
 		return ""
 	return nid
+
+
+## Newcomer round 2 (research went on by itself for ten turns unnoticed): the first time `faction_id`'s research was carried on by
+## itself (carry_on_research), from the history: {"turn" (the turn it was carried on in), "node"}, or {} when it never was.
+func first_auto_research(faction_id: String) -> Dictionary:
+	for entry in _history:
+		for o in (entry.get("orders", {}) as Dictionary).get(faction_id, []):
+			if o is Dictionary and String(o.get("type", "")) == ResearchOrder.TYPE and bool(o.get("auto", false)):
+				return {"turn": int(entry.get("turn", 0)), "node": String(o.get("node", ""))}
+	return {}
 
 
 ## The next player confirms they have the computer: their ORDERS phase starts.

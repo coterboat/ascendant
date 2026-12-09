@@ -249,8 +249,10 @@ func _refresh_buttons() -> void:
 				if order == null:
 					why = "Click portraits to tick the fighters to split off. An army of one fighter can't be split."
 			"merge":
-				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. %s" % [
-					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+				# Newcomer round 2: a merge is an order, and the army it empties can't march that turn; say so where it is ordered.
+				var into := TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "your partner army"
+				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. It is an order, carried out first when the turn ends: this army then can't march on its own this turn, but %s can, and takes everyone with it. %s" % [
+					into if not partner_id.is_empty() else "none yet", into, RulesCodex.text("muster")]
 				if order == null:
 					why = "You have no other army here to merge with. Armies muster only within one province."
 			"swap":

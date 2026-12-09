@@ -409,7 +409,7 @@ const ENTRIES := {
 	},
 	"battle_odds": {
 		"title": "Battle odds",
-		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won: likely win (65% or more), close, or likely loss (35% or less), with the main reasons. The real battle uses this turn's own rolls, so a likely win can still go wrong.",
+		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong.",
 	},
 	# --- battle playback (M3-2, #57; design/M3_BATTLES.md §7.2): the terms the battle player's captions,
 	# key moments and hover explanations use (BattleCaptions, BattleMoments and BattleExplain link here).
@@ -1398,7 +1398,7 @@ const ENTRIES := {
 	},
 	"view_odds": {
 		"title": "Odds against what you can see",
-		"text": "Under fog of war, a battle forecast is worked out against what you can see: the shown numbers of a glimpsed army at full health, the mandates and spells you know, and the kept power you know or assume. It gives two odds, at the shown numbers and at the top of the range, and lists its guesses on hover. They may have more you haven't seen. A rival's mages with no spell you know of are assumed to cast the first spell of their first school (Sunlance for the Crown, Briar Snare for the Clans), and the forecast says so. Against a province out of sight it gives no odds. After a battle, the report says what you didn't see.",
+		"text": "Under fog of war, a battle forecast is worked out against what you can see: the shown numbers of a glimpsed army at full health, the mandates and spells you know, and the kept power you know or assume. Its odds are at the shown numbers. When the most they could have (the top of the range you glimpsed) would change the verdict, it says so in plain words: \"if they have as many as 20: likely loss · won 3 of 24 test battles\". Its guesses are listed on hover. They may have more you haven't seen. A rival's mages with no spell you know of are assumed to cast the first spell of their first school (Sunlance for the Crown, Briar Snare for the Clans), and the forecast says so. Against a province out of sight it gives no odds. After a battle, the report says what you didn't see.",
 	},
 	# --- UX-7 (#217; design/UX_WAR_TABLE.md §4): the map lenses, the codex page "Map lenses" and one entry per lens. They show what the
 	# game already has (ui/map_lens.gd) and change no rule. Making's count is its first version (Alex 10-10). Plain text: tooltips quote them.

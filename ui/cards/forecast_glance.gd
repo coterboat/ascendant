@@ -16,7 +16,7 @@ extends PanelContainer
 ##   lines() -> Array                  the line texts now shown
 
 const ICON_PX := 20
-const MAX_LINES := 3
+const MAX_LINES := 4  # newcomer round 2: the odds in the one format take a line of their own
 
 var full_text := ""
 var glance := {}

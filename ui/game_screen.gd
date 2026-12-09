@@ -653,6 +653,8 @@ func _advance() -> void:
 				return
 			_show_current_player()
 			announce_losses()
+			announce_dangers()
+			announce_auto_research()
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
 				_open_report_when_played(REPORT_CUE_DELAY if new_turn else 0.2)
@@ -702,6 +704,65 @@ func announce_losses() -> String:
 		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
 	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
 	return text
+
+
+## Newcomer round 2 (t19: the capital, 22 units and the ruler behind a 9/9 citadel, fell in one turn to an army the plates showed only as
+## "≈20"; t10: the ruler died in a fight the player didn't know it was in): when an enemy army the person can see could take their
+## capital, or beat the armies holding it or their ruler's army (ChronicleModel.danger_needs: Forecast.dangers on their own view), a
+## notice says so at the start of their turn, with the odds in the one format, once per seat and turn. Returns its text, or "".
+var _dangers_noticed := {}  # "<faction id>|<turn>" -> true
+
+
+func announce_dangers() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var key := "%s|%d" % [fid, map.state.current_turn]
+	if _dangers_noticed.has(key):
+		return ""
+	_dangers_noticed[key] = true
+	var needs := ChronicleModel.danger_needs(map.state, fid)
+	if needs.is_empty():
+		return ""
+	var places := []
+	for n in needs:
+		var name := map.state.find_province(String(n.province)).name
+		if not places.has(name):
+			places.append(name)
+	var text := "%s Move armies in, or out of harm's way, before you end the turn; the Chronicle's Needs you keeps this." % " ".join(
+		needs.map(func(n): return String(n.text)))
+	_add_notice("Danger at %s" % RulerRules._and_list(places), text)
+	return text
+
+
+## Newcomer round 2 (research went on by itself for ten turns, and the player learned it from the results screen): the first time the
+## person's research carried on by itself (GameSession.first_auto_research), the next turn's start says so once, in plain words, with
+## how to change it. Returns its text, or "".
+var _auto_research_noticed := {}  # faction id -> true
+
+
+func announce_auto_research() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	if _auto_research_noticed.has(fid):
+		return ""
+	var first := session.first_auto_research(fid)
+	if first.is_empty() or int(first.turn) != int(session.turn_report_for(fid).get("turn", 0)):
+		return ""
+	_auto_research_noticed[fid] = true
+	var text := PathView.auto_research_text(String(first.node))
+	_add_notice("Research went on by itself", text)
+	return text
+
+
+## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
+func _add_notice(title: String, text: String) -> void:
+	_bind()
+	if notice_panel.visible and not _fog_hint_up and not notice_label.text.is_empty():
+		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
+	else:
+		show_notice(title, text)
 
 
 ## M5-2 (§11.1): the first fog turn's one-line hint, until a player presses Got it (remembered in the settings). Only
@@ -776,6 +837,8 @@ func _clear_kept_frame() -> bool:
 func _on_handoff_acknowledged() -> void:
 	_play_on_board(session.current_player())
 	announce_losses()
+	announce_dangers()
+	announce_auto_research()
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
 
