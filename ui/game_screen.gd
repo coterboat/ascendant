@@ -735,8 +735,16 @@ func announce_dangers() -> String:
 		var name := seen.find_province(String(n.province)).name
 		if not places.has(name):
 			places.append(name)
-	var text := "%s Move armies in, or out of harm's way, before you end the turn; the Chronicle's Needs you keeps this." % " ".join(
-		needs.map(func(n): return String(n.text)))
+	# The notice keeps to the danger and its odds; what losing the ruler costs stays in the Chronicle's Needs you (a ten-line notice
+	# squeezed the province card under it to a sliver).
+	var ruler_cost := Forecast.ruler_loss_short(seen, fid)
+	var lines := []
+	for n in needs:
+		var t := String(n.text)
+		if not ruler_cost.is_empty() and t.ends_with(" " + ruler_cost):
+			t = t.trim_suffix(" " + ruler_cost) + " Your ruler fights there."
+		lines.append(t)
+	var text := "%s\nMove armies in or out before you end the turn. What it costs: the Chronicle's Needs you." % " ".join(lines)
 	_add_notice("Danger at %s" % RulerRules._and_list(places), text)
 	return text
 
