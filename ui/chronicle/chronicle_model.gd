@@ -237,7 +237,7 @@ const TABLE := {
 	"sighting_lost": {"default": ["abroad", "sighting", "abroad", "Lost sight at {place}", "{row}", "r"]},
 	"memory_added": {"default": ["abroad", "sighting", "abroad", "Out of sight at {place}", "{row}", "r"]},
 	# CW-1 (#252, design/CANDLEWAKE.md §2.5, §3.4): Wick's lines are their army's owner's alone; the marks on the land are public.
-	"flame_changed": {"default": ["realm", "muster", "realm_minor", "Flame {to} at {place}", "{row}", "or"]},
+	"flame_changed": {"default": ["realm", "muster", "realm_minor", "Flame {flame} at {place}", "{row}", "or"]},
 	"guttered": {"default": ["realm", "healing", "realm", "Guttering at {place}", "{row}", "o"]},
 	"harvest": {"default": ["battles", "recruits_raised", "fought_minor", "The Harvest at {place}", "{row}", "o"]},
 	"mark_stage": {
@@ -563,6 +563,8 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 				f["battle_when"] = TurnReportText.reader_turn(int(numbers.battle_turn), int(ctx.turn) + 1)
 		"fort_built", "construction_started":
 			f["fort"] = SiegeRules.level_word(int(numbers.get("level", numbers.get("to", 1))))
+		"flame_changed":  # CW-1: the event's "to" is the new flame, but the province names fill {to} for marches ("Flame Highcrag at Highcrag")
+			f["flame"] = int(numbers.get("to", 0))
 		"walls_repaired":
 			f["from_walls"] = int(numbers.get("from", 0))
 			f["to_walls"] = int(numbers.get("to", 0))

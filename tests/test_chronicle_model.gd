@@ -13,7 +13,7 @@ const Kit := preload("res://tests/muster_test_kit.gd")
 const CROWN := "kingdom"
 const CLANS := "beasts"
 ## The placeholders the model fills (fields_of): a template naming anything else is a typo.
-const FIELDS := ["row", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
+const FIELDS := ["row", "flame", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
 	"armies", "capital", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
 	"kept_before", "kept_after", "ritual", "caster", "from_terrain",
 	# an event's own numbers (the fog's safe ones and the resolver's)
@@ -637,3 +637,15 @@ func test_a_pin_keeps_a_json_safe_payload_without_the_battle_log() -> void:
 	assert_true(restored.turn is int, "whole numbers come back as ints")
 	assert_eq(restored.battle.numbers.report.sides.size(), battle.battle.numbers.report.sides.size(), "the report stays, so Battle report still opens")
 	assert_eq(restored.source_rows, battle.source_rows)
+
+
+## CW-7's play-through: a Wick card read "Flame Highcrag at Highcrag": the event's "to" is the new flame, but {to} is a province name
+## for marches. Its headline names the flame.
+func test_a_flame_card_names_the_flame_not_the_province() -> void:
+	var s := _state()
+	var e := _event("flame_changed", ["highcrag"], [CROWN], ["kingdom-1"], {"army": "kingdom-1", "from": 1, "to": 2, "why": "win"},
+		"The army's flame rose from 1 to 2.")
+	var items := ChronicleModel.build({"turn": 3, "events": [e]}, s, CROWN)
+	assert_eq(items.size(), 1, "one card")
+	if items.size() == 1:
+		assert_eq(String(items[0].headline), "Flame 2 at Highcrag", "the new flame, then the place")
