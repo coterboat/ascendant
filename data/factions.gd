@@ -148,6 +148,26 @@ static func capitals_for(faction_ids: Array) -> Dictionary:
 	return out
 
 
+## CW-7 (#258): the name `faction_id`'s capital goes by in a game of `faction_ids` (seat order or any order): the row's
+## `capital_name` when it has one ("the Long Vigil"), else the map's name for the derived capital ("Crownkeep"); "" when it
+## has none. What a game shows (GameState._seat renames the province the same way), for screens that have no game yet.
+static func capital_shown(faction_id: String, faction_ids: Array) -> String:
+	var shown := String(row(faction_id).get("capital_name", ""))
+	if not shown.is_empty():
+		return shown
+	return capital_ground(faction_id, faction_ids)
+
+
+## CW-7: the map's name for the province `faction_id`'s capital stands on in a game of `faction_ids` ("Fangridge" for the
+## Candlewake against the Crown), whatever the faction calls it; "" when it has none.
+static func capital_ground(faction_id: String, faction_ids: Array) -> String:
+	var cap := String(capitals_for(faction_ids).get(faction_id, ""))
+	for p in MapData.PROVINCES:
+		if String(p.id) == cap:
+			return String(p.name)
+	return ""
+
+
 ## The Faction objects of `faction_ids` (the legacy pair by default), in rows() order whatever order they are asked in, each
 ## with its derived capital (capitals_for).
 static func create_factions(faction_ids: Array = LEGACY_PAIR) -> Array[Faction]:

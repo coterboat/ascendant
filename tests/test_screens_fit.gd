@@ -13,9 +13,9 @@ extends "res://tests/test_case.gd"
 const PROBE := "res://tests/screen_fit_probe.gd"
 const SCRATCH := "user://screen_fit_probe"  # the probe's own settings and saves (tests/screen_fit_probe.gd)
 const SIZES := {"1600x900": Vector2(1600, 900), "1280x720": Vector2(1280, 720)}
-const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "victory", "victory_actions", "victory_everything",
+const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "new_game_candlewake", "title_candlewake", "build_candlewake", "victory", "victory_actions", "victory_everything",
 	"victory_draw", "build", "codex", "settings", "load", "guide", "game", "game_research", "game_research_clans", "game_report", "game_over_report", "game_cast"]
-const NEW_GAMES := ["new_game", "new_game_full", "new_game_error"]
+const NEW_GAMES := ["new_game", "new_game_full", "new_game_error", "new_game_candlewake"]
 const VICTORIES := ["victory", "victory_actions", "victory_everything", "victory_draw"]
 ## A scroll container smaller than this is not a visible way to the content in it.
 const MIN_SCROLL_HEIGHT := 200.0
@@ -178,6 +178,21 @@ func test_the_title_fits_with_a_save_and_hides_the_dev_link() -> void:
 	assert_eq(title.map_preview_button.text, "Map preview (dev)", "it is still the developer preview")
 	title.free()
 	_remove_tree(SCRATCH)
+
+
+## CW-7 (#258): with the Candlewake's preview box ticked their banner hangs under the Clans' caption, inside the window, clear of
+## the menu; their build screen fits like the others.
+func test_the_candlewake_banner_and_build_fit_at_both_sizes() -> void:
+	_each_size(func(key: String, viewport: Vector2):
+		var s := _screen(key, "title_candlewake")
+		var banner := _rect(s, "preview_banner")
+		assert_true(_shown(s, "preview_banner") and _inside(banner, viewport), "the Candlewake banner is on screen at %s (%s)" % [key, banner])
+		assert_true(banner.position.y >= _rect(s, "beasts_caption").end.y, "it hangs below the Clans' caption at %s" % key)
+		assert_false(banner.intersects(_rect(s, "box")), "clear of the menu at %s" % key)
+		assert_true(banner.size.y >= 90.0, "big enough to read at %s (%s)" % [key, banner])
+		var b := _screen(key, "build_candlewake")
+		assert_true(_inside(_rect(b, "lock_in"), viewport) and _inside(_rect(b, "back"), viewport), "their Lock in build and Back are on screen at %s" % key)
+		assert_true(_inside(_rect(b, "columns"), viewport), "their columns sit in a visible scroll at %s" % key))
 
 
 func test_the_title_shows_the_dev_link_with_dev() -> void:

@@ -43,6 +43,9 @@ func _screens() -> Array:
 		["new_game", _new_game],
 		["new_game_full", _new_game_full],
 		["new_game_error", _new_game_error],
+		["new_game_candlewake", _new_game_candlewake],
+		["title_candlewake", _title_candlewake],
+		["build_candlewake", _build_candlewake],
 		["victory", _victory.bind(false, false)],
 		["victory_actions", _victory.bind(true, false)],
 		["victory_everything", _victory.bind(true, true)],
@@ -159,7 +162,9 @@ func _rects(screen: Control) -> Dictionary:
 			"content_h": (screen.find_child("Scroll", true, false) as ScrollContainer).get_child(0).get_combined_minimum_size().y}
 	elif screen is TitleScreen:
 		rects = {"box": _r(screen.get_node("Center/Box")), "new_game": _r(screen.new_game_button), "quit": _r(screen.quit_button),
-			"continue": _r(screen.continue_button), "map_preview": _r(screen.map_preview_button)}
+			"continue": _r(screen.continue_button), "map_preview": _r(screen.map_preview_button),
+			"beasts_caption": _r(screen.get_node("BeastsBanner/BeastsCaption")),  # CW-7: the preview banner hangs under it
+			"preview_banner": _r(screen.get_node_or_null(TitleScreen.PREVIEW_BANNER) as Control)}
 	elif screen is BuildScreen:
 		rects = {"lock_in": _r(screen.lock_button), "back": _r(screen.back_button),
 			"columns": _r(screen.find_child("ColumnsScroll", true, false)), "header": _r(screen.find_child("Header", true, false)),
@@ -208,6 +213,25 @@ func _title() -> Control:
 
 func _new_game() -> Control:
 	return NewGameScreen.new()
+
+
+## CW-7 (#258): the Candlewake's preview box ticked, the Candlewake in seat 1 (their longest line) against the computer, as a
+## rematch: the most a Candlewake game shows.
+func _new_game_candlewake() -> Control:
+	var s := NewGameScreen.new()
+	var last := {"players": ["candlewake", "beasts"], "seed": 7, "ai": {"beasts": "normal"}}
+	last.merge(NewGameScreen.default_systems())
+	s.prefill(last)
+	return s
+
+
+## CW-7: the title with a save and the Candlewake's banner (their preview box ticked on the new game screen, then Back).
+func _title_candlewake() -> Control:
+	var t := _title() as TitleScreen
+	t.open_new_game()
+	t.new_game_screen.set_preview(true)
+	t.close_new_game()
+	return t
 
 
 ## Every box ticked (MVP-2: the default), a rematch note, the settings-file note, and the computer's explanation: the most the
@@ -271,6 +295,17 @@ func _victory_draw() -> Control:
 func _build() -> Control:
 	var b := load(BuildScreen.SCENE).instantiate() as BuildScreen
 	b.begin({"players": ["kingdom", "beasts"], "seed": 4242, "ai": {"beasts": "normal"}, "rulers": true})
+	if b.step == BuildScreen.Step.HANDOFF:
+		b.acknowledge()
+	return b
+
+
+## CW-7: the Candlewake's build, every system on (their mandates of magic too).
+func _build_candlewake() -> Control:
+	var b := load(BuildScreen.SCENE).instantiate() as BuildScreen
+	var cfg := {"players": ["candlewake", "kingdom"], "seed": 4242, "ai": {"kingdom": "normal"}}
+	cfg.merge(NewGameScreen.default_systems())
+	b.begin(cfg)
 	if b.step == BuildScreen.Step.HANDOFF:
 		b.acknowledge()
 	return b
