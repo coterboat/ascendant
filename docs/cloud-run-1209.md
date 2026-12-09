@@ -30,8 +30,10 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 **Baseline on `next` 663a06d** (pristine worktree)
 - import: 53 s
 - compile_check: 559 scripts, 0 failed (84 s)
-- full suite: (running)
-- boot_check: (pending)
+- full suite: **2158 passed, 0 failed** (22 min). Not counted as failures but printed after the summary: 2 `SCRIPT ERROR: Bad
+  address index` and a `lambda with an invalid instance`, all from `ui/cast_dialog.gd`'s deferred fit lambda (#323, fixed in e561e01),
+  plus the usual leak warnings at exit.
+- boot_check: OK
 - screenshot walk (`play_shots.gd --defaults --fresh --every=4 --battles=3 --fast`, Xvfb 1600x900): a whole game in 15 min, 49 shots,
   0 ERROR lines. The bot's Crown lost to the computer's Clans on turn 17 (13 provinces to 1, 10 battles). Looked at the title, build
   screen, turn-1 board, turn-16 report and victory screen: all legible, nothing clipped apart from the victory screen's Paths list
