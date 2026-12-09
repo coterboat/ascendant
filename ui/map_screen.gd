@@ -307,6 +307,48 @@ func select_army(army_id: String) -> void:
 	army_selected.emit(army_id)
 
 
+## Newcomer round 3 (turns 3, 4, 6, 13): a click on an army's plate on the 3D board selects that army, never its province, and never
+## orders a march by itself (the player's army was still selected, so the click went to "Thornvale is not next to Westwatch" and the
+## province card). Clicked again while it is selected, the plate picks the next army in the same province (plates pile up where armies
+## share one), round and round, so every army there can be reached by clicking the same spot; the plate's tooltip says so. Only while
+## picking a march destination (the strip is up) is a plate a destination: its province, when the march there can be ordered; if it
+## can't, the army is selected instead, as the player meant. Returns the army now selected ("" when none).
+func click_army_plate(army_id: String) -> String:
+	var army := board_army(army_id)
+	if army == null or state == null:
+		return selected_army_id
+	if cards != null and cards.marching and orders != null:
+		var mover := board_army(selected_army_id)
+		if mover != null and mover.owner == viewing_faction_id and mover.location != army.location:
+			if queue_move(mover.id, army.location).is_empty():
+				return selected_army_id
+	select_army(next_army_on_plate(army_id))
+	return selected_army_id
+
+
+## The army a click on `army_id`'s plate selects: that army, or, when it is the one already selected, the next army in its province
+## (in the board's order, wrapping round). See click_army_plate.
+func next_army_on_plate(army_id: String) -> String:
+	if army_id != selected_army_id:
+		return army_id
+	var here := armies_sharing(army_id)
+	if here.size() < 2:
+		return army_id
+	return String(here[(here.find(army_id) + 1) % here.size()])
+
+
+## The ids of the armies standing in `army_id`'s province (itself included), in the board's order: the ones a plate's clicks cycle through.
+func armies_sharing(army_id: String) -> Array:
+	var army := board_army(army_id)
+	if army == null:
+		return []
+	var out := []
+	for a in board_state().armies:
+		if a.location == army.location:
+			out.append(a.id)
+	return out
+
+
 ## Hover preview (#6): with one of your armies selected, shows what clicking `province_id` would order (arrival forecast and battle
 ## odds, or the rules' reason it can't be ordered) before you click: two or three short lines in the army's card (or the march strip),
 ## with an "i" whose tooltip is the whole forecast (MoveGlance, ForecastGlance). Returns the full text, "" when there is nothing to preview.
