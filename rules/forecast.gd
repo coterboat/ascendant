@@ -1355,8 +1355,11 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 			return out
 		joins = null if into.begins_with(RecruitOrder.NEW_PREFIX) else view.find_army(into)
 	else:
+		# Newcomer round 1: marches run before recruits, so the army a recruit joins is one standing there after this turn's marches
+		# (TurnResolver._add_recruit picks it from that board), not one that marches out.
+		var marches := TurnResolver.marches_of(orders)
 		for a in TurnResolver._sorted_armies(view):
-			if a.owner != faction_id or a.location != place or a.ruler != null:
+			if a.owner != faction_id or String(marches.get(a.id, a.location)) != place or a.ruler != null:
 				continue
 			if SiegeRules.is_engine(ut) and not SiegeRules.can_carry(a):
 				continue
@@ -1386,9 +1389,32 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 		var verb := "lead" if ut.is_commander else "join"
 		out.text = "%s: they %s %s." % [head, verb, TurnReportText.army_title(view, joins, false)]
 	else:
-		out.text = "%s: they form a new army there." % head
+		out.text = "%s: they form a new army there.%s" % [head, _why_new_army(view, faction_id, place, orders)]
 	out.text += WickRules.recruit_words(view, faction_id, joins, ut)  # CW-2 (§2.5): what joining does to its flame
 	return out
+
+
+## Newcomer round 1 ("recruits never join the ruler's army, so a new small army forms at the capital every turn"): why a recruit at
+## `place` forms a new army when armies of yours stand there, and how to gather recruits instead. "" when no army of yours is there.
+static func _why_new_army(view: GameState, faction_id: String, place: String, orders: Array) -> String:
+	var marches := TurnResolver.marches_of(orders)
+	var leaving: Army = null
+	var ruler: Army = null
+	for a in TurnResolver._sorted_armies(view):
+		if a.owner != faction_id or a.location != place:
+			continue
+		if String(marches.get(a.id, place)) != place:
+			if leaving == null:
+				leaving = a
+		elif a.ruler != null:
+			ruler = a
+	var name := view.find_province(place).name if view.find_province(place) != null else place
+	if leaving != null:
+		return " %s marches out first (marches come before recruits), so it can't take them; leave an army at %s to gather them." % [
+			RulerRules._cap(TurnReportText.army_title(view, leaving, false)), name]
+	if ruler != null:
+		return " Your ruler travels alone, so recruits never join the ruler's army: they gather in an army of their own, and later recruits at %s join that army while it stays there." % name
+	return ""
 
 
 ## CW-2 (design/CANDLEWAKE.md §2.5): the orders forecast's flame line for every army of `faction_id` that keeps a flame, where it

@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Newcomer round 1 (docs/newcomer/round1.md): the game tells the player what needs them, and refuses bad orders at once.
 ##   - a province you lose is a notice that stays until you press OK (or end the turn), and heads the turn report;
+##   - the recruit forecast names the army a recruit joins after this turn's marches, and says why it forms a new army;
 ## Played headless on a real game screen, in the M1 style.
 
 const GAME_SCENE := "res://ui/game_screen.tscn"
@@ -81,3 +82,51 @@ func test_a_province_you_lose_is_a_notice_that_stays_and_heads_the_report() -> v
 	assert_eq(game.session.current_player(), CLANS)
 	assert_false(game.notice_panel.visible, "the taker is told nothing of the kind")
 	game.free()
+
+
+# --- where a recruit goes (item 5) ----------------------------------------------------------------------------------
+
+## A game with rulers where only the Crown's ruler stands at Crownkeep, plus `extra` armies of the Crown there.
+func _ruler_alone(extra: int = 0) -> GameState:
+	var s := GameState.with_rulers(21)
+	var capital := s.find_faction(CROWN).capital
+	var ruler: Army = null
+	for a in s.armies.duplicate():
+		if a.owner != CROWN:
+			continue
+		if a.ruler != null:
+			ruler = a
+		else:
+			s.armies.erase(a)
+	assert_true(ruler != null, "the Crown has a ruler on the map")
+	ruler.location = capital
+	for i in extra:
+		var a := Army.new()
+		a.id = "kingdom-%d" % (50 + i)
+		a.owner = CROWN
+		a.location = capital
+		a.units.append(Unit.new(TurnResolver.recruitable_type(s.find_faction(CROWN), "spearmen"), CROWN))
+		s.armies.append(a)
+	return s
+
+
+func test_the_recruit_forecast_says_where_recruits_gather_and_why() -> void:
+	var s := _ruler_alone()
+	var fc := Forecast.recruit_at(s, CROWN, "spearmen")
+	assert_true(fc.ok, fc.reason)
+	assert_eq(fc.joins, "")
+	assert_true(String(fc.text).contains("they form a new army there. Your ruler travels alone, so recruits never join the ruler's army"), fc.text)
+	# An army staying there takes them; one marching out doesn't, and the forecast says so, as the turn does.
+	var kept := _ruler_alone(1)
+	assert_eq(String(Forecast.recruit_at(kept, CROWN, "spearmen").joins), "kingdom-50")
+	var nid := String(kept.find_province(kept.find_faction(CROWN).capital).neighbors[0])
+	var away := MoveOrder.new("kingdom-50", nid)
+	assert_eq(OrderBook.check_order(kept, CROWN, away, []), {}, "the march is legal")
+	var gone := Forecast.recruit_at(kept, CROWN, "spearmen", "", [away])
+	assert_eq(gone.joins, "", "the army marching out takes no recruits")
+	assert_true(String(gone.text).contains("marches out first (marches come before recruits)"), gone.text)
+	var r := TurnResolver.resolve(kept, {CROWN: [away, RecruitOrder.new("spearmen")]}, TurnResolver.seed_for_turn(kept))
+	var ev: Array = r.events.filter(func(e): return e.type == "recruited")
+	assert_eq(ev.size(), 1)
+	assert_true(bool(ev[0].numbers.new_army), "forecast equals result: a new army formed")
+	assert_ne(String(ev[0].armies[0]), "kingdom-50")
