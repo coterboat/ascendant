@@ -70,6 +70,28 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 ---
 
 
+
+## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
+
+**Newcomer round 3** (a new fresh player, the Crown, at **1280x720**, on the build with rounds 1-2's six lanes; report
+`docs/newcomer/round3.md`): **won on turn 16**, 17 battles, 0 crashes, 0 error lines. It watched a battle in full, saved and loaded
+(worked, about 30 s), split and merged, swore an Oath. Round 2's fixes held (no stray rematch, no lost clicks after a merge). Findings:
+1. **The march glance said "besiege, no battle this turn" and a border battle came** (the enemy marched out toward the player; they
+   met on the border; the player lost two armies and the ruler). The red danger line on the card had warned; the glance didn't. **Lane ai.**
+2. **The computer left its capital empty** with its 25-strong army one province away: the player walked in and won. **Lane ai.**
+3. **A click on an army plate selects the province**; Recruit and March share a spot on the two cards; 4-5 chores after every turn;
+   the research panel says "Nothing is being researched" beside an "auto" chip; "Storm the walls" on a besieger did nothing visible;
+   Spearmen became Sunspears with no notice. **Lane clicks.**
+
+**PR #319 (CW-6) fixed and carried on this branch** (97b9033 on the PR's head, merged 50e8b94): the computer's Candlewake now marches on
+a fight it wins within 3 moves and takes land next to a harbour, so it leaves home against the Crown. Builder's checks: 395 passed, 0
+failed over 27 files (test_three_factions 16/16, test_ai_wick with 2 new tests, all test_ai_*, all test_cw* with the Crown–Clans byte
+gate, test_autoplay); smoke 24 games, 0 errors: Candlewake vs Crown 4/8 and 5/8 wins (both seat orders), vs Clans 3/4 and 2/4; median
+length 19-28.5 turns (W5's band is 10-16: CW-11's tuning). Full suite on this branch: running.
+
+**Lanes now:** ai (claude/b3-ai), clicks (claude/b3-clicks), and the Candlewake's CW-7 #258, three factions on the new game and build
+screens (claude/b3-cw7).
+
 ## 12-09 (night): newcomer round 2, and three more lanes
 
 **Newcomer round 2** (a new fresh player, the Clans, on the build with round 1's lanes; report `docs/newcomer/round2.md`): **lost on
