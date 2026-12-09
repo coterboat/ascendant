@@ -413,10 +413,10 @@ func relayout() -> void:
 	# The open Chronicle takes its column on the right (§1.3), so the opponent plaque and Menu keep to the board's side of it.
 	var taken := TableLayout.chronicle_width(vp) if chronicle_open else 0.0
 	right_column.offset_right = -(PLAQUE_MARGIN.x + taken)
-	# The tray and the seal centre on what is left of the window (the bottom band narrows with the column).
-	var middle := (vp.x - taken) * 0.5 / maxf(vp.x, 1.0)
-	bottom_row.anchor_left = middle
-	bottom_row.anchor_right = middle
+	# The tray starts at the band's left and the seal ends at its right, left of the Chronicle when it is open (the band narrows with
+	# the column). Newcomer playtest (12-09, turn 11): the two were centred together, so each order the tray took slid End turn to
+	# the right and the click landed on the tray; now an order never moves the seal, and a token never moves the ones before it.
+	bottom_row.offset_right = -(PLAQUE_MARGIN.x + taken)
 	_fit_tray(vp.x - taken)
 	var card := _piece("card")
 	if card != null and is_instance_valid(card) and card.has_method("fit"):
@@ -444,7 +444,8 @@ func relayout() -> void:
 ## UI-CLUTTER (#238): the tray and the seal keep inside the bottom band left of an open Chronicle: the tray's strip gets what the band
 ## leaves beside the seal (less the tray's own padding and gold), and shows the tokens that fit. It ran off the window's left edge before.
 func _fit_tray(band_w: float) -> void:
-	var seal_w := seal.get_combined_minimum_size().x + float(bottom_row.get_theme_constant("separation")) if seal.visible else 0.0
+	# The seal, and the row's gaps on each side of the spacer between it and the tray.
+	var seal_w := seal.get_combined_minimum_size().x + 2.0 * float(bottom_row.get_theme_constant("separation")) if seal.visible else 0.0
 	var style := tray.get_theme_stylebox("panel")
 	var padding := style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT) + tray_tokens.overhead()
 	tray_tokens.set_max_width(maxf(band_w - 2.0 * PLAQUE_MARGIN.x - seal_w - padding, 0.0))
@@ -709,10 +710,12 @@ func _build_bottom() -> void:
 	bottom_row.name = "Bottom"
 	bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_row.add_theme_constant_override("separation", 10)
-	bottom_row.anchor_left = 0.5
-	bottom_row.anchor_right = 0.5
+	bottom_row.anchor_left = 0.0
+	bottom_row.anchor_right = 1.0
 	bottom_row.anchor_top = 1.0
 	bottom_row.anchor_bottom = 1.0
+	bottom_row.offset_left = PLAQUE_MARGIN.x
+	bottom_row.offset_right = -PLAQUE_MARGIN.x
 	bottom_row.offset_bottom = -PLAQUE_MARGIN.x
 	bottom_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bottom_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -748,6 +751,11 @@ func _build_bottom() -> void:
 	row.add_child(tray_tokens)
 	tray.tooltip_text = TooltipText.plain("Your orders",
 		"The orders you have given this turn, in the order given: the numbered ones first, each also marked with its number on the board, then the realm orders (research, spellbook, mandate) as icons. Hover one for its forecast, click it to see it and change or cancel it, or press its cross, or right-click it, to cancel. %s" % OrderMarks.RENUMBER_NOTE)
+	var gap := Control.new()  # what the tray doesn't take: the seal keeps to the band's right end, whatever the tray holds
+	gap.name = "TraySealGap"
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_row.add_child(gap)
 	seal = PanelContainer.new()
 	seal.name = "Seal"
 	seal.mouse_filter = Control.MOUSE_FILTER_STOP

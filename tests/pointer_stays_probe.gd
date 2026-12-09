@@ -4,6 +4,7 @@ extends SceneTree
 ## with a whole game screen in the game a new player gets (paths, magic, rulers, fog), driven with real clicks pushed through the
 ## viewport. Newcomer playtest (12-09): buttons a player clicks moved under the pointer between two clicks.
 ##   * the research panel's Close stays put after a pick on the path and on the Magic tab, and across the tabs (turns 13, 16);
+##   * End turn stays put, and so do the tray's earlier tokens, as the tray takes order after order (turn 11);
 ## It prints one PASS or FAIL line a check and a last line, "POINTER_PROBE OK" or "POINTER_PROBE FAILED n". Never touches the
 ## player's settings or saves (they go to a scratch folder under user://).
 ##
@@ -76,6 +77,7 @@ func _run() -> void:
 		game.handoff.ready_button.pressed.emit()
 	await _frames(8)
 	await _research_close_stays()
+	await _seal_stays()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("POINTER_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	game.queue_free()
@@ -111,3 +113,35 @@ func _research_close_stays() -> void:
 	await _click(_centre(panel.close_button))
 	_check(not panel.visible, "a click where Close was closes the panel")
 
+
+## Turn 11: the tray and the seal were centred together, so each order slid End turn right and the click landed on the tray.
+func _seal_stays() -> void:
+	var map := game.map
+	var hud := map.table()
+	var seal := game.end_turn_button
+	await _frames(4)
+	var at := seal.get_global_rect()
+	_check(seal.is_visible_in_tree(), "End turn is on screen: %s" % at)
+	map.select_province(String(map.state.find_faction("kingdom").capital))
+	await _frames(4)
+	map.cards.open_section("recruit")
+	await _frames(6)
+	var first := Rect2()
+	var before := game.session.current_orders().size()
+	for i in 5:
+		var buy: Button = map.cards.details.find_child("Recruit_*", true, false)
+		if buy == null:
+			_check(false, "a recruit button to click (order %d)" % (i + 1))
+			return
+		await _click(_centre(buy))
+		await _frames(6)
+		var tokens: Array = hud.tray_slot().tokens()
+		_check(game.session.current_orders().size() == before + i + 1, "recruit %d queued (%d tokens)" % [i + 1, tokens.size()])
+		if i == 0 and not tokens.is_empty():
+			first = (tokens[0] as Control).get_global_rect()
+		_check(_same(seal.get_global_rect(), at), "End turn stays put with %d orders: %s, was %s" % [i + 1, seal.get_global_rect(), at])
+		if not tokens.is_empty():
+			_check(_same((tokens[0] as Control).get_global_rect(), first), "the first token stays put: %s, was %s" % [(tokens[0] as Control).get_global_rect(), first])
+	var bottom := TableLayout.bands(Vector2(root.size), hud.chronicle_open)["bottom"] as Rect2
+	_check(bottom.encloses(hud.tray.get_global_rect()) and bottom.encloses(hud.seal.get_global_rect()), "the tray and the seal keep to the bottom band")
+	_check(not hud.tray.get_global_rect().intersects(hud.seal.get_global_rect()), "and never overlap")
