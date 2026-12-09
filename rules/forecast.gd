@@ -1646,6 +1646,8 @@ static func why_words(odds: Dictionary) -> String:
 		return ""
 	if String(why.id) == "numbers" and int(why.get("theirs", 0)) > 0:
 		return "they have %d %s to your %d" % [int(why.theirs), "fighter" if int(why.theirs) == 1 else "fighters", int(why.get("ours", 0))]
+	if String(why.id) == "round_cap":  # the side that is not broken within the battle's rounds wins: said from your side
+		return "you can't break them within the %d rounds a battle lasts" % AutoBattleResolver.ROUND_CAP
 	return String(why.get("brief", ""))
 
 
@@ -1655,8 +1657,8 @@ static func more_reasons(odds: Dictionary) -> String:
 	var reasons: Array = odds.get("reasons", []) if odds.get("reasons") is Array else []
 	if why_words(odds).is_empty():
 		return "" if reasons.is_empty() else " Main reasons: %s." % "; ".join(reasons)
-	var said := String(odds.get("why", {}).get("brief", ""))
-	var rest := reasons.filter(func(r): return String(r) != said)
+	var said := why_words(odds)
+	var rest := reasons.filter(func(r): return not said.contains(String(r)))  # only what was said word for word is left out
 	return "" if rest.is_empty() else " Other reasons: %s." % "; ".join(rest)
 
 

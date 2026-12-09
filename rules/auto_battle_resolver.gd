@@ -554,14 +554,23 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 	for fid in fighters:
 		if fid != perspective:
 			others += int(fighters[fid])
+	# The round cap's weight is a marker (a million: it settles the battle's "why"), not a measure: it is the main reason only when
+	# nothing else counted, so "they only have to hold for 8 rounds" never hides the bigger force or the walls that let them hold.
+	var main := func(keys: Array) -> String:
+		for k in keys:
+			if String(k).get_slice("|", 0) != "round_cap":
+				return String(k)
+		return String(keys[0])
 	if not neg.is_empty():
-		var why := {"id": String(neg[0]).get_slice("|", 0), "faction": String(neg[0]).get_slice("|", 1), "brief": String(briefs[neg[0]])}
+		var top: String = main.call(neg)
+		var why := {"id": top.get_slice("|", 0), "faction": top.get_slice("|", 1), "brief": String(briefs[top])}
 		if why.id == "numbers":
 			why["theirs"] = int(fighters.get(why.faction, 0))
 			why["ours"] = int(fighters.get(perspective, 0))
 		out["why"] = why
 	if not pos.is_empty():
-		var why_for := {"id": String(pos[0]).get_slice("|", 0), "faction": String(pos[0]).get_slice("|", 1), "brief": String(briefs[pos[0]])}
+		var best: String = main.call(pos)
+		var why_for := {"id": best.get_slice("|", 0), "faction": best.get_slice("|", 1), "brief": String(briefs[best])}
 		if why_for.id == "numbers":
 			why_for["theirs"] = int(fighters.get(perspective, 0))
 			why_for["ours"] = others

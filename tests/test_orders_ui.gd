@@ -161,7 +161,9 @@ func test_move_into_an_enemy_army_shows_battle_odds_from_forecast() -> void:
 	var c := OrdersController.new(s, "kingdom")
 	var odds := Forecast.battle_odds(s, "kingdom", ["kingdom-1"], "blackwood")
 	assert_true(odds.ok, "fixture: an enemy army holds Blackwood")
-	var expected_line := "Odds: %s · won %d of %d test battles." % [odds.label, odds.wins, odds.samples]  # newcomer round 2: the one format
+	# newcomer round 2: the one format; round 5: a likely loss then says its main reason (Forecast.odds_text)
+	var expected_line := "Odds: %s." % Forecast.odds_text(odds)
+	assert_true(expected_line.begins_with("Odds: %s · won %d of %d test battles" % [odds.label, odds.wins, odds.samples]), expected_line)
 
 	var preview := c.move_preview("kingdom-1", "blackwood")
 	assert_true(preview.ok)
