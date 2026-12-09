@@ -405,6 +405,7 @@ func test_a_glimpsed_garrison_counts_its_sighting_once() -> void:
 	assert_true(int(g.units) >= 50 and int(g.units) <= 70, "about 60 units, not %d" % int(g.units))
 	assert_eq(int(g.leaders), 3, "three Warchiefs")
 	assert_eq(String(g.text), "≈%d" % (int(g.units) + 3))
+	assert_true(FogView.garrison_words("Fangridge", g).contains("and its 3 Warchiefs, who fight too"), FogView.garrison_words("Fangridge", g))
 
 
 func test_a_garrison_of_a_lone_commander_is_not_zero() -> void:

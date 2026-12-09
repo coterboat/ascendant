@@ -95,7 +95,13 @@ static func garrison_words(where: String, g: Dictionary) -> String:
 		return "No army stands in %s: an enemy that marches in takes it without a battle." % where
 	var units := int(g.units)
 	var leaders := int(g.leaders)
-	var names := "its " + RulerRules._and_list((g.leader_names as Array).map(func(n): return String(n)))
+	var counts := {}
+	for n in g.leader_names:
+		counts[String(n)] = int(counts.get(String(n), 0)) + 1
+	var parts := []
+	for n in counts:  # "its Warchief", "its 3 Warchiefs and the Tenth Fang"
+		parts.append(n if int(counts[n]) == 1 else "%d %ss" % [int(counts[n]), n])
+	var names := "its " + RulerRules._and_list(parts)
 	if units == 0:
 		return "No units stand in %s, but %s still %s, and a commander or ruler alone still defends: an enemy that marches in fights a battle there." % [
 			where, names, "does" if leaders == 1 else "do"]
