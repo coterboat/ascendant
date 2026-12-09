@@ -19,7 +19,7 @@ static func province_income(state: GameState, province_id: String) -> Dictionary
 	var parts := RulerRules.province_income_parts(state, p.id)
 	var lines := [_line("Base income of %s" % p.name, p.income, "set by the map")]
 	if parts.mods.is_empty():
-		lines.append(_line("Modifiers", 0, "none yet: terrain, forts and capitals do not change income in this milestone"))
+		lines.append(_line("Modifiers", 0, "none: terrain, forts and capitals don't change a province's income"))
 	for m in parts.mods:
 		lines.append(_line(String(m.name), int(m.value), String(m.note)))
 	var owner_text := "Nobody owns it, so nobody earns this gold." if p.owner.is_empty() \
@@ -152,6 +152,15 @@ static func unit_type_description(ut: UnitType, price: String = "") -> String:
 		ut.name, ut.hp, UnitType.describe("hp"), ut.attack, UnitType.describe("attack"),
 		ut.defense, UnitType.describe("defense"), ut.morale, UnitType.describe("morale"),
 		price if not price.is_empty() else "%d gold" % ut.cost, family + " " if not family.is_empty() else "", ut.trait_id, ut.get_trait_desc()]
+
+
+## A unit in one line, for a recruit's hover (newcomer rounds 1 and 2: the recruit tooltip explained every stat and the recruiting
+## rules, half a screen): "Hit points 18, attack 11, defense 9, morale 12. Charge: deals +4 damage ...". What each stat means is
+## in the codex (the hover's F1), and unit_type_description has the long form.
+static func unit_type_short(ut: UnitType) -> String:
+	var family := MarkRules.family_line(ut)
+	return "Hit points %d, attack %d, defense %d, morale %d. %s%s: %s" % [ut.hp, ut.attack, ut.defense, ut.morale,
+		family + " " if not family.is_empty() else "", ut.trait_id, ut.get_trait_desc()]
 
 
 ## The turn being ordered, 1-based like every turn number players see (GameSession.turn_number()):

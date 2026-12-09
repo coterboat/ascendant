@@ -320,15 +320,21 @@ func _add_storm(p: Province, viewer: String) -> void:
 	toggle.add_theme_font_size_override("font_size", FONT)
 	toggle.button_pressed = o.storm_index(province_id) >= 0
 	var check := o.storm_check(province_id)
-	var tip := "Off: you wait, the siege goes on and the walls drop. On: every army of yours at %s attacks the garrison this turn, which defends with its walls (+%d defense) and its %s." % [
-		p.name, SiegeRules.walls_defense(p.walls), p.terrain]
+	# Newcomer round 2: this hover ran the whole siege forecast into its first lines. The answer first, in two short lines; the forecast
+	# after a blank line; the rules behind F1.
+	var tip := "On: every army of yours at %s attacks the garrison this turn, behind its walls (+%d defense).\nOff: you wait, and the walls drop." % [
+		p.name, SiegeRules.walls_defense(p.walls)]
 	if not check.is_empty():
 		toggle.disabled = true
 		tip = "%s\n\n%s" % [String(check.reason), tip]
 	var fc := FortView.siege_forecast(s, viewer, province_id, o.orders())  # S-2's §9.2 text, odds included
+	var head := []
+	for line in tip.split("\n"):
+		head.append(TooltipText.wrap_text(line))
+	var body := "\n".join(head)
 	if fc.ok and not String(fc.text).is_empty():
-		tip += " " + String(fc.text)
-	toggle.tooltip_text = TooltipText.plain("Storm", tip)
+		body += "\n\n" + TooltipText.wrap_text(String(fc.text))
+	toggle.tooltip_text = "Storm\n\n" + body
 	CodexLink.attach(toggle, "storm", map.request_codex)
 	var pid := province_id
 	toggle.toggled.connect(func(on: bool): map.set_storm(pid, on))

@@ -300,7 +300,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.
 	var holds := _march_refusal(a, list)
 	march_button = action_button("MarchButton", "March", "march", "", "move")
-	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends. %s" % RulesCodex.text("move")) \
+	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends.") \
 		if holds.is_empty() else TooltipText.plain("March", holds)
 	CodexLink.attach(march_button, "move", map.request_codex)
 	march_button.disabled = not holds.is_empty()
@@ -318,9 +318,10 @@ func _add_actions(a: Army, box: Control) -> void:
 	var choice := FortPanel.siege_choice(map, a.location)
 	if not choice.is_empty():
 		siege_button = action_button("SiegeButton", "Storm the walls" if choice == "storm" else "Sally: lift the siege", "siege", "")
-		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies at %s besiege its fort. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each. To lift a siege you are not part of, march away. %s" \
-			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out against the besiegers, which lifts the siege if the sally wins, or to stay inside. %s") % [
-				state.find_province(a.location).name, RulesCodex.text("storm" if choice == "storm" else "sally")])
+		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
+		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each." \
+			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out (a win lifts the siege) or to stay inside, with the odds.") % [
+				state.find_province(a.location).name])
 		CodexLink.attach(siege_button, "storm" if choice == "storm" else "sally", map.request_codex)
 		siege_button.toggle_mode = true
 		siege_button.button_pressed = cards.section_open("siege")

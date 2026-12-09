@@ -312,6 +312,23 @@ func test_storm_toggle_queues_and_cancels_the_storm() -> void:
 	map.free()
 
 
+## Newcomer round 2: the Storm toggle's hover ran the whole siege forecast into its first lines. Now the title, On and Off in two lines,
+## and the forecast after a blank line; the rules behind F1 (its codex line ends it).
+func test_the_storm_toggles_hover_answers_on_and_off_first() -> void:
+	var s := besieged_keep()
+	var map := _map(s, CLANS)
+	map.select_province("stonegate")
+	var toggle := _node(_fort(map), "StormToggle") as BaseButton
+	var paras := String(toggle.tooltip_text).split("\n\n")
+	assert_eq(paras[0], "Storm", "its title")
+	var answer := paras[1].replace("\n", " ")
+	assert_true(answer.begins_with("On: every army of yours at Stonegate attacks the garrison this turn"), "On first: %s" % answer)
+	assert_true(answer.contains("Off: you wait, and the walls drop."), "then Off: %s" % answer)
+	assert_true(paras[1].split("\n").size() <= 4, "in a few lines: %s" % paras[1])
+	assert_true(String(toggle.tooltip_text).contains("Codex: "), "the rules one F1 away")
+	map.free()
+
+
 func test_storm_refused_at_breached_walls_with_the_reason() -> void:
 	var s := besieged_keep()
 	s.find_province("stonegate").walls = 0

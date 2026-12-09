@@ -169,8 +169,7 @@ static func province_text(state: GameState, viewer: String, pid: String, memory:
 	var entry: Dictionary = memory.get("provinces", {}).get(pid, {})
 	var parts := []
 	if level != FogRules.VEILED:
-		for s in FogRules.sources(state, viewer, pid):
-			parts.append(String(s.text))
+		parts.append(FogRules.sources_sentence(state, viewer, pid))
 	else:
 		var seen_turn := int(entry.get("seen_turn", -1))
 		if seen_turn < 0:

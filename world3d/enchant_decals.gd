@@ -61,7 +61,7 @@ static func legend_lines(state: GameState) -> String:
 	if state == null or not MagicRules.has_magic(state):
 		return ""
 	return "\n".join([
-		"\n\nMagic (the M5 preview):",
+		"\n\nMagic:",
 		"- A gilt ring under an army: it is blessed. A blue band on a province: a Sanctum Ward turns rival rituals aside there. Crimson veins on a province: a curse, which stops healing there for any army that isn't its caster's and takes hit points each turn. An eye over a province: Far Sight. Hover a province's badge for the exact effect and when it ends.",
 		"- A ritual you can see cast: a pillar of light at its caster, a mote running the roads to its target, then a mark on the target. A ritual cast from somewhere you can't see arrives at its target with no direction.",
 		"- A ring of thorns that creatures step out of: a summoning. A fort rising behind scaffolding: Bastion. Creatures dissolving into leaves: a summon whose time is up.",

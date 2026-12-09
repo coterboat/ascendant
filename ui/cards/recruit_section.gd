@@ -174,7 +174,7 @@ func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> 
 		var f := state.find_faction(faction_id)
 		for ut in (f.unit_types if f != null else []):
 			if ut.id == unit_type_id and not FogView.scout_line(ut).is_empty():
-				b.tooltip_text += "\n\n" + TooltipText.wrap_text("%s %s" % [FogView.scout_line(ut), RulesCodex.text("scouts")])
+				b.tooltip_text += "\n\n" + TooltipText.wrap_text("%s An army with a scout sees that far." % FogView.scout_line(ut))  # the rest is the codex's
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, ROW_PORTRAIT.y + 10)
