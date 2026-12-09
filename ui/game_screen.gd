@@ -587,7 +587,7 @@ func viewer() -> String:
 		return FogRules.OBSERVER
 	if session.human_seats() == 1:
 		for fid in session.players():
-			if not session.is_computer(String(fid)):
+			if not session.is_computer(String(fid)) and not session.is_out(String(fid)):  # three seats: the person still in
 				return String(fid)
 	if session.phase() == GameSession.Phase.ORDERS and not session.is_computer(session.current_player()):
 		return session.current_player()
@@ -706,6 +706,7 @@ func _show_current_player(play: bool = true) -> void:
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
+	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_losses()
 	announce_dangers()
 	announce_auto_research()
@@ -842,6 +843,57 @@ func announce_transformation() -> String:
 	return ""
 
 
+## Three seats (EliminationRules): a rival that went out last turn, in plain words, once per seat and turn: "A rival is out" (or "You
+## put a rival out" when you took the capital), the report's sentence, and who is left. Returns the notice's text ("" for none).
+var _outs_noticed := {}  # "<faction id>|<report turn>|<session>" -> true
+
+
+func announce_rivals_out() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var key := "%s|%d|%d" % [fid, int(report.get("turn", 0)), session.get_instance_id()]
+	if int(report.get("turn", 0)) <= 0 or _outs_noticed.has(key):
+		return ""
+	var lines := []
+	var took := false
+	for e in report.get("events", []):
+		if String((e as Dictionary).get("type", "")) != EliminationRules.EVENT:
+			continue
+		var factions: Array = e.get("factions", [])
+		took = took or (factions.size() > 1 and String(factions[1]) == fid)
+		lines.append(String(e.get("text", "")))
+	if lines.is_empty():
+		return ""
+	_outs_noticed[key] = true
+	var left := session.standing_players().filter(func(other): return String(other) != fid)
+	var names := left.map(func(other): return "the " + TurnResolver._faction_name(map.state, String(other)))
+	var tail := "Now it is you against %s: the last one standing wins." % RulerRules._and_list(names) if not names.is_empty() else ""
+	var text := " ".join(lines) + ("\n\n" + tail if not tail.is_empty() else "")
+	_add_notice("You put a rival out" if took else "A rival is out", text)
+	return text
+
+
+## Three seats: when no person is left in the game, the computers play on and the screen watches; the notice says why, once.
+var _out_watch_noticed := -1  # the session instance the "you are out" notice was shown for
+
+
+func _announce_out_watch() -> void:
+	if session == null or _out_watch_noticed == session.get_instance_id() or session.fallen_order().is_empty():
+		return
+	var gone := session.players().filter(func(fid): return not session.is_computer(String(fid)) and session.is_out(String(fid)))
+	if gone.is_empty():
+		return  # a game the computer plays every seat of from the start: plain watch mode
+	_out_watch_noticed = session.get_instance_id()
+	var lines := []
+	for o in session.fallen_order():
+		if gone.has(String(o.faction)):
+			lines.append(EliminationRules.out_text(session.state(), String(o.faction), String(o.by), 0, 0))
+	show_notice("You are out of the game", "%s The others play on without you, and the last one standing wins: press Next turn to watch the rest, or leave from the Menu." % \
+		" ".join(lines))
+
+
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
 func _add_notice(title: String, text: String) -> void:
 	_bind()
@@ -889,6 +941,11 @@ func _show_watch() -> void:
 	map.faction_label.tooltip_text = TooltipText.plain("Watching the computer play",
 		"The computer plays every seat, so you only watch. Press Next turn to have each computer give its orders and resolve the turn. The turn report shows what each one was thinking.")
 	CodexLink.attach(map.faction_label, "computer_opponent", open_codex)
+	if session != null and not session.fallen_order().is_empty() and session.players().any(func(fid): return not session.is_computer(String(fid))):
+		map.faction_label.text = "Out · watching"  # three seats: the person is out, the computers play on
+		map.faction_label.tooltip_text = TooltipText.plain("You are out of the game", "%s Press Next turn to watch the rest." % RulesCodex.text("faction_out"))
+		CodexLink.attach(map.faction_label, "faction_out", open_codex)
+		_announce_out_watch()
 	_update_hud()
 
 
@@ -1801,6 +1858,8 @@ func _refresh_opponents() -> void:
 			tag = VictoryScreen.computer_tag(faction_name, session.computer_level(fid), open_codex, session.computer_temperament(fid))
 		else:
 			tag = _player_tag(i, faction_name)
+		if f != null and f.out_turn > 0:
+			_mark_out(name_label, tag, banner, state, f)  # three seats: a rival that is out reads as out
 		tag.add_theme_font_size_override("font_size", 15)
 		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_top = 0
 		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_bottom = 1
@@ -1823,6 +1882,32 @@ func _refresh_opponents() -> void:
 	hud.opponent_panel.visible = opponent_box.visible
 	CodexLink.attach(hud.opponent_panel, "computer_opponent" if any_computer else "hotseat", open_codex)
 	_refresh_opponent_labels()
+
+
+## Three seats: a rival that is out of the game on the opponent plaque: its name dimmed and struck through, its banner faded, and
+## its tag "Out, turn 9", whose tooltip says who took its capital (EliminationRules).
+func _mark_out(name_label: Label, tag: Label, banner: Control, state: GameState, f: Faction) -> void:
+	var dim := UiPalette.TEXT_SECONDARY
+	name_label.add_theme_color_override("font_color", dim)
+	name_label.text = strike(f.faction_name)
+	banner.modulate = Color(1, 1, 1, 0.35)
+	tag.name = "OutTag"
+	tag.text = "Out, turn %d" % f.out_turn
+	var why := EliminationRules.out_text(state, f.id, f.out_by, 0, 0)
+	tag.tooltip_text = CodexLink.with_link(TooltipText.plain("%s are out of the game" % f.faction_name,
+		"%s %s" % [why, RulesCodex.text("faction_out")]), "faction_out")
+	CodexLink.attach(tag, "faction_out", open_codex)
+	name_label.set_meta("seat_help", TooltipText.plain("%s are out of the game" % f.faction_name, why))
+	name_label.tooltip_text = String(name_label.get_meta("seat_help"))
+	CodexLink.attach(name_label, "faction_out", open_codex)
+
+
+## `text` struck through (each character followed by a combining long stroke), for a name that is out of the game.
+static func strike(text: String) -> String:
+	var out := ""
+	for c in text:
+		out += c + (char(0x0336) if c != " " else "")
+	return out
 
 
 ## A person's tag under a rival's name in a hotseat game: "Player 2", in the computer tag's chip.
@@ -1857,8 +1942,8 @@ func _refresh_opponent_labels() -> void:
 ## or land is in clear sight or glimpsed, "last seen turn 6" (the end of turn 6) from the latest sighting remembered, and "not
 ## seen yet". It reads the viewer's own view and memory, never the truth.
 static func last_seen_text(view: GameState, viewer_id: String, rival: String, memory: Dictionary) -> String:
-	if view == null or not FogView.active(view) or view.find_faction(rival) == null:
-		return ""
+	if view == null or not FogView.active(view) or view.find_faction(rival) == null or view.find_faction(rival).out_turn > 0:
+		return ""  # three seats: a rival that is out is not looked for
 	var latest := 0
 	for a in view.armies:
 		if a.owner != rival:

@@ -13,6 +13,10 @@ extends SceneTree
 ##   --foe=ID           the computer's faction (default: the first other playable faction, the Clans for the Crown); with
 ##                      --human or --foe set to candlewake the walk seats the Candlewake, as the preview box does
 ##   --map=ID           Maps: play on map ID (MapRegistry: isle, the default, or noonfork); the new game screen's shot picks it too
+##   --three            three seats (needs a map for three, e.g. --map=noonfork): the third faction is a second computer at Normal
+##   --stage-outs       with --three, STAGED for the shots (never the game's rules): before turn 1 ends, the foe's capital is handed
+##                      to the person's faction with nobody in it, and before turn 2 ends the third faction's, so turn 2 opens on a
+##                      rival-out notice and turn 2's end on the victory screen with the order they fell
 ##   --turns=N          stop after N turns (default 40) or when the game ends
 ##   --every=K          a map shot every K turns, plus every turn with a battle the person fought (default 5)
 ##   --battles=N        watch up to N of the person's battles in the battle host, one shot each (default 3)
@@ -62,6 +66,8 @@ var game_seed := 4242
 var human := "kingdom"
 var foe_id := ""  ## --foe: the computer's faction ("" for _opponent's default)
 var map_id := ""  ## --map: the map ("" the default)
+var three := false  ## --three: a third seat, the computer
+var stage_outs := false  ## --stage-outs: staged eliminations for the shots
 var max_turns := 40
 var every := 5
 var max_battles := 3
@@ -98,6 +104,8 @@ func _initialize() -> void:
 			"human": human = kv[1]
 			"foe": foe_id = kv[1]
 			"map": map_id = kv[1]
+			"three": three = true
+			"stage-outs": stage_outs = true
 			"turns": max_turns = int(kv[1])
 			"every": every = maxi(1, int(kv[1]))
 			"battles": max_battles = int(kv[1])
@@ -183,13 +191,31 @@ func _opponent() -> String:
 	return ""
 
 
+## Three seats: the faction neither the person nor the foe plays ("" without --three).
+func _third() -> String:
+	if not three:
+		return ""
+	for fid in FactionData.playable(true):
+		if fid != human and fid != _opponent():
+			return String(fid)
+	return ""
+
+
+func _seats() -> Array:
+	return [human, _opponent()] + ([_third()] if three else [])
+
+
 func _config() -> Dictionary:
 	var foe := _opponent()
-	var cfg := {"players": [human, foe], "seed": game_seed, "ai": {foe: "normal"}}
+	var cfg := {"players": _seats(), "seed": game_seed, "ai": {foe: "normal"}}
+	if three:
+		cfg.ai[_third()] = "normal"
 	if flags.rulers:
 		cfg.rulers = true
 		cfg.builds = {human: RulerRules.preset_build(RulerRules.balanced_preset(human)),
 			foe: BuildScreen.computer_build(foe, game_seed, 1)}
+		if three:
+			cfg.builds[_third()] = BuildScreen.computer_build(_third(), game_seed, 2)
 	for k in ["paths", "sieges", "fog", "magic", "independents"]:
 		if flags[k]:
 			cfg[k] = true
@@ -254,11 +280,15 @@ func _run() -> void:
 				await _army_card_shot(game, turn)
 		if lenses and turn == max_turns:
 			await _lens_shots(game, turn)
+		if stage_outs and three and turn <= 2:
+			_stage_out(game, _opponent() if turn == 1 else _third())
 		print("turn %d: end turn" % turn)
 		game.end_turn()
 		await _settle(game, fast and not (turn % every == 0 or turn + 1 == max_turns))
 		print("turn %d: settled" % turn)
 		await _chronicle_shot(game, turn)
+		if game.notice_panel.visible and game.notice_title.text.contains("out"):
+			await _shot("t%02d_rival_out" % (turn + 1), "Turn %d starts with: %s — %s" % [turn + 1, game.notice_title.text, game.notice_label.text])
 		var report := game.session.turn_report_for(human)
 		var mine := BattleHost.battles_of(game.session.battle_events(), human)
 		var lines := _headlines(report)
@@ -483,6 +513,29 @@ func _fullmap_shot(game: GameScreen, name: String, note: String) -> void:
 	await _wait(1.0)
 
 
+## STAGED for the shots: `victim`'s capital goes to the person's faction with nobody in it (its ruler, if there, falls with its army),
+## on the session's own board before the turn resolves, so the turn's end puts `victim` out by the real rules.
+func _stage_out(game: GameScreen, victim: String) -> void:
+	var s: GameState = game.session._state
+	var f := s.find_faction(victim)
+	var kept: Array[Army] = []
+	for a in s.armies:
+		if a.location == f.capital and a.owner == victim:
+			if a.ruler != null:
+				f.ruler_status = RulerRules.DEAD
+				f.successor_turn = 0
+			continue
+		kept.append(a)
+	s.armies = kept
+	s.find_province(f.capital).owner = human
+	var entry = s.marks.get(f.capital)
+	if entry is Dictionary:  # the land's mark lifts with it, as a real capture turns it to a cold wake
+		entry.erase("mark")
+		if entry.is_empty():
+			s.marks.erase(f.capital)
+	walk.append("- STAGED before turn %d resolved: %s handed to %s, empty" % [game.session.turn_number(), f.capital, human])
+
+
 func _menus() -> void:
 	var title: Node = load("res://ui/title_screen.tscn").instantiate()
 	root.add_child(title)
@@ -503,9 +556,11 @@ func _menus() -> void:
 		ng.set_independents(flags.independents)
 	if not map_id.is_empty():
 		ng.set_map(map_id)
-		if FactionData.is_preview(human) or FactionData.is_preview(_opponent()):
+		if _seats().any(func(fid): return FactionData.is_preview(String(fid))):
 			ng.set_preview(true)
-		ng.set_seats([human, _opponent()])
+		if three:
+			ng.set_seat_kind(3, "computer")
+		ng.set_seats(_seats())
 	await _shot("new_game", "Config: %s" % JSON.stringify(ng.config()))
 	if flags.rulers:
 		ng.start()

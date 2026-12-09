@@ -91,9 +91,20 @@ const PREVIEW_FACTIONS: Array[Dictionary] = [
 ## The two factions the legacy constructors seat (GameState.new and the with_* factories), frozen byte for byte, and the
 ## pair a config gets when it names no players (GameScreen.default_config).
 const LEGACY_PAIR := ["kingdom", "beasts"]
-## Players in a game: always two (§1.1). GameSession checks it. A map may have more capitals than that (Noonfork has three, the
-## owner's ask of 12-09 over §13): MapRegistry.seats(map id) says how many factions a map can seat.
+## Players in a game on the default map (the Twin Isle): always two (§1.1). The owner's ask of 12-09 (over §13) seats more on a
+## map with more capitals: max_seats(map id).
 const SEATS := 2
+## The fewest players any game has.
+const MIN_SEATS := 2
+
+
+## How many players a game on `map_id` may have at most: two on the default map (SEATS, as always), otherwise one per capital
+## (MapRegistry.seats: Noonfork seats three). The seam for "who may sit at this map" (card ASC-3WAY-1209); GameState.
+## seating_problems and GameSession check against it.
+static func max_seats(map_id: String = "") -> int:
+	if MapRegistry.resolve(map_id) == MapRegistry.DEFAULT:
+		return SEATS
+	return maxi(SEATS, MapRegistry.seats(map_id))
 
 
 ## Every faction row, the shipped ones first: the order a game lists its factions in.

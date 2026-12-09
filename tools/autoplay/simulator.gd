@@ -318,6 +318,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			FogProbe.check(session, seat_factions, game_seed, policy_names, forced_sides, rngs, turn, result.fog)
 		for seat in seat_factions.size():
 			var fid := str(seat_factions[seat])
+			if session.is_out(fid):
+				continue  # three seats: a faction that is out gives no more orders (EliminationRules)
 			if session.phase() == GameSession.Phase.HANDOFF:
 				var why := session.acknowledge_handoff()
 				if not why.is_empty():
@@ -411,6 +413,7 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		result.winner = str(v.get("winner", ""))
 		result.draw = bool(v.get("draw", false))
 		result.winner_seat = seat_factions.find(result.winner) + 1
+	result["fallen_order"] = session.fallen_order()  # three seats: who went out when ([] in a two-seat game)
 	for f in final_state.factions:
 		result.final_gold[f.id] = f.gold
 		result.mean_gold[f.id] = float(gold_sum.get(f.id, 0)) / maxi(1, result.turns)
@@ -665,6 +668,11 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		if not owners_at.has(a.location):
 			owners_at[a.location] = {}
 		owners_at[a.location][a.owner] = true
+	var freed := {}  # three seats: provinces left empty by a faction that went out this turn, after the capture phase
+	for e in events:
+		if str(e.get("type", "")) == EliminationRules.EVENT:
+			for pid in e.get("provinces", []):
+				freed[str(pid)] = true
 	var occupied: Array = owners_at.keys()
 	occupied.sort()
 	for pid in occupied:
@@ -672,12 +680,13 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		owners.sort()
 		if owners.size() > 1:
 			var p: Province = provinces.get(pid)
-			var siege: bool = state.sieges and p != null and p.fort_level > 0 and p.siege_since > 0 and owners.size() == 2 \
-				and owners.has(p.owner)
+			var siege: bool = state.sieges and p != null and p.fort_level > 0 and p.siege_since > 0 and owners.size() >= 2 \
+				and owners.has(p.owner)  # three seats: two rivals may besiege one fort together
 			if not siege:  # M3c: a garrison and its besiegers share their fort's province
 				out.append({"check": "hostile_armies_share_province", "detail": "%s holds armies of %s after the turn." % [pid, ", ".join(owners)]})
 		elif provinces.has(pid) and provinces[pid].owner != owners[0] \
-				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()):  # IND-1: a garrison holds a neutral province
+				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()) \
+				and not freed.has(pid):  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end
 			out.append({"check": "occupied_not_captured", "detail": "%s holds only %s armies but belongs to '%s'." % [pid, owners[0], provinces[pid].owner]})
 	var spent := {}
 	var income := {}
@@ -688,7 +697,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		if not EVENT_TYPES.has(type) and not RULER_EVENT_TYPES.has(type) and not (state.paths and PATH_EVENT_TYPES.has(type)) \
 				and not (state.sieges and SIEGE_EVENT_TYPES.has(type)) and not (state.magic and MAGIC_EVENT_TYPES.has(type)) \
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
-				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)):  # CW-6: the Candlewake's Wick and Wake
+				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
+				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT):  # CW-6: the Candlewake's Wick and Wake; three seats
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
 		if not phases.has(str(e.get("phase", ""))):
@@ -723,7 +733,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			out.append({"check": "turn_counter", "detail": "The turn counter went from %d to %d." % [prev.current_turn, state.current_turn]})
 		for f in state.factions:
 			var before := prev.find_faction(f.id)
-			if before == null:
+			if before == null or f.out_turn > 0:  # three seats: a faction that went out keeps no gold
 				continue
 			var expected: int = before.gold - int(spent.get(f.id, 0)) + int(income.get(f.id, 0)) + int(raided.get(f.id, 0)) \
 				+ int(harvested.get(f.id, 0))
@@ -1070,7 +1080,7 @@ static func _check_rulers(prev: GameState, state: GameState, events: Array) -> A
 		for fid in e.get("factions", []):
 			counts[str(fid)] = int(counts.get(str(fid), 0)) + 1
 	for f in state.factions:
-		if not f.has_ruler():
+		if not f.has_ruler() or f.out_turn > 0:  # three seats: a faction that is out has left the board, its ruler with it
 			continue
 		var on_map := ruler_armies.has(f.id)
 		if f.ruler_status == RulerRules.ALIVE and not on_map:

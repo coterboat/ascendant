@@ -15,8 +15,12 @@ extends RefCounted
 ##   HANDOFF    after end_turn(): the UI hides the map and orders and shows handoff_text()
 ##              ("Pass the computer to player 2, who plays Thornmane Clans."). acknowledge_handoff()
 ##              (alias begin_turn()) starts that player's ORDERS phase.
-##   GAME_OVER  a capital fell (VictoryCheck). victory() has the summary; every action is rejected.
+##   GAME_OVER  a capital fell and at most one faction stands (VictoryCheck). victory() has the summary; every action is
+##              rejected.
 ##   INVALID    the session could not start; setup_errors() says why; every action is rejected.
+##
+## Three seats (the owner's 12-09 ask, on a map with three capitals): a seat whose faction is out (EliminationRules) is skipped
+## from the turn after it went out: it never gives orders again, the game goes on until one faction stands (VictoryCheck).
 ##
 ## Turn cycle: seat 1 ORDERS -> end_turn -> HANDOFF -> seat 2 ORDERS -> ... -> the last seat's
 ## end_turn resolves the turn (TurnResolver.resolve with every seat's orders, the turn seed and the
@@ -77,7 +81,8 @@ const COMPUTER_LEVELS := ["easy", "normal"]
 ## The temperaments a computer seat can play with (#184): AIPlayer.TEMPERAMENTS (tests/test_ai_temperament.gd checks they
 ## match). The first is every computer's unless the game says otherwise.
 const COMPUTER_TEMPERAMENTS := ["normal", "aggressive"]
-## Players in a game: always two, any two of the three factions (CW-0, #251; design/CANDLEWAKE.md §1.1, §13).
+## Players in a game on the default map: always two, any two of the three factions (CW-0, #251; design/CANDLEWAKE.md §1.1, §13).
+## A map with more capitals seats more (FactionData.max_seats: Noonfork seats three, the owner's 12-09 ask over §13).
 const SEATS := FactionData.SEATS
 ## How from_record() names a missing part of a saved game.
 const LOAD_PARTS := {"start_state": "starting map", "players": "list of players", "game_seed": "game seed"}
@@ -212,9 +217,29 @@ func computer_temperaments() -> Dictionary:
 	return _temperaments.duplicate()
 
 
-## How many seats people play.
+## How many seats people play that are still in the game (three-seat games: a seat that is out plays no more; EliminationRules).
+## With nobody left at the table but the computer, the game plays on as watch mode does.
 func human_seats() -> int:
-	return _players.size() - _computer.size()
+	var n := 0
+	for fid in _players:
+		if not _computer.has(fid) and not is_out(fid):
+			n += 1
+	return n
+
+
+## Whether `faction_id` is out of the game (EliminationRules): its seat is skipped and it gives no more orders.
+func is_out(faction_id: String) -> bool:
+	return EliminationRules.is_out(_state, faction_id)
+
+
+## The seats still in the game, in seat order (every seat in a two-seat game).
+func standing_players() -> Array:
+	return _players.filter(func(fid): return not is_out(String(fid)))
+
+
+## The factions that are out, in the order they went out: EliminationRules.fallen_order ([] while nobody is).
+func fallen_order() -> Array:
+	return EliminationRules.fallen_order(_state) if _state != null else []
 
 
 ## True while a computer seat is giving orders (AISeat plays it).
@@ -261,8 +286,8 @@ func state() -> GameState:
 func state_for(viewer: String) -> GameState:
 	if _state == null:
 		return null
-	if not _state.fog or viewer == FogRules.OBSERVER:
-		return state()
+	if not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
+		return state()  # three seats: for a faction that is out the fog lifts, as it does for everyone at the end
 	if _state.find_faction(viewer) == null:
 		return null
 	var key := "state|" + viewer
@@ -282,7 +307,7 @@ func view_state(viewer: String) -> GameState:
 func view_before(viewer: String) -> GameState:
 	if _before == null:
 		return null
-	if not _before.fog or viewer == FogRules.OBSERVER:
+	if not _before.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return _before.deep_copy()
 	if _before.find_faction(viewer) == null:
 		return null
@@ -297,7 +322,7 @@ func view_before(viewer: String) -> GameState:
 ## observer; otherwise {"turn", "header", "events": FogRules.report_for(...), "fog": true, "viewer"}, with the
 ## game_over event whole for everyone (the fog lifts).
 func turn_report_for(viewer: String) -> Dictionary:
-	if _state == null or not _state.fog or viewer == FogRules.OBSERVER:
+	if _state == null or not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return turn_report()
 	var plain := turn_report()
 	plain["fog"] = true
@@ -596,8 +621,9 @@ func end_turn() -> String:
 	if not why.is_empty():
 		return why
 	carry_on_research()
-	if _seat < _players.size() - 1:
-		_seat += 1
+	var next := _next_seat(_seat + 1)
+	if next < _players.size():
+		_seat = next
 		_phase = Phase.HANDOFF if _needs_handoff(_seat) else Phase.ORDERS
 		return ""
 	return _resolve_turn()
@@ -765,7 +791,7 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 		if not why.is_empty():
 			return {"session": null, "errors": ["Turn %d: %s" % [i + 1, why]]}
 	# A new game opens on seat 1's orders; a loaded one with two people at the computer opens on the cover.
-	if session._phase == Phase.ORDERS and session._seat == 0 and session._needs_handoff(0):
+	if session._phase == Phase.ORDERS and session._seat == session._next_seat(0) and session._needs_handoff(session._seat):
 		session._phase = Phase.HANDOFF
 	return {"session": session, "errors": []}
 
@@ -773,10 +799,15 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 # --- internals ------------------------------------------------------------------------------------
 
 func _check_players(players: Array) -> void:
+	var most := FactionData.max_seats(_state.map_id)
 	if players.size() < 2:
 		_setup_errors.append("A hotseat game needs at least two players.")
-	elif players.size() > SEATS:
-		_setup_errors.append("A game has two players, one for each of two factions, but this one has %d." % players.size())
+	elif players.size() > most:
+		if most == SEATS:
+			_setup_errors.append("A game has two players, one for each of two factions, but this one has %d." % players.size())
+		else:
+			_setup_errors.append("A game on %s has two to %d players, one for each faction, but this one has %d." % [
+				MapRegistry.display_name(_state.map_id), most, players.size()])
 	var seen := {}
 	for i in players.size():
 		var fid := str(players[i])
@@ -823,8 +854,8 @@ func _resolve_orders(orders: Dictionary, recorded: Dictionary) -> String:
 		events.append(_victory.event.duplicate(true))
 		_phase = Phase.GAME_OVER
 	else:
-		_seat = 0
-		_phase = Phase.HANDOFF if _needs_handoff(0) else Phase.ORDERS
+		_seat = _next_seat(0)  # three-seat games: the first seat still in the game
+		_phase = Phase.HANDOFF if _needs_handoff(_seat) else Phase.ORDERS
 	_report = events
 	return ""
 
@@ -844,6 +875,15 @@ func _fog_turn(events: Array) -> void:
 		_fog_memory[fid] = FogRules.remember(memory, fid, _before, _state, events, sights)
 		var shown := FogRules.filter_events(events, fid, _before, _state, null, sights)
 		_fog_intel[fid] = FogRules.learn(_fog_intel_before.get(fid, {}), fid, shown, _state, sights.after)
+
+
+## The first seat from `from` (0-based) that is still in the game, or the seat count when none is (three-seat games skip a
+## seat that is out; in a two-seat game this is always `from`).
+func _next_seat(from: int) -> int:
+	var i := from
+	while i < _players.size() and is_out(String(_players[i])):
+		i += 1
+	return i
 
 
 ## Whether the seat at `seat_index` starts its turn behind a handoff cover: only a human seat, and only

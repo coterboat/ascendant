@@ -105,16 +105,22 @@ signal codex_requested(key: String)
 ## CW-7 (#258): the Candlewake's preview box was ticked or cleared.
 signal preview_changed(on: bool)
 
+## Seats on the default map (FactionData.SEATS). Three seats (the owner's 12-09 ask): a map with three capitals (Noonfork) shows a
+## third seat row (MAX_SEATS), the computer at Normal by default; its "Nobody" leaves that capital free, a game of two as before.
 const SEAT_COUNT := 2
-const KINDS := ["human", "computer"]  # the seat kind pickers' items, in order
-const KIND_NAMES := ["Human", "Computer"]
+const MAX_SEATS := 3
+const KINDS := ["human", "computer", "open"]  # the seat kind pickers' items, in order ("open" only on the third seat)
+const KIND_NAMES := ["Human", "Computer", "Nobody"]
 const LEVELS := ["easy", "normal"]  # AIPlayer.DIFFICULTIES, in the level pickers' order
 const DEFAULT_LEVEL := "normal"
-const DEFAULT_KINDS := ["human", "computer"]  # MVP: you against the computer
+const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the computer (and a second computer on a map for three)
+## Three seats: the line under the seats while a third seat plays (RulesCodex "last_standing", "faction_out" in its tooltip).
+const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
 const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
 const PREVIEW_SEATS := "Preview: the Candlewake's numbers may still change. Any two of the three factions play, never the same one twice."
+const PREVIEW_THREE := "Preview: the Candlewake's numbers may still change. A game of three seats all three factions, each on its own capital."
 ## Each faction's own rule, for its tooltip, and in a few words for its seat line (only the Candlewake have one yet).
 const FACTION_RULE_LINES := {
 	"candlewake": "Their own rule, Wick: each army burns at a flame from 0 to 3; a win feeds it, a turn without a battle outside a harbour starves it, and the hotter it burns, the harder its regulars hit.",
@@ -172,6 +178,8 @@ var rematch_label: Label  # shown after prefill(): why the seats are already set
 var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
+var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
 var start_button: Button
 var back_button: Button
@@ -206,7 +214,7 @@ func _init() -> void:
 	_rng.randomize()
 	_build()
 	_fill_pickers(FactionData.LEGACY_PAIR)
-	for i in SEAT_COUNT:
+	for i in MAX_SEATS:
 		kind_pickers[i].select(KINDS.find(DEFAULT_KINDS[i]))
 	new_seed()
 
@@ -265,8 +273,31 @@ func set_map(id: String) -> bool:
 	if idx < 0:
 		return false
 	map_picker.select(idx)
-	_refresh()
+	_on_map_picked()
 	return true
+
+
+## Three seats: the seats the picked map offers (FactionData.max_seats: two on the default map, three on Noonfork).
+func map_seats() -> int:
+	return clampi(FactionData.max_seats(map_id()), SEAT_COUNT, MAX_SEATS)
+
+
+## How many players this setup seats: the map's seats, less a third seat left to "Nobody".
+func seat_count() -> int:
+	var n := map_seats()
+	if n > SEAT_COUNT and seat_kind(n) == "open":
+		n -= 1
+	return n
+
+
+## Three seats: a map with a third seat shows its row; a game of three needs every faction, so the Candlewake's preview box is
+## ticked for it (their line says why).
+func _on_map_picked() -> void:
+	var three := map_seats() > SEAT_COUNT
+	if three and not preview_on() and seat_kind(MAX_SEATS) != "open":
+		set_preview(true)
+	else:
+		_fill_pickers(_all_ids())
 
 
 ## The picked map's id (MapRegistry).
@@ -301,13 +332,20 @@ func new_seed(avoid: int = -1) -> int:
 ## Seats every player at once: `players` holds faction ids in seat order. Returns false, changing
 ## nothing, unless there is one known faction per seat.
 func set_seats(players: Array) -> bool:
-	if players.size() != seat_pickers.size():
+	if map_seats() > SEAT_COUNT and players.size() >= SEAT_COUNT and players.size() <= map_seats():
+		# three seats: a game of two on a map for three leaves the third seat to nobody, and a game of three fills it
+		var third := kind_pickers[MAX_SEATS - 1]
+		if players.size() == SEAT_COUNT:
+			third.select(KINDS.find("open"))
+		elif seat_kind(MAX_SEATS) == "open":
+			third.select(KINDS.find(DEFAULT_KINDS[MAX_SEATS - 1]))
+	if players.size() != seat_count():
 		return false
 	var ids := faction_ids()
 	for fid in players:
 		if not ids.has(String(fid)):
 			return false
-	for i in seat_pickers.size():
+	for i in players.size():
 		seat_pickers[i].select(ids.find(String(players[i])))
 	_refresh()
 	return true
@@ -324,6 +362,8 @@ func prefill(last_game: Dictionary) -> void:
 	var ai: Dictionary = last_game.get("ai", {}) if last_game.get("ai") is Dictionary else {}
 	if players.any(func(fid): return FactionData.is_preview(String(fid))):
 		set_preview(true)  # CW-7: a rematch of a Candlewake game offers them again
+	if last_game.has("players"):  # Maps: a rematch is on the same map (first: the map says how many seats there are)
+		set_map(GameScreen.map_of(last_game) if MapRegistry.has(GameScreen.map_of(last_game)) else "")
 	rematch_label.visible = set_seats(players)
 	if rematch_label.visible:
 		for i in players.size():
@@ -360,17 +400,20 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
-	if last_game.has("players"):  # Maps: a rematch is on the same map
-		set_map(GameScreen.map_of(last_game) if MapRegistry.has(GameScreen.map_of(last_game)) else "")
 	new_seed(int(last_game.get("seed", -1)))
 
 
+## Player 1 and Player 2 trade factions; with three seats, every faction moves one seat on (Player 3's to Player 1).
 func swap_seats() -> void:
+	var n := seat_count()
 	var picks := []
-	for p in seat_pickers:
-		picks.append(p.selected)
-	picks.reverse()
-	for i in seat_pickers.size():
+	for i in n:
+		picks.append(seat_pickers[i].selected)
+	if n == SEAT_COUNT:
+		picks.reverse()
+	else:
+		picks.push_front(picks.pop_back())
+	for i in n:
 		seat_pickers[i].select(picks[i])
 	_refresh()
 
@@ -378,16 +421,17 @@ func swap_seats() -> void:
 ## Sets the faction of `seat` (1-based). Returns false, changing nothing, for an unknown seat or faction.
 func select_faction(seat: int, faction_id: String) -> bool:
 	var index := faction_ids().find(faction_id)
-	if seat < 1 or seat > seat_pickers.size() or index < 0:
+	if seat < 1 or seat > map_seats() or index < 0:  # three seats: the third only on a map for three
 		return false
 	seat_pickers[seat - 1].select(index)
 	_refresh()
 	return true
 
 
-## Sets who plays `seat` (1-based): "human" or "computer". Returns false, changing nothing, otherwise.
+## Sets who plays `seat` (1-based): "human" or "computer", or on the third seat "open" (nobody). Returns false, changing nothing,
+## otherwise.
 func set_seat_kind(seat: int, kind: String) -> bool:
-	if seat < 1 or seat > kind_pickers.size() or not KINDS.has(kind):
+	if seat < 1 or seat > map_seats() or not KINDS.has(kind) or KINDS.find(kind) >= kind_pickers[seat - 1].item_count:
 		return false
 	kind_pickers[seat - 1].select(KINDS.find(kind))
 	_refresh()
@@ -418,9 +462,9 @@ func seat_level(seat: int) -> String:
 	return LEVELS[maxi(level_pickers[seat - 1].selected, 0)]
 
 
-## Faction id picked for `seat` (1-based), or "".
+## Faction id picked for `seat` (1-based), or "" (for a seat this setup doesn't seat too).
 func seat_faction(seat: int) -> String:
-	if seat < 1 or seat > seat_pickers.size():
+	if seat < 1 or seat > seat_count():
 		return ""
 	return _seat_ids()[seat - 1]
 
@@ -439,7 +483,7 @@ func faction_ids() -> Array[String]:
 func set_preview(on: bool) -> void:
 	var was := preview_on()
 	preview_toggle.set_pressed_no_signal(on)
-	_fill_pickers(_seat_ids())
+	_fill_pickers(_all_ids())
 	if was != on:
 		preview_changed.emit(on)
 
@@ -653,10 +697,16 @@ func _on_builds_back() -> void:
 
 # --- checks ---------------------------------------------------------------------------------------
 
+## The faction ids of the seats this setup seats (seat_count), in seat order.
 func _seat_ids() -> Array:
+	return _all_ids().slice(0, seat_count())
+
+
+## Every seat row's faction id, the third's too while it is hidden or nobody's.
+func _all_ids() -> Array:
 	var ids := []
 	for p in seat_pickers:
-		ids.append(String(p.get_item_metadata(p.selected)) if p.selected >= 0 else "")
+		ids.append(String(p.get_item_metadata(p.selected)) if p.selected >= 0 and p.item_count > 0 else "")
 	return ids
 
 
@@ -717,8 +767,13 @@ func _refresh() -> void:
 	start_button.disabled = not problems.is_empty()
 	start_button.tooltip_text = "Start the game with these players and this seed. Player 1 gives orders first." if problems.is_empty() \
 		else "You can't start yet:\n%s" % "\n".join(problems)
+	var seats := seat_count()
+	for i in seat_boxes.size():
+		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
+	if three_way_label != null:
+		three_way_label.visible = seats > SEAT_COUNT
 	var humans := 0
-	for i in kind_pickers.size():
+	for i in seats:
 		if seat_kind(i + 1) == "human":
 			humans += 1
 	var to_builds := rulers_on() and humans > 0
@@ -731,7 +786,7 @@ func _refresh() -> void:
 	for i in kind_pickers.size():
 		var is_computer := seat_kind(i + 1) == "computer"
 		level_pickers[i].visible = is_computer
-		if is_computer:
+		if is_computer and i < seats:
 			computers += 1
 	computer_label.visible = computers > 0
 	computer_title.visible = computers > 0
@@ -739,12 +794,16 @@ func _refresh() -> void:
 	# Against the computer, passing the computer around doesn't apply: its explanation takes the place.
 	hotseat_label.visible = computers == 0
 	_hotseat_title.visible = computers == 0
-	if computers == kind_pickers.size():
+	if computers == seats:
 		computer_label.text = "The computer plays every seat, so you will watch: press Next turn to play each turn. %s" % _computer_short()
 	elif computers > 0:
 		computer_label.text = _computer_short()
 	var ids := _seat_ids()
 	for i in seat_pickers.size():
+		if i >= ids.size():  # three seats: a third seat left to nobody leaves its capital free
+			faction_labels[i].text = "Nobody plays this seat: %s stays free (see the map's line)." % _third_capital_name() if map_seats() > i else ""
+			faction_labels[i].tooltip_text = ""
+			continue
 		var f := _faction(ids[i])
 		faction_labels[i].text = "Plays in %s. %s" % [UiPalette.seat_color_name(i), _faction_summary(f, ids)] if f else ""
 		var style := ""  # #184: the computer's style, the one config() hands the game for this seed and seat
@@ -763,6 +822,9 @@ func _refresh() -> void:
 			else "Pick the faction Player %d plays." % (i + 1)
 	if preview_label != null:
 		preview_label.visible = preview_on()
+		preview_label.text = PREVIEW_SEATS if seats == SEAT_COUNT else PREVIEW_THREE
+	if swap_button != null:
+		swap_button.text = "Swap seats" if seats == SEAT_COUNT else "Rotate seats"
 	_refresh_map_label()
 	_refresh_systems_label()
 
@@ -787,6 +849,14 @@ func _refresh_map_label() -> void:
 		tip += "\n\n" + TooltipText.wrap_text(line)
 	map_label.tooltip_text = tip
 	map_picker.tooltip_text = TooltipText.plain("Map", "Which map the game is played on. %s" % MapRegistry.description(id))
+
+
+## Three seats: the name of the capital a third seat would sit at on the picked map ("" on a map for two).
+func _third_capital_name() -> String:
+	var caps := MapRegistry.capital_ids(map_id())
+	var free := free_capitals(map_id(), _seat_ids())
+	var pid := String(free[0]) if not free.is_empty() else (String(caps[MAX_SEATS - 1]) if caps.size() >= MAX_SEATS else "")
+	return MapRegistry.province_name(map_id(), pid)
 
 
 ## Maps: the capitals of `on_map` that a game of `players` seats nobody at (MapRegistry.capital_ids minus FactionData.capitals_for).
@@ -1028,11 +1098,13 @@ func _build() -> void:
 	var seats_heading := _label("SeatsHeading", "Who plays which faction", 24, UiPalette.GILT)
 	seats_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seats_head.add_child(seats_heading)
-	for i in SEAT_COUNT:
+	for i in MAX_SEATS:
 		var seat_box := VBoxContainer.new()
 		seat_box.name = "Seat%d" % (i + 1)
 		seat_box.add_theme_constant_override("separation", 4)
+		seat_box.visible = i < SEAT_COUNT  # three seats: the third shows on a map for three (_refresh)
 		box.add_child(seat_box)
+		seat_boxes.append(seat_box)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		seat_box.add_child(row)
@@ -1077,13 +1149,20 @@ func _build() -> void:
 	_tooltip(preview_label, preview_toggle.tooltip_text)
 	preview_label.visible = false
 	box.add_child(preview_label)
+	three_way_label = _label("ThreeWayLabel", THREE_WAY_LINE, 16, UiPalette.GILT)
+	three_way_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip(three_way_label, CodexLink.with_link(TooltipText.plain(String(RulesCodex.entry("last_standing").get("title", "")),
+		"%s\n\n%s" % [RulesCodex.text("last_standing"), RulesCodex.text("faction_out")]), "last_standing"))
+	CodexLink.attach(three_way_label, "last_standing", codex_requested.emit)
+	three_way_label.visible = false
+	box.add_child(three_way_label)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"
 	swap_button.text = "Swap seats"
 	swap_button.custom_minimum_size = Vector2(170, 38)
 	swap_button.add_theme_font_size_override("font_size", 18)
-	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer."
+	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer. With three players, every faction moves one seat on."
 	swap_button.pressed.connect(swap_seats)
 	seats_head.add_child(swap_button)
 
@@ -1128,7 +1207,7 @@ func _build() -> void:
 		map_picker.set_item_metadata(map_picker.item_count - 1, id)
 		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
 	map_picker.select(0)
-	map_picker.item_selected.connect(func(_index: int): _refresh())
+	map_picker.item_selected.connect(func(_index: int): _on_map_picked())
 	seed_row.add_child(map_picker)
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1327,9 +1406,13 @@ func _kind_picker(i: int) -> OptionButton:
 	picker.custom_minimum_size = Vector2(170, 44)
 	picker.add_theme_font_size_override("font_size", 20)
 	for k in KIND_NAMES.size():
+		if KINDS[k] == "open" and i < SEAT_COUNT:
+			continue  # only a third seat can be left to nobody
 		picker.add_item(KIND_NAMES[k])
 	picker.get_popup().set_item_tooltip(0, "A person plays this seat. With two people, the screen is covered between their turns so nobody sees the other's orders.")
 	picker.get_popup().set_item_tooltip(1, "The computer plays this seat, by the same rules as you. It gives its orders at the same time as you, without seeing yours.")
+	if picker.item_count > KINDS.find("open"):
+		picker.get_popup().set_item_tooltip(KINDS.find("open"), "Nobody plays this seat: a game of two on this map, and this capital stands free for anyone to take.")
 	picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Who plays Player %d" % (i + 1),
 		"A person, or the computer. %s" % RulesCodex.text("computer_opponent")), "computer_opponent")
 	picker.select(0)

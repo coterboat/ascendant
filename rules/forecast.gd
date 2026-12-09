@@ -2041,13 +2041,14 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 
 ## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has
 ## two seats, so it is over then, a draw only if both capitals fall in the same turn): "If Crownkeep falls, you lose the game." "" when
-## `viewer` has no capital on the map or no longer holds it.
+## `viewer` has no capital on the map or no longer holds it. In a three-seat game a fallen capital puts you out and the others play on
+## (EliminationRules): "If Crownkeep falls, you are out of the game."
 static func capital_stake_text(state: GameState, viewer: String) -> String:
 	var f := state.find_faction(viewer) if state != null else null
 	var capital := state.find_province(f.capital) if f != null else null
 	if capital == null or capital.owner != viewer:
 		return ""
-	return "If %s falls, you lose the game." % capital.name
+	return "If %s falls, %s." % [capital.name, EliminationRules.stake_words(state)]  # three seats: "you are out of the game"
 
 
 ## What losing `viewer`'s ruler costs, from the ruler rules, for a forecast where the ruler fights and it is not a likely win: "If the
@@ -2465,7 +2466,7 @@ static func arcana_delay(state: GameState, faction_id: String, node_id: String, 
 ## The first rival of `faction_id` that fields an army (the stand-in foe's faction), or "". Independents never count.
 static func rival_of(state: GameState, faction_id: String) -> String:
 	for f in state.factions:
-		if f.id != faction_id and f.id != IndependentData.FACTION_ID and not f.unit_types.is_empty():
+		if f.id != faction_id and f.id != IndependentData.FACTION_ID and not f.unit_types.is_empty() and f.out_turn == 0:  # never one that is out
 			return String(f.id)
 	return ""
 

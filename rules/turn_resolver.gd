@@ -25,6 +25,9 @@ class_name TurnResolver
 ##   research     (games with paths, M4) each faction gains research and completes its target once it
 ##                is paid for (AscensionRules; _research_phase). Research orders set the target in orders.
 ##   rulers       (games with rulers, M2) Mending Light heals, rulers heal, due successors arrive.
+##   elimination  (games of three or more factions; EliminationRules) last of all, after "enchantments" too: a faction
+##                whose capital another faction owns now is out. Its armies leave the board, its provinces stand unowned
+##                and empty, and from the next turn its orders are dropped and every phase skips it.
 ##
 ## Musters (ARM-1, design/ARM1_SPLIT_MERGE.md §4; rules in MusterRules): there is no phase of their own. The orders phase
 ## begins with the muster pass: each faction in id order, its MusterOrders (split, merge, swap commanders) apply in the order
@@ -127,6 +130,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), MarkRules.PHASE)
 	if WickRules.in_play(state):
 		out.insert(out.find("income"), WickRules.PHASE)
+	if EliminationRules.in_play(state):
+		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	return out
 
 
@@ -138,6 +143,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var resolver: BattleResolver = battle_resolver if battle_resolver != null else AutoBattleResolver.new()
 	var rng := SeededRNG.new(turn_seed)
 	var events: Array = []
+	orders_by_faction = _without_out(s, orders_by_faction)  # three-seat games: a faction that is out gives no orders
 
 	_sacrifice_phase(s, orders_by_faction, events)  # M2-6: first, so every other order sees the new mandates
 	var tainted := _muster_phase(s, orders_by_faction, events)  # ARM-1: first in the orders phase, before any order is checked
@@ -166,7 +172,8 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_income(s, events)
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
-	_enchantments_phase(s, events)  # M5-6: games with magic only, last
+	_enchantments_phase(s, events)  # M5-6: games with magic only
+	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
 
 	s.current_turn += 1
 	return {"new_state": s, "events": events}
@@ -1604,7 +1611,9 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			_faction_name(s, fid), p.income]
 		if not previous.is_empty():
 			text += " %s lost it." % _faction_name(s, previous)
-		if not capital_of.is_empty():
+		if not capital_of.is_empty() and EliminationRules.in_play(s):
+			text += " This is the capital of %s: they are out of the game." % _faction_name(s, capital_of)  # three seats
+		elif not capital_of.is_empty():
 			text += " This is the capital of %s: they cannot recruit until they retake it." % _faction_name(s, capital_of)
 		var involved := [fid] if previous.is_empty() else [fid, previous]
 		var numbers := {"income": p.income, "is_capital": not capital_of.is_empty()}
@@ -2294,12 +2303,28 @@ static func _edge_key(a: String, b: String) -> String:
 	return "%s|%s" % [a, b] if a < b else "%s|%s" % [b, a]
 
 
+## The factions still in the game, in id order: every phase that goes faction by faction skips one that is out
+## (EliminationRules; nobody is ever out in a two-seat game, so it lists them all there).
 static func _faction_ids(s: GameState) -> Array:
 	var ids := []
 	for f in s.factions:
+		if f.out_turn > 0:
+			continue
 		ids.append(f.id)
 	ids.sort()
 	return ids
+
+
+## `orders_by_faction` without the orders of a faction that is out (the same Dictionary when nobody is).
+static func _without_out(s: GameState, orders_by_faction: Dictionary) -> Dictionary:
+	var out := {}
+	var dropped := false
+	for fid in orders_by_faction:
+		if EliminationRules.is_out(s, str(fid)):
+			dropped = true
+			continue
+		out[fid] = orders_by_faction[fid]
+	return out if dropped else orders_by_faction
 
 
 static func _sorted_factions(s: GameState) -> Array:

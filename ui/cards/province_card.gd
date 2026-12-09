@@ -217,7 +217,7 @@ func _add_facts(p: Province) -> void:
 	if vf != null and vf.capital == p.id and not stake.is_empty():
 		# Newcomer round 5: what is at stake, on the capital's own fact line (as long as the line it replaces, so the card keeps its
 		# facts in view at 125%: tests/test_table_geometry.gd).
-		capital_text = "yours; losing it loses the game"
+		capital_text = "yours; losing it puts you out" if EliminationRules.in_play(state) else "yours; losing it loses the game"
 		capital_tip = "%s %s" % [stake, capital_tip]
 	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", capital_tip))
 	capital_label.name = "CapitalLabel"

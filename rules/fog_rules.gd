@@ -556,6 +556,7 @@ static func stand_ins(state: GameState, viewer: String, view_sight: Dictionary, 
 	var out := []
 	var mem_provinces: Dictionary = memory.get("provinces", {})
 	var mem_rulers: Dictionary = memory.get("rulers", {})
+	var latest := _latest_remembered(state, mem_provinces)
 	for f in _sorted_factions(state):
 		if f.id == viewer:
 			continue
@@ -577,12 +578,39 @@ static func stand_ins(state: GameState, viewer: String, view_sight: Dictionary, 
 						out.append(_ruler_stand_in(f.id, pid, int(pool.ruler.hp), level, state.current_turn, pool.ruler.from))
 				continue
 			var mem: Dictionary = mem_provinces.get(pid, {}).get("pools", {}).get(f.id, {})
+			if not mem.is_empty() and latest.has(pid) and String(latest[pid]) != f.id:
+				mem = {}  # three seats: an older sighting of another rival there gives way to the latest
 			if not mem.is_empty():
 				_add_stand_ins(out, f.id, pid, mem, _note(mem, FogData.MEMORY, int(mem.turn)), false)
 			var rm: Dictionary = mem_rulers.get(f.id, {})
-			if not rm.is_empty() and String(rm.province) == pid and RulerRules.ruler_alive(state, f.id):
+			if not rm.is_empty() and String(rm.province) == pid and RulerRules.ruler_alive(state, f.id) \
+					and not (latest.has(pid) and String(latest[pid]) != f.id):
 				out.append(_ruler_stand_in(f.id, pid, int(rm.hp), FogData.MEMORY, int(rm.turn), []))
 	out.sort_custom(func(a, b): return String(a.id) < String(b.id))
+	return out
+
+
+## Three seats: in a province out of sight where the memory holds two or more rivals' pools (seen there on different turns, which
+## only a game of three can give: in a game of two there is one rival), {province id: the one rival shown}: the latest seen (ties: the
+## province's owner, then the first by id). Two rivals never stand together in a view outside a fort they besiege. {} otherwise.
+static func _latest_remembered(state: GameState, mem_provinces: Dictionary) -> Dictionary:
+	var out := {}
+	for pid in mem_provinces:
+		var pools: Dictionary = mem_provinces[pid].get("pools", {})
+		if pools.size() < 2:
+			continue
+		var p := state.find_province(String(pid))
+		var best := ""
+		var best_turn := -1
+		var ids := pools.keys()
+		ids.sort()
+		for fid in ids:
+			var t := int(pools[fid].get("turn", 0))
+			var owner_tie := t == best_turn and p != null and p.owner == String(fid)
+			if t > best_turn or owner_tie:
+				best = String(fid)
+				best_turn = t
+		out[String(pid)] = best
 	return out
 
 
@@ -776,6 +804,8 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		c["spellbook"] = {}
 		c["enchant_counter"] = 0
 		c["bastions"] = []
+	if f.has("out"):
+		c["out"] = Dictionary(f.out).duplicate()  # being out of the game is public
 	return c
 
 

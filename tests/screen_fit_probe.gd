@@ -44,6 +44,7 @@ func _screens() -> Array:
 		["new_game_full", _new_game_full],
 		["new_game_error", _new_game_error],
 		["new_game_candlewake", _new_game_candlewake],
+		["new_game_three", _new_game_three],
 		["title_candlewake", _title_candlewake],
 		["build_candlewake", _build_candlewake],
 		["victory", _victory.bind(false, false)],
@@ -220,6 +221,16 @@ func _new_game() -> Control:
 func _new_game_candlewake() -> Control:
 	var s := NewGameScreen.new()
 	var last := {"players": ["candlewake", "beasts"], "seed": 7, "ai": {"beasts": "normal"}}
+	last.merge(NewGameScreen.default_systems())
+	s.prefill(last)
+	return s
+
+
+## Three seats: Noonfork picked, a rematch of a game of three (the third seat's row, the line of how a game of three is won, the map's
+## line), every box ticked: the most a three-seat setup shows.
+func _new_game_three() -> Control:
+	var s := NewGameScreen.new()
+	var last := {"players": ["kingdom", "beasts", "candlewake"], "seed": 7, "ai": {"beasts": "normal", "candlewake": "normal"}, "map": "noonfork"}
 	last.merge(NewGameScreen.default_systems())
 	s.prefill(last)
 	return s
