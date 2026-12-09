@@ -140,7 +140,7 @@ static func tray_marks(all: Array) -> Array:
 			last.indices.append(int(m.index))
 			last.numbers.append(int(m.number))
 			last.units = int(last.units) + int(m.units)
-			last.label = _cut("×%d %s" % [last.indices.size(), String(m.get("unit_name", m.label))])
+			last.label = "×%d %s" % [last.indices.size(), _cut(String(m.get("unit_name", m.label)))]
 			continue
 		out.append(mark)
 	return out

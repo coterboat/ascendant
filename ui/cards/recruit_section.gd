@@ -9,6 +9,11 @@ extends CardBase
 ##   - "View fortress" on the 3D board, at a capital;
 ##   - with Warband Muster, "Recruit with <ruler>": how many are left and one button per regular unit;
 ##   - "Gold after recruits", with its breakdown, so the price of the next recruit is never a surprise.
+## Each recruit row is the unit's button (a click is one recruit) and, beside it, "+5" and "Max N" (newcomer rounds 1 and 2: one
+## click per unit, 6-8 clicks a turn): each says how many it queues and its hover what they cost, the gold they leave and the fort's
+## recruits a turn after them (Forecast.recruit_room), before anything is queued. They queue one RecruitOrder a unit, as that many
+## clicks would (MapScreen.queue_recruits). The rows keep one order (OrdersController.recruit_row_order: a unit that joins goes last),
+## and a row's warnings and refusals are under all the rows, so a line that appears never pushes a row down under the pointer.
 ## Every button queues through the map screen (queue_recruit, queue_recruit_at, queue_recruit_with_ruler), so the order is checked
 ## by the same rules it always was. The card builds it hidden when the section is closed and the Recruit button shows it.
 
@@ -54,29 +59,34 @@ func _build() -> void:
 	elif province_id == f.capital:
 		var capital := state.find_province(f.capital)
 		add_heading("Recruit at %s" % capital.name, 18)
-		for ut in orders.recruitable_types():
+		var notes := []
+		for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
 			var b := Button.new()
 			b.name = "Recruit_%s" % ut.id.validate_node_name()
 			b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
 			b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id))
 			_style_unit_button(b, ut.id, f.id)  # a scout's line joins the tooltip, then the codex link ends it
 			link(b, "recruit")
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.pressed.connect(map.queue_recruit.bind(ut.id))
-			add_child(b)
-			if not _grey_if_unpoured(b, ut, f.capital):  # CW-12: a candlebeast greys where it can't be poured
-				_add_rank_warning(ut.id, "")  # M5-8
+			if not _grey_if_unpoured(b, ut, f.capital, notes):  # CW-12: a candlebeast greys where it can't be poured
+				notes.append(_add_rank_warning.bind(ut, ""))  # M5-8
+			_add_row(b, ut, RecruitOrder.AT_CAPITAL)
 		_add_fortress_view_button(f.capital)  # under the recruit buttons: it shows once the board is ready, and must never push them
+		for note in notes:
+			(note as Callable).call()
 	_add_ruler_recruit_section()
 	add_gold_after(self)
 
 
-## M5-8 (§3.2, §11.2): under a recruit button, "This army will have 8 second-rank and 6 front-rank fighters: its second rank is
+## M5-8 (§3.2, §11.2): under the recruit rows, "Crossbowmen: this army will have 8 second-rank and 6 front-rank fighters: its second rank is
 ## exposed", when recruiting it would leave the army's second rank exposed (MagicView.recruit_warning). Nothing otherwise.
-func _add_rank_warning(unit_type_id: String, at: String) -> void:
+func _add_rank_warning(ut: UnitType, at: String) -> void:
+	var unit_type_id := String(ut.id)
 	var rank := MagicView.recruit_warning(orders.view_state(), viewing_faction_id, unit_type_id, at, orders.orders())
 	if rank.is_empty():
 		return
-	var warn := add_text(rank, TooltipText.plain("Exposed second rank", "%s %s" % [rank, RulesCodex.text("trait_mage")]), UiPalette.GILT)
+	var warn := add_text("%s: %s" % [ut.name, rank], TooltipText.plain("Exposed second rank", "%s %s" % [rank, RulesCodex.text("trait_mage")]), UiPalette.GILT)
 	warn.name = "RecruitExposed_%s" % unit_type_id.validate_node_name()
 	warn.add_theme_font_size_override("font_size", 15)
 	warn.set_meta("rule_text", true)
@@ -119,7 +129,8 @@ func _add_ruler_recruit_section() -> void:
 		TooltipText.plain("Recruit with %s" % info.ruler, info.text), UiPalette.TEXT_SECONDARY)
 	left.name = "RulerRecruitLeft"
 	link(left, "field_recruit")
-	for ut in orders.recruitable_types():
+	var notes := []
+	for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
 		var b := Button.new()
 		b.name = "RecruitWithRuler_%s" % ut.id.validate_node_name()
 		b.text = "Recruit %s with %s (%d gold)" % [ut.name, info.ruler, orders.recruit_cost(ut.id)]
@@ -129,22 +140,31 @@ func _add_ruler_recruit_section() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = info.left <= 0
 		b.pressed.connect(map.queue_recruit_with_ruler.bind(ut.id))
-		add_child(b)
-		_grey_if_unpoured(b, ut, String(info.province))  # CW-12
+		_grey_if_unpoured(b, ut, String(info.province), notes)  # CW-12
+		_add_row(b, ut, RecruitOrder.AT_RULER, "RecruitWithRuler")
+	for note in notes:
+		(note as Callable).call()
 
 
 ## CW-12 (design/CANDLEWAKE.md §4.5): greys recruit button `b` for `ut` when it can't be poured at `pid` (a candlebeast outside
 ## Deep Wake), with the rules' reason at the head of its tooltip and under it, as a fort's refusals read. True when it did.
-func _grey_if_unpoured(b: Button, ut: UnitType, pid: String) -> bool:
+## Its line goes in `notes` (the section adds them under all the rows).
+func _grey_if_unpoured(b: Button, ut: UnitType, pid: String, notes: Array) -> bool:
 	var poured := MarkRules.pour_reason(orders.view_state(), viewing_faction_id, ut, pid)
 	if poured.is_empty():
 		return false
 	b.disabled = true
 	b.tooltip_text = TooltipText.plain("Can't recruit %s here" % ut.name, poured) + "\n\n" + b.tooltip_text
-	var why := add_text(poured, TooltipText.plain("Why not", poured), UiPalette.NEGATIVE.lightened(0.25))
+	notes.append(_add_reason.bind(ut, poured))
+	return true
+
+
+## A refusal's line under the rows: "Siege Ram: needs an army at Crownkeep to carry it...".
+func _add_reason(ut: UnitType, reason: String) -> void:
+	var text := reason if reason.begins_with(ut.name) else "%s: %s" % [ut.name, reason]
+	var why := add_text(text, TooltipText.plain("Why not", reason), UiPalette.NEGATIVE.lightened(0.25))
 	why.name = "RecruitReason_%s" % ut.id.validate_node_name()
 	why.add_theme_font_size_override("font_size", 15)
-	return true
 
 
 ## A recruit button: the unit's portrait (its face) at the left, then "Recruit <unit> (<cost> gold)",
@@ -253,6 +273,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			_add_fortress_view_button(f.capital)
 		return
 	var at: String = "" if place.province == f.capital else String(place.province)
+	var notes := []
 	for ut in orders.recruitable_types_at(String(place.province)):
 		var b := Button.new()
 		b.name = "Recruit_%s" % ut.id.validate_node_name()
@@ -270,14 +291,74 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var type_id: String = ut.id
 		b.pressed.connect(func(): map.queue_recruit_at(type_id, at))
-		add_child(b)
+		_add_row(b, ut, at)
 		if b.disabled:
-			var why := add_text(String(fc.reason), TooltipText.plain("Why not", String(fc.reason)), UiPalette.NEGATIVE.lightened(0.25))
-			why.name = "RecruitReason_%s" % ut.id.validate_node_name()
-			why.add_theme_font_size_override("font_size", 15)
+			notes.append(_add_reason.bind(ut, String(fc.reason)))
 		else:
-			_add_rank_warning(ut.id, at)
+			notes.append(_add_rank_warning.bind(ut, at))
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
 	# the pointer (newcomer playtest, 12-09).
 	if place.province == f.capital:
 		_add_fortress_view_button(f.capital)
+	for note in notes:
+		(note as Callable).call()
+
+
+## One recruit row: the unit's button `b` (a click is one recruit) and, for a regular unit that can be recruited, "+5" and "Max N"
+## beside it. Each quantity button says how many it queues, and its hover what they cost, the gold left and the fort's count after
+## them, from Forecast.recruit_room (the rules' own pricing, before anything is queued). An engine is a one-off: no quantity.
+func _add_row(b: Button, ut: UnitType, at: String, prefix: String = "Recruit") -> void:
+	var row := HBoxContainer.new()
+	row.name = "%sRow_%s" % [prefix, String(ut.id).validate_node_name()]
+	row.add_theme_constant_override("separation", 4)
+	add_child(row)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b)
+	if SiegeRules.is_engine(ut):
+		return
+	var room := Forecast.recruit_room(orders.view_state(), viewing_faction_id, String(ut.id), at, orders.orders())
+	var side := VBoxContainer.new()
+	side.name = "Quantity"
+	side.add_theme_constant_override("separation", 2)
+	row.add_child(side)
+	var most := int(room.max)
+	# "+5" is always five (greyed when five don't fit), so its label never changes under the pointer; "Max N" is what fits, from two up
+	side.add_child(_qty_button("%sFive_%s" % [prefix, String(ut.id).validate_node_name()], "+%d" % QTY_STEP,
+		QTY_STEP if most >= QTY_STEP else 0, ut, at, room, b.disabled))
+	side.add_child(_qty_button("%sMax_%s" % [prefix, String(ut.id).validate_node_name()], "Max %d" % most if most >= 2 else "Max",
+		most, ut, at, room, b.disabled))
+
+
+## How many the "+5" button adds.
+const QTY_STEP := 5
+const QTY_W := 80.0
+
+
+func _qty_button(node_name: String, text: String, n: int, ut: UnitType, at: String, room: Dictionary, row_disabled: bool) -> Button:
+	var q := Button.new()
+	q.name = node_name
+	q.text = text
+	q.focus_mode = Control.FOCUS_NONE
+	q.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	q.custom_minimum_size = Vector2(QTY_W, (ROW_PORTRAIT.y + 10.0 - 2.0) / 2.0)
+	q.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	q.add_theme_font_size_override("font_size", 15)
+	q.disabled = row_disabled or n < 2
+	q.tooltip_text = qty_tip(ut, n, room, at) if n >= 2 else TooltipText.plain("Recruit several",
+		"Room for %d more now: %s" % [int(room.max), String(room.stop_reason) if not String(room.stop_reason).is_empty() else "click the row for one."])
+	link(q, "recruit")
+	var type_id := String(ut.id)
+	q.pressed.connect(func(): map.queue_recruits(type_id, at, n))
+	return q
+
+
+## What `n` more `ut` would do, for the quantity button's hover: "5 Tuskers: 55 gold, leaving 21. Fangridge: 8 of 8 this turn."
+func qty_tip(ut: UnitType, n: int, room: Dictionary, at: String) -> String:
+	var left := int((room.gold_after as Array)[n - 1])
+	var lines := ["%d %s: %d gold, leaving %d." % [n, ut.name, int(room.price) * n, left]]
+	if int(room.limit) > 0:
+		var where := state.find_province(at) if not at.is_empty() and at != RecruitOrder.AT_RULER else state.find_province(state.find_faction(viewing_faction_id).capital)
+		lines.append("%s: %d of %d this turn after them." % [where.name if where != null else "Here", int(room.count) + n, int(room.limit)])
+	if n == int(room.max) and not String(room.stop_reason).is_empty():
+		lines.append("No room for more: %s" % String(room.stop_reason))
+	return TooltipText.plain("Recruit %d" % n, " ".join(lines) + " Each is its own order; the tray's cross takes them back one at a time.")

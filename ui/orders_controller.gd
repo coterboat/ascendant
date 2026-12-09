@@ -1087,7 +1087,8 @@ func recruit_places() -> Array:
 	return out
 
 
-## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel.
+## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel, in the recruit rows' stable
+## order (recruit_row_order).
 func recruitable_types_at(province_id: String) -> Array:
 	var out := recruitable_types()
 	var view := view_state()
@@ -1095,7 +1096,24 @@ func recruitable_types_at(province_id: String) -> Array:
 	var engine := SiegeRules.engine_type(faction_id)
 	if p != null and view.sieges and engine != null and SiegeRules.may_recruit(p.fort_level, engine):
 		out.append(engine)
-	return out
+	return recruit_row_order(out)
+
+
+## The recruit rows' order (newcomer round 2, t09_recruit_list_shifted.png: after the Oath a new unit took a row in the middle and
+## the same spots bought other units): the starting roster as it was, then the siege engine, then the units a transformation added,
+## in the order they joined. A unit that joins never pushes an old row down.
+static func recruit_row_order(types: Array) -> Array:
+	var old := []
+	var engines := []
+	var joined := []
+	for ut in types:
+		if SiegeRules.is_engine(ut):
+			engines.append(ut)
+		elif not AscensionRules.new_unit_data(String(ut.id)).is_empty():
+			joined.append(ut)
+		else:
+			old.append(ut)
+	return old + engines + joined
 
 
 ## "Spearmen", "a Siege Ram", "an Iron Colossus", "Wallbreakers" for a recruit order line (UX-9: a unit named in the plural is

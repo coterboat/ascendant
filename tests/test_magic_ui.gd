@@ -1006,7 +1006,7 @@ func test_a_mage_card_lists_the_spellbook_and_a_recruit_warns_when_the_second_ra
 		game.map.orders.orders().size(), exposed_at, MagicView.recruit_warning(game.map.orders.view_state(), CROWN, mage, "", game.map.orders.orders()),
 		game.map.orders.view_state().find_faction(CROWN).gold] + " " + str(game.map.details.get_children().map(func(n): return String(n.name)).slice(-14)))
 	if warn != null:
-		assert_eq(warn.text, MagicView.recruit_warning(game.map.orders.view_state(), CROWN, mage, "", game.map.orders.orders()))
+		assert_true(warn.text.ends_with(MagicView.recruit_warning(game.map.orders.view_state(), CROWN, mage, "", game.map.orders.orders())), "under the rows, named: %s" % warn.text)
 	# A front-rank recruit joins the rank that shields the second: it never warns, even while the rank is exposed; a second-rank
 	# one (Crossbowmen) does.
 	for front_unit in ["spearmen", "knights"]:

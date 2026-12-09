@@ -1057,6 +1057,41 @@ func queue_recruit(unit_type_id: String) -> String:
 	return reason
 
 
+## Queues `n` recruits of `unit_type_id` at `at` (RecruitOrder.at: AT_CAPITAL, a fort's id, or AT_RULER), one RecruitOrder each, as
+## that many clicks would (the recruit row's "+5" and "Max": newcomer rounds 1 and 2 clicked once per unit). It stops at the first
+## the rules refuse. Returns how many were queued; status_text says how many and, when it stopped short, why.
+func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
+	if n <= 0:
+		return 0
+	var before := _orders_about()
+	var done := 0
+	var reason := ""
+	for i in n:
+		reason = orders.queue_recruit_with_ruler(unit_type_id) if at == RecruitOrder.AT_RULER else orders.queue_recruit(unit_type_id, at)
+		if not reason.is_empty():
+			break
+		done += 1
+	var f := state.find_faction(viewing_faction_id)
+	var place: Province = state.find_province(at) if at != RecruitOrder.AT_RULER else null
+	var ruler := RulerRules.ruler_army(state, viewing_faction_id) if at == RecruitOrder.AT_RULER else null
+	var where := RulerRules.current_name(state, viewing_faction_id) if ruler != null else (place.name if place != null else (
+		state.find_province(f.capital).name if f != null and state.find_province(f.capital) != null else "your capital"))
+	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f != null else null
+	var what := "%d %s" % [done, ut.name if ut != null else unit_type_id]
+	if done == 0:
+		status_text = reason
+	else:
+		status_text = ("Recruits ordered: %s. They gather where %s stands and join your armies there when the turn ends." % [what, where]) if ruler != null \
+			else ("Recruits ordered: %s. They are paid and join your armies at %s when the turn ends." % [what, where])
+		if done < n and not reason.is_empty():
+			status_text += " The next: %s" % reason
+	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
+	_status_about(before, about)
+	_order_sound(reason if done == 0 else "", "recruit")
+	_orders_changed()
+	return done
+
+
 ## Queues one recruit with the ruler (Warband Muster). Returns "" or the rules' reason.
 func queue_recruit_with_ruler(unit_type_id: String) -> String:
 	var before := _orders_about()
