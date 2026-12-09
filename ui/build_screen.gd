@@ -119,7 +119,7 @@ var _roster_cells := {}  # unit type id -> {stat: [value Label, old value Label,
 var _economy := {}  # "gold" / "income" -> Label
 var _starting_label: Label
 var _changes := {}  # mandate id -> what it alone changes for this faction (tooltip lines), per builder
-var _model: GameState  # data only: faction names, capitals, rosters
+var _model: GameState  # data only: faction names, capitals, rosters; CW-7: the factions the config seats (_seated_model)
 var _first_use_state: GameState = null  # M5-8: a magic start on this land, for Tithe of Blood's "first use" line
 var _first_use_key := ""
 var _ruler_group: ButtonGroup
@@ -152,6 +152,7 @@ func _input(event: InputEvent) -> void:
 func begin(config: Dictionary, last_builds: Dictionary = {}) -> void:
 	game_config = config.duplicate(true)
 	game_config.erase("builds")
+	_model = _seated_model()
 	locked = {}
 	remembered = {}
 	for fid in last_builds:
@@ -435,11 +436,37 @@ func _seed() -> int:
 # --- what the build gives: every number from RulerRules and Breakdown --------------------------------
 
 ## The starting state this build gives (what GameScreen.starting_state builds), or null. M5-5: in a game with magic,
-## the magic game (GameState.with_magic), where a mandate of magic such as Tithe of Blood is legal.
+## the magic game (GameState.with_magic), where a mandate of magic such as Tithe of Blood is legal. CW-7 (#258): a game that
+## seats anything but the Crown and the Clans is built as the game will be (GameState.create on the config's players), so
+## the Candlewake's numbers, capital and starting army are their own; the Crown and the Clans keep the legacy path.
 func _state_for(build: Dictionary) -> GameState:
+	if not _legacy_seating():
+		var flags := {"rulers": true, "magic": _magic_on()}
+		return GameState.create(_seed(), _players(), flags, {faction_id: build}, [])
 	if _magic_on():
 		return GameState.with_magic(_seed(), {faction_id: build}, [])
 	return GameState.with_rulers(_seed(), {faction_id: build}, [])
+
+
+## CW-7: whether the config seats the Crown and the Clans (or names no valid pair): the screens' legacy model then.
+func _legacy_seating() -> bool:
+	var players := _players()
+	if not GameState.seating_problems(players).is_empty():
+		return true
+	var sorted := players.map(func(fid): return String(fid))
+	sorted.sort()
+	var legacy := FactionData.LEGACY_PAIR.duplicate()
+	legacy.sort()
+	return sorted == legacy
+
+
+## CW-7: the data model for the config's players: their names, rosters and capitals as that game names them (the
+## Candlewake's is the Long Vigil). The Crown and the Clans keep GameState.new().
+func _seated_model() -> GameState:
+	if _legacy_seating():
+		return GameState.new()
+	var seated := GameState.create(_seed(), _players(), {}, {}, [])
+	return seated if seated != null else GameState.new()
 
 
 ## M5-8 (§7.1): when a mandate of magic first gets used ("First use: Far Sight once you have Shamans ..."), from the research

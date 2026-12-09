@@ -200,7 +200,7 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	var capture_tip := TooltipText.plain(String(RulesCodex.entry("capture").get("title", "")), "%s %s" % [RulesCodex.text("capture"), rule.get("text", "")])
 	for c in summary.get("captures", []):
 		var l := _label("%s captured %s, the %s capital." % [_faction_name(String(c.get("captor", "")), state),
-			_province_name(String(c.get("capital", "")), state), _faction_name(String(c.get("of", "")), state)], 20, UiPalette.TEXT_PRIMARY)
+			_capital_name(String(c.get("capital", "")), String(c.get("of", "")), state), _faction_name(String(c.get("of", "")), state)], 20, UiPalette.TEXT_PRIMARY)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.tooltip_text = capture_tip
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -385,10 +385,20 @@ static func _faction_name(fid: String, state: GameState) -> String:
 		var f := state.find_faction(fid)
 		if f != null:
 			return f.faction_name
-	for f in FactionData.FACTIONS:
-		if f.id == fid:
-			return f.name
+	var r := FactionData.row(fid)  # CW-7: the preview factions too
+	if not r.is_empty():
+		return String(r.name)
 	return "An unknown faction"
+
+
+## CW-7 (#258): the name a captured capital goes by: the game's (the Long Vigil once the Candlewake hold it), or without a
+## game the faction's own `capital_name`, else the map's.
+static func _capital_name(pid: String, of_faction: String, state: GameState) -> String:
+	if state == null:
+		var named := String(FactionData.row(of_faction).get("capital_name", ""))
+		if not named.is_empty():
+			return named
+	return _province_name(pid, state)
 
 
 static func _province_name(pid: String, state: GameState) -> String:

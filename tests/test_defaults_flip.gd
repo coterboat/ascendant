@@ -104,7 +104,8 @@ func test_every_system_box_starts_ticked_with_no_preview_label() -> void:
 	assert_eq(screen.seat_kind(1), "human", "you")
 	assert_eq(screen.seat_kind(2), "computer", "against the computer: the other defaults are as they were")
 	assert_eq(screen.start_button.text, "Choose builds", "with rulers on Start goes to the build screen")
-	var text := _all_text(screen)
+	# CW-7 (#258): the one preview left is the Candlewake's own box (design/CANDLEWAKE.md §12), off by default.
+	var text := _all_text(screen).replace(NewGameScreen.PREVIEW_NAME, "").replace(NewGameScreen.PREVIEW_LINE, "")
 	for old in ["M2 preview", "M3c preview", "M4 preview", "M5 preview", "(preview)", "preview of", "still being built"]:
 		assert_false(text.contains(old), "no '%s' anywhere on the screen, tooltips included" % old)
 	assert_false(screen.defaults_label.visible, "no settings file, nothing to say about the old defaults")
@@ -196,7 +197,9 @@ func test_no_preview_wording_is_left_in_the_game() -> void:
 	var label := RegEx.create_from_string("M[0-9]+[a-z]* preview|[A-Za-z&] \\(preview\\)\"|is a preview|are a preview")
 	for dir in ["res://ui", "res://rules", "res://ai", "res://data"]:
 		for path in _scripts_under(dir):
-			var src := FileAccess.get_file_as_string(path)
+			# CW-7 (#258): the Candlewake's own box and its line are the one preview the game has (design/CANDLEWAKE.md §12).
+			var src := FileAccess.get_file_as_string(path).replace('"%s"' % NewGameScreen.PREVIEW_NAME, "").replace(
+				'"%s"' % NewGameScreen.PREVIEW_LINE, "")
 			assert_true(label.search(src) == null, "%s has no preview label" % path)
 	for id in RulesCodex.ENTRIES:
 		assert_true(label.search(RulesCodex.text(id)) == null, "codex entry %s has no preview label" % id)

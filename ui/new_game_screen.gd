@@ -83,11 +83,22 @@ extends Control
 ##   start() -> bool                 emits start_requested when valid (the Start button, Enter in the seed);
 ##                                   with rulers on, opens the build screen instead, which emits it later
 ##   back()                          emits back_requested (the Back button, Esc)
+##   set_preview(on), preview_on()   CW-7 (#258): the "Candlewake (preview)" box, off by default (design/CANDLEWAKE.md §12).
+##                                   Ticked, the pickers offer the Candlewake too (FactionData.playable(true)); cleared, a
+##                                   seat that played them goes back to the Crown or the Clans. Never saved, like the system
+##                                   boxes; a rematch of a Candlewake game ticks it again. config() is unchanged: the
+##                                   players name the factions, so a Crown-Clans config is exactly what it was.
+##                                   preview_changed(on) tells the title (its banners, Quick start and codex follow it).
+## CW-7: three factions to two seats, no mirrors. Each seat's line names its capital as the game will
+## (FactionData.capital_shown): the Candlewake take whichever capital their rival leaves free and call it the Long Vigil,
+## and the line and tooltip say which province that is.
 
 signal start_requested(config: Dictionary)
 signal back_requested
 ## MVP-3 (#177): the computer's paragraph links its codex entry (the title screen opens the codex there).
 signal codex_requested(key: String)
+## CW-7 (#258): the Candlewake's preview box was ticked or cleared.
+signal preview_changed(on: bool)
 
 const SEAT_COUNT := 2
 const KINDS := ["human", "computer"]  # the seat kind pickers' items, in order
@@ -95,6 +106,17 @@ const KIND_NAMES := ["Human", "Computer"]
 const LEVELS := ["easy", "normal"]  # AIPlayer.DIFFICULTIES, in the level pickers' order
 const DEFAULT_LEVEL := "normal"
 const DEFAULT_KINDS := ["human", "computer"]  # MVP: you against the computer
+## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
+const PREVIEW_NAME := "Candlewake (preview)"
+const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
+const PREVIEW_SEATS := "Preview: the Candlewake's numbers may still change. Any two of the three factions play, never the same one twice."
+## Each faction's own rule, for its tooltip, and in a few words for its seat line (only the Candlewake have one yet).
+const FACTION_RULE_LINES := {
+	"candlewake": "Their own rule, Wick: each army burns at a flame from 0 to 3; a win feeds it, a turn without a battle outside a harbour starves it, and the hotter it burns, the harder its regulars hit.",
+}
+const FACTION_RULE_SHORT := {
+	"candlewake": "Wick: a win feeds each army's flame, and waiting outside a harbour starves it.",
+}
 ## MVP-2 (#163): the six system boxes in screen order, with the config key each adds and its name on the screen. Every one
 ## starts ticked (default_systems); the grid of two columns fills across in this order.
 const SYSTEMS := [
@@ -152,12 +174,15 @@ var sieges_toggle: CheckBox  # M3c: "Forts & sieges": on by default; independent
 var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
+var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var systems_label: Label  # MVP-2: which systems this game plays with, and how the boxes lean on each other
 var defaults_label: Label  # MVP-2: shown once to a settings file from before the flip: every system starts ticked now
 var settings_file := ""  # the settings file the defaults notice reads ("" = GameSettings.default_path); tests set it
 var build_screen: BuildScreen = null  # opened by Start while rulers are on; built on first use
 var _last_builds := {}  # faction id -> the last game's build of a human seat (rematch)
 var _model: GameState
+var _factions: Array[Faction] = []  # CW-7: every faction row, the preview ones too (FactionData.create_factions): data only
 var _rng := RandomNumberGenerator.new()
 var _digits := RegEx.create_from_string("^[0-9]+$")
 
@@ -167,10 +192,11 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_model = GameState.new()
+	_factions = FactionData.create_factions(FactionData.ids())
 	_rng.randomize()
 	_build()
+	_fill_pickers(FactionData.LEGACY_PAIR)
 	for i in SEAT_COUNT:
-		seat_pickers[i].select(i % _model.factions.size())
 		kind_pickers[i].select(KINDS.find(DEFAULT_KINDS[i]))
 	new_seed()
 
@@ -266,6 +292,8 @@ func prefill(last_game: Dictionary) -> void:
 	_close_builds()
 	var players := Array(last_game.get("players", []))
 	var ai: Dictionary = last_game.get("ai", {}) if last_game.get("ai") is Dictionary else {}
+	if players.any(func(fid): return FactionData.is_preview(String(fid))):
+		set_preview(true)  # CW-7: a rematch of a Candlewake game offers them again
 	rematch_label.visible = set_seats(players)
 	if rematch_label.visible:
 		for i in players.size():
@@ -365,12 +393,54 @@ func seat_faction(seat: int) -> String:
 	return _seat_ids()[seat - 1]
 
 
-## Every faction that can be picked, in the order the pickers list them.
+## Every faction that can be picked, in the order the pickers list them: the Crown and the Clans, and the Candlewake while
+## the preview box is ticked (CW-7).
 func faction_ids() -> Array[String]:
 	var out: Array[String] = []
-	for f in _model.factions:
-		out.append(f.id)
+	for fid in FactionData.playable(preview_on()):
+		out.append(String(fid))
 	return out
+
+
+## CW-7 (#258): ticks or clears the "Candlewake (preview)" box. Cleared, a seat that played the Candlewake plays the first
+## of the Crown and the Clans the other seat leaves free.
+func set_preview(on: bool) -> void:
+	var was := preview_on()
+	preview_toggle.set_pressed_no_signal(on)
+	_fill_pickers(_seat_ids())
+	if was != on:
+		preview_changed.emit(on)
+
+
+func preview_on() -> bool:
+	return preview_toggle != null and preview_toggle.button_pressed
+
+
+## CW-7: fills every faction picker with faction_ids(), keeping `wanted` (faction ids in seat order) where they are still
+## offered; a seat whose faction is gone takes the first offered faction no other seat holds.
+func _fill_pickers(wanted: Array) -> void:
+	var ids := faction_ids()
+	var picks := []
+	for i in seat_pickers.size():
+		var fid := String(wanted[i]) if i < wanted.size() else ""
+		picks.append(fid if ids.has(fid) else "")
+	for i in picks.size():
+		if String(picks[i]).is_empty():
+			for fid in ids:
+				if not picks.has(fid):
+					picks[i] = fid
+					break
+	for i in seat_pickers.size():
+		var picker := seat_pickers[i]
+		picker.clear()
+		for fid in ids:
+			var f := _faction(fid)
+			picker.add_item(f.faction_name)
+			var idx := picker.item_count - 1
+			picker.set_item_metadata(idx, f.id)
+			picker.get_popup().set_item_tooltip(idx, _faction_tooltip(f))
+		picker.select(ids.find(String(picks[i])))
+	_refresh()
 
 
 ## Emits start_requested(config()) when the setup is valid. Returns whether it did. With rulers on, it
@@ -584,9 +654,23 @@ func _problems() -> Array[String]:
 			if not String(ids[i]).is_empty() and ids[i] == ids[j]:
 				out.append("Player %d and Player %d both picked %s. Each player needs a different faction." % [
 					i + 1, j + 1, _faction(ids[i]).faction_name])
+	# CW-7: a faction that can't play a ticked system yet says so (GameState.system_problems), once per faction.
+	var flags := config_flags()
+	for fid in ids:
+		if not String(fid).is_empty() and ids.find(fid) == ids.rfind(fid):
+			for msg in GameState.system_problems(String(fid), flags):
+				out.append(String(msg))
 	var seed_problem := _seed_problem(seed_edit.text)
 	if not seed_problem.is_empty():
 		out.append(seed_problem)
+	return out
+
+
+## The ticked systems as config keys ({"rulers": true, ...}), only those ticked.
+func config_flags() -> Dictionary:
+	var out := {}
+	for key in systems_ticked():
+		out[key] = true
 	return out
 
 
@@ -630,7 +714,7 @@ func _refresh() -> void:
 	var ids := _seat_ids()
 	for i in seat_pickers.size():
 		var f := _faction(ids[i])
-		faction_labels[i].text = "Plays in %s. %s" % [UiPalette.seat_color_name(i), _faction_summary(f)] if f else ""
+		faction_labels[i].text = "Plays in %s. %s" % [UiPalette.seat_color_name(i), _faction_summary(f, ids)] if f else ""
 		var style := ""  # #184: the computer's style, the one config() hands the game for this seed and seat
 		if f and seat_kind(i + 1) == "computer":
 			style = AIPlayer.choose_temperament(_seed_value(), i)
@@ -640,11 +724,13 @@ func _refresh() -> void:
 				faction_labels[i].text += " Its build: one of its three presets, picked at random from the seed."
 		elif f and rulers_on():
 			faction_labels[i].text += " Picks a ruler and mandates on the build screen."
-		faction_labels[i].tooltip_text = _faction_tooltip(f) if f else ""
+		faction_labels[i].tooltip_text = _faction_tooltip(f, ids) if f else ""
 		if not style.is_empty():
 			faction_labels[i].tooltip_text += "\n\n" + TooltipText.wrap_text(AIPlayer.temperament_line(style))
-		seat_pickers[i].tooltip_text = "Player %d plays %s.\n\n%s" % [i + 1, f.faction_name, _faction_tooltip(f)] if f \
+		seat_pickers[i].tooltip_text = "Player %d plays %s.\n\n%s" % [i + 1, f.faction_name, _faction_tooltip(f, ids)] if f \
 			else "Pick the faction Player %d plays." % (i + 1)
+	if preview_label != null:
+		preview_label.visible = preview_on()
 	_refresh_systems_label()
 
 
@@ -672,35 +758,88 @@ static func _names_list(names: Array[String]) -> String:
 
 
 func _faction(fid: String) -> Faction:
-	return _model.find_faction(fid)
+	for f in _factions:
+		if f.id == fid:
+			return f
+	return null
 
 
 func _computer_short() -> String:
 	return "Same rules as you, and it never sees your orders. Easy makes more mistakes than Normal."  # MVP-3 (#177): one line
 
 
-## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain."
-func _faction_summary(f: Faction) -> String:
+## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain." CW-7: the capital as
+## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil (at Fangridge), ...", then the
+## faction's own rule and the preview line when it has them. Units poured only on marked land (the candlebeasts) are named
+## after the rest.
+func _faction_summary(f: Faction, players: Array = []) -> String:
 	var names := []
+	var marked := 0
 	for ut in f.unit_types:
-		names.append(ut.name)
+		if ut.mark_stage.is_empty():
+			names.append(ut.name)
+		else:
+			marked += 1
 	var units: String = ", ".join(names)
 	if names.size() > 1:
 		units = "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names.back()]
-	var capital := _model.find_province(f.capital)
-	var text := "Capital %s, %d gold to start. %s" % [capital.name if capital else "unknown", f.gold, units]
+	var text := "Capital %s, %d gold to start. %s" % [_capital_phrase(f.id, players), f.gold, units]
 	if f.commander_type:
 		text += ", led by a %s" % f.commander_type.name
-	return text + "."
+	if marked > 0:
+		text += ", with candlebeasts poured in Deep Wake"
+	text += "."
+	if FACTION_RULE_SHORT.has(f.id):
+		text += " " + String(FACTION_RULE_SHORT[f.id])
+	return text
 
 
-func _faction_tooltip(f: Faction) -> String:
+## "Crownkeep", or for a faction that names the capital it takes, "the Long Vigil (at Fangridge)" (CW-7).
+static func _capital_phrase(fid: String, players: Array) -> String:
+	var seating := players if players.has(fid) else [fid]
+	var shown := FactionData.capital_shown(fid, seating)
+	var ground := FactionData.capital_ground(fid, seating)
+	if shown.is_empty():
+		return "unknown"
+	if ground.is_empty() or ground == shown:
+		return shown
+	return "%s (at %s)" % [shown, ground]
+
+
+## CW-7: how a faction without a capital of its own gets one: "The Candlewake take whichever capital their rival leaves
+## free and call it the Long Vigil: Fangridge against the Aurel Crown, Crownkeep against the Thornmane Clans." "" for a
+## faction with a capital of its own.
+static func free_capital_text(fid: String) -> String:
+	var r := FactionData.row(fid)
+	if r.is_empty() or not String(r.get("capital", "")).is_empty():
+		return ""
+	var places: Array[String] = []
+	for other in FactionData.ids():
+		if other != fid and not String(FactionData.row(other).get("capital", "")).is_empty():
+			places.append("%s against the %s" % [FactionData.capital_ground(fid, [other, fid]), String(FactionData.row(other).name)])
+	var named := String(r.get("capital_name", ""))
+	return "The %s take whichever capital their rival leaves free%s: %s." % [String(r.name),
+		" and call it %s" % named if not named.is_empty() else "", _names_list(places)]
+
+
+## CW-7: `players` (faction ids in seat order) names the capital as that seating does; without them, a faction that takes
+## the free capital says how (free_capital_text).
+func _faction_tooltip(f: Faction, players: Array = []) -> String:
 	var lines := PackedStringArray()
-	lines.append(f.faction_name)
+	lines.append(f.faction_name + (" (preview)" if FactionData.is_preview(f.id) else ""))
+	if FactionData.is_preview(f.id):
+		lines.append(TooltipText.wrap_text(PREVIEW_LINE))
+	if FACTION_RULE_LINES.has(f.id):
+		lines.append(TooltipText.wrap_text(String(FACTION_RULE_LINES[f.id])))
 	lines.append(TooltipText.wrap_text("Starting gold %d: %s" % [f.gold, Faction.describe("gold")]))
-	var capital := _model.find_province(f.capital)
-	if capital:
-		lines.append(TooltipText.wrap_text("Capital %s: %s" % [capital.name, Province.describe("capital")]))
+	var free := free_capital_text(f.id)
+	if players.has(f.id):
+		lines.append(TooltipText.wrap_text("Capital %s: %s%s" % [_capital_phrase(f.id, players), Province.describe("capital"),
+			" " + free if not free.is_empty() else ""]))
+	elif not free.is_empty():
+		lines.append(TooltipText.wrap_text("Capital: %s %s" % [free, Province.describe("capital")]))
+	else:
+		lines.append(TooltipText.wrap_text("Capital %s: %s" % [_capital_phrase(f.id, []), Province.describe("capital")]))
 	lines.append("")
 	var types: Array = f.unit_types.duplicate()
 	if f.commander_type:
@@ -847,11 +986,6 @@ func _build() -> void:
 		picker.name = "FactionPicker"
 		picker.custom_minimum_size = Vector2(320, 44)
 		picker.add_theme_font_size_override("font_size", 22)
-		for f in _model.factions:
-			picker.add_item(f.faction_name)
-			var idx := picker.item_count - 1
-			picker.set_item_metadata(idx, f.id)
-			picker.get_popup().set_item_tooltip(idx, _faction_tooltip(f))
 		picker.item_selected.connect(func(_index: int): _refresh())
 		# The picked faction reads in the seat's colour, the colour it will have in the game.
 		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -865,6 +999,23 @@ func _build() -> void:
 		summary.mouse_filter = Control.MOUSE_FILTER_PASS
 		seat_box.add_child(summary)
 		faction_labels.append(summary)
+
+	# CW-7 (#258): the Candlewake's preview box sits on the seats' heading (it costs no height); its line shows under the
+	# seats while it is ticked.
+	preview_toggle = CheckBox.new()
+	preview_toggle.name = "PreviewToggle"
+	preview_toggle.text = PREVIEW_NAME
+	preview_toggle.add_theme_font_size_override("font_size", 18)
+	preview_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain(PREVIEW_NAME, preview_tooltip()), "wick")
+	preview_toggle.set_pressed_no_signal(false)
+	preview_toggle.toggled.connect(func(on: bool): set_preview(on))
+	seats_head.add_child(preview_toggle)
+	CodexLink.attach(preview_toggle, "wick", codex_requested.emit)
+	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
+	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip(preview_label, preview_toggle.tooltip_text)
+	preview_label.visible = false
+	box.add_child(preview_label)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"
@@ -1067,6 +1218,12 @@ func _build_independents_row(box: Container) -> void:
 	independents_toggle.set_pressed_no_signal(true)
 	independents_toggle.toggled.connect(func(on: bool): set_independents(on))
 	_add_system(box, independents_toggle, "independents")
+
+
+## CW-7: the preview box's explanation (design/CANDLEWAKE.md, the goal and §12).
+static func preview_tooltip() -> String:
+	return "Adds a third faction to the pickers: the Candlewake, a tide that has to keep fighting. %s The land they hold slowly turns to wax (the Wake): a harbour for their armies, and in time the dead rise from it. %s A game is still two players, each a different faction, so either seat may play them against the Crown or the Clans. %s Untick it to play the Crown and the Clans only." % [
+		String(FACTION_RULE_LINES.candlewake), free_capital_text("candlewake"), PREVIEW_LINE]
 
 
 ## The independents box's explanation.
