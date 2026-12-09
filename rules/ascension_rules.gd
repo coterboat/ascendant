@@ -1276,13 +1276,14 @@ static func wild_spread_picks(state: GameState, faction_id: String, count: int =
 
 
 ## What a province's terrain says about the Wild (tooltips, §9.2): "grown by the Wild Spreads; it was
-## hills" for a forest that was not forest on the map at the start, "" otherwise.
-static func terrain_note(province: Province) -> String:
+## hills" for a forest that was not forest on the map at the start, "" otherwise. `map_id` is the game's map (GameState.map_id;
+## "" the default): the terrain a province started with is that map's.
+static func terrain_note(province: Province, map_id: String = "") -> String:
 	if province == null or province.terrain != FOREST:
 		return ""
-	for p in MapData.PROVINCES:
-		if p.id == province.id and String(p.terrain) != FOREST:
-			return "grown by the Wild Spreads; it was %s" % String(p.terrain)
+	var start := MapRegistry.row(map_id, province.id)
+	if not start.is_empty() and String(start.terrain) != FOREST:
+		return "grown by the Wild Spreads; it was %s" % String(start.terrain)
 	return ""
 
 

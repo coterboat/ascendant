@@ -646,7 +646,7 @@ func paint_owner(province_id: String, colour: Color, owned: bool = true) -> void
 
 
 ## M5-3: the viewer's sight into the ground's vision texture (Vision.texels: 0 never seen, 85 remembered, 170 glimpsed,
-## 255 in clear sight), and the veil on. One 16-byte texture update; the shader looks it up with the province index it
+## 255 in clear sight), and the veil on. One small (Vision.WIDTH-byte) texture update; the shader looks it up with the province index it
 ## already reads, one fetch and one mix. `levels` is Vision.levels' {province id: level}.
 func set_vision(levels: Dictionary) -> void:
 	vision_img = Image.create_from_data(Vision.WIDTH, 1, false, Image.FORMAT_R8, Vision.texels(levels, terrain.ids))

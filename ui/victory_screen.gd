@@ -406,9 +406,9 @@ static func _province_name(pid: String, state: GameState) -> String:
 		var p := state.find_province(pid)
 		if p != null:
 			return p.name
-	for p in MapData.PROVINCES:
-		if p.id == pid:
-			return p.name
+	var named := MapRegistry.province_name(state.map_id if state != null else "", pid)  # the game's own map
+	if not named.is_empty():
+		return named
 	return "a province"
 
 

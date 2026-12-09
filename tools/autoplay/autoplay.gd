@@ -18,6 +18,8 @@ extends SceneTree
 ##                    --independents, --fog; not --paths or --magic), and the report adds its Wick lines: the share of its
 ##                    army-turns at each flame, in a harbour and guttering, and the flame its battles began at (with --list,
 ##                    one row a game). A Crown–Clans game is built and played exactly as before
+##   --map ID         Maps: play on map ID (MapRegistry: isle, the default, or noonfork, the map made for three). A game off
+##                    the default map is built as the new game screen builds it (GameState.create), any two factions
 ##   --turn-cap T     turns before a game counts as unfinished (default 60)
 ##   --out PATH       also write the markdown report to PATH
 ##   --list           also print one table row per game (seed, result, turns, battles, ...)
@@ -154,7 +156,8 @@ func _initialize() -> void:
 	var started := Time.get_ticks_msec()
 	# Every engine or script error logged during a game is filed under that game's seed and turn.
 	var options := {"rulers": opts.rulers, "builds": opts.builds, "paths": opts.paths, "branches": opts.branches,
-		"independents": opts.independents, "magic": opts.magic, "fog": opts.fog, "tithe": opts.tithe, "sieges": opts.sieges}
+		"independents": opts.independents, "magic": opts.magic, "fog": opts.fog, "tithe": opts.tithe, "sieges": opts.sieges,
+		"map": opts.map}
 	var results := Simulator.run_batch(opts.games, opts.seed, opts.seats, opts.policies, opts.turn_cap, catcher.take, options)
 	var summary := Simulator.summarize(results)
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
@@ -188,6 +191,8 @@ func _initialize() -> void:
 		extra += " --sieges"
 	if not str(opts.tithe).is_empty():
 		extra += " --tithe " + str(opts.tithe)
+	if not str(opts.map).is_empty():
+		extra += " --map " + str(opts.map)
 	var seat2 := "" if FACTIONS.has(opts.seats[0]) and FACTIONS.has(opts.seats[1]) else " --seat2 %s" % opts.seats[1]  # CW-6
 	md += "\n- **Run:** `--games %d --seed %d --p1 %s --p2 %s --seat1 %s%s --turn-cap %d%s`, %.1f s." % [opts.games, opts.seed,
 		opts.policies[0], opts.policies[1], opts.seats[0], seat2, opts.turn_cap, extra, seconds]
@@ -218,7 +223,7 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		"turn_cap": Simulator.TURN_CAP, "out": "", "list": false, "rulers": false, "builds": ["", ""], "paths": false, "independents": false, "branches": ["", ""],
 		"magic": false, "fog": false, "tithe": "", "save_results": "", "merge": "", "records": false, "no_records": false, "sieges": false,
 		"matrix": false, "jobs": clampi(OS.get_processor_count(), 1, MAX_JOBS), "scale": 1.0, "work_dir": "user://autoplay_matrix",
-		"worker": false, "cell": "", "from": 0, "count": 0, "only": "", "record_m2": "", "note": "", "temperament": ""}
+		"worker": false, "cell": "", "from": 0, "count": 0, "only": "", "record_m2": "", "note": "", "temperament": "", "map": ""}
 	var builds_arg := ""
 	var branches_arg := ""
 	var named := ["", ""]  # CW-6: --seat1 and --seat2, as given
@@ -236,6 +241,12 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		if key == "--independents":
 			opts.independents = true
 			i += 1
+			continue
+		if key == "--map":
+			opts.map = args[i + 1] if i + 1 < args.size() else ""
+			if not MapRegistry.has(String(opts.map)) or String(opts.map).is_empty():
+				return {"error": "--map: '%s' is not a map (%s)" % [opts.map, ", ".join(MapRegistry.ids())]}
+			i += 2
 			continue
 		if key == "--paths":
 			opts.paths = true

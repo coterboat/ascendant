@@ -442,7 +442,7 @@ func _seed() -> int:
 func _state_for(build: Dictionary) -> GameState:
 	if not _legacy_seating():
 		var flags := {"rulers": true, "magic": _magic_on()}
-		return GameState.create(_seed(), _players(), flags, {faction_id: build}, [])
+		return GameState.create(_seed(), _players(), flags, {faction_id: build}, [], GameScreen.map_of(game_config))
 	if _magic_on():
 		return GameState.with_magic(_seed(), {faction_id: build}, [])
 	return GameState.with_rulers(_seed(), {faction_id: build}, [])
@@ -453,6 +453,8 @@ func _legacy_seating() -> bool:
 	var players := _players()
 	if not GameState.seating_problems(players).is_empty():
 		return true
+	if not GameScreen.map_of(game_config).is_empty() and GameScreen.map_of(game_config) != MapRegistry.DEFAULT:
+		return false  # Maps: a game on another map is built as the game will be (GameState.create on its map)
 	var sorted := players.map(func(fid): return String(fid))
 	sorted.sort()
 	var legacy := FactionData.LEGACY_PAIR.duplicate()
@@ -465,7 +467,7 @@ func _legacy_seating() -> bool:
 func _seated_model() -> GameState:
 	if _legacy_seating():
 		return GameState.new()
-	var seated := GameState.create(_seed(), _players(), {}, {}, [])
+	var seated := GameState.create(_seed(), _players(), {}, {}, [], GameScreen.map_of(game_config))
 	return seated if seated != null else GameState.new()
 
 

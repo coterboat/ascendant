@@ -79,7 +79,7 @@ vec3 grade_stone(vec3 c) {
 // (The mist and the hatch are the ground's own; a prop keeps its shape and its shade.)
 uniform float prop_fog = 0.0;
 uniform sampler2D prop_data_n : filter_nearest, repeat_disable; // the ground's data_n: r province index (255 sea)
-uniform sampler2D prop_vision : filter_nearest, repeat_disable; // the ground's vision_tex: 16x1 R8
+uniform sampler2D prop_vision : filter_nearest, repeat_disable; // the ground's vision_tex: Vision.WIDTH x 1 R8
 uniform vec2 prop_origin = vec2(-100.0, -100.0);
 uniform vec2 prop_extent = vec2(1200.0, 800.0);
 uniform vec4 prop_look_tone[4];

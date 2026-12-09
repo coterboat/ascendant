@@ -148,7 +148,7 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var owner_name := "nobody (neutral)" if p.owner.is_empty() else state.find_faction(p.owner).faction_name
-	var grown := AscensionRules.terrain_note(p)  # M4-2: "grown by the Wild Spreads; it was hills"
+	var grown := AscensionRules.terrain_note(p, state.map_id)  # M4-2: "grown by the Wild Spreads; it was hills"
 	# Newcomer rounds 1 and 2: the province tooltip was a wall (the Ironspike one filled half the screen). The answer first: what it
 	# earns and what a click does; then the fog paragraph; how the map draws it last (the legend's words), the codex behind F1.
 	_answer = "Income %d gold a turn. %s" % [int(Breakdown.province_income(state, p.id).total), CLICK_HINT]

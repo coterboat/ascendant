@@ -89,6 +89,11 @@ extends Control
 ##                                   boxes; a rematch of a Candlewake game ticks it again. config() is unchanged: the
 ##                                   players name the factions, so a Crown-Clans config is exactly what it was.
 ##                                   preview_changed(on) tells the title (its banners, Quick start and codex follow it).
+##   set_map(id) -> bool, map_id()  Maps: the "Map" picker (MapRegistry, the default the Twin Isle first). config() adds "map" only
+##                                   off the default map, so a config on the old map is exactly what it was; the line under it is
+##                                   the map's description, and on a map with more capitals than players it names the capital this
+##                                   seating leaves free and what that one is (a Free Hold with Independents ticked, empty without).
+##                                   A rematch keeps the map; Quick start always plays the default map.
 ## CW-7: three factions to two seats, no mirrors. Each seat's line names its capital as the game will
 ## (FactionData.capital_shown): the Candlewake take whichever capital their rival leaves free and call it the Long Vigil,
 ## and the line and tooltip say which province that is.
@@ -138,6 +143,9 @@ const SYSTEM_LINES := {
 	"fog": "You see only near your land and your armies.",
 	"independents": "Free fighters garrison every neutral province.",
 }
+## Maps: what a free capital is in this game (the line under the map picker, with Independents ticked and without).
+const FREE_CAPITAL_LINE := "nobody's capital, a Free Holds citadel worth 12 gold a turn to whoever takes it, and taking it wins nothing more."
+const FREE_CAPITAL_EMPTY := "nobody's capital, standing empty: 12 gold a turn to whoever marches in first, and taking it wins nothing more."
 const MAX_SEED_DIGITS := 18  # any 18-digit number fits in a 64-bit int
 const MAX_RANDOM_SEED := 999999999
 const BACKGROUND := Color("#14131F")
@@ -176,6 +184,8 @@ var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any ga
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
+var map_picker: OptionButton  # Maps: which map the game is on (MapRegistry.ids(), the default first)
+var map_label: Label  # Maps: the picked map's line, and the capital this seating leaves free
 var systems_label: Label  # MVP-2: which systems this game plays with, and how the boxes lean on each other
 var defaults_label: Label  # MVP-2: shown once to a settings file from before the flip: every system starts ticked now
 var settings_file := ""  # the settings file the defaults notice reads ("" = GameSettings.default_path); tests set it
@@ -243,7 +253,27 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+	if map_id() != MapRegistry.DEFAULT:
+		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## Maps: picks map `id` (MapRegistry; "" the default). False, changing nothing, for a map that isn't one.
+func set_map(id: String) -> bool:
+	var want := MapRegistry.resolve(id)
+	var idx := MapRegistry.ids().find(want)
+	if idx < 0:
+		return false
+	map_picker.select(idx)
+	_refresh()
+	return true
+
+
+## The picked map's id (MapRegistry).
+func map_id() -> String:
+	if map_picker == null or map_picker.selected < 0:
+		return MapRegistry.DEFAULT
+	return String(map_picker.get_item_metadata(map_picker.selected))
 
 
 func is_valid() -> bool:
@@ -330,6 +360,8 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
+	if last_game.has("players"):  # Maps: a rematch is on the same map
+		set_map(GameScreen.map_of(last_game) if MapRegistry.has(GameScreen.map_of(last_game)) else "")
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -731,7 +763,36 @@ func _refresh() -> void:
 			else "Pick the faction Player %d plays." % (i + 1)
 	if preview_label != null:
 		preview_label.visible = preview_on()
+	_refresh_map_label()
 	_refresh_systems_label()
+
+
+## Maps: the picked map's line under the picker, and, on a map with more capitals than this game has players, which capital this
+## seating leaves free and what it is in this game.
+func _refresh_map_label() -> void:
+	if map_label == null:
+		return
+	var id := map_id()
+	map_label.visible = id != MapRegistry.DEFAULT  # the default map's line is the picker's tooltip: its screen keeps its height
+	map_label.text = "%s: %s" % [MapRegistry.display_name(id), MapRegistry.description(id)]
+	var tip := "%s\n\n%s" % [MapRegistry.display_name(id), TooltipText.wrap_text(MapRegistry.description(id))]
+	var free := free_capitals(id, _seat_ids())
+	if not free.is_empty():
+		var names: Array[String] = []
+		for pid in free:
+			names.append(MapRegistry.province_name(id, String(pid)))
+		var line := "This game leaves %s free: %s" % [_names_list(names),
+			FREE_CAPITAL_LINE if independents_on() else FREE_CAPITAL_EMPTY]
+		map_label.text += " " + line
+		tip += "\n\n" + TooltipText.wrap_text(line)
+	map_label.tooltip_text = tip
+	map_picker.tooltip_text = TooltipText.plain("Map", "Which map the game is played on. %s" % MapRegistry.description(id))
+
+
+## Maps: the capitals of `on_map` that a game of `players` seats nobody at (MapRegistry.capital_ids minus FactionData.capitals_for).
+static func free_capitals(on_map: String, players: Array) -> Array:
+	var seated := FactionData.capitals_for(players.filter(func(fid): return not String(fid).is_empty()), on_map).values()
+	return MapRegistry.capital_ids(on_map).filter(func(pid): return not seated.has(pid))
 
 
 ## MVP-2: the line under the boxes: which systems this game plays with, and how the boxes lean on each other.
@@ -783,7 +844,7 @@ func _faction_summary(f: Faction, players: Array = []) -> String:
 	var units: String = ", ".join(names)
 	if names.size() > 1:
 		units = "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names.back()]
-	var text := "Capital %s, %d gold to start. %s" % [_capital_phrase(f.id, players), f.gold, units]
+	var text := "Capital %s, %d gold to start. %s" % [_capital_phrase(f.id, players, map_id()), f.gold, units]
 	if f.commander_type:
 		text += ", led by a %s" % f.commander_type.name
 	if marked > 0:
@@ -795,10 +856,10 @@ func _faction_summary(f: Faction, players: Array = []) -> String:
 
 
 ## "Crownkeep", or for a faction that names the capital it takes, "the Long Vigil (at Fangridge)" (CW-7).
-static func _capital_phrase(fid: String, players: Array) -> String:
+static func _capital_phrase(fid: String, players: Array, on_map: String = "") -> String:
 	var seating := players if players.has(fid) else [fid]
-	var shown := FactionData.capital_shown(fid, seating)
-	var ground := FactionData.capital_ground(fid, seating)
+	var shown := FactionData.capital_shown(fid, seating, on_map)
+	var ground := FactionData.capital_ground(fid, seating, on_map)
 	if shown.is_empty():
 		return "unknown"
 	if ground.is_empty() or ground == shown:
@@ -832,9 +893,9 @@ func _faction_tooltip(f: Faction, players: Array = []) -> String:
 	if FACTION_RULE_LINES.has(f.id):
 		lines.append(TooltipText.wrap_text(String(FACTION_RULE_LINES[f.id])))
 	lines.append(TooltipText.wrap_text("Starting gold %d: %s" % [f.gold, Faction.describe("gold")]))
-	var free := free_capital_text(f.id)
+	var free := free_capital_text(f.id) if map_id() == MapRegistry.DEFAULT else ""
 	if players.has(f.id):
-		lines.append(TooltipText.wrap_text("Capital %s: %s%s" % [_capital_phrase(f.id, players), Province.describe("capital"),
+		lines.append(TooltipText.wrap_text("Capital %s: %s%s" % [_capital_phrase(f.id, players, map_id()), Province.describe("capital"),
 			" " + free if not free.is_empty() else ""]))
 	elif not free.is_empty():
 		lines.append(TooltipText.wrap_text("Capital: %s %s" % [free, Province.describe("capital")]))
@@ -1035,7 +1096,7 @@ func _build() -> void:
 	seed_row.add_child(seed_heading)
 	seed_edit = LineEdit.new()
 	seed_edit.name = "SeedEdit"
-	seed_edit.custom_minimum_size = Vector2(320, 44)
+	seed_edit.custom_minimum_size = Vector2(220, 44)
 	seed_edit.add_theme_font_size_override("font_size", 22)
 	seed_edit.placeholder_text = "A whole number"
 	seed_edit.max_length = MAX_SEED_DIGITS + 4
@@ -1051,6 +1112,29 @@ func _build() -> void:
 	new_seed_button.tooltip_text = "Pick a new random seed."
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
+
+	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
+	# picked map's line shows under the row once a map other than the default is picked
+	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)
+	map_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	seed_row.add_child(map_heading)
+	map_picker = OptionButton.new()
+	map_picker.name = "MapPicker"
+	map_picker.custom_minimum_size = Vector2(240, 44)
+	map_picker.add_theme_font_size_override("font_size", 22)
+	for id in MapRegistry.ids():
+		map_picker.add_item(MapRegistry.display_name(id))
+		map_picker.set_item_metadata(map_picker.item_count - 1, id)
+		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
+	map_picker.select(0)
+	map_picker.item_selected.connect(func(_index: int): _refresh())
+	seed_row.add_child(map_picker)
+	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
+	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	map_label.visible = false
+	box.add_child(map_label)
 
 	# The six boxes in two columns, each with a line of what it adds. Their heading carries a line of which of them this game
 	# plays with and how they lean on each other (both link the codex's "Game systems"); what the Rulers box leads to has a

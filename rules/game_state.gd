@@ -37,6 +37,11 @@ class_name GameState
 ## seated factions (FactionData.capitals_for) before armies, rulers, paths, forts and independents exist, and nothing new is
 ## saved: a Crown–Candlewake game saves the Candlewake's capital as their `capital` and the Long Vigil as that province's name.
 
+## Maps (the owner's 12-09 ask for a three-faction map): the map the game is on (MapRegistry). Saved as "map" only when it isn't
+## the default, the Twin Isle, so every game, record and save from before keeps its bytes; a save of another map loads it (from_dict
+## refuses a map this build doesn't have). The provinces themselves are saved whole, as always: the id is for the screens, which
+## draw the map's layout and land, and for seating a new game (create's `map_id`).
+var map_id: String = MapRegistry.DEFAULT
 var provinces: Array[Province] = []
 var factions: Array[Faction] = []
 var armies: Array[Army] = []
@@ -121,14 +126,17 @@ func place_starting_armies(errors = null) -> bool:
 ## constructors in the order GameScreen.starting_state used them before CW-0, so their games stay byte-identical; any other
 ## pair goes through create_seated. Returns null, with plain reasons in `errors`, when the factions can't be seated together
 ## (seating_problems) or one of them can't play a system yet (system_problems).
-static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null) -> GameState:
-	var problems := seating_problems(faction_ids, flags, builds)
+## Maps: `map_id` is the map (MapRegistry; "" the default, the Twin Isle). A game on any other map is seated by create_seated, whatever
+## the factions, since the legacy constructors build the default map only.
+static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null,
+		map_id: String = "") -> GameState:
+	var problems := seating_problems(faction_ids, flags, builds, map_id)
 	for msg in problems:
 		_report(errors, msg)
 	if not problems.is_empty():
 		return null
-	if not _is_legacy_pair(faction_ids):
-		return create_seated(map_seed, faction_ids, flags, builds, errors)
+	if not _is_legacy_pair(faction_ids) or MapRegistry.resolve(map_id) != MapRegistry.DEFAULT:
+		return create_seated(map_seed, faction_ids, flags, builds, errors, map_id)
 	var on := systems(flags, builds)
 	var state: GameState
 	if on.magic:
@@ -151,14 +159,16 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 ## held-back builds, forts and sieges, independents, fog. create takes it for every pair but the Crown and the Clans; on those
 ## two it gives the legacy constructors' bytes for every old combination (tests/test_cw0_byte_gate.gd), which is what makes it
 ## the path to trust for the Candlewake.
-static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null) -> GameState:
-	var problems := seating_problems(faction_ids, flags, builds)
+static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null,
+		map_id: String = "") -> GameState:
+	var problems := seating_problems(faction_ids, flags, builds, map_id)
 	for msg in problems:
 		_report(errors, msg)
 	if not problems.is_empty():
 		return null
 	var on := systems(flags, builds)
 	var state := GameState.new(map_seed)
+	state.map_id = MapRegistry.resolve(map_id)
 	if not state._seat(faction_ids, errors):
 		return null
 	if on.rulers:
@@ -209,8 +219,10 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 ## Why `faction_ids` (in seat order) can't be seated together with `flags`, in plain words, or []: a game has two players
 ## (FactionData.SEATS), each a faction this game has, no faction twice, and every faction able to play the systems
 ## (system_problems).
-static func seating_problems(faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}) -> Array:
+static func seating_problems(faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, map_id: String = "") -> Array:
 	var problems := []
+	if not MapRegistry.has(map_id):
+		return ["There is no map called '%s' in this version of the game." % map_id]
 	if faction_ids.size() != FactionData.SEATS:
 		problems.append("A game has two players, one for each of two factions, but %d %s chosen." % [faction_ids.size(),
 			"was" if faction_ids.size() == 1 else "were"])
@@ -225,7 +237,7 @@ static func seating_problems(faction_ids: Array, flags: Dictionary = {}, builds:
 		seen[fid] = true
 	if not problems.is_empty():
 		return problems
-	if FactionData.capitals_for(faction_ids).size() != faction_ids.size():
+	if FactionData.capitals_for(faction_ids, map_id).size() != faction_ids.size():
 		problems.append("This map has no free capital for every faction chosen.")
 	for fid in faction_ids:
 		problems.append_array(system_problems(str(fid), flags, builds))
@@ -284,8 +296,8 @@ func _seat(faction_ids: Array, errors = null) -> bool:
 	if current_turn != 0:
 		_report(errors, "Factions are seated before the game starts.")
 		return false
-	provinces = MapData.create_provinces()
-	factions = FactionData.create_factions(faction_ids)
+	provinces = MapData.create_provinces(map_id)
+	factions = FactionData.create_factions(faction_ids, map_id)
 	_free_holds = null
 	for f in factions:
 		var shown := String(FactionData.row(f.id).get("capital_name", ""))
@@ -476,8 +488,19 @@ func setup_fog(errors = null) -> bool:
 	return validate(errors)
 
 
+## The seated faction whose capital `province_id` is, or null (a free capital, or not a capital).
+func _capital_of(province_id: String) -> Faction:
+	for f in factions:
+		if f.capital == province_id:
+			return f
+	return null
+
+
 ## Independents for any game (IND-1, #142): before turn 1, every neutral province that no army stands in gets its
 ## Free Holds garrison (IndependentData.garrison_units for its terrain and income), army id "free-<province id>".
+## Maps: a free capital (a map with more capitals than players, Noonfork in a two-seat game) is a neutral province like any other:
+## the Free Holds garrison it too (its income of 12 gives the biggest garrison, with a Hold Captain). A seated faction's capital is
+## never neutral, so on the Twin Isle, where both capitals are always seated, nothing changes.
 ## Returns false, with a plain reason in `errors`, when it is too late.
 func setup_independents(errors = null) -> bool:
 	if current_turn != 0:
@@ -489,7 +512,7 @@ func setup_independents(errors = null) -> bool:
 	for ut in holds.unit_types:
 		types[ut.id] = ut
 	for p in provinces:
-		if not p.owner.is_empty() or p.is_capital:
+		if not p.owner.is_empty() or (p.is_capital and _capital_of(p.id) != null):
 			continue
 		var taken := false
 		for a in armies:
@@ -744,6 +767,8 @@ func to_dict() -> Dictionary:
 		"next_army_ids": next_ids,
 		"rng": rng.to_dict(),
 	}
+	if map_id != MapRegistry.DEFAULT:
+		d["map"] = map_id  # only a game on another map than the Twin Isle carries the key
 	if paths:
 		d["paths"] = true  # only a game with paths carries the key, so M1 and M2 save exactly as before
 	if sieges:
@@ -796,6 +821,13 @@ static func from_dict(data, errors = null) -> GameState:
 	if viewer == null:
 		return null
 	state.view_of = String(viewer)
+	var map_name = Serial.expect(data, "map", TYPE_STRING, errors, WHO, MapRegistry.DEFAULT)  # only a game on another map
+	if map_name == null:
+		return null
+	if not MapRegistry.has(String(map_name)):
+		_report(errors, "The saved game is on a map called '%s', which this version of the game doesn't have." % String(map_name))
+		return null
+	state.map_id = MapRegistry.resolve(String(map_name))
 	var enchantment_list = Serial.expect_dicts(data, "enchantments", errors, WHO, "enchantment")  # M5: magic games only
 	if enchantment_list == null:
 		return null

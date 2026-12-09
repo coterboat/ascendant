@@ -37,7 +37,7 @@ extends Control
 ## ghost scaffolds, never another seat's and never while the board is hidden behind a handoff.
 ##
 ## Fog of war (M5-3, #114; design/M5_MAGIC_FOG.md §12.1): in a fog game the map screen holds the viewer's view, never the
-## truth (M5-2), and the board draws only that: the ground's veil from the 16 x 1 vision texture beside the owner wash
+## truth (M5-2), and the board draws only that: the ground's veil from the Vision.WIDTH x 1 vision texture beside the owner wash
 ## (clear, glimpsed, out of sight and never seen: world3d/vision.gd, the ground shader), a rival's armies as the view's
 ## stand-ins (blocks from the rounded counts, under a "≈20" plate), remembered armies as grey ghosts in their own material
 ## (a step fainter every 2 turns), a rival's yard with only what the view shows in it, the playback from the viewer's own
@@ -100,8 +100,13 @@ const ACTION_ZOOM_MAX := 0.45
 const MIN_FIG_PX := 26.0 ## a man-sized figure never stands shorter than this on the board (design 6.1: 24 px at 1080p)
 const MAX_PIECE_SCALE := 3.2 ## past this the blocks pile into each other: the far-zoom stand's job (design 6.1)
 
-static var _terrain: RefCounted = null
+static var _terrain: RefCounted = null ## the active map's baked land (null while it bakes)
 static var _task := -1
+## Maps: the land is baked once per map and kept ({map id: land}); the board draws the active map's (use_map, set by GameScreen to
+## the shown game's map; the default, the Twin Isle, until then). The battle stage reads the same land (terrain_now).
+static var _lands := {}
+static var active_map: String = MapRegistry.DEFAULT
+static var _task_map: String = ""
 static var look := "cel" ## Look A by default (PR #81); L switches for the session
 ## #125: where the board's camera stood last (its rig), so a battle opened from it dives from there onto the
 ## province (BattleStage3D); {} before the board has shown.
@@ -175,18 +180,35 @@ func _ready() -> void:
 	set_process(true)
 
 
-## Starts baking the land on a worker thread (once a run; the land is the same every game). The title
+## Starts baking the active map's land on a worker thread (once a run per map; a map's land is the same every game). The title
 ## screen's autoload calls it at start-up, so a game's board is ready at once.
 static func prebake() -> void:
 	if _terrain != null or _task >= 0:
 		return
+	_task_map = active_map
 	_task = WorkerThreadPool.add_task(_bake, false, "the 3D board's land")
+
+
+## Maps: the board draws map `map_id` from now on ("" the default). Its land is the one baked before, or it starts baking. A board
+## already built for another map keeps it: GameScreen replaces the board.
+static func use_map(map_id: String) -> void:
+	var id := MapRegistry.resolve(map_id)
+	if id == active_map:
+		return
+	active_map = id
+	_terrain = _lands.get(id)
+	if _terrain == null:
+		prebake()
 
 
 ## The land, its placement (trees, cottages, grain) and the model table's meshes, all pure: done off
 ## the main thread so the window stays live (design/3D_DIRECTION.md 3.3).
 static func _bake() -> void:
-	var t: RefCounted = Terrain3D.build()
+	_bake_map(_task_map)
+
+
+static func _bake_map(map_id: String) -> void:
+	var t: RefCounted = Terrain3D.build(2.5, 7, map_id)
 	WorldView.plan_of(t)
 	for f in FactionData.rows():  # CW gaps: the Candlewake's colour party too (their kits fall back to the shared rows)
 		for kind in ["fortress", "fort", "camp"]:
@@ -200,16 +222,20 @@ static func _bake() -> void:
 	for kind in (Models.table().get("buildings", {}) as Dictionary).keys():
 		for path in Models.building_variants(String(kind)):
 			Models.model_at(String(path))
-	_terrain = t
+	_lands[map_id] = t
+	if map_id == active_map:
+		_terrain = t
 
 
-## The baked land, waiting for the bake if it is under way (tests, and build_now()).
+## The active map's baked land, waiting for the bake if it is under way (tests, and build_now()).
 static func terrain_now() -> RefCounted:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 	if _terrain == null:
-		_bake()
+		_terrain = _lands.get(active_map)
+	if _terrain == null:
+		_bake_map(active_map)
 	return _terrain
 
 
@@ -1176,7 +1202,13 @@ func _covered() -> bool:
 
 func _process(delta: float) -> void:
 	if not prepared:
-		if (_task >= 0 and WorkerThreadPool.is_task_completed(_task)) or (_task < 0 and _terrain != null):
+		if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_terrain = _lands.get(active_map)
+			if _terrain == null:
+				prebake()  ## Maps: the bake that finished was another map's: bake this one, the window staying live
+		if _task < 0 and _terrain != null:
 			terrain_now()
 			_build_world()
 		queue_redraw()
