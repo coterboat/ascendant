@@ -101,7 +101,9 @@ static func from_breakdown(b: Dictionary) -> String:
 		var note: String = l.get("note", "")
 		out.append("  %s: %s%s" % [l.label, shown, "" if note.is_empty() else "  (%s)" % note])
 		first = false
-	out.append("  = %s: %d" % [b.get("total_label", "Total"), int(b.get("total", 0))])
+	var total_label := String(b.get("total_label", "Total"))
+	if not total_label.is_empty():  # "" asks for no sum line (a stand-in with nothing to sum)
+		out.append("  = %s: %d" % [total_label, int(b.get("total", 0))])
 	var desc: String = b.get("description", "")
 	if not desc.is_empty():
 		out.append("")

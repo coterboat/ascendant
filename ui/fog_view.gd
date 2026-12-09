@@ -251,27 +251,27 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 	var level := String(note.get("level", ""))
 	var who := Forecast._faction_name(state, army.owner)
 	var lines := []
-	var by_type := {}
-	for u in army.units:
-		by_type[u.type.id] = int(by_type.get(u.type.id, 0)) + 1
+	# Every stand-in of a pool carries the pool's sighting (FogRules._note), and the heading reads the pool's total, so
+	# the lines do too: a stand-in that is only a commander (the pool's second Warchief) has no fighters of its own, and
+	# counting its own units made "6 fighters ... = Fighters: 0" (newcomer round 5).
 	var counts: Dictionary = note.get("counts", {})
 	var n := 0
 	for type_id in counts:
-		var here := int(by_type.get(type_id, 0))
-		if here <= 0:
-			continue
 		var c: Dictionary = counts[type_id]
+		var shown := int(c.get("shown", 0))
+		if shown <= 0:
+			continue
 		var name := FogRules.type_name(state, army.owner, String(type_id))
-		var label := "%d %s" % [here, name]
+		var label := "%d %s" % [shown, name]
 		var line_note := "exactly"
 		if level == FogRules.GLIMPSE:
-			label = "about %d %s (%d-%d)" % [int(c.shown), name, int(c.low), int(c.high)]
+			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)]
 			line_note = "a glimpse, rounded"
 		elif level == FogData.MEMORY:
-			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(int(c.shown)), name]
+			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(shown), name]
 			line_note = "as you last saw them"
-		lines.append({"label": label, "value": here, "note": line_note, "type": String(type_id)})
-		n += here
+		lines.append({"label": label, "value": shown, "note": line_note, "type": String(type_id)})
+		n += shown
 	var total: Dictionary = note.get("total", FogRules.round_count(n))
 	var desc := PackedStringArray()
 	var sources := FogRules.sources(state, viewer, army.location)
@@ -293,8 +293,9 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 	desc.append("Last turn: %s." % last_turn_text(state, army, before))
 	if level != FogRules.CLEAR:
 		desc.append("Fight them, or cast Far Sight once you have a mage, to see them exactly." if state.magic else "Fight them to see them exactly.")
+	# No sum under no lines (a ruler's stand-in): "= Fighters: 0" beside a ruler reads as an empty army.
 	var b := {"title": army_heading(state, army), "description": " ".join(desc), "lines": lines,
-		"total_label": "About" if level == FogRules.GLIMPSE else "Fighters", "total": n, "codex": "estimates" if level != FogRules.CLEAR else "vision_clear"}
+		"total_label": "" if lines.is_empty() else ("About" if level == FogRules.GLIMPSE else "Fighters"), "total": n, "codex": "estimates" if level != FogRules.CLEAR else "vision_clear"}
 	if level == FogData.MEMORY:
 		b.codex = "last_seen"
 	return b

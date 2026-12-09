@@ -146,6 +146,16 @@ func _add_ruler_recruit_section() -> void:
 		(note as Callable).call()
 
 
+## A greyed row's hover: `title` and the `reason` over the row's own `tip`, the reason once. The recruit breakdown often
+## carries the same reason in its description already (a Siege Ram with no army to carry it): then only the title goes on top
+## (newcomer round 5: the greyed Siege Ram's hover said its sentence twice).
+static func refused_tip(title: String, reason: String, tip: String) -> String:
+	var flat := func(t: String) -> String: return " ".join(t.replace("\n", " ").split(" ", false))
+	if not reason.strip_edges().is_empty() and String(flat.call(tip)).contains(String(flat.call(reason))):
+		return "%s\n\n%s" % [title, tip]
+	return TooltipText.plain(title, reason) + "\n\n" + tip
+
+
 ## CW-12 (design/CANDLEWAKE.md §4.5): greys recruit button `b` for `ut` when it can't be poured at `pid` (a candlebeast outside
 ## Deep Wake), with the rules' reason at the head of its tooltip and under it, as a fort's refusals read. True when it did.
 ## Its line goes in `notes` (the section adds them under all the rows).
@@ -154,7 +164,7 @@ func _grey_if_unpoured(b: Button, ut: UnitType, pid: String, notes: Array) -> bo
 	if poured.is_empty():
 		return false
 	b.disabled = true
-	b.tooltip_text = TooltipText.plain("Can't recruit %s here" % ut.name, poured) + "\n\n" + b.tooltip_text
+	b.tooltip_text = refused_tip("Can't recruit %s here" % ut.name, poured, b.tooltip_text)
 	notes.append(_add_reason.bind(ut, poured))
 	return true
 
@@ -296,7 +306,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		var tip := TooltipText.from_breakdown(limit)
 		if not r.ok:
 			b.disabled = true
-			tip = TooltipText.plain("%s can't take recruits" % r.name, String(r.reason)) + "\n\n" + tip
+			tip = refused_tip("%s can't take recruits" % r.name, String(r.reason), tip)
 		else:
 			tip = TooltipText.plain("Recruit at %s" % r.name, "Click to recruit here: the buttons below make their recruits at %s, and they join your armies there." % r.name) + "\n\n" + tip
 		b.tooltip_text = tip
@@ -323,10 +333,10 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
 		if not place.ok:
 			b.disabled = true  # the fort's reason, once, under the rows
-			tip = TooltipText.plain("Can't recruit at %s" % place.name, String(place.reason)) + "\n\n" + tip
+			tip = refused_tip("Can't recruit at %s" % place.name, String(place.reason), tip)
 		elif not fc.ok and String(fc.code) != "not_enough_gold":
 			b.disabled = true
-			tip = TooltipText.plain("Can't recruit %s here" % ut.name, String(fc.reason)) + "\n\n" + tip
+			tip = refused_tip("Can't recruit %s here" % ut.name, String(fc.reason), tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)
 		link(b, "recruit_at" if not SiegeRules.is_engine(ut) else "recruit")

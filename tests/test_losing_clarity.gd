@@ -1,0 +1,151 @@
+extends "res://tests/test_case.gd"
+## Newcomer round 5's losing player: the numbers on a rival army add up, and the player can see what is at stake and
+## why a fight is lost (docs/newcomer/round5.md).
+
+const CROWN := "kingdom"
+const CLANS := "beasts"
+const Fx := preload("res://tests/siege_fixtures.gd")
+const FortTest := preload("res://tests/test_fort_panel.gd")
+const MAP_SCENE := "res://ui/map_screen.tscn"
+const Overlay := preload("res://world3d/board_overlay.gd")
+
+
+func _map(s: GameState, viewer: String = CROWN) -> MapScreen:
+	var map: MapScreen = load(MAP_SCENE).instantiate()
+	map.set_state(s, viewer)
+	return map
+
+
+func _node(root: Node, node_name: String) -> Node:
+	var found := root.find_children(node_name, "", true, false)
+	if found.is_empty():
+		fail("found %s under %s" % [node_name, root.name])
+		return null
+	return found[0]
+
+
+static func _flat(text: String) -> String:
+	return " ".join(text.replace("\n", " ").split(" ", false))
+
+
+## Three Clans armies, each with a Warchief, at `pid`: in sight they pool into one stand-in with the fighters and two
+## that are only a Warchief (FogRules.pool_now).
+func _three_warchiefs_at(pid: String) -> GameState:
+	var s := GameState.with_sieges(21, {}, {"rulers": true})
+	s.setup_fog([])
+	var clans := s.find_faction(CLANS)
+	for a in s.armies:
+		if a.owner == CLANS and a.ruler == null:
+			a.location = pid
+	for i in 2:
+		var extra := Army.new()
+		extra.id = s.new_army_id(CLANS)
+		extra.owner = CLANS
+		extra.location = pid
+		extra.units.append(Unit.new(clans.unit_types[0], CLANS))
+		extra.commander = Unit.new(clans.commander_type, CLANS)
+		s.armies.append(extra)
+	if s.find_province(pid).owner == CROWN:
+		s.current_turn = 3
+		s.find_province(pid).siege_since = 3  # at a fort of the Crown's they besiege it
+	return s
+
+
+func _check_every_stand_in(view: GameState, pid: String, level: String) -> int:
+	var checked := 0
+	for a in view.armies:
+		if a.owner != CLANS or a.location != pid or a.ruler != null:
+			continue
+		assert_eq(String(a.seen.level), level)
+		var b := FogView.army_breakdown(view, CROWN, a, null)
+		var sum := 0
+		for l in b.lines:
+			sum += int(l.value)
+		assert_eq(sum, int(a.seen.total.shown), "%s: the lines add up to the heading's %d, even when it is only a Warchief (%d units of its own)" % [
+			a.id, int(a.seen.total.shown), a.units.size()])
+		assert_eq(int(b.total), sum, "%s: the sum line is the sum" % a.id)
+		var tip := _flat(TooltipText.from_breakdown(b))
+		assert_false(tip.contains("Fighters: 0") or tip.contains("About: 0"), "%s: no zero under a heading of %d: %s" % [a.id, int(a.seen.total.shown), tip])
+		checked += 1
+	return checked
+
+
+func test_a_commander_only_stand_in_counts_the_pool_it_stands_for() -> void:
+	var s := _three_warchiefs_at("crownkeep")
+	var view := FogRules.view_state(s, CROWN, FogRules.new_memory(s, CROWN), FogRules.new_intel(s, CROWN))
+	var bare := 0
+	for a in view.armies:
+		if a.owner == CLANS and a.location == "crownkeep" and a.units.is_empty() and a.ruler == null:
+			bare += 1
+	assert_true(bare >= 2, "two stand-ins are only a Warchief (%d)" % bare)
+	assert_true(_check_every_stand_in(view, "crownkeep", FogRules.CLEAR) >= 3)
+
+
+func test_a_glimpsed_commander_only_stand_in_is_not_about_zero() -> void:
+	var probe := GameState.with_sieges(21, {}, {"rulers": true})
+	probe.setup_fog([])
+	var sight := FogRules.sight(probe, CROWN)
+	var pid := ""
+	for p in sight:
+		if sight[p] == FogRules.GLIMPSE:
+			pid = String(p)
+			break
+	assert_ne(pid, "", "a province the Crown glimpses")
+	var s := _three_warchiefs_at(pid)
+	var view := FogRules.view_state(s, CROWN, FogRules.new_memory(s, CROWN), FogRules.new_intel(s, CROWN))
+	assert_true(_check_every_stand_in(view, pid, FogRules.GLIMPSE) >= 3)
+
+
+func test_a_ruler_stand_in_has_no_zero_sum_line() -> void:
+	var s := _three_warchiefs_at("crownkeep")
+	for a in s.armies:
+		if a.owner == CLANS and a.ruler != null:
+			a.location = "crownkeep"
+	var view := FogRules.view_state(s, CROWN, FogRules.new_memory(s, CROWN), FogRules.new_intel(s, CROWN))
+	var found := false
+	for a in view.armies:
+		if a.owner == CLANS and a.ruler != null and a.location == "crownkeep":
+			found = true
+			var tip := TooltipText.from_breakdown(FogView.army_breakdown(view, CROWN, a, null))
+			assert_false(tip.contains("= Fighters: 0"), "a ruler is not an empty army: %s" % tip)
+	assert_true(found, "the Clans' ruler is seen at Crownkeep")
+
+
+# --- the greyed Siege Ram says its reason once -------------------------------------------------------------
+
+func test_a_refused_recruit_says_its_reason_once() -> void:
+	var reason := "Siege Rams need an army at Crownkeep to carry them (the army there marches out this turn, and marches come before recruits): recruit troops there first, or march an army in. No gold is spent."
+	var tip := TooltipText.plain("Recruit Siege Ram", reason)
+	var out := RecruitSection.refused_tip("Can't recruit Siege Ram here", reason, tip)
+	assert_eq(_flat(out).count("Siege Rams need an army"), 1, "once: %s" % out)
+	assert_true(out.begins_with("Can't recruit Siege Ram here"), "the refusal heads the hover")
+	var other := RecruitSection.refused_tip("Can't recruit at Stonegate", "Stonegate is besieged.", tip)
+	assert_true(_flat(other).contains("Stonegate is besieged."), "a reason the hover lacks is still added: %s" % other)
+
+
+func test_the_greyed_siege_ram_on_the_card_says_its_reason_once() -> void:
+	var game := load("res://ui/game_screen.tscn").instantiate() as GameScreen
+	game.autosave_enabled = false
+	game.start_game({"players": [CROWN, CLANS], "seed": 777, "rulers": true, "sieges": true})
+	var map := game.map
+	var state: GameState = map.state
+	var army := ""
+	for a in state.armies:
+		if a.owner == CROWN and a.location == "crownkeep" and a.ruler == null:
+			army = a.id
+	assert_ne(army, "", "the Crown's army at Crownkeep")
+	var to := String(state.find_province("crownkeep").neighbors[0])
+	map.queue_move(army, to)
+	map.selected_army_id = ""
+	map.select_province("crownkeep")
+	var ram: Button = null
+	for b in map.details.find_children("Recruit_*", "Button", true, false):
+		if String(b.name).contains("siege_ram"):
+			ram = b
+	assert_true(ram != null, "the Siege Ram's row")
+	if ram != null:
+		assert_true(ram.disabled, "greyed: no army stays to carry it")
+		var tip := _flat(ram.tooltip_text)
+		assert_eq(tip.count("need an army at Crownkeep to carry them"), 1, "the reason once: %s" % tip)
+	game.free()
+
