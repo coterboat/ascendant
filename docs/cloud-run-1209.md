@@ -3,6 +3,30 @@
 Branch: `claude/ascendant-48h-1209`, from `next` 663a06d. Newest entry first. Linux container, 4 cores, no GPU (llvmpipe), Godot
 4.5.1 (`godot451`).
 
+## Built so far (plain words)
+
+A first-time player (an AI tester that never saw the code) played a whole game and told us where it got lost. Everything below fixes
+something it hit. All of it is on this branch, tested, and looked at in the real game window.
+
+- **Buttons stay where you click.** Recruiting twice in a row used to buy the wrong unit, because a message pushed the list down. The
+  research panel's Close button and the End turn button also used to move. They stay put now.
+- **Sieges explain themselves.** Marching onto walls now says "besiege, no battle this turn", shows the garrison against your army, and
+  offers "tick Storm now to fight" with the odds, right next to March.
+- **No more surprise wipe-outs.** A risky attack warns that losing destroys the whole army. After a loss, the report says in red how
+  many fell and that the rest were cut down. An army besieging a fort shows the garrison's size and the odds if it sallies out.
+- **Two wrong numbers fixed.** A fort held by a lone captain showed a garrison of 0, and fog counted one garrison two or three times
+  (the tester saw ≈210 where the real number was ≈70).
+- **The game says what needs you.** A lost province is a notice that stays until you see it, and it tops the turn report. Research
+  keeps going down the line you chose instead of sitting idle for 27 turns, and the button says "pick one" when it really needs you.
+  A siege engine that no army can carry is refused when you order it, not after End turn.
+- **Esc does what the screen says.** It cancels a march even while a tooltip is showing. With nothing open, the menu drops down
+  under the Menu button, and a click off it only closes it.
+- **Calmer turns.** The Chronicle opens by itself only for setbacks and choices. The camera returns to where you left it after the
+  turn plays out.
+- **Smaller fixes.** A merged army's card says it merges into the other army (it used to read as if the army had died). Fortify is a
+  toggle, so a stray click can't buy a palisade. The Ruler panel uses your own colour. The Magic tab no longer tells the Clans to
+  bring the Crown's ruler.
+
 ## For Alex
 
 Decisions and things only you can do (nothing here blocks the run; I keep going on other work):
@@ -14,11 +38,27 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   priced before every job, no job under a 470 balance, every batch logged here with its cost, batches only into `review/<batch>/`
   on the separate branch `claude/ascendant-review-1209`, screened by me (recommended + alternate take per item), never wired in as
   final and never given a verdict. Spending waits until the newcomer playtests show where art is missing.
+- **Order numbers on the map re-number when you cancel an order** (the tester then clicked the wrong army). The approved War
+  Table spec (UX_WAR_TABLE §3.4) says the numbers are list places that re-flow, so I didn't change it. Recommendation: give each
+  order a number that stays for the turn (gaps when one is cancelled), and stop the army plates re-stacking when orders change.
+  Yes or no?
+- **Research carries on by itself** when you end a turn with nothing chosen (the next node on the line you researched last; never an
+  Oath or a transformation). The M4 spec (§2.2) says the target "becomes empty"; that rule is kept, and the carry-on is recorded as
+  an ordinary order, under the brief's busywork rule. Keep it?
+- **The Chronicle's default is now "Setbacks and choices"** (it used to open on almost every turn at war). One line to go back to
+  "Important turns" if you prefer it.
+- **A rally point** (new recruits march on to a chosen army by themselves) would be a new order type. Recruits never join the
+  ruler's army, by the M2 design, so a pile of small armies forms at the capital. Worth a ticket if you feel it too.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
 
-(filled in as fixes land)
+1. Recruit the same unit five times fast by clicking the same spot: you get five of it.
+2. March onto a walled enemy city: read the forecast line, then tick Storm now next to March and read it again.
+3. Attack something at "close" odds and lose: read the red line in the battle report.
+4. End a few turns without touching research: the button says what it carries on with. Lose a province: the notice waits for you.
+5. Hover a province during a march and press Esc: the march is cancelled. Press Esc with nothing open, then click the map.
+6. Queue many orders: End turn doesn't move.
 
 ---
 
