@@ -53,6 +53,14 @@ const FUEL_WORTH := 6.0
 const RELIGHT_WORTH := 8.0
 ## §8.1: how many moves away a fight a cold army wins still counts as in reach (marching): it ends at most two turns cold on the way.
 const MARCH_REACH := 3
+## §8.8: what a rival's army is worth attacking for its flame, as a factor on the attack's worth (AIPlayer._attack_armies): a
+## guttering army (flame 0) fights at -1 attack and loses hit points every turn, a cold one (1) at none. Hotter, or unknown: 1.
+const GUTTER_WORTH := 1.5
+const COLD_WORTH := 1.2
+## §8.8: below these odds the other side waits out a hot rival army that stands outside its harbours rather than attack it: with
+## no battle it drops a flame (two for the Red Wake) at the end of the turn. At these odds or better a fight is worth it now.
+const WAIT_SURE_PCT := 80
+const WAIT_SURE := WAIT_SURE_PCT / 100.0
 
 var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
 ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
@@ -627,6 +635,46 @@ func relight_note(p: Province) -> String:
 
 # --- §8.8: against the Candlewake ----------------------------------------------------------------------
 
+## What attacking rival armies `held` (all at one province) is worth for their flame (§8.8): GUTTER_WORTH when one burns at 0,
+## COLD_WORTH when one burns at 1, else 1. Only a flame we can see counts (under fog a glimpsed army's is unknown, -1). 1 in a game
+## where no rival keeps a flame.
+func target_weight(held: Array) -> float:
+	if not against:
+		return 1.0
+	var low := 99
+	for e in held:
+		if e.flame >= 0:
+			low = mini(low, e.flame)
+	if low == 0:
+		return GUTTER_WORTH
+	if low == 1:
+		return COLD_WORTH
+	return 1.0
+
+
+## Whether to wait out the hot rival armies `held` at `pid` rather than attack them at odds `rate` (§8.8), with the note that
+## says why, or "": a rival army at flame HOT or more (in sight) that stands outside every harbour of its own (WickRules.harbour:
+## a fort it owns, its Wake-Line or Deep Wake, or a cold wake of its own, which still shelters it) loses the idle loss at the end
+## of the turn when it fights no battle, so unless the odds are WAIT_SURE or better a battle now only feeds it. One in a harbour
+## keeps its flame however long we wait, so it is never waited out.
+func wait_out(pid: String, held: Array, rate: float) -> String:
+	if not against or rate >= WAIT_SURE:
+		return ""
+	var hot := held.filter(func(e): return e.flame >= HOT)
+	if hot.is_empty():
+		return ""
+	for e in hot:
+		if WickRules.harbour(ai._state, e.owner, pid):
+			return ""
+	var top := 0
+	for e in hot:
+		top = maxi(top, e.flame)
+	var after := maxi(0, top - WickRules.idle_loss(ai._state, String(hot[0].owner)))
+	_bump("waits")
+	return "Waiting out the flame: %s at %s %s at flame %d outside any harbour; with no battle it drops to flame %d at the end of the turn, and our odds now are only %d%%." % [
+		ai._army_names(hot), ai._province_name(pid), "burns" if hot.size() == 1 else "burn", top, after, roundi(rate * 100.0)]
+
+
 ## Our free group `g` ({"loc", "armies"}) against a hot rival army (§8.8): when a rival's army at flame HOT or more, in sight, can
 ## reach `g`'s province this turn and our odds there as defender (AIPlayer._defense_rate, the forecast) are under DENY_WIN, the
 ## group denies it the battle. It goes to a fort of ours next door that holds at DENY_WIN or better against what can reach it, else
@@ -674,10 +722,16 @@ func deny_step(g: Dictionary) -> String:
 	var flames := []
 	for e in hot:
 		flames.append(e.flame)
-	ai._note("Denying the battle: %s at %s %s at flame %d and could attack %s, where we would win only %d%%; %s %s to %s%s, so %s burns down waiting." % [
+	# A hot army in a harbour of its own (a cold wake too) keeps its flame while it waits: denied, it only gets no battle to feed it.
+	var sheltered := hot.all(func(e): return WickRules.harbour(ai._state, e.owner, e.location))
+	var it := "it" if hot.size() == 1 else "they"
+	var waiting := "%s %s %s flame in %s harbour, but no battle feeds it" % [it, "keeps" if hot.size() == 1 else "keep",
+		"its" if hot.size() == 1 else "their", "its" if hot.size() == 1 else "their"] if sheltered else "%s %s down waiting" % [it,
+		"burns" if hot.size() == 1 else "burn"]
+	ai._note("Denying the battle: %s at %s %s at flame %d and could attack %s, where we would win only %d%%; %s %s to %s%s, so %s." % [
 		ai._army_names(hot), ai._places_text(hot), "burns" if hot.size() == 1 else "burn", flames.max(), ai._province_name(here),
 		roundi(rate * 100.0), ai._army_names(armies), "pulls back" if armies.size() == 1 else "pull back", ai._province_name(to),
-		", behind its walls" if to == fort else ", out of its reach", "it" if hot.size() == 1 else "they"])
+		", behind its walls" if to == fort else ", out of its reach", waiting])
 	return to
 
 

@@ -308,3 +308,6 @@ func test_the_codex_says_how_the_computer_plays_wick() -> void:
 	assert_eq(RulesCodex.entry_faction("computer_wick"), CANDLEWAKE_ID, "it shows only in a game with the Candlewake")
 	assert_true(text.contains("Playing the Candlewake"), "the entry covers Wick")
 	assert_true(text.contains("flame %d or more" % AIWick.HOT), "with the AI's own threshold")
+	for words in ["Kindle", "Bonfire Night", "Candlemass", "Raise the Snuffed", "Golden Wake", "Red Wake", "guttering or cold",
+			"%d%% or better" % AIWick.WAIT_SURE_PCT, "cold wake included"]:
+		assert_true(text.contains(words), "CW-6: the entry says %s" % words)

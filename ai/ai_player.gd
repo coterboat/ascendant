@@ -1082,6 +1082,8 @@ func _attack_armies() -> void:
 		# Worth: the enemy strength we expect to destroy, more next to our capital.
 		var ratio := _ratio(att, held, 1.0, _ground_bonus(p.id))
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
+		if _wick.against:
+			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -1103,6 +1105,11 @@ func _attack_armies() -> void:
 			if odds.rate > HOPELESS_RATIO or c.urgent:
 				_note("Not attacking the enemy at %s (odds: %s%s)." % [p.name, _odds_words(odds.rate, odds.label), _joiners_text(odds)])
 			continue
+		if not c.urgent and _wick.against:
+			var wait := _wick.wait_out(c.pid, _foes_at(c.pid), odds.rate)  # CW-6 (§8.8): a hot army outside its harbours cools if left
+			if not wait.is_empty():
+				_note(wait)
+				continue
 		if _skips():
 			_note("Letting a chance to attack %s pass." % p.name)
 			continue
