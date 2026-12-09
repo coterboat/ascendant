@@ -137,6 +137,10 @@ read as a fixed global (no map id), drawn by a procedural 3D board mirrored down
    faction that falls; a newcomer plays one (the Candlewake round in 5 is on this map).
 
 ### Choices the design is silent on (smallest that fits GAME_BRIEF; for you to confirm or change)
+(Your ask overrides CANDLEWAKE.md §13, which listed "three-player maps and a third seat" as out of scope. The director accepted this bar
+and filed these choices as card ASC-3WAY-1209; each sits behind one seam in the code so a different ruling is a small change. Two-seat
+games stay byte-identical under the existing gate; three-seat games get their own recorded fixtures from the first day. A player is
+warned the turn before their capital can fall and told plainly when a rival is out.)
 - **A faction whose capital falls in a three-way game is out:** its armies and ruler leave the board, its provinces become unowned and
   ungarrisoned (anyone may take them by marching in), it gives no more orders. The last faction standing wins; if the last two fall
   together, it's a draw. (GAME_BRIEF: "you win by ... eliminating rivals".) No diplomacy.
