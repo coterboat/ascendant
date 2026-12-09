@@ -433,7 +433,7 @@ func section_open(section: String) -> bool:
 	return bool(_sections.get(section, false))
 
 
-## Opens or closes a section of the open card ("recruit", "fort" on a province, "siege" on an army) and rebuilds the card with it.
+## Opens or closes a section of the open card ("recruit", "fort", "fortify" on a province, "siege" on an army) and rebuilds the card with it.
 func open_section(section: String, on: bool = true) -> void:
 	if section_open(section) == on:
 		return

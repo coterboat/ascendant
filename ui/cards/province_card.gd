@@ -20,6 +20,7 @@ var fort_button: Button = null
 var recruit_section: RecruitSection = null
 var fort_panel: FortPanel = null
 var fortify: FortifyControls = null
+var fortify_button: Button = null  # the action row's Fortify toggle: opens the build button (FortifyControls) under the row
 var armies_box: VBoxContainer = null
 
 ## UI-FIT (#237): the header strip's height and its banner's: a squeezed card at 125% keeps its facts down to the fort in view.
@@ -50,7 +51,7 @@ func _build() -> void:
 	_add_header(p)
 	# The line keeps a fixed slot only while a section with order buttons is open under it (at rest the facts keep the room).
 	var cards := map.cards
-	add_status([MapScreen.about_province(p.id)], orders != null and cards != null and (cards.section_open("recruit") or cards.section_open("fort")))
+	add_status([MapScreen.about_province(p.id)], orders != null and cards != null and (cards.section_open("recruit") or cards.section_open("fort") or cards.section_open("fortify")))
 	_add_actions(p)
 	_add_facts(p)
 	_add_armies(p)
@@ -130,14 +131,28 @@ func _add_actions(p: Province) -> void:
 		fort_button.button_pressed = cards.section_open("fort")
 		fort_button.toggled.connect(func(on: bool): cards.open_section("fort", on))
 		actions.add_child(fort_button)
+	# Fortify spends gold in one click, so its button is not the card's first action. Newcomer playtest (12-09, turn 25): a click meant
+	# for an army's plate landed on its province, and the player's next click, where the army card's March sits, hit the province
+	# card's "Fortify: build a palisade" in the same spot and queued 30 gold of palisade. A Fortify toggle in the action row (like
+	# Recruit) now opens the build button under the row; once ordered, the order's line shows there without asking.
+	fortify = FortifyControls.make(map, province_id)
+	var fortify_ordered := fortify != null and orders.fortify_index(province_id) >= 0
+	if fortify != null and not fortify_ordered:
+		fortify_button = action_button("FortifyToggle", "Fortify", "fortify",
+			TooltipText.plain("Fortify", "Build or raise a fort at %s: a wall your armies hold, and a place to recruit once it stands. Opens the choice, with its price and the turns it takes; nothing is ordered until you press it there. %s" % [
+				p.name, RulesCodex.text("fortify")]), "fortify")
+		fortify_button.toggle_mode = true
+		fortify_button.button_pressed = cards.section_open("fortify")
+		fortify_button.toggled.connect(func(on: bool): cards.open_section("fortify", on))
+		actions.add_child(fortify_button)
 	if actions.get_child_count() > 0:
 		add_child(actions)
 		pinned_nodes.append(actions)
 	else:
 		actions.free()
 		actions = null
-	fortify = FortifyControls.make(map, province_id)
 	if fortify != null:
+		fortify.visible = fortify_ordered or cards.section_open("fortify")
 		add_child(fortify)
 		pinned_nodes.append(fortify)
 	if can_act and RecruitSection.available(map, province_id):
