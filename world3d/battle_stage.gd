@@ -874,8 +874,10 @@ func _band() -> Rect2:
 	return Rect2(r.position * _px, r.size * _px)
 
 
-## The points that must stay in view: every fighter's feet and head. With `los`, each one's upper body
-## instead (what the camera must see past hills and walls).
+## The points that must stay in view: every fighter's feet and head, and its flanks at half height. With `los`, each one's upper
+## body instead (what the camera must see past hills and walls). Newcomer round 4 (t01_battle_framing): the sizes are the figure's
+## own as drawn (BattleFigures: its model, the transformed variant included), not the type's plain model, and a figure's width
+## counts, so a big ruler or beast at the edge of the battle is framed whole, not cut by the screen's edge.
 func _points(ids: Array = [], los: bool = false) -> Array:
 	var pts := []
 	var slots: Array = plan.get("slots", [])
@@ -886,11 +888,33 @@ func _points(ids: Array = [], los: bool = false) -> Array:
 			continue
 		var p: Vector2 = s["pos"]
 		var h: float = Formation.height_of(String(_log.fighters[int(fid)].type))
+		var half := 0.0
+		var fi: int = figures.index_of(int(fid)) if figures != null and figures.figs.size() > 0 else -1
+		if fi >= 0:
+			h = float(figures.figs[fi]["h"])
+			half = maxf(float(figures.figs[fi]["w"]), float(figures.figs[fi]["len"])) * 0.5
+		var y := float(s["y"])
 		if los:
-			pts.append(Vector3(p.x, float(s["y"]) + h * 0.7, p.y))
+			pts.append(Vector3(p.x, y + h * 0.7, p.y))
 		else:
-			pts.append(Vector3(p.x, float(s["y"]), p.y))
-			pts.append(Vector3(p.x, float(s["y"]) + h, p.y))
+			pts.append(Vector3(p.x, y, p.y))
+			pts.append(Vector3(p.x, y + h, p.y))
+			if half > 0.0:
+				for d in [Vector2(half, 0.0), Vector2(-half, 0.0), Vector2(0.0, half), Vector2(0.0, -half)]:
+					pts.append(Vector3(p.x + d.x, y + h * 0.5, p.y + d.y))
+	## newcomer round 4 (t01_battle_framing): the whole battle keeps its standard bearers and musicians in view too (a side's
+	## musician stood at the screen's edge, half cut, until F)
+	if ids.is_empty() and not los and figures != null:
+		for i in range(figures.n_fighters, figures.figs.size()):
+			var f: Dictionary = figures.figs[i]
+			var hp: Vector2 = f["home"]
+			var fy := float(f["y"])
+			var fh := float(f["h"])
+			var r := maxf(float(f["w"]), float(f["len"])) * 0.5
+			pts.append(Vector3(hp.x, fy, hp.y))
+			pts.append(Vector3(hp.x, fy + fh, hp.y))
+			for d in [Vector2(r, 0.0), Vector2(-r, 0.0), Vector2(0.0, r), Vector2(0.0, -r)]:
+				pts.append(Vector3(hp.x + d.x, fy + fh * 0.5, hp.y + d.y))
 	## M3c S-5: the whole battle also keeps the walls it stands at (their gate-side corners and tops) and the besiegers' camp in view
 	if ids.is_empty() and not los:
 		pts.append_array(plan.get("walls", {}).get("frame_extra", []))
