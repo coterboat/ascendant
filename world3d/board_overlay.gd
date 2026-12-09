@@ -1267,13 +1267,32 @@ func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> Panel
 	sb.content_margin_left = 5
 	sb.content_margin_right = 5
 	pc.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(row)
 	var lb := Label.new()
 	lb.name = "Count"
-	lb.text = "+%d" % (n - 1)
+	lb.text = stack_chip_text(n)
 	lb.add_theme_font_size_override("font_size", 15)
 	lb.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
 	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pc.add_child(lb)
+	row.add_child(lb)
+	# Newcomer round 5: a bare "+3" by a plate of about 50 fighters read as three more fighters. The words "+3 armies" don't fit beside a
+	# plate on a small province (tests/plate_stack_probe.gd at 1280x720), so the number stands by a stack of little plates, the mark of
+	# more armies folded here, and the hover says it in words.
+	var mark := Control.new()
+	mark.name = "StackMark"
+	mark.custom_minimum_size = Vector2(13, 13)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edge := sb.border_color
+	mark.draw.connect(func():
+		for k in 3:
+			var r := Rect2(Vector2(k * 2.5, 6.0 - k * 2.5), Vector2(8, 6))
+			mark.draw_rect(r, UiPalette.PANEL_BG, true)
+			mark.draw_rect(r, edge, false, 1.2))
+	row.add_child(mark)
 	pc.mouse_filter = Control.MOUSE_FILTER_PASS
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pc.mouse_entered.connect(func():
@@ -1286,6 +1305,16 @@ func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> Panel
 	pc.visible = false
 	add_child(pc)
 	return pc
+
+
+## The "+N" chip's number for a group of `n` armies ("+2"), beside its stack mark; stack_chip_words says it in words for the hover.
+static func stack_chip_text(n: int) -> String:
+	return "+%d" % (n - 1)
+
+
+## "+2 armies": what the chip means, in words (newcomer round 5: "+3" read as three more fighters).
+static func stack_chip_words(n: int) -> String:
+	return "+%d %s" % [n - 1, "army" if n - 1 == 1 else "armies"]
 
 
 ## The army whose plate leads a group: the selected one, else a ruler's army (a ruler is never folded away), else the board's first.
@@ -1317,7 +1346,7 @@ func _stack_tip(key: String, members: Array) -> String:
 		var a := st.find_army(String(m[0]))
 		if a != null:
 			folded.append(plate_text(st, a))
-	return TooltipText.plain("%d more armies here" % folded.size(), "%d armies%s stand at %s; this folds %s. Hover it to show their plates, then click one to select its army (a click on the first plate also goes round them all)." % [
+	return TooltipText.plain("%s here" % stack_chip_words(members.size()), "%d armies%s stand at %s; this folds %s. The number on each plate is its fighters; the chip counts armies. Hover it to show their plates, then click one to select its army (a click on the first plate also goes round them all)." % [
 		members.size(), (" " + whose) if not whose.is_empty() else "", p.name if p != null else pid, ", ".join(folded)])
 
 

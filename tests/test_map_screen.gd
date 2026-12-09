@@ -105,7 +105,7 @@ func test_select_province_fills_the_side_panel() -> void:
 	assert_eq(armies_here.size(), 1, "the province card lists the army there, each a button that selects it")
 	(armies_here[0].find_child("ArmyButton", true, false) as Button).pressed.emit()
 	assert_eq(screen.selected_army_id, screen.state.armies[0].id, "pressing it selects the army")
-	assert_eq(_find(screen, "UnitsLabel").text, "Units: 3", "the starting army has three units")
+	assert_eq(_find(screen, "UnitsLabel").text, "Fighters: 3", "the starting army has three fighters, the measure a rival army's card and plate use too")
 	assert_eq(_find(screen, "CommanderLabel").text, "Commander: Knight Captain")
 	var strength := StubBattleResolver.army_strength(screen.state.armies[0])
 	var strength_label := _find(screen, "StrengthLabel")

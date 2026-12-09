@@ -232,7 +232,7 @@ func _add_stats(a: Army, box: Control) -> void:
 	row.add_theme_constant_override("h_separation", 16)
 	box.add_child(row)
 	var unit_breakdown := Breakdown.army_units(state, a.id)
-	var units := add_text("Units: %d" % a.units.size(), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
+	var units := add_text("Fighters: %d" % a.units.size(), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
 	units.name = "UnitsLabel"
 	units.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(units, "army_units", unit_breakdown)

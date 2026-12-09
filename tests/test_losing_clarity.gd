@@ -212,3 +212,19 @@ func test_repeated_commanders_are_counted_once() -> void:
 		["Tuskers", "3 Warchiefs", "Bears", "their ruler"])
 	assert_eq(Forecast._count_repeats(["Tuskers", "a Warchief"]), ["Tuskers", "a Warchief"])
 
+
+# --- one measure on both sides ------------------------------------------------------------------------------
+
+func test_the_stack_chip_counts_armies_in_words() -> void:
+	assert_eq(Overlay.stack_chip_text(4), "+3", "the chip's number, by its stack-of-plates mark")
+	assert_eq(Overlay.stack_chip_words(4), "+3 armies", "its hover's words")
+	assert_eq(Overlay.stack_chip_words(2), "+1 army")
+
+
+func test_your_army_card_counts_fighters_as_a_rivals_does() -> void:
+	var map := _map(GameState.new(5))
+	map.select_army("kingdom-1")
+	var label := _node(map.details, "UnitsLabel") as Label
+	assert_true(label.text.begins_with("Fighters: "), label.text)
+	map.free()
+

@@ -280,7 +280,7 @@ func test_the_army_card_shows_portraits_with_hit_point_bars_strength_and_the_com
 	assert_eq(strength.text, "Rough strength: %d" % int(Breakdown.army_strength(s, army.id).total))
 	assert_true(strength.tooltip_text.contains("= "), "strength keeps today's breakdown tooltip")
 	assert_eq(String(strength.get_meta(CodexLink.META)), "army_strength")
-	assert_eq((_node(card, "UnitsLabel") as Label).text, "Units: %d" % army.units.size())
+	assert_eq((_node(card, "UnitsLabel") as Label).text, "Fighters: %d" % army.units.size())
 	assert_true(_has(card, "CommanderLabel"), "the commander line")
 	assert_false(_has(card, "ArmySight"), "sight is a fog line: none without fog")
 	map.free()
