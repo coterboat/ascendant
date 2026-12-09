@@ -1,8 +1,8 @@
 extends SceneTree
 ## The live half of tests/test_turn_flow.gd. Not a test file (no "test_" prefix): the test runs it in a child Godot process, because the
 ## runner's tests run before the scene tree is live (no layout pass, no event routed). A real (headless) main loop with a whole game screen
-## on the 3D board at 1600x900, loaded from newcomer round 5's autosaves (tests/fixtures/saves/newcomer5_turn22.json: the Crown's
-## capital besieged, with the Clans' host at its walls), pressed with real keys and clicks.
+## on the 3D board at 1600x900, loaded from newcomer round 5's autosaves (tests/fixtures/saves/newcomer5_turn22.json and _turn23.json: the
+## Crown's capital besieged, then breached, with the Clans' host at its walls), pressed with real keys and clicks.
 ## Newcomer round 5:
 ##   * turn 22 ends: the "Danger at Crownkeep" notice (newer than anything else open) closes on one Esc, with a Chronicle that opened by
 ##     itself;
@@ -11,6 +11,8 @@ extends SceneTree
 ##   * with the menu open, a click on the Research button closes the menu and opens Research (turn 19: "the first click did nothing");
 ##     Menu right after the Chronicle closed (where its x was) takes no click;
 ##   * Far Sight's Cast stays where it was when a target with a longer forecast is picked (turn 4: Cast "needed two clicks");
+##   * turn 23 playing out: the capital's plate shows the turn's start, not "re-forms in 4 turns" before the storm has played; and the
+##     movement phase lasts no more than Armies.MOVE_CAP at 1x.
 ## It prints one PASS or FAIL line a check and a last line, "TURN_FLOW_PROBE OK" or "TURN_FLOW_PROBE FAILED n". Never touches the
 ## player's settings or saves (they go to a scratch folder under user://).
 ##
@@ -18,6 +20,8 @@ extends SceneTree
 
 const SCRATCH := "user://turn_flow_probe"
 const SAVE22 := "res://tests/fixtures/saves/newcomer5_turn22.json"
+const SAVE23 := "res://tests/fixtures/saves/newcomer5_turn23.json"
+const Armies := preload("res://world3d/armies.gd")
 var game: GameScreen
 var results := []
 
@@ -118,6 +122,7 @@ func _run() -> void:
 	await _esc_stack()
 	await _menu_clicks()
 	await _cast_stays()
+	await _turn_23()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("TURN_FLOW_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	if game != null:
@@ -254,3 +259,25 @@ func _cast_stays() -> void:
 	await _click(at.get_center())
 	await _frames(6)
 	_check(not d.visible and g.session.current_orders().size() == before + 1, "so the next click there casts")
+
+
+## Turn 23 plays out: the capital's plate keeps the turn's start until the end; the movement phase is short.
+func _turn_23() -> void:
+	var b := await _load(SAVE23)
+	var g := game
+	g.end_turn()
+	await _frames(8)
+	_check(b.is_playing(), "turn 23 plays out")
+	var move := {}
+	for p in b.armies.phases():
+		if p.key == "movement" and move.is_empty():
+			move = p
+	_check(not move.is_empty() and float(move.t1) - float(move.t0) <= Armies.MOVE_CAP + 0.01, "its movement lasts at most %.1f s at 1x: %s" % [Armies.MOVE_CAP, move])
+	var pl: Dictionary = b.overlay._plates.get("crownkeep", {})
+	var badge = pl.get("badge")
+	_check(badge == null or not badge.visible, "Crownkeep's plate says nothing of the ruler's death while it plays: %s" % (badge.text if badge != null and badge.visible else ""))
+	var cap: Province = b.shown.find_province("crownkeep")
+	_check(b.overlay.has_fort_chip("crownkeep") == (cap.walls <= 0 or SiegeRules.is_besieged(b.shown, "crownkeep")), "its fort chip is the turn's start's")
+	await _key(KEY_SPACE)
+	await _frames(20)
+	_check(not b.is_playing(), "Space ends the playback")

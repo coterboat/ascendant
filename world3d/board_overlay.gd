@@ -122,6 +122,13 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+## The state the plates' warning marks are read from: the turn's start during a playback (the board's `shown`), else the map's.
+func marks_state() -> GameState:
+	if _playing and board.shown != null:
+		return board.shown
+	return board.map.state
+
+
 ## The pointer, for an opened group of plates to fold when it leaves (_process): seen here before any control takes the motion.
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -301,6 +308,7 @@ func _build_province_plates() -> void:
 	_detail_sig = ""
 	var map: Control = board.map
 	var st: GameState = map.state
+	var ms := marks_state()
 	var seats: Array = map.seat_order()
 	for p in st.provinces:
 		if board.wv.terrain.index_of(p.id) < 0:
@@ -364,21 +372,22 @@ func _build_province_plates() -> void:
 			"marks": null, "detail": null, "parts": {}, "garrison": null}
 		_plates[p.id] = pl
 		## the marks that warn, always: cut off (a siege mark and the arrow to the besieger's colour), and the fort chip while it
-		## is besieged, breached or being built (its level, its walls and its chevrons; a quiet fort's walls are on hover)
-		if st.sieges and SiegeRules.is_cut_off(st, p.id):
+		## is besieged, breached or being built (its level, its walls and its chevrons; a quiet fort's walls are on hover). During a
+		## playback they are the turn's start's (marks_state), so the ending is not given away before it plays
+		if ms.sieges and SiegeRules.is_cut_off(ms, p.id):
 			var mark := _CutMark.new()
 			mark.name = "CutMark"
-			mark.colour = UiPalette.owner_color(st, SiegeRules.besieging_faction(st, p.id), seats)
+			mark.colour = UiPalette.owner_color(ms, SiegeRules.besieging_faction(ms, p.id), seats)
 			mark.custom_minimum_size = Vector2(26, 14)
 			mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			mark.mouse_filter = Control.MOUSE_FILTER_PASS
 			mark.tooltip_text = TooltipText.plain("Cut off", "%s is besieged and cut off: its %d gold a turn goes to the %s (the arrow, in their colour), and nobody can recruit there until the siege is lifted." % [
-				p.name, p.income, FortView.besieger_name(st, p.id)])
+				p.name, p.income, FortView.besieger_name(ms, p.id)])
 			CodexLink.attach(mark, "cut_off", map.request_codex)
 			_marks_row(pl).add_child(mark)
 			pl["cut"] = mark
-		var chip: FortChip = FortChip.make(st, p.id, seats, map.request_codex)
-		if chip != null and FortView.state_of(st, p.id) in ["besieged", "breached", "building"]:
+		var chip: FortChip = FortChip.make(ms, p.id, seats, map.request_codex)
+		if chip != null and FortView.state_of(ms, p.id) in ["besieged", "breached", "building"]:
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			_marks_row(pl).add_child(chip)
 			pl["chip"] = chip
@@ -882,6 +891,15 @@ func _update_province_marks() -> void:
 				sp2.tooltip_text = wm.tooltip_text
 				sp2.set_meta(CodexLink.META, CodexLink.key_at(wm))
 		var cb: Label = region.countdown_badge
+		## newcomer round 5 (turn 23: "re-forms in 4 turns" on the capital while the playback was still on Movement, before the storm that
+		## killed the ruler): during a playback the countdown is the turn's start's, and shows (or changes) when the playback ends
+		var play_text := ""
+		if _playing and board.shown != null:
+			for f in board.shown.factions:
+				if f.capital == id:
+					play_text = RulerRules.countdown_text(board.shown, f.id)
+			if play_text.is_empty():
+				cb = null
 		if cb != null and pl["badge"] == null:
 			var b := Label.new()
 			b.name = "CountdownBadge"
@@ -903,7 +921,7 @@ func _update_province_marks() -> void:
 			var b2: Label = pl["badge"]
 			b2.visible = cb != null
 			if cb != null:
-				b2.text = cb.text
+				b2.text = cb.text if play_text.is_empty() else play_text
 				b2.tooltip_text = cb.tooltip_text
 				b2.set_meta(CodexLink.META, CodexLink.key_at(cb))
 
@@ -1808,6 +1826,8 @@ var _play_owners := {}  # province id -> owner id, the captures the playback has
 func begin_playback(plan: Dictionary, after: GameState) -> void:
 	_playing = true
 	_play_owners = {}
+	_built_for = null  # the plates' warning marks (cut off, the fort chip, an heir countdown) as the turn starts: marks_state
+	refresh()
 	show_plate_owners(board.shown if board.shown != null else after)
 	_play_bar.set_meta("turn", int(plan.get("turn", after.current_turn)))
 	_play_bar.set_meta("battles", (plan.get("battles", []) as Array).size())
@@ -1822,6 +1842,7 @@ func begin_playback(plan: Dictionary, after: GameState) -> void:
 func end_playback() -> void:
 	_playing = false
 	_play_owners = {}
+	_built_for = null  # the marks catch up with the turn's end (the board's refresh after the playback rebuilds them)
 	if board.map != null and board.map.state != null:
 		show_plate_owners(board.map.state)
 	_play_bar.visible = false

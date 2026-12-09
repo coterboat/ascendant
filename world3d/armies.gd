@@ -57,6 +57,10 @@ const CandleFigures := preload("res://world3d/candle_figures.gd")
 const Vision := preload("res://world3d/vision.gd")
 const MagicBeats := preload("res://world3d/magic_beats.gd")
 const SPEED := 21.0 ## march speed, world units a second at 1x
+## Newcomer round 5 (turn 23: "Movement · 6 armies march" still on screen after 40 s at 1x): the movement phase lasts at most this long
+## at 1x. A playback whose longest march would take longer (a long road, a big column filing out two abreast) marches faster, every
+## column alike, so they still arrive in the order they would have (move_pace, _quicken).
+const MOVE_CAP := 4.0
 const IN_SPEED := 24.0 ## recruits marching in
 const GAP := 4.4 ## between pairs in a column
 const LANE := 1.7 ## half the column's width
@@ -1481,7 +1485,10 @@ func play(plan: Dictionary, before: GameState, after: GameState) -> void:
 	var geo: Array = []
 	for bi in battles.size():
 		geo.append(_battle_geometry(battles[bi], ways))
-	## Movement: every march to its first stop (its first battle's line, or its place in the state after)
+	## Movement: every march to its first stop (its first battle's line, or its place in the state after), then quickened alike to keep
+	## the phase within MOVE_CAP (_quicken)
+	_pace = 1.0
+	var move_legs: Array = []
 	var t_move_end := T0
 	var arrive := {} ## army id -> when its column stands at its current stop
 	var rest := {} ## army id -> the way left after its current stop
@@ -1508,9 +1515,16 @@ func play(plan: Dictionary, before: GameState, after: GameState) -> void:
 		var arr := T0
 		for s in sched:
 			_add_leg(s["fig"], s)
+			move_legs.append(s)
 			arr = maxf(arr, float(s["t_arrive"]))
 		arrive[aid] = arr
 		t_move_end = maxf(t_move_end, arr)
+	_pace = move_pace(t_move_end - T0)
+	if _pace > 1.0:
+		_quicken(move_legs, T0, _pace)
+		for aid in arrive:
+			arrive[aid] = T0 + (float(arrive[aid]) - T0) / _pace
+		t_move_end = T0 + (t_move_end - T0) / _pace
 	## Battles, in the report's order
 	var clashes: Array = []
 	var cursor: float = (t_move_end + PHASE_GAP) if not ways.is_empty() else T0
@@ -2225,9 +2239,29 @@ func _way(e: Dictionary, hops: Array, to_border: bool) -> PackedVector2Array:
 ## order, the banner at the head), two abreast, then to its place in `target` (same type, in order);
 ## `from_targets`: the march starts where the figures' last leg left them (a battle's winners marching on). Returns [{"fig", "kind": "column", "lane", "way", "lens", "t_dep", "t_enter",
 ## "t_exit", "t_arrive", "from", "from_y", "from_yaw", "to", "to_yaw", "to_y"}].
+## How many times faster than SPEED the columns march in this playback (move_pace).
+var _pace := 1.0
+
+
+## The pace for a playback whose movement takes `longest` seconds at SPEED: 1, or what brings it to MOVE_CAP. Later marches of the same
+## playback (on from a border battle, a sally out of the gate) keep it.
+static func move_pace(longest: float) -> float:
+	return maxf(1.0, longest / MOVE_CAP)
+
+
+## Plays the column legs `legs` (from _march, starting at `t0`) `pace` times faster: every time after `t0` comes `pace` times sooner, and
+## the columns walk `pace` times faster, so each still arrives where and in the order it did.
+static func _quicken(legs: Array, t0: float, pace: float) -> void:
+	for s in legs:
+		for k in ["t_dep", "t_enter", "t_exit", "t_arrive"]:
+			s[k] = t0 + (float(s[k]) - t0) / pace
+		s["speed"] = float(s.get("speed", SPEED)) * pace
+
+
 func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, from_targets: bool = false) -> Array:
 	var t = wv.terrain
 	var lens := _lens(way)
+	var sp: float = SPEED * _pace
 	var total: float = lens[lens.size() - 1]
 	var order: Array = range((e["figs"] as Array).size())
 	var start: Vector2 = way[0]
@@ -2237,8 +2271,8 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 	var shift := 0.0
 	for k in order.size():
 		var f: Dictionary = e["figs"][order[k]]
-		var lead: float = (pos_of.call(f) as Vector2).distance_to(start) / SPEED
-		shift = maxf(shift, lead - float(k / 2) * GAP / SPEED)
+		var lead: float = (pos_of.call(f) as Vector2).distance_to(start) / sp
+		shift = maxf(shift, lead - float(k / 2) * GAP / sp)
 	var free: Array = target.duplicate()
 	var end_c: Vector2 = way[way.size() - 1]
 	for k in order.size():
@@ -2246,9 +2280,9 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 		if f.has("die_at") and from_targets:
 			continue
 		var lane: float = LANE if k % 2 == 0 else -LANE
-		var t_enter: float = t0 + shift + float(k / 2) * GAP / SPEED
+		var t_enter: float = t0 + shift + float(k / 2) * GAP / sp
 		var p0: Vector2 = pos_of.call(f)
-		var lead2: float = p0.distance_to(start) / SPEED
+		var lead2: float = p0.distance_to(start) / sp
 		var di := -1
 		for q in free.size():
 			if free[q]["type"] == f["type"]:
@@ -2263,8 +2297,8 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 		var tail: float = way[way.size() - 1].distance_to(end_p)
 		var y0: float = float(f["to_y"]) if from_targets else float(f["y"])
 		sched.append({"fig": f, "kind": "column", "lane": lane, "way": way, "lens": lens, "total": total,
-			"t_dep": t_enter - lead2, "t_enter": t_enter, "t_exit": t_enter + total / SPEED,
-			"t_arrive": t_enter + total / SPEED + tail / SPEED, "from": p0, "from_y": y0, "from_yaw": f["yaw"],
+			"speed": sp, "t_dep": t_enter - lead2, "t_enter": t_enter, "t_exit": t_enter + total / sp,
+			"t_arrive": t_enter + total / sp + tail / sp, "from": p0, "from_y": y0, "from_yaw": f["yaw"],
 			"to": end_p, "to_yaw": goal["yaw"], "to_y": goal["y"]})
 		f["to_pos"] = end_p
 		f["to_y"] = goal["y"]
@@ -2562,7 +2596,7 @@ func _leg_at(s: Dictionary, now: float, f: Dictionary) -> Array:
 		var y2: float = lerpf(float(s["from_y"]), maxf(t.height_at(p2), 0.0), k2 * k2) if k2 > 0.85 else float(s["from_y"])
 		return [p2, y2, ((w0 + side) - (s["from"] as Vector2)).normalized(), true]
 	if now < float(s["t_exit"]):
-		var d: float = (now - float(s["t_enter"])) * SPEED
+		var d: float = (now - float(s["t_enter"])) * float(s.get("speed", SPEED))
 		var at: Array = _along(s["way"], s["lens"], d)
 		var dir: Vector2 = at[1]
 		var p3: Vector2 = (at[0] as Vector2) + Vector2(-dir.y, dir.x) * float(s["lane"])
