@@ -75,6 +75,9 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   the storm). The capital cover works around it; the fort-defence odds themselves are a ticket.
 - **A fortress the Candlewake take keeps the Crown's or the Clans' look** until their own fort model passes your art review. Recommend
   keeping that.
+- **Armies never visibly meet in a battle** (round 4: "two blobs, nothing touching"). The playback has no approach or clash motion, only
+  a step forward and a short lunge. It needs new animation: a "close to contact" walk in the first round; ladders and the ram in a storm
+  (climb and ram poses from the art lead, the rig line #228); and your call on whether formations may move during playback.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -110,7 +113,14 @@ art, battle stage, simple view, codex, turn report text, victory, three-sided; b
 art, the turn report and battle rosters; its side marches home to the Long Vigil; the codex's fort list follows the seated capitals; its
 missing art shows a deliberate placeholder (a named silhouette and initial; a "C" pennant), looked at. No art generated.
 
-**Lanes now:** battle (claude/b4-battle), recruit (claude/b4-recruit), and the Normal computer's mid-game (claude/b4-aimid).
+**Lane battle merged (5d227a1, 6e9fcab, b69e272, e560944), testing:** the Why panel's "0 of 0 hits" was two rounds mixed (the counts
+were right): every totals line now names its round, "Round 4 begins: 55 attacks to come", and a "Battle so far" line equals the bars
+(test against the recorded storm). Space played nothing because the Watch button kept the focus and Space pressed it again (real-input
+probe on the round's own save). A won fight's cost is forecast from the same test battles ("likely win · won 24 of 24 test battles; if
+you win, you lose about 47% of your hit points"; the storm actually cost 48%). The opening frame takes in every figure. Looked at: the
+panel at round 4 of the storm. Not built: armies don't visibly close and clash in any battle (no approach motion exists; see For Alex).
+
+**Lanes now:** recruit (claude/b4-recruit) and the Normal computer's mid-game (claude/b4-aimid).
 
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
