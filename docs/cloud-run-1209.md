@@ -85,7 +85,9 @@ keeps the card open on the merged army, and for 0.7 s a click where a card just 
 province in the uncovered map (C/Home centres on the capital, now named in tooltips); the map waits behind "Raising the land..."
 instead of black; the first battle you fight offers Watch. Looked at: the results page, the last turn playing out. Tests on the merged
 branch: compile 564/0; 479 passed, **1 failed**: `test_order_tray`'s live probe ("the mouse over a board token hovers it": nothing is
-hovered there). Reproduced on the lane's own branch; sent back to the lane to fix.
+hovered there). Reproduced on the lane's own branch; sent back to the lane, **fixed (b8fa9b5)**: a pre-existing board bug (order tokens rebuilt every
+frame near the stands' zoom threshold, so the hovered one was freed); tokens now rebuild only when their marks change. test_order_tray
++ test_endgame_ui on this branch: 36 passed, 0 failed.
 
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
