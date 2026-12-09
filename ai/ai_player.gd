@@ -24,6 +24,15 @@ extends RefCounted
 ##      crushes it (SALLY_WIN); that army can then only get in by beating the garrison on the
 ##      border. Enemy armies two or three moves away keep the garrison home when this turn's
 ##      recruits alone would not hold the capital against them.
+##      Newcomer round 3 (_cover_capital, after the field moves, in games with forts and sieges): an enemy
+##      army two moves away could stand next to the capital after this turn and walk in next turn, when
+##      only the armies already next to it can be recalled. Unless every road it has to a province next
+##      to the capital is barred by an army of ours that ends the turn there or meets it on the border,
+##      the recruits and the armies ending the turn in or next to the capital must hold it at HOLD_TARGET
+##      by the rough guess. If they don't, the recruits stay at the capital, and the armies two moves
+##      away or closer that would end the turn farther off hold or step next to the capital instead,
+##      nearest first, then the strongest, until they do (an attack whose armies are called back is
+##      called off whole). Its note says so ("Covering Fangridge: ...").
 ##   2. Enemy capital. An undefended enemy capital next to a free army is walked into (it wins the
 ##      game). A defended one is attacked once the odds are at least even.
 ##   3. Battles. Free armies next to an enemy army attack it together when the odds are a likely win,
@@ -376,6 +385,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_field_moves()
 	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
+	_cover_capital()  # newcomer round 3: an enemy army two moves off can't find the capital without a guard next turn
 	_ruler_moves()
 	if _state.sieges:
 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
@@ -845,6 +855,153 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		_capital_short = true
 	var where := _places_text(near if not near.is_empty() else far)
 	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
+
+
+## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
+## every army has its job and before the ruler picks its place. Enemy armies two moves away (at the top of each sighting) could
+## stand next to the capital after this turn's moves and attack it next turn, when only the armies next to it can be recalled
+## (_defend_capital). Such an army is stopped on its way when an army of ours ends the turn on its road (in the province next
+## to the capital it would step into) or meets it on the border (marching from there into its province) and beats it by the
+## rough guess. Otherwise what can hold the capital next turn (this turn's recruits, and our armies ending the turn in the
+## capital or next to it) must hold it at HOLD_TARGET by the rough guess (_cover_ratio, _rate_from_ratio). When it falls
+## short, the recruits stay at the capital (_capital_short) and our armies two moves away or closer that would end the turn farther off are called back, nearest first, then the
+## strongest, then by id: one already next to the capital (or in it) holds, one two moves away steps next to the capital
+## (onto the enemy's road when it can), until it is enough. An army called back from an attack calls the whole attack off; an
+## army standing with an enemy army (a besieged garrison, a siege) or marching to a storm is left to AISieges.
+## Nothing here draws from the RNG. It runs in games with forts and sieges (every game the new game screen and Quick start make):
+## a game without them plays as before, so its recorded games (main_records, m5_base_records) stay byte for byte.
+func _cover_capital() -> void:
+	if not _state.sieges:
+		return  # the games people play have forts and sieges; the older configurations keep their recorded games (tests/fixtures)
+	var cap := _state.find_province(_me.capital)
+	if cap == null or cap.owner != _fid or not _threats_to(cap.id).is_empty():
+		return  # an enemy army that can reach it this turn is _defend_capital's business
+	if _sieges.capital_besieged():
+		return  # AISieges.defend_forts' business
+	var near := []
+	for e in _foes:
+		if _d(e.location, cap.id) == 2:
+			near.append(e)
+	if near.is_empty():
+		return
+	near = _fog.top(near)
+	var nbrs: Array = _nbrs.get(cap.id, [])
+	var open := []  # the provinces next to the capital an enemy army two moves away can step into without meeting us
+	for e in near:
+		for m in nbrs:
+			if not _nbrs.get(e.location, []).has(m) or open.has(m):
+				continue
+			var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
+			if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
+				open.append(m)
+	if open.is_empty():
+		return
+	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= 1)
+	var recruits := _recruit_units()
+	var need: float = HOLD_TARGET[_level]
+	var ratio := _cover_ratio(cap.id, recruits, ready, near)
+	if _rate_from_ratio(ratio) >= need:
+		return
+	_capital_short = true  # this turn's recruits stay at the capital (AISieges._places), and no Fortify takes their gold
+	# An army standing with enemy armies (a besieged garrison, a siege of ours) is AISieges' business, and stays out of it.
+	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 and _foes_at(a.location).is_empty())
+	cands.sort_custom(func(x, y):
+		var dx := _d(x.location, cap.id)
+		var dy := _d(y.location, cap.id)
+		if dx != dy:
+			return dx < dy
+		return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
+	var called := []
+	var spots := []
+	var off := []  # attacks called off
+	var left := []  # where the armies called back were going
+	for a in cands:
+		if _rate_from_ratio(ratio) >= need:
+			break
+		if called.has(a):
+			continue
+		var target := _end_of(a)
+		if _sieges._storms.has(target):
+			continue  # a storm is AISieges' business
+		var group := [a]
+		if not _foes_at(target).is_empty() or _holds.has(target):
+			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
+			if not off.has(target):
+				off.append(target)
+		for b in group:
+			if called.has(b):
+				continue
+			if not left.has(_end_of(b)):
+				left.append(_end_of(b))
+			var spot := _cover_spot(b, cap.id, open)
+			if _wick.on and not spot.is_empty() and _wick.keep_in_time([b], b.location, spot) != spot:
+				spot = ""  # CW-6: never out of time to keep its flame
+			if spot.is_empty():
+				_hold(b)
+			else:
+				_move(b, spot)
+			called.append(b)
+			if not spots.has(_end_of(b)):
+				spots.append(_end_of(b))
+			if _d(_end_of(b), cap.id) <= 1:
+				ready.append(b)
+		ratio = _cover_ratio(cap.id, recruits, ready, near)
+	_stats["covers"] = 1
+	_stats.attacks = maxi(0, int(_stats.attacks) - off.size())
+	for target in left:
+		if not _armies_ending_at(String(target)).is_empty():
+			continue
+		var name := _province_name(String(target))  # what they were about to do there no longer happens: its note goes
+		_notes = _notes.filter(func(t): return not (String(t).begins_with("Attacking the enemy at %s " % name) or String(t).begins_with("Taking %s for " % name)))
+	var where := _places_text(near)
+	if called.is_empty():
+		_note("Guarding %s: an enemy army at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
+			cap.name, where, _odds_words(_rate_from_ratio(ratio))])
+		return
+	var names := spots.map(func(pid): return _province_name(String(pid)))
+	var who := _army_names(called)
+	who = who.substr(0, 1).to_upper() + who.substr(1)
+	var called_off := "" if off.is_empty() else ", calling off the attack on %s" % ", ".join(off.map(func(pid): return _province_name(String(pid))))
+	_note("Covering %s: an enemy army at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
+		cap.name, where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
+
+
+## _cover_capital's rough guess of next turn's defence of `cap_id` against the armies `near`. It is fought in two pieces
+## (newcomer round 3's game: 4 Clans units recalled from next door lost a relief battle to 17, then 3 recruits inside lost the
+## storm): the armies of `ready` that end the turn next door can only be recalled, and meet the attacker in the open outside the
+## walls; this turn's `recruits` and the armies that end the turn inside hold the fort against a storm, counted at HOLD_BONUS and
+## FORT_BONUS as in a game without sieges (the walls' own factor, AISieges.ground_bonus, called those 3 recruits a match for
+## the 17). The stronger piece is the guess.
+func _cover_ratio(cap_id: String, recruits: Array, ready: Array, near: Array) -> float:
+	var inside: Array = recruits + _units(ready.filter(func(a): return _end_of(a) == cap_id))
+	var outside := _units(ready.filter(func(a): return _end_of(a) != cap_id))
+	var theirs := _units(near)
+	var them := _power_units(theirs, inside + outside)
+	if them <= 0.0:
+		return 99.0
+	var p := _state.find_province(cap_id)
+	var walls := HOLD_BONUS * (FORT_BONUS if p != null and (p.has_fort or p.fort_level > 0) else 1.0)
+	return maxf(_power_units(inside, theirs) * walls, _power_units(outside, theirs)) / them
+
+
+## Where army `a` ends this turn as planned so far.
+func _end_of(a: Army) -> String:
+	return str(_moves.get(a.id, a.location))
+
+
+## _cover_capital's place for `a`: where it stands when that is in or next to the capital, else a province next to the capital
+## it can step into this turn with no enemy army or Free Holds garrison in it, one of `open` (an enemy army's road) first, then
+## by id; "" when there is none.
+func _cover_spot(a: Army, cap_id: String, open: Array) -> String:
+	if _d(a.location, cap_id) <= 1:
+		return a.location
+	var best := ""
+	for n in _nbrs.get(a.location, []):
+		if not _nbrs.get(cap_id, []).has(n) or not _foes_at(n).is_empty() or _holds.has(n):
+			continue
+		if best.is_empty() or (open.has(n) and not open.has(best)) or (open.has(n) == open.has(best) and n < best):
+			best = n
+	return best
 
 
 # --- 2. the enemy capital -------------------------------------------------------------------------

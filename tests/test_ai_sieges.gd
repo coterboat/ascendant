@@ -242,6 +242,76 @@ func test_a_garrison_stays_in_a_keep_an_enemy_can_reach() -> void:
 	_assert_legal(s, CLANS, orders, "garrison")
 
 
+# --- newcomer round 3: the capital is kept within reach -------------------------------------------
+
+## Turn 15 of newcomer round 3's game, cut down: the Clans' main army at Blackwood (two moves from Fangridge, through Ebonpeak), a
+## small garrison at home, and the Crown's army at Wildmoor, two moves from Fangridge through Ironspike. Attacking Wildmoor is a
+## likely win, but if the Crown marches to Ironspike instead, the main army ends the turn at Wildmoor, two moves from home, and
+## next turn the Crown walks past it into Fangridge (t16: "take the empty citadel"). `clans_at_ironspike` puts a Clans army on
+## the Crown's road instead.
+func _turn_15(clans_at_ironspike: Array = []) -> GameState:
+	var specs := [
+		["beasts-1", CLANS, "blackwood", F.units("war_bear", 8) + F.units("tuskers", 8) + ["warchief"]],
+		["beasts-2", CLANS, "fangridge", F.units("fangthrowers", 2)],
+		["kingdom-1", CROWN, "wildmoor", F.units("knights", 6) + F.units("spearmen", 6) + ["knight_captain"]],
+		["kingdom-2", CROWN, "crownkeep", F.units("spearmen", 3)],
+	]
+	if not clans_at_ironspike.is_empty():
+		specs.append(["beasts-3", CLANS, "ironspike", clans_at_ironspike])
+	var s := F.state(specs, {"blackwood": CLANS, "ebonpeak": CLANS, "ironspike": CLANS, "bloodfen": CLANS, "wildmoor": CROWN})
+	s.current_turn = 14
+	return s
+
+
+func _covering(ai: AIPlayer) -> Array:
+	return ai.last_plan_notes().filter(func(n): return String(n).begins_with("Covering Fangridge:") or String(n).begins_with("Guarding Fangridge:"))
+
+
+func test_the_main_army_comes_back_within_reach_of_an_open_capital() -> void:
+	var s := _turn_15()
+	assert_eq(_dist(s, "wildmoor", "fangridge"), 2, "the Crown is two moves from Fangridge")
+	assert_eq(_dist(s, "blackwood", "fangridge"), 2, "and so is the main army")
+	var ai := AIPlayer.new()
+	var orders := ai.plan_orders(s, CLANS, SeededRNG.new(7), "normal")
+	var main := _moves_of(orders, "beasts-1")
+	assert_eq(main.size(), 1, "the main army moves: %s" % [orders.map(func(o): return o.describe())])
+	assert_eq(String(main[0].to), "ebonpeak", "it ends the turn next to Fangridge, where a recall reaches it next turn")
+	assert_true(_moves_of(orders, "beasts-2").is_empty(), "the garrison stays home")
+	for o in _of(orders, RecruitOrder):
+		assert_true(String(o.at).is_empty() or String(o.at) == "fangridge", "this turn's recruits stay at the capital: %s" % o.describe())
+	var why := _covering(ai)
+	assert_eq(why.size(), 1, "the note says why: %s" % [ai.last_plan_notes()])
+	assert_true(String(why[0]).contains("Wildmoor") and String(why[0]).contains("Ebonpeak") and String(why[0]).contains("calling off the attack on Wildmoor"),
+		String(why[0]))
+	assert_false(ai.last_plan_notes().any(func(n): return String(n).begins_with("Attacking the enemy at Wildmoor ")), "no note for the attack it called off")
+	assert_eq(int(ai.last_plan_stats().get("covers", 0)), 1)
+	_assert_legal(s, CLANS, orders, "cover")
+	# The same view and dice give the same orders: no draw is made for it.
+	var again := AIPlayer.new().plan_orders(_turn_15(), CLANS, SeededRNG.new(7), "normal")
+	assert_eq(again.map(func(o): return o.describe()), orders.map(func(o): return o.describe()), "deterministic")
+
+
+func test_the_capital_falls_no_more_to_the_newcomers_march() -> void:
+	# Both turns played: the Crown marches to Ironspike while the Clans plan turn 15, then on to Fangridge, storming from the march.
+	var s := _turn_15()
+	var r1 := TurnResolver.resolve(s, {CROWN: [MoveOrder.new("kingdom-1", "ironspike")], CLANS: _plan(s, CLANS)}, 11, AutoBattleResolver.new())
+	var t16: GameState = r1.new_state
+	assert_eq(t16.find_province("fangridge").owner, CLANS)
+	assert_false(t16.armies.filter(func(a): return a.owner == CLANS and int(_dist(t16, a.location, "fangridge")) <= 1).is_empty(),
+		"armies in or next to Fangridge")
+	var crown := [MoveOrder.new("kingdom-1", "fangridge"), SiegeOrder.storm("fangridge")]
+	var r2 := TurnResolver.resolve(t16, {CROWN: crown, CLANS: _plan(t16, CLANS, 8)}, 12, AutoBattleResolver.new())
+	assert_eq(r2.new_state.find_province("fangridge").owner, CLANS, "Fangridge holds")
+
+
+func test_a_road_barred_by_our_army_needs_no_cover() -> void:
+	# A Clans army at Ironspike stands on the Crown's only road to Fangridge's neighbours: whatever the main army does, the Crown can't
+	# reach a province next to Fangridge without meeting it, so nothing is called back.
+	var ai := AIPlayer.new()
+	ai.plan_orders(_turn_15(F.units("war_bear", 10) + F.units("tuskers", 6) + ["warchief"]), CLANS, SeededRNG.new(7), "normal")
+	assert_eq(_covering(ai), [], "no cover: %s" % [ai.last_plan_notes()])
+
+
 # --- §8.4 recruiting and building -----------------------------------------------------------------
 
 func test_the_palisade_site_is_the_one_nearest_the_enemy_capital() -> void:
