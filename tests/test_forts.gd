@@ -463,6 +463,13 @@ func test_an_engine_check_counts_the_marches_queued_this_turn() -> void:
 	assert_eq(_check(bare, CROWN, RecruitOrder.new(ram, "stonegate"), [inbound]), {}, "an army marching in will carry it")
 	r = F.resolve(bare, {CROWN: [inbound, RecruitOrder.new(ram, "stonegate")]})
 	assert_eq((r.new_state as GameState).find_army("kingdom-1").engines, 1, "and it does")
+	# Cancelling the march that brought its carrier drops the ram at once, with the reason.
+	var inbook := OrderBook.new()
+	assert_eq(inbook.submit(bare, CROWN, inbound), "")
+	assert_eq(inbook.submit(bare, CROWN, RecruitOrder.new(ram, "stonegate")), "")
+	var gone := inbook.cancel(bare, CROWN, 0)
+	assert_eq(inbook.orders_for(CROWN), [], "the ram goes with its carrier's march")
+	assert_true(gone.size() == 1 and String(gone[0].code) == "engine_no_army", "%s" % [gone])
 
 
 func test_an_engine_is_lost_with_its_army() -> void:
