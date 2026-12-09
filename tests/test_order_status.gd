@@ -121,3 +121,44 @@ func test_a_result_still_shows_on_the_card_it_is_about() -> void:
 	assert_eq(map.selected_province_id, far)
 	assert_eq(_status(map), map.status_text, "the province clicked says why")
 	game.free()
+
+
+## The status node a card shows (a line with text, or the empty slot that keeps its place), or null.
+func _status_node(map: MapScreen) -> Label:
+	var l := map.cards.find_child("StatusLabel", true, false) as Label
+	return l if l != null else map.cards.find_child("StatusSlot", true, false) as Label
+
+
+func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
+	# Newcomer playtest (12-09): the "Recruit ordered." line appeared above the recruit list and pushed it ~2 lines down, so a
+	# second click on the same spot recruited the unit above. Your province's card keeps a fixed slot for the line.
+	var game := _game()
+	var map := game.map
+	var capital := map.state.find_faction(CROWN).capital
+	map.cards.show_province(capital)
+	map.cards.open_section("recruit")
+	var slot := _status_node(map)
+	assert_true(slot != null, "your province's card keeps a slot for the order line before any order")
+	assert_eq(String(slot.name), "StatusSlot", "an empty slot while nothing was ordered")
+	var height := slot.custom_minimum_size.y
+	assert_true(height > 30.0, "two lines high: %s" % height)
+	var index := slot.get_index()
+	var button := map.cards.find_child("Recruit_spearmen", true, false) as Button
+	if button == null:
+		button = map.cards.find_children("Recruit_*", "Button", true, false)[0] as Button
+	var button_name := button.name
+	button.pressed.emit()
+	var line := _status_node(map)
+	assert_eq(String(line.name), "StatusLabel", "the order's line shows")
+	assert_true(line.text.begins_with("Recruit ordered"), line.text)
+	assert_eq(line.custom_minimum_size.y, height, "in the same slot height")
+	assert_eq(line.get_index(), index, "at the same place in the card")
+	assert_eq(line.max_lines_visible, 2, "a longer line ends in ... instead of growing")
+	assert_true(line.tooltip_text.replace("\n", " ").contains("Recruit ordered. It is paid"), "the whole line on hover")
+	assert_true(map.cards.find_child(button_name, true, false) != null, "the button is still there")
+	# With the section closed, the facts keep the room: no empty slot at rest.
+	map.cards.open_section("recruit", false)
+	game.map.status_text = ""
+	map.cards.refresh_selection()
+	assert_true(map.cards.find_child("StatusSlot", true, false) == null, "no empty slot on a card at rest")
+	game.free()

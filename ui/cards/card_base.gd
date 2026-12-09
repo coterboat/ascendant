@@ -71,13 +71,35 @@ func link_key(control: Control, key: String) -> void:
 ## The last order's result, as the side panel showed it: the rules' reason when an order was refused, or what was ordered.
 ## Nothing when there is nothing to say, or (#289) when the result is about something else: `about` is what this card is about
 ## (MapScreen.about_army, about_province, about_order), and the result shows only when it shares one of them.
-func add_status(about: Array) -> Label:
-	if map.status_text.is_empty() or not map.status_is_about(about):
+## `reserve`: the card gives orders from its own buttons (your province, your army), so the line keeps a fixed slot of
+## STATUS_LINES lines whether or not it has anything to say, and longer text ends in "..." with all of it on hover. A line that
+## appeared above the buttons pushed them down under the pointer, so a second quick click on "Recruit Sunspears" recruited the
+## unit above it (newcomer playtest, 12-09).
+const STATUS_LINES := 2
+const STATUS_FONT := 17
+## What the reserved slot says until an order from this card gives it a result.
+const STATUS_IDLE := "Orders you give here are checked at once, and the result shows on this line."
+
+
+func add_status(about: Array, reserve: bool = false) -> Label:
+	var has := not map.status_text.is_empty() and map.status_is_about(about)
+	if not has and not reserve:
 		return null
-	var status := add_text(map.status_text, TooltipText.plain("Order check",
-		"Orders are checked with the same rules the turn uses, so a refused order would fail at the end of the turn too."), UiPalette.GILT)
-	status.name = "StatusLabel"
-	link(status, "order_check")
+	var rule := "Orders are checked with the same rules the turn uses, so a refused order would fail at the end of the turn too."
+	# Reserved, the line can be cut short, so its tooltip carries all of it.
+	var tip := TooltipText.plain("Order check", "%s\n\n%s" % [map.status_text, rule] if reserve else rule)
+	var status := add_text(map.status_text if has else STATUS_IDLE, tip if has else "", UiPalette.GILT if has else UiPalette.TEXT_DISABLED)
+	status.name = "StatusLabel" if has else "StatusSlot"
+	if has:
+		link(status, "order_check")
+	if reserve:
+		var font := status.get_theme_font("font")
+		var line := (font.get_height(STATUS_FONT) if font != null else 24.0) + float(status.get_theme_constant("line_spacing"))
+		status.custom_minimum_size.y = ceilf(line * STATUS_LINES)
+		status.max_lines_visible = STATUS_LINES
+		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		status.clip_text = true
+		status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	return status
 
 

@@ -48,7 +48,9 @@ func _build() -> void:
 			"", UiPalette.TEXT_SECONDARY)
 		return
 	_add_header(p)
-	add_status([MapScreen.about_province(p.id)])
+	# The line keeps a fixed slot only while a section with order buttons is open under it (at rest the facts keep the room).
+	var cards := map.cards
+	add_status([MapScreen.about_province(p.id)], orders != null and cards != null and (cards.section_open("recruit") or cards.section_open("fort")))
 	_add_actions(p)
 	_add_facts(p)
 	_add_armies(p)

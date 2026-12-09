@@ -54,7 +54,6 @@ func _build() -> void:
 	elif province_id == f.capital:
 		var capital := state.find_province(f.capital)
 		add_heading("Recruit at %s" % capital.name, 18)
-		_add_fortress_view_button(f.capital)
 		for ut in orders.recruitable_types():
 			var b := Button.new()
 			b.name = "Recruit_%s" % ut.id.validate_node_name()
@@ -66,6 +65,7 @@ func _build() -> void:
 			add_child(b)
 			if not _grey_if_unpoured(b, ut, f.capital):  # CW-12: a candlebeast greys where it can't be poured
 				_add_rank_warning(ut.id, "")  # M5-8
+		_add_fortress_view_button(f.capital)  # under the recruit buttons: it shows once the board is ready, and must never push them
 	_add_ruler_recruit_section()
 	add_gold_after(self)
 
@@ -248,9 +248,9 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			var why := add_text(String(r.reason), TooltipText.plain("Why not", String(r.reason)), UiPalette.NEGATIVE.lightened(0.25), picker)
 			why.name = "RecruitAtReason_%s" % pid.validate_node_name()
 			why.add_theme_font_size_override("font_size", 15)
-	if place.province == f.capital:
-		_add_fortress_view_button(f.capital)
 	if not place.ok:
+		if place.province == f.capital:
+			_add_fortress_view_button(f.capital)
 		return
 	var at: String = "" if place.province == f.capital else String(place.province)
 	for ut in orders.recruitable_types_at(String(place.province)):
@@ -277,3 +277,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			why.add_theme_font_size_override("font_size", 15)
 		else:
 			_add_rank_warning(ut.id, at)
+	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
+	# the pointer (newcomer playtest, 12-09).
+	if place.province == f.capital:
+		_add_fortress_view_button(f.capital)
