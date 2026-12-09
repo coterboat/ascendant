@@ -327,6 +327,8 @@ func test_under_fog_the_army_card_says_how_far_it_sees() -> void:
 
 ## The longest a compact line is: they are short lines (the card shows them at about 40 characters), never the paragraph.
 const GLANCE_LINE_MAX := 56
+## What the march strip shows of a line at 1600x900 before it cuts it off (newcomer round 1's lane, shot t32_glance).
+const GLANCE_STRIP_MAX := 40
 
 
 func _assert_compact(g: Dictionary, where: String) -> void:
@@ -352,7 +354,7 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
 	assert_eq(fight.lines[1], "odds %d%%, %s" % [roundi(float(odds.win_rate) * 100.0), odds.label], "the odds are the battle test's own")
 	if Forecast.loss_risky(odds):
-		assert_true(String(fight.lines[2]).contains("lose: the whole army is destroyed"), "not a likely win: what a loss costs: %s" % fight.lines[2])
+		assert_true(String(fight.lines[2]).contains("lose: whole army lost"), "not a likely win: what a loss costs: %s" % fight.lines[2])
 		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
 	else:
 		assert_true(String(fight.lines[2]).contains("win: +%d gold a turn" % dest.income), "what a win brings: %s" % fight.lines[2])
@@ -397,7 +399,8 @@ func test_a_risky_fight_says_a_loss_destroys_the_whole_army() -> void:
 	assert_true(Forecast.loss_risky(odds), "the setup is risky: %s" % odds.label)
 	var g := MoveGlance.build(orders, "kingdom-1", "westwatch")
 	_assert_compact(g, "a risky fight")
-	assert_true(String(g.lines[2]).ends_with("lose: the whole army is destroyed"), g.lines[2])
+	assert_true(String(g.lines[2]).ends_with("lose: whole army lost"), g.lines[2])
+	assert_true(String(g.lines[2]).length() <= GLANCE_STRIP_MAX, g.lines[2])
 	assert_true(g.full.contains(Forecast.LOSS_WARNING), g.full)
 	# And a storm that is not a likely win says it in the siege paragraph.
 	var fresh := Fx.state([["kingdom-3", CROWN, "stonegate", Fx.units("spearmen", 12) + ["knight_captain"]], ["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 2)]],
@@ -423,7 +426,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var alone: GameState = make.call()
 	var o := OrdersController.new(alone, CROWN)
 	var before := MoveGlance.build(o, "kingdom-1", "stonegate")
-	assert_true(String(before.lines[2]).begins_with("to fight now, tick Storm now (your 3): "), before.lines[2])
+	assert_true(String(before.lines[1]).begins_with("garrison 6 vs your 3 · "), before.lines[1])
 	var weak := FortView.siege_odds("storm", alone, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
 	assert_eq(String(weak.label), "likely loss", "two Knights and their captain can't storm a keep")
 	# Merge the 7 Knights into the army that marches: the glance counts them.
@@ -435,7 +438,8 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	together.find_army("kingdom-1").units.append_array(together.find_army("kingdom-2").units)
 	together.armies.erase(together.find_army("kingdom-2"))
 	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
-	assert_eq(String(g.lines[2]), "to fight now, tick Storm now (your 10): %s" % same.label, "the merge counts: %s" % g.lines[2])
+	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
+	assert_eq(String(g.lines[2]), "tick Storm now to fight: %s" % same.label, "and the odds are the merged army's: %s" % g.lines[2])
 	assert_eq(String(same.label), "likely win", "ten fighters do")
 	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
 	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
@@ -450,7 +454,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var o2 := OrdersController.new(marching, CROWN)
 	assert_eq(o2.queue_move("kingdom-4", "stonegate"), "")
 	var g2 := MoveGlance.build(o2, "kingdom-1", "stonegate")
-	assert_true(String(g2.lines[2]).begins_with("to fight now, tick Storm now (your 10): "), "the march from Thornvale counts: %s" % g2.lines[2])
+	assert_true(String(g2.lines[1]).begins_with("garrison 6 vs your 10 · "), "the march from Thornvale counts: %s" % g2.lines[1])
 
 
 func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
@@ -467,15 +471,16 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	var p := fresh.find_province("stonegate")
 	assert_eq(besiege.kind, "besiege")
 	_assert_compact(besiege, "a siege")
-	# Newcomer round 1: a siege says plainly that it fights no battle this turn, and how to fight now instead.
-	assert_eq(besiege.lines[0], "Stonegate: besiege the %s, no battle this turn" % SiegeRules.level_name(p.fort_level).to_lower())
-	var fc := Forecast.siege(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
+	# Newcomer round 1: a siege says plainly that it fights no battle this turn, the garrison it faces against your own, and how to fight
+	# now instead, with the storm's odds. Each line fits the march strip (about 40 characters show; t32's first try was cut off).
+	assert_eq(besiege.lines[0], "Stonegate: besiege, no battle this turn")
 	var garrison := FogView.garrison_of(fresh, "stonegate", "")
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
-	assert_eq(besiege.lines[1], "garrison %s · walls %d of %d, down %d a turn" % [garrison.text, p.walls, SiegeRules.walls_max(p.fort_level),
-		int(fc.damage.total)], "the garrison's size, the walls and how fast they drop, the siege forecast's own")
+	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_eq(besiege.lines[2], "to fight now, tick Storm now (your 6): %s" % storm.label, "how to storm instead: the six Tuskers and the storm odds")
+	assert_eq(besiege.lines[2], "tick Storm now to fight: %s" % storm.label, "how to storm instead, with the storm odds")
+	for line in besiege.lines:
+		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
 	assert_eq(besiege.codex, "storm")
 	assert_eq(besiege.full, o.move_preview("beasts-9", "stonegate").text, "the siege paragraph is kept whole")
 	var empty := Fx.state([["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 6)]], {"stonegate": CROWN, "thornvale": CLANS})

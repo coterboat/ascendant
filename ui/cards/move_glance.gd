@@ -46,7 +46,7 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		var odds := odds_line(info)
 		var ground_text := ground(dest)
 		if Forecast.loss_risky(info.get("odds", {})):
-			reward = "lose: the whole army is destroyed"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
+			reward = "lose: whole army lost"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
 		var lines := ["%s: fight %s" % [dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
@@ -70,20 +70,17 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 	var icon := "siege"
 	match kind:
 		"besiege":
-			# Newcomer round 1: "besiege · storm now: likely win" read as "you fight and win". The first line says there is no battle,
-			# the last how to fight now instead (Storm now, on the army's card once the march is ordered) and what that would be.
+			# Newcomer round 1: "besiege · storm now: likely win" read as "you fight and win". The first line says there is no battle; the
+			# second the garrison you face (as fog allows: round 1 first saw Fangridge's ≈210 on turn 32) and the fighters a storm would
+			# bring, counting your queued merges and other marches there (round 1, t30); the last how to fight now instead (Storm now, on
+			# the army's card once the march is ordered) and the storm's odds. The rate the walls drop is in the paragraph.
 			var joins := SiegeRules.besiegers(view, dest.id).any(func(a): return a.owner == viewer)
-			lines.append("%s: %s, no battle this turn" % [dest.name, "join the siege" if joins else "besiege the %s" % level.to_lower()])
-			var fc := Forecast.siege(view, viewer, dest.id, with_move)
-			var drop := int((fc.get("damage", {}) as Dictionary).get("total", 0))
-			# The garrison's size, as fog allows (round 1 first saw Fangridge's ≈210 on turn 32).
+			lines.append("%s: join the siege, no battle" % dest.name if joins else "%s: besiege, no battle this turn" % dest.name)
 			var g: Dictionary = FortView.garrison_facts(view, viewer, dest.id).garrison
-			lines.append("garrison %s · walls %d of %d%s" % [String(g.text), dest.walls, SiegeRules.walls_max(dest.fort_level),
-				", down %d a turn" % drop if drop > 0 else ""])
+			lines.append("garrison %s vs your %d · walls %d/%d" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
+				SiegeRules.walls_max(dest.fort_level)])
 			var storm := _short_odds(FortView.siege_odds("storm", view, viewer, dest.id, with_move))
-			# "your 51": the fighters the storm would bring, counting your queued merges and the other marches there (round 1, t30).
-			var yours := storm_fighters(view, viewer, dest.id, with_move)
-			lines.append("to fight now, tick Storm now%s" % (" (your %d): %s" % [yours, storm] if not storm.is_empty() else " after the click"))
+			lines.append("tick Storm now to fight%s" % (": %s" % storm if not storm.is_empty() else ", after the click"))
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)

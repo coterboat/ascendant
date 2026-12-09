@@ -1003,8 +1003,8 @@ func queue_move(army_id: String, to_province: String) -> String:
 		status_text = "Relief ordered: it marches into %s when the turn ends, and the garrison comes out to join it: %s. Untick them in %s's fort panel to keep them in." % [
 			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id))), place]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
-		status_text = "Move ordered: it besieges %s, with no battle this turn: the walls drop while you wait. To attack the walls this turn instead, tick Storm now on this card." % \
-			state.find_province(to_province).name
+		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
+		status_text = "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % state.find_province(to_province).name
 	_status_about(before, [about_army(army_id), about_province(to_province)])  # a refusal shows on the province clicked too
 	_order_sound(reason, "march")
 	_orders_changed()

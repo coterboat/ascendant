@@ -311,7 +311,7 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	assert_true(map.orders.order_texts()[0].begins_with("Join the siege of Stonegate: the Clans' 9th"), map.orders.order_texts()[0])
 	# Newcomer round 1: the status says plainly there is no battle, and Storm now is with the army card's pinned actions, in view
 	# right after the march (not under its order line, below the fold).
-	assert_true(map.status_text.contains("no battle this turn") and map.status_text.contains("tick Storm now on this card"), map.status_text)
+	assert_eq(map.status_text, "Siege ordered: no battle at Stonegate this turn. To fight now, tick Storm now above.")
 	var actions := _node(map.details, "ArmyActions")
 	var row_toggle := _node(actions, "StormNowToggle") as BaseButton
 	assert_true(map.cards.pinned.is_ancestor_of(row_toggle), "the toggle is pinned above the scrolling card")
