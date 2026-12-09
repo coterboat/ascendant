@@ -336,8 +336,10 @@ Ground paint_ground() {
 		vec4 mk = texture(mark_tex, vec2(prov_u(g.id), 0.5));
 		if (g.id == select_id) {
 			float band = (1.0 - smoothstep(pxw * 4.0, pxw * 5.0, edge_d)) * smoothstep(pxw * 1.1, pxw * 1.7, edge_d);
-			col = col * 1.10 + vec3(0.03, 0.025, 0.0);
-			col = mix(col, vec3(1.0), band * 0.95);
+			// newcomer round 4 (turns 11-12): a 10% lift whitened pale ground past the glow's threshold and hid the terrain; the band says
+			// "selected", the ground keeps its look
+			col = col * 1.03 + vec3(0.008, 0.006, 0.0);
+			col = mix(col, vec3(1.0), band * 0.85);
 		} else if (g.id == hover_id) {
 			float band = (1.0 - smoothstep(pxw * 2.8, pxw * 3.6, edge_d)) * smoothstep(pxw * 1.1, pxw * 1.7, edge_d);
 			col = col * 1.06 + vec3(0.012);
