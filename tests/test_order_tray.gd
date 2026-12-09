@@ -5,8 +5,8 @@ extends "res://tests/test_case.gd"
 ##     after them; a number is no id, so it re-flows when an order is cancelled and when change_via sends a road move to the end;
 ##   for every class of order: add, replace (the realm orders, in place), cancel and change-via, with the numbers and the tray's tokens
 ##     checked after each (the pure marks, the tray, the 2D map's and the 3D board's tokens);
-##   the tray: hover shows the order's sentence and breakdown and explains the numbering, gold after ends it, past seven tokens it
-##     scrolls sideways, below 1600 logical a token keeps its number or icon and the words go to the tooltip;
+##   the tray: hover shows the order's sentence and breakdown and explains the numbering, gold after ends it, a run of the same recruit is one
+##     token, a long tray drops the words and then puts the newest behind "+N more" (never a scroll), below 1600 logical a token keeps its number or icon and the words go to the tooltip;
 ##   a token's click focuses its place and opens its card (with Change and Cancel), its cross or a right-click cancels, and none of it
 ##     gives the army a second-click move;
 ##   OrderSpots: where a token may stand (a free spot, the number alone when there is none, never under the Table).
@@ -193,7 +193,7 @@ func test_every_placed_class_adds_numbers_and_cancels_with_its_token() -> void:
 		var c := OrdersController.new(s, CLANS)
 		var tray := _tray(c)
 		assert_eq(tray.tokens().size(), 0, "%s: an empty tray to begin with" % cls)
-		assert_false(tray.scroll.visible, "%s: and no strip" % cls)
+		assert_false(tray.strip.visible, "%s: and no strip" % cls)
 		# add
 		assert_eq(add[cls].call(c), "", "%s is accepted" % cls)
 		tray.refresh(c)
@@ -203,7 +203,7 @@ func test_every_placed_class_adds_numbers_and_cancels_with_its_token() -> void:
 		# a second placed order, after it
 		assert_eq(add["recruit"].call(c), "", "a recruit after it")
 		tray.refresh(c)
-		assert_eq(_shape(tray).map(func(x): return x[0]), ["1", "2"], "%s: the recruit is number 2" % cls)
+		assert_eq(_shape(tray).map(func(x): return x[0]), ["1", "2"] if cls != "recruit" else ["1, 2"], "%s: the recruit is number 2 (a run of the same recruit is one tray token)" % cls)
 		assert_eq(OrderMarks.board_marks(OrderMarks.marks(c)).map(func(m): return m.numbers), [[1], [2]] if cls != "recruit" else [[1, 2]],
 			"%s: on the board the numbers are the same (a recruit folds with a recruit)" % cls)
 		# cancel the first: the recruit moves up
@@ -293,7 +293,7 @@ func test_change_via_sends_a_road_move_to_the_end_and_the_numbers_follow() -> vo
 	var tray := _tray(c)
 	assert_eq(c.queue_move("kingdom-1", "blackwood"), "", "a road move")
 	assert_eq(c.queue_recruit(String(c.recruitable_types()[0].id)), "")
-	assert_eq(c.queue_recruit(String(c.recruitable_types()[0].id)), "")
+	assert_eq(c.queue_recruit(String(c.recruitable_types()[1].id)), "", "a second unit, so the two recruits are two tokens")
 	tray.refresh(c)
 	assert_eq(_shape(tray), [["1", "march"], ["2", "recruit"], ["3", "recruit"]], "the road move is number 1")
 	var via: String = c.orders()[0].via
@@ -374,28 +374,98 @@ func test_gold_after_ends_the_tray_while_an_order_is_paid_from_gold() -> void:
 	tray.free()
 
 
-func test_past_seven_tokens_the_tray_scrolls_sideways() -> void:
+func test_a_run_of_the_same_recruit_is_one_tray_token_and_its_cross_takes_back_one() -> void:
 	var s := _world()
 	var c := OrdersController.new(s, CLANS)
-	var tray := _tray(c)
-	var counts := []
-	for i in 8:  # the capital takes eight recruits a turn
+	for i in 5:
 		assert_eq(c.queue_recruit("tuskers"), "", "recruit %d" % (i + 1))
-		tray.refresh(c)
-		counts.append([tray.tokens().size(), tray.visible_tokens(), tray.scrolls()])
-	assert_eq(counts[6], [7, 7, false], "seven tokens: no scroll")
-	assert_eq(counts[7], [8, 7, true], "an eighth: seven show and the strip scrolls")
-	assert_eq(c.queue_move(_spare(s), s.find_province("fangridge").neighbors[0]), "", "a march is a ninth token")
-	tray.refresh(c)
-	assert_eq([tray.tokens().size(), tray.visible_tokens(), tray.scrolls()], [9, 7, true])
-	assert_eq(tray.scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_AUTO, "sideways")
-	assert_eq(tray.scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
-	var width := 0.0
-	for k in 7:
-		width += tray.tokens()[k].get_combined_minimum_size().x
-	width += 6.0 * OrderTray.GAP
-	assert_eq(tray.scroll.custom_minimum_size.x, ceilf(width), "the viewport is exactly seven tokens wide")
-	assert_eq(_shape(tray).map(func(x): return x[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9"], "all nine are there to scroll to, numbered in order")
+	assert_eq(c.queue_move(_spare(s), s.find_province("fangridge").neighbors[0]), "", "a march after them")
+	assert_eq(c.queue_recruit("tuskers"), "", "and a sixth recruit after the march")
+	var tray := _tray(c)
+	assert_eq(_shape(tray), [["1-5", "recruit"], ["6", "march"], ["7", "recruit"]], "the run of five is one token; one after the march is its own, so the numbers stay in order")
+	var run: OrderToken = tray.tokens()[0]
+	assert_eq(run.indices, [0, 1, 2, 3, 4])
+	assert_eq(int(run.mark.units), 5)
+	assert_true(run.label.text.begins_with("×5"), "its words say how many: %s" % run.label.text)
+	assert_eq(run.cancel_index(), 4, "its cross takes back the last of the run")
+	var cancelled := []
+	tray.order_cancelled.connect(func(i): cancelled.append(i))
+	run.cross.pressed.emit()
+	assert_eq(cancelled, [4], "one at a time")
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	run.gui_input.emit(ev)
+	assert_eq(cancelled, [4, 4], "a right-click too")
+	assert_true(run.get_tooltip(Vector2.ZERO).begins_with("1-5"), "its tooltip names the run's numbers")
+	assert_eq(tray.token_for(3), run, "every order of the run finds its token")
+	tray.free()
+
+
+## Newcomer round 2 (t06_tray_clipped.png): with the Chronicle open the strip scrolled and its first orders went out of sight. Now the tray
+## steps down instead: the words, then the number and icon, then the first tokens and "+N more" with the rest in a list. No scroll.
+func test_a_long_tray_drops_the_words_then_puts_the_newest_behind_more_and_never_scrolls() -> void:
+	var s := _world()
+	var c := OrdersController.new(s, CLANS)
+	var add := _adders(s)
+	for cls in ["march", "recruit", "fortify", "ritual", "muster", "research"]:
+		assert_eq(add[cls].call(c), "", cls)
+	var types := ["tuskers", "fangthrowers"]
+	for i in 4:
+		assert_eq(c.queue_recruit(types[i % 2]), "", "recruit %d, the two units in turn so none fold" % (i + 1))
+	var tray := _tray(c)
+	var n := tray.tokens().size()
+	assert_true(n >= 10, "a long tray: %d tokens" % n)
+	assert_true(tray.find_children("*", "ScrollContainer", true, false).is_empty(), "there is no scroll to hide orders in")
+	# room for all of them with their words
+	tray.set_max_width(10000.0)
+	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.WORDS, n, false], "wide: every token with its words")
+	var words_w := 0.0
+	var icons_w := 0.0
+	for t in tray.tokens():
+		assert_true(t.label.visible, "%s shows its words" % t.name)
+		words_w += t.width_for(true) + OrderTray.GAP
+		icons_w += t.width_for(false) + OrderTray.GAP
+	assert_true(icons_w < words_w, "a number and icon is narrower than the words")
+	# room for every token as number and icon, not with words
+	tray.set_max_width(icons_w + 20.0)
+	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.ICONS, n, false], "every token stays, as number and icon")
+	for t in tray.tokens():
+		assert_false(t.label.visible, "%s's words go to the tooltip" % t.name)
+		assert_true(t.get_parent() == tray.strip, "and it is in the strip")
+	# room for four
+	var four := 0.0
+	for k in 4:
+		four += tray.tokens()[k].width_for(false) + OrderTray.GAP
+	tray.set_max_width(four + tray._more_width(n - 4) + 1.0)
+	assert_eq(tray.fit_mode(), OrderTray.Fit.MORE)
+	assert_eq(tray.visible_tokens(), 4, "the first four show")
+	assert_eq(tray.tokens().slice(0, 4).map(func(t): return t.get_parent()), [tray.strip, tray.strip, tray.strip, tray.strip], "in the strip")
+	assert_true(tray.more_button.visible, "and a \"+N more\" token")
+	assert_eq(tray.more_button.text, "+%d more" % (n - 4))
+	assert_eq(tray.more_tokens().size(), n - 4, "the newest are behind it")
+	for t in tray.more_tokens():
+		assert_eq(t.get_parent(), tray.more_list, "%s is in the list" % t.name)
+		assert_true(t.label.visible, "with its words")
+	var tip := tray.more_button.tooltip_text
+	assert_true(tip.contains(String(tray.more_tokens()[0].mark.label)), "its tooltip names what is behind it: %s" % tip)
+	var listed_strip := 0.0
+	for k in 4:
+		listed_strip += tray.tokens()[k].width_for(false)
+	assert_true(listed_strip + 3 * OrderTray.GAP + OrderTray.GAP + tray._more_width(n - 4) <= tray.max_width, "the strip and \"+N more\" fit the room")
+	# a click in the list asks for the order's card, like a token in the strip
+	var pressed := []
+	tray.order_pressed.connect(func(i): pressed.append(i))
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	tray.more_tokens()[0].gui_input.emit(ev)
+	assert_eq(pressed, [tray.more_tokens()[0].index], "a click on a listed order asks for its card")
+	# room again: everything comes back to the strip
+	tray.set_max_width(10000.0)
+	assert_eq([tray.fit_mode(), tray.visible_tokens(), tray.more_button.visible], [OrderTray.Fit.WORDS, n, false], "and back")
+	assert_eq(tray.tokens().map(func(t): return t.get_parent()), tray.tokens().map(func(_t): return tray.strip), "every token in the strip again")
+	assert_eq(_shape(tray).map(func(x): return x[0]).slice(0, 5), ["1", "2", "3", "4", "5"], "in their order")
 	tray.free()
 
 
@@ -431,7 +501,7 @@ func test_the_tray_never_holds_another_players_orders() -> void:
 	var theirs := OrdersController.new(session.state(), CROWN, session)
 	tray.refresh(theirs)
 	assert_eq(tray.tokens().size(), 0, "the other seat's controller shows nothing of seat 1's orders")
-	assert_false(tray.scroll.visible or tray.gold_box.visible)
+	assert_false(tray.strip.visible or tray.gold_box.visible)
 	tray.refresh(null)
 	assert_eq(tray.tokens().size(), 0, "and no controller, no tokens")
 	tray.free()
@@ -507,7 +577,7 @@ func test_the_cross_and_a_right_click_cancel_and_the_numbers_reflow() -> void:
 	map.select_province("westwatch")
 	map.select_province("crownkeep")
 	for i in 2:
-		(map.details.find_children("Recruit_*", "Button", true, false)[0] as Button).pressed.emit()
+		(map.details.find_children("Recruit_*", "Button", true, false)[i] as Button).pressed.emit()  # two units: two tokens
 	var tray := map.table().tray_slot()
 	assert_eq(_shape(tray), [["1", "march"], ["2", "recruit"], ["3", "recruit"]])
 	# a right-click on the second token
