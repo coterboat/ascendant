@@ -68,10 +68,16 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 	var icon := "siege"
 	match kind:
 		"besiege":
+			# Newcomer round 1: "besiege · storm now: likely win" read as "you fight and win". The first line says there is no battle,
+			# the last how to fight now instead (Storm now, on the army's card once the march is ordered) and what that would be.
 			var joins := SiegeRules.besiegers(view, dest.id).any(func(a): return a.owner == viewer)
-			lines.append("%s: %s the %s" % [dest.name, "join the siege of" if joins else "besiege", level.to_lower()])
+			lines.append("%s: %s, no battle this turn" % [dest.name, "join the siege" if joins else "besiege the %s" % level.to_lower()])
+			var fc := Forecast.siege(view, viewer, dest.id, with_move)
+			var drop := int((fc.get("damage", {}) as Dictionary).get("total", 0))
+			lines.append("walls %d of %d%s" % [dest.walls, SiegeRules.walls_max(dest.fort_level), ", down %d a turn while you wait" % drop if drop > 0 else ""])
 			var storm := _short_odds(FortView.siege_odds("storm", view, viewer, dest.id, with_move))
-			lines.append("walls %d of %d%s" % [dest.walls, SiegeRules.walls_max(dest.fort_level), " · storm now: %s" % storm if not storm.is_empty() else ""])
+			lines.append("to fight now, tick Storm now%s" % (": %s" % storm if not storm.is_empty() else " after the click"))
+			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)
 			var breach := _short_odds(FortView.siege_odds("breach", view, viewer, dest.id, with_move))

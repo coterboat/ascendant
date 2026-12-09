@@ -395,8 +395,14 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	var p := fresh.find_province("stonegate")
 	assert_eq(besiege.kind, "besiege")
 	_assert_compact(besiege, "a siege")
-	assert_eq(besiege.lines[0], "Stonegate: besiege the %s" % SiegeRules.level_name(p.fort_level).to_lower())
-	assert_true(String(besiege.lines[1]).begins_with("walls %d of %d" % [p.walls, SiegeRules.walls_max(p.fort_level)]), "the walls: %s" % besiege.lines[1])
+	# Newcomer round 1: a siege says plainly that it fights no battle this turn, and how to fight now instead.
+	assert_eq(besiege.lines[0], "Stonegate: besiege the %s, no battle this turn" % SiegeRules.level_name(p.fort_level).to_lower())
+	var fc := Forecast.siege(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
+	assert_true(String(besiege.lines[1]).begins_with("walls %d of %d, down %d a turn" % [p.walls, SiegeRules.walls_max(p.fort_level), int(fc.damage.total)]),
+		"the walls and how fast they drop, the siege forecast's own: %s" % besiege.lines[1])
+	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
+	assert_eq(besiege.lines[2], "to fight now, tick Storm now: %s" % storm.label, "how to storm instead, with the storm odds")
+	assert_eq(besiege.codex, "storm")
 	assert_eq(besiege.full, o.move_preview("beasts-9", "stonegate").text, "the siege paragraph is kept whole")
 	var empty := Fx.state([["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 6)]], {"stonegate": CROWN, "thornvale": CLANS})
 	assert_eq(MoveGlance.build(OrdersController.new(empty, CLANS), "beasts-9", "stonegate").kind, "empty")

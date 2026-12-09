@@ -216,7 +216,8 @@ func _add_composition(a: Army, box: Control) -> void:
 
 # --- the army's orders and actions --------------------------------------------------------------------
 
-## The army's own orders: each as the orders list words it, with its forecast, and the Storm now row of a move into a fort.
+## The army's own orders: each as the orders list words it, with its forecast. A move into a fort's Storm now is with the actions
+## (pinned, so it is in view right after the march is ordered: newcomer round 1 found it only on turn 21).
 func _add_orders(a: Army, box: Control) -> void:
 	var list := order_indexes(a)
 	if list.is_empty():
@@ -231,7 +232,6 @@ func _add_orders(a: Army, box: Control) -> void:
 		ordered.add_child(row)
 		var line := add_order_line(row, i)
 		line.add_theme_font_size_override("font_size", 16)
-		add_storm_now_row(ordered, i, row)
 
 
 ## The order types the army owns, as buttons.
@@ -274,6 +274,13 @@ func _add_actions(a: Army, box: Control) -> void:
 		siege_button.button_pressed = cards.section_open("siege")
 		siege_button.toggled.connect(func(on: bool): cards.open_section("siege", on))
 		actions.add_child(siege_button)
+	# Storm now: a move into an enemy fort besieges it (no battle this turn) unless the fort's storm is ticked. The toggle sits with
+	# the actions, so it is in view as soon as the march is ordered.
+	for i in list:
+		var target := orders.storm_target(i)
+		if target.is_empty():
+			continue
+		actions.add_child(storm_now_toggle(target))
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:

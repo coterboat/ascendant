@@ -819,7 +819,7 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 			var verb := "Join the siege of %s" % p.name if joins else "Besiege %s" % p.name
 			if queued:
 				return "%s: %s %s To storm instead, tick Storm now under this order.%s" % [verb, _decap(arrive), String(fc.text), odds]
-			return "Click to %s. %s %s Storm now instead: after the click, tick Storm now under this move in your orders.%s" % [
+			return "Click to %s: no battle this turn. %s %s To attack the walls this turn instead, click, then tick Storm now on the army's card.%s" % [
 				verb.left(1).to_lower() + verb.substr(1), arrive, String(fc.text), odds]
 		"breach":
 			var fc2 := Forecast.siege(view, faction_id, to, with_move)
