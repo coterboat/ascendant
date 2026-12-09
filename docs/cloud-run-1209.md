@@ -5,27 +5,34 @@ Branch: `claude/ascendant-48h-1209`, from `next` 663a06d. Newest entry first. Li
 
 ## Built so far (plain words)
 
-A first-time player (an AI tester that never saw the code) played a whole game and told us where it got lost. Everything below fixes
-something it hit. All of it is on this branch, tested, and looked at in the real game window.
+Three first-time players (AI testers that never saw the code) each played a whole game in the real window and wrote down where they
+got lost. Everything below fixes something one of them hit. All of it is on this branch, tested (full suite green), and looked at in
+the game window. Pictures: `docs/cloud-run-1209-shots/`.
 
-- **Buttons stay where you click.** Recruiting twice in a row used to buy the wrong unit, because a message pushed the list down. The
-  research panel's Close button and the End turn button also used to move. They stay put now.
-- **Sieges explain themselves.** Marching onto walls now says "besiege, no battle this turn", shows the garrison against your army, and
-  offers "tick Storm now to fight" with the odds, right next to March.
-- **No more surprise wipe-outs.** A risky attack warns that losing destroys the whole army. After a loss, the report says in red how
-  many fell and that the rest were cut down. An army besieging a fort shows the garrison's size and the odds if it sallies out.
-- **Two wrong numbers fixed.** A fort held by a lone captain showed a garrison of 0, and fog counted one garrison two or three times
-  (the tester saw ≈210 where the real number was ≈70).
-- **The game says what needs you.** A lost province is a notice that stays until you see it, and it tops the turn report. Research
-  keeps going down the line you chose instead of sitting idle for 27 turns, and the button says "pick one" when it really needs you.
-  A siege engine that no army can carry is refused when you order it, not after End turn.
-- **Esc does what the screen says.** It cancels a march even while a tooltip is showing. With nothing open, the menu drops down
-  under the Menu button, and a click off it only closes it.
-- **Calmer turns.** The Chronicle opens by itself only for setbacks and choices. The camera returns to where you left it after the
-  turn plays out.
-- **Smaller fixes.** A merged army's card says it merges into the other army (it used to read as if the army had died). Fortify is a
-  toggle, so a stray click can't buy a palisade. The Ruler panel uses your own colour. The Magic tab no longer tells the Clans to
-  bring the Crown's ruler.
+**What a first game feels like now** (rounds 1-3: a win on turn 34, a loss on turn 19, a win on turn 16; no crash and no error line in
+any of them)
+
+- **Buttons stay where you click.** Recruiting twice used to buy the wrong unit; the research Close button, End turn and the order
+  tray used to slide. They stay put, and the order tray never hides an order.
+- **Recruiting is quick:** "+5" and "Max" beside each unit, with the cost and gold left shown before you click.
+- **Sieges explain themselves.** Marching onto walls says "besiege, no battle this turn", shows the garrison against your army, offers
+  "Storm now" with the odds, and warns when the army inside could march out and meet you on the border.
+- **One way of saying the odds everywhere** ("likely loss · won 3 of 24 test battles"), and the hover always agrees with the line.
+- **No surprise wipe-outs.** A risky attack warns that losing destroys the whole army; a "Danger" notice says when an enemy you can see
+  could take your capital or beat your ruler's army, and what it's made of; after a loss the report says plainly what happened.
+- **The game says what needs you.** A lost province is a notice that waits for you; research carries on along your line instead of
+  sitting idle (it says when it did); a siege engine nobody can carry is refused when you order it.
+- **You always see how the game ended.** Space no longer skips the results into a rematch, and the last turn's replay doesn't give the
+  ending away.
+- **Calmer turns.** The Chronicle opens by itself only for setbacks and choices; the camera goes back where you left it; clicking
+  something in a list frames it in the middle of the map; the first battle you fight offers to let you watch it.
+- **A tougher computer.** It no longer leaves its capital empty when you're near; it holds or brings its army back.
+- **Shorter words.** Tooltips answer "what does this do for me" first, with the rules one F1 away; no developer jargon on screen.
+- **Two wrong numbers fixed:** a fort held by a lone captain showed a garrison of 0, and fog counted one garrison two or three times.
+
+**The Candlewake (third faction, behind a "Candlewake (preview)" box, off by default):** the computer now plays them properly (it used
+to never leave home against the Crown), and the new game, build, title and victory screens seat any two of the three. Its art waits on
+your verdict on the base batch (see For Alex).
 
 ## For Alex
 
