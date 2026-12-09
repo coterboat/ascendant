@@ -820,3 +820,16 @@ func test_the_live_tray_takes_real_clicks_and_keeps_clear_of_the_plates() -> voi
 		for f in DirAccess.get_files_at(SCRATCH):
 			DirAccess.remove_absolute(SCRATCH.path_join(f))
 		DirAccess.remove_absolute(SCRATCH)
+
+
+## Newcomer round 3 (1280x720, t10 and t13): the tray cut "Storm Blackwood" to "Storm Blackwo…" and "2 Sunstone Adepts" with the tray
+## half empty: the marks cut every label at 14 letters though a token holds 150 px of words. A label is cut only past what a token can
+## show (where the tray has no room for every token's words, the fit shows them all as number and icon instead).
+func test_a_tray_word_is_not_cut_short_of_what_a_token_holds() -> void:
+	var font := ThemeDB.get_project_theme().get_font("font", "Label") if ThemeDB.get_project_theme() != null else ThemeDB.fallback_font
+	for words in ["Storm Blackwood", "×2 Sunstone Adepts", "Storm Fangridge"]:
+		assert_eq(OrderMarks._cut(words), words, "\"%s\" is whole" % words)
+		var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiPalette.TYPE_FLOOR).x + 2.0
+		assert_true(w <= OrderToken.LABEL_MAX, "and a token holds it (%d px of %d)" % [w, OrderToken.LABEL_MAX])
+	var long := "Storm the Unconquered Citadel"
+	assert_true(OrderMarks._cut(long).ends_with("…") and OrderMarks._cut(long).length() == OrderMarks.LABEL_MAX, "a longer label is still cut")
