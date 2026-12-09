@@ -25,6 +25,11 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 ## 12-09: baseline and first fixes
 
 **Landed**
+- 7a2b5ab `fix:` a recruit never moves the recruit buttons under the pointer (newcomer round 1, turns 9 and 20: the second click on
+  "Recruit Sunspears" bought the unit above it). Order cards keep a fixed two-line slot for the order's result; "View fortress" moved
+  under the recruit buttons. Verified: new test in test_order_status; card, layout and screen tests 295 passed, 0 failed; in the real
+  window two clicks on one spot bought the same unit twice; army card shot at 100% and 125% (0 ERROR lines), looked at.
+- `play.sh start --resume` keeps a session's saves (the container restarted mid-playtest; the newcomer resumed from turn 21).
 - e561e01 `fix: #323` the cast dialog's deferred fit is a method callable (a freed dialog is skipped; no more SCRIPT ERROR at the
   runner's exit).
 - 3b1ebe0 `fix: #283` the Rulers panel paints "Your ruler" in your seat colour when you play the Clans (test added).
