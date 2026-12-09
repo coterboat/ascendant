@@ -126,6 +126,11 @@ var _px := 1.0
 var _span_fit := 600.0
 var _action_goal := {}  ## the frame of this turn's action (_frame_action): where the camera settles when the playback ends
 var _action_zoom := 0.0
+## Newcomer round 1 ("the camera resets on the new turn", zoomed in on the capital, and the player zoomed out the same way every
+## turn): the camera as the player left it when the playback began, where it returns when the playback ends, unless
+## `stay_on_action` (set by the game screen for a turn that needs the player there: a province of theirs lost) keeps it on the action.
+var _pre_play := {}
+var stay_on_action := false
 var _fit_rect := Rect2() ## UX-1: where the whole-map framing goes, in this board's pixels (empty: the whole board)
 var _fit_target := Vector2.ZERO ## the ground point the whole-map camera looks at (the land's centre, slid so it lands in _fit_rect)
 var _fit_size := Vector2.ZERO
@@ -490,6 +495,7 @@ func play_turn(before: GameState, events: Array, after: GameState) -> bool:
 	_playing = true
 	armies.play(plan, start, after)
 	decals.begin_play() ## M5-9
+	_pre_play = {"goal": goal.duplicate(), "zoom": zoom}
 	_frame_action(plan)
 	_sync_marks()
 	if overlay != null:
@@ -561,15 +567,23 @@ func action_neighbours(pts: Array) -> Array:
 	return out
 
 
-## UI-POLISH-1: when the playback ends, the camera eases back from its last battle to the turn's action and its neighbours, unless the
-## player moved it meanwhile (a pan or a zoom drops the frame) or a close-up is open.
+## UI-POLISH-1: when the playback ends, the camera eases back from its last battle, unless the player moved it meanwhile (a pan or a
+## zoom drops the frame) or a close-up is open. Newcomer round 1: it eases back to where the player had it before the playback, so
+## the view they set up is theirs every turn; only with `stay_on_action` (a province of theirs lost) does it settle on the turn's
+## action and its neighbours.
 func settle_on_action() -> void:
 	if _action_goal.is_empty() or not closeup.is_empty():
 		_action_goal = {}
+		_pre_play = {}
 		return
-	zoom = _action_zoom
-	goal = _action_goal.duplicate()
+	if stay_on_action or _pre_play.is_empty():
+		zoom = _action_zoom
+		goal = _action_goal.duplicate()
+	else:
+		zoom = float(_pre_play.zoom)
+		goal = (_pre_play.goal as Dictionary).duplicate()
 	_action_goal = {}
+	_pre_play = {}
 
 
 func is_playing() -> bool:

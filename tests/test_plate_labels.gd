@@ -245,11 +245,11 @@ func _check_detail(b: Board3D, st: GameState, pid: String) -> void:
 	assert_eq((gold.get_node("IncomeLabel") as Label).text, str(int(Breakdown.province_income(st, pid).total)), "%s: the gold is the province's income" % pid)
 	assert_eq((gold.get_node("Icon") as TextureRect).texture, UiIcons.icon("gold", UiIcons.SIZE_SMALL), "an icon from the set")
 	var gar: Control = pl.parts.garrison
-	var units := 0
+	var fighters := 0
 	for a in st.armies:
 		if a.location == pid and a.owner == p.owner:
-			units += a.units.size()
-	assert_eq((gar.get_node("Number") as Label).text, str(units), "%s: the garrison counts its owner's units standing there" % pid)
+			fighters += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+	assert_eq((gar.get_node("Number") as Label).text, str(fighters), "%s: the garrison counts its owner's fighters standing there, commanders and a ruler too" % pid)
 	assert_eq((gar.get_node("Icon") as TextureRect).texture, UiIcons.icon("garrison", UiIcons.SIZE_SMALL))
 	assert_true(p.fort_level > 0 and pl.parts.has("walls"), "%s is a fort with walls" % pid)
 	var walls: Control = pl.parts.walls
@@ -381,6 +381,56 @@ func test_a_plain_game_plate_links_province_and_has_no_sight_words() -> void:
 
 
 # --- garrison: the viewer's own knowledge ------------------------------------------------------------------
+
+## Newcomer round 1 (t08): Stonegate's plate said garrison 0, and marching in was still a fight, because its Hold Captain (a commander,
+## not a unit) still stood there. The garrison counts fighters, and a garrison of leaders alone says it still defends.
+## Newcomer round 1 (t32): Fangridge read "≈210" glimpsed and 69 once in clear sight. A glimpse pools a rival's armies in a province into
+## stand-ins that all carry the pool's one rounded total; the garrison summed it once per stand-in. It counts it once.
+func test_a_glimpsed_garrison_counts_its_sighting_once() -> void:
+	var s := F.state([
+		["beasts-1", "beasts", "fangridge", F.units("tuskers", 30) + ["warchief"]],
+		["beasts-2", "beasts", "fangridge", F.units("fangthrowers", 20) + ["warchief"]],
+		["beasts-3", "beasts", "fangridge", F.units("war_bear", 10) + ["warchief"]],
+		["kingdom-1", "kingdom", "crownkeep", F.units("knights", 2)],
+	], {"ironspike": "kingdom", "fangridge": "beasts"})
+	s.setup_fog([])
+	var session := GameSession.new(s, ["kingdom", "beasts"], 5, StubBattleResolver.new())
+	var view := session.state_for("kingdom")
+	var level := String(FogRules.sight(view, "kingdom").get("fangridge", ""))
+	assert_eq(level, FogRules.GLIMPSE, "glimpsed from Ironspike")
+	var stand_ins := view.armies.filter(func(a): return a.location == "fangridge")
+	assert_true(stand_ins.size() > 1, "more than one stand-in (%d), each with the pool's total" % stand_ins.size())
+	var g := FogView.garrison_of(view, "fangridge", level)
+	assert_true(bool(g.approx), "glimpsed: rounded")
+	assert_true(int(g.units) >= 50 and int(g.units) <= 70, "about 60 units, not %d" % int(g.units))
+	assert_eq(int(g.leaders), 3, "three Warchiefs")
+	assert_eq(String(g.text), "≈%d" % (int(g.units) + 3))
+	assert_true(FogView.garrison_words("Fangridge", g).contains("and its 3 Warchiefs, who fight too"), FogView.garrison_words("Fangridge", g))
+
+
+func test_a_garrison_of_a_lone_commander_is_not_zero() -> void:
+	var s := GameState.with_sieges(5, {}, {"rulers": true})
+	assert_true(s.setup_independents([]), "a game with the Free Holds")
+	var holds: Army = s.garrison_at("stonegate")
+	assert_true(holds != null and holds.commander != null, "Stonegate's Free Holds have a Hold Captain")
+	holds.units.clear()  # the battle killed every unit and the captain survived (t08)
+	var g := FogView.garrison_of(s, "stonegate", "")
+	assert_eq(int(g.count), 1, "the captain fights: one fighter")
+	assert_eq(String(g.text), "1")
+	assert_eq(int(g.units), 0)
+	var words := FogView.garrison_words("Stonegate", g)
+	assert_true(words.begins_with("No units stand in Stonegate, but its Hold Captain still does"), words)
+	assert_true(words.contains("fights a battle there"), words)
+	# A garrison with units counts them and its commander, and says so.
+	var full := GameState.with_sieges(5, {}, {"rulers": true})
+	full.setup_independents([])
+	var g2 := FogView.garrison_of(full, "stonegate", "")
+	var h2: Army = full.garrison_at("stonegate")
+	assert_eq(int(g2.count), h2.units.size() + 1)
+	assert_true(FogView.garrison_words("Stonegate", g2).contains("%d units and its Hold Captain, who fights too" % h2.units.size()),
+		FogView.garrison_words("Stonegate", g2))
+	assert_eq(String(FogView.garrison_of(full, "stonegate", FogRules.VEILED).text), "?", "out of sight: not known")
+
 
 func test_the_garrison_stat_is_only_what_the_viewer_may_say() -> void:
 	var checked := 0

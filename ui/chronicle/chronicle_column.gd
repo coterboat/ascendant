@@ -332,9 +332,9 @@ func show_state(state: Dictionary) -> void:
 	var dismissed := int(state.get("dismissed_count", 0))
 	restore_button.visible = dismissed > 0
 	restore_button.text = "Restore (%d)" % dismissed
-	var at := ChronicleModel.AUTO_OPEN.find(String(state.get("auto_open", "important")))
+	var at := ChronicleModel.AUTO_OPEN.find(String(state.get("auto_open", ChronicleSettings.default_auto_open)))
 	auto_option.select(maxi(at, 0))
-	auto_option.tooltip_text = TooltipText.plain("When the Chronicle opens by itself", String(ChronicleModel.AUTO_OPEN_HELP.get(String(state.get("auto_open", "important")), "")))
+	auto_option.tooltip_text = TooltipText.plain("When the Chronicle opens by itself", String(ChronicleModel.AUTO_OPEN_HELP.get(String(state.get("auto_open", ChronicleSettings.default_auto_open)), "")))
 	_building = false
 	scroll.set_deferred("scroll_vertical", keep_scroll)
 

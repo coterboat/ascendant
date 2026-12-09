@@ -764,46 +764,20 @@ func _place_focus_tip() -> void:
 	_focus_tip.position = at.round()
 
 
-## The garrison of `pid` as the viewer may state it: {"count", "approx", "known", "text", "armies"}. The armies standing in the province
-## that are its owner's (a neutral province's: the Free Holds' garrison), read from the state the board shows, which in a fog game is the
-## viewer's view: a rival's garrison in clear sight is exact, glimpsed it is the plate's "≈" estimate, and out of sight it is not known
-## ("?"), never what is really there.
+## The garrison of `pid` as the viewer may state it: FogView.garrison_of (the fighters who defend it, commanders and a ruler
+## included, so a lone commander never reads as an empty "0"), from the state the board shows, which in a fog game is the viewer's
+## view: exact in clear sight, the "≈" estimate glimpsed, "?" out of sight, never what is really there.
 func garrison_of(st: GameState, pid: String, level: String) -> Dictionary:
-	var out := {"count": 0, "approx": false, "known": true, "text": "0", "armies": 0}
-	var p := st.find_province(pid)
-	if p == null:
-		return out
-	if level == FogRules.VEILED or level == FogView.NEVER:
-		out.known = false
-		out.text = "?"
-		return out
-	var owner_id: String = p.owner if not p.owner.is_empty() else IndependentData.FACTION_ID
-	for a in st.armies:
-		if a.location != pid or a.owner != owner_id or Vision.is_memory(a):
-			continue
-		out.armies += 1
-		if Vision.is_stand_in(a) and String(a.seen.get("level", "")) == FogRules.GLIMPSE:
-			out.approx = true
-			out.count += int((a.seen.get("total", {}) as Dictionary).get("shown", a.units.size()))
-		else:
-			out.count += a.units.size()
-	out.text = ("≈%d" if out.approx else "%d") % out.count
-	return out
+	return FogView.garrison_of(st, pid, level)
 
 
-## The words of the garrison stat's hover: how many units stand there, how sure the viewer is, what it is for.
+## The words of the garrison stat's hover: how many fighters stand there, how sure the viewer is, what a march meets.
 func garrison_tooltip(st: GameState, pid: String, g: Dictionary) -> String:
 	var p := st.find_province(pid)
 	var where: String = p.name if p != null else "the province"
 	if not bool(g.known):
-		return TooltipText.plain("Garrison: not known", "You can't see %s now, so you can't say who stands in it. A rival's armies out of sight show only as grey ghosts of what you last saw. Land in clear sight shows its garrison exactly." % where)
-	var body := "%s units stand in %s, in %s, defending it." % [("About %d" % int(g.count)) if bool(g.approx) else str(int(g.count)), where,
-		TooltipText.count(int(g.armies), "army", "armies")]
-	if int(g.armies) == 0:
-		body = "No army stands in %s: an enemy that marches in takes it without a battle." % where
-	elif bool(g.approx):
-		body += " You glimpse them, so the number is rounded."
-	return TooltipText.plain("Garrison: %s" % String(g.text), body)
+		return TooltipText.plain("Garrison: not known", FogView.garrison_words(where, g))
+	return TooltipText.plain("Garrison: %s" % String(g.text), FogView.garrison_words(where, g))
 
 
 ## The plates follow the ground's sight (Board3D._sync_vision): the garrison stat's number and words are the viewer's, level by level.

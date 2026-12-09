@@ -221,14 +221,16 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 	_refresh_order_marks()
 
 
-func select_province(province_id: String) -> void:
-	_select_province(province_id, false)
+## `frame`: the camera glides to keep it in view (UI-FIT). The start of a turn selects the capital for recruiting with `frame` false
+## (newcomer round 1: the camera jumped back to the capital every turn), so the view stays where the player left it.
+func select_province(province_id: String, frame: bool = true) -> void:
+	_select_province(province_id, false, frame)
 
 
 ## `keep_army`: the click was on an army (select_army), so the army stays selected. A click on the land is the province side
 ## (UX-3, design/UX_WAR_TABLE.md §3: a province and an army are two distinct sides), so the army that stands there is unselected
 ## and the province card opens; with one of your armies selected a click on ANOTHER province still orders its move.
-func _select_province(province_id: String, keep_army: bool) -> void:
+func _select_province(province_id: String, keep_army: bool, frame: bool = true) -> void:
 	if state == null or state.find_province(province_id) == null:
 		return
 	if casting():  # M5-8: with the cast dialog open, a lit province is the target; any other click changes nothing
@@ -265,7 +267,7 @@ func _select_province(province_id: String, keep_army: bool) -> void:
 	_update_road_targets()
 	_announce_selection(true)
 	_sync_board()
-	if board != null and board.has_method("keep_in_view") and hud.has_layout():
+	if frame and board != null and board.has_method("keep_in_view") and hud.has_layout():
 		board.call("keep_in_view", province_id, hud.framing_area())  # UI-FIT (#237): never left under the card it opens
 	province_selected.emit(province_id)
 
@@ -1016,7 +1018,8 @@ func queue_move(army_id: String, to_province: String) -> String:
 		status_text = "Relief ordered: it marches into %s when the turn ends, and the garrison comes out to join it: %s. Untick them in %s's fort panel to keep them in." % [
 			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id))), place]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
-		status_text = "Move ordered: it besieges %s when the turn ends. Tick Storm now on the order to storm from the march instead." % state.find_province(to_province).name
+		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
+		status_text = "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % state.find_province(to_province).name
 	_status_about(before, [about_army(army_id), about_province(to_province)])  # a refusal shows on the province clicked too
 	_order_sound(reason, "march")
 	_orders_changed()

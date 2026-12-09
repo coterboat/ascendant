@@ -742,11 +742,11 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 			out.text = "Nothing is left to research: your path and your arcana are researched or closed. At the end of this turn your scholars sell %d research for %d gold (%d research a gold)." % [
 				int(sold.research), int(sold.gold), MagicData.RESEARCH_SOLD]
 		elif AscensionRules.path_complete(view, faction_id) and MagicRules.has_magic(view):
-			out.text = "Path complete. Your arcana are still open: choose a spell in the Magic tab (%d research waiting, %d a turn)." % [pool, per_turn]
+			out.text = "Path complete. Your arcana are still open: choose a spell in the Magic tab (%d research points saved, %d a turn)." % [pool, per_turn]
 		elif AscensionRules.path_complete(view, faction_id):
 			out.text = "Path complete: everything on your path is researched or closed. Research keeps saving up (%d now, %d a turn)." % [pool, per_turn]
 		else:
-			out.text = "Choose what to research: %d research is waiting, and you gain %d a turn (%s)." % [pool, per_turn, rate.short]
+			out.text = "Nothing is being researched. %d research points are saved, not lost, and you gain %d a turn (%s): pick what to research next." % [pool, per_turn, rate.short]
 		return out
 	var check := AscensionRules.check_research(view, faction_id, target)
 	out.target = target
@@ -892,7 +892,7 @@ static func _besieger_odds(state: GameState, fid: String, p: Province, orders: A
 	var storm := storm_odds(state, fid, p.id, orders)
 	out["storm_odds"] = storm
 	if storm.ok:
-		out.text += " Storming now: %s." % _odds_words(storm)
+		out.text += " Storming now: %s%s." % [_odds_words(storm), "; a lost storm destroys every army of yours there" if loss_risky(storm) else ""]
 	var breach := breach_odds(state, fid, p.id, orders)
 	out["breach_odds"] = breach
 	if breach.ok:
@@ -1328,7 +1328,8 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 		return out
 	out.name = ut.name
 	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
-	var priced := TurnResolver.price_recruits(view, faction_id, paid + [RecruitOrder.new(unit_type_id, at)])
+	var priced := TurnResolver.price_recruits(view, faction_id, paid + [RecruitOrder.new(unit_type_id, at)], null, 0,
+		TurnResolver.marches_of(orders))
 	var r: Dictionary = priced.results.back()
 	if not r.ok:
 		out.code = String(r.code)
@@ -1354,8 +1355,11 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 			return out
 		joins = null if into.begins_with(RecruitOrder.NEW_PREFIX) else view.find_army(into)
 	else:
+		# Newcomer round 1: marches run before recruits, so the army a recruit joins is one standing there after this turn's marches
+		# (TurnResolver._add_recruit picks it from that board), not one that marches out.
+		var marches := TurnResolver.marches_of(orders)
 		for a in TurnResolver._sorted_armies(view):
-			if a.owner != faction_id or a.location != place or a.ruler != null:
+			if a.owner != faction_id or String(marches.get(a.id, a.location)) != place or a.ruler != null:
 				continue
 			if SiegeRules.is_engine(ut) and not SiegeRules.can_carry(a):
 				continue
@@ -1385,9 +1389,32 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 		var verb := "lead" if ut.is_commander else "join"
 		out.text = "%s: they %s %s." % [head, verb, TurnReportText.army_title(view, joins, false)]
 	else:
-		out.text = "%s: they form a new army there." % head
+		out.text = "%s: they form a new army there.%s" % [head, _why_new_army(view, faction_id, place, orders)]
 	out.text += WickRules.recruit_words(view, faction_id, joins, ut)  # CW-2 (§2.5): what joining does to its flame
 	return out
+
+
+## Newcomer round 1 ("recruits never join the ruler's army, so a new small army forms at the capital every turn"): why a recruit at
+## `place` forms a new army when armies of yours stand there, and how to gather recruits instead. "" when no army of yours is there.
+static func _why_new_army(view: GameState, faction_id: String, place: String, orders: Array) -> String:
+	var marches := TurnResolver.marches_of(orders)
+	var leaving: Army = null
+	var ruler: Army = null
+	for a in TurnResolver._sorted_armies(view):
+		if a.owner != faction_id or a.location != place:
+			continue
+		if String(marches.get(a.id, place)) != place:
+			if leaving == null:
+				leaving = a
+		elif a.ruler != null:
+			ruler = a
+	var name := view.find_province(place).name if view.find_province(place) != null else place
+	if leaving != null:
+		return " %s marches out first (marches come before recruits), so it can't take them; leave an army at %s to gather them." % [
+			RulerRules._cap(TurnReportText.army_title(view, leaving, false)), name]
+	if ruler != null:
+		return " Your ruler travels alone, so recruits never join the ruler's army: they gather in an army of their own, and later recruits at %s join that army while it stays there." % name
+	return ""
 
 
 ## CW-2 (design/CANDLEWAKE.md §2.5): the orders forecast's flame line for every army of `faction_id` that keeps a flame, where it
@@ -1425,6 +1452,20 @@ static func _sieges_of(state: GameState, faction_id: String) -> Array:
 
 ## The mark that a forecast's guesses are one hover away (§2.10).
 const INFO := "ⓘ"
+## Newcomer round 1: "5 of 13 fell", yet the whole army was gone, and nothing had warned of it. There are no retreats (TurnResolver:
+## every army of a side that loses a battle is destroyed, the fighters who flee cut down), so a forecast that isn't a likely win says so.
+const LOSS_WARNING := "If you lose, every army of yours in the battle is destroyed, not only the fighters who fall: there are no retreats, and those who flee are cut down."
+
+
+## True when `odds` (a battle_odds-shaped result, or a fog view_odds one with its "top" figure) is a real battle that is not a likely win,
+## so its forecast warns that losing destroys the whole army (LOSS_WARNING).
+static func loss_risky(odds: Dictionary) -> bool:
+	if odds.is_empty() or not odds.has("label") or bool(odds.get("no_odds", false)):
+		return false
+	if String(odds.label) != "likely win":
+		return true
+	var top: Dictionary = odds.get("top", {})
+	return top.has("label") and String(top.label) != "likely win"
 
 
 ## True when `state` is one player's view of a fog game (§2.7): its forecasts carry the fog text.

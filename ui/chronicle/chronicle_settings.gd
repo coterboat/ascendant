@@ -4,8 +4,9 @@ extends RefCounted
 ## (GameSettings.default_path), the way the battle screen keeps [battle]. They are the same for every game and every player at the table
 ## and hold no game facts: which kinds of announcement are hidden, how the list is sorted, whether the medallion stack is shown, and when
 ## the Chronicle opens by itself at the start of a turn.
-##   auto_open     ChronicleModel.AUTO_OPEN: "important" (the default: a battle you fought with its report, an army lost, land won or lost,
-##                 anything that needs you), "needs_you", "always", "never", or "report" (today's full report as a modal, every turn)
+##   auto_open     ChronicleModel.AUTO_OPEN: "setbacks" (the default: a battle lost, an army, a province or the ruler lost, a refused order,
+##                 a new need), "important" (a battle you fought with its report, an army lost, land won or lost, anything that needs you),
+##                 "needs_you", "always", "never", or "report" (today's full report as a modal, every turn)
 ##   sort          ChronicleModel.SORTS: "importance" (the default), "place" or "kind"
 ##   hidden        kinds the filter chips have switched off (a hidden kind still counts: "3 hidden")
 ##   stack_shown   the left-edge medallions are showing (true) or folded away (false)
@@ -15,9 +16,9 @@ extends RefCounted
 
 const SECTION := "chronicle"
 
-## What a fresh install opens by itself: "important". tests/runner.gd sets it to "report" for the whole suite, so every older test that
+## What a fresh install opens by itself: "setbacks" (newcomer round 1). tests/runner.gd sets it to "report" for the whole suite, so every older test that
 ## reads today's modal report at the start of a turn still does; the Chronicle's own tests set the field they mean.
-static var default_auto_open := "important"
+static var default_auto_open := "setbacks"  # newcomer round 1: "important" opened it nearly every turn of a war
 ## UX-5: when the seal opens the Plan first (review before sealing), and what a fresh install does: "first_game". tests/runner.gd sets it
 ## to "never" for the whole suite, so every older test's End turn still ends the turn at once; the Plan's own tests set the field they mean.
 const REVIEWS := ["first_game", "always", "never"]

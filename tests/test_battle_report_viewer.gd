@@ -285,6 +285,31 @@ func test_a_rout_names_who_broke_with_a_morale_breakdown() -> void:
 	v.free()
 
 
+## Newcomer round 1 (t11, t18): "5 of 13 fell", yet the whole army was gone. Under the result the report says it: how many fell, and
+## that the rest fled and were cut down with the army (there are no retreats).
+func test_the_headline_says_the_survivors_of_a_lost_battle_went_with_the_army() -> void:
+	var e := _rout_battle()
+	var k := _side(e.numbers.report, "kingdom")
+	var fled: int = int(k.fighters_start) - int(k.fighters_lost)
+	var v := _viewer()
+	assert_true(v.show_event(e))
+	var loss := v.section("why").find_child("LossLabel", true, false) as Label
+	assert_true(loss != null, "the why box says what the loss cost")
+	if loss:
+		var expected := "Aurel Crown lost: %d of its %d fighters fell in the fight, and the other %d fled and %s cut down." % [
+			int(k.fighters_lost), int(k.fighters_start), fled, "was" if fled == 1 else "were"]
+		assert_true(fled <= 0 or loss.text.begins_with(expected), "%s / %s" % [loss.text, expected])
+		assert_true(loss.text.contains("there are no retreats") or fled <= 0, loss.text)
+	assert_eq(v.section("why").find_children("LossLabel", "", true, false).size(), 1, "only the side that lost")
+	v.free()
+	# A side that lost without breaking (the round cap) went with its army too.
+	var cap := _round_cap_report()
+	var beasts := _side(cap, "beasts")
+	var words := TurnReportText.loss_sentence(beasts, String(cap.winner))
+	assert_true(words.contains("the other 1 was destroyed with its army"), words)
+	assert_eq(TurnReportText.loss_sentence(_side(cap, "kingdom"), String(cap.winner)), "", "the winner lost nothing to say")
+
+
 func test_round_cap_section_only_when_the_battle_ran_out_of_rounds() -> void:
 	var v := _viewer()
 	assert_true(v.show_report(_round_cap_report()))

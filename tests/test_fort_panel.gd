@@ -330,8 +330,8 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var map := _map(s, CLANS)
 	map.select_army("beasts-9")
 	var preview := map.preview_move("stonegate")
-	assert_true(preview.begins_with("Click to join the siege of Stonegate."), "the Clans already besiege it: %s" % preview)
-	assert_true(preview.contains("Storm now"), "and offers Storm now: %s" % preview)
+	assert_true(preview.begins_with("Click to join the siege of Stonegate: no battle this turn."), "the Clans already besiege it: %s" % preview)
+	assert_true(preview.contains("tick Storm now on the army's card"), "and says where Storm now is: %s" % preview)
 	assert_false(preview.contains("+2 fort") or preview.contains("its fort gives"), "no promise of the old fort bonus: %s" % preview)
 	var fc := Forecast.siege(s, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
 	assert_true(preview.contains("reach 0"), "with the siege forecast: %s" % preview)
@@ -339,7 +339,13 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	assert_true(preview.contains(str(int(fc.breach_turn))), "the breach turn from Forecast.siege: %s" % preview)
 	assert_eq(map.queue_move("beasts-9", "stonegate"), "")
 	assert_true(map.orders.order_texts()[0].begins_with("Join the siege of Stonegate: the Clans' 9th"), map.orders.order_texts()[0])
-	var row_toggle := _node(map.details, "StormNowToggle") as BaseButton
+	# Newcomer round 1: the status says plainly there is no battle, and Storm now is with the army card's pinned actions, in view
+	# right after the march (not under its order line, below the fold).
+	assert_eq(map.status_text, "Siege ordered: no battle at Stonegate this turn. To fight now, tick Storm now above.")
+	var actions := _node(map.details, "ArmyActions")
+	var row_toggle := _node(actions, "StormNowToggle") as BaseButton
+	assert_true(map.cards.pinned.is_ancestor_of(row_toggle), "the toggle is pinned above the scrolling card")
+	assert_true(row_toggle.tooltip_text.contains("no battle this turn"), row_toggle.tooltip_text)
 	assert_false(row_toggle.button_pressed)
 	row_toggle.button_pressed = true
 	assert_eq(_siege_orders(map).size(), 1, "Storm now on the move queues the fort's storm")
@@ -351,10 +357,41 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var m2 := _map(fresh, CLANS)
 	m2.select_army("beasts-9")
 	var p2 := m2.preview_move("stonegate")
-	assert_true(p2.begins_with("Click to besiege Stonegate."), p2)
+	assert_true(p2.begins_with("Click to besiege Stonegate: no battle this turn."), p2)
 	assert_true(p2.contains("Storm now"), p2)
 	assert_true(p2.contains("From next turn (2) Stonegate is cut off"), "the cut-off from Forecast.siege: %s" % p2)
 	m2.free()
+
+
+# --- Sally risk (newcomer round 1) ------------------------------------------------------------------
+
+## Round 1: 22 units parked at Fangridge's walls were destroyed by a sally from a garrison of about 210 the player first saw counted
+## on turn 32. An army besieging a fort shows the garrison's size and the odds if it sallies on its own card.
+func test_a_besieging_army_shows_the_garrison_and_the_sally_risk() -> void:
+	var s := besieged_keep()
+	var risk := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(risk.show), "the Clans besiege Stonegate")
+	assert_true(String(risk.text).begins_with("Besieging Stonegate: its garrison is 9 fighters; yours there: 14."),
+		"8 Spearmen and their Knight Captain against 14 Tuskers: %s" % risk.text)
+	var odds := FortView.siege_odds("breach", s, CLANS, "stonegate", [])
+	assert_true(String(risk.text).contains("If it sallies out (it may, any turn): %s." % FortView.odds_text(odds)), "the sally's odds: %s" % risk.text)
+	assert_eq(bool(risk.risky), String(odds.label) != "likely win")
+	assert_true(String(risk.tip).contains("no retreats"), "the hover says what a loss costs")
+	assert_false(bool(FortView.sally_risk(s, CROWN, "stonegate", []).show), "the garrison's own side is not besieging")
+	# A garrison far bigger than the siege lines: the risk says a loss destroys the army. (A fresh state: the odds are kept per state.)
+	s = besieged_keep()
+	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "stonegate", Fx.units("knights", 20)]))
+	var big := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(big.risky), "20 Knights more inside: %s" % big.text)
+	assert_true(String(big.text).contains("its garrison is 29 fighters"), big.text)
+	assert_true(String(big.text).ends_with("A lost battle destroys every army of yours there."), big.text)
+	# On the besieging army's card, above its portraits, without opening the fort panel.
+	var map := _map(s, CLANS)
+	map.select_army("beasts-5")
+	var line := _node(map.details, "SallyRisk") as Label
+	assert_eq(line.text, String(big.text))
+	assert_true(String(line.tooltip_text).contains("29 fighters stand in Stonegate"), line.tooltip_text)
+	map.free()
 
 
 # --- Sally and relief ------------------------------------------------------------------------------

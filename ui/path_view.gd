@@ -17,7 +17,7 @@ class_name PathView
 ##   chip(state, fid, orders)              the top bar chip's text, tooltip breakdown and attention flag
 ##   preview(state, fid, nid, orders)      the lock-in preview of the side `nid` is on (§5)
 ##   victory_lines(state)                  each faction's path, in the order taken, for the victory screen
-##   needs_you(state, fid)                 "Choose what to research: 14 research is waiting." or ""
+##   needs_you(state, fid)                 "Pick what to research next: nothing is being researched. ..." or ""
 
 const COLUMNS := [
 	{"kind": PathData.TIER1, "title": "Tier I", "codex": "path_node"},
@@ -288,31 +288,54 @@ static func sworn_text(state: GameState, fid: String, own: bool) -> String:
 
 # --- the HUD chip -------------------------------------------------------------------------------------------
 
-## The top bar chip (§9.1): {"text" (two short lines), "breakdown", "attention" (nothing chosen while research
-## waits), "codex"}. "Research: Arbalests" / "12/15 · this turn"; "Research: choose a node" / "14 waiting".
-static func chip(state: GameState, fid: String, orders: Array = []) -> Dictionary:
+## The top bar chip (§9.1): {"text" (two short lines), "breakdown", "attention" (nothing chosen and nothing to carry on to:
+## the player must pick), "carried" (the node research carries on to, or ""), "tooltip" (what the chip means now, plain),
+## "codex"}. "Research: Arbalests" / "12/15 · this turn"; with nothing chosen, `carried` (GameSession.carried_research, the
+## node End turn queues) reads "Research: Arbalests" / "12/15 · this turn · auto"; with nothing to carry on to, "Research:
+## pick one" / "14 points saved" (newcomer round 1: "14 waiting" read as fourteen picks waiting, not saved points).
+static func chip(state: GameState, fid: String, orders: Array = [], carried: String = "") -> Dictionary:
 	var fc := Forecast.research(state, fid, orders)
 	var progress := Breakdown.research_progress(state, fid, orders)
 	var target := String(fc.get("target", ""))
 	var pool := AscensionRules.research_points(state, fid)
 	if AscensionRules.all_complete(state, fid):  # M5-5: in a magic game, the arcana too; research is then sold
 		var done := "nothing left" if MagicRules.has_magic(state) else "path complete"
-		return {"text": "Research\n%s" % done, "breakdown": progress, "attention": false, "codex": "research_sold" if MagicRules.has_magic(state) else "research"}
+		return {"text": "Research\n%s" % done, "breakdown": progress, "attention": false, "carried": "", "tooltip": "",
+			"codex": "research_sold" if MagicRules.has_magic(state) else "research"}
+	var auto := false
+	if target.is_empty() and not carried.is_empty():
+		var cfc := Forecast.research(state, fid, orders, carried)
+		if cfc.get("ok", false):
+			fc = cfc
+			target = carried
+			auto = true
 	if target.is_empty() or not fc.get("ok", false):
-		return {"text": "Research: choose\n%d waiting" % pool, "breakdown": progress, "attention": true, "codex": "research_order"}
+		return {"text": "Research: pick one\n%s saved" % _count(pool, "point"), "breakdown": progress, "attention": true, "carried": "",
+			"tooltip": "Nothing is being researched. Your research points are not lost: they are saved (%d now, %d more a turn), but nothing new is learned until you pick what to research next. Click to choose." % [
+				pool, int(AscensionRules.research_rate(state, fid).rate)], "codex": "research_order"}
 	var when := "never" if int(fc.eta) < 0 else ("this turn" if int(fc.eta) == 1 else "turn %d" % int(fc.done_turn))
-	return {"text": "Research: %s\n%d/%d · %s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when],
-		"breakdown": progress, "attention": false, "codex": "research"}
+	var tip := ""
+	if auto:
+		tip = "You have not picked anything, so when you end the turn your research carries on along the line you researched last: %s. Pick something else in the research panel to change it. An Oath or a transformation is never picked for you." % AscensionRules.node_name(carried)
+	return {"text": "Research: %s\n%d/%d · %s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else ""],
+		"breakdown": progress, "attention": false, "carried": carried if auto else "", "tooltip": tip, "codex": "research"}
 
 
-## The turn report's "needs you" line (§9.5): "Choose what to research: 14 research is waiting." when the
-## faction has no target and something is left to research; "" otherwise. Own faction only.
+static func _count(n: int, word: String) -> String:
+	return "%d %s" % [n, word if n == 1 else word + "s"]
+
+
+## The turn report's "needs you" line (§9.5): "Pick what to research next: nothing is being researched. ..." when the
+## faction has no target, something is left to research and nothing to carry on to (AscensionRules.carry_on: then End turn
+## keeps research going by itself, so it needs no one); "" otherwise. Own faction only.
 static func needs_you(state: GameState, fid: String) -> String:
 	if not AscensionRules.has_paths(state) or state.find_faction(fid) == null:
 		return ""
 	if not AscensionRules.research_target(state, fid).is_empty() or AscensionRules.all_complete(state, fid):
 		return ""
-	return "Choose what to research: %d research is waiting, and you gain %d a turn. Open the research panel from the system row, under your realm's name." % [
+	if not AscensionRules.carry_on(state, fid).is_empty():
+		return ""
+	return "Pick what to research next: nothing is being researched. Your %d research points are saved, not lost, and you gain %d a turn, but nothing new is learned until you pick. Click Research in the top bar." % [
 		AscensionRules.research_points(state, fid), int(AscensionRules.research_rate(state, fid).rate)]
 
 

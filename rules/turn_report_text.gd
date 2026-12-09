@@ -956,6 +956,24 @@ static func _side_subject(side: Dictionary, ctx: Dictionary, fid: String = "") -
 	return {"text": text, "plural": _plural(side.entries)}
 
 
+## Newcomer round 1 read "5 of 13 fell" and found the whole army gone. For a battle report's side `sr` (AutoBattleResolver's side
+## report) that lost to `winner`: how many fell in the fight and that the rest went with their army, as the rule is (no retreats: every
+## army of the losing side is destroyed, TurnResolver._fight). "" for the winner. `name` is how the side is called ("Aurel Crown").
+static func loss_sentence(sr: Dictionary, winner: String, name: String = "") -> String:
+	if sr.is_empty() or String(sr.get("faction", "")) == winner or winner.is_empty():
+		return ""
+	var who := name if not name.is_empty() else String(sr.get("name", "The losing side"))
+	var start := int(sr.get("fighters_start", 0))
+	var lost := int(sr.get("fighters_lost", (sr.get("lost", []) as Array).size()))
+	var rest := start - lost
+	if rest <= 0:
+		return "%s lost: all %d of its %s fell." % [who, start, "fighter" if start == 1 else "fighters"]
+	var how := "fled and %s cut down" % ("was" if rest == 1 else "were") if bool(sr.get("routed", false)) \
+		else "%s destroyed with %s army" % ["was" if rest == 1 else "were", "its" if rest == 1 else "their"]
+	return "%s lost: %d of its %d fighters fell in the fight, and the other %d %s. The side that loses a battle loses every army it had there: there are no retreats." % [
+		who, lost, start, rest, how]
+
+
 static func _loser_outcome(fid: String, side: Dictionary, report: Dictionary, winner: String, ctx: Dictionary) -> String:
 	var subj := _side_subject(side, ctx, fid)
 	var were := "were" if subj.plural else "was"

@@ -446,7 +446,11 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
 	if not siege.is_empty():
 		return {"ok": true, "text": siege}
-	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, move_odds(army_id, to).line]}
+	var odds := move_odds(army_id, to)
+	var line := String(odds.line)
+	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
+		line += " " + Forecast.LOSS_WARNING  # newcomer round 1: say what a loss costs before the march, not after
+	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, line]}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,
@@ -808,7 +812,10 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 	match kind:
 		"besiege":
 			var fc := FortView.siege_forecast(view, faction_id, to, with_move)  # with S-2's odds lines: they are on screen
-			var storm_odds := FortView.odds_text(FortView.siege_odds("storm", view, faction_id, to, with_move))
+			var storm_raw := FortView.siege_odds("storm", view, faction_id, to, with_move)
+			var storm_odds := FortView.odds_text(storm_raw)
+			if not storm_odds.is_empty() and Forecast.loss_risky(storm_raw):
+				storm_odds += ". A lost storm destroys every army of yours there"  # newcomer round 1: the cost of a loss, before it
 			var odds := ""  # the forecast's own lines carry the storm, the breach and a relief's odds
 			if queued and storm_index(to) >= 0:
 				var ruler := storm_armies(to).any(func(a): return a.ruler != null)
@@ -819,7 +826,7 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 			var verb := "Join the siege of %s" % p.name if joins else "Besiege %s" % p.name
 			if queued:
 				return "%s: %s %s To storm instead, tick Storm now under this order.%s" % [verb, _decap(arrive), String(fc.text), odds]
-			return "Click to %s. %s %s Storm now instead: after the click, tick Storm now under this move in your orders.%s" % [
+			return "Click to %s: no battle this turn. %s %s To attack the walls this turn instead, click, then tick Storm now on the army's card.%s" % [
 				verb.left(1).to_lower() + verb.substr(1), arrive, String(fc.text), odds]
 		"breach":
 			var fc2 := Forecast.siege(view, faction_id, to, with_move)
@@ -962,7 +969,7 @@ func storm_armies(province_id: String) -> Array:
 	for o in orders():
 		if o is MoveOrder and o.to == province_id:
 			coming[o.army_id] = true
-	for a in TurnResolver._sorted_armies(state):
+	for a in TurnResolver._sorted_armies(view_state()):  # the armies your queued musters leave
 		if a.owner == faction_id and (a.location == province_id or coming.has(a.id)):
 			out.append(a)
 	return out
@@ -1021,8 +1028,13 @@ func siege_order_text(o: SiegeOrder) -> String:
 		var p := state.find_province(o.province)
 		if p == null:
 			return "Storm a place that is not on the map."
-		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(state, a.id, a.owner))
-		var odds := FortView.odds_text(FortView.siege_odds("storm", state, faction_id, o.province, orders()))
+		# The odds are fought on the board your queued musters leave (view_state), as the march glance's are: newcomer round 1 merged
+		# an army into the one that marched, and a storm line on the bare state would not have counted the merge.
+		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(view_state(), a.id, a.owner))
+		var storm_raw := FortView.siege_odds("storm", view_state(), faction_id, o.province, orders())
+		var odds := FortView.odds_text(storm_raw)
+		if not odds.is_empty() and Forecast.loss_risky(storm_raw):
+			odds += ". A lost storm destroys every army of yours there"
 		return "Storm the walls of %s with %s: the garrison defends behind %d of %d walls (+%d defense) and its %s. To keep an army out, move it away.%s" % [
 			p.name, RulerRules._and_list(who) if not who.is_empty() else "every army of yours there", p.walls, SiegeRules.walls_max(p.fort_level),
 			SiegeRules.walls_defense(p.walls), p.terrain, " Odds: %s." % odds if not odds.is_empty() else ""]
@@ -1035,7 +1047,7 @@ func siege_order_text(o: SiegeOrder) -> String:
 	if not o.with_army.is_empty():
 		var relief := view_state().find_army(o.with_army)
 		text += " It goes out together with the relief from %s, and stays inside if that relief doesn't arrive." % (_province_name(relief.location) if relief else "an army that is not on the map")
-	var odds2 := FortView.odds_text(FortView.siege_odds("sally", state, faction_id, a.location, orders()))
+	var odds2 := FortView.odds_text(FortView.siege_odds("sally", view_state(), faction_id, a.location, orders()))
 	return text + (" Odds: %s." % odds2 if not odds2.is_empty() else "")
 
 
