@@ -161,7 +161,7 @@ func test_move_into_an_enemy_army_shows_battle_odds_from_forecast() -> void:
 	var c := OrdersController.new(s, "kingdom")
 	var odds := Forecast.battle_odds(s, "kingdom", ["kingdom-1"], "blackwood")
 	assert_true(odds.ok, "fixture: an enemy army holds Blackwood")
-	var expected_line := "Battle odds: %s (you won %d of %d test battles)." % [odds.label, odds.wins, odds.samples]
+	var expected_line := "Odds: %s · won %d of %d test battles." % [odds.label, odds.wins, odds.samples]  # newcomer round 2: the one format
 
 	var preview := c.move_preview("kingdom-1", "blackwood")
 	assert_true(preview.ok)
@@ -224,7 +224,7 @@ func test_map_screen_hover_preview_shows_the_move_forecast_before_the_click() ->
 	assert_eq(screen.hover_panel.full_text, text, "its \"i\" holds the whole paragraph, word for word")
 	assert_true(text.begins_with("Click to order this move."), text)
 	assert_true(text.contains(Forecast.move(s, "kingdom", MoveOrder.new("kingdom-1", "blackwood")).text), "arrival forecast")
-	assert_true(text.contains("Battle odds: %s" % odds.label), "battle odds")
+	assert_true(text.contains("Odds: %s" % Forecast.odds_words(odds)), "battle odds")
 	assert_true(screen.preview_move("thornvale").contains(OrdersController.NO_ENEMY_TEXT))
 	var far := screen.preview_move("fangridge")
 	assert_true(far.begins_with("This move can't be ordered:"), "a move the rules refuse says why: %s" % far)

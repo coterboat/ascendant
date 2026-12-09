@@ -13,7 +13,8 @@ extends RefCounted
 ##     "ok": bool            false for a destination the rules refuse
 ##     "kind": String        "refused" | "fight" | "capture" | "own" | "unseen" | "besiege" | "breach" | "empty" | "relief" | "own_fort"
 ##     "icon": String        a UiIcons name for the glance's mark
-##     "lines": Array        two or three short lines: where and what it would be, the odds, what it brings or when it arrives
+##     "lines": Array        two or three short lines: where and what it would be, the odds (Forecast.odds_words, the one format;
+##                           under fog the top of the range when it changes the verdict), what it brings or when it arrives
 ##     "full": String        move_preview's own words, unchanged
 ##     "codex": String       the codex entry the "i" links: battle odds where there are odds, the move rules otherwise }
 ## Every number in a line is the forecast's own: the odds are the battle test's win rate and verdict, the income is the province's, the
@@ -43,12 +44,18 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 	var enemies := foes_at(view, viewer, to)
 	if not enemies.is_empty() or bool(info.get("enemy_present", false)):
 		var reward := "win: +%d gold a turn" % dest.income if dest.owner != viewer else "win: you hold it"
+		var march := orders.march_odds(army_id, to)  # newcomer round 2: the one forecast of this battle, the paragraph's too
 		var odds := odds_line(info)
 		var ground_text := ground(dest)
-		if Forecast.loss_risky(info.get("odds", {})):
+		if Forecast.loss_risky(march.odds):
 			reward = "lose: whole army lost"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
+			if bool(march.ruler):
+				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
 		var lines := ["%s: fight %s" % [dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
+		var more := if_more_line(march.odds)
+		if not more.is_empty():
+			lines[2] = more  # under fog, when the top of the range changes the verdict, that is the line (ground and cost are in the "i")
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
 			"codex": "battle_odds" if not odds.is_empty() else "move"}
 	if dest.owner != viewer:
@@ -79,20 +86,26 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			var g: Dictionary = FortView.garrison_facts(view, viewer, dest.id).garrison
 			lines.append("garrison %s vs your %d · walls %d/%d" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
 				SiegeRules.walls_max(dest.fort_level)])
-			var storm := _short_odds(FortView.siege_odds("storm", view, viewer, dest.id, with_move))
-			lines.append("tick Storm now to fight%s" % (": %s" % storm if not storm.is_empty() else ", after the click"))
+			# Newcomer round 2: the storm's odds in the one format (the line is short: "won 20 of 24", the test battles are in the "i").
+			var storm := Forecast.odds_short(orders.march_odds(army_id, dest.id).odds)
+			lines.append("Storm now: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)
-			var breach := _short_odds(FortView.siege_odds("breach", view, viewer, dest.id, with_move))
+			var breach := Forecast.odds_words(orders.march_odds(army_id, dest.id).odds)
 			if not breach.is_empty():
-				lines.append("odds %s" % breach)
+				lines.append(breach)
 		"empty":
 			lines.append("%s: take the empty %s" % [dest.name, level.to_lower()])
 		"relief":
+			# Newcomer round 2 (t15): these odds are march_odds', which the paragraph reads too: the garrison a click sends out counts.
 			lines.append("%s: relieve the siege" % dest.name)
-			var relief := _short_odds(FortView.siege_odds("relief", view, viewer, dest.id, with_move))
-			lines.append("fights outside the walls%s" % (" · odds %s" % relief if not relief.is_empty() else ""))
+			var relief := Forecast.odds_words(orders.march_odds(army_id, dest.id).odds)
+			var out := orders.relief_garrison(army_id, dest.id).filter(func(a): return a.ruler == null)
+			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights outside the walls")
+			if not relief.is_empty():
+				lines.append(relief)
+				return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "siege"}  # the arrival is in the "i"
 		_:
 			lines.append("%s: your own %s" % [dest.name, level.to_lower()])
 			icon = "walls"
@@ -115,27 +128,24 @@ static func storm_fighters(view: GameState, viewer: String, pid: String, orders:
 	return n
 
 
-## "100%, likely win" from a battle test's win rate and its verdict, with a fog game's second figure; "" when there is no battle.
+## "likely win · won 20 of 24 test battles" (Forecast.odds_words, the one odds format: newcomer round 2) from a battle test; "" when
+## there is no battle.
 static func odds_line(info: Dictionary) -> String:
 	var odds: Dictionary = info.get("odds", {})
 	if odds.is_empty():
 		return ""
 	if bool(odds.get("no_odds", false)):
 		return "no odds: out of sight"
-	if not odds.has("win_rate"):
+	return Forecast.odds_words(odds)
+
+
+## Under fog, the top of what you glimpsed, only when it changes the verdict: "if they have as many as 20: likely loss" (the test
+## battles are in the "i"); "" otherwise.
+static func if_more_line(odds: Dictionary) -> String:
+	var top: Dictionary = odds.get("top", {})
+	if Forecast.odds_if_more(odds).is_empty():
 		return ""
-	var text := "odds %d%%, %s" % [roundi(float(odds.win_rate) * 100.0), String(odds.get("label", ""))]
-	if bool(info.get("fog", false)):
-		text = "odds %d%% (%s)" % [roundi(float(odds.win_rate) * 100.0), String(odds.get("label", ""))]
-		var top: Dictionary = odds.get("top", {})
-		if top.has("win_rate"):
-			text += " · %d%% at range top" % roundi(float(top.win_rate) * 100.0)
-	return text
-
-
-## "likely win" from a siege odds result ({"label", ...}), without its test-battle count; "" for none.
-static func _short_odds(odds: Dictionary) -> String:
-	return String(odds.get("label", "")) if not odds.is_empty() and odds.has("label") else ""
+	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), String(top.label)]
 
 
 ## The terrain the defender fights on, in the battle's own numbers: "hills +1/+1" is +1 defense and +1 attack; a fort's walls are the siege rows'.

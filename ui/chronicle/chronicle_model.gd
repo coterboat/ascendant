@@ -748,6 +748,39 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			continue  # UX-5: an order this turn answers it
 		out.append({"key": "siege.%s" % String(line.province), "kind": "siege", "text": String(line.text), "province": String(line.province),
 			"codex": codex, "variant": codex})
+	for d in danger_needs(state, viewer):
+		# A fort of yours already besieged has its own need: the danger (their storm, with your odds) joins it rather than doubling it.
+		var siege := out.filter(func(n): return String(n.kind) == "siege" and String(n.province) == String(d.province))
+		if siege.is_empty():
+			out.append(d)
+		else:
+			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	return out
+
+
+## Newcomer round 2 (t19: the capital, 22 units and the ruler in a 9/9 citadel, fell in one turn to an army the plates showed only as
+## "≈20"; t10: the ruler died in a fight the player didn't know it was in): an enemy army you can see that could take your capital, or
+## beat the armies holding it or your ruler's army, is a "needs you" line, with your odds in the one format (Forecast.dangers, on the
+## viewer's own view: fog-safe). A ruler in it adds what losing it costs. [{"key" "danger.<province>.<rival>", "kind" "danger", ...}].
+static func danger_needs(state: GameState, viewer: String) -> Array:
+	var out := []
+	var f := state.find_faction(viewer) if state != null else null
+	if f == null:
+		return out
+	var places := []
+	var cap := state.find_province(f.capital)
+	if cap != null and cap.owner == viewer:
+		places.append(cap.id)
+	for a in state.armies:
+		if a.owner == viewer and a.ruler != null and not places.has(a.location):
+			places.append(a.location)
+	for pid in places:
+		for d in Forecast.dangers(state, viewer, String(pid)):
+			var text := String(d.text)
+			if bool(d.ruler):
+				text += " " + Forecast.ruler_loss_short(state, viewer)
+			out.append({"key": "danger.%s.%s" % [String(pid), String(d.faction)], "kind": "danger", "text": text, "province": String(pid),
+				"codex": "battle_odds", "variant": "danger"})
 	return out
 
 
@@ -797,6 +830,8 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 				headline = "%s is besieged" % place
 			"storm":
 				headline = "You besiege %s" % place
+			"danger":
+				headline = "Danger at %s" % place
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
 			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],

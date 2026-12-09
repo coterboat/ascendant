@@ -332,7 +332,7 @@ const GLANCE_STRIP_MAX := 40
 
 
 func _assert_compact(g: Dictionary, where: String) -> void:
-	assert_true((g.lines as Array).size() >= 2 and (g.lines as Array).size() <= 3, "%s: two or three lines: %s" % [where, g.lines])
+	assert_true((g.lines as Array).size() >= 2 and (g.lines as Array).size() <= ForecastGlance.MAX_LINES, "%s: two or three lines: %s" % [where, g.lines])
 	for i in (g.lines as Array).size():
 		# the first lines are short; a refused destination's second line is the rules' own reason, which wraps to two lines on the card
 		assert_true(String(g.lines[i]).length() <= (90 if i == 1 and not g.ok else GLANCE_LINE_MAX), "%s: a short line: %s" % [where, g.lines[i]])
@@ -352,7 +352,7 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_true(fight.ok)
 	_assert_compact(fight, "a fight")
 	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
-	assert_eq(fight.lines[1], "odds %d%%, %s" % [roundi(float(odds.win_rate) * 100.0), odds.label], "the odds are the battle test's own")
+	assert_eq(fight.lines[1], "%s · won %d of 24 test battles" % [odds.label, int(odds.wins)], "the odds are the battle test's own, in the one format")
 	if Forecast.loss_risky(odds):
 		assert_true(String(fight.lines[2]).contains("lose: whole army lost"), "not a likely win: what a loss costs: %s" % fight.lines[2])
 		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
@@ -439,7 +439,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	together.armies.erase(together.find_army("kingdom-2"))
 	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
 	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
-	assert_eq(String(g.lines[2]), "tick Storm now to fight: %s" % same.label, "and the odds are the merged army's: %s" % g.lines[2])
+	assert_eq(String(g.lines[2]), "Storm now: %s" % Forecast.odds_short(same), "and the odds are the merged army's: %s" % g.lines[2])
 	assert_eq(String(same.label), "likely win", "ten fighters do")
 	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
 	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
@@ -457,7 +457,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	var weak_lines: Array = Array(ow.order_texts()).filter(func(t): return String(t).contains("Odds: likely loss"))
 	assert_false(weak_lines.is_empty(), str(ow.order_texts()))
 	for t in weak_lines:
-		assert_true(String(t).contains("test battles). A lost storm destroys every army of yours there."), t)
+		assert_true(String(t).contains("test battles. A lost storm destroys every army of yours there."), t)
 	# Another army already marching in counts as well.
 	var marching: GameState = make.call()
 	var o2 := OrdersController.new(marching, CROWN)
@@ -487,7 +487,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
 	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_eq(besiege.lines[2], "tick Storm now to fight: %s" % storm.label, "how to storm instead, with the storm odds")
+	assert_eq(besiege.lines[2], "Storm now: %s" % Forecast.odds_short(storm), "how to storm instead, with the storm odds in the one format")
 	for line in besiege.lines:
 		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
 	assert_eq(besiege.codex, "storm")
@@ -505,7 +505,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	var vo := OrdersController.new(view, CROWN)
 	var seen := MoveGlance.build(vo, "kingdom-1", "westwatch")
 	assert_eq(seen.kind, "fight", "the glimpsed rival is fought")
-	assert_true(String(seen.lines[1]).begins_with("odds "), seen.lines[1])
+	assert_true(String(seen.lines[1]).contains(" · won "), seen.lines[1])
 	assert_eq(seen.full, vo.move_preview("kingdom-1", "westwatch").text, "the fog paragraph is kept whole")
 	var far_view := session.state_for(CROWN)
 	var unseen := ""

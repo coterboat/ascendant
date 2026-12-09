@@ -301,7 +301,7 @@ func test_move_into_an_enemy_held_province_shows_forecast_battle_odds() -> void:
 	var s := game.session.state()
 	var odds := Forecast.battle_odds(s, "kingdom", ["kingdom-1"], "blackwood")
 	assert_true(odds.ok, "the Thornmane army holds Blackwood, next to Stonegate")
-	var verdict := "Battle odds: %s (you won %d of %d test battles)." % [odds.label, odds.wins, odds.samples]
+	var verdict := "Odds: %s · won %d of %d test battles." % [odds.label, odds.wins, odds.samples]  # newcomer round 2: the one format
 
 	# Hovering before the click previews the move with its odds.
 	game.map.select_army("kingdom-1")

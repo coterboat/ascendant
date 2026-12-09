@@ -85,11 +85,12 @@ static func _sallies_at(state: GameState, province_id: String, orders: Array, re
 	return out
 
 
-## "likely win (21 of 24 test battles)" for siege_odds' result; "" when there are no odds.
+## "likely win · won 21 of 24 test battles" for siege_odds' result (Forecast.odds_text: the one odds format, newcomer round 2); ""
+## when there are no odds.
 static func odds_text(odds: Dictionary) -> String:
 	if odds.is_empty() or not odds.has("label"):
 		return ""
-	return "%s (%d of %d test battles)" % [String(odds.label), int(odds.get("wins", 0)), int(odds.get("samples", 0))]
+	return Forecast.odds_text(odds)
 
 
 ## The garrison of the fort `province_id` as `viewer` may state it (FogView.garrison_of at the viewer's sight level there: exact in

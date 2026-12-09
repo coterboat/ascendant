@@ -1040,7 +1040,13 @@ func queue_move(army_id: String, to_province: String) -> String:
 func queue_muster(order: MusterOrder) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_muster(order)
-	if reason.is_empty():
+	if reason.is_empty() and order.kind == MusterOrder.MERGE:
+		# Newcomer round 2: the merged army couldn't march that turn, and nothing said so.
+		var into := TurnReportText.army_name(orders.view_state(), order.to_army, viewing_faction_id)
+		status_text = "%s A merge is an order, carried out first when the turn ends: %s can't march on its own this turn; march %s, which takes everyone. Cancel muster, or the cross on its tray token, undoes it.%s" % [
+			orders.order_text(orders.orders().size() - 1), TurnReportText.army_name(state, order.from_army, viewing_faction_id), into,
+			_removed_text(orders.last_removed())]
+	elif reason.is_empty():
 		status_text = "%s Armies muster first when the turn ends, before anything moves, so a new army can be given a move now. Cancel muster on the army's card, or the cross on its tray token, undoes it.%s" % [
 			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]
 	else:

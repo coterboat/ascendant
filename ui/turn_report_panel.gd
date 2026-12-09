@@ -136,10 +136,14 @@ func show_report(session: GameSession, computer_notes: Array = [], eyes: String 
 		var needs := ChronicleModel.needs(after, viewer, int(report.get("turn", 0)))
 		var research := needs.filter(func(n): return String(n.kind) == "research")
 		show_needs_you(String(research[0].text) if not research.is_empty() else "")
-		show_siege_needs_you(needs.filter(func(n): return String(n.kind) == "siege").map(func(n): return {"text": n.text, "province": n.province, "codex": n.codex}))  # M3c
+		show_siege_needs_you(needs.filter(func(n): return String(n.kind) in ["danger", "siege"]).map(func(n): return {"text": n.text, "province": n.province, "codex": n.codex}))  # M3c
 		show_lost(ChronicleModel.lost_provinces(report.get("events", []), viewer, after))
+		# Newcomer round 2: the turn research first went on by itself says so, once (the game screen's notice says it too).
+		var first := session.first_auto_research(viewer)
+		show_auto_research(PathView.auto_research_text(String(first.node)) if not first.is_empty() and int(first.turn) == int(report.get("turn", 0)) else "")
 	else:
 		show_lost([])
+		show_auto_research("")
 	_show_seats(session, after)
 	show_computer_notes(computer_notes)
 
@@ -444,6 +448,30 @@ func show_needs_you(text: String) -> void:
 	rows_box.move_child(needs_you_label, 0)
 
 
+## Newcomer round 2: "Research went on by itself: ..." under the needs, the one turn research first carried on by itself. "" removes it.
+var auto_research_label: Label = null
+
+
+func show_auto_research(text: String) -> void:
+	if auto_research_label != null and is_instance_valid(auto_research_label):
+		auto_research_label.get_parent().remove_child(auto_research_label)
+		auto_research_label.queue_free()
+	auto_research_label = null
+	if text.is_empty():
+		return
+	auto_research_label = Label.new()
+	auto_research_label.name = "AutoResearch"
+	auto_research_label.text = "Research went on by itself: %s" % text
+	auto_research_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	auto_research_label.add_theme_font_size_override("font_size", 18)
+	auto_research_label.add_theme_color_override("font_color", UiPalette.GILT)
+	auto_research_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	auto_research_label.tooltip_text = TooltipText.plain("Research went on by itself", RulesCodex.text("research_order"))
+	CodexLink.attach(auto_research_label, "research_order", codex_requested.emit)
+	rows_box.add_child(auto_research_label)
+	rows_box.move_child(auto_research_label, 0)
+
+
 ## M3c S-3: the siege "needs you" lines (FortView.needs_you: [{"text", "province", "codex"}]) at the top, under
 ## any research line; each one shows its fort on the map when clicked. [] removes them.
 func show_siege_needs_you(lines: Array) -> void:
@@ -662,6 +690,7 @@ func _on_codex_pressed(key: String) -> void:
 
 func _clear_rows() -> void:
 	needs_you_label = null  # freed with the rows below
+	auto_research_label = null
 	lost_box = null
 	siege_needs_you = null
 	_event_rows.clear()
