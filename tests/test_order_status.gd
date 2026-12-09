@@ -162,3 +162,29 @@ func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
 	map.cards.refresh_selection()
 	assert_true(map.cards.find_child("StatusSlot", true, false) == null, "no empty slot on a card at rest")
 	game.free()
+
+
+func test_a_click_after_an_armys_march_selects_the_province_without_a_stale_refusal() -> void:
+	# Newcomer playtest (12-09, turn 2): with the army that had just been ordered to march still selected, a click on another
+	# province to look at it tried a second march, and that province's card said "... already has a move order this turn",
+	# which read as the last march's message left on screen. The army has its move: the click just selects the province.
+	var game := _game()
+	var map := game.map
+	var army: Army = map.state.armies.filter(func(a): return a.owner == CROWN)[0]
+	var here := map.state.find_province(army.location)
+	var to := String(here.neighbors[0])
+	map.select_army(army.id)
+	map.select_province(to)
+	assert_true(map.status_text.begins_with("Move ordered"), map.status_text)
+	var count := map.orders.orders().size()
+	var other := ""
+	for pid in here.neighbors:
+		if String(pid) != to:
+			other = String(pid)
+	assert_false(other.is_empty(), "another neighbour to click")
+	map.select_province(other)
+	assert_eq(map.orders.orders().size(), count, "no second order")
+	assert_eq(map.selected_province_id, other, "the province is selected")
+	assert_eq(map.status_text, "", "and no refusal of a second march shows: \"%s\"" % map.status_text)
+	assert_eq(_status(map), "", "on its card either")
+	game.free()
