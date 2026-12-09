@@ -4,6 +4,7 @@ extends SceneTree
 ## with a whole game screen in the game a new player gets (paths, magic, rulers, fog), driven with real clicks pushed through the
 ## viewport. Newcomer playtest (12-09): buttons a player clicks moved under the pointer between two clicks.
 ##   * the research panel's Close stays put after a pick on the path and on the Magic tab, and across the tabs (turns 13, 16);
+##   * a card's own toggle (Fortify, on a short province card) stays put as it opens its section and closes it (turn 25's fix);
 ##   * End turn stays put, and so do the tray's earlier tokens, as the tray takes order after order (turn 11);
 ##   * Esc with nothing open drops the menu down under the Menu button, off the board, and a click on the board then only closes it
 ##     (turn 33: the next map click landed on "Load game");
@@ -92,6 +93,7 @@ func _run() -> void:
 		game.handoff.ready_button.pressed.emit()
 	await _frames(8)
 	await _research_close_stays()
+	await _card_buttons_stay()
 	await _seal_stays()
 	await _menu_off_the_board()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
@@ -195,3 +197,41 @@ func _menu_off_the_board() -> void:
 	_check(game.menu_overlay.visible, "Esc opens it again")
 	await _key(KEY_ESCAPE)
 	_check(not game.menu_overlay.visible, "and Esc closes it")
+
+
+## A short card docked at the bottom grew upward when its own Fortify toggle opened the build button, so the toggle slid up under
+## the pointer. A card with action buttons takes the column's height: they stay put.
+func _card_buttons_stay() -> void:
+	var map := game.map
+	var pid := ""
+	var capital := String(map.state.find_faction("kingdom").capital)
+	for n in map.state.find_province(capital).neighbors:
+		if map.state.armies.filter(func(a): return a.location == String(n)).is_empty():
+			pid = String(n)
+	if pid.is_empty():
+		pid = String(map.state.find_province(capital).neighbors[0])
+	var owner_was := map.state.find_province(pid).owner
+	map.state.find_province(pid).owner = "kingdom"  # a province of yours that is not the capital: it can be fortified (put back below)
+	map.select_province(capital)
+	await _frames(2)
+	map.select_province(pid)
+	await _frames(8)
+	var toggle := map.cards.pinned.find_child("FortifyToggle", true, false) as Button
+	_check(toggle != null and toggle.is_visible_in_tree(), "%s's card has its Fortify toggle" % pid)
+	if toggle == null:
+		return
+	var at := toggle.get_global_rect()
+	await _click(_centre(toggle))
+	await _frames(6)
+	toggle = map.cards.pinned.find_child("FortifyToggle", true, false) as Button
+	var build := map.cards.pinned.find_child("FortifyButton", true, false) as Button
+	_check(build != null and build.is_visible_in_tree(), "the toggle opens the build button")
+	_check(game.session.current_orders().filter(func(o): return o is FortifyOrder).is_empty(), "and orders nothing")
+	_check(_same(toggle.get_global_rect(), at), "Fortify stays put as its section opens: %s, was %s" % [toggle.get_global_rect(), at])
+	await _click(_centre(toggle))
+	await _frames(6)
+	toggle = map.cards.pinned.find_child("FortifyToggle", true, false) as Button
+	_check(_same(toggle.get_global_rect(), at), "and as it closes: %s, was %s" % [toggle.get_global_rect(), at])
+	map.state.find_province(pid).owner = owner_was
+	map.select_province(capital)
+	await _frames(4)

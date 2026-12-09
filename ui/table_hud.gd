@@ -522,8 +522,11 @@ func _apply(c: Control, r: Rect2) -> void:
 	c.offset_left = r.position.x
 	c.offset_top = r.position.y
 	c.offset_right = r.end.x
-	# A panel takes the height its content needs (it never goes smaller than that); anything else gets the rect's.
-	c.offset_bottom = r.position.y if c is PanelContainer else r.end.y
+	# A panel takes the height its content needs (it never goes smaller than that); anything else gets the rect's. A selection card
+	# with action buttons takes the whole rect, the column's height (SelectionCards.has_actions): docked bottom left, its top stays
+	# put however its content changes.
+	var whole := c.has_method("has_actions") and bool(c.call("has_actions"))
+	c.offset_bottom = r.position.y if c is PanelContainer and not whole else r.end.y
 
 
 func _register_floating(kind: String, control: Control) -> void:

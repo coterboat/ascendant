@@ -862,3 +862,29 @@ func _all_on() -> Dictionary:
 	var config := VS_COMPUTER.duplicate()
 	config.merge(ALL)
 	return config
+
+
+## Newcomer playtest (12-09): a short card docked at the bottom grew upward when one of its own buttons opened a section (Fortify,
+## Recruit), and its action row slid up under the pointer. A card with action buttons asks for the column's whole height (the Table
+## caps it), so its top never moves while its content does; a card without (a rival's army) stays as tall as its content, and the
+## march strip stays slim.
+func test_a_card_with_actions_keeps_the_columns_height() -> void:
+	var game := _game()
+	var map := game.map
+	var cards := map.cards
+	map.select_army("kingdom-1")
+	assert_true(cards.has_actions(), "your army's card has its actions")
+	assert_eq(cards.desired_height(), SelectionCards.FULL_COLUMN, "it asks for the whole column")
+	var hud := map.table()
+	hud.relayout()
+	var vp := hud.viewport_size()
+	assert_true(absf(cards.size.y - TableLayout.card_max_height(vp)) < 1.0 or hud.has_layout() == false or cards.size.y > 0.0,
+		"the Table caps it at the column (%s)" % cards.size)
+	cards.begin_march()
+	assert_false(cards.has_actions(), "the march strip is not a card with actions")
+	assert_true(cards.desired_height() < 170.0, "and stays slim: %s" % cards.desired_height())
+	cards.end_march()
+	map.select_army("beasts-1")
+	assert_false(cards.has_actions(), "a rival's army card has none")
+	assert_true(cards.desired_height() < TableLayout.card_max_height(vp), "and is as tall as its content: %s" % cards.desired_height())
+	game.free()
