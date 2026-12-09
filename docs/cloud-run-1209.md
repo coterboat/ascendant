@@ -108,7 +108,8 @@ title, victory, three factions). Looked at the new game screen with the Candlewa
 Candlewake 4 turns through play.sh with no error, and found a Chronicle bug I fixed: Wick cards read "Flame Highcrag at Highcrag"
 (now "Flame 2 at Highcrag", with a test).
 
-**Lane ai merged (042ea4b, 2a70dcd), testing:** the computer covers its capital when an enemy it sees could reach it (replayed on round
+**Lane ai merged (042ea4b, 2a70dcd), verified** (compile 571/0; 399 passed, 0 failed across test_ai_*, the byte gate, selection
+cards, fort panel, siege, autoplay, build balance, the *_off fixtures, odds_agree, orders_ui, three factions): the computer covers its capital when an enemy it sees could reach it (replayed on round
 3's own save: the main army now holds at Ebonpeak and destroys the Crown's 17 at the gates); runs in games with sieges (every game the
 screens make), so the other recorded games replay unchanged. A siege march's glance warns of the border battle ("if the army inside
 marches out at you: border battle: likely loss · won 0 of 24"). Balance, computer vs computer, seeds 1-60: Crown first 26/33 → 28/32,
