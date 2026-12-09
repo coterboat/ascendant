@@ -1047,7 +1047,8 @@ func _strike_capitals() -> void:
 				for a in attackers:
 					_move(a, ec.id)
 				_stats.attacks += 1
-				_note("Marching into %s: the %s capital is undefended, and taking it wins the game." % [ec.name, f.faction_name])
+				_note("Marching into %s: the %s capital is undefended, and taking it %s." % [ec.name, f.faction_name,
+					"puts them out of the game" if EliminationRules.in_play(_state) else "wins the game"])
 			else:
 				_note("Not walking into %s yet: the %s armies next to it could rush back and win." % [ec.name, f.faction_name])
 			continue
@@ -1491,9 +1492,12 @@ func _safe_at(armies: Array, pid: String) -> bool:
 
 
 ## The nearest enemy capital from `from_id` (ties: faction id order), or "".
+## Three seats: of two rival capitals as near, the one whose faction we see fewer fighters of (_seen_fighters; then by id), so two
+## computers don't both pile onto the first rival by id while the stronger one grows. With one rival it is just the nearest.
 func _objective_for(from_id: String) -> String:
 	var best := ""
 	var best_d := 1 << 30
+	var best_seen := 0
 	for f in _sorted_factions():
 		if f.id == _fid:
 			continue
@@ -1501,10 +1505,24 @@ func _objective_for(from_id: String) -> String:
 		if p == null or p.owner == _fid:
 			continue
 		var d := _d(from_id, p.id)
-		if d < best_d:
+		if d < best_d or (d == best_d and _seen_fighters(f.id) < best_seen):
 			best = p.id
 			best_d = d
+			best_seen = _seen_fighters(f.id)
 	return best
+
+
+## The fighters of `faction_id` we can see (its armies in our view), cached for the plan.
+func _seen_fighters(faction_id: String) -> int:
+	var key := "seen|" + faction_id
+	if _threat_cache.has(key):
+		return int(_threat_cache[key])
+	var n := 0
+	for a in _foes:
+		if a.owner == faction_id:
+			n += _members(a).size()
+	_threat_cache[key] = n
+	return n
 
 
 # --- 5. recruits ----------------------------------------------------------------------------------
@@ -3208,15 +3226,18 @@ func _free_groups() -> Array:
 	return groups
 
 
+## Three seats: the capital of a faction that is out is only a province now (EliminationRules), never a capital to strike.
 func _is_enemy_capital(pid: String) -> bool:
 	for f in _state.factions:
-		if f.id != _fid and f.capital == pid:
+		if f.id != _fid and f.capital == pid and f.out_turn == 0:
 			return true
 	return false
 
 
+## The factions still in the game, by id. Three seats: one that is out has no armies, land or capital to fight for, so no plan
+## spends an order on it (EliminationRules); in a two-seat game nobody is ever out, so this is every faction.
 func _sorted_factions() -> Array:
-	var out: Array = _state.factions.duplicate()
+	var out: Array = _state.factions.filter(func(f): return f.out_turn == 0)
 	out.sort_custom(func(a, b): return a.id < b.id)
 	return out
 
