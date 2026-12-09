@@ -1237,6 +1237,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 	if walls >= 0:
 		p.walls = walls
 	var originals: Array[Army] = copy.armies.duplicate()
+	var costs := []  # newcomer round 4: what each won chain cost (AutoBattleResolver.add_cost)
 	var wins := 0
 	var scores := {}
 	var briefs := {}
@@ -1272,16 +1273,50 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		chained = chained or fought.size() > 1
 		if _holds(copy, province_id, perspective):
 			wins += 1
+			costs.append(_chain_cost(originals, copy.armies, province_id, perspective))
 	copy.armies = originals
 	if first.is_empty():
 		var why := "No battle happens at %s this turn as things stand: an army that arrives at a fort with standing walls and a garrison inside besieges it." % p.name
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
 	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
+	AutoBattleResolver.add_cost(out, costs)
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
 	out["battles"] = first
 	out["chained"] = chained
+	return out
+
+
+## Newcomer round 4: what a won chain of test battles at a fort cost `perspective`, in AutoBattleResolver.win_cost's shape: its armies at
+## `province_id` in `start` (the untouched armies, the fighters it brought) against the same armies in `armies` after the chain, as the
+## battles left them (the fallen gone, the wounded keep their wounds).
+static func _chain_cost(start: Array, armies: Array, province_id: String, perspective: String) -> Dictionary:
+	var ids := {}
+	var hp0 := 0
+	var n0 := 0
+	for a in start:
+		if a.owner == perspective and a.location == province_id:
+			ids[a.id] = true
+			for u in _fighters_of(a):
+				hp0 += u.current_hp
+				n0 += 1
+	var hp1 := 0
+	var n1 := 0
+	for a in armies:
+		if ids.has(a.id):
+			for u in _fighters_of(a):
+				hp1 += u.current_hp
+				n1 += 1
+	return {"hp0": hp0, "hp1": mini(hp1, hp0), "fighters": n0, "fell": n0 - n1}
+
+
+static func _fighters_of(a: Army) -> Array:
+	var out: Array = a.units.duplicate()
+	if a.commander != null:
+		out.append(a.commander)
+	if a.ruler != null:
+		out.append(a.ruler)
 	return out
 
 
@@ -1601,11 +1636,58 @@ static func odds_if_more(odds: Dictionary) -> String:
 	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), odds_words(top)]
 
 
-## The whole verdict: odds_words, then odds_if_more when it matters, after a semicolon.
+## The whole verdict: odds_words, then what winning costs (cost_words) and odds_if_more when they matter, after semicolons.
 static func odds_text(odds: Dictionary) -> String:
 	var words := odds_words(odds)
+	if words.is_empty():
+		return words
+	var cost := cost_words(odds)
+	if not cost.is_empty():
+		words += "; " + cost
 	var more := odds_if_more(odds)
-	return words if more.is_empty() or words.is_empty() else "%s; %s" % [words, more]
+	return words if more.is_empty() else "%s; %s" % [words, more]
+
+
+# --- what winning costs (newcomer round 4) -------------------------------------------------------------------
+# Newcomer round 4: a storm at "likely win · won 24 of 24" cost about 40% of the army's hit points, and nothing had said so. The same
+# test battles that give the odds measure it (AutoBattleResolver.add_cost: the average of the won ones, as each left the army: the fallen
+# gone, the wounded wounded, since wounds stay after a battle). Said wherever the odds are, in the one format; not for a likely loss,
+# where the warning that a loss takes every army there (LOSS_WARNING) is the cost that matters.
+
+## "if you win, you lose about 45% of your hit points (about 9 of your 37 fighters fall)"; "" without a cost.
+static func cost_words(odds: Dictionary) -> String:
+	var c: Dictionary = odds.get("cost", {})
+	if c.is_empty() or String(odds.get("label", "")) == "likely loss":
+		return ""
+	var fell := int(c.fell)
+	var who := "no fighter falls, the wounded stay wounded" if fell == 0 \
+		else "about %d of your %d %s %s" % [fell, int(c.fighters), "fighter" if int(c.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
+	return "if you win, you lose about %d%% of your hit points (%s)" % [int(c.hp_pct), who]
+
+
+## cost_words for a glance line: "lose ~45% hp"; "" without a cost.
+static func cost_short(odds: Dictionary) -> String:
+	if cost_words(odds).is_empty():
+		return ""
+	return "lose ~%d%% hp" % int(odds.cost.hp_pct)
+
+
+## The odds and their cost on one glance line: "likely win · won 24 of 24 · lose ~45% hp" (odds_short and cost_short); odds_words when
+## there is no cost to say; "" when there are no odds.
+static func odds_line(odds: Dictionary) -> String:
+	var cost := cost_short(odds)
+	if cost.is_empty():
+		return odds_words(odds)
+	return "%s · %s" % [odds_short(odds), cost]
+
+
+## The tightest form, for a line with a lead of its own that must fit the march strip (about 40 characters): "likely win 24/24 · lose
+## ~45% hp" ("Storm: likely win 24/24 · lose ~45% hp"); odds_short when there is no cost to say; "" when there are no odds.
+static func odds_tight(odds: Dictionary) -> String:
+	var cost := cost_short(odds)
+	if cost.is_empty():
+		return odds_short(odds)
+	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
 
 
 ## The odds of the other side of a battle: `odds` (battle_odds' shape, one side's wins) seen from the side it fought, with its verdict

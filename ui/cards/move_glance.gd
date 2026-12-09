@@ -13,8 +13,8 @@ extends RefCounted
 ##     "ok": bool            false for a destination the rules refuse
 ##     "kind": String        "refused" | "fight" | "capture" | "own" | "unseen" | "besiege" | "breach" | "empty" | "relief" | "own_fort"
 ##     "icon": String        a UiIcons name for the glance's mark
-##     "lines": Array        two or three short lines: where and what it would be, the odds (Forecast.odds_words, the one format;
-##                           under fog the top of the range when it changes the verdict), what it brings or when it arrives
+##     "lines": Array        two or three short lines: where and what it would be, the odds and what winning costs (Forecast.odds_line,
+##                           the one format; under fog the top of the range when it changes the verdict), what it brings or when it arrives
 ##     "full": String        move_preview's own words, unchanged
 ##     "codex": String       the codex entry the "i" links: battle odds where there are odds, the move rules otherwise }
 ## Every number in a line is the forecast's own: the odds are the battle test's win rate and verdict, the income is the province's, the
@@ -101,12 +101,14 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("garrison %s vs your %d · walls %d/%d" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
 				SiegeRules.walls_max(dest.fort_level)])
 			# Newcomer round 2: the storm's odds in the one format (the line is short: "won 20 of 24", the test battles are in the "i").
-			var storm := Forecast.odds_short(march.odds)
-			lines.append("Storm now: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
+			# Newcomer round 4: and what winning it costs ("Storm: likely win 24/24 · lose ~45% hp", in the strip's 40 characters; the words in
+			# full are in the "i").
+			var storm := Forecast.odds_tight(march.odds)
+			lines.append("Storm: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)
-			var breach := Forecast.odds_words(orders.march_odds(army_id, dest.id).odds)
+			var breach := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
 			if not breach.is_empty():
 				lines.append(breach)
 		"empty":
@@ -114,7 +116,7 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 		"relief":
 			# Newcomer round 2 (t15): these odds are march_odds', which the paragraph reads too: the garrison a click sends out counts.
 			lines.append("%s: relieve the siege" % dest.name)
-			var relief := Forecast.odds_words(orders.march_odds(army_id, dest.id).odds)
+			var relief := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
 			var out := orders.relief_garrison(army_id, dest.id).filter(func(a): return a.ruler == null)
 			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights outside the walls")
 			if not relief.is_empty():
@@ -142,15 +144,15 @@ static func storm_fighters(view: GameState, viewer: String, pid: String, orders:
 	return n
 
 
-## "likely win · won 20 of 24 test battles" (Forecast.odds_words, the one odds format: newcomer round 2) from a battle test; "" when
-## there is no battle.
+## "likely win · won 20 of 24 test battles" (Forecast.odds_words, the one odds format: newcomer round 2) from a battle test, or with what
+## winning costs, "likely win · won 20 of 24 · lose ~30% hp" (Forecast.odds_line: newcomer round 4); "" when there is no battle.
 static func odds_line(info: Dictionary) -> String:
 	var odds: Dictionary = info.get("odds", {})
 	if odds.is_empty():
 		return ""
 	if bool(odds.get("no_odds", false)):
 		return "no odds: out of sight"
-	return Forecast.odds_words(odds)
+	return Forecast.odds_line(odds)
 
 
 ## Under fog, the top of what you glimpsed, only when it changes the verdict: "if they have as many as 20: likely loss" (the test

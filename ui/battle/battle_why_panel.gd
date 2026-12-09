@@ -4,12 +4,12 @@ extends PanelContainer
 ## base viewport) and synced with the playhead. Renderer-agnostic: it talks only to a BattlePlayer (and a
 ## BattleSelection), and its words come from BattleWhy (BattleExplain, BattleCaptions), so the 3D stage
 ## hosts it unchanged. Top to bottom:
-##   Now                  the current beat in one line
+##   Now                  the current beat in one line, and the battle so far in the strength bars' own hp
 ##   This attack          the attack that landed last this round: hit chance and damage as breakdowns whose
 ##                        lines sum to the log's numbers (BattleExplain.explain_attack), the attack and the
 ##                        defense, the roll
 ##   Morale this round    each morale check so far: the result, and the morale and break % breakdowns
-##   This round           the caption on screen, each side's totals so far, and a feed of the round's notable
+##   This round           the caption on screen, the totals of that same round (BattleWhy "totals_round"), and a feed of the round's notable
 ##                        events (click one to jump right after it)
 ##   Pinned fighter       the selected fighter's §5.4 explanation, updated as playback advances
 ##   Why it went this way the report's factors as chips, lit when the factor has worth this round
@@ -23,7 +23,8 @@ extends PanelContainer
 ##   panel.refresh()                     refreshes now
 ##   panel.shown                         what it shows: {"position", "attack_event", "chance_values",
 ##                                       "chance_total", "damage_values", "damage_total", "morale_events",
-##                                       "caption", "selected", "selected_lines", "chips"} (for tests)
+##                                       "caption", "totals_text", "so_far", "selected", "selected_lines", "chips"}
+##                                       (for tests)
 ##   signals codex_requested(key), close_requested (its x button)
 
 signal codex_requested(key: String)
@@ -45,6 +46,7 @@ var _since := 0.0
 var _chip_sig := ""
 
 var now_label: Label
+var so_far_label: Label
 var attack_summary: Label
 var attack_none: Label
 var chance_grid: GridContainer
@@ -142,8 +144,12 @@ func refresh() -> void:
 	var sel := selection.selected if selection != null else -1
 	var m := why.at(player.next_beat(), player.live_state(), sel)
 	shown = {"position": m.position, "attack_event": m.attack_event, "chance_values": [], "chance_total": -1, "damage_values": [],
-		"damage_total": -1, "morale_events": [], "caption": [], "selected": sel, "selected_lines": [], "chips": m.chips}
+		"damage_total": -1, "morale_events": [], "caption": [], "selected": sel, "selected_lines": [], "chips": m.chips,
+		"totals_text": m.totals_text, "so_far": m.so_far}
 	_set_line(now_label, String(m.now), TooltipText.plain("Now", "What the battle is doing at this point of the playback."), "battle_rounds")
+	so_far_label.visible = not String(m.so_far).is_empty()
+	_set_line(so_far_label, String(m.so_far), TooltipText.plain("Battle so far", "Each side's hit points now, out of what it started with: the same numbers as the strength bars at the top."),
+		"battle_strength")
 	_fill_attack(m.attack)
 	_fill_morale(m.morale)
 	_fill_round(m)
@@ -238,7 +244,7 @@ func _fill_round(m: Dictionary) -> void:
 		_set_line(caption_labels[0], "Round 1 hasn't started. After each round, a caption here says what mattered most.",
 			TooltipText.plain("Round caption", "What mattered most in a round, worked out from the battle's own numbers."), "battle_rounds")
 	totals_label.visible = not String(m.totals_text).is_empty()
-	_set_line(totals_label, String(m.totals_text), TooltipText.plain("This round so far", "Damage dealt, hits and attacks of each side this round, and about how much damage average rolls would have dealt."),
+	_set_line(totals_label, String(m.totals_text), TooltipText.plain("Round totals", "Damage dealt, hits and attacks of each side in the round named, and about how much damage average rolls would have dealt. Until a new round's first attack lands, this is the round before, the one the caption above speaks of."),
 		"battle_hit_chance")
 	var feed: Array = m.feed
 	while feed_box.get_child_count() < feed.size():
@@ -368,6 +374,7 @@ func _build() -> void:
 
 	_head(body, "Now")
 	now_label = _wrapped(body)
+	so_far_label = _wrapped(body, 13, UiPalette.TEXT_SECONDARY)
 	_head(body, "This attack")
 	attack_none = _label("No attack has landed yet this round.", BODY, UiPalette.TEXT_SECONDARY)
 	body.add_child(attack_none)

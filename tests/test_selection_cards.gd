@@ -352,7 +352,8 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_true(fight.ok)
 	_assert_compact(fight, "a fight")
 	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
-	assert_eq(fight.lines[1], "%s · won %d of 24 test battles" % [odds.label, int(odds.wins)], "the odds are the battle test's own, in the one format")
+	assert_eq(fight.lines[1], Forecast.odds_line(odds), "the odds are the battle test's own, in the one format")
+	assert_true(String(fight.lines[1]).begins_with("%s · won %d of 24" % [odds.label, int(odds.wins)]), fight.lines[1])
 	if Forecast.loss_risky(odds):
 		assert_true(String(fight.lines[2]).contains("lose: whole army lost"), "not a likely win: what a loss costs: %s" % fight.lines[2])
 		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
@@ -442,7 +443,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	together.armies.erase(together.find_army("kingdom-2"))
 	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
 	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
-	assert_eq(String(g.lines[2]), "Storm now: %s" % Forecast.odds_short(same), "and the odds are the merged army's: %s" % g.lines[2])
+	assert_eq(String(g.lines[2]), "Storm: %s" % Forecast.odds_tight(same), "and the odds are the merged army's: %s" % g.lines[2])
 	assert_eq(String(same.label), "likely win", "ten fighters do")
 	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
 	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
@@ -497,7 +498,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
 	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_eq(besiege.lines[2], "Storm now: %s" % Forecast.odds_short(storm), "how to storm instead, with the storm odds in the one format")
+	assert_eq(besiege.lines[2], "Storm: %s" % Forecast.odds_tight(storm), "how to storm instead, with the storm odds in the one format")
 	for line in besiege.lines:
 		assert_true(String(line).length() <= GLANCE_STRIP_MAX, "fits the strip: %s" % line)
 	assert_eq(besiege.codex, "storm")
@@ -594,7 +595,7 @@ func test_the_border_warning_names_the_ruler_and_keeps_to_what_you_can_see() -> 
 	var sg := MoveGlance.build(so, "kingdom-5", "blackwood")
 	assert_false(Forecast.loss_risky(so.march_odds("kingdom-5", "blackwood").border), "a likely win")
 	assert_eq(sg.lines[0], "Blackwood: besiege, no fight at walls")
-	assert_true(String(sg.lines[2]).begins_with("Storm now: "), str(sg.lines))
+	assert_true(String(sg.lines[2]).begins_with("Storm: "), str(sg.lines))
 	assert_true(String(sg.full).contains("you meet on the border"), sg.full)
 	# Under fog: an army only remembered inside is not there as far as you know, so there is no border battle to warn of; a sighted one is
 	# fought at the numbers you see (the view's stand-in).

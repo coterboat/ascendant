@@ -151,8 +151,20 @@ func open(events: Array, start_index: int = 0, p_session: GameSession = null, p_
 		watch_state = session.state_for(viewer)
 	_logs = {}
 	visible = true
+	_take_keyboard()
 	_play(clampi(start, 0, battles.size() - 1))
 	return ""
+
+
+## Newcomer round 4: the click on a "Watch the battles" button leaves the keyboard focus on it, under the battle, and the GUI
+## gives Space (ui_accept) to the focused button before the battle's keys see it: Space pressed Watch again, which only opened
+## the same battle again, paused. Whatever outside the battle has the focus lets go of it, so §5.3's keys reach the battle.
+func _take_keyboard() -> void:
+	if not is_inside_tree():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus != null and not is_ancestor_of(focus):
+		focus.release_focus()
 
 
 func current_event() -> Dictionary:

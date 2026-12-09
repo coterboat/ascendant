@@ -916,7 +916,8 @@ func test_the_odds_come_from_s2s_forecast_through_the_seam() -> void:
 	var storm := FortView.siege_odds("storm", s, CLANS, "stonegate", [])
 	assert_eq(storm, Forecast.storm_odds(s, CLANS, "stonegate", []), "the storm odds are Forecast.storm_odds")
 	assert_true(bool(storm.ok) and not FortView.odds_text(storm).is_empty(), "with a verdict: %s" % FortView.odds_text(storm))
-	assert_eq(FortView.odds_text(storm), "%s · won %d of %d test battles" % [storm.label, int(storm.wins), int(storm.samples)])  # newcomer round 2: the one format
+	assert_eq(FortView.odds_text(storm), Forecast.odds_text(storm))  # newcomer round 2: the one format
+	assert_true(FortView.odds_text(storm).begins_with("%s · won %d of %d test battles" % [storm.label, int(storm.wins), int(storm.samples)]), FortView.odds_text(storm))
 	var sally_orders := [SiegeOrder.sally("kingdom-3")]
 	assert_eq(FortView.siege_odds("sally", s, CROWN, "stonegate", sally_orders), Forecast.sally_odds(s, CROWN, ["kingdom-3"], sally_orders),
 		"the sally odds are Forecast.sally_odds for the armies ticked")
