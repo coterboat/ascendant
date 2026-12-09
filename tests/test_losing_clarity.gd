@@ -316,3 +316,14 @@ func test_your_capitals_card_says_the_stake_on_its_capital_line_and_a_rivals_doe
 	map.select_province("fangridge")
 	assert_eq((_node(map.details, "CapitalLabel") as Label).text, "Capital: Yes, the capital of Thornmane Clans")
 	map.free()
+
+
+func test_the_round_cap_is_the_main_reason_only_when_nothing_else_counted() -> void:
+	var scores := {"round_cap|beasts": -1000000.0, "numbers|beasts": -40.0}  # against the Crown, its perspective
+	var briefs := {"round_cap|beasts": "Thornmane Clans only has to hold for 8 rounds", "numbers|beasts": "Thornmane Clans has the bigger force (90 hp against 60)",
+		"@fighters|beasts": 9, "@fighters|kingdom": 6}
+	var odds := AutoBattleResolver.odds_summary(0, scores, briefs, CROWN, null)
+	assert_eq(Forecast.why_words(odds), "they have 9 fighters to your 6", "the bigger force, not the round cap's marker weight")
+	assert_true(Forecast.more_reasons(odds).contains("only has to hold"), "the round cap is still among the others: %s" % Forecast.more_reasons(odds))
+	var alone := AutoBattleResolver.odds_summary(0, {"round_cap|beasts": -1000000.0}, {"round_cap|beasts": "Thornmane Clans only has to hold for 8 rounds"}, CROWN, null)
+	assert_eq(Forecast.why_words(alone), "you can't break them within the 8 rounds a battle lasts", "said from your side")
