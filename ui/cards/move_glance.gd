@@ -74,7 +74,10 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("%s: %s, no battle this turn" % [dest.name, "join the siege" if joins else "besiege the %s" % level.to_lower()])
 			var fc := Forecast.siege(view, viewer, dest.id, with_move)
 			var drop := int((fc.get("damage", {}) as Dictionary).get("total", 0))
-			lines.append("walls %d of %d%s" % [dest.walls, SiegeRules.walls_max(dest.fort_level), ", down %d a turn while you wait" % drop if drop > 0 else ""])
+			# The garrison's size, as fog allows (round 1 first saw Fangridge's ≈210 on turn 32).
+			var g: Dictionary = FortView.garrison_facts(view, viewer, dest.id).garrison
+			lines.append("garrison %s · walls %d of %d%s" % [String(g.text), dest.walls, SiegeRules.walls_max(dest.fort_level),
+				", down %d a turn" % drop if drop > 0 else ""])
 			var storm := _short_odds(FortView.siege_odds("storm", view, viewer, dest.id, with_move))
 			lines.append("to fight now, tick Storm now%s" % (": %s" % storm if not storm.is_empty() else " after the click"))
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}

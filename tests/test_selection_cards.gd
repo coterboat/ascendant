@@ -398,8 +398,10 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	# Newcomer round 1: a siege says plainly that it fights no battle this turn, and how to fight now instead.
 	assert_eq(besiege.lines[0], "Stonegate: besiege the %s, no battle this turn" % SiegeRules.level_name(p.fort_level).to_lower())
 	var fc := Forecast.siege(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_true(String(besiege.lines[1]).begins_with("walls %d of %d, down %d a turn" % [p.walls, SiegeRules.walls_max(p.fort_level), int(fc.damage.total)]),
-		"the walls and how fast they drop, the siege forecast's own: %s" % besiege.lines[1])
+	var garrison := FogView.garrison_of(fresh, "stonegate", "")
+	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
+	assert_eq(besiege.lines[1], "garrison %s · walls %d of %d, down %d a turn" % [garrison.text, p.walls, SiegeRules.walls_max(p.fort_level),
+		int(fc.damage.total)], "the garrison's size, the walls and how fast they drop, the siege forecast's own")
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
 	assert_eq(besiege.lines[2], "to fight now, tick Storm now: %s" % storm.label, "how to storm instead, with the storm odds")
 	assert_eq(besiege.codex, "storm")

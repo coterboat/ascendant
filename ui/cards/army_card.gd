@@ -129,6 +129,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
+		_add_sally_risk(a, box)
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
@@ -294,6 +295,18 @@ func _add_actions(a: Army, box: Control) -> void:
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		actions.add_child(cancel)
+
+
+## An army of yours besieging a fort: the garrison's size (as fog allows) and the odds if it sallies (FortView.sally_risk), at the top
+## of the card, so the risk of parking at the walls is in view without opening the fort panel.
+func _add_sally_risk(a: Army, box: Control) -> void:
+	var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
+	if not bool(risk.get("show", false)):
+		return
+	var line := add_text(String(risk.text), TooltipText.plain("Sally risk", String(risk.tip)),
+		UiPalette.NEGATIVE.lightened(0.25) if bool(risk.risky) else UiPalette.TEXT_SECONDARY, box)
+	line.name = "SallyRisk"
+	link_key(line, "sally")
 
 
 ## Why March is not offered, or "" when it is: an army that already has a move holds for it, one that casts holds still.

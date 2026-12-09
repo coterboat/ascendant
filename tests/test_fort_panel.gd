@@ -333,6 +333,37 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	m2.free()
 
 
+# --- Sally risk (newcomer round 1) ------------------------------------------------------------------
+
+## Round 1: 22 units parked at Fangridge's walls were destroyed by a sally from a garrison of about 210 the player first saw counted
+## on turn 32. An army besieging a fort shows the garrison's size and the odds if it sallies on its own card.
+func test_a_besieging_army_shows_the_garrison_and_the_sally_risk() -> void:
+	var s := besieged_keep()
+	var risk := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(risk.show), "the Clans besiege Stonegate")
+	assert_true(String(risk.text).begins_with("Besieging Stonegate: its garrison is 9 fighters; yours there: 14."),
+		"8 Spearmen and their Knight Captain against 14 Tuskers: %s" % risk.text)
+	var odds := FortView.siege_odds("breach", s, CLANS, "stonegate", [])
+	assert_true(String(risk.text).contains("If it sallies out (it may, any turn): %s." % FortView.odds_text(odds)), "the sally's odds: %s" % risk.text)
+	assert_eq(bool(risk.risky), String(odds.label) != "likely win")
+	assert_true(String(risk.tip).contains("no retreats"), "the hover says what a loss costs")
+	assert_false(bool(FortView.sally_risk(s, CROWN, "stonegate", []).show), "the garrison's own side is not besieging")
+	# A garrison far bigger than the siege lines: the risk says a loss destroys the army. (A fresh state: the odds are kept per state.)
+	s = besieged_keep()
+	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "stonegate", Fx.units("knights", 20)]))
+	var big := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(big.risky), "20 Knights more inside: %s" % big.text)
+	assert_true(String(big.text).contains("its garrison is 29 fighters"), big.text)
+	assert_true(String(big.text).ends_with("A lost battle destroys every army of yours there."), big.text)
+	# On the besieging army's card, above its portraits, without opening the fort panel.
+	var map := _map(s, CLANS)
+	map.select_army("beasts-5")
+	var line := _node(map.details, "SallyRisk") as Label
+	assert_eq(line.text, String(big.text))
+	assert_true(String(line.tooltip_text).contains("29 fighters stand in Stonegate"), line.tooltip_text)
+	map.free()
+
+
 # --- Sally and relief ------------------------------------------------------------------------------
 
 func test_sally_ticks_queue_one_sally_per_army_and_say_what_is_risked() -> void:
