@@ -529,8 +529,28 @@ func test_the_recruit_picker_greys_a_besieged_a_full_and_a_just_captured_fort() 
 		assert_true(b.disabled, "%s is greyed" % pid)
 		assert_true(b.tooltip_text.replace("\n", " ").contains(TooltipText.wrap_text(String(want[pid].reason)).replace("\n", " ")),
 			"%s says why: %s" % [pid, b.tooltip_text])
-		assert_eq(_node(picker, "RecruitAtReason_%s" % pid).text, String(want[pid].reason), "%s's reason is on screen" % pid)
-	assert_true((_node(picker, "RecruitAt_blackwood") as Button).text.contains("%d of %d" % [limit, limit]), "the count: %s" % (_node(picker, "RecruitAt_blackwood") as Button).text)
+		assert_eq(_node(map.details, "RecruitAtReason_%s" % pid).text, String(want[pid].reason), "%s's reason is on screen" % pid)
+		# Newcomer round 4 (t03): a reason that appeared in the picker pushed every recruit row down. It sits under the rows now, and
+		# the picker row says why in a word, on one line that never wraps.
+		assert_false(_has(picker, "RecruitAtReason_%s" % pid), "%s's reason is not in the picker, above the rows" % pid)
+		var reason := _node(map.details, "RecruitAtReason_%s" % pid) as Control
+		for row in map.details.find_children("RecruitRow_*", "", true, false):
+			assert_true(reason.get_index() > (row as Control).get_index(), "%s's reason is under %s" % [pid, row.name])
+		assert_eq(b.autowrap_mode, TextServer.AUTOWRAP_OFF, "%s's picker row never wraps" % pid)
+		assert_true(b.clip_text, "nor widens the card")
+	var blackwood := (_node(picker, "RecruitAt_blackwood") as Button).text
+	assert_true(blackwood.contains("%d of %d · full" % [limit, limit]), "the count and a word for why: %s" % blackwood)
+	assert_true((_node(picker, "RecruitAt_highcrag") as Button).text.ends_with("· from turn %d" % (s.current_turn + FortData.CAPTURE_WAIT + 1)),
+		(_node(picker, "RecruitAt_highcrag") as Button).text)
+	assert_true((_node(picker, "RecruitAt_stonegate") as Button).text.ends_with("· cut off"), (_node(picker, "RecruitAt_stonegate") as Button).text)
+	# The fort picked that fills up keeps its rows, greyed, with the fort's reason once under them: nothing below the picker comes or goes.
+	map.select_province("blackwood")
+	map.cards.open_section("recruit")
+	var rows := map.details.find_children("Recruit_*", "Button", true, false)
+	assert_false(rows.is_empty(), "a full fort still shows its rows")
+	assert_true(rows.all(func(r): return (r as Button).disabled), "greyed")
+	assert_true(String((rows[0] as Button).tooltip_text).contains("has taken"), "each says why in its hover: %s" % (rows[0] as Button).tooltip_text)
+	assert_true(map.details.find_children("RecruitReason_*", "", true, false).is_empty(), "and the reason is said once, not per row")
 	# Picking a fort selects it; its recruit buttons recruit there.
 	s.find_province("stonegate").siege_since = 0
 	map.free()
