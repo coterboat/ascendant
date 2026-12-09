@@ -39,4 +39,5 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   screen, turn-1 board, turn-16 report and victory screen: all legible, nothing clipped apart from the victory screen's Paths list
   (it scrolls).
 - newcomer round 1 (a fresh agent, Age of Wonders fan, no source access, `tools/qa/play/`): playing.
+- **after the three fixes (5296eeb): full suite 2160 passed, 0 failed (+2 new tests), 0 SCRIPT ERROR / lambda lines.**
 - focused tests after the three fixes: `--only=test_ruler_panel,test_magic_ui,test_cast` 42 passed, 0 failed, 0 SCRIPT ERROR lines.
