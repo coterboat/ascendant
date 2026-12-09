@@ -159,7 +159,10 @@ func _seal_stays() -> void:
 			first = (tokens[0] as Control).get_global_rect()
 		_check(_same(seal.get_global_rect(), at), "End turn stays put with %d orders: %s, was %s" % [i + 1, seal.get_global_rect(), at])
 		if not tokens.is_empty():
-			_check(_same((tokens[0] as Control).get_global_rect(), first), "the first token stays put: %s, was %s" % [(tokens[0] as Control).get_global_rect(), first])
+			# Lane tray: a run of one recruit folds into one token ("×5 Knights") that grows to the right as it counts up; it stays put
+			# when it starts where it did and still covers where it was, so the pointer that was on it is on it still.
+			var now := (tokens[0] as Control).get_global_rect()
+			_check(now.position.distance_to(first.position) < 0.5 and now.grow(0.5).encloses(first), "the first token stays put: %s, was %s" % [now, first])
 	var bottom := TableLayout.bands(Vector2(root.size), hud.chronicle_open)["bottom"] as Rect2
 	_check(bottom.encloses(hud.tray.get_global_rect()) and bottom.encloses(hud.seal.get_global_rect()), "the tray and the seal keep to the bottom band")
 	_check(not hud.tray.get_global_rect().intersects(hud.seal.get_global_rect()), "and never overlap")
