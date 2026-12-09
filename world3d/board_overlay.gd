@@ -158,15 +158,31 @@ func refresh() -> void:
 ## storm or a sally with the siege icon; a ritual at its target; a muster at the province it happens in. Only the viewer's own
 ## orders ever show (map.orders is the viewing faction's, and a hotseat seat starts empty). A click focuses the place and opens the
 ## order's card (the same as its tray token), a right-click cancels it.
+## Newcomer round 2 (lane b2-endgame): refresh() runs every frame while the armies' stands blend in or out (a zoom near the
+## stands' threshold, such as a list's framing zoom), and rebuilt every order token each time, so the token under the pointer was
+## freed a frame after it was hovered and could not be clicked. The tokens are rebuilt only when what they show changed.
+var _marks_sig := ""
+
+
 func _build_order_marks() -> void:
-	for t in _order_marks:
-		remove_child(t)
-		t.queue_free()
-	_order_marks.clear()
 	var map: Control = board.map
-	if map == null or map.orders == null or map.state == null:
+	var bms: Array = []
+	var sig := ""
+	if map != null and map.orders != null and map.state != null:
+		bms = OrderMarks.board_marks(OrderMarks.marks(map.orders))
+		sig = "%d|%s" % [map.orders.get_instance_id(), JSON.stringify(bms)]
+	if not sig.is_empty() and sig == _marks_sig and _order_marks.all(func(t): return is_instance_valid(t)):
+		_dirty = true
 		return
-	for bm in OrderMarks.board_marks(OrderMarks.marks(map.orders)):
+	_marks_sig = sig
+	for t in _order_marks:
+		if is_instance_valid(t):
+			remove_child(t)
+			t.queue_free()
+	_order_marks.clear()
+	if sig.is_empty():
+		return
+	for bm in bms:
 		var t := OrderToken.make(bm, map.orders, OrderToken.Look.BOARD)
 		t.pressed.connect(func(i: int): map.show_order(i))
 		t.cancel_requested.connect(func(i: int): map.cancel_order(i))
