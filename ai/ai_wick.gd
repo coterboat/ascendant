@@ -255,12 +255,16 @@ func purposeful(armies: Array, pid: String) -> bool:
 	return false
 
 
-## Whether cold `armies` (§8.1: flame COLD or lower) ending at `pid` march on a fight they win: a Free Holds garrison they beat or a
-## rival's army they match by the rough guess on its ground, at most MARCH_REACH moves from `pid`. Such an army has no flame to keep
+## Whether cold `armies` (§8.1: flame COLD or lower) ending at `pid` march on a fight they win, with the armies of ours that end the
+## turn there too: a Free Holds garrison they beat or a rival's army they match by the rough guess on its ground, at most MARCH_REACH
+## moves from `pid`. Such an army has no flame to keep
 ## on any march (from COLD it ends the first turn out at 0 whatever it does), and only a win lifts it, so §8.1's "a winnable fight
 ## in reach" is one it reaches by marching, not only one next door; at flame 0 it gutters on the way, so the march is short.
 func marching(armies: Array, pid: String) -> bool:
-	for t in _wins_for(armies):
+	# CW-6: the fight is judged with the armies of ours that end the turn at `pid` with them (the main army they march beside),
+	# as they will fight it: a guttering band at home has nothing to keep there (it gutters in a harbour too), and only a win
+	# relights it, so it goes with a host that wins.
+	for t in _wins_for(armies + ai._friends_ending_at(pid, armies)):
 		var d: int = ai._d(pid, String(t))
 		if d >= 1 and d <= MARCH_REACH:
 			return true

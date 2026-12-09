@@ -387,3 +387,27 @@ func test_two_candlemass_blessings_in_one_province_give_a_rival_view_two_ids() -
 		assert_eq(ids.size(), 2, "both blessings are seen: %s" % [ids])
 		if ids.size() == 2:
 			assert_ne(ids[0], ids[1], "with two ids")
+
+
+# --- 5. a guttering band marches with the host --------------------------------------------------------
+
+func test_a_guttering_band_counts_the_host_it_ends_the_turn_beside_when_it_judges_a_march() -> void:
+	var s := _game()
+	var home := _home(s)
+	var next := _open_next_to(s, home)
+	var beyond := _open_next_to(s, next)
+	assert_false(beyond.is_empty(), "a province two moves out")
+	_army(s, CROWN, beyond, _many("spearmen", 3))
+	var band := _army(s, WAKE, home, ["wickwardens"], 0)
+	for u in band.units:
+		u.current_hp = 1
+	var host := _army(s, WAKE, home, _many("wickwardens", 10), 2)
+	var ai := AIPlayer.new()
+	ai.configure(23, 1)
+	ai._begin(AIFog.trusted_view(s), WAKE, SeededRNG.new(1), "normal")
+	var mine_band: Army = ai._state.find_army(band.id)
+	assert_false(ai._wick.marching([mine_band], next), "alone, a guttering band wins no fight: it stays in its harbour")
+	ai._moves[host.id] = next
+	ai._busy[host.id] = true
+	assert_true(ai._wick.marching([mine_band], next), "beside the host that ends there, the fight two moves on is one they win")
+	assert_true(ai._wick.worth_ending([mine_band], next), "so the band goes with it rather than gutter at home")
