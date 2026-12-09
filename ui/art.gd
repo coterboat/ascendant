@@ -54,6 +54,8 @@ const BANNER_ASPECT := 2.0 / 3.0
 ## The face crop of a 384x512 portrait, as fractions of its size: a square from the top that keeps the
 ## head and the top of the shoulders.
 const FACE_REGION := Rect2(0.06, 0.04, 0.88, 0.66)
+## CW gaps: a placeholder portrait at least this tall writes its unit's name on its foot (smaller ones keep the initial alone).
+const LABEL_MIN_HEIGHT := 72.0
 
 static var _cache := {}  # path -> Texture2D, or null when the file is missing
 static var _faces := {}  # texture -> AtlasTexture
@@ -78,7 +80,7 @@ static func texture(path: String) -> Texture2D:
 ## ("adepts", "thornwolves") from the magic data; "" if none.
 static func unit_faction(unit_type_id: String) -> String:
 	if _unit_factions.is_empty():
-		for f in FactionData.FACTIONS:
+		for f in FactionData.rows():  # CW gaps: the preview's rows too (the Candlewake's units find their faction)
 			for u in f.unit_types:
 				_unit_factions[String(u.id)] = String(f.id)
 			_unit_factions[String(f.commander.id)] = String(f.id)
@@ -187,6 +189,7 @@ static func portrait_card(unit_type_id: String, card_size: Vector2, faction_id: 
 	card.crop = crop
 	card.custom_minimum_size = card_size
 	card.initial = _initials(_unit_name(unit_type_id))
+	card.label = _unit_name(unit_type_id)
 	card.frame = frame if frame.a > 0.0 else (UiPalette.GILT if _is_commander(unit_type_id) else UiPalette.PANEL_BORDER.lightened(0.15))
 	return card
 
@@ -200,6 +203,7 @@ static func ruler_card(ruler_id: String, ruler_name: String, card_size: Vector2,
 	card.crop = crop
 	card.custom_minimum_size = card_size
 	card.initial = _initials(ruler_name)
+	card.label = ruler_name
 	card.frame = UiPalette.GILT
 	card.ruler = true
 	return card
@@ -210,12 +214,13 @@ static func banner_card(faction_id: String, height: float) -> BannerCard:
 	var card := BannerCard.new()
 	card.name = "Banner"
 	card.texture = banner(faction_id)
+	card.initial = _initials(String(FactionData.row(faction_id).get("name", ""))) if not faction_id.is_empty() else ""
 	card.custom_minimum_size = Vector2(roundf(height * BANNER_ASPECT), height)
 	return card
 
 
 static func _unit_name(unit_type_id: String) -> String:
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():  # CW gaps: the Candlewake's names too, not the id capitalised
 		for u in f.unit_types:
 			if u.id == unit_type_id:
 				return String(u.name)
@@ -225,7 +230,7 @@ static func _unit_name(unit_type_id: String) -> String:
 
 
 static func _is_commander(unit_type_id: String) -> bool:
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():
 		if f.commander.id == unit_type_id:
 			return true
 	return false
@@ -256,6 +261,9 @@ class PortraitCard extends Control:
 			frame = value
 			queue_redraw()
 	var initial := ""
+	## CW gaps: the unit's (or ruler's) name, written on the placeholder's foot when the card is tall enough (LABEL_MIN_HEIGHT), so a
+	## card whose art hasn't landed (the Candlewake's, waiting on the owner's review) reads as a named card, not a blank.
+	var label := ""
 	var ruler := false  # a ruler's card: the placeholder shows a crown over the bust
 	## A count drawn in a badge at the bottom right ("2" for two of this unit), or 0 for none.
 	var count := 0:
@@ -320,13 +328,30 @@ class PortraitCard extends Control:
 			var crown := PackedVector2Array([Vector2(c.x - w, y + w * 0.5), Vector2(c.x - w, y - w * 0.4), Vector2(c.x - w * 0.5, y),
 				Vector2(c.x, y - w * 0.7), Vector2(c.x + w * 0.5, y), Vector2(c.x + w, y - w * 0.4), Vector2(c.x + w, y + w * 0.5)])
 			draw_colored_polygon(crown, UiPalette.GILT.darkened(0.25))
+		var foot := r.end.y
+		if not label.is_empty() and r.size.y >= Art.LABEL_MIN_HEIGHT:
+			foot = _draw_label(r)
 		if not initial.is_empty() and r.size.y >= 40.0:
-			# The initial sits on the chest like a monogram, under the head.
+			# The initial sits on the chest like a monogram, under the head (above the name's band when there is one).
 			var font := get_theme_default_font()
 			var fs := int(clampf(unit * 0.3, 12.0, 40.0))
-			var pos := Vector2(r.position.x, minf(top + unit * 0.2 + fs * 0.75, r.end.y - 4.0))
+			var pos := Vector2(r.position.x, minf(top + unit * 0.2 + fs * 0.75, foot - 4.0))
 			draw_string_outline(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, 4, UiPalette.KEYLINE_INK)
 			draw_string(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, UiPalette.GILT)
+
+	## The name on a keyline band across the placeholder's foot, in the text colour, shrunk to fit the width; returns the band's top.
+	func _draw_label(r: Rect2) -> float:
+		var font := get_theme_default_font()
+		var fs := int(clampf(r.size.x * 0.13, 10.0, 16.0))
+		while fs > 9 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 6.0:
+			fs -= 1
+		var h := fs + 8.0
+		var band := Rect2(r.position.x, r.end.y - h, r.size.x, h)
+		draw_rect(band, Color(UiPalette.KEYLINE_INK, 0.82))
+		draw_line(band.position, Vector2(band.end.x, band.position.y), frame, 1.0)
+		draw_string(font, Vector2(band.position.x + 3.0, band.end.y - 5.0), label, HORIZONTAL_ALIGNMENT_CENTER, band.size.x - 6.0, fs,
+			UiPalette.TEXT_PRIMARY)
+		return band.position.y
 
 	func _draw_count() -> void:
 		var font := get_theme_default_font()
@@ -341,12 +366,14 @@ class PortraitCard extends Control:
 
 
 ## A faction banner drawn at its own 2:3 aspect, centred in its rect, hanging from the top. Without
-## art, a plain pennant in the panel colours. Takes no mouse.
+## art, a plain pennant in the panel colours with the faction's initial on it in gilt (CW gaps: the Candlewake's
+## banner waits on the owner's review, so its pennant reads as theirs, not as a blank). Takes no mouse.
 class BannerCard extends Control:
 	var texture: Texture2D = null:
 		set(value):
 			texture = value
 			queue_redraw()
+	var initial := ""  # the faction's initial ("C" for the Candlewake), drawn on the placeholder pennant
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -371,6 +398,12 @@ class BannerCard extends Control:
 		closed.append(cloth[0])
 		draw_polyline(closed, UiPalette.KEYLINE_INK, 2.0, true)
 		draw_line(r.position + Vector2(w * 0.08, h * 0.08), r.position + Vector2(w * 0.92, h * 0.08), UiPalette.GILT, maxf(2.0, h * 0.04), true)
+		if not initial.is_empty() and h >= 30.0:
+			var font := get_theme_default_font()
+			var fs := int(clampf(h * 0.3, 12.0, 64.0))
+			var pos := Vector2(r.position.x, r.position.y + h * 0.42 + fs * 0.35)
+			draw_string_outline(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 4, UiPalette.KEYLINE_INK)
+			draw_string(font, pos, initial, HORIZONTAL_ALIGNMENT_CENTER, w, fs, UiPalette.GILT)
 
 
 ## A codex plate (#272) on the page it illustrates: the plate whole, at its own aspect, as large as the card allows and centred, on

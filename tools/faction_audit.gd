@@ -49,10 +49,8 @@ const MARKS := {
 	"rules/rules_codex.gd": [54, "safe: each faction's own entries (engines, rulers, units in prose), the Candlewake's Guttering Ram and Tallow Levy's price with CW-2 (#253), the Wake's numbers with CW-3 (#254), the Pouring's with CW-4 (#255), the Wick's and Wax's with CW-5 (#256), the candlebeasts' with CW-12 (#263); their other entries come with their mechanics, CW-2 to CW-5. #285: each Candlewake entry names its faction, so a codex lists it only in a game that seats them (RulesCodex.shown_for); the Long Vigil's page names the candlebeasts with CW-8 (#259); CW-6 (#257, PR #319): 'The computer and Wick' names the Candlewake, as #285 asks"],
 	"rules/turn_report_text.gd": [11, "safe: an event's own faction list (who acted first), and 'both' for a two-faction battle with 'all of them' for more"],
 	# --- the screens, the board and the tools: in the report for their lanes, not checked by the test ---
-	"ui/art.gd": [3, "lane UI, CW-7 (#258): unit names and portraits found by id in FactionData.FACTIONS; the Candlewake's art is CW-10, and these read FactionData.rows() then"],
 	"ui/battle/battle_backdrop.gd": [1, "safe: a border's two province names"],
 	"ui/battle/battle_host.gd": [1, BATTLES],
-	"ui/battle/battle_layout.gd": [1, "lane UI, CW-7 (#258): a roster's rank order from FactionData.FACTIONS; FactionData.rows() has the Candlewake's"],
 	"ui/battle/battle_simple_view.gd": [1, BATTLES],
 	"ui/chronicle/chronicle_model.gd": [6, "safe: an event's own faction list (who acted first), not the game's"],
 	"ui/fort_panel.gd": [1, "safe: 'both of your armies' for two armies"],
@@ -60,21 +58,19 @@ const MARKS := {
 	"ui/map_screen.gd": [1, "safe: with no session the map shows the state's first faction (data order), for any pair"],
 	"ui/siege_chronicle.gd": [1, "safe: an event's own faction list"],
 	"ui/title_screen.gd": [1, UI_7],
-	"ui/turn_report_panel.gd": [2, "lane UI, CW-7 (#258): a recruit line's unit found in FactionData.FACTIONS by the event's faction; FactionData.rows() has the Candlewake's"],
+	"ui/turn_report_panel.gd": [1, "safe: a recruit line's unit is looked up in its event's own faction (factions[0], who recruited), among every row, the Candlewake's included (CW gaps)"],
 	"ui/ui_palette.gd": [1, "safe: seat colours follow the session's or the state's players; with neither it lists the shipped factions"],
 	"ui/victory_screen.gd": [1, "safe: a faction's name from FactionData.FACTIONS only without a state; every game has one (lane UI, CW-7 #258, may switch it to FactionData.rows())"],
-	"world3d/battle_formation.gd": [3, UI_8 + ": roads home and rosters from FactionData.FACTIONS' capitals; the Candlewake's capital is derived, so read the state's"],
 	"world3d/battle_stage.gd": [1, BATTLES],
 	"world3d/battle_walls.gd": [7, UI_8 + ": the Crown's and the Clans' wall kits (the Candlewake's fort kit)"],
 	"world3d/battle_watch3d.gd": [1, "safe: a window size [w, h]"],
-	"world3d/board3d.gd": [1, UI_8 + ": buildings and colour parties baked for the shipped factions"],
 	"world3d/board_overlay.gd": [1, "safe: the Free Holds legend's prose"],
 	"world3d/kit.gd": [33, UI_8 + ": figure, fort and camp styles by unit and faction"],
 	"world3d/scenario.gd": [1, UI_8 + ": every commander not the Crown's is drawn as a Warchief"],
 	"world3d/spell_figures.gd": [5, "lane UI, CW-8 (#259) with CW-5: the mages' and summons' figures (the Chandler's Apprentices, the Snuffed)"],
 	"world3d/vfx_sheets.gd": [2, "safe: [frames, size] pairs of an effect sheet"],
 	"world3d/world_preview.gd": [17, "safe: the map preview's tour of the two map capitals and its Crown–Clans figure row; CW-8 (#259) may add the Candlewake's"],
-	"world3d/world_view.gd": [5, UI_8 + ": capitals from FactionData.FACTIONS (the Long Vigil's look); the size() hits are 2D vectors"],
+	"world3d/world_view.gd": [5, "safe: the fortress and fort kits are the map's builders' (the shipped rows' fixed capitals): a capital the Candlewake take keeps the stones it had, as a captured one keeps its look (design/3D_DIRECTION.md 5.3), until their own fort kit's art passes the owner's review (CW-10); the Wake melts it (CW-8). The size() hits are 2D vectors"],
 	"tools/autoplay/autoplay.gd": [6, "CW-6 (#257, lane AI): seats the Crown and the Clans; seat the Candlewake through GameState.create for the smoke run"],
 	"tools/autoplay/magic_matrix.gd": [20, CROWN_CLANS_TOOL],
 	"tools/autoplay/matrix.gd": [13, CROWN_CLANS_TOOL],
@@ -93,7 +89,7 @@ const MARKS := {
 	"tools/replay_fixture_paths.gd": [1, "safe: the M4 fixtures are Crown–Clans games"],
 	"tools/shots/magic_shots.gd": [5, "safe: Crown–Clans magic shots"],
 	"tools/shots/model_compare.gd": [1, "safe: the model sheet's Crown–Clans figures"],
-	"tools/shots/play_shots.gd": [2, "safe: the play shots' Crown–Clans game; CW-7 (#258) may add a Candlewake walk"],
+	"tools/shots/play_shots.gd": [1, "safe: the walk's default person is the Crown (--human); --human and --foe seat any pair, the computer's seat defaulting to the first other playable faction, the Candlewake's included (CW gaps)"],
 }
 
 ## Places that assume two factions without naming one: [path, where, disposition].
@@ -109,6 +105,8 @@ const SEMANTIC := [
 	["ai/ai_player.gd", "_collect_armies counts every army not its own (nor the Free Holds') as a foe", "safe: two seats, so the foes are the one rival's"],
 	["ai/ai_player.gd", "_plan_branch takes its seat from its faction's place in state.factions when it was given none", "safe: a state lists its factions in data order (FactionData.rows), whatever the seat order"],
 	["data/forts.gd", "one siege engine per faction", "fixed: the Candlewake's Guttering Ram (CW-2, #253)"],
+	["rules/rules_codex.gd", "The Forges and Forge Tithe listed the forts by the map's names (Fangridge is the Long Vigil in a Crown–Candlewake game)", "fixed: RulesCodex.text_for names each seated faction's capital as the game does (FactionData.capital_shown); a Crown–Clans text is unchanged"],
+	["ui/art.gd", "unit names, portraits, rosters, recruit lines and roads home read FactionData.FACTIONS, so the Candlewake's fell through (also ui/turn_report_panel.gd, ui/battle/battle_layout.gd, world3d/battle_formation.gd, world3d/board3d.gd)", "fixed: they read every row (FactionData.rows()); a battle's roads home read the game's capitals (BattleFormation.capitals_of); a missing portrait is a named placeholder card and a missing banner a pennant with the faction's initial"],
 	["ui/battle/battle_simple_view.gd", "the battle views refuse a battle log with other than two sides (also ui/battle/battle_host.gd, world3d/battle_stage.gd)", BATTLES],
 ]
 
