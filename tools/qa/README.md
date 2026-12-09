@@ -5,6 +5,9 @@ A test calls functions; a player moves a mouse through a viewport while the UI r
 default game **only through real input** (`Input.parse_input_event`, each event handled at once as the OS's event loop does), so it
 finds that kind of bug. Dev tool only: it never runs in the game or the tests, and it never touches the player's settings or saves.
 
+**A newcomer instead of a monkey:** `tools/qa/play/` (`play.sh`, `NEWCOMER.md`) lets a person or a fresh agent that never reads the
+source play a whole game in the real window and report what confused them. See `tools/qa/play/README.md`.
+
 - `monkey.gd`: the hand (a SceneTree script, like `tools/shots/play_shots.gd`).
 - `run_monkey.sh`: runs it as a child Godot and says how the run ended.
 - `monkey_log.gd`: the `events.log` format, written and read in one place (`tests/test_qa_monkey.gd`).
