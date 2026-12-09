@@ -298,7 +298,10 @@ func test_every_moved_control_keeps_its_tooltip_and_codex_link() -> void:
 	var hud := map.table()
 	# Research and Magic: the breakdown first, then what a click does, and the codex entry the chip names.
 	var research := game.research_hud.chip
-	assert_true(research.tooltip_text.begins_with(TooltipText.from_breakdown(Breakdown.research_progress(map.state, CROWN, game.session.current_orders()))), "the research chip's breakdown")
+	# Newcomer round 1: when research needs a pick (or carries on by itself), a plain line comes first, then the breakdown.
+	var chip_view := PathView.chip(map.state, CROWN, game.session.current_orders(), game.session.carried_research())
+	var lead := "" if String(chip_view.tooltip).is_empty() else "%s\n\n" % TooltipText.wrap_text(String(chip_view.tooltip))
+	assert_true(research.tooltip_text.begins_with(lead + TooltipText.from_breakdown(Breakdown.research_progress(map.state, CROWN, game.session.current_orders()))), "the research chip's breakdown, after its plain line")
 	assert_true(research.tooltip_text.replace("\n", " ").contains("research panel"), "and what a click does")
 	assert_eq(String(research.get_meta(CodexLink.META)), String(PathView.chip(map.state, CROWN, game.session.current_orders()).codex))
 	var magic := game.research_hud.magic_chip
