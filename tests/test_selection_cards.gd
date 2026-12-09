@@ -591,7 +591,7 @@ func test_real_clicks_and_esc_drive_the_cards_on_the_live_table() -> void:
 			passed += 1
 		elif line.begins_with("FAIL "):
 			failed.append(line)
-	assert_true(passed >= 14, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
+	assert_true(passed >= 18, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
 	assert_eq(failed, [], "no check of the live Table failed")
 	assert_true(text.contains("CLICK_PROBE OK"), "and it said so")
 	_remove_tree(scratch)

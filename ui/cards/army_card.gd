@@ -26,6 +26,7 @@ var army_id := ""
 var panel: PanelContainer = null
 var actions: HFlowContainer = null
 var march_button: Button = null
+var recruit_button: Button = null
 var route_button: Button = null
 var siege_button: Button = null
 var cast_button: Button = null
@@ -311,6 +312,20 @@ func _add_actions(a: Army, box: Control) -> void:
 	var cards := map.cards
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.
 	var holds := _march_refusal(a, list)
+	# Newcomer round 3 (turn 16): the province card's first button is Recruit and this card's was March, in the same spot, so a click
+	# meant for Recruit (an army at the capital had been selected by a click on its figures) started a march pick, and the next click
+	# on the map would have ordered one. Where this army stands at a place you recruit in, the first button here is Recruit too, and
+	# does what the province card's does: the province's card with its recruit list. March comes second.
+	if RecruitSection.available(map, a.location):
+		recruit_button = action_button("RecruitButton", "Recruit", "recruit",
+			TooltipText.plain("Recruit", "Buy units at %s: this opens its province card with the recruit list, as the Recruit on that card does. They are paid, and join your armies there, when the turn ends. To move this army, use March next to it." % \
+				state.find_province(a.location).name), "recruit")
+		var here := a.location
+		var to_recruit := func():
+			map.select_province(here, false)
+			cards.open_section("recruit", true)
+		recruit_button.pressed.connect(to_recruit.call_deferred)  # this card is rebuilt by it: not inside its own button's signal
+		actions.add_child(recruit_button)
 	march_button = action_button("MarchButton", "March", "march", "", "move")
 	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends.") \
 		if holds.is_empty() else TooltipText.plain("March", holds)
