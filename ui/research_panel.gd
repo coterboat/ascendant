@@ -31,6 +31,9 @@ signal spellbook_requested(order: Array, off: Array)  # M5-5: the battle spellbo
 
 const PANEL_SIZE := Vector2(1560, 850)
 const SIDEBAR_WIDTH := 390.0
+## The order line under the tree keeps this many lines whether or not it has anything to say (a longer one ends in "...", all of it
+## on hover), so a pick never changes the panel's height.
+const STATUS_LINES := 3
 const STATE_COLOURS := {
 	"researched": UiPalette.POSITIVE,
 	"researching": UiPalette.GILT,
@@ -63,6 +66,7 @@ var tree_more: ScrollMore  # #287: the fade and "More" over the tree's bottom ed
 var links: Control
 var sidebar: VBoxContainer
 var status_label: Label
+var sidebar_scroll: ScrollContainer
 var footer_label: Label
 var cards := {}  # node id -> the card's PanelContainer (for tests and the links layer)
 var buttons := {}  # node id -> its action button
@@ -189,8 +193,7 @@ func refresh() -> void:
 		enemy_tabs.add_child(tab)
 	for col in PathView.columns(state, showing_fid, orders if own else [], own):
 		tree_box.add_child(_column(col, own))
-	status_label.text = status_text
-	status_label.visible = own and not status_text.is_empty()
+	_set_status(status_text if own else "")
 	_fill_sidebar(own)
 	footer_label.text = "Your research target is yours alone: the enemy sees what you have researched and the Oath you swore, never what you are researching. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
 		else "Read-only. Everything here is public: what they researched and when, the Oath they swore and their research per turn. What they are researching now is their secret, as yours is to them."
@@ -198,6 +201,13 @@ func refresh() -> void:
 		footer_label.text = "Under fog of war the enemy learns of your path only what they see: your Oath and transformation, and the nodes at work in battles they fight. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
 			else "Read-only, and only what you know: the Oath they swore and their transformation, which everyone hears of, and the nodes you saw at work in battles you fought. They may have more. Their research per turn counts only those, from the land they hold."
 	links.queue_redraw()
+
+
+## The order line: its slot stays whether or not it has text (see STATUS_LINES), and the whole line shows on hover.
+func _set_status(text: String) -> void:
+	status_label.text = text
+	status_label.visible = true
+	status_label.tooltip_text = TooltipText.plain("Your research order", text) if not text.is_empty() else ""
 
 
 ## M5-5: the Magic tab: the two school columns, and the sidebar's research lines and battle spellbook.
@@ -229,8 +239,7 @@ func _refresh_magic() -> void:
 		enemy_tabs.add_child(tab)
 	for col in MagicView.columns(state, viewer_fid, orders):
 		tree_box.add_child(_magic_column(col))
-	status_label.text = status_text
-	status_label.visible = not status_text.is_empty()
+	_set_status(status_text)
 	_fill_magic_sidebar()
 	footer_label.text = "Spells use the same research pool as your path, one target at a time; only your Oath opens a greater working. Hover a card for its numbers; F1 for its codex entry."
 	links.queue_redraw()
@@ -627,8 +636,10 @@ func _fill_sidebar(own: bool) -> void:
 	sw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip(sw, "Your Oath", RulesCodex.text("fork"), "fork")
 	sw.set_meta("rule_text", true)
-	if status_label.visible:
+	if not status_label.text.is_empty():
+		var whole := status_label.tooltip_text  # the whole order line (it may end in "..."), then where its numbers come from
 		_bd(status_label, s.progress)
+		status_label.tooltip_text = "%s\n\n%s" % [whole, status_label.tooltip_text]
 
 
 func _bd(l: Label, b: Dictionary) -> void:
@@ -765,14 +776,30 @@ func _build() -> void:
 	side_style.bg_color = UiPalette.PANEL_RAISED.darkened(0.2)
 	side_panel.add_theme_stylebox_override("panel", side_style)
 	body.add_child(side_panel)
+	# Newcomer playtest (12-09, turns 13 and 16): a pick made the sidebar and the order line taller, the panel grew past the window
+	# and PanelFit shrank it, so Close moved from under the pointer and the click missed. The sidebar scrolls (under the same fade
+	# and "More" as the tree) and the order line keeps a fixed slot, so no pick or tab changes the panel's size.
+	sidebar_scroll = ScrollContainer.new()
+	sidebar_scroll.name = "SidebarScroll"
+	sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var side_frame := ScrollMore.frame(sidebar_scroll, side_style.bg_color)
+	side_panel.add_child(side_frame)
 	sidebar = VBoxContainer.new()
 	sidebar.name = "SidebarLines"
+	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sidebar.add_theme_constant_override("separation", 6)
-	side_panel.add_child(sidebar)
+	sidebar_scroll.add_child(sidebar)
 	status_label = _label(box, "", 15, UiPalette.GILT)
 	status_label.name = "StatusLabel"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_label.visible = false
+	status_label.max_lines_visible = STATUS_LINES
+	status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	status_label.clip_text = true
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var font := status_label.get_theme_font("font")
+	var font_px := status_label.get_theme_font_size("font_size")
+	status_label.custom_minimum_size.y = ceilf(((font.get_height(font_px) if font != null else 22.0) + float(status_label.get_theme_constant("line_spacing"))) * STATUS_LINES)
+	status_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	footer_label = _label(box, "", 15, UiPalette.TEXT_SECONDARY)
 	footer_label.name = "Footer"
 	footer_label.set_meta("rule_text", true)  # help text ("F1"), not a number
