@@ -966,7 +966,7 @@ func storm_armies(province_id: String) -> Array:
 	for o in orders():
 		if o is MoveOrder and o.to == province_id:
 			coming[o.army_id] = true
-	for a in TurnResolver._sorted_armies(state):
+	for a in TurnResolver._sorted_armies(view_state()):  # the armies your queued musters leave
 		if a.owner == faction_id and (a.location == province_id or coming.has(a.id)):
 			out.append(a)
 	return out
@@ -1025,8 +1025,10 @@ func siege_order_text(o: SiegeOrder) -> String:
 		var p := state.find_province(o.province)
 		if p == null:
 			return "Storm a place that is not on the map."
-		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(state, a.id, a.owner))
-		var odds := FortView.odds_text(FortView.siege_odds("storm", state, faction_id, o.province, orders()))
+		# The odds are fought on the board your queued musters leave (view_state), as the march glance's are: newcomer round 1 merged
+		# an army into the one that marched, and a storm line on the bare state would not have counted the merge.
+		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(view_state(), a.id, a.owner))
+		var odds := FortView.odds_text(FortView.siege_odds("storm", view_state(), faction_id, o.province, orders()))
 		return "Storm the walls of %s with %s: the garrison defends behind %d of %d walls (+%d defense) and its %s. To keep an army out, move it away.%s" % [
 			p.name, RulerRules._and_list(who) if not who.is_empty() else "every army of yours there", p.walls, SiegeRules.walls_max(p.fort_level),
 			SiegeRules.walls_defense(p.walls), p.terrain, " Odds: %s." % odds if not odds.is_empty() else ""]
@@ -1039,7 +1041,7 @@ func siege_order_text(o: SiegeOrder) -> String:
 	if not o.with_army.is_empty():
 		var relief := view_state().find_army(o.with_army)
 		text += " It goes out together with the relief from %s, and stays inside if that relief doesn't arrive." % (_province_name(relief.location) if relief else "an army that is not on the map")
-	var odds2 := FortView.odds_text(FortView.siege_odds("sally", state, faction_id, a.location, orders()))
+	var odds2 := FortView.odds_text(FortView.siege_odds("sally", view_state(), faction_id, a.location, orders()))
 	return text + (" Odds: %s." % odds2 if not odds2.is_empty() else "")
 
 

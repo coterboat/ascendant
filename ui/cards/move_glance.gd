@@ -81,7 +81,9 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("garrison %s · walls %d of %d%s" % [String(g.text), dest.walls, SiegeRules.walls_max(dest.fort_level),
 				", down %d a turn" % drop if drop > 0 else ""])
 			var storm := _short_odds(FortView.siege_odds("storm", view, viewer, dest.id, with_move))
-			lines.append("to fight now, tick Storm now%s" % (": %s" % storm if not storm.is_empty() else " after the click"))
+			# "your 51": the fighters the storm would bring, counting your queued merges and the other marches there (round 1, t30).
+			var yours := storm_fighters(view, viewer, dest.id, with_move)
+			lines.append("to fight now, tick Storm now%s" % (" (your %d): %s" % [yours, storm] if not storm.is_empty() else " after the click"))
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)
@@ -100,6 +102,20 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 	lines.append(arrive)
 	return {"ok": true, "kind": kind if kind != "own" else "own_fort", "icon": icon, "lines": lines, "full": full,
 		"codex": "storm" if kind == "besiege" else "siege"}
+
+
+## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the
+## board after the queued musters), units, commanders and a ruler.
+static func storm_fighters(view: GameState, viewer: String, pid: String, orders: Array) -> int:
+	var coming := {}
+	for o in orders:
+		if o is MoveOrder and o.to == pid:
+			coming[o.army_id] = true
+	var n := 0
+	for a in view.armies:
+		if a.owner == viewer and (a.location == pid or coming.has(a.id)):
+			n += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+	return n
 
 
 ## "100%, likely win" from a battle test's win rate and its verdict, with a fog game's second figure; "" when there is no battle.

@@ -407,6 +407,52 @@ func test_a_risky_fight_says_a_loss_destroys_the_whole_army() -> void:
 	assert_true(String(fc.text).contains("; a lost storm destroys every army of yours there."), fc.text)
 
 
+## Newcomer round 1 (t30): a merge was queued into the army that marched on Fangridge, and the player could not tell whether the storm
+## odds counted it. They do: the march glance, the siege paragraph and the storm order's own line all fight on the board the queued
+## musters leave, with every other march into the fort. The glance says how many of yours the storm brings, so it is visible.
+func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
+	var make := func() -> GameState:
+		var s := Fx.state([
+			["kingdom-1", CROWN, "westwatch", Fx.units("knights", 2) + ["knight_captain"]],
+			["kingdom-2", CROWN, "westwatch", Fx.units("knights", 7)],
+			["kingdom-4", CROWN, "thornvale", Fx.units("knights", 7)],
+			["beasts-4", CLANS, "stonegate", Fx.units("tuskers", 5) + ["warchief"]],
+		], {"stonegate": CLANS, "westwatch": CROWN, "thornvale": CROWN})
+		s.current_turn = 5
+		return s
+	var alone: GameState = make.call()
+	var o := OrdersController.new(alone, CROWN)
+	var before := MoveGlance.build(o, "kingdom-1", "stonegate")
+	assert_true(String(before.lines[2]).begins_with("to fight now, tick Storm now (your 3): "), before.lines[2])
+	var weak := FortView.siege_odds("storm", alone, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
+	assert_eq(String(weak.label), "likely loss", "two Knights and their captain can't storm a keep")
+	# Merge the 7 Knights into the army that marches: the glance counts them.
+	var merged: GameState = make.call()
+	var om := OrdersController.new(merged, CROWN)
+	assert_eq(om.queue_muster(MusterOrder.merge("kingdom-2", "kingdom-1")), "")
+	var g := MoveGlance.build(om, "kingdom-1", "stonegate")
+	var together: GameState = make.call()
+	together.find_army("kingdom-1").units.append_array(together.find_army("kingdom-2").units)
+	together.armies.erase(together.find_army("kingdom-2"))
+	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
+	assert_eq(String(g.lines[2]), "to fight now, tick Storm now (your 10): %s" % same.label, "the merge counts: %s" % g.lines[2])
+	assert_eq(String(same.label), "likely win", "ten fighters do")
+	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
+	assert_eq(om.queue_move("kingdom-1", "stonegate"), "")
+	assert_eq(om.set_storm("stonegate", true), "")
+	var line := ""
+	for t in om.order_texts():
+		if String(t).begins_with("Storm the walls of Stonegate"):
+			line = t
+	assert_true(line.contains("Odds: %s" % FortView.odds_text(same)), "the storm line's odds are the merged army's: %s" % line)
+	# Another army already marching in counts as well.
+	var marching: GameState = make.call()
+	var o2 := OrdersController.new(marching, CROWN)
+	assert_eq(o2.queue_move("kingdom-4", "stonegate"), "")
+	var g2 := MoveGlance.build(o2, "kingdom-1", "stonegate")
+	assert_true(String(g2.lines[2]).begins_with("to fight now, tick Storm now (your 10): "), "the march from Thornvale counts: %s" % g2.lines[2])
+
+
 func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	# The rows of a move into a fort: relief, besiege, an empty fort, your own.
 	var keep := FortTest.besieged_keep()
@@ -429,7 +475,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	assert_eq(besiege.lines[1], "garrison %s · walls %d of %d, down %d a turn" % [garrison.text, p.walls, SiegeRules.walls_max(p.fort_level),
 		int(fc.damage.total)], "the garrison's size, the walls and how fast they drop, the siege forecast's own")
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
-	assert_eq(besiege.lines[2], "to fight now, tick Storm now: %s" % storm.label, "how to storm instead, with the storm odds")
+	assert_eq(besiege.lines[2], "to fight now, tick Storm now (your 6): %s" % storm.label, "how to storm instead: the six Tuskers and the storm odds")
 	assert_eq(besiege.codex, "storm")
 	assert_eq(besiege.full, o.move_preview("beasts-9", "stonegate").text, "the siege paragraph is kept whole")
 	var empty := Fx.state([["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 6)]], {"stonegate": CROWN, "thornvale": CLANS})
