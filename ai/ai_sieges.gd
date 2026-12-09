@@ -964,11 +964,24 @@ func walls_stand(pid: String) -> bool:
 	return p != null and p.fort_level > 0 and p.walls > 0 and p.owner == fid
 
 
-func defense_rate(pid: String, defenders: Array, threats: Array) -> float:
+## Newcomer round 4 (turn 12: 27 Crown units in Crownkeep's citadel against the Clans' 35, "close, 37%" by the rough guess, and
+## the storm's own forecast said the Clans won 24 of 24): the rough guess (WALLS_ROUGH) is far off either way of the walls'
+## cliff (with full citadel walls, 27 defenders hold 88% against 27 and 4% against 35; the guess says 66% and 41%). So the
+## defence of our capital at Normal is always judged by the storm's own forecast (Forecast.storm_odds, the odds a person
+## storming it sees), whatever the plan's budget; the rough guess stays for other forts, at Easy, and where the walls are down.
+##
+## `relief` (newcomer round 4's computer games: "Recalling 2 armies to Crownkeep ... likely win, 88%", and the 11 recalled met the
+## Clans' 16 outside the walls and lost, then the 8 inside lost the storm): armies of ours that march in this turn as the enemy
+## does. They don't stand behind the walls: they meet the attackers outside first, as a relief (SiegeRules.next_battle), and the
+## storm odds fight them so (Forecast.storm_odds' relief).
+func defense_rate(pid: String, defenders: Array, threats: Array, relief: Array = []) -> float:
 	if defenders.is_empty():
 		return 0.0
 	var p := state.find_province(pid)
+	var always: bool = pid == String(me.capital) and ai._level != "easy"
 	var ratio: float = ai._ratio(defenders, threats, _walls_factor(p.walls), 1.0)
+	if not relief.is_empty():
+		ratio = maxf(ratio, ai._ratio(relief + defenders, threats, 1.0, 1.0))  # the relief and a sally together, in the open
 	if ratio >= AIPlayer.SURE_RATIO:
 		return 0.95
 	if ratio <= AIPlayer.HOPELESS_RATIO:
@@ -983,14 +996,14 @@ func defense_rate(pid: String, defenders: Array, threats: Array) -> float:
 	var worst := 1.0
 	for f in fids:
 		var attackers: Array = by_faction[f]
-		var key := "hold|%s|%s|%s" % [pid, _ids(defenders), _ids(attackers)]
+		var key := "hold|%s|%s|%s|%s" % [pid, _ids(defenders), _ids(attackers), _ids(relief)]
 		var r := _call(key, _fighters(defenders + attackers), true, func():
 			var st: GameState = ai._scratch_with(defenders, pid, true)  # M5-4: a defence is judged at the top of each sighting
 			if st == null:
 				return {}
 			var moves := attackers.map(func(a): return MoveOrder.new(a.id, pid))
-			return Forecast.storm_odds(st, String(f), pid, moves, [], fid))
-		var ours: float = float(r.win_rate) if r.has("win_rate") else _rough_rate(ai._ratio(defenders, attackers, _walls_factor(p.walls), 1.0))
+			return Forecast.storm_odds(st, String(f), pid, moves, relief.map(func(a): return a.id), fid), always)
+		var ours: float = float(r.win_rate) if r.has("win_rate") else _rough_rate(ratio)
 		worst = minf(worst, ours)
 	return worst
 
@@ -1112,13 +1125,14 @@ func _breach_odds_with(pid: String, att: Array) -> Dictionary:
 
 ## One siege forecast within this plan's budget (ODDS_BUDGET and ODDS_CALLS), cached by `key`. Returns {} when
 ## the budget doesn't allow it or the forecast has no battle.
-func _call(key: String, fighters: int, essential: bool, run: Callable) -> Dictionary:
+## Newcomer round 4: `always` runs it whatever the budget (the defence of our capital at Normal, see defense_rate).
+func _call(key: String, fighters: int, essential: bool, run: Callable, always: bool = false) -> Dictionary:
 	if _cache.has(key):
 		ai._stats.odds_cached += 1
 		return _cache[key]
 	var cost: float = AIPlayer.ODDS_BASE + AIPlayer.ODDS_PER_FIGHTER * fighters + AIPlayer.ODDS_PER_FIGHTER_SQ * fighters * fighters
 	var room: bool = calls < int(ODDS_CALLS[ai._level])
-	var allowed: bool = room and budget >= cost
+	var allowed: bool = always or (room and budget >= cost)
 	if essential and room and budget + AIPlayer.ESSENTIAL_OVERDRAFT >= cost:
 		allowed = true
 	if not allowed:

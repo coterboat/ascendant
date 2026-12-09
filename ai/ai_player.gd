@@ -33,6 +33,10 @@ extends RefCounted
 ##      away or closer that would end the turn farther off hold or step next to the capital instead,
 ##      nearest first, then the strongest, until they do (an attack whose armies are called back is
 ##      called off whole). Its note says so ("Covering Fangridge: ...").
+##      Newcomer round 4: behind standing walls at Normal (games with sieges), the capital's defence is judged by the storm's
+##      own forecast (AISieges.defense_rate): a garrison is thinned only when the rest hold at SALLY_WIN, and armies recalled
+##      next to an attacker are counted as the relief they are, meeting it outside the walls before the storm (_recall_rate),
+##      so the recall goes on past a count that held only on paper ("Gathering against the Thornmane Clans' 14 units at ...").
 ##   2. Enemy capital. An undefended enemy capital next to a free army is walked into (it wins the
 ##      game). A defended one is attacked once the odds are at least even.
 ##   3. Battles. Free armies next to an enemy army attack it together when the odds are a likely win,
@@ -719,7 +723,7 @@ func _defend_capital() -> void:
 		var a: Army = recallable.pop_front()
 		recalled.append(a)
 		defenders.append(a)
-		rate = _defense_rate(cap.id, defenders + guard, threats)
+		rate = _recall_rate(cap.id, keep + guard, recalled, threats)
 	for a in recalled:
 		_move(a, cap.id, str(road.get(a.id, "")))
 		_stats.recalls += 1
@@ -729,8 +733,13 @@ func _defend_capital() -> void:
 	if recalled.is_empty():
 		_note("Holding %s: an enemy army at %s could attack next turn (odds as defender: %s)." % [cap.name, where, _odds_words(rate)])
 	else:
-		_note("Recalling %s to %s: an enemy army at %s could attack next turn (odds as defender with them: %s)." % [
-			_count_text(recalled), cap.name, where, _odds_words(rate)])
+		if _state.sieges and _level != "easy" and _sieges.walls_stand(cap.id) and not keep.is_empty():
+			# Newcomer round 4: a recall is fought outside the walls first, and the note says so in plain words.
+			_note("Gathering against %s at %s: %s %s back to %s, meeting them outside the walls if they attack, with the garrison inside behind them (odds as defender: %s)." % [
+				_units_of(threats), where, _army_names(recalled), "comes" if recalled.size() == 1 else "come", cap.name, _odds_words(rate)])
+		else:
+			_note("Recalling %s to %s: an enemy army at %s could attack next turn (odds as defender with them: %s)." % [
+				_count_text(recalled), cap.name, where, _odds_words(rate)])
 	if keep.size() < home.size():
 		_note("%s is safe without %s, so %s free to act." % [cap.name, _count_text(home.size() - keep.size()),
 			"it is" if home.size() - keep.size() == 1 else "they are"])
@@ -782,6 +791,11 @@ func _keepers(pid: String, home: Array, threats: Array) -> Array:
 		keep.append(a)
 		if _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
 			break
+	# Newcomer round 4: behind standing walls the rough guess counts the walls at up to 2.9 times the garrison, where a storm
+	# is a cliff (AISieges.defense_rate). At Normal the smaller garrison must hold the storm by its own forecast at SALLY_WIN.
+	if keep.size() < home.size() and _state.sieges and _level != "easy" and _sieges.walls_stand(pid) \
+			and _defense_rate(pid, keep + _home_guard(), threats) < SALLY_WIN:
+		return home.duplicate()
 	return keep
 
 
@@ -813,6 +827,16 @@ func _defense_rate(pid: String, defenders: Array, threats: Array) -> float:
 		var their: float = float(r.win_rate) if r.has("win_rate") else _rate_from_ratio(1.0 / maxf(ratio, 0.001))
 		worst = minf(worst, 1.0 - their)
 	return worst
+
+
+## The odds of holding `pid` with `inside` there and `recalled` marching in this turn. Newcomer round 4: at Normal, behind standing
+## walls, the recalled armies arrive as the attackers do and meet them outside the walls first (AISieges.defense_rate's relief),
+## so the recall goes on until that fight and the storm after it hold, instead of stopping at a count that held only on paper
+## (every army inside). Otherwise (no walls, Easy, a game without sieges) they are counted inside as before.
+func _recall_rate(pid: String, inside: Array, recalled: Array, threats: Array) -> float:
+	if _state.sieges and _level != "easy" and _sieges.walls_stand(pid) and not inside.is_empty() and not recalled.is_empty():
+		return _sieges.defense_rate(pid, inside, _fog.top(threats), recalled)
+	return _defense_rate(pid, inside + recalled, threats)
 
 
 ## With no enemy next door, enemy armies two or three moves away may still need a garrison: the home
@@ -955,15 +979,15 @@ func _cover_capital() -> void:
 		_notes = _notes.filter(func(t): return not (String(t).begins_with("Attacking the enemy at %s " % name) or String(t).begins_with("Taking %s for " % name)))
 	var where := _places_text(near)
 	if called.is_empty():
-		_note("Guarding %s: an enemy army at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
-			cap.name, where, _odds_words(_rate_from_ratio(ratio))])
+		_note("Guarding %s: %s at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
+			cap.name, _units_of(near), where, _odds_words(_rate_from_ratio(ratio))])
 		return
 	var names := spots.map(func(pid): return _province_name(String(pid)))
 	var who := _army_names(called)
 	who = who.substr(0, 1).to_upper() + who.substr(1)
 	var called_off := "" if off.is_empty() else ", calling off the attack on %s" % ", ".join(off.map(func(pid): return _province_name(String(pid))))
-	_note("Covering %s: an enemy army at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
-		cap.name, where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
+	_note("Covering %s: %s at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
+		cap.name, _units_of(near), where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
 
 
 ## _cover_capital's rough guess of next turn's defence of `cap_id` against the armies `near`. It is fought in two pieces
@@ -2820,6 +2844,14 @@ func _army_names(armies: Array) -> String:
 	if ids.size() > names.size():
 		names.append("%d more armies" % (ids.size() - names.size()))
 	return RulerRules._and_list(names) if not names.is_empty() else "nobody"
+
+
+## "the Thornmane Clans' 35 units": whose `armies` are (the first owner by id) and how many units and commanders they hold.
+func _units_of(armies: Array) -> String:
+	var owners := armies.map(func(a): return String(a.owner))
+	owners.sort()
+	var who := "the " + _faction_name(owners[0]) if not owners.is_empty() else "the enemy"
+	return "%s' %s" % [who, _units_text(armies)] if who.ends_with("s") else "%s's %s" % [who, _units_text(armies)]
 
 
 ## "52 units": the units and commanders of `armies`.

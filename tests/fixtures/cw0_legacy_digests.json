@@ -1106,8 +1106,8 @@
 		},
 		"magic_sieges_ind_fog_clans_first": {
 			"dice": "dd5fa223b8306ce9c542db5d4e9c6835",
-			"final": "fcc0d6eecfb8c0f4eb710f4db7b2475b",
-			"record": "7eac0d6ecf3385028d6e4e4da8efcc00",
+			"final": "8f8abf21121e93b51baae4ae481d964f",
+			"record": "597ef866350a04ffe1eb364d0f02c626",
 			"refused": 0,
 			"start": "78fbab113e96e22c149a89b963d40889",
 			"turns": [
@@ -1163,13 +1163,13 @@
 				},
 				{
 					"dice": "f69151cefdd34ab481411f315f9973d4",
-					"events": "706a6e54fe41a08038e318f4fa4f1cff",
-					"state": "73651db5e45af08ed6f9107549242cc7"
+					"events": "efb2fade397782d842aee011838217f7",
+					"state": "aa3f30d672dc5449fd4056f9118a227e"
 				},
 				{
-					"dice": "7649808c46783008188c9adaf923b5c8",
-					"events": "b7425a92602bfceb6b99710bbe1bf242",
-					"state": "fcc0d6eecfb8c0f4eb710f4db7b2475b"
+					"dice": "f69151cefdd34ab481411f315f9973d4",
+					"events": "a1ab42292d9029ad21ccddb0cb0ba717",
+					"state": "8f8abf21121e93b51baae4ae481d964f"
 				}
 			]
 		},
@@ -4929,6 +4929,6 @@
 			]
 		}
 	},
-	"note": "Recorded on next (a40d43e) by tools/cw0_gate.gd for CW-0 (#251), before the engine took a third faction. Re-recorded: for #183 the Regent's Court preset changed (Heavy Tithes and King's Roads, keeping 4, instead of Royal Armories and King's Roads, keeping 5), so the 22 configurations that play it (the 14 whose computer rolls it, the three with balanced presets, the three with preset ids and the two Tithe of Blood builds) are new games. Then for newcomer round 3 (the computer keeps its capital within reach of a guard, AIPlayer._cover_capital, games with sieges only): 8 games with sieges move from turn 6-12 on (none_sieges_fog both seat orders, rulers_sieges_clans_first, rulers_sieges_ind_clans_first, rulers_sieges_ind_fog_crown_first, paths_sieges_clans_first, magic_sieges_clans_first, magic_sieges_fog_clans_first); and the 12 magic games that already differed from turn 4-7 on the commit before it (6ab3f35, the same with the change switched off: #182 and the work after it moved them, and the suite plays only 3 turns) are recorded as they now play; every other entry is byte-identical. Do not edit by hand.",
+	"note": "Recorded on next (a40d43e) by tools/cw0_gate.gd for CW-0 (#251), before the engine took a third faction. Re-recorded: for #183 the Regent's Court preset changed (Heavy Tithes and King's Roads, keeping 4, instead of Royal Armories and King's Roads, keeping 5), so the 22 configurations that play it (the 14 whose computer rolls it, the three with balanced presets, the three with preset ids and the two Tithe of Blood builds) are new games. Then for newcomer round 3 (the computer keeps its capital within reach of a guard, AIPlayer._cover_capital, games with sieges only): 8 games with sieges move from turn 6-12 on (none_sieges_fog both seat orders, rulers_sieges_clans_first, rulers_sieges_ind_clans_first, rulers_sieges_ind_fog_crown_first, paths_sieges_clans_first, magic_sieges_clans_first, magic_sieges_fog_clans_first); and the 12 magic games that already differed from turn 4-7 on the commit before it (6ab3f35, the same with the change switched off: #182 and the work after it moved them, and the suite plays only 3 turns) are recorded as they now play; every other entry is byte-identical. Then for newcomer round 4 (the capital's defence at Normal judged by the storm's own forecast, a recall counted as the relief battle it is: AISieges.defense_rate, AIPlayer._recall_rate and _keepers, games with sieges only): only games with sieges move; with the change switched off every entry matched the fixture before. Do not edit by hand.",
 	"turns": 12
 }
