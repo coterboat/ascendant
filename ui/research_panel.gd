@@ -306,7 +306,7 @@ func _fill_spellbook_preview() -> void:
 	box.add_theme_constant_override("separation", 1)
 	sidebar.add_child(box)
 	if previews.is_empty():
-		var none := _label(box, "No army of yours holds a caster yet: recruit a mage, or bring the Ever-Regent to your army. Then each army's casts are previewed here.", 15, UiPalette.TEXT_DISABLED)
+		var none := _label(box, MagicView.no_caster_hint(state, viewer_fid), 15, UiPalette.TEXT_DISABLED)
 		none.name = "PreviewNone"
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.set_meta("rule_text", true)

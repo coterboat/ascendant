@@ -286,6 +286,17 @@ static func casters_text(state: GameState, fid: String) -> String:
 	return "Your casters: %s." % "; ".join(parts)
 
 
+## #297: the Magic tab's line while no army of `fid` holds a caster: names this faction's own mage, and its ruler only when that
+## ruler casts in battle (never another faction's ruler).
+static func no_caster_hint(state: GameState, fid: String) -> String:
+	var mage := String(MagicRules.mage_data(fid).get("name", "a mage"))
+	var how := "recruit a %s" % mage if MagicRules.knows_a_spell(state, fid) else "learn a spell, then recruit a %s" % mage
+	var f := state.find_faction(fid) if state != null else null
+	if f != null and f.has_ruler() and MagicRules.ruler_magic(f.ruler_type).get("battle", false) == true:
+		how += ", or bring %s to an army" % RulerRules.current_name(state, fid)
+	return "No army of yours holds a caster yet: %s. Then each army's casts are previewed here." % how
+
+
 static func number_words(b: Dictionary) -> String:
 	var label := String(b.total_label)
 	var unit := label.get_slice("(", 1).trim_suffix(")") if label.contains("(") else ""

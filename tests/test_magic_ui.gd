@@ -1379,3 +1379,29 @@ func test_every_number_on_the_magic_screens_has_its_breakdown_and_every_term_its
 	assert_true(RulesCodex.text("enchantment").contains("badge"), "the enchantment entry explains the badge")
 	assert_true(RulesCodex.text("view_odds").contains("assumed"), "the odds entry explains the assumed spells")
 	assert_true(RulesCodex.text("field_spell").contains("terrain or fort bonus"))
+
+
+func test_no_caster_hint_names_only_the_viewers_own_casters() -> void:
+	# #297: the Magic tab's empty preview used to tell every faction to bring the Crown's Ever-Regent.
+	var s := _magic()  # the Ever-Regent for the Crown, the Ninth Fang for the Clans
+	var regent := RulerRules.current_name(s, CROWN)
+	var crown := MagicView.no_caster_hint(s, CROWN)
+	assert_true(crown.contains(regent), "the Crown's battle-casting ruler is named: %s" % crown)
+	assert_true(crown.contains(String(MagicRules.mage_data(CROWN).name)), crown)
+	var clans := MagicView.no_caster_hint(s, CLANS)
+	assert_false(clans.contains(regent), "the Clans are never told to bring the Crown's ruler: %s" % clans)
+	assert_true(clans.contains(String(MagicRules.mage_data(CLANS).name)), "the Clans' own mage: %s" % clans)
+	assert_false(clans.contains(RulerRules.current_name(s, CLANS)), "the Ninth Fang casts no battle spells, so it isn't offered: %s" % clans)
+	var king := _magic({CROWN: "warrior_king"})
+	var plain := MagicView.no_caster_hint(king, CROWN)
+	assert_false(plain.contains(regent), "a Crown without the Regent isn't told to bring it: %s" % plain)
+	# And the panel shows that line.
+	var p := ResearchPanel.new()
+	p.show_for(s, CLANS)
+	p.show_magic()
+	var none := p.sidebar.find_child("PreviewNone", true, false) as Label
+	assert_true(none != null and none.text == clans, "the Clans' Magic tab shows their own hint")
+	p.free()
+	for id in RAW_IDS:
+		if id != "_":
+			assert_false(clans.contains(id) or crown.contains(id) or plain.contains(id), "no raw id %s" % id)
