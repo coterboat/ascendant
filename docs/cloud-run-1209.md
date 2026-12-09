@@ -146,7 +146,21 @@ to skip the fog hint; the hint now closes first, as the rule says.
 
 **Full suite after map + round-5 follow-ups: 2317 passed, 2 failed (the faction audit had no mark for Noonfork's capital ids; marked, 4/0), no SCRIPT ERROR.**
 
-**Lanes now:** seat3 (three seats, elimination, warnings; claude/b6-seat3), cwai (the Candlewake's computer; claude/b6-cwai).
+**Lane cwai merged (8f2d139, 53676d0, 26256b3, a6529cb, 9a12c34, b968d3c, bd9d619, 738e11b, 2224372), verified (compile 592/0;
+byte gate, Candlewake computer, Wick, sieges, magic, paths, faction audit, map registry: 114 passed, 1 failed; the audit's mark for the
+Wake plans was stale, marked, 4/0):** the computer now casts all four Candlewake rituals with a reason in its notes (Kindle on the
+hottest army that attacks, Bonfire Night before the main attack, Candlemass on the army about to attack or the most wounded, Raise the
+Snuffed when an enemy is two moves from a caster), and each preset leans Golden or Red Wake (the Long Procession and the Harvest Moot
+Red, the Ninth Chandler's Vigil Golden; the Oath note says which and why). The Crown and Clans computers prefer cold Candlewake
+armies and wait out a hot one outside its harbours unless the odds are 80% or better. A siege camp no longer counts as a harbour.
+Fixed on the way: a rival's fog view refused to load with two Candlemass blessings in one province. Autoplay, seeds 1-30, every system
+on: the Candlewake win 56% against the Crown and 56% against the Clans (pooled over both seats); the Crown in the first seat holds them
+to 46%. Golden plans won 57%, Red 55%. **Still out of band (the balance lane's job, not the computer's):** a median game of 22-25
+turns (target 10-16), guttering in 73-80% of games (target 10-40%), and most armies at flame 1 (target 1.3-2.3); the computer spends
+long stretches at flame 0, which points at the flame budget. Looked at: a Crown game against the Candlewake computer, turn 11's ritual
+dialog and turn 14's report (the Raise the Snuffed line and the computer's note with its reason).
+
+**Lanes now:** seat3 (three seats, elimination, warnings; claude/b6-seat3); full suite on the cwai merge running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
