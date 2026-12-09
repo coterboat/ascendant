@@ -144,6 +144,8 @@ Two-seat samples on Noonfork (8 games a pairing, far too few to read balance): t
 fixed score that beat every real cause); now the real cause wins and that one is listed with the others. A lens test expected Escape
 to skip the fog hint; the hint now closes first, as the rule says.
 
+**Full suite after map + round-5 follow-ups: 2317 passed, 2 failed (the faction audit had no mark for Noonfork's capital ids; marked, 4/0), no SCRIPT ERROR.**
+
 **Lanes now:** seat3 (three seats, elimination, warnings; claude/b6-seat3), cwai (the Candlewake's computer; claude/b6-cwai).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
