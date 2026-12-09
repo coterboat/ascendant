@@ -37,6 +37,7 @@ var cross: Button = null
 
 var _controller: OrdersController = null
 var _compact := false
+var _words := "" ## the tray token's whole words (the label shows these, or short_words of them)
 var _tight := false
 var _row: HBoxContainer
 
@@ -110,8 +111,8 @@ func _build(c: OrdersController) -> void:
 	label.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)  # UI-FIT (#237): the floor
 	label.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
 	if look == Look.TRAY:
-		var natural := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiPalette.TYPE_FLOOR).x + 2.0
-		label.custom_minimum_size.x = clampf(ceilf(natural), LABEL_W, LABEL_MAX)
+		_words = label.text
+		label.custom_minimum_size.x = clampf(_natural(_words), LABEL_W, LABEL_MAX)
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	else:
 		label.add_theme_color_override("font_outline_color", UiPalette.KEYLINE_INK)
@@ -157,6 +158,54 @@ func set_compact(on: bool) -> void:
 	if label != null:
 		label.visible = not _tight and not label.text.is_empty() and (look == Look.BOARD or not on)
 	update_minimum_size()
+
+
+## Newcomer round 4: at 9+ orders the tray dropped every token's words ("1 → × 2 → × 3-5 ⚇ ×"). Between the words and the number and
+## icon alone the tray now tries short words: the place or unit cut to a few letters and a stop ("→ Stoneg.", "×3 Fangth."), as many
+## letters as the room gives (SHORT_CHARS down to SHORT_MIN), the whole words in the tooltip as ever.
+const SHORT_CHARS := 6
+const SHORT_MIN := 3
+var _short_chars := 0
+
+
+## `text` shortened for the tray's short-words fit: a leading count ("×3") stays, a name of several words keeps its last (its noun), cut
+## to `chars` letters and a stop. Words already that short (or one letter over) are left whole.
+static func short_words(text: String, chars: int = SHORT_CHARS) -> String:
+	var words := Array(text.split(" ", false))
+	var head := []
+	while words.size() > 1 and (String(words[0]).begins_with("×") or String(words[0]).is_valid_int()):
+		head.append(words.pop_front())
+	var rest := " ".join(words)
+	if rest.length() > chars + 1 and words.size() > 1:
+		rest = String(words.back())  # a unit's or a place's last word is its noun: "War Bear" → "Bear", "Thornmane Shamans" → "Sham."
+	if rest.length() > chars + 1:
+		rest = rest.left(chars).strip_edges().trim_suffix(".") + "."
+	return " ".join(head + [rest]).strip_edges()
+
+
+## A tray token shows its words cut to `chars` letters (short_words), or its whole words for 0; the tray chooses (OrderTray._fit).
+func set_short(chars: int) -> void:
+	if look != Look.TRAY or label == null or chars == _short_chars:
+		return
+	_short_chars = chars
+	label.text = short_words(_words, chars) if chars > 0 else _words
+	label.custom_minimum_size.x = _natural(label.text) if chars > 0 else clampf(_natural(_words), LABEL_W, LABEL_MAX)
+	update_minimum_size()
+
+
+func is_short() -> bool:
+	return _short_chars > 0
+
+
+## The token's width with its words cut to `chars` letters (without changing it).
+func width_short(chars: int = SHORT_CHARS) -> float:
+	if label == null or _words.is_empty():
+		return width_for(false)
+	return width_for(false) + _row.get_theme_constant("separation") + _natural(short_words(_words, chars))
+
+
+func _natural(text: String) -> float:
+	return ceilf(label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiPalette.TYPE_FLOOR).x + 2.0)
 
 
 ## The order a cancel takes back: the order itself, or the last of a folded run of recruits (one fewer a press, the numbers before it

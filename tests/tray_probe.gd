@@ -225,7 +225,12 @@ func _measure_tray() -> void:
 	var px: float = 15.0 * root.get_final_transform().get_scale().x
 	_check(px >= MIN_NUMBER_PX, "a number is %.1f px tall on the screen (at least %d)" % [px, int(MIN_NUMBER_PX)])
 	_check(tray.compact == hud.compact, "the tray follows the Table's compact mode (%s)" % tray.compact)
-	_check((tokens[0] as OrderToken).label.visible == not hud.compact, "the words show only when the Table is wide")
+	var first := tokens[0] as OrderToken
+	var whole := String(first.mark.get("label", ""))
+	# newcomer round 4: a compact Table shows short words while they fit ("→ Stoneg."), the number and icon alone past that
+	_check(first.label.text == (whole if tray.fit_mode() == OrderTray.Fit.WORDS else OrderToken.short_words(whole, tray.short_chars())) or not first.label.visible,
+		"the words are whole only when they fit, short words before none (%s: %s)" % [tray.fit_mode(), first.label.text])
+	_check(not hud.compact or tray.fit_mode() != OrderTray.Fit.WORDS, "a compact Table never shows the whole words")
 
 
 # --- the order marks on the board ---------------------------------------------------------------------
