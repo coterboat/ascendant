@@ -451,8 +451,7 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 	var out := {"enemy_present": false, "odds": {}, "line": NO_ENEMY_TEXT, "text": NO_ENEMY_TEXT}
 	if odds.get("ok", false):
 		var line := "Odds: %s." % Forecast.odds_text(odds)  # newcomer round 2: the one odds format
-		if not odds.reasons.is_empty():
-			line += " Main reasons: %s." % "; ".join(odds.reasons)
+		line += Forecast.more_reasons(odds)  # newcomer round 5: the main reason of a likely loss is in odds_text, said once
 		var text := String(odds.text)
 		var spells := Forecast.spells_forecast(view, faction_id, ids, to)  # M5-8 (§11.2): the spells each side will cast, and what is skipped
 		if bool(spells.ok):

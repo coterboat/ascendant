@@ -587,7 +587,7 @@ func _panel_buttons(panel: Node, where: String) -> void:
 		return
 	var names := []
 	for x in panel.find_children("*", "BaseButton", true, false):
-		if (x as Control).is_visible_in_tree():
+		if (x as Control).is_visible_in_tree() and String(x.name) != "SallyHold":  # holding gives no order: it calls the sallies back
 			names.append(String(x.name))
 	_check(true, "%s: %d buttons %s" % [where, names.size(), names])
 	for button_name in names:

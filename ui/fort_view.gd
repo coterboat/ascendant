@@ -262,16 +262,20 @@ static func needs_you(state: GameState, viewer: String, report_turn: int) -> Arr
 		var outside := SiegeRules.besiegers(state, p.id).filter(func(a): return a.owner == viewer)
 		if not mine and outside.is_empty():
 			continue
+		# Newcomer round 5: at your own capital, what is at stake.
+		var stake := ""
+		if mine and state.find_faction(viewer) != null and state.find_faction(viewer).capital == p.id:
+			stake = " " + Forecast.capital_stake_text(state, viewer)
 		if p.walls <= 0:
 			var odds := odds_text(siege_odds("breach", state, viewer, p.id, []))
-			out.append({"text": "%s's walls are down. %s you fight there in the open, unless you leave%s." % [RulerRules._cap(p.name),  # #284: the Long Vigil
-				RulerRules._cap(TurnReportText.reader_turn(turn, turn)), ": odds %s" % odds if not odds.is_empty() else ""], "province": p.id, "codex": "breach"})
+			out.append({"text": "%s's walls are down. %s you fight there in the open, unless you leave%s.%s" % [RulerRules._cap(p.name),  # #284: the Long Vigil
+				RulerRules._cap(TurnReportText.reader_turn(turn, turn)), ": odds %s" % odds if not odds.is_empty() else "", stake], "province": p.id, "codex": "breach"})
 			continue
 		var dmg := SiegeRules.siege_damage_at(state, p.id)
 		var end := SiegeRules.breach_turn(p.walls, int(dmg.total), turn)
 		var when := TurnReportText.reader_end(end, turn)
 		if mine:
-			out.append({"text": "Your fort at %s is besieged: its walls reach 0 %s, %s. Sally, send relief, or hold." % [p.name, when, IF_THEY_STAY],
+			out.append({"text": "Your fort at %s is besieged: its walls reach 0 %s, %s. Sally, send relief, or hold.%s" % [p.name, when, IF_THEY_STAY, stake],
 				"province": p.id, "codex": "siege"})
 		else:
 			out.append({"text": "Your armies besiege %s: storm, wait for the walls to reach 0 %s, or leave." % [p.name, when],

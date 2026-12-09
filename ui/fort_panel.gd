@@ -131,6 +131,9 @@ func _add_status(p: Province, stands: bool) -> void:
 		var who := FortView.besieger_name(s, province_id)
 		var n := SiegeRules.turn_of_siege(s, province_id)
 		var text := ("Breached, with the %s outside: turn %d of the siege" if p.walls <= 0 else "Besieged by the %s: turn %d of the siege") % [who, n]
+		var vf := s.find_faction(map.viewing_faction_id)
+		if vf != null and vf.capital == province_id and p.owner == vf.id:
+			text += ". " + Forecast.capital_stake_text(s, vf.id)  # newcomer round 5: what is at stake at the capital, where the siege is
 		var status := _number("SiegeStatusLabel", text, FortView.turn_of_siege_breakdown(s, province_id), UiPalette.NEGATIVE.lightened(0.15))
 		status.set_meta("summary", true)  # a siege that stands shows on the closed card
 		return
@@ -226,14 +229,33 @@ func _add_cut_off(p: Province) -> void:
 func _add_sally(p: Province, viewer: String) -> void:
 	var s := map.board_state()  # ARM-1: the board a queued muster leaves, so an army it forms can sally
 	var o := map.orders
-	_add_garrison_odds(p, viewer)
+	# Newcomer round 5 (t22): the choice and its "Nobody sallies" default sat under a long scroll of odds. The choice comes first, with
+	# holding as a choice of its own, ticked while no army sallies; the odds of each choice follow it.
 	_heading("SallyHeading", "Sally: come out and fight", "sally")
 	var inside := SiegeRules.garrison(s, province_id)
 	var ticked := []
 	for a in inside:
-		var queued := o.sally_index(a.id) >= 0
-		if queued:
+		if o.sally_index(a.id) >= 0:
 			ticked.append(a.id)
+	var hold := CheckBox.new()
+	hold.name = "SallyHold"
+	hold.text = "Nobody sallies: the garrison holds inside the walls"
+	hold.button_pressed = ticked.is_empty()
+	hold.focus_mode = Control.FOCUS_NONE
+	hold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hold.add_theme_font_size_override("font_size", FONT)
+	hold.tooltip_text = TooltipText.plain("Hold: the default", "Unless you tick an army below, nobody comes out: the garrison stays inside and, if they storm, fights behind the walls. Ticking this again calls back every sally you ticked.")
+	CodexLink.attach(hold, "sally", map.request_codex)
+	var queued_ids := ticked.duplicate()
+	hold.toggled.connect(func(on: bool):
+		if not on:
+			hold.set_pressed_no_signal(true)  # holding is undone by ticking an army, not by unticking this
+			return
+		for id in queued_ids:
+			map.set_sally(String(id), false))
+	add_child(hold)
+	for a in inside:
+		var queued := ticked.has(a.id)
 		var tick := CheckBox.new()
 		tick.name = "SallyTick_%s" % a.id.validate_node_name()
 		var title := TurnReportText.army_name(s, a.id, a.owner)
@@ -257,12 +279,14 @@ func _add_sally(p: Province, viewer: String) -> void:
 		add_child(tick)
 		if not check.is_empty() and not queued:
 			_reason("SallyReason_%s" % a.id.validate_node_name(), String(check.reason))
-	var risk := FortView.staying_breakdown(s, province_id, inside, ticked)
-	_number("SallyRisk", FortView.risk_text(s, province_id, inside, ticked), risk, UiPalette.TEXT_SECONDARY)
+	if not ticked.is_empty():
+		var risk := FortView.staying_breakdown(s, province_id, inside, ticked)
+		_number("SallyRisk", FortView.risk_text(s, province_id, inside, ticked), risk, UiPalette.TEXT_SECONDARY)
 	var sally_odds := FortView.siege_odds("sally", s, viewer, province_id, o.orders())
 	var odds := FortView.odds_text(sally_odds)
 	if not odds.is_empty() and not ticked.is_empty():
 		_number("SallyOdds", "Sallying now: %s." % odds, FortView.odds_breakdown(sally_odds, "Sally odds"), UiPalette.GILT)
+	_add_garrison_odds(p, viewer)
 	var relief := o.relief_into(province_id)
 	var text := ""
 	if not relief.is_empty():

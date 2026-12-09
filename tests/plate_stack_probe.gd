@@ -142,6 +142,8 @@ func _fold_and_open(map, stack: Array) -> void:
 		return
 	var count := (chip.find_child("Count", true, false) as Label).text
 	_check(count == "+%d" % (stack.size() - 1), "it says how many more: %s" % count)
+	_check(chip.find_child("StackMark", true, false) != null, "by a stack of little plates: more armies, not more fighters")
+	_check(String(chip.tooltip_text).begins_with("+%d armies here" % (stack.size() - 1)), "its hover says armies: %s" % String(chip.tooltip_text).left(40))
 	var shown := _shown()
 	var here := stack.filter(func(id): return shown.has(id))
 	_check(here.size() == 1, "one plate of the stack shows: %s" % [here])

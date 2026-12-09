@@ -349,7 +349,8 @@ func test_a_danger_check_of_big_armies_stays_within_its_budget() -> void:
 	var card := map.cards.holder.get_child(0) as ArmyCard
 	assert_true(card.danger_line != null and card.danger_line.text.begins_with("Checking"), "a line in place while it is worked out")
 	card._fill_danger()
-	assert_eq(card.danger_line.text.begins_with("Danger: "), not found.is_empty(), card.danger_line.text)
+	# Newcomer round 5: the ruler's army there says it in full; this one, in one line ("Danger here: ...").
+	assert_eq(card.danger_line.text.begins_with("Danger"), not found.is_empty(), card.danger_line.text)
 	assert_perf(card_ms <= 100.0, "a big army's card: %.0f ms (budget 100)" % card_ms)
 	map.free()
 	# The turn start (the capital and the ruler's province) stays within its budget too.
