@@ -282,3 +282,25 @@ func test_a_provinces_danger_is_said_in_full_once() -> void:
 	assert_true(_flat(second.tooltip_text).contains(_flat(first.trim_prefix("Danger: ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
 	map.free()
 
+
+# --- the sally choice first ----------------------------------------------------------------------------------
+
+func test_the_sally_choice_comes_first_with_holding_ticked() -> void:
+	var s := FortTest.besieged_keep(true)
+	var map := _map(s)
+	map.select_province("stonegate")
+	var fort: Control = map.details.find_children("FortSection", "", true, false)[0]
+	var heading := _node(fort, "SallyHeading") as Control
+	var hold := _node(fort, "SallyHold") as BaseButton
+	assert_true(hold.button_pressed, "holding is the default, and shows chosen")
+	assert_eq(hold.get_index(), heading.get_index() + 1, "right under the heading")
+	var tick := _node(fort, "SallyTick_kingdom-3") as BaseButton
+	assert_true(tick.get_index() < (_node(fort, "OddsHeading") as Control).get_index(), "the choices before the odds")
+	tick.button_pressed = true
+	assert_eq(map.orders.orders().filter(func(o): return o is SiegeOrder).size(), 1, "a sally")
+	fort = map.details.find_children("FortSection", "", true, false)[0]
+	hold = _node(fort, "SallyHold") as BaseButton
+	assert_false(hold.button_pressed, "a sally ticked: not holding")
+	hold.button_pressed = true
+	assert_eq(map.orders.orders().filter(func(o): return o is SiegeOrder).size(), 0, "ticking hold calls the sally back")
+	map.free()
