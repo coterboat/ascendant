@@ -313,7 +313,9 @@ func select_army(army_id: String) -> void:
 ## share one), round and round, so every army there can be reached by clicking the same spot; the plate's tooltip says so. Only while
 ## picking a march destination (the strip is up) is a plate a destination: its province, when the march there can be ordered; if it
 ## can't, the army is selected instead, as the player meant. Returns the army now selected ("" when none).
-func click_army_plate(army_id: String) -> String:
+## Newcomer round 5: the going round is only for the lead plate of a folded group (`cycle`, BoardOverlay.plate_cycles); where every army's
+## plate shows (an opened group, or two side by side) a click selects exactly the army under the pointer.
+func click_army_plate(army_id: String, cycle: bool = true) -> String:
 	var army := board_army(army_id)
 	if army == null or state == null:
 		return selected_army_id
@@ -322,7 +324,7 @@ func click_army_plate(army_id: String) -> String:
 		if mover != null and mover.owner == viewing_faction_id and mover.location != army.location:
 			if queue_move(mover.id, army.location).is_empty():
 				return selected_army_id
-	select_army(next_army_on_plate(army_id))
+	select_army(next_army_on_plate(army_id) if cycle else army_id)
 	return selected_army_id
 
 
@@ -1515,6 +1517,8 @@ func dismiss_selection_card() -> void:
 
 func _on_back_pressed() -> void:
 	if intercept_back:
+		if table() != null and table().menu_slid_under():
+			return  # a click meant for the Chronicle's ×, which Menu has just slid under (TableHud.menu_slid_under)
 		back_requested.emit()
 		return
 	get_tree().change_scene_to_file(TITLE_SCENE)

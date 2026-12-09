@@ -210,6 +210,7 @@ var fog_missed: Array = []
 var _fog_missed_from := 1
 var _fog_missed_turns := {}
 var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
+var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
 var _auto_watched := {}  # M3-5: faction id -> the report turn whose battles auto-watch already played for them
 var chronicle := SiegeChronicle.new()  # M3c S-3: the first-siege sentences and the victory screen's siege numbers
@@ -658,11 +659,7 @@ func _advance() -> void:
 				_show_watch()
 				return
 			_show_current_player()
-			announce_losses()
-			announce_dangers()
-			announce_auto_research()
-			announce_transformation()
-			offer_first_watch()  # last: its Watch button joins whatever notice is up
+			_announce_when_played()
 			var new_turn := _cue_turn_start()
 			if session.human_seats() == 1 and _report_turn() > _report_seen:
 				_open_report_when_played(REPORT_CUE_DELAY if new_turn else 0.2)
@@ -682,9 +679,42 @@ func _show_current_player(play: bool = true) -> void:
 	var f := map.state.find_faction(fid)
 	var capital: Province = map.state.find_province(f.capital) if f else null
 	if capital and capital.owner == fid:
-		map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
+		if play and map.board != null and map.board.is_playing():
+			# newcomer round 5: the capital's card, up during the playback, read "Walls 0 of 9, breached" while the board still stood the
+			# turn's start; like the notices, it comes when the playback ends (unless the player picked something meanwhile)
+			var cap_id := capital.id
+			var t := session.turn_number()
+			map.board.playback_finished.connect(func():
+				if session != null and session.current_player() == fid and session.turn_number() == t and map.selected_province_id.is_empty() \
+						and map.selected_army_id.is_empty():
+					map.select_province(cap_id, false), CONNECT_ONE_SHOT)
+		else:
+			map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
 	_fog_hint()
 	_update_hud()
+
+
+## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
+func announce_turn_start() -> void:
+	announce_losses()
+	announce_dangers()
+	announce_auto_research()
+	announce_transformation()
+	offer_first_watch()  # last: its Watch button joins whatever notice is up
+
+
+## Newcomer round 5 (start of turn: the notice, the Chronicle and the playback, 3-4 dismissals; "Province lost" up while the playback was
+## still on Movement): the turn start's notices wait for the board's playback, like the report and the Chronicle do, so the playback
+## gives nothing away and plays under nothing but its bar; then one Esc or Space clears the notice and a Chronicle the turn opened.
+func _announce_when_played() -> void:
+	if map.board != null and map.board.is_playing():
+		var seat := session.current_player()
+		var t := session.turn_number()
+		map.board.playback_finished.connect(func():
+			if session != null and session.phase() == GameSession.Phase.ORDERS and session.current_player() == seat and session.turn_number() == t:
+				announce_turn_start(), CONNECT_ONE_SHOT)
+		return
+	announce_turn_start()
 
 
 ## Newcomer round 1 (Stonegate on turn 20 and Bloodfen on turn 29 were lost and noticed only from the map's colour, the Chronicle being
@@ -890,11 +920,7 @@ func _clear_kept_frame() -> bool:
 ## The cover is down (after _rebuild_under_cover): the last turn plays on the board, then the report opens.
 func _on_handoff_acknowledged() -> void:
 	_play_on_board(session.current_player())
-	announce_losses()
-	announce_dangers()
-	announce_auto_research()
-	announce_transformation()
-	offer_first_watch()  # last: its Watch button joins whatever notice is up
+	_announce_when_played()
 	if _report_turn() > 0:
 		_open_report_when_played(0.2)
 
@@ -994,12 +1020,46 @@ func _place_menu() -> void:
 	panel.position = Vector2(x, y)
 
 
-## A press anywhere off the menu closes it, and goes no further (it was most likely meant for the board under the dim).
+## A press anywhere off the menu closes it. On the board it goes no further (it was most likely meant for the board under the dim); on a
+## button (Research, Chronicle, a card's March...) it presses that button too. Newcomer round 5 (turn 19): with the Menu open by mistake, a
+## click on Research only closed the Menu, and read as "the first click did nothing".
 func _on_menu_dim_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed:
+		var dim := menu_overlay.get_node("Dim") as Control
+		var at := dim.get_global_transform() * mb.position
 		close_menu()
-		menu_overlay.get_node("Dim").accept_event()
+		dim.accept_event()
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		var b := button_at(at)
+		if b != null and b != map.back_button:
+			if b.toggle_mode:
+				b.button_pressed = not b.button_pressed
+			else:
+				b.pressed.emit()
+
+
+## The enabled button drawn at global point `at` outside the menu (the last one in tree order, as drawn on top), or null. A button
+## clipped away (scrolled out of its card) is not there.
+func button_at(at: Vector2) -> BaseButton:
+	var found: BaseButton = null
+	for n in find_children("*", "BaseButton", true, false):
+		var b := n as BaseButton
+		if b.disabled or not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE or menu_overlay.is_ancestor_of(b):
+			continue
+		if not b.get_global_rect().has_point(at):
+			continue
+		var clipped := false
+		var up := b.get_parent()
+		while up != null and up != self:
+			if up is Control and (up as Control).clip_contents and not (up as Control).get_global_rect().has_point(at):
+				clipped = true
+				break
+			up = up.get_parent()
+		if not clipped:
+			found = b
+	return found
 
 
 func close_menu() -> void:
@@ -1064,8 +1124,9 @@ func show_notice(title: String, text: String) -> void:
 	notice_panel.visible = true
 	_fog_hint_up = false
 	_turn_notice = false
-	notice_ok.text = "OK"
-	notice_ok.tooltip_text = "Hide this notice."
+	_notice_shown_at = Time.get_ticks_usec()
+	notice_ok.text = "OK · Esc"
+	notice_ok.tooltip_text = TooltipText.plain("OK", "Hide this notice. Esc does the same.")
 	notice_watch.visible = false
 	_notice_battle = {}
 
@@ -1111,9 +1172,25 @@ func _on_notice_watch() -> void:
 
 
 ## Newcomer round 3: a turn-start notice (a province lost, a danger, research going on by itself, a first battle) is up. Game saved,
-## Game loaded and the fog hint are not: they keep their own OK.
+## Game loaded and the fog hint are not (Esc still closes them, newest first: notice_on_top).
 func turn_notice_up() -> bool:
 	return notice_panel != null and notice_panel.visible and _turn_notice
+
+
+## Any notice is up (a turn start's, Game saved, Game loaded, the fog hint).
+func notice_up() -> bool:
+	return notice_panel != null and notice_panel.visible
+
+
+## Newcomer round 5 (turn 23: the Chronicle had stayed open from the last turn's Plan, so Esc closed it and the "Danger at Crownkeep" notice
+## that came up after it stayed): Esc closes the newest thing first. True while a notice is up and came after the Chronicle opened (or the
+## Chronicle is shut).
+func notice_on_top() -> bool:
+	if not notice_up():
+		return false
+	if chronicle_hud == null or not chronicle_hud.is_open():
+		return true
+	return _notice_shown_at >= int(chronicle_hud.opened_at)
 
 
 func chronicle_opened_by_itself() -> bool:
@@ -1126,6 +1203,14 @@ func dismiss_turn_start() -> void:
 	if chronicle_opened_by_itself():
 		chronicle_hud.close()
 	if notice_panel != null and notice_panel.visible:
+		_on_notice_ok()
+
+
+## Esc on a notice: the turn start's closes as its OK does (dismiss_turn_start); any other as its own OK.
+func _close_notice() -> void:
+	if turn_notice_up():
+		dismiss_turn_start()
+	else:
 		_on_notice_ok()
 
 
@@ -1288,7 +1373,10 @@ func _register_cancel_layers() -> void:
 	# "chronicle" step (the turn's news): one Esc closes both when the Chronicle opened by itself; a Chronicle the player opened closes
 	# first on its own; the notice alone closes before the card (the capital's card is up at every turn start).
 	map.ui_cancel.register("chronicle", func(): return turn_notice_up() and chronicle_opened_by_itself(), dismiss_turn_start, 10)
-	map.ui_cancel.register("chronicle", turn_notice_up, dismiss_turn_start, -10)
+	# Newcomer round 5: newest first. A notice that came up after the Chronicle opened closes before it (any notice: Game saved, the fog
+	# hint...); the Chronicle's own provider (priority 0) closes a Chronicle opened after the notice; the notice closes after it.
+	map.ui_cancel.register("chronicle", notice_on_top, _close_notice, 5)
+	map.ui_cancel.register("chronicle", notice_up, _close_notice, -10)
 	map.ui_cancel.set_menu_opener(func(): if session != null: open_menu())
 	codex.cancel_router = func(): map.ui_cancel.cancel()
 
