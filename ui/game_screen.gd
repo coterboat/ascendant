@@ -209,6 +209,7 @@ var handoff_log: Array = []
 var fog_missed: Array = []
 var _fog_missed_from := 1
 var _fog_missed_turns := {}
+var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
 var _auto_watched := {}  # M3-5: faction id -> the report turn whose battles auto-watch already played for them
 var chronicle := SiegeChronicle.new()  # M3c S-3: the first-siege sentences and the victory screen's siege numbers
@@ -708,6 +709,7 @@ func announce_losses() -> String:
 	var text := "%s Its income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines) if lost.size() == 1 \
 		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
 	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
+	_mark_turn_notice()
 	return text
 
 
@@ -778,6 +780,14 @@ func _add_notice(title: String, text: String) -> void:
 		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
 	else:
 		show_notice(title, text)
+	_mark_turn_notice()
+
+
+## The notice now up is the turn start's: its OK says the key that closes it, with a Chronicle that opened by itself.
+func _mark_turn_notice() -> void:
+	_turn_notice = true
+	notice_ok.text = "OK · Esc"
+	notice_ok.tooltip_text = TooltipText.plain("OK", "Hide this notice. Esc or Space does the same, and closes the Chronicle too when it opened by itself this turn.")
 
 
 ## M5-2 (§11.1): the first fog turn's one-line hint, until a player presses Got it (remembered in the settings). Only
@@ -1023,7 +1033,9 @@ func show_notice(title: String, text: String) -> void:
 	notice_label.text = text
 	notice_panel.visible = true
 	_fog_hint_up = false
+	_turn_notice = false
 	notice_ok.text = "OK"
+	notice_ok.tooltip_text = "Hide this notice."
 	notice_watch.visible = false
 	_notice_battle = {}
 
@@ -1068,9 +1080,29 @@ func _on_notice_watch() -> void:
 		watch_battle(battle)
 
 
+## Newcomer round 3: a turn-start notice (a province lost, a danger, research going on by itself, a first battle) is up. Game saved,
+## Game loaded and the fog hint are not: they keep their own OK.
+func turn_notice_up() -> bool:
+	return notice_panel != null and notice_panel.visible and _turn_notice
+
+
+func chronicle_opened_by_itself() -> bool:
+	return chronicle_hud != null and chronicle_hud.is_open() and bool(chronicle_hud.opened_by_itself)
+
+
+## Newcomer round 3 ("after every turn: dismiss the popup, close the Chronicle, zoom back out, re-find my armies"): the notice's OK, Esc
+## and Space close the turn's notice and, when the turn opened it, the Chronicle, together. A Chronicle the player opened stays.
+func dismiss_turn_start() -> void:
+	if chronicle_opened_by_itself():
+		chronicle_hud.close()
+	if notice_panel != null and notice_panel.visible:
+		_on_notice_ok()
+
+
 ## The notice's button: OK hides it; on the first fog turn's hint it is Got it, and the hint never shows again.
 func _on_notice_ok() -> void:
 	notice_panel.visible = false
+	_turn_notice = false
 	notice_watch.visible = false
 	_notice_battle = {}
 	if _fog_hint_up:
@@ -1169,7 +1201,17 @@ func _top_overlay() -> Control:
 ## nothing left it opens the menu. Panels with an Esc handler of their own (research, settings, the load screen, the battle
 ## screens) still close themselves first when they are on top; the codex asks the dispatcher. Under the handoff cover Esc does nothing.
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel") or handoff.visible or session == null:
+	if handoff.visible or session == null:
+		return
+	# Space, when nothing else took it (the board skips a playback with it), is the turn start's other key: it closes the notice and
+	# a Chronicle that opened by itself, as the notice's OK says.
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_SPACE and (turn_notice_up() or chronicle_opened_by_itself()) \
+			and not _modal_open():
+		dismiss_turn_start()
+		get_viewport().set_input_as_handled()
+		return
+	if not event.is_action_pressed("ui_cancel"):
 		return
 	if not map.ui_cancel.cancel().is_empty() and is_inside_tree():
 		get_viewport().set_input_as_handled()
@@ -1212,6 +1254,11 @@ func _close_top_modal() -> void:
 ## This screen's layers in the map's UiCancel: its overlays (above the map's own panels) and the menu as the last step.
 func _register_cancel_layers() -> void:
 	map.ui_cancel.register("modal", _modal_open, _close_top_modal, 100)
+	# Newcomer round 3: after every turn the player closed the notice, then the Chronicle, one by one. The turn's notice is part of the
+	# "chronicle" step (the turn's news): one Esc closes both when the Chronicle opened by itself; a Chronicle the player opened closes
+	# first on its own; the notice alone closes before the card (the capital's card is up at every turn start).
+	map.ui_cancel.register("chronicle", func(): return turn_notice_up() and chronicle_opened_by_itself(), dismiss_turn_start, 10)
+	map.ui_cancel.register("chronicle", turn_notice_up, dismiss_turn_start, -10)
 	map.ui_cancel.set_menu_opener(func(): if session != null: open_menu())
 	codex.cancel_router = func(): map.ui_cancel.cancel()
 
@@ -1961,16 +2008,16 @@ func _build_notice() -> void:
 	var ok := Button.new()
 	ok.name = "NoticeOkButton"
 	ok.text = "OK"
-	ok.custom_minimum_size = Vector2(64, 32)
-	ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ok.custom_minimum_size = Vector2(96, 32)  # "OK · Esc" or "Got it": the same width, so OK never moves between notices
+	ok.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # newcomer round 3: at the top, so a title on two lines doesn't move it
 	ok.add_theme_font_size_override("font_size", 16)
 	ok.tooltip_text = "Hide this notice."
-	ok.pressed.connect(_on_notice_ok)
+	ok.pressed.connect(func(): dismiss_turn_start() if _turn_notice else _on_notice_ok())
 	notice_watch = Button.new()
 	notice_watch.name = "NoticeWatchButton"
 	notice_watch.text = "Watch it"
 	notice_watch.custom_minimum_size = Vector2(96, 32)
-	notice_watch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	notice_watch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	notice_watch.add_theme_font_size_override("font_size", 16)
 	notice_watch.add_theme_color_override("font_color", UiPalette.GILT)
 	notice_watch.visible = false
@@ -2153,11 +2200,10 @@ func _play_turn(report: Dictionary) -> bool:
 	var hush := _hotseat_fog()
 	GameAudio.hush(hush)
 	if "stay_on_action" in map.board:
-		# Newcomer round 1: the camera goes back where the player left it after the playback, unless the turn took a province of
-		# theirs: then it stays on the action, where the loss is.
-		var eyes := viewer()
-		var lost := ChronicleModel.lost_provinces(session.turn_report_for(eyes).get("events", []), eyes, map.state) if not eyes.is_empty() else []
-		map.board.set("stay_on_action", not lost.is_empty())
+		# Newcomer round 1: the camera goes back where the player left it after the playback. It stayed on the action when the turn
+		# took a province of theirs, and newcomer round 3 found it left zoomed in after every loss, with the armies to find again: it
+		# goes back every turn now. The loss is in the notice, and the Chronicle's card for it shows the place on the map.
+		map.board.set("stay_on_action", false)
 	var played: bool = map.board.play_turn(before, report.events, map.state)
 	if hush and played:
 		map.board.playback_finished.connect(func(): GameAudio.hush(false), CONNECT_ONE_SHOT)
