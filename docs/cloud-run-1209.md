@@ -73,6 +73,8 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   means re-recording `main_records` and `m5_base_records`. Want it?
 - **The computer overrates walls when it holds a small garrison** (it called a defence "likely win, 92%" and lost the relief battle and
   the storm). The capital cover works around it; the fort-defence odds themselves are a ticket.
+- **A fortress the Candlewake take keeps the Crown's or the Clans' look** until their own fort model passes your art review. Recommend
+  keeping that.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -103,7 +105,12 @@ the win came too fast: one big stack stormed the capital on turn 12. Findings, w
 3. **The Normal computer offered no mid-game.** Next lane when a builder slot frees.
 4. Still too much text (6-10 line hovers): the volume, not missing information.
 
-**Lanes now:** battle (claude/b4-battle), recruit (claude/b4-recruit), and the Candlewake's fallbacks (claude/b4-cwgaps).
+**Lane cwgaps merged (9048d91, 0cffeb0, 05accf8), verified on this branch: 326 passed, 0 failed** (cw*, faction audit, three factions,
+art, battle stage, simple view, codex, turn report text, victory, three-sided; byte gate untouched). Candlewake units resolve in the
+art, the turn report and battle rosters; its side marches home to the Long Vigil; the codex's fort list follows the seated capitals; its
+missing art shows a deliberate placeholder (a named silhouette and initial; a "C" pennant), looked at. No art generated.
+
+**Lanes now:** battle (claude/b4-battle), recruit (claude/b4-recruit), and the Normal computer's mid-game (claude/b4-aimid).
 
 ## 12-09 (morning): newcomer round 3, the Candlewake's computer, three more lanes
 
