@@ -808,6 +808,32 @@ func open_menu() -> void:
 		menu_text.text = "Turn %d. %s" % [session.turn_number(),
 			"Autosaved when it began." if _last_autosave_turn == session.turn_number() else "Not saved yet."]
 	_raise(menu_overlay)
+	_place_menu()
+
+
+## The menu's panel, right-aligned under the Menu button (inside the window), whatever opened it. Placed again when its height
+## settles (its wrapped line knows its height only once it has its width).
+func _place_menu() -> void:
+	var panel := menu_overlay.find_child("Panel", true, false) as Control
+	if panel == null or not menu_overlay.visible:
+		return
+	var window := get_viewport_rect().size if is_inside_tree() else Vector2(1600, 900)
+	var anchor := Rect2(window.x - TableHud.PLAQUE_MARGIN.x, 0.0, 0.0, TableLayout.TOP_RIGHT_H - TableLayout.GAP)
+	var button := map.back_button if map != null else null
+	if button != null and button.is_inside_tree() and button.is_visible_in_tree():
+		anchor = button.get_global_rect()
+	panel.size = Vector2(MENU_W, 0.0)  # as small as its content lets it
+	var x := clampf(anchor.end.x - panel.size.x, TableLayout.GAP, maxf(window.x - panel.size.x - TableLayout.GAP, TableLayout.GAP))
+	var y := clampf(maxf(anchor.end.y + TableLayout.GAP, TableLayout.TOP_RIGHT_H), TableLayout.GAP, maxf(window.y - panel.size.y - TableLayout.GAP, TableLayout.GAP))
+	panel.position = Vector2(x, y)
+
+
+## A press anywhere off the menu closes it, and goes no further (it was most likely meant for the board under the dim).
+func _on_menu_dim_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed:
+		close_menu()
+		menu_overlay.get_node("Dim").accept_event()
 
 
 func close_menu() -> void:
@@ -1587,10 +1613,33 @@ func _build_overlays() -> void:
 	_build_notice()
 
 
+## The width of the menu's dropdown.
+const MENU_W := 340.0
+
+
 ## Menu: Resume, Save game, Load game, Settings, Quit to title.
+## Newcomer playtest (12-09, turn 33): Esc with nothing open opened the menu, centred over the board, and the player's next click,
+## meant for Crownkeep, landed on "Load game". The menu now drops down under the Menu button that opens it (top right, where the board
+## is never clicked), over a lighter dim, and a click anywhere off it closes it and does nothing else: a click meant for the map
+## after an Esc can only close the menu. (A delay before the menu took clicks would not have helped: that click came 2 s after the
+## Esc.) Esc still opens it with nothing open (UiCancel, §1.4), and closes it again.
 func _build_menu() -> void:
-	var m := _overlay("GameMenu", Vector2(460, 0))
+	var m := _overlay("GameMenu", Vector2(MENU_W, 0), 0.3)
 	menu_overlay = m[0]
+	var panel := (m[1] as Control).get_parent() as Control
+	var center := panel.get_parent()
+	center.remove_child(panel)
+	center.name = "CenterUnused"
+	center.queue_free()
+	var drop := Control.new()  # the dropdown's place: its panel is put under the Menu button each time it opens (_place_menu)
+	drop.name = "Drop"
+	drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_overlay.add_child(drop)
+	drop.add_child(panel)
+	panel.add_theme_stylebox_override("panel", UiPalette.panel_style(20))
+	(menu_overlay.get_node("Dim") as Control).gui_input.connect(_on_menu_dim_input)
+	panel.minimum_size_changed.connect(func(): _place_menu.call_deferred())
 	var title := _label("MenuTitle", 34, UiPalette.GILT)
 	title.text = "Menu"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

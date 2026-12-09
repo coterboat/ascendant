@@ -5,6 +5,8 @@ extends SceneTree
 ## viewport. Newcomer playtest (12-09): buttons a player clicks moved under the pointer between two clicks.
 ##   * the research panel's Close stays put after a pick on the path and on the Magic tab, and across the tabs (turns 13, 16);
 ##   * End turn stays put, and so do the tray's earlier tokens, as the tray takes order after order (turn 11);
+##   * Esc with nothing open drops the menu down under the Menu button, off the board, and a click on the board then only closes it
+##     (turn 33: the next map click landed on "Load game");
 ## It prints one PASS or FAIL line a check and a last line, "POINTER_PROBE OK" or "POINTER_PROBE FAILED n". Never touches the
 ## player's settings or saves (they go to a scratch folder under user://).
 ##
@@ -51,6 +53,19 @@ func _centre(c: Control) -> Vector2:
 	return c.get_global_rect().get_center()
 
 
+func _key(code: Key) -> void:
+	var k := InputEventKey.new()
+	k.keycode = code
+	k.physical_keycode = code
+	k.pressed = true
+	Input.parse_input_event(k)
+	await _frames(2)
+	var up := k.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(2)
+
+
 func _check(ok: bool, what: String) -> void:
 	results.append("%s %s" % ["PASS" if ok else "FAIL", what])
 	print(results.back())
@@ -78,6 +93,7 @@ func _run() -> void:
 	await _frames(8)
 	await _research_close_stays()
 	await _seal_stays()
+	await _menu_off_the_board()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("POINTER_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	game.queue_free()
@@ -145,3 +161,37 @@ func _seal_stays() -> void:
 	var bottom := TableLayout.bands(Vector2(root.size), hud.chronicle_open)["bottom"] as Rect2
 	_check(bottom.encloses(hud.tray.get_global_rect()) and bottom.encloses(hud.seal.get_global_rect()), "the tray and the seal keep to the bottom band")
 	_check(not hud.tray.get_global_rect().intersects(hud.seal.get_global_rect()), "and never overlap")
+
+
+## Turn 33: Esc with nothing open opened the menu in the middle of the board, and the next click, meant for Crownkeep, hit Load game.
+func _menu_off_the_board() -> void:
+	var map := game.map
+	var tries := 0
+	while map.ui_cancel.topmost() != "menu" and tries < 8:  # close whatever is open, one Esc a thing
+		await _key(KEY_ESCAPE)
+		tries += 1
+	_check(not game.menu_overlay.visible, "nothing open, the menu shut")
+	await _key(KEY_ESCAPE)
+	await _frames(4)
+	_check(game.menu_overlay.visible, "Esc with nothing open opens the menu")
+	var panel := game.menu_overlay.find_child("Panel", true, false) as Control
+	var at := panel.get_global_rect()
+	var window := Vector2(root.size)
+	var menu_button := map.back_button.get_global_rect()
+	_check(at.position.y >= menu_button.end.y - 0.5 and absf(at.end.x - menu_button.end.x) < 1.0, "it drops down under the Menu button: %s, the button %s" % [at, menu_button])
+	_check(not at.has_point(window * 0.5) and at.position.x > window.x * 0.5, "off the middle of the board: %s" % at)
+	_check(window.x >= at.end.x and window.y >= at.end.y, "inside the window")
+	var load_button := game.menu_overlay.find_child("LoadGameButton", true, false) as Button
+	# The click the player made next: on Crownkeep, in the board's left half.
+	var crown_click := Vector2(690, 492)
+	_check(not load_button.get_global_rect().has_point(crown_click), "Load game is not where that click lands")
+	var selected := map.selected_province_id
+	await _click(crown_click)
+	await _frames(2)
+	_check(not game.menu_overlay.visible, "a click off the menu closes it")
+	_check(not game.load_screen.visible, "and opens nothing")
+	_check(map.selected_province_id == selected, "and goes no further: nothing on the board was selected")
+	await _key(KEY_ESCAPE)
+	_check(game.menu_overlay.visible, "Esc opens it again")
+	await _key(KEY_ESCAPE)
+	_check(not game.menu_overlay.visible, "and Esc closes it")
