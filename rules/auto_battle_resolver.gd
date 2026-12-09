@@ -420,17 +420,61 @@ static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples
 	var scores := {}  # factor key -> summed impact from the perspective's point of view
 	var briefs := {}
 	var spells := {}  # M5-7: faction -> {spell: true}, every spell its casters cast in the test battles
+	var costs := []  # newcomer round 4: what each won test battle cost the perspective (win_cost)
 	for i in samples:
 		var r := fight(sides, ctx, SeededRNG.new(odds_seed(i)))
 		if r.result.winner == perspective:
 			wins += 1
+			_close_bleeds(r.sides, perspective)  # as a real battle ends: a winner's bled hp come back
+			costs.append(win_cost(r.sides, perspective))
 		add_odds_factors(r.result.report, perspective, scores, briefs)
 		for sr in r.result.report.sides:
 			for sid in sr.get("spells_cast", {}):
 				if not spells.has(sr.faction):
 					spells[sr.faction] = {}
 				spells[sr.faction][sid] = true
-	return odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
+	var out := odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
+	add_cost(out, costs)
+	return out
+
+
+## Newcomer round 4: a storm at "likely win · won 24 of 24" cost about 40% of the army's hit points, and nothing had said so. What one
+## won test battle cost `perspective`, from the fought `sides` (fight's "sides") as the battle leaves them (_apply_losses' rules: the
+## fallen are gone, the wounded keep their wounds, Feast of Victory heals the standing winners unless cursed): {"hp0", "hp1" (its
+## fighters' hit points before and after), "fighters", "fell"}. Wounds stay after a battle (only rulers heal), so hp1 is what marches on.
+static func win_cost(sides: Array, perspective: String) -> Dictionary:
+	var out := {"hp0": 0, "hp1": 0, "fighters": 0, "fell": 0}
+	for s in sides:
+		if s.faction != perspective:
+			continue
+		for f in s.fighters:
+			out.hp0 += int(f.hp0)
+			out.fighters += 1
+			if not f.alive:
+				out.fell += 1
+				continue
+			var hp := int(f.hp)
+			if s.feast and not s.cursed:
+				hp = maxi(hp, int(f.max))
+			out.hp1 += mini(hp, int(f.hp0))  # a Feast that heals old wounds too is no gain counted here
+	return out
+
+
+## Adds the average cost of the won test battles (`costs`: win_cost results) to an odds summary `odds`: "cost": {"hp_pct" (the share of
+## its hit points the army loses, 0-100, rounded), "fell" (fighters that fall, rounded), "fighters" (it brings), "battles" (won test
+## battles it is the average of)}. Nothing when no test battle was won (a loss costs every army there: Forecast.LOSS_WARNING).
+static func add_cost(odds: Dictionary, costs: Array) -> void:
+	if costs.is_empty():
+		return
+	var lost := 0.0
+	var fell := 0.0
+	var fighters := 0
+	for c in costs:
+		lost += float(int(c.hp0) - int(c.hp1)) / maxf(1.0, float(c.hp0))
+		fell += float(c.fell)
+		fighters = maxi(fighters, int(c.fighters))
+	var n := float(costs.size())
+	odds["cost"] = {"hp_pct": clampi(roundi(100.0 * lost / n), 0, 100), "fell": roundi(fell / n), "fighters": fighters, "battles": costs.size()}
 
 
 ## Adds one test battle's "why" factors to `scores` (factor key -> summed impact from `perspective`'s point of view,

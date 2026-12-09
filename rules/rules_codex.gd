@@ -409,7 +409,7 @@ const ENTRIES := {
 	},
 	"battle_odds": {
 		"title": "Battle odds",
-		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong.",
+		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong. Unless it is a likely loss, the forecast also says what winning costs, averaged over the test battles you won: \"if you win, you lose about 45% of your hit points (about 9 of your 37 fighters fall)\", or on a short line \"lose ~45% hp\". The fallen are gone and the wounded stay wounded after the battle, so that is what marches on.",
 	},
 	# --- battle playback (M3-2, #57; design/M3_BATTLES.md §7.2): the terms the battle player's captions,
 	# key moments and hover explanations use (BattleCaptions, BattleMoments and BattleExplain link here).

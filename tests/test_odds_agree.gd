@@ -42,7 +42,7 @@ func test_the_relief_glance_the_paragraph_and_the_order_line_give_the_same_odds(
 	assert_false((march.odds as Dictionary).is_empty(), "a relief has odds")
 	var with_sally := FortView.siege_odds("relief", s, CROWN, "stonegate", o.relief_click_orders("kingdom-7", "stonegate"))
 	assert_eq(march.odds, with_sally, "the forecast counts the garrison the click sends out")
-	var words := Forecast.odds_words(march.odds)
+	var words := Forecast.odds_line(march.odds)  # newcomer round 4: with what winning costs
 	var glance := MoveGlance.build(o, "kingdom-7", "stonegate")
 	assert_true((glance.lines as Array).has(words), "the glance shows the forecast's odds: %s" % [glance.lines])
 	assert_true(String(o.move_preview("kingdom-7", "stonegate").text).contains("Odds: %s." % Forecast.odds_text(march.odds)), "and the paragraph the same")
@@ -61,14 +61,14 @@ func test_a_fight_storm_and_breach_read_the_one_forecast_in_glance_and_paragraph
 	var fight := o.march_odds("kingdom-1", "westwatch")
 	assert_eq(fight.kind, "fight")
 	assert_eq(fight.odds, o.move_odds("kingdom-1", "westwatch").odds)
-	assert_eq(MoveGlance.build(o, "kingdom-1", "westwatch").lines[1], Forecast.odds_words(fight.odds))
+	assert_eq(MoveGlance.build(o, "kingdom-1", "westwatch").lines[1], Forecast.odds_line(fight.odds))
 	assert_true(String(o.move_preview("kingdom-1", "westwatch").text).contains("Odds: %s." % Forecast.odds_text(fight.odds)))
 	var fresh := Fx.state([["kingdom-3", CROWN, "stonegate", Fx.units("spearmen", 4)], ["beasts-9", CLANS, "thornvale", Fx.units("tuskers", 6)]],
 		{"stonegate": CROWN, "thornvale": CLANS})
 	var oc := OrdersController.new(fresh, CLANS)
 	var storm := oc.march_odds("beasts-9", "stonegate")
 	assert_eq(storm.kind, "storm", "a march onto walls: Storm now's battle")
-	assert_true((MoveGlance.build(oc, "beasts-9", "stonegate").lines as Array).has("Storm now: %s" % Forecast.odds_short(storm.odds)))
+	assert_true((MoveGlance.build(oc, "beasts-9", "stonegate").lines as Array).has("Storm: %s" % Forecast.odds_tight(storm.odds)))
 	assert_true(String(oc.move_preview("beasts-9", "stonegate").text).contains(Forecast.odds_text(storm.odds)))
 	assert_eq(oc.march_odds("beasts-9", "thornvale").kind, "", "no battle, no odds")
 
@@ -94,9 +94,9 @@ func test_one_odds_format_and_the_fog_range_only_when_it_matters() -> void:
 	# The fort panel's lines and the siege paragraph use it too.
 	var keep := FortTest.besieged_keep()
 	var storm := FortView.siege_odds("storm", keep, CLANS, "stonegate", [])
-	assert_eq(FortView.odds_text(storm), Forecast.odds_words(storm))
+	assert_eq(FortView.odds_text(storm), Forecast.odds_text(storm))
 	var fc := Forecast.siege(keep, CLANS, "stonegate", [], true)
-	assert_true(String(fc.text).contains("Storming now: %s" % Forecast.odds_words(storm)), fc.text)
+	assert_true(String(fc.text).contains("Storming now: %s" % Forecast.odds_text(storm)), fc.text)
 	for text in [String(fc.text), RulesCodex.text("battle_odds"), RulesCodex.text("view_odds")]:
 		assert_false(text.contains("range top") or text.contains("% (") or text.contains("test battles won)"), "no old format: %s" % text)
 
@@ -119,7 +119,7 @@ func test_under_fog_the_glance_says_the_top_of_the_range_in_plain_words_when_it_
 	var march := o.march_odds(army.id, target)
 	assert_eq(march.kind, "fight")
 	var g := MoveGlance.build(o, army.id, target)
-	assert_eq(g.lines[1], Forecast.odds_words(march.odds))
+	assert_eq(g.lines[1], Forecast.odds_line(march.odds))
 	var more := MoveGlance.if_more_line(march.odds)
 	assert_eq((g.lines as Array).has(more), not more.is_empty(), "the top of the range is a line only when it changes the verdict: %s" % [g.lines])
 	assert_true(String(o.move_preview(army.id, target).text).contains(Forecast.odds_text(march.odds)), "the paragraph has the same words")
