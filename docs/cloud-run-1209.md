@@ -99,6 +99,57 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 
 
 
+## 12-09 (evening): the Candlewake as a core faction, and a map for three
+
+Your goal (12-09, via the director): "let's make candlewake good enough to be considered one of the core 3 factions for the MVP. let's
+get a new map as well for testing out 3 factions". An audit of the code (no changes) found: the Candlewake's rules, units, research,
+oaths, magic, Wake, codex and screens are built; the computer never casts their four rituals and plays their paths with stand-in
+weights; their balance has never been measured as a matrix (one 24-game smoke: games 19-28 turns long, target 10-16); they have no
+real art (waiting on your base verdict). The engine seats exactly two players, nothing eliminates a player, and there is one map,
+read as a fixed global (no map id), drawn by a procedural 3D board mirrored down the middle and capped at 16 provinces.
+
+### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
+
+1. **Pickable like the others.** With the preview box ticked, nothing on screen says "preview", "placeholder" or a developer word for
+   them; when the bar is met I tell the director, who puts removing the box to you.
+2. **Complete to the others' standard.** Units, rulers, mandates, presets, research and both Oaths, Wick and Wax magic, the Wake, victory
+   and codex: every item has its tooltip or forecast, codex page and turn-report line (a test lists each item and its explanation).
+3. **The computer plays them competently**: casts all their spells and rituals, follows a Golden or Red Wake plan, keeps its flame up;
+   and **plays against them** sensibly (doesn't feed them battles at 0 flame). Measured by notes in the turn report and by 2 below.
+4. **Balanced on the same seeds:** each pair (Crown-Clans, Crown-Candlewake, Clans-Candlewake) 40-60% over pooled presets, both seat
+   orders, independents on (design band C3); median decisive game 10-16 turns in Candlewake pairs (W5); W1-W4 and W6 reported. A
+   test holds C3 and W5.
+5. **A newcomer finishes a game as them and one against them** (two newcomer rounds), with no crash, no error line, and no moment their
+   report says the game didn't explain a Candlewake rule.
+6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
+   deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### The bar: "a map for three"
+
+7. **A second map, picked on the new game screen** ("Three Crowns"-style name to be chosen), added through a map registry; the current
+   map and every recorded game stay byte-identical (byte gates untouched).
+8. **Three seats:** a game can seat three players (you and two computers, or three computers), each faction on its own capital.
+9. **Fair starts:** each capital has the same income, the same distance to the middle and to each rival, one fort near home; a contested
+   middle; each faction's terrain needs met (the Candlewake's harbours can grow). A test checks the symmetry numbers.
+10. **Measured:** computer-only three-way games on fixed seeds: win rate per seat and per faction each within 25-42%, median game
+   length reported, no draws over 10%.
+11. **Explained:** the new game screen, the codex and the victory screen say how a three-way game is won and what happens to a
+   faction that falls; a newcomer plays one (the Candlewake round in 5 is on this map).
+
+### Choices the design is silent on (smallest that fits GAME_BRIEF; for you to confirm or change)
+- **A faction whose capital falls in a three-way game is out:** its armies and ruler leave the board, its provinces become unowned and
+  ungarrisoned (anyone may take them by marching in), it gives no more orders. The last faction standing wins; if the last two fall
+  together, it's a draw. (GAME_BRIEF: "you win by ... eliminating rivals".) No diplomacy.
+- **Two-player games are unchanged**, on the old map, and the old map stays two-seat only.
+- **The new map is about 20 provinces**, three-way symmetric (each third the same layout turned), the Crown's and the Clans' capitals
+  keep their names (so old code paths still find them), and the Candlewake hold the third, the Long Vigil.
+
+### Lanes (as builder slots free; at most three at once)
+- **map** (registry, map id in saves only when not the default, board drawn from the map's own layout, 3-way symmetry, 16-province cap
+  lifted), then **seat3** (three seats, elimination, victory, the new game screen's third seat and map picker), then **map3 content**.
+- **cwai** (rituals, Golden/Red Wake plans, playing against them), then **cwbal** (pair-keyed matrix, C3/W5 test, tuning in data).
+- Newcomer rounds 6 (as the Candlewake, three-way, new map) and 7 (against them).
+
 ## 12-09 (afternoon): newcomer round 5
 
 **Newcomer round 5** (fresh player, Aurel Crown, 2-4 armies, loaded an autosave once; report `docs/newcomer/round5.md`): **lost on
