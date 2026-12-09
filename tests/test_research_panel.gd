@@ -365,7 +365,17 @@ func test_the_rivals_research_target_is_never_on_screen() -> void:
 	var start := AscensionRules.with_nodes(_paths(), CROWN, ["crown_drillyard"])
 	assert_true(int(AscensionRules.research_rate(start, CROWN).rate) < AscensionRules.node_cost("crown_charters"),
 		"neither target completes this turn, so the turn report is the same either way")
+	# Each game starts from the settings as they were (a hint the first game marks seen, such as the first battle's Watch offer,
+	# would change what the next game shows, whatever seat 1 researched).
+	var settings_path := GameSettings.default_path
+	var settings_before := FileAccess.get_file_as_bytes(settings_path) if FileAccess.file_exists(settings_path) else PackedByteArray()
 	for target in ["", "crown_arbalests", "crown_charters"]:
+		if settings_before.is_empty():
+			DirAccess.remove_absolute(settings_path)
+		else:
+			var f := FileAccess.open(settings_path, FileAccess.WRITE)
+			f.store_buffer(settings_before)
+			f.close()
 		var game := _game_from(start)
 		var hud := game.research_hud
 		if not target.is_empty():
