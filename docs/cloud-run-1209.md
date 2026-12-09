@@ -1,0 +1,36 @@
+# Cloud run 2026-12-09 → 12-11 (director's 48 h)
+
+Branch: `claude/ascendant-48h-1209`, from `next` 663a06d. Newest entry first. Linux container, 4 cores, no GPU (llvmpipe), Godot
+4.5.1 (`godot451`).
+
+## For Alex
+
+Decisions and things only you can do (nothing here blocks the run; I keep going on other work):
+
+- **#249 CRASH-1 stays open only because #268 isn't merged into `main`.** `next` has had the fix since 10-22. Merging #268 into
+  main (or promoting `next`) closes it.
+- (more as the run goes)
+
+### Playtest script (what to poke at)
+
+(filled in as fixes land)
+
+---
+
+## 12-09: baseline and first fixes
+
+**Landed**
+- e561e01 `fix: #323` the cast dialog's deferred fit is a method callable (a freed dialog is skipped; no more SCRIPT ERROR at the
+  runner's exit).
+- 3b1ebe0 `fix: #283` the Rulers panel paints "Your ruler" in your seat colour when you play the Clans (test added).
+- 5296eeb `fix: #297` the Magic tab's no-caster line names your own mage and, only if it casts in battle, your own ruler (test).
+- `tools/qa/play/` (play.sh, NEWCOMER.md, README): a newcomer (person or fresh agent that never reads the source) plays the real
+  window on Xvfb through xdotool and reports what confused them.
+
+**Baseline on `next` 663a06d** (pristine worktree)
+- import: 53 s
+- compile_check: 559 scripts, 0 failed (84 s)
+- full suite: (running)
+- boot_check: (pending)
+- screenshot walk (`play_shots.gd --defaults --fresh --every=4 --battles=3 --fast`): (running)
+- focused tests after the three fixes: `--only=test_ruler_panel,test_magic_ui,test_cast` 42 passed, 0 failed, 0 SCRIPT ERROR lines.
