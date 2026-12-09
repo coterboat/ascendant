@@ -9,6 +9,11 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
 
 - **#249 CRASH-1 stays open only because #268 isn't merged into `main`.** `next` has had the fix since 10-22. Merging #268 into
   main (or promoting `next`) closes it.
+- **Art budget (12-09, relayed by the director):** this run may spend up to **1,500 Ludo credits** (and ElevenLabs freely). Confirmed the
+  keys are saved on the environment as network secrets (api.ludo.ai, api.elevenlabs.io). Rules I follow: balance checked and batch
+  priced before every job, no job under a 470 balance, every batch logged here with its cost, batches only into `review/<batch>/`
+  on the separate branch `claude/ascendant-review-1209`, screened by me (recommended + alternate take per item), never wired in as
+  final and never given a verdict. Spending waits until the newcomer playtests show where art is missing.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
