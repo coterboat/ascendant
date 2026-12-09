@@ -49,6 +49,13 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   "Important turns" if you prefer it.
 - **A rally point** (new recruits march on to a chosen army by themselves) would be a new order type. Recruits never join the
   ruler's army, by the M2 design, so a pile of small armies forms at the capital. Worth a ticket if you feel it too.
+- **"More" sits over a card's last line.** Fixing it needs a layout call: give the card a strip for "More" (about one line of height;
+  my pick, dropping the Neighbors line from the province card at rest, which bends the "facts in view at 125%" rule), or move "More"
+  outside the card.
+- **The end-of-turn playback's Movement can run 30 s** when many big armies march (it is the plan's own length, not the renderer). I'd
+  cap it (faster columns past about 8 s at 1x). Your timing call.
+- **After Merge all, the card now follows the merged army** (round 2's fix for a click falling through to the map), replacing round 1's
+  "merges into X" card. Keep?
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -98,6 +105,15 @@ ruler's army, naming what it is made of; merge refusals that explain; auto resea
 save: turn start 651 → 189 ms (stress case), a card build up to 1,965 → 29 ms; one deferred check of 250-320 ms per turn remains for
 very big armies (open). I trimmed the danger notice afterwards (it was ten lines). Looked at: the relief glance agreeing with its
 paragraph, the danger notice, the danger line on an army card.
+
+**Lane tray merged (38634c5, 63bbb22, 339fa73, d328d06; conflict in Merge all's tooltip resolved, both kept).** The tray never hides
+an order (number-and-icon tokens, then "+N more" opening a list; runs of one recruit fold into "×5 Tuskers"); recruit rows have "+5" and
+"Max N" with the cost and gold left previewed, in a stable order; tooltips answer first with the rules one F1 away (recruit, province,
+muster buttons, Storm), and no developer words reach the player (a test scans every string); "Paths taken" and army subtitles no longer
+cut off. Looked at: the tray with 11 orders and the Chronicle open, the +5 hover.
+
+**Round 2 verified together: full suite 2219 passed, 0 failed** (21 min; 2218 + 1 after one probe check was relaxed: the first tray
+token may widen as recruits fold, so long as it stays where it was), 0 SCRIPT ERROR; compile 568/0; boot OK.
 
 Art and sound: nothing read as placeholder. Two notes: units on the board are "small blobs, hard to tell apart" (the rig line, #228,
 is the art answer), and the 3D battle behind each battle's Watch button was never found (a discoverability fix, not art). "No sound"
