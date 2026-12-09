@@ -802,7 +802,7 @@ func _snuffed_proposals() -> Array:
 	var out := []
 	for p in _pack_proposals():
 		var q: Dictionary = p.duplicate()
-		q["why"] = "%s: the Snuffed stand with it for five turns" % String(p.why)
+		q["why"] = "%s, so a band of Snuffed rises beside the caster to meet it, for five turns" % String(p.why)
 		out.append(q)
 	return out
 
