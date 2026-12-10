@@ -3,15 +3,17 @@ extends "res://tests/test_case.gd"
 ## (tools/autoplay/pair_matrix.gd) judges bands C3 and W5 from its games, and on a fixed seed set the three pairs hold C3 (40-60% of
 ## the decisive games, both seat orders pooled) and the Candlewake pairs hold W5 (median decisive game 10-16 turns).
 ##
-## Playing the seed set takes minutes (every system on, the computer in both seats: about 20 s a game), so it runs only with
-## `-- --balance` (or ASCENDANT_BALANCE=1), the way wall-clock checks wait for `--perf`. Without the flag the judging and one short
-## Candlewake game's log still run and are checked, and the test notes "balance skipped".
+## The seed set is the matrix's own, seeds 1-30 (180 games): a smaller set can't hold a 40-60% band, since 20 games a pair swing
+## it by about 11 points either way (seeds 1-10 put the untouched Crown-Clans pair at 63%). Playing it takes about an hour in one
+## process (every system on, the computer in both seats: 8-25 s a game), so it runs only with `-- --balance` (or
+## ASCENDANT_BALANCE=1), the way wall-clock checks wait for `--perf`. Without the flag the judging and one short Candlewake game's
+## log still run and are checked, and the test notes "balance skipped".
 
 const PairMatrix := preload("res://tools/autoplay/pair_matrix.gd")
 const BALANCE_FLAG := "--balance"
 const BALANCE_ENV := "ASCENDANT_BALANCE"
 ## The fixed seeds the balance check plays in every cell (6 cells: 3 pairs, both seat orders).
-const SEEDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const SEEDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
 
 
 static func balance_enabled() -> bool:
