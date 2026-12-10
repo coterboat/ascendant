@@ -109,6 +109,20 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   haven't judged** (ASC-CW-BASE): judging that base first unlocks the rest. A kept "faction out" medallion needs one image key in
   code; the fortress needs a models.json row. Notes on takes that miss the manifest (Half-Death hooded, a lilac Pyre-Walker flame)
   are in the items.
+- **Art wave 2 and the accessories experiment (184 of 1,200 credits in all):** five more batches on `claude/ascendant-review-1209`:
+  `cw_apprentices_concept_alt` (the Chandler's Apprentices concept round the manifest asks for), `crown_clans_gaps_base` (base
+  pictures for the six Crown/Clans figures the 3D battle still builds from primitives: Adepts, Shamans, Thornwolves, Greenwrath, the
+  Siege Ram, Wallbreakers; their models wait on your verdicts by the gate), `chronicle_new_kinds_notices` (medallions for the Wake's
+  and the Candlewake's events, which borrow other pictures today), `noonfork_board` (a Candlewake war camp, weak; a "Noonfork stone"
+  landmark for the middle forests, which needs a per-map landmark in code), `accessories_experiment`. Every portrait, spell icon,
+  notice and Free Holds model the Crown and Clans need is already there.
+- **Ludo accessories (your ask, docs/ludo-accessories-experiment.md, contact sheet beside it):** five rigged figures holding their kit
+  (a Crown Spearman with spear and shield, a Tusker with a club and then an axe on the same rig, the shipped Spearman with a gilded
+  great helm, the shipped King Corvane with the royal standard on his back), stills for cards, two 8-facing marches. A generated march
+  clip (0.5 credits) cured the swinging spear; the club needed 170% of the automatic size. Cost per unit: 6 for a shipped model with
+  one item, 10.5-15 for a new body. Suits one-item, one-hand units and things worn on back or head; not two-handed weapons, cloaks, or
+  hand items on the shipped posed models (their weapons are baked in). Recommendation in the page; showing a rigged figure in the
+  battle needs a skeleton player in code (a ticket if you want it). The Candlewake kit waits on ASC-CW-BASE.
 - **Concepts (docs/concepts-1210/):** five ideas with a picture each; three are your questions (standings as a rule, battle lines
   that meet, wax beasts poured where a faction fell). Standings (fog-true) and a first-turn Candlewake card are being built now.
 - (more as the run goes)
