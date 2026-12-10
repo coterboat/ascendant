@@ -930,7 +930,9 @@ func gold_breakdown() -> Dictionary:
 
 ## Tooltip numbers for a recruit button: what one more of this unit would leave you with. `at` is
 ## RecruitOrder.AT_RULER for the "Recruit with the Ninth Fang" buttons (Warband Muster).
-func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITAL) -> Dictionary:
+## `refused`: the hover's head already says why it can't be recruited (RecruitSection.refused_tip), so the mage gate and a refused fort
+## line are not said again in it (newcomer round 7, t10: "can be recruited once the Aurel Crown knows a spell" three times).
+func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITAL, refused: bool = false) -> Dictionary:
 	var g := gold_after_recruits()
 	var cost := recruit_cost(unit_type_id)
 	var f := state.find_faction(faction_id)
@@ -948,7 +950,7 @@ func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITA
 	if ut != null and not state.sieges and SiegeRules.is_engine(ut):
 		unit_line = "%s: %s" % [ut.trait_id, ut.get_trait_desc()]
 	var desc := "%s %s" % [unit_line, rules]
-	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(view_state(), faction_id):  # M5-5: the mage gate
+	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(view_state(), faction_id) and not refused:  # M5-5: the mage gate
 		desc = "%s %s" % [MagicRules.mage_gate_reason(view_state(), faction_id, ut), desc]
 	if MagicRules.is_mage(ut):  # M5-8 (§11.2): the mage's card lists the spellbook in order, one line each
 		desc = "%s\n\n%s" % [desc, MagicView.mage_card(view_state(), faction_id)]
@@ -960,7 +962,8 @@ func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITA
 		desc = "%s %s" % [fc.text, desc]
 	if state.sieges and at != RecruitOrder.AT_RULER:  # M3c: the fort, its count, and the army it joins
 		var at_fort := Forecast.recruit_at(state, faction_id, unit_type_id, at, orders())
-		desc = "%s %s" % [String(at_fort.text), desc]
+		if not (refused and not bool(at_fort.ok)):
+			desc = "%s %s" % [String(at_fort.text), desc]
 	return _bd(title, desc.strip_edges(), [_line("Gold left after queued recruits", g.gold_after, ""),
 		_line("Cost of one %s" % _unit_name(unit_type_id), -cost, _price_note(unit_type_id))],
 		"Gold left if you recruit it", g.gold_after - cost)

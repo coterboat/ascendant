@@ -161,6 +161,47 @@ static func wrap_text(text: String, width: int = WRAP) -> String:
 
 
 ## Title plus wrapped description, for labels that explain a fact rather than a number.
+## Newcomer round 7 (a report listing Combwardens read "Pall (Wickwardens)" on hover): a trait's codex title with the unit in brackets
+## swapped for the names its holders go by now (`names`; a transformation renames a unit): "Pall (Combwardens)". The title as it is when
+## it names no unit, or no names are given.
+static func trait_title(title: String, names: Array) -> String:
+	var at := title.find(" (")
+	if at < 0 or not title.ends_with(")") or names.is_empty():
+		return title
+	return "%s (%s)" % [title.substr(0, at), RulerRules._and_list(names)]
+
+
+## The names `faction_id` calls the unit types with trait `trait_id` among `roster` (a battle report side's {"units", "commanders"}: their
+## ids and the names they fought under), in roster order. Reads the trait from the faction in `state` (renamed by a transformation),
+## then the faction rows and the summons. [] for none.
+static func trait_holders(state: GameState, faction_id: String, roster: Dictionary, trait_id: String) -> Array:
+	var out := []
+	for u in Array(roster.get("units", [])) + Array(roster.get("commanders", [])):
+		var id := String(u.get("id", ""))
+		var name := String(u.get("name", id))
+		if _unit_trait(state, faction_id, id) == trait_id and not out.has(name):
+			out.append(name)
+	return out
+
+
+static func _unit_trait(state: GameState, faction_id: String, unit_type_id: String) -> String:
+	var f: Faction = state.find_faction(faction_id) if state != null else null
+	if f != null:
+		for ut in f.unit_types:
+			if ut.id == unit_type_id:
+				return ut.trait_id
+		if f.commander_type != null and f.commander_type.id == unit_type_id:
+			return f.commander_type.trait_id
+	var sm := MagicRules.summon_data(unit_type_id)
+	if not sm.is_empty():
+		return String(sm.get("trait", ""))
+	for row in FactionData.rows():
+		for u in row.get("unit_types", []):
+			if String(u.get("id", "")) == unit_type_id:
+				return String(u.get("trait", ""))
+	return ""
+
+
 static func plain(title: String, description: String) -> String:
 	return "%s\n\n%s" % [title, wrap_text(description)]
 

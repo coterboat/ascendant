@@ -307,8 +307,11 @@ func _add_sides() -> void:
 			if key in [AutoBattleResolver.WALLS, AutoBattleResolver.COVER]:  # M3c S-3: the walls' parts, in words
 				what = "part of the walls"
 			var part := BattleExplain.part_name(_report, String(key))  # "walls (4 of 6)", "cover of the walls" (S-2)
+			var title := String(entry.get("title", part))
+			if what == "trait":  # newcomer round 7: the names this side's units fought under ("Pall (Combwardens)")
+				title = TooltipText.trait_title(title, TooltipText.trait_holders(_state, String(sr.get("faction", "")), sr.get("roster", {}), String(key)))
 			_text(col, "%s: changed %d %s" % [_cap(part), n, "attack" if n == 1 else "attacks"],
-				_tip(String(entry.get("title", part)), "Counted once for every attack this %s changed in the battle. %s" % [what, String(entry.get("text", ""))]), 17)
+				_tip(title, "Counted once for every attack this %s changed in the battle. %s" % [what, String(entry.get("text", ""))]), 17)
 		# Skirmish is about reach since #41 (it attacks the second rank), so it sits with the side that has it.
 		for f in _report.get("all_factors", []):
 			if f.get("id", "") == AutoBattleResolver.SKIRMISH and f.get("faction", "") == sr.get("faction", ""):

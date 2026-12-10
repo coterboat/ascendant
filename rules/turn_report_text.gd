@@ -137,12 +137,27 @@ static func _merged_recruits(group: Array) -> Dictionary:
 ## the same report holds its ritual_cast (a rival who reads only the public fort_raised still gets its line).
 static func is_beat(e: Dictionary, events: Array) -> bool:
 	match String(e.get("type", "")):
+		"army_disbanded":  # newcomer round 7: an army emptied by a merge is said on the merge's line ("its banner is folded")
+			var gone := String(e.get("numbers", {}).get("army", ""))
+			return events.any(func(o): return String(o.get("type", "")) == "armies_merged" and String(o.get("numbers", {}).get("from", "")) == gone \
+				and Array(o.get("factions", [])) == Array(e.get("factions", [])))
 		"enchantment_began", "summoned":
 			return events.any(func(o): return String(o.get("type", "")) == "ritual_cast")
 		"fort_raised":
 			var pid := String(e.get("numbers", {}).get("province", ""))
 			return events.any(func(o): return String(o.get("type", "")) == "ritual_cast" and String(o.get("numbers", {}).get("fort", "")) == pid)
 	return false
+
+
+## Newcomer round 7 ("Army disbanded" in the Chronicle, with no reason, after every merge): the army_disbanded event of `events` that
+## merge `e` emptied (the army it merged from), or {}. Its line is folded into the merge's (is_beat).
+static func _merge_folds(e: Dictionary, events: Array) -> Dictionary:
+	var from := String(e.get("numbers", {}).get("from", ""))
+	for o in events:
+		if String(o.get("type", "")) == "army_disbanded" and String(o.get("numbers", {}).get("army", "")) == from \
+				and Array(o.get("factions", [])) == Array(e.get("factions", [])):
+			return o
+	return {}
 
 
 ## One event's line. `events` is the whole turn's report it belongs to (it reads the other events: who
@@ -511,6 +526,11 @@ static func _line_at(i: int, ctx: Dictionary) -> String:
 			text = _recruited_line(e, ctx)
 		"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded":
 			text = MusterRules.event_sentence(ctx.state, e)  # ARM-1: names for life, the owner's report only
+			if String(e.get("type", "")) == "armies_merged" and not _merge_folds(e, ctx.events).is_empty():
+				var mfid := String(Array(e.get("factions", [""])).front())
+				text += " Its banner is folded: %s is gone, every fighter of it now in %s." % [
+					MusterRules._army(ctx.state, mfid, String(e.numbers.get("from", ""))),
+					MusterRules._army(ctx.state, mfid, String(e.numbers.get("to", "")))]  # newcomer round 7
 		"siege_started", "walls_damaged", "walls_breached", "siege_lifted", "fort_built":
 			text = _siege_line(e, ctx)  # M3c: the reader's turn words
 		"research_gained":

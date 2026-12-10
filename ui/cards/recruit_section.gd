@@ -64,7 +64,7 @@ func _build() -> void:
 			var b := Button.new()
 			b.name = "Recruit_%s" % ut.id.validate_node_name()
 			b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
-			b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id))
+			b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, RecruitOrder.AT_CAPITAL, _mage_locked(ut)))
 			_style_unit_button(b, ut.id, f.id)  # a scout's line joins the tooltip, then the codex link ends it
 			link(b, "recruit")
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -136,7 +136,7 @@ func _add_ruler_recruit_section() -> void:
 		var b := Button.new()
 		b.name = "RecruitWithRuler_%s" % ut.id.validate_node_name()
 		b.text = "Recruit %s with %s (%d gold)" % [ut.name, info.ruler, orders.recruit_cost(ut.id)]
-		b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, RecruitOrder.AT_RULER))
+		b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, RecruitOrder.AT_RULER, _mage_locked(ut)))
 		_style_unit_button(b, ut.id, viewing_faction_id)
 		link(b, "field_recruit")
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -175,6 +175,11 @@ func _grey_if_unpoured(b: Button, ut: UnitType, pid: String, notes: Array) -> bo
 ## Newcomer round 6 (t17: the player never found Chandler's Apprentices to recruit): a mage the faction can't recruit yet (it knows no
 ## spell) keeps its row, greyed, with the rules' reason and where to research, so the recruit list says how to get one. True when it
 ## greyed `b`.
+## Newcomer round 7: a mage the faction can't recruit yet (it knows no spell), whose row greys with the reason at the head of its hover.
+func _mage_locked(ut: UnitType) -> bool:
+	return MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(orders.view_state(), viewing_faction_id)
+
+
 func _grey_if_mage_locked(b: Button, ut: UnitType, notes: Array) -> bool:
 	if not MagicRules.is_mage(ut) or MagicRules.knows_a_spell(orders.view_state(), viewing_faction_id):
 		return false
@@ -354,8 +359,10 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		var b := Button.new()
 		b.name = "Recruit_%s" % ut.id.validate_node_name()
 		b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
-		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at))
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
+		# newcomer round 7 (t10: the mage's reason three times in one hover): a refusal said at the hover's head is not said again in it
+		var refused := place.ok and not fc.ok and String(fc.code) != "not_enough_gold"
+		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		if not place.ok:
 			b.disabled = true  # the fort's reason, once, under the rows
 			tip = refused_tip("Can't recruit at %s" % place.name, String(place.reason), tip)
