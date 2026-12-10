@@ -117,7 +117,6 @@ const IMAGES := {
 	"muster": {"kind": "realm", "icon": "orders", "tone": "", "title": "Armies split, joined or swapped"},
 	"army_seen": {"kind": "abroad", "icon": "march", "tone": "", "title": "A rival army on the move"},
 	"sighting": {"kind": "abroad", "icon": "sight", "tone": "", "title": "A sighting"},
-	"faction_out": {"kind": "land", "icon": "flag", "tone": "", "title": "A faction out of the game"},
 }
 
 const FLAG_ROUTINE := "r"
@@ -257,9 +256,10 @@ const TABLE := {
 	"risen": {"default": ["realm", "recruits_raised", "realm_minor", "The dead rose at {place}", "{row}", "o"]},
 	# Three seats (EliminationRules): a faction going out is everyone's news, and the first card of the turn.
 	"faction_out": {
-		"you": ["land", "faction_out", "needs_you", "You are out of the game", "{row}", "io"],
-		"captor": ["land", "faction_out", "fought", "{Who} are out: you took {place}", "{row}", "io"],
-		"rival": ["abroad", "faction_out", "fought", "{Who} are out of the game", "{row}", "i"],
+		# No medallion of its own yet (new art would go through a review batch): the nearest each faction already ships.
+		"you": ["land", "province_lost", "needs_you", "You are out of the game", "{row}", "io"],
+		"captor": ["land", "province_taken", "fought", "{Who} are out: you took {place}", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "fought", "{Who} are out of the game", "{row}", "i"],
 	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
