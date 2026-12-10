@@ -24,16 +24,18 @@ func test_an_empty_province_with_a_rival_stack_next_door_is_not_undefended() -> 
 	assert_eq(String(g.kind), "capture")
 	var lines: Array = g.lines
 	assert_false(String(lines[0]).contains("undefended"), "not the headline: %s" % [lines])
-	assert_eq(String(lines[0]), "Westwatch: empty now, but the Clans can reach it")
+	assert_eq(String(lines[0]), "Westwatch: empty now, but not safe")
 	assert_eq(String(lines[1]), "the Clans' army (~20) next door")
 	assert_true(String(lines[2]).begins_with("if it comes: likely loss · won "), "the odds if it comes, in the one format: %s" % lines[2])
 	assert_true(String(lines[2]).ends_with(" of 24"), lines[2])
 	for l in lines:
-		assert_true(String(l).length() <= Forecast.GLANCE_CHARS, "fits a glance line: %s" % l)
+		assert_true(String(l).length() <= 42, "fits the army card's glance line: %s" % l)
 	var full := String(g.full)
 	assert_true(full.contains("Next door, an army of the Thornmane Clans at Stonegate (about 20 fighters) could march into Westwatch this turn too."), full)
 	assert_true(full.contains("If they all came, you would fight them there: likely loss"), full)
 	assert_true(full.contains(Forecast.LOSS_WARNING), "and what a loss costs")
+	assert_false(full.contains("undefended"), "nor does the paragraph call it undefended: %s" % full)
+	assert_true(full.contains("Nobody holds Westwatch now: if no enemy army arrives too"), full)
 
 
 func test_the_odds_are_the_test_battles_of_them_all_arriving() -> void:
@@ -65,7 +67,7 @@ func test_a_small_stack_next_door_is_named_but_far_outweighed() -> void:
 	var s := _state([["beasts-9", "stonegate", ["tuskers"]]])
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-1", "westwatch")
-	assert_eq(String(g.lines[0]), "Westwatch: empty now, but the Clans can reach it")
+	assert_eq(String(g.lines[0]), "Westwatch: empty now, but not safe")
 	assert_eq(String(g.lines[2]), "if it comes: you far outnumber it")
 	assert_true(String(g.full).contains("what you bring is far stronger"), g.full)
 
@@ -77,9 +79,9 @@ func test_a_ruler_and_several_armies_are_summed_up_short() -> void:
 	s.armies.append(Fx.army(s, ["beasts-8", CLANS, "stonegate", Fx.units("tuskers", 9)]))
 	var rivals := Forecast.arrivals(s, CROWN, "westwatch")
 	assert_eq(rivals.map(func(a): return a.id), ["beasts-7", "beasts-8"])
-	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' army (~9) and 1 more", "the biggest named, the rest counted")
+	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' army (~9) + 1 more", "the biggest named, the rest counted")
 	rivals[0].ruler = Unit.new(clans.unit_types[0], CLANS)
-	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' ruler's army (~6) and 1 more", "a ruler's army comes first")
+	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' ruler (~6) + 1 more", "a ruler's army comes first")
 	assert_false(Forecast.arrivals(s, CLANS, "westwatch").any(func(a): return a.owner == CLANS), "your own armies are not rivals")
 
 
@@ -92,7 +94,7 @@ func test_a_battle_that_rivals_next_door_would_turn_says_so() -> void:
 	var g := MoveGlance.build(o, "kingdom-1", "westwatch")
 	assert_eq(String(g.kind), "fight")
 	assert_true(String(g.lines[1]).begins_with("likely win"), "the battle there is still the odds line: %s" % [g.lines])
-	assert_true(String(g.lines[2]).begins_with("if the Clans' ~20 next door come: likely loss "), "the last line says who could turn it: %s" % [g.lines])
+	assert_true(String(g.lines[2]).begins_with("if the Clans' ~20 come: likely loss "), "the last line says who could turn it: %s" % [g.lines])
 	assert_true(String(g.full).contains("Next door, an army of the Thornmane Clans at Stonegate"), g.full)
 
 
@@ -130,6 +132,6 @@ func test_a_march_refused_as_not_next_to_names_the_neighbours() -> void:
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-1", "wildmoor")
 	assert_false(bool(g.ok))
-	assert_true(String(g.lines[1]).begins_with("Wildmoor is not next to Crownkeep."), "the rules' own words first: %s" % g.lines[1])
-	assert_eq(String(g.lines[2]), "next to Crownkeep: only Westwatch, Highcrag and Rivermarch")
+	assert_eq(g.lines, ["Wildmoor: can't be ordered", "Crownkeep borders only Westwatch, Highcrag and Rivermarch."])
+	assert_true(String(g.full).contains("Wildmoor is not next to Crownkeep. Armies move one neighboring province per turn."), "the rules' words in the paragraph")
 	assert_true(String(g.full).contains("Crownkeep borders only Westwatch, Highcrag and Rivermarch"), g.full)

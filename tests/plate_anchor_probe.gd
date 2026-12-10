@@ -78,6 +78,8 @@ func _map(map_id: String) -> void:
 		a.location = p.id
 		for i in 8:
 			a.units.append(Unit.new(s.find_faction(fid).unit_types[0], fid))
+		if WickRules.has_wick(fid):
+			a.flame = 3  # a Wick faction's army burns (CW-1)
 		s.armies.append(a)
 	game.map.set_state(s, game.map.viewing_faction_id)
 	var board: Board3D = game.map.board

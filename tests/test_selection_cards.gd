@@ -385,7 +385,9 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_false(far.ok)
 	assert_eq(far.kind, "refused")
 	assert_eq(far.lines[0], "Stonegate: can't be ordered")
-	assert_eq(far.lines[1], TurnResolver.check_move(GameState.new(5), CROWN, MoveOrder.new("kingdom-1", "stonegate")).reason, "in the rules' own words")
+	# Newcomer round 6 (t26): "not next to" names the provinces it does border; the rules' own words are the paragraph's.
+	assert_eq(far.lines[1], "Crownkeep borders only Westwatch, Highcrag and Rivermarch.")
+	assert_true(String(far.full).contains(TurnResolver.check_move(GameState.new(5), CROWN, MoveOrder.new("kingdom-1", "stonegate")).reason), "in the rules' own words")
 	assert_true(String(far.full).begins_with("This move can't be ordered:"), "and the paragraph is the preview's")
 
 

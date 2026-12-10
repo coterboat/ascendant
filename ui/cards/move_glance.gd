@@ -37,7 +37,7 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 			# names where the army can go instead (the rules' own words stay in the "i").
 			var here := view.find_province(view.find_army(army_id).location) if view.find_army(army_id) != null else null
 			if here != null:
-				lines.append("next to %s: only %s" % [here.name, neighbours_text(view, here)])
+				lines[1] = "%s borders only %s." % [here.name, neighbours_text(view, here)]  # the rules' words are in the "i"
 				full = "%s %s" % [full, "%s borders only %s: an army there can march to those, and nowhere else this turn." % [
 					here.name, neighbours_text(view, here)]]
 		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": lines,
@@ -176,23 +176,18 @@ static func neighbours_text(view: GameState, p: Province) -> String:
 
 
 ## Newcomer round 6 (t29): the lines for a place that is empty now but that rival armies next door could reach this turn (`reach`, the
-## controller's arrival_odds): "Redfallow: empty now, but rivals can reach it", who ("the Clans' ruler's army (~30) and 5 more"), and the odds
+## controller's arrival_odds): "Redfallow: empty now, but not safe", who ("the Clans' ruler (~30) + 5 more next door"), and the odds
 ## if they come in the one format ("if they come: likely loss · won 3 of 24"), or that what you bring far outweighs them.
 static func empty_now_lines(view: GameState, viewer: String, place: String, to: String, reach: Dictionary) -> Array:
 	var rivals := Forecast.arrivals(view, viewer, to)
-	var owners := []
-	for a in rivals:
-		if not owners.has(a.owner):
-			owners.append(a.owner)
-	var who := TurnReportText.faction_short(view, String(owners[0])) if owners.size() == 1 else "rivals"
 	var come := "if it comes" if rivals.size() == 1 else "if they come"
 	var verdict := "you far outnumber %s" % ("it" if rivals.size() == 1 else "them") if bool(reach.get("safe", false)) else Forecast.odds_short(reach)
-	return ["%s: empty now, but %s can reach it" % [place, who], "%s next door" % Forecast.arrivals_short(view, rivals),
-		"%s: %s" % [come, verdict]]
+	return ["%s: empty now, but not safe" % place, "%s next door" % Forecast.arrivals_short(view, rivals), "%s: %s" % [come, verdict]]
 
 
 ## A glance line for a battle or siege march when rival armies next door could join this turn and that would make it worse than `odds`
-## (the march's own odds; {} when it has none, as a siege with no battle): "if the Clans' ~30 next door come: likely loss 3/24". "" when
+## (the march's own odds; {} when it has none, as a siege with no battle): "if the Clans' ~30 come: likely loss 3/24" (the armies next door;
+## who and where are in the "i"). "" when
 ## nobody could come, or their coming would not turn a likely win into anything else.
 static func arrivals_line(orders: OrdersController, army_id: String, to: String, odds: Dictionary) -> String:
 	var reach := orders.arrival_odds(army_id, to)
@@ -210,7 +205,7 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d next door come: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if %s ~%d come: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the

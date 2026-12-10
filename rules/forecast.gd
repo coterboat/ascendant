@@ -421,7 +421,8 @@ static func fighters_of(a: Army) -> int:
 	return a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
 
 
-## "the Clans' ruler's army (~30)" for one army, "the Clans' ruler's army (~30) and 2 more" for several (the biggest named: a ruler's first).
+## "the Clans' army (~30)" for one army, "the Clans' ruler (~30) + 2 more" for several (the biggest named: a ruler's army first), short
+## enough for a glance line.
 ## Always rough ("~"): under fog it is what you glimpse or remember, and a march can bring more.
 static func arrivals_short(state: GameState, rivals: Array) -> String:
 	if rivals.is_empty():
@@ -431,8 +432,8 @@ static func arrivals_short(state: GameState, rivals: Array) -> String:
 		if (a.ruler != null and lead.ruler == null) or ((a.ruler != null) == (lead.ruler != null) and fighters_of(a) > fighters_of(lead)):
 			lead = a
 	var who := "%s %s (~%d)" % [RulerRules._possessive(TurnReportText.faction_short(state, lead.owner)),
-		"ruler's army" if lead.ruler != null else "army", fighters_of(lead)]
-	return who if rivals.size() == 1 else "%s and %d more" % [who, rivals.size() - 1]
+		"ruler" if lead.ruler != null else "army", fighters_of(lead)]
+	return who if rivals.size() == 1 else "%s + %d more" % [who, rivals.size() - 1]
 
 
 ## What those armies amount to in words, for a paragraph: "the Thornmane Clans' ruler's army at Fangridge (about 30 fighters) and an army

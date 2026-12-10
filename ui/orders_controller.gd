@@ -648,7 +648,11 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 		line += " " + Forecast.LOSS_WARNING  # newcomer round 1: say what a loss costs before the march, not after
 		if ruler_fights(army_id, to, "fight"):
 			line += " " + Forecast.ruler_loss_text(view_state(), faction_id)  # newcomer round 2: the ruler is in it
-	var text := "Click to order this move. %s %s" % [f.text, line]
+	var said := String(f.text)
+	if not others.is_empty():
+		var p := view_state().find_province(to)
+		said = said.replace("%s is undefended:" % p.name, "Nobody holds %s now:" % p.name)  # newcomer round 6: empty now is not safe
+	var text := "Click to order this move. %s %s" % [said, line]
 	return {"ok": true, "text": text if others.is_empty() else "%s %s" % [text, others]}
 
 
