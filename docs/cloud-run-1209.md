@@ -207,8 +207,22 @@ show blank silhouettes; army plates drawn by the wrong province on Noonfork; no 
 game of three ("it felt like 2 against 1"); the fort panel repeats one phrase seven times. Lane teach takes the teaching, names,
 stand-ins, siege alert, fort panel and Merge wording; the forecast, plates and three-way standings go to the next free builder.
 
-**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal); seat3 fixes (claude/b6-seat3); teach
-(round 6's teaching and wording; claude/b7-teach).
+**seat3's four fixes merged (3ed32ea):** the rulers-box test read the hidden third seat's empty label (the screen was right); the
+rival-out notice now reads the out faction's own view; the phase-list digest moved only by the one codex sentence on elimination (the
+test sets that sentence aside, the rest matches the old digest; no re-record); the "faction out" cards wear medallions each faction
+already ships (lost, taken, seen), no new art.
+
+**12-10, from the director (your words):** "let's turn up the heat what else can we build? we have plenty of ludo credits for assets.
+perhaps new assets for the games where they make sense, concepts for new stuff, improvements over existing models". The Candlewake bar
+stays first. **Art lane opened:** up to 1,200 Ludo credits, every job priced and the balance checked first (none under 470), candidates
+only into review batches on `claude/ascendant-review-1209` for your Review Table, no verdicts and nothing wired in; anything on the
+unjudged Candlewake base is a labelled alternate (the base gate, #179). Priorities: the stand-ins round 6 saw (Candlewake portraits,
+ritual icons, "faction out" medallions, Noonfork), then improvements over existing models. A concepts page (3-5 ideas, one image each)
+comes to `docs/` when it's ready.
+
+**Lanes now:** cwbal (balance; claude/b6-cwbal); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
+reachable enemies, Noonfork plates, three-way standings, the computer's target with two rivals; claude/b7-board); art (Ludo review
+batches and concepts; claude/ascendant-review-1209).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
