@@ -232,8 +232,8 @@ func _add_stats(a: Army, box: Control) -> void:
 	row.name = "ArmyStats"
 	row.add_theme_constant_override("h_separation", 16)
 	box.add_child(row)
-	var unit_breakdown := Breakdown.army_units(state, a.id)
-	var units := add_text("Fighters: %d" % a.units.size(), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
+	var unit_breakdown := fighters_breakdown(state, a)
+	var units := add_text("Fighters: %d" % int(unit_breakdown.total), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
 	units.name = "UnitsLabel"
 	units.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(units, "army_units", unit_breakdown)
@@ -247,6 +247,23 @@ func _add_stats(a: Army, box: Control) -> void:
 	link(strength, "army_strength", sb)
 	if FogView.active(state):
 		_add_sight_line(a, box)  # M5-2: how far it sees
+
+
+## Newcomer round 8 (t3, t5): a forecast said "lose 3 of your 8 fighters" while this card said "Fighters: 7", and a lone Lamplighter read
+## "Fighters: 0". The card counts fighters as the forecasts, the plates and the battle report do (Forecast.fighters_of): every unit, the
+## commander and the ruler. Breakdown-shaped: one line per kind of unit, then the commander, summing to the shown count.
+static func fighters_breakdown(st: GameState, a: Army) -> Dictionary:
+	var b := Breakdown.army_units(st, a.id)
+	var lines: Array = (b.get("lines", []) as Array).duplicate()
+	for lead in [a.commander, a.ruler]:
+		if lead != null:
+			lines.append({"label": "%s (%s)" % [lead.type.name, "commander" if lead == a.commander else "ruler"], "value": 1, "note": ""})
+	b["lines"] = lines
+	b["title"] = "Fighters in %s" % TurnReportText.army_name(st, a.id, a.owner)
+	b["total_label"] = "Fighters"
+	b["total"] = Forecast.fighters_of(a)
+	b["description"] = "Fighters are everyone who fights: every unit, the commander and the ruler. Forecasts (\"about 1 of your 8 fighters falls\"), the plates on the map and the battle report count the same way. Each fighter can be lost in battle."
+	return b
 
 
 ## Newcomer round 6 (design/CANDLEWAKE.md §2.5, "the army card: Flame 2: its regulars fight at +1 attack..."): an army that keeps a flame

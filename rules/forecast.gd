@@ -1835,26 +1835,38 @@ static func odds_text(odds: Dictionary) -> String:
 # gone, the wounded wounded, since wounds stay after a battle). Said wherever the odds are, in the one format; not for a likely loss,
 # where the warning that a loss takes every army there (LOSS_WARNING) is the cost that matters.
 
-## "if you win, you lose about 45% of your hit points (about 9 of your 37 fighters fall)"; "" without a cost.
+## Newcomer round 8 (t5): "likely win · lose ~45% hp" read as "everyone comes home bruised", and 4 of 5 fell. A forecast says first how
+## many fighters fall, then the hit points. Fighters are everyone who fights: every unit, the commander and the ruler (fighters_of; the
+## army card, the plates and the battle report count the same way).
+
+## "if you win, about 9 of your 37 fighters fall (you lose about 45% of your hit points)"; "" without a cost.
 static func cost_words(odds: Dictionary) -> String:
 	var c: Dictionary = odds.get("cost", {})
 	if c.is_empty() or String(odds.get("label", "")) == "likely loss":
 		return ""
 	var fell := int(c.fell)
-	var who := "no fighter falls, the wounded stay wounded" if fell == 0 \
-		else "about %d of your %d %s %s" % [fell, int(c.fighters), "fighter" if int(c.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
-	return "if you win, you lose about %d%% of your hit points (%s)" % [int(c.hp_pct), who]
+	if fell == 0:
+		return "if you win, no fighter falls (you lose about %d%% of your hit points; the wounded stay wounded)" % int(c.hp_pct)
+	return "if you win, %s (you lose about %d%% of your hit points)" % [fall_words(fell, int(c.fighters)), int(c.hp_pct)]
 
 
-## cost_words for a glance line: "lose ~45% hp"; "" without a cost.
+## "about 4 of your 5 fighters fall", "about 1 of your 8 fighters falls".
+static func fall_words(fell: int, fighters: int) -> String:
+	return "about %d of your %d %s %s" % [fell, fighters, "fighter" if fighters == 1 else "fighters", "falls" if fell == 1 else "fall"]
+
+
+## cost_words for a glance line: "about 4 of your 5 fighters fall", "no fighter falls" (the hit points are in the hover); "" without a
+## cost.
 static func cost_short(odds: Dictionary) -> String:
 	if cost_words(odds).is_empty():
 		return ""
-	return "lose ~%d%% hp" % int(odds.cost.hp_pct)
+	var fell := int(odds.cost.fell)
+	return "no fighter falls" if fell == 0 else fall_words(fell, int(odds.cost.fighters))
 
 
-## The odds and their cost on one glance line: "likely win · won 24 of 24 · lose ~45% hp" (odds_short and cost_short); odds_words when
-## there is no cost to say; "" when there are no odds.
+## The odds and their cost on one glance line: "likely win · won 24 of 24 · about 4 of your 5 fighters fall", or where that is too long
+## "likely win 24/24 · about 14 of your 22 fighters fall" (odds_short and cost_short); odds_words when there is no cost to say; "" when
+## there are no odds.
 static func odds_line(odds: Dictionary) -> String:
 	var cost := cost_short(odds)
 	var why := why_short(odds)
@@ -1866,16 +1878,21 @@ static func odds_line(odds: Dictionary) -> String:
 			return line
 	if cost.is_empty():
 		return odds_words(odds)
-	return "%s · %s" % [odds_short(odds), cost]
+	var full := "%s · %s" % [odds_short(odds), cost]
+	if full.length() <= GLANCE_CHARS:
+		return full
+	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
 
 
-## The tightest form, for a line with a lead of its own that must fit the march strip (about 40 characters): "likely win 24/24 · lose
-## ~45% hp" ("Storm: likely win 24/24 · lose ~45% hp"); odds_short when there is no cost to say; "" when there are no odds.
+## The tightest form, for a line with a lead of its own that must fit the march strip (about 40 characters): "likely win 24/24 · ~4 of
+## 5 fall" ("Storm: likely win 24/24 · ~4 of 5 fall"); odds_short when there is no cost to say; "" when there are no odds.
 static func odds_tight(odds: Dictionary) -> String:
 	var cost := cost_short(odds)
 	if cost.is_empty():
 		return odds_short(odds)
-	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
+	var fell := int(odds.cost.fell)
+	var tight := "none fall" if fell == 0 else "~%d of %d fall" % [fell, int(odds.cost.fighters)]
+	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), tight]
 
 
 ## The odds of the other side of a battle: `odds` (battle_odds' shape, one side's wins) seen from the side it fought, with its verdict
