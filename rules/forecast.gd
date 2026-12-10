@@ -2266,7 +2266,11 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 		"open":
 			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]
 		"storm":
-			return "Danger: %s could storm %s this turn. Your odds of holding: %s.%s" % [who, where, odds_text(d.odds), stake]
+			# Newcomer round 10 (t14): the scenario first, as the open-field danger says it, and "together" where armies from next door
+			# join those at the walls (the fort panel's own "if only those already at ... storm" line counts only the second).
+			var together := " together" if (d.get("from", []) as Array).size() > 1 else ""
+			return "Danger, %s %s could storm %s this turn%s. Your odds of holding: %s.%s" % [IF_ATTACKED, who, where, together,
+				odds_text(d.odds), stake]
 		"relief":
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
 				who, p.name, odds_text(d.odds)]

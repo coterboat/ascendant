@@ -333,7 +333,19 @@ func _add_garrison_odds(p: Province, viewer: String) -> void:
 	if not fc.has("storm_odds") and not fc.has("sally_odds"):
 		return
 	_heading("OddsHeading", "Your odds this turn", "battle_odds")
-	_odds_line("HoldOdds", "If they storm this turn, your odds of holding: %s.", fc.get("storm_odds", {}), "If they storm")
+	# Newcomer round 10 (t14): the army card's danger ("close · won 3 of 6", those next door and those at the walls together) and this
+	# line ("likely win · won 24 of 24", only those already at the walls) read as two answers to one question. Each says its scenario,
+	# and where others next door could join the storm, the danger's own odds are here too, in the army card's words.
+	var joined := _storm_dangers_from_outside(s, viewer)
+	var hold := "If they storm this turn, your odds of holding: %s."
+	if not joined.is_empty():
+		hold = "If only the %s already at %s storm this turn, your odds of holding: %%s." % [
+			Forecast._faction_name(s, String(fc.get("besieger", ""))), p.name]
+	_odds_line("HoldOdds", hold, fc.get("storm_odds", {}), "If they storm")
+	for i in joined.size():
+		var d: Dictionary = joined[i]
+		_odds_line("HoldOddsJoined" if i == 0 else "HoldOddsJoined%d" % i, "If they attack you here, %s together, your odds of holding: %%s." % String(d.who),
+			d.odds, "If they attack you here")
 	var others := SiegeRules.garrison(s, province_id).filter(func(a): return a.ruler == null).size()
 	_odds_line("SallyAllOdds", "Sallying with %s: %%s." % ("your army" if others == 1 else "all %d armies but your ruler's" % others),
 		fc.get("sally_odds", {}), "Sally odds")
@@ -341,6 +353,16 @@ func _add_garrison_odds(p: Province, viewer: String) -> void:
 		var ra := s.find_army(String(fc.reach[0]))
 		_odds_line("ReliefOdds", "Relief from %s, with that sally: %%s." % s.find_province(ra.location).name, fc.get("relief_odds", {}),
 			"Relief odds")
+
+
+## The storm dangers at this fort (Forecast.dangers, the army card's danger line) that count armies from next door as well as those
+## already at its walls: the scenario the fort's own "if they storm" line leaves out.
+func _storm_dangers_from_outside(s: GameState, viewer: String) -> Array:
+	var out := []
+	for d in Forecast.dangers(s, viewer, province_id):
+		if String(d.kind) == "storm" and (d.get("from", []) as Array).any(func(pid): return String(pid) != province_id):
+			out.append(d)
+	return out
 
 
 ## An odds line, "<text with the verdict>", explained by its test battles; nothing when there are no odds.

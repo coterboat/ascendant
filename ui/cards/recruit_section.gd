@@ -344,6 +344,11 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		var pid := String(r.province)
 		b.pressed.connect(func():
 			map.cards.carry_sections = true  # the picker moves between your forts: the Recruit section stays open
+			# Newcomer round 10 (t14): the pick is never the second click of a move. With an army of yours still picked for a march,
+			# select_province took this click as that march's destination and left the card on the capital, whose rows the next
+			# click recruited at. The army is let go first, so the card always moves to the fort whose row was clicked.
+			map.disarm_move()
+			map.selected_army_id = ""
 			map.select_province(pid))
 		picker.add_child(b)
 	# Every fort's reason is a line under the recruit rows, never in the picker above them: a fort that fills up mid-turn says so

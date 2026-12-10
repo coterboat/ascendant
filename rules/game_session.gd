@@ -115,6 +115,7 @@ var _fog_cache := {}  # "state|<viewer>", "before|<viewer>", "report|<viewer>" -
 var _fog_sight := {}  # faction id -> its sight of the current state (FogRules.sight), kept for the next turn
 # --- three seats (newcomer round 6): rival-against-rival battles each seat saw or heard of ---------------------------------
 var _rival_battles := {}  # faction id -> {"a|b" (ids sorted): {"turn", "province", "winner", "count"}}; never saved, rebuilt by from_record's replay
+var _rival_captures := {}  # faction id -> {"taker|loser": {"turn", "province", "count"}}; never saved, rebuilt by from_record's replay
 
 
 func _init(state: GameState = null, players: Array = [], game_seed: int = 0, battle_resolver: BattleResolver = null,
@@ -847,6 +848,9 @@ func _resolve_orders(orders: Dictionary, recorded: Dictionary) -> String:
 	elif _players.size() >= 3:
 		for fid in _players:
 			_note_rival_battles(fid, events, turn + 1)
+	if _players.size() >= 3:
+		for fid in _players:
+			_note_rival_captures(fid, _before, _state, turn + 1)
 	for e in events:
 		if BATTLE_TYPES.has(e.type):
 			_battles += 1
@@ -905,6 +909,32 @@ func _note_rival_battles(viewer: String, events: Array, turn: int) -> void:
 		var provinces: Array = e.get("provinces", [])
 		_rival_battles[viewer][key] = {"turn": turn, "province": String(provinces[0]) if not provinces.is_empty() else "",
 			"winner": String(e.get("numbers", {}).get("winner", "")), "count": int(was.get("count", 0)) + 1}
+
+
+## Newcomer round 10 (t18: the Clans took three Candlewake provinces in one turn, and the Standings said no fight between them had been
+## seen): the provinces one rival of `viewer` took from the other this turn, kept per pair (taker first) with how many and the latest.
+## Province owners are public (FogRules: every seat sees who owns a province, fog or not), so every seat sees the same land change hands;
+## only pairs without `viewer` are kept. Bookkeeping for the screens only: never in a state, a record or a digest.
+func _note_rival_captures(viewer: String, before: GameState, after: GameState, turn: int) -> void:
+	if before == null or after == null:
+		return
+	for p in after.provinces:
+		var was := before.find_province(p.id)
+		if was == null or was.owner == p.owner or was.owner.is_empty() or p.owner.is_empty():
+			continue
+		if was.owner == viewer or p.owner == viewer or IndependentData.is_independent(was.owner) or IndependentData.is_independent(p.owner):
+			continue
+		if not _rival_captures.has(viewer):
+			_rival_captures[viewer] = {}
+		var key := "%s|%s" % [p.owner, was.owner]
+		var old: Dictionary = _rival_captures[viewer].get(key, {})
+		_rival_captures[viewer][key] = {"turn": turn, "province": p.id, "count": int(old.get("count", 0)) + 1}
+
+
+## The provinces one rival of `viewer` took from the other (a game of three): {"taker|loser": {"turn", "province" (the latest),
+## "count"}}. A copy; {} in a game of two or before any.
+func rival_captures(viewer: String) -> Dictionary:
+	return _rival_captures.get(viewer, {}).duplicate(true)
 
 
 ## The battles between two rivals of `viewer` it saw or heard of (a game of three): {"a|b": {"turn", "province", "winner", "count"}}, the
