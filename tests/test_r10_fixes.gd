@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 ##   - the recruit picker's other-fort rows: a unit recruits at the fort whose row was picked (t14);
 ##   - the two-click move ends with any other order, Esc and a new pick: a click on a province then selects it (t16);
 ##   - the Standings name the land one rival took from the other, per viewer, as well as their battles (t18);
+##   - recruits that stand alone after the turn's marches say they form a new army, and which (T2);
 ##   - a storm of your fort: the fort panel and the army card's danger say their scenarios and agree where they meet (t14);
 
 const Fx := preload("res://tests/siege_fixtures.gd")
@@ -236,3 +237,44 @@ func test_provinces_taken_between_rivals_count_without_a_battle() -> void:
 	assert_false(text.contains("You have not seen or heard of a battle"), text)
 	assert_true(text.contains(String(lines[0])), text)
 
+
+
+# --- 6. recruits that form a new army say so ------------------------------------------------------------
+
+func test_recruits_with_no_army_to_join_say_they_form_a_new_army() -> void:
+	var s := _two_forts()
+	s.armies.clear()
+	var cap := s.find_province(s.find_faction(CROWN).capital)
+	var n := int(s.next_army_ids.get(CROWN, 1))
+	while s.find_army("%s-%d" % [CROWN, n]) != null:
+		n += 1
+	var map := _map(s, CROWN)
+	assert_eq(map.queue_recruits("spearmen", "", 3), 3)
+	var want := "Recruits ordered: 3 Spearmen form a new army, the Crown's %s, at %s." % [TurnReportText.ordinal(n), cap.name]
+	assert_eq(map.status_text, want)
+	# it fits the card's two status lines
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", CardBase.STATUS_FONT)
+	l.size = Vector2(360, 60)
+	CardBase.fit_status(l, want)
+	assert_eq(l.text, want, "whole")
+	assert_true(CardBase.status_lines(l, l.text) <= CardBase.STATUS_LINES, "in two lines")
+	l.free()
+	# the resolution agrees: the turn's recruits stand as that army
+	var after := TurnResolver.resolve(s, {CROWN: map.orders.orders()}, 7, AutoBattleResolver.new()).new_state as GameState
+	var formed := after.find_army("%s-%d" % [CROWN, n])
+	assert_true(formed != null and formed.location == cap.id and formed.units.size() == 3, "the Crown's %s stands at %s" % [TurnReportText.ordinal(n), cap.name])
+	# a recruit at a fort elsewhere, with one forming at the capital already: its number can't be told yet
+	assert_eq(map.queue_recruit_at("spearmen", "stonegate"), "")
+	assert_eq(map.status_text, "Recruit ordered: it forms a new army at Stonegate.")
+	map.free()
+
+
+func test_recruits_that_join_an_army_say_so() -> void:
+	var s := _armies_at_capital()
+	var map := _map(s, CROWN)
+	assert_eq(map.queue_recruits("spearmen", "", 2), 2)
+	assert_true(map.status_text.contains("join you at"), map.status_text)
+	assert_eq(map.new_army_from_recruit("spearmen", ""), "")
+	map.free()

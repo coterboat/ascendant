@@ -1141,13 +1141,47 @@ func queue_muster(order: MusterOrder) -> String:
 ## Queues one recruit at the capital. Returns "" or the rules' reason (also shown in the panel).
 func queue_recruit(unit_type_id: String) -> String:
 	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, "")
 	var reason := orders.queue_recruit(unit_type_id)
 	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at your capital when the turn ends."
+	if reason.is_empty() and not forms.is_empty():
+		status_text = "Recruit ordered: it forms %s." % forms
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(f.capital)] if f != null else [])
 	_order_sound(reason, "recruit")
 	_orders_changed()
 	return reason
+
+
+## Newcomer round 10 (T2: "recruits became a separate army with no commander, and nothing said so"): when a recruit of `unit_type_id`
+## at `at` ("" the capital, or a fort) would stand alone there after this turn's marches (Forecast.recruit_at's "joins" is empty), the
+## new army it forms, in words: "a new army, the Crown's 13th, at Crownkeep", or "a new army at Crownkeep" when its number can't be told yet (a muster or
+## a new army elsewhere this turn takes numbers too). "" when it joins an army, for the ruler's recruits and a siege engine.
+func new_army_from_recruit(unit_type_id: String, at: String) -> String:
+	if orders == null or state == null or at == RecruitOrder.AT_RULER:
+		return ""
+	var view := orders.view_state()
+	var list := orders.orders()
+	var fc := Forecast.recruit_at(view, viewing_faction_id, unit_type_id, at, list)
+	if not bool(fc.ok) or not String(fc.joins).is_empty() or String(fc.fort).is_empty():
+		return ""
+	var ut: UnitType = TurnResolver.recruitable_type(view.find_faction(viewing_faction_id), unit_type_id, view)
+	if ut == null or SiegeRules.is_engine(ut):
+		return ""
+	var p := view.find_province(String(fc.fort))
+	if p == null:
+		return ""
+	var f := view.find_faction(viewing_faction_id)
+	var sure := not list.any(func(o): return o is MusterOrder)
+	for o in list:
+		if o is RecruitOrder and not o.is_with_ruler() and SiegeRules.recruit_place(view, f, TurnResolver.recruit_at(view, f, o)) != p.id:
+			sure = false  # recruits elsewhere may form an army first and take the next number
+	if not sure:
+		return "a new army at %s" % p.name
+	var n := int(view.next_army_ids.get(viewing_faction_id, 1))
+	while view.find_army("%s-%d" % [viewing_faction_id, n]) != null:
+		n += 1
+	return "a new army, %s, at %s" % [TurnReportText.army_name(view, "%s-%d" % [viewing_faction_id, n], viewing_faction_id), p.name]
 
 
 ## Queues `n` recruits of `unit_type_id` at `at` (RecruitOrder.at: AT_CAPITAL, a fort's id, or AT_RULER), one RecruitOrder each, as
@@ -1157,6 +1191,7 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	if n <= 0:
 		return 0
 	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, at)
 	var done := 0
 	var reason := ""
 	for i in n:
@@ -1176,6 +1211,8 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	else:
 		status_text = ("Recruits ordered: %s join %s when the turn ends." % [what, where]) if ruler != null \
 			else ("Recruits ordered: %s join you at %s when the turn ends." % [what, where])
+		if ruler == null and not forms.is_empty():
+			status_text = "Recruits ordered: %s form %s." % [what, forms]
 		if done < n and not reason.is_empty():
 			status_text += " The next: %s" % reason
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
@@ -1201,10 +1238,13 @@ func queue_recruit_with_ruler(unit_type_id: String) -> String:
 ## M3c S-3: queues one recruit at the fort `at` ("" for the capital). Returns "" or the rules' reason.
 func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, at)
 	var reason := orders.queue_recruit(unit_type_id, at)
 	var place := state.find_province(at)
 	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at %s when the turn ends." % (
 		place.name if place != null else "your capital")
+	if reason.is_empty() and not forms.is_empty():
+		status_text = "Recruit ordered: it forms %s." % forms
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(place.id if place != null else (f.capital if f != null else ""))])
 	_order_sound(reason, "recruit")
