@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Newcomer round 10 (docs/newcomer/round10.md): the fixes it asked for, headless.
 ##   - the recruit picker's other-fort rows: a unit recruits at the fort whose row was picked (t14);
 ##   - the two-click move ends with any other order, Esc and a new pick: a click on a province then selects it (t16);
+##   - a storm of your fort: the fort panel and the army card's danger say their scenarios and agree where they meet (t14);
 
 const Fx := preload("res://tests/siege_fixtures.gd")
 const MAP_SCENE := "res://ui/map_screen.tscn"
@@ -152,4 +153,42 @@ func test_a_recruit_and_esc_end_march_mode() -> void:
 	map.ui_cancel.cancel()
 	assert_false(map.cards.marching, "Esc ends the strip")
 	assert_false(map.move_armed(), "and march mode")
+	map.free()
+
+
+# --- 3. one situation, its scenario said ---------------------------------------------------------------
+
+func test_the_fort_panel_and_the_danger_line_say_their_scenarios_and_agree() -> void:
+	var FortTest := load("res://tests/test_fort_panel.gd")
+	var s: GameState = FortTest.besieged_keep()
+	var stonegate := s.find_province("stonegate")
+	var next_door: String = Array(stonegate.neighbors).filter(func(pid): return pid != "westwatch")[0]
+	s.armies.append(Fx.army(s, ["beasts-9", "beasts", next_door, Fx.units("tuskers", 12)]))
+	var ds := Forecast.dangers(s, CROWN, "stonegate")
+	assert_eq(ds.size(), 1, "fixture: one danger, %s" % str(ds))
+	var d: Dictionary = ds[0]
+	assert_eq(String(d.kind), "storm")
+	assert_true((d.from as Array).has(next_door) and (d.from as Array).has("stonegate"), "those next door and those at the walls: %s" % str(d.from))
+	assert_true(String(d.text).begins_with("Danger, if they attack you here: "), d.text)
+	assert_true(String(d.text).contains("this turn together."), d.text)
+	var map := _map(s, CROWN)
+	map.select_province("stonegate")
+	var hold := _node(map.details, "HoldOdds") as Label
+	assert_true(hold.text.begins_with("If only the Thornmane Clans already at Stonegate storm this turn"), hold.text)
+	var joined := _node(map.details, "HoldOddsJoined") as Label
+	assert_true(joined.text.begins_with("If they attack you here, "), joined.text)
+	assert_true(joined.text.contains(Forecast.odds_text(d.odds)), "the danger's own odds: %s" % joined.text)
+	map.select_army("kingdom-3")
+	var card := map.cards.holder.get_child(0) as ArmyCard
+	assert_true(card.danger_line != null and card.danger_line.text.contains(Forecast.odds_text(d.odds)), "the army card's danger has the same odds")
+	map.free()
+
+
+func test_a_storm_from_the_walls_alone_keeps_its_one_line() -> void:
+	var FortTest := load("res://tests/test_fort_panel.gd")
+	var s: GameState = FortTest.besieged_keep()
+	var map := _map(s, CROWN)
+	map.select_province("stonegate")
+	assert_true((_node(map.details, "HoldOdds") as Label).text.begins_with("If they storm this turn, your odds of holding: "))
+	assert_true(map.details.find_children("HoldOddsJoined*", "", true, false).is_empty(), "nobody next door: no second line")
 	map.free()
