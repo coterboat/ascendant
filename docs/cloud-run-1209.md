@@ -278,9 +278,25 @@ three (land, income, fighters as far as you know, the rivals' last fight, how a 
 marches on the one with more land (survivors fought each other before the first fall in 63% of 60 games, was 50%; seats 38/33/25%,
 the third exactly on the band's floor). three_way_records re-recorded in that commit (proof: matched on the commit before).
 
-**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); teach (round 6's teaching and wording; claude/b7-teach). Art lane idle
-(184 of 1,200 credits spent). **Full suite after cwbal + board (and the three-way re-record, a4ef765): 2378 passed, 0 failed, no SCRIPT ERROR.** The re-record:
-board's tip matched its own file (4/0); cwbal's Candlewake data moved all three recorded games.
+**Lane teach merged (77a8a61, f078253, fe082f7, 8f04396, 604b99e, d512fa3; one test fix 89e96ca), verified (compile 608/0; 196
+tests across teach, tooltips, fort panel, alerts, magic, guide, screens, three seats, fog UI, three-way records, forecasts, standings:
+195 passed, 1 failed, then 17/0):** a person playing the Candlewake gets a turn-1 card, "Your people: the Candlewake" (flame and what
+it does in a fight, rising and falling, guttering, harbours, the Wake, rituals and how to get Chandler's Apprentices), each word a
+codex link, the numbers read from the rules; once per install, back from Settings. The army card has a flame line. A ritual with no
+caster says how to get one (research a spell, then recruit Apprentices at a fort), and the recruit list greys a locked mage with the
+same words. One name per unit (the battle report said Wickwardens for Combwardens). Candlewake stand-in cards show a two-letter code
+(Wi, Gl, Co, Am...) instead of blank silhouettes; no art. A notice waits for you when your capital is besieged and again when its
+walls fall (who, how many, when the walls reach 0, the odds if they storm or you sally, what to do), and a breached fort panel keeps
+the holding odds. The fort panel counts like armies ("7 Thornmane Clans armies"). Merge reads "Merge all into X · no march". The one
+failure: its test hard-coded the Wake-Line at 3 turns; the balance lane made it 2 and the card already read the rules. Looked at: the
+turn-1 card on Noonfork and the besieged notice.
+
+**Newcomer round 7 started** (a fresh player as the Crown against the Candlewake computer, two players, on 89e96ca in a frozen
+worktree; before lane cwhost lands).
+
+**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); battle
+(the battle of the turn, then lines that meet; claude/b8-battle). Art lane idle (184 of 1,200 credits). Full suite on the teach merge
+running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
