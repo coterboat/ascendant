@@ -301,9 +301,25 @@ opponent ("fighting them felt like fighting any other faction with odd unit name
 (lane cwhost is on that). Also: "if you march" and "if they attack" forecasts read as a contradiction; "Army disbanded" and a lost
 ruler unexplained; a doubled Adepts tooltip (confirmed); "Pall (Wickwardens)". Lane foe takes those.
 
-**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); battle
-(the battle of the turn, then lines that meet; claude/b8-battle); foe (facing the Candlewake: first contact, their flame/Wake/rituals
-visible within fog, forecast labels, disbanded and ruler-lost notes; claude/b8-foe). Art lane idle (184 of 1,200 credits).
+**12-10 ~07:35Z, from the director:** the owner reset usage; budget is not a limit; **hard stop 14:30 UTC today** (everything pushed,
+final report). Order: the Candlewake core bar (W5 in the restated band, a newcomer as and against them on Noonfork); a three-seat
+Noonfork game played start to finish by a newcomer; Lines that meet; art where a player said something was missing. A second cloud
+session (session_01YZ1zEfZM7ULBG2UwgMVvAN, branch claude/ascendant-newcomer-1210) runs newcomer rounds 8 (as the Candlewake, three
+seats on Noonfork) and 9 (the Crown against them, Clans third), since playtests hold a Godot slot for hours here.
+
+**Lane battle merged (34031b8, 1fef837, 59df19a):** **the battle of the turn**: the turn report and the Chronicle open on the turn's
+most important battle (at your capital, then your ruler's, then your biggest, then the biggest you saw), with who, where, the winner,
+the losses, a big Watch and "Show on the map"; every other result stays below. Large Watch markers on the map at each battle (the
+battle of the turn's larger), hover for who and losses, click to watch; none during the last turn's hold, and the highlight there says
+"Watch it to see how it ended" without the winner. **Lines that meet**: in the battle playback both sides march into contact during
+the opening and stay in contact; losers still standing at the end turn and run; the playback is exactly as long as before; walls,
+three-sided battles and reduced motion as before. The fence test: 50 seeded battles, the staged winner, losses and survivors per side
+equal the resolved ones. Builder's runs: 124/0 and 92/0, compile 614/0. Looked at: the report opening on "Battle of the turn:
+Ironspike" and the contact frame. Suites it didn't run are running on the run branch now.
+
+**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; hand back ~10:30Z;
+claude/b8-cwhost); foe (facing the Candlewake; ~10:30Z; claude/b8-foe); horn (the war horn and the ruler's face on the army; ~11:30Z;
+claude/b9-horn). Art lane idle (184 of 1,200 credits).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
