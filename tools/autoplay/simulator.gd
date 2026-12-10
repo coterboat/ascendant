@@ -702,7 +702,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (state.sieges and SIEGE_EVENT_TYPES.has(type)) and not (state.magic and MAGIC_EVENT_TYPES.has(type)) \
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
-				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT):  # CW-6: the Candlewake's Wick and Wake; three seats
+				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
+				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
 		if not phases.has(str(e.get("phase", ""))):
