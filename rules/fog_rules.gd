@@ -1363,7 +1363,7 @@ static func _seen_in_sight(e: Dictionary, before_sight: Dictionary, after_sight:
 	var who := [String(factions.front())]
 	var page := MarkRules.CODEX if t == "risen" else String(e.get("codex", ""))  # the dead rising: the Wake's page
 	return {"type": shown_type, "phase": String(e.get("phase", "")), "provinces": [pid], "factions": who, "armies": [],
-		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after), "codex": page, "rebuilt": true}
+		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after).strip_edges(), "codex": page, "rebuilt": true}
 
 
 static func _sees_whole(row: Dictionary, e: Dictionary, viewer: String) -> bool:
