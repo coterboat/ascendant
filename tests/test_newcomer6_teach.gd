@@ -53,7 +53,8 @@ func test_the_card_has_a_linked_line_for_each_thing_to_know() -> void:
 		"what flame does in a fight, in the rules' numbers: %s" % by["Flame"])
 	assert_true(by["Rising and falling"].contains("a win raises") and by["Rising and falling"].contains("harbour"), by["Rising and falling"])
 	assert_true(by["Harbours"].contains("forts you own") and by["Harbours"].contains("starves"), "why waiting outside one starves it: %s" % by["Harbours"])
-	assert_true(by["The Wake"].contains("Wake-Line") and by["The Wake"].contains("Deep Wake") and by["The Wake"].contains("after 3 turns"), by["The Wake"])
+	assert_true(by["The Wake"].contains("Wake-Line") and by["The Wake"].contains("Deep Wake") and by["The Wake"].contains("after %d turns" % MarkRules.threshold(s, WAKE, 2)),
+		"the Wake-Line's turns come from the rules: %s" % by["The Wake"])
 	assert_true(by["Rituals"].contains("Chandler's Apprentices") and by["Rituals"].contains("To get Chandler's Apprentices") \
 		and by["Rituals"].contains("Magic tab") and by["Rituals"].contains("recruit them"), "how to get a caster: %s" % by["Rituals"])
 	var bb := WickPrimer.bbcode(s, WAKE)
