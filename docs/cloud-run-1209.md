@@ -395,8 +395,8 @@ the next one raised; the army you begin with is lit at 1". Merge all says on the
 a rival's capital you held is no longer "your capital" when you lose it; several arriving armies read with their total ("the Clans'
 ~122 in 2 armies"), two verdicts as "if no one else comes" / "if the Clans' ~51 come too"; **every odds paragraph says how often your
 side broke in the test battles and that breaking loses every fighter there (no retreats)**, on the card too when the fight isn't already
-a likely loss. Not reproduced: the camera drifting between turns. Looked at: the lone-arrival forecast. Full suite on the final tree
-running.
+a likely loss. Not reproduced: the camera drifting between turns. Looked at: the lone-arrival forecast. **Full suite on the run branch with battle,
+horn, foe and r8fix merged (and the codex order fix): compile 621/0, 2453 passed, 0 failed, no SCRIPT ERROR.**
 
 **Lanes now:** cwhost (the host rules gated to "one rival left", then the general capital-cover rule for every computer seat, measured on
 60 three-way games; ~12:30Z; claude/b8-cwhost). Second session: newcomer rounds 10 (Crown, 20 turns) and 11 (the Candlewake) once
