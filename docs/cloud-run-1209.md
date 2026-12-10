@@ -220,6 +220,16 @@ unjudged Candlewake base is a labelled alternate (the base gate, #179). Prioriti
 ritual icons, "faction out" medallions, Noonfork), then improvements over existing models. A concepts page (3-5 ideas, one image each)
 comes to `docs/` when it's ready.
 
+**seat3 fixes verified on the run branch: 110 passed, 0 failed** (build screen, fog UI, muster, notice art, three seats, three-way
+records, byte gate, Chronicle).
+
+**Queued behind the Candlewake bar (director's pitch room, polish under the brief, in order):** (1) the battle of the turn: the
+report opens on the turn's most important battle with a Watch marker on the map, without hiding other results or spoiling the
+ending; (2) the war horn: a horn and one line when a visible army that outclasses yours can reach your capital or ruler, and when the
+capital is besieged or falls (fog-true); (3) the ruler's face on the army it marches with, with what losing it costs (no enemy ruler
+fog hides); (4) hovers in the oath's shape (gain, loss, one number; the full text one key away). "Lines that meet" (armies marching
+into contact) stays your question.
+
 **Lanes now:** cwbal (balance; claude/b6-cwbal); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
 reachable enemies, Noonfork plates, three-way standings, the computer's target with two rivals; claude/b7-board); art (Ludo review
 batches and concepts; claude/ascendant-review-1209).
