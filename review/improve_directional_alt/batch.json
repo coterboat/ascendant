@@ -1,0 +1,125 @@
+{
+ "batch": "improve_directional_alt",
+ "title": "Improvement probe: rigged Spearmen and Tuskers with weapon accessories (candidates)",
+ "items": [
+  {
+   "id": "tuskers_rigged",
+   "kind": "model",
+   "label": "[improvement probe] Tuskers (Thornmane Clans): rigged, weapon as accessories",
+   "file": "beasts/tuskers_equipped_rigged.glb",
+   "group": "beasts",
+   "text": "create3DModelImage from assets/concept/units/tuskers.webp with empty hands, create3DModel prop + rig, accessories from their own pictures (create3DModel prop), fitted and attached.",
+   "target": "assets/models/units/beasts/tuskers_ready.glb",
+   "meta": {
+    "context": "Candidate (Crown and Clans bases are accepted; the Candlewake's equivalent is blocked by the base gate). An improvement probe beside what the game has now: the game draws this unit from four posed static models (ready, march, strike, fallen). This is one rigged model of the unit with its weapon as separate accessories (a stone war club (right hand)), made with Ludo's 3D model + rig (Directional Sprites API, fitDirectionalAccessory / attachDirectionalAccessories). Press 0 for the posed ready model in game now. Installing it over the ready model would need a code change (models.json row, a skeleton player, pose clips): treat a Good as 'worth a ticket', not 'install'. Fit checks: {\"grip_gap\": 0, \"sink\": 0, \"inside\": 0.8}.",
+    "status": "candidate",
+    "made_with": "mcp create3DModel(rig) + fit/attachDirectionalAccessories"
+   }
+  },
+  {
+   "id": "tuskers_march_sprites",
+   "kind": "image",
+   "label": "[improvement probe] Tuskers (Thornmane Clans): march as directional sprites, 8 views",
+   "file": "beasts/tuskers_march_E.gif",
+   "group": "beasts",
+   "text": "createDirectionalSprites: the rigged, equipped model above, preset march_forward, style cel_cartoon, isometric camera, 8 directions, 16 frames, 256 px.",
+   "takes": [
+    {
+     "file": "beasts/tuskers_march_N.gif",
+     "label": "view N"
+    },
+    {
+     "file": "beasts/tuskers_march_NE.gif",
+     "label": "view NE"
+    },
+    {
+     "file": "beasts/tuskers_march_NW.gif",
+     "label": "view NW"
+    },
+    {
+     "file": "beasts/tuskers_march_S.gif",
+     "label": "view S"
+    },
+    {
+     "file": "beasts/tuskers_march_SE.gif",
+     "label": "view SE"
+    },
+    {
+     "file": "beasts/tuskers_march_SW.gif",
+     "label": "view SW",
+     "prompt": "createDirectionalSprites: the rigged, equipped model above, preset march_forward, style cel_cartoon, isometric camera, 8 directions, 16 frames, 256 px."
+    },
+    {
+     "file": "beasts/tuskers_march_W.gif",
+     "label": "view W"
+    }
+   ],
+   "target": "assets/_concept/beasts/directional/tuskers_march_E.gif",
+   "meta": {
+    "context": "Candidate. The same rigged model rendered as a 16-frame march loop from 8 directions (takes = the other directions). Not wired anywhere: the game is 3D; this shows what a rig gives (a real walk cycle, aligned views) next to the posed models. The full sprite sheets are in sheets/ beside this batch. Note the spear swings with the arm in the march preset.",
+    "status": "candidate"
+   },
+   "take_label": "view E"
+  },
+  {
+   "id": "spearmen_rigged",
+   "kind": "model",
+   "label": "[improvement probe] Spearmen (Aurel Crown): rigged, weapon as accessories",
+   "file": "kingdom/spearmen_equipped_rigged.glb",
+   "group": "kingdom",
+   "text": "create3DModelImage from assets/concept/units/spearmen.webp with empty hands, create3DModel prop + rig, accessories from their own pictures (create3DModel prop), fitted and attached.",
+   "target": "assets/models/units/kingdom/spearmen_ready.glb",
+   "meta": {
+    "context": "Candidate (Crown and Clans bases are accepted; the Candlewake's equivalent is blocked by the base gate). An improvement probe beside what the game has now: the game draws this unit from four posed static models (ready, march, strike, fallen). This is one rigged model of the unit with its weapon as separate accessories (a long spear (right hand) and a round blue-and-gold shield (left forearm)), made with Ludo's 3D model + rig (Directional Sprites API, fitDirectionalAccessory / attachDirectionalAccessories). Press 0 for the posed ready model in game now. Installing it over the ready model would need a code change (models.json row, a skeleton player, pose clips): treat a Good as 'worth a ticket', not 'install'. Fit checks: {\"grip_gap\": 0, \"sink\": 0, \"inside\": 0}; {\"sink\": 0, \"inside\": 0.1}.",
+    "status": "candidate",
+    "made_with": "mcp create3DModel(rig) + fit/attachDirectionalAccessories"
+   }
+  },
+  {
+   "id": "spearmen_march_sprites",
+   "kind": "image",
+   "label": "[improvement probe] Spearmen (Aurel Crown): march as directional sprites, 8 views",
+   "file": "kingdom/spearmen_march_E.gif",
+   "group": "kingdom",
+   "text": "createDirectionalSprites: the rigged, equipped model above, preset march_forward, style cel_cartoon, isometric camera, 8 directions, 16 frames, 256 px.",
+   "takes": [
+    {
+     "file": "kingdom/spearmen_march_N.gif",
+     "label": "view N"
+    },
+    {
+     "file": "kingdom/spearmen_march_NE.gif",
+     "label": "view NE"
+    },
+    {
+     "file": "kingdom/spearmen_march_NW.gif",
+     "label": "view NW"
+    },
+    {
+     "file": "kingdom/spearmen_march_S.gif",
+     "label": "view S"
+    },
+    {
+     "file": "kingdom/spearmen_march_SE.gif",
+     "label": "view SE"
+    },
+    {
+     "file": "kingdom/spearmen_march_SW.gif",
+     "label": "view SW",
+     "prompt": "createDirectionalSprites: the rigged, equipped model above, preset march_forward, style cel_cartoon, isometric camera, 8 directions, 16 frames, 256 px."
+    },
+    {
+     "file": "kingdom/spearmen_march_W.gif",
+     "label": "view W"
+    }
+   ],
+   "target": "assets/_concept/kingdom/directional/spearmen_march_E.gif",
+   "meta": {
+    "context": "Candidate. The same rigged model rendered as a 16-frame march loop from 8 directions (takes = the other directions). Not wired anywhere: the game is 3D; this shows what a rig gives (a real walk cycle, aligned views) next to the posed models. The full sprite sheets are in sheets/ beside this batch. Note the spear swings with the arm in the march preset.",
+    "status": "candidate"
+   },
+   "take_label": "view E"
+  }
+ ],
+ "note": "Item 5 of the art lane: improvements over existing models. Candidates for the owner's look; nothing here is wired in."
+}
