@@ -485,9 +485,11 @@ Candlewake capital while its host is away** (ticket 14; the guard tried today cu
 Plan panel opened without its Seal footer on turn 2 again (on 7eaf0df, before r10fix's sizing fix); a 22-army lost to the Candlewake's
 42 after "no enemy army there now; enemies may still move in"; the no-retreat rule learned from a loss.
 
-**Lanes now:** none. **Final full suite on b230ee9 (with r10fix):
-compile 627/0; at the 14:30Z stop about 1,700 tests had run with 0 failed and the run was still going (the last complete run, on
-7eaf0df before r10fix, was 2464 passed, 0 failed).**
+**Lanes now:** none. **Final full suite:** on b230ee9 the run passed 1,703 tests with 0 failed, then hung on `test_plan_first_open` (r10fix's child probe;
+run alone it hung 25 minutes with no output). Fixed at its source after the stop (a332c73): the probe runs only when asked
+(`-- --slow-probes`) and under `timeout`, so it can fail but never hang a run; the Plan fix it checks was seen in a real window
+(picture 08). **Full suite on a332c73: compile 627 scripts checked, 0 failed; 2491 passed, 0 failed, 0 SCRIPT ERROR** (the usual
+shutdown lines about resources still in use at exit, as on every run).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
