@@ -89,10 +89,10 @@ static func lines(state: GameState, viewer: String, fid: String) -> Array:
 		return out
 	var cap := WickRules.base_cap(fid)
 	out.append({"key": "wick", "term": "Their flame",
-		"text": "every army of theirs burns at a flame from 0 to %d. A hot army hits harder: its regulars fight at the flame minus 1 attack (%+d at %d). A win raises it by 1; a turn without a battle outside a harbour lowers it by %d. At 0 it gutters, losing %d hp a fighter a turn." % [
+		"text": "every army of theirs burns at a flame from 0 to %d, and a hot one hits harder (its regulars fight at the flame minus 1 attack: %+d at %d). A win raises it by 1; a turn with no battle outside a harbour lowers it by %d. At 0 it gutters: -%d hp a fighter a turn." % [
 			cap, cap - 1, cap, WickRules.idle_loss(state, fid), WickRules.GUTTER_HP]})
 	out.append({"key": CODEX, "term": "To beat them",
-		"text": "attack their cold armies (flame 0 or 1), and make the hot ones wait outside their harbours, where each turn without a battle cools them. Don't feed them easy wins. An army's card shows its flame while you see it clearly."})
+		"text": "attack their cold armies (flame 0 or 1); make the hot ones wait outside their harbours, where each idle turn cools them. An army's card shows its flame while you see it clearly."})
 	var marks := MarkRules.has_marks(fid)
 	out.append({"key": "harbour", "term": "Their harbours",
 		"text": "their forts%s. Waiting there keeps their flame; a siege camp is no harbour." % (
@@ -144,7 +144,7 @@ static func _rituals_text(fid: String) -> String:
 			names.append(String(s.name) + what)
 	if names.is_empty():
 		return "their casters work magic on the map."
-	return "%s. When their caster stands where you can see it, the turn report and the Chronicle say what they cast." % RulerRules._and_list(names)
+	return "%s. Your turn report says when you see one cast." % RulerRules._and_list(names)
 
 
 static func bbcode(state: GameState, viewer: String, fid: String, seen: Dictionary = {}) -> String:
