@@ -44,10 +44,9 @@ on this work; 0 crashes and 0 error lines in every one)
 - **Taught, as them and against them.** Playing them: a turn-1 card (flame, harbours, the Wake, rituals, how to get a caster), flame on
   every army card, one name per unit, two-letter stand-ins until their art is judged. Facing them: a first-contact card on how they fight
   and how to beat them, their flame on a seen army, their Wake on a province, "You saw them cast ..." in the report.
-- **Balanced on the same seeds** (two players, 30 seeds, both seat orders): the Candlewake win 57% of games against the Crown and 50%
-  against the Clans (inside 40-60%); games still run longer than Crown-Clans' 20 turns (25 and 23; the restated bar wants within 3),
-  which the computer fix in lane cwhost brings to 23 and 20 once its three-way check passes. Three-way, 60 computer games: each faction
-  wins 30-35%, and the Candlewake are first out a third of the time (the Clans most often).
+- **Balanced on the same seeds** (two players, 30 seeds, both seat orders): after the computer fix: the Crown wins 40% against them and the Clans 45% (inside 40-60%), and their games run
+  23 and 20 turns against Crown-Clans' 20 (inside the restated band). Three-way, 60 computer games: each faction wins 27-40%, each seat
+  25-37%; the Candlewake are first out 37% of the time. Still short: guttering in 67% of games (band 10-40%) and Harvest (ticket 12); two-player computers can still leave the capital open (ticket 13).
 - **Forecasts you can trust.** A march says who else can arrive ("empty now, but not safe: the Clans' ~122 in 2 armies"), how many of
   your fighters fall, when you arrive alone outside your own walls, and how often your side broke in the test battles (a break loses
   every fighter there). "If you march" and "If they attack you" are labelled.
@@ -398,9 +397,45 @@ side broke in the test battles and that breaking loses every fighter there (no r
 a likely loss. Not reproduced: the camera drifting between turns. Looked at: the lone-arrival forecast. **Full suite on the run branch with battle,
 horn, foe and r8fix merged (and the codex order fix): compile 621/0, 2453 passed, 0 failed, no SCRIPT ERROR.**
 
-**Lanes now:** cwhost (the host rules gated to "one rival left", then the general capital-cover rule for every computer seat, measured on
-60 three-way games; ~12:30Z; claude/b8-cwhost). Second session: newcomer rounds 10 (Crown, 20 turns) and 11 (the Candlewake) once
-cwhost lands.
+**Lane cwhost merged (e7df38f, 946563c, d2bac8a, e24e01c, 0370166; 7eaf0df):** the Candlewake computer keeps one host (bands at one
+flame merge in the field, never at the capital or forts), presses a rival it clearly outnumbers (from turn 8, at 1.25x the strength it
+sees and half the land: the host marches on the capital and storms at 45%), and sends cold armies to Mother Tallow or with the host
+instead of shuttling between harbours; all three only when **one rival is left** (ungated they pushed games of three out of band:
+Crown 51.7%, Clans 20.0%). **Capital cover beats the siege pull** for every computer seat in games of three (two-player games
+unchanged, byte for byte; ticket 13). Builder's tests 160/0 (byte gate, three-way records unchanged and passing); the new capital
+cover test fails on the commit before the fix. Harvest: one data try broke C3 and was reverted (ticket 12).
+
+**Two players, as measured** (`tools/autoplay/pairs.gd`, seeds 1-30, both seat orders, every system on, independents on):
+
+| pair | rival's share (C3 40-60%) | median length (W5: within 3 of Crown-Clans' 20) | unfinished |
+| --- | --- | --- | --- |
+| Crown-Clans (control, untouched) | Crown 54% | 20 | 1 |
+| Crown-Candlewake, before / after | Crown 43% / 40% | 25 / **23** | 6 / 0 |
+| Clans-Candlewake, before / after | Clans 50% / 45% | 23 / **20** | 2 / 2 |
+
+W1 mean flame 1.51 to 1.84 (in band); W2 games with any guttering 68% to 67% (band 10-40%: **not met**), gutter events -92%, army-turns
+at flame 0 31.5% to 3.4%; W3 Harvest 2% to 3% (band 10-20%: **not met**, ticket 12); W4 pass; W6 Risen 17% (in band).
+
+**Three-way, as measured** (`tools/autoplay/three_way.gd`, Noonfork, 60 computer games, seeds 1-60, all six seat orders, Normal in every
+seat, every system on):
+
+| | before (a4ef765) | host rules ungated (946563c, not kept) | gated (d2bac8a) | **gated + capital cover (0370166, merged)** |
+| --- | --- | --- | --- | --- |
+| wins: Crown / Clans / Candlewake (band 25-42%) | 35.0 / 30.0 / 33.3% | 51.7 / 20.0 / 28.3% | 40.0 / 26.7 / 30.0% | **40.0 / 26.7 / 31.7%** |
+| wins by seat 1 / 2 / 3 (band 25-42%) | 25.0 / 40.0 / 33.3% | 30.0 / 35.0 / 35.0% | 23.3 / 36.7 / 36.7% | **25.0 / 36.7 / 36.7%** |
+| first out: Crown / Clans / Candlewake | 16 / 23 / 20 | 13 / 32 / 15 | 16 / 23 / 20 | **14 / 23 / 22** |
+| the Candlewake's share of first eliminations | 33% | 25% | 34% | **37%** |
+| median turn out: Crown / Clans / Candlewake | 26 / 22 / 23 | 24 / 21 / 24 | 22 / 22 / 23 | **24 / 23 / 24** |
+| unfinished at the cap / draws | 1 / 0 | 0 / 0 | 1 / 1 | **1 / 0** |
+| median length | 29 | 28 | 27 | **29** |
+| games where a capital fell to a smaller army than its seat had elsewhere | - | - | 38 of 60 | **33 of 60** |
+| ... by loser: Crown / Clans / Candlewake | - | - | 15 / 8 / 20 | **12 / 7 / 21** |
+
+Every faction and seat is in band; seat 1 sits exactly on the floor (25.0%). The Candlewake are first out a little more than a third of
+the time (37%) and lose their capital cheaply more than the others (21 games): both newcomers found the same thing within 16 turns.
+
+**Lanes now:** none building. Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
+Candlewake, to 14:10Z) on 7eaf0df. Full suite on 7eaf0df running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
