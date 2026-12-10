@@ -317,9 +317,39 @@ three-sided battles and reduced motion as before. The fence test: 50 seeded batt
 equal the resolved ones. Builder's runs: 124/0 and 92/0, compile 614/0. Looked at: the report opening on "Battle of the turn:
 Ironspike" and the contact frame. Suites it didn't run are running on the run branch now.
 
-**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; hand back ~10:30Z;
-claude/b8-cwhost); foe (facing the Candlewake; ~10:30Z; claude/b8-foe); horn (the war horn and the ruler's face on the army; ~11:30Z;
-claude/b9-horn). Art lane idle (184 of 1,200 credits).
+**Newcomer round 8 (second session; docs/newcomer/round8.md, shots in round8-shots/): the Candlewake in a game of three on Noonfork,
+put out on turn 16** (the Crown stormed the Long Vigil; "You are out" and the watching mode worked). 0 crashes, 0 error lines. The
+game ran on 2ec4cd1 (before lanes battle, foe, cwhost). Bar line 5's "as them" game is finished; its "no unexplained Candlewake rule"
+is not (flame never became something to plan with; "cold wake", Deep Wake events meant nothing to them). Lost: a relief army fought
+alone outside the walls before the storm and was wiped; "lose ~45% hp" meant 4 of 5 dead; no danger line marching into their own
+keep; a lone unit destroyed arriving next to its own 22; clicking Standings opened the Codex; Storm-now ticked but the card's text
+stale; fighters 8 vs 7. They could tell who was next door; who was winning only from the Standings hover, whose "no battle between the
+Clans and the Crown seen yet" told them both were on them. Lane r8fix takes those. Round 9 (the Crown against them, Clans third)
+started 08:15Z on a2d1484, also before cwhost and foe.
+
+**Lane battle on the run branch:** after a re-import (the new classes' cache), compile 614/0 and 127 passed, 1 failed: the
+turn-report test counts Watch buttons and the highlight's Watch is one more; back with lane battle.
+
+**Lane horn merged (ba41588, f89aee8, 77ba9b6, 61c74f5, 6d89006):** **the war horn**: the existing danger notice's headline becomes the
+horn line when a visible enemy army that outclasses yours can reach your capital or your ruler ("War horn: the Clans' army 38 can
+reach Crownkeep and your ruler; yours there 5"; "≈38" under fog), with a horn sound (the existing rout horn, on the Effects bus) once
+per threat, again only if it grows; also when your capital is besieged, its walls fall, or it falls in a game of three. Fog-true;
+codex "War horn". **The ruler's face on the army**: the ruler's portrait on its army's map plate, badge and card; the hover says what
+losing it costs (the successor, where and when, while the capital holds, and what's lost until then); a rival ruler's face only while
+seen. No new art. Builder's runs: 77/0 and 53 passed with the same turn-report failure; compile 618/0. Looked at: the horn headline
+over the danger notice; faces on both rulers' plates and the army card. Tests on the run branch running.
+
+**Newcomer round 9 (second session; docs/newcomer/round9.md): the Crown in a game of three on Noonfork, no winner at the 45-turn cap;**
+the Candlewake out on turn 15 (their host was off besieging the Clans, about 5 at home), the Clans snowballed to about 180 and besieged
+Crownkeep. 0 crashes, 0 error lines. Ran on a2d1484 (before cwhost, foe, battle, horn). New: a false "the Long Vigil, your capital, was
+taken ... you cannot recruit" for a captured rival capital (confirmed from the shot); a forecast "the Clans' ruler (~1) + 1 more"
+whose "1 more" was about 121; two verdicts on one line; "Seal the orders" a few seconds late; the rout rule unexplained until a tooltip on
+turn 36; from outside, flame, harbours and rituals never seen (lane foe). The capital message and the arrivals wording went to lane r8fix.
+
+**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; ~10:30Z; claude/b8-cwhost);
+foe (facing the Candlewake; ~10:30Z; claude/b8-foe); r8fix (round
+8: fighters lost in forecasts, relief and lone arrivals, own-keep danger, Standings click, Storm-now text, flame start; ~12:00Z;
+claude/b9-r8fix). Art lane idle (184 of 1,200 credits).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 

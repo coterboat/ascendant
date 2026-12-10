@@ -967,6 +967,12 @@ func _build_army_plates() -> void:
 		em.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		em.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(em)
+		## The ruler's face on its army's plate (owner-approved polish, 12-10): yours always, a rival's only while it is seen (RulerFace)
+		var face: Control = RulerFace.make(st, map.viewing_faction_id, a, 22.0)
+		if face != null:
+			face.mouse_filter = Control.MOUSE_FILTER_IGNORE  ## the plate's own hover leads with the face's line
+			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hb.add_child(face)
 		var lb := Label.new()
 		lb.text = plate_text(st, a)
 		lb.add_theme_font_size_override("font_size", 15)
@@ -984,6 +990,9 @@ func _build_army_plates() -> void:
 			mk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hb.add_child(mk)
 		pc.tooltip_text = army_tooltip(a.id, false) + plate_click_note(st, a)
+		var loss: String = RulerFace.tooltip(st, map.viewing_faction_id, a)
+		if not loss.is_empty() and not RulerFace.has_line(pc.tooltip_text):  ## the 2D badge's hover, read above, may carry it already
+			pc.tooltip_text = loss + "\n\n" + pc.tooltip_text  ## hovering the face (and its plate): what losing this army costs
 		pc.mouse_filter = Control.MOUSE_FILTER_PASS  ## the wheel and drags go on to the board
 		pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		CodexLink.attach(pc, "ruler_army" if a.ruler != null else TooltipText.codex_for("army_units", Breakdown.army_units(st, a.id)), map.request_codex)
