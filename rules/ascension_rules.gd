@@ -980,9 +980,15 @@ static func _wake_clauses(state: GameState, faction_id: String, node_id: String,
 		if fx.has("wake_sooner"):
 			var line := MarkData.stage_index(faction_id, WickRules.PYRE_STAGE)
 			var now := MarkRules.threshold(state, faction_id, line)
-			var was := mini(int(MarkData.stage(faction_id, line).held), now + int(fx.wake_sooner))
-			bits.append("%s reach the Wake-Line after %d %s held instead of %d" % ["they" if past else "you", now,
-				"turn" if now == 1 else "turns", was])
+			# cwbal: the threshold without this node's own "sooner" (another node's may already have brought it to 1 turn held)
+			var others := AscensionRules.effect_int(state, faction_id, "wake_sooner") - int(fx.wake_sooner)
+			var was := maxi(1, int(MarkData.stage(faction_id, line).held) - maxi(0, others))
+			if was == now:  # cwbal: already at the soonest, 1 turn held
+				bits.append("%s already reach the Wake-Line after %d %s held, the soonest it comes" % ["they" if past else "you", now,
+					"turn" if now == 1 else "turns"])
+			else:
+				bits.append("%s reach the Wake-Line after %d %s held instead of %d" % ["they" if past else "you", now,
+					"turn" if now == 1 else "turns", was])
 		out.append(head + ", and ".join(bits))
 	if fx.has("pyre_roads"):
 		out.append("%sa win in a province of %s at the Wake-Line or deeper gives %+d flame instead of +1, never above flame %d" % [

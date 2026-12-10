@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## CW-3 (#254, design/CANDLEWAKE.md §3): the Wake. A province the Candlewake hold wakes through Sitting Up, the Wake-Line and
 ## Deep Wake on the end clock E; a lost mark lingers as a cold wake (a scar) 2 turns a stage, then fades; retaking a cold wake
 ## relights it at once; the Wake-Line and Deep Wake are harbours for Wick and pay their owner 1 gold less; Deep Wake raises a
-## Wickwarden every 4 turns. Every number comes from MarkData's row. The turn numbers are the state's current_turn, as §3.3's
+## Wickwarden every 5 turns (cwbal; 4 before). Every number comes from MarkData's row. The turn numbers are the state's current_turn, as §3.3's
 ## worked example counts them (E = current_turn + 1; the screens show each turn as current_turn + 1 too).
 
 const F := preload("res://tests/siege_fixtures.gd")
@@ -93,13 +93,16 @@ func test_the_capital_is_deep_wake_from_the_start_and_crown_clans_games_have_no_
 
 func test_the_worked_example() -> void:
 	# §3.3: the Candlewake take Thornvale during turn 4 (E = 5): since_turn 5, Sitting Up, then the Wake-Line at the end of
-	# turn 7 (a harbour, 1 gold less) and Deep Wake at the end of turn 10.
+	# turn 6 (a harbour, 1 gold less; §3.3 had turn 7, at 3 turns held before cwbal's 2) and Deep Wake at the end of turn 10.
 	var s := _game()
 	var pid := "thornvale"
 	var base := s.find_province(pid).income
-	assert_eq(_wake(s, 4, {pid: WAKE}), [], "a fresh mark sits up without a word: the capture line says it")
+	assert_eq(_wake(s, 4, {pid: WAKE}).filter(func(e): return Array(e.provinces).has(pid)), [],
+		"a fresh mark sits up without a word: the capture line says it")
 	assert_eq(s.marks[pid], {"mark": {"faction": WAKE, "since_turn": 5}})
-	for row in [[4, 1, false], [5, 1, false], [6, 1, false], [7, 2, true], [10, 3, true]]:
+	var line_turn := 5 + _held(2) - 1  # the end clock E = since + held, and E = turn + 1
+	var deep_turn := 5 + _held(3) - 1
+	for row in [[4, 1, false], [line_turn - 1, 1, false], [line_turn, 2, true], [deep_turn - 1, 2, true], [deep_turn, 3, true]]:
 		s.current_turn = int(row[0])
 		var stage := int(row[1])
 		assert_eq(MarkRules.stage_at(s, pid, MarkRules.end_clock(s)), stage, "end of turn %d: the stage" % row[0])
@@ -176,7 +179,7 @@ func test_each_stage_is_said_once_when_it_is_reached() -> void:
 		for e in _wake(s, turn):
 			if String(e.type) == "mark_stage" and String(e.numbers.province) == "thornvale":
 				said.append([turn, int(e.numbers.stage), String(e.text)])
-	assert_eq(said.map(func(x): return [x[0], x[1]]), [[7, 2], [10, 3]])
+	assert_eq(said.map(func(x): return [x[0], x[1]]), [[5 + _held(2) - 1, 2], [5 + _held(3) - 1, 3]])
 	assert_eq(String(said[0][2]), "Thornvale wakes: the Wake-Line.")
 
 
@@ -195,17 +198,17 @@ func test_ownership_changes_from_the_capture_phase_mark_the_land() -> void:
 
 # --- the Risen (§3.6) -------------------------------------------------------------------------------------
 
-func test_the_capital_raises_a_wickwarden_at_the_ends_of_turns_3_7_and_11() -> void:
+func test_the_capital_raises_a_wickwarden_at_the_ends_of_turns_4_9_and_14() -> void:
 	var s := _game()
 	var risen := []
-	for turn in range(0, 13):
+	for turn in range(0, 16):
 		for e in _wake(s, turn):
 			if String(e.type) == "risen":
 				risen.append(turn)
 	var first := _first_rising(int(_row().capital))
 	var every := int(_row().risen.every)
 	assert_eq(risen, [first, first + every, first + 2 * every])
-	assert_eq(risen, [3, 7, 11], "§3.6's turns")
+	assert_eq(risen, [4, 9, 14], "§3.6's turns at cwbal's cadence (every 5; §3.6 started at every 4: 3, 7, 11)")
 
 
 func test_the_risen_join_the_lowest_numbered_army_there_at_its_flame() -> void:

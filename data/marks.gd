@@ -18,19 +18,21 @@ class_name MarkData
 ##   "risen"       the dead rise (§3.6) where the mark stands at a stage whose "risen" is true: "count" of the roster's "unit"
 ##                 every "every" turns past that stage's threshold (held = threshold + every, threshold + 2 × every, ...)
 ## CW-1 shipped the shape and the numbers, and CW-3 (#254) the wake step that reads them (MarkRules: stages, scars, harbours,
-## gold, the Risen). Every number is a starting point that CW-11 (#262) tunes.
+## gold, the Risen). Every number is a starting point that CW-11 (#262) tunes. cwbal (design/CANDLEWAKE.md §9, knob 3 and band W6;
+## tools/autoplay/pair_matrix.gd, seeds 1-30): the Wake-Line after 2 turns held, not 3 (more harbours, less guttering), and the
+## Risen every 5 turns, not 4 (they were 20-22% of the host's force, the top of W6).
 
 const ROWS := {
 	"candlewake": {
 		"stages": [
 			{"id": "sitting_up", "name": "Sitting Up", "held": 0, "harbour": false, "gold": 0, "risen": false, "at": "is only Sitting Up"},
-			{"id": "wake_line", "name": "the Wake-Line", "held": 3, "harbour": true, "gold": -1, "risen": false, "sooner": true,
+			{"id": "wake_line", "name": "the Wake-Line", "held": 2, "harbour": true, "gold": -1, "risen": false, "sooner": true,
 				"at": "is on the Wake-Line"},
 			{"id": "deep_wake", "name": "Deep Wake", "held": 6, "harbour": true, "gold": -1, "risen": true, "at": "is in Deep Wake"},
 		],
 		"scar_turns": 2,
 		"capital": -6,
-		"risen": {"unit": "wickwardens", "every": 4, "count": 1},
+		"risen": {"unit": "wickwardens", "every": 5, "count": 1},
 		# CW-12 (#263, §4.5): the family of units poured in the mark (a unit row's "requires_mark_stage"), in words.
 		"poured": {"one": "candlebeast", "many": "Candlebeasts", "where": "where the Wake runs deep", "codex": "candlebeasts",
 			"unmarked": "bears no Wake of yours"},

@@ -331,6 +331,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			var view := session.state_for(fid)
 			var orders: Array = policies[seat].orders(view, fid, rngs[seat])
 			var accepted := _queue(session, view, fid, orders, result)
+			if not wick.is_empty():
+				log_wick_recruits(wick, view, fid, accepted)  # cwbal: W3 and W6's total force
 			if sieges:
 				for o in accepted:
 					queued.append({"faction": fid, "order": o})
@@ -1122,8 +1124,35 @@ static func wick_log_new(start: GameState) -> Dictionary:
 	for f in start.factions:
 		if WickRules.has_wick(f.id):
 			out[f.id] = {"army_turns": 0, "by_flame": {}, "harbour_turns": 0, "zero_outside": 0, "guttered": 0, "battle_flames": [],
-				"battles": 0, "battles_won": 0}
+				"battles": 0, "battles_won": 0,
+				# cwbal (§9, bands W2-W4, W6): each army's turns and turns at the cap, and where the host's regulars came from
+				"cap_turns": {}, "start_regulars": _regulars_of(start, f.id), "recruited": 0, "harvested": 0, "risen": 0,
+				"wake_at_12": -1, "wake_cost": 0, "income": 0}
 	return out
+
+
+## The regulars (not commanders, rulers, mages or summoned creatures) in `faction_id`'s armies in `state`.
+static func _regulars_of(state: GameState, faction_id: String) -> int:
+	var n := 0
+	for a in state.armies:
+		if a.owner == faction_id:
+			n += a.units.filter(func(u): return not u.type.summoned and u.type.trait_id != AutoBattleResolver.MAGE).size()
+	return n
+
+
+## cwbal (§9, bands W3 and W6): counts the regular recruits among `accepted` (the orders the session took from `faction_id` this
+## turn) into the faction's Wick log: a unit of its roster that is not a mage (no commander, siege engine or mage).
+static func log_wick_recruits(log: Dictionary, view: GameState, faction_id: String, accepted: Array) -> void:
+	if not log.has(faction_id):
+		return
+	var f := view.find_faction(faction_id)
+	for o in accepted:
+		if not (o is RecruitOrder) or f == null:
+			continue
+		for ut in f.unit_types:
+			if ut.id == o.unit_type_id and not ut.summoned and ut.trait_id != AutoBattleResolver.MAGE:
+				log[faction_id].recruited += 1
+				break
 
 
 ## Adds one resolved turn to `log` (wick_log_new): `turn_start` is the state its orders were given on (every flame then is the
@@ -1136,6 +1165,11 @@ static func log_wick(log: Dictionary, turn_start: GameState, state: GameState, e
 			var who := _first(e, "factions")
 			if log.has(who):
 				log[who].guttered += 1
+			continue
+		if type == "harvest" or type == "risen":  # cwbal: W3 and W6
+			var whose := _first(e, "factions")
+			if log.has(whose):
+				log[whose]["harvested" if type == "harvest" else "risen"] += int(e.get("numbers", {}).get("count", 0))
 			continue
 		if not BATTLE_TYPES.has(type):
 			continue
@@ -1162,6 +1196,26 @@ static func log_wick(log: Dictionary, turn_start: GameState, state: GameState, e
 			l.harbour_turns += 1
 		elif a.flame == 0:
 			l.zero_outside += 1
+		var ct: Array = l.cap_turns.get(a.id, [0, 0])  # cwbal, W2: [turns, turns at the cap]
+		l.cap_turns[a.id] = [int(ct[0]) + 1, int(ct[1]) + (1 if a.flame >= WickRules.base_cap(a.owner) else 0)]
+	# cwbal, W4: the Wake's gold against the income, every turn, and the provinces at the Wake-Line or deeper after turn 12
+	for fid in log:
+		var l: Dictionary = log[fid]
+		var wake := 0
+		var cost := 0
+		var line := MarkData.stage_index(str(fid), WickRules.PYRE_STAGE)
+		for p in state.provinces:
+			if p.owner != str(fid):
+				continue
+			for part in MarkRules.income_parts(state, p):
+				cost -= mini(0, int(part.value))
+			var mark: Dictionary = Dictionary(state.marks.get(p.id, {})).get("mark", {})
+			if line > 0 and not mark.is_empty() and str(mark.faction) == str(fid) and MarkRules.stage_now(state, p.id) >= line:
+				wake += 1
+		l.wake_cost += cost
+		l.income += int(TurnResolver.income_of(state, str(fid)).total) + cost
+		if state.current_turn - 1 == 12:
+			l.wake_at_12 = wake
 
 
 ## Whether `a`'s flame touches anything: it holds a regular (not a summoned creature or a mage), whose attack the flame moves and

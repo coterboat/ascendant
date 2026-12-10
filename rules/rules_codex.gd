@@ -851,7 +851,8 @@ const ENTRIES := {
 		"faction": "candlewake",
 		"title": "Sitting Up Early",
 		"text": "Candlewake path, tier I, %d research, no prerequisite." % _POURING[1].cost
-			+ " Your provinces reach the Wake-Line a turn sooner: after %d turns held" % (_WAKE_ROW.stages[1].held - 1) + " instead of %d. Deep Wake stays where it is. See The Wake." % _WAKE_ROW.stages[1].held,
+			+ " Your provinces reach the Wake-Line a turn sooner: after %d" % maxi(1, _WAKE_ROW.stages[1].held - 1) + (" turn" if maxi(1, _WAKE_ROW.stages[1].held - 1) == 1 else " turns")
+			+ " held instead of %d. Deep Wake stays where it is. See The Wake." % _WAKE_ROW.stages[1].held,
 	},
 	"node_wake_brighter_flare": {
 		"faction": "candlewake",
@@ -878,7 +879,7 @@ const ENTRIES := {
 			+ " The Kept win: they feed on hives and meadows instead of people, and the wax turns honey-gold. Wickwardens become Combwardens: 2 more maximum hit points and 1 more morale. Amber Saints join the roster: %d hit points" % PathData.PREVIEW_NEW_UNITS.amber_saints.hp
 			+ ", attack %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.attack + ", defense %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.defense
 			+ ", morale %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.morale + ", %d gold, trait Iron Hide." % PathData.PREVIEW_NEW_UNITS.amber_saints.cost
-			+ " The Long Sleep: the dead rise from the Wake-Line too, and every 3 turns instead of 4. Forswears Muster Grounds.",
+			+ " The Long Sleep: the dead rise from the Wake-Line too, and every 3 turns instead of %d. Forswears Muster Grounds." % _WAKE_ROW.risen.every,
 	},
 	"node_wake_oath_snuffed": {
 		"faction": "candlewake",
@@ -908,7 +909,7 @@ const ENTRIES := {
 	"the_long_sleep": {
 		"faction": "candlewake",
 		"title": "The Long Sleep",
-		"text": "The province rule of the Golden Wake. The dead rise from your provinces on the Wake-Line too, not only Deep Wake, and every 3 turns instead of 4: a Wickwarden at the end of the third turn past the Wake-Line, then every 3 turns. They join your lowest-numbered army there, or form a new one. See The Wake.",
+		"text": "The province rule of the Golden Wake. The dead rise from your provinces on the Wake-Line too, not only Deep Wake, and every 3 turns instead of %d: a Wickwarden at the end of the third turn past the Wake-Line, then every 3 turns. They join your lowest-numbered army there, or form a new one. See The Wake." % _WAKE_ROW.risen.every,
 	},
 	# --- CW-5 (#256, design/CANDLEWAKE.md §7): the Candlewake's magic, the Wick and Wax schools, behind their preview. The numbers
 	# match MagicData's PREVIEW_ tables; tests/test_cw5_magic.gd checks them.
