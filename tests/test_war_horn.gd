@@ -41,7 +41,7 @@ func test_the_line_names_who_how_many_where_and_yours_there() -> void:
 	var list := WarHorn.threats(s, CROWN)
 	assert_eq(list.size(), 1, "one threat: the Clans at Westwatch")
 	var t: Dictionary = list[0]
-	assert_eq(String(t.line), "War horn: the Thornmane Clans' army 30 can reach Crownkeep and your ruler; yours there %d" % _ours(s, "crownkeep"))
+	assert_eq(String(t.line), "War horn: the Clans' army 30 can reach Crownkeep and your ruler; yours there %d" % _ours(s, "crownkeep"))
 	assert_eq(int(t.fighters), 30)
 	assert_false(bool(t.approx), "no fog: the exact number")
 	assert_true(WarHorn.threats(s, CLANS).is_empty(), "the Clans hear no horn for an army they outclass")
@@ -154,12 +154,15 @@ func test_the_danger_notice_is_headed_by_the_horn_and_sounds_it_once() -> void:
 	audio.quiet = true
 	GameAudio.current = audio
 	var game := _screen(_threatened())
+	# The load's own turn start already sounded it ("Game loaded · War horn: ..."): start this turn start afresh.
+	game._on_notice_ok()
 	game._dangers_noticed.clear()
+	game._horns_sounded.clear()
 	game._horn_turn = ""
 	game.horn_plays = 0
 	var text := game.announce_dangers()
 	assert_false(text.is_empty(), "the danger notice is up")
-	assert_true(game.notice_title.text.begins_with("War horn: the Thornmane Clans' army 30 can reach Crownkeep"), game.notice_title.text)
+	assert_true(game.notice_title.text.begins_with("War horn: the Clans' army 30 can reach Crownkeep"), game.notice_title.text)
 	assert_false(game.notice_title.text.contains("Danger at"), "one headline, not two notices: %s" % game.notice_title.text)
 	assert_true(game.notice_title.tooltip_text.begins_with("War horn"), "the plate explains itself on hover")
 	assert_eq(game.notice_title.mouse_filter, Control.MOUSE_FILTER_STOP, "and takes the mouse for it")
@@ -188,6 +191,7 @@ func test_a_besieged_capital_sounds_the_horn() -> void:
 	p.siege_since = 1
 	s.current_turn = 2
 	var game := _screen(s)
+	game._on_notice_ok()
 	game._capital_sieges_noticed.clear()
 	game._horn_turn = ""
 	game.horn_plays = 0
@@ -212,8 +216,14 @@ func test_your_rulers_army_shows_its_face_with_what_losing_it_costs() -> void:
 	var line := RulerFace.loss_line(s, CROWN, ruler)
 	assert_true(line.contains(RulerRules.current_name(s, CROWN) + " falls with it"), line)
 	assert_true(line.contains("kept power now %d" % f.kept_power), "the kept power lost: %s" % line)
-	assert_true(line.contains("%s is crowned at Crownkeep %d turns later with %d kept power" % [next.heir_name, next.delay, next.kept_power]),
+	assert_true(line.contains("at Crownkeep %d turns later with" % next.delay) and line.contains("%d kept power" % next.kept_power),
 		"the successor, from the rule: %s" % line)
+	# Each kind says its own succession.
+	for kind in [["mortal", "is crowned at"], ["undying", "re-forms at"], ["god", "the god returns at"]]:
+		for r in RulerData.RULERS:
+			if String(r.kind) == kind[0] and String(r.faction) == CROWN:
+				f.ruler_type = String(r.id)
+				assert_true(RulerFace.loss_line(s, CROWN, ruler).contains(String(kind[1])), "%s: %s" % [kind[0], RulerFace.loss_line(s, CROWN, ruler)])
 	assert_true(line.contains("only while Crownkeep holds"), "the capital must hold (crown_successor): %s" % line)
 
 

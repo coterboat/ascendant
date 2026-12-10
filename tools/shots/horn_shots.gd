@@ -29,8 +29,18 @@ func _shot(name: String) -> void:
 	print("shot ", out.path_join(name + ".png"))
 
 
+func _land(game: GameScreen) -> void:
+	for i in 1500:
+		if game.map.board != null and game.map.board.land_shown():
+			break
+		await process_frame
+	await _frames(30)
+
+
 func _run() -> void:
 	GameSettings.default_path = out.path_join("settings.cfg")
+	root.gui_disable_input = true
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var s := GameState.with_rulers(5)
 	s.armies.append(Fx.army(s, ["beasts-9", "beasts", "westwatch", Fx.units("tuskers", 38)]))
 	var game := load(GAME_SCENE).instantiate() as GameScreen
@@ -41,15 +51,26 @@ func _run() -> void:
 	print(game.load_game(SaveGame.make(session, {}, SaveGame.MANUAL, "Shots", 0)))
 	if game.handoff.visible:
 		game.handoff.ready_button.pressed.emit()
-	await _frames(30)
-	if game.notice_up():
-		game._on_notice_ok()
+	await _land(game)
+	if game.first_game_guide != null:
+		game.first_game_guide.visible = false
+	game._on_notice_ok()  # the load's own notice ("Game loaded · ..."): the turn start's horn notice alone, as a new turn shows it
 	game._dangers_noticed.clear()
+	game._horns_sounded.clear()
 	game._horn_turn = ""
 	game.announce_dangers()
-	game.map.select_province("crownkeep", true)
+	print("headline: ", game.notice_title.text)
+	print("headline hover: ", game.notice_title.tooltip_text)
+	game.map.select_province("westwatch", true)
 	await _shot("horn_notice")
+	game._on_notice_ok()
 	var ruler := RulerRules.ruler_army(s, "kingdom")
 	game.map.select_army(ruler.id)
+	await _frames(60)
 	await _shot("ruler_face")
+	var plate = game.map.board.overlay._army_plates.get(ruler.id) if game.map.board != null else null
+	if plate != null:
+		print("plate hover: ", plate.tooltip_text.substr(0, 400))
+	for c in game.map.details.find_children("Chip_ruler", "", true, false):
+		print("card face hover: ", c.tooltip_text.substr(0, 400))
 	quit()
