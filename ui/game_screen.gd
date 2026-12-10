@@ -1878,10 +1878,37 @@ func _refresh_opponents() -> void:
 		seen.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
 		seen.set_meta("rival", fid)
 		under.add_child(seen)
+	if players.size() >= 3 and opponent_box.get_child_count() > 0:
+		opponent_box.add_child(_standings_chip())  # newcomer round 6: who is ahead in a game of three, and do the rivals fight each other
 	opponent_box.visible = opponent_box.get_child_count() > 0
 	hud.opponent_panel.visible = opponent_box.visible
 	CodexLink.attach(hud.opponent_panel, "computer_opponent" if any_computer else "hotseat", open_codex)
 	_refresh_opponent_labels()
+
+
+## Newcomer round 6: the Standings chip at the end of the opponent plaque in a game of three. Its hover (Standings.text, refreshed with the
+## plaque's labels) is each faction's land, its gold and the fighters you see of it, who has the most land, the battles you saw or heard of
+## between your two rivals, and how a game of three is won; right-click or F1 opens the codex page.
+func _standings_chip() -> Button:
+	var b := Button.new()
+	b.name = "StandingsChip"
+	b.text = "Standings"
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_color_override("font_color", UiPalette.LINK)
+	b.add_theme_color_override("font_hover_color", UiPalette.GILT)
+	b.pressed.connect(func(): open_codex("standings"))
+	CodexLink.attach(b, "standings", open_codex)
+	return b
+
+
+## The Standings chip's hover now ("" without a chip).
+func standings_text() -> String:
+	if session == null or map.state == null:
+		return ""
+	return Standings.text(map.state, viewer(), session.players(), session.rival_battles(viewer()))
 
 
 ## Three seats: a rival that is out of the game on the opponent plaque: its name dimmed and struck through, its banner faded, and
@@ -1923,6 +1950,13 @@ func _player_tag(seat_index: int, faction_name: String) -> Label:
 ## Every rival's "last seen" line (fog games): shown under the name at 1600 logical width and over, in the name's tooltip below.
 func _refresh_opponent_labels() -> void:
 	var hud := map.table()
+	var chip := opponent_box.get_node_or_null("StandingsChip") as Button
+	var standing_rows := {}
+	if chip != null:
+		var body := Array(standings_text().split("\n")).map(func(l): return TooltipText.wrap_text(String(l)))
+		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
+		for r in Standings.rows(map.state, viewer(), session.players()):
+			standing_rows[String(r.faction)] = r
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
 		var name_label := stack.find_child("OpponentName", true, false) as Label
@@ -1934,6 +1968,9 @@ func _refresh_opponent_labels() -> void:
 		var tip := String(name_label.get_meta("seat_help", ""))
 		if not text.is_empty():
 			tip = "%s\n\n%s" % [tip, TooltipText.wrap_text("%s: %s. Under fog of war you see only what your armies and land can see." % [name_label.text, text])]
+		var row: Dictionary = standing_rows.get(String(seen.get_meta("rival")), {})
+		if not row.is_empty():
+			tip = "%s\n\n%s" % [tip, TooltipText.wrap_text("Standing: %s. Hover Standings for everyone." % Standings.short(row))]
 		name_label.tooltip_text = tip
 		CodexLink.attach(name_label, "computer_opponent" if session != null and session.is_computer(String(seen.get_meta("rival"))) else "hotseat", open_codex)
 

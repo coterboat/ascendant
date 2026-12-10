@@ -572,7 +572,12 @@ const ENTRIES := {
 	# --- three seats (the owner's 12-09 ask, card ASC-3WAY-1209): EliminationRules, VictoryCheck ---
 	"last_standing": {
 		"title": "Winning a game of three",
-		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. There is no diplomacy: every other faction is your rival, and they are each other's rivals too.",
+		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+	},
+	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
+	"standings": {
+		"title": "Standings in a game of three",
+		"text": "In a game of three the opponent plaque at the top right has a Standings button. Hover it to see each faction as far as you know it: how many provinces it holds, the gold its land pays each turn, the fighters of it you can see (and, under fog of war, the ones you remember as last seen), and whether it is out. Who owns a province is never hidden, so the land is exact; the land's gold is before mandates and upkeep. It names who holds the most land, and the battles you saw or heard of between your two rivals (\"The Crown and the Clans last fought on turn 18 at Hollowcross\"), so you can tell whether they are fighting each other or only you. Each rival's name on the plaque shows its own line in its hover. The last faction standing wins: see Winning a game of three.",
 	},
 	"faction_out": {
 		"title": "Out of the game",
