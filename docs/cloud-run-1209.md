@@ -194,7 +194,12 @@ the bar is met and the director says.
 
 **Newcomer round 6 started** (a fresh player as the Candlewake, a game of three on Noonfork, on ecad0dd in a frozen worktree).
 
-**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal). Full suite on the seat3 merge running.
+**Full suite after the seat3 merge: 2349 passed, 4 failed, no SCRIPT ERROR** (the container restarted mid-run; re-run). All four
+are seat3's, back with its builder: the rulers box no longer reaches the build screen; the rival-out notice reads the true state
+instead of the player's view; the phase list's digest moved with the new elimination phase (to re-record with proof); the new
+"faction out" notice has no medallion (to use one each faction already ships; no new art).
+
+**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal); seat3 fixes (claude/b6-seat3).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
