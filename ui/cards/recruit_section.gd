@@ -361,7 +361,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
 		# newcomer round 7 (t10: the mage's reason three times in one hover): a refusal said at the hover's head is not said again in it
-		var refused := place.ok and not fc.ok and String(fc.code) != "not_enough_gold"
+		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		if not place.ok:
 			b.disabled = true  # the fort's reason, once, under the rows
