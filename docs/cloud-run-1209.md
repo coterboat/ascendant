@@ -476,7 +476,15 @@ provinces from the Candlewake, last on turn 18"); recruits that form a new army 
 asked for 6,536 px and pushed Seal off screen; the live probe can't show the half-drawn state headless). Builder's batch 261/0, compile
 626/0.
 
-**Lanes now:** none. Round 12 (another Crown, the walk-in question) in the second session to 13:50Z. Final full suite on b230ee9
+**Newcomer round 12 (second session; docs/newcomer/round12.md): the Crown in a game of three on 7eaf0df, told nothing about the
+Candlewake: won on turn 23 by walking round the Candlewake host and storming the Long Vigil** (garrison about 16, "Storm: likely win
+24/24 · none fall") while their 41-43 and ruler sat next to Crownkeep; the Clans out on turn 17. 0 crashes, 0 error lines. **This is
+the human answer to the director's question, and it outranks the computer count: on this build a first-evening player still takes the
+Candlewake capital while its host is away** (ticket 14; the guard tried today cut the computer count but broke the band). Also: the
+Plan panel opened without its Seal footer on turn 2 again (on 7eaf0df, before r10fix's sizing fix); a 22-army lost to the Candlewake's
+42 after "no enemy army there now; enemies may still move in"; the no-retreat rule learned from a loss.
+
+**Lanes now:** none. Final full suite on b230ee9
 running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
@@ -523,7 +531,7 @@ running.
 | 11. Explained, and a newcomer plays one | **met** | new game screen, codex, victory screen, Standings; rounds 6, 8, 9, 10 played games of three |
 
 **Not met as written: lines 4 (W2, W3) and 5 (a report with no unexplained Candlewake rule), and the box in line 1.** Also open: the
-Candlewake lose their capital cheaply in games of three (21 of 60; ticket 14), and two-player computers leave the capital open
+Candlewake lose their capital cheaply in games of three (21 of 60 computer games; round 12's newcomer took it the same way; ticket 14), and two-player computers leave the capital open
 (ticket 13).
 
 ### The bar: "a map for three"

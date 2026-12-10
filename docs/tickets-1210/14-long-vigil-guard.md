@@ -2,7 +2,11 @@
 
 **What a player sees:** in a game of three on Noonfork, the Candlewake computer's host marches three or more moves from the Long Vigil
 (a siege, Free Holds fights to feed its flame, harbour-to-harbour marches) and a smaller rival army walks into the capital behind it.
-Newcomer rounds 8 and 9 both found it within 16 turns (round 10, the Crown, never went that way).
+Newcomer rounds 8 and 9 both found it within 16 turns (round 10, the Crown, never went that way). **Round 12 (12-10, on 7eaf0df,
+with the capital cover merged) confirms it as a human finding:** a fresh Crown player, told nothing about the Candlewake, won on turn 23
+by storming the Long Vigil (garrison about 16, walls 9 of 9; "Storm: likely win 24/24 · none fall") while the Candlewake host of 41-43
+and their ruler sat next to Crownkeep: "Their capital stayed weakly held (~16), so I won by going round their army."
+(docs/newcomer/round12.md, shot round12-shots/131441_lv23b.jpg.)
 
 **Evidence:** `tools/autoplay/three_way.gd`, 60 computer games, seeds 1-60, on 0370166 / 696ae81 (merged): a capital fell to an army
 smaller than its seat had elsewhere in 33 of 60 games; by loser Crown 12, Clans 7, **Candlewake 21**. `_size_garrison` keeps home armies
