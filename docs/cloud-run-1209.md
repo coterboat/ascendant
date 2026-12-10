@@ -467,12 +467,37 @@ Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 
    within 3 turns of the Crown-Clans control's median, and its win share stays inside C3. Reason: the untouched Crown-Clans control
    itself runs a median of 20 turns with every system on, so no faction can be held to 10-16 (that is ticket 11, the owner's call).
    Measured (seeds 1-30, every system on, independents on, both seat orders, presets pooled): Crown-Clans Crown 54%, median 20;
-   Candlewake-Crown Candlewake 57%, median 25; Candlewake-Clans Candlewake 50%, median 23. **Not met yet** (23-25 against 20).
+   Candlewake-Crown Candlewake 57%, median 25; Candlewake-Clans Candlewake 50%, median 23. Not met then (23-25 against 20); **met after
+   lane cwhost** (23 and 20; see the bar's status below).
    W3 (Harvest 10-20% of force; 2% measured) is not restated: one data change is being tried; if none reaches it, it stays unmet.
 5. **A newcomer finishes a game as them and one against them** (two newcomer rounds), with no crash, no error line, and no moment their
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### Where the bar stands (12-10, ~12:20Z; the evidence for each line is in the entries below)
+
+| line | status | evidence |
+| --- | --- | --- |
+| 1. Pickable, no preview or placeholder words | **met except the box** | placeholder words gone (ecad0dd); the "Candlewake (preview)" box and its "numbers may still change" lines stay until the director files the card to take it off |
+| 2. Complete to the others' standard | **met** | every item's tooltip, codex page and report line listed in `test_cw_gaps`; plus the turn-1 card (teach) and first contact (foe) |
+| 3. The computer plays them, and against them | **met** | all four rituals with reasons, Golden/Red plans, one host, presses a rival it outnumbers (cwai, cwhost); the others attack cold armies and wait out hot ones |
+| 4. Balanced: C3 | **met** | Crown 40% and Clans 45% against them (band 40-60%); Crown-Clans 54% |
+| 4. W5 (restated) | **met** | medians 23 and 20 against the control's 20; `test_cw_pair_bands` holds it (with `--balance`) |
+| 4. W1, W4, W6 | **met** | flame 1.84; Wake-Line pass; Risen 17% |
+| 4. W2 (guttering in 10-40% of games) | **not met** | 67% of games (gutter events -92%, army-turns at flame 0 31.5% to 3.4%) |
+| 4. W3 (Harvest 10-20% of force) | **not met** | 3%; the one data try broke C3 (ticket 12) |
+| 5. A newcomer finishes a game as them and one against them | **finished: yes; "no unexplained rule": not met** | as them: round 8 (out on turn 16) and round 11 (running); against: round 7 (won on turn 31). Rounds 7 and 8 said the Candlewake weren't explained; the teaching and first-contact lanes landed after them; round 10 saw the first-contact card and skimmed it |
+| 6. Art | **yours** | review batches only (184 credits); everything Candlewake waits on ASC-CW-BASE |
+| 7. A second map through a registry | **met** | Noonfork; the old map and every record byte for byte |
+| 8. Three seats | **met** | seat3; elimination behind seams (ASC-3WAY-1209 kept) |
+| 9. Fair starts | **met** | symmetry test (lane map) |
+| 10. Three-way measured | **met (seat 1 on the floor)** | 60 games: factions 40.0 / 26.7 / 31.7%, seats 25.0 / 36.7 / 36.7%, draws 0, median 29 |
+| 11. Explained, and a newcomer plays one | **met** | new game screen, codex, victory screen, Standings; rounds 6, 8, 9, 10 played games of three |
+
+**Not met as written: lines 4 (W2, W3) and 5 (a report with no unexplained Candlewake rule), and the box in line 1.** Also open: the
+Candlewake lose their capital cheaply in games of three (21 of 60; ticket 14), and two-player computers leave the capital open
+(ticket 13).
 
 ### The bar: "a map for three"
 
