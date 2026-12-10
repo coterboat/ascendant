@@ -372,6 +372,13 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_rebase(RulerRules.with_sacrifice(state, faction_id, _sacrifice))
 		out.append(SacrificeOrder.new(_sacrifice))
 		_stats.sacrifices = 1
+	if _wick.on:
+		# cwhost: our bands in one province become one host first (the musters resolve before every other order), so the rest
+		# is planned on the board with the merges done, the one OrderBook checks it against. Nothing for a faction without a flame.
+		var musters := _wick.merges()
+		if not musters.is_empty():
+			_rebase(MusterRules.project(_state, faction_id, musters))
+			out.append_array(musters)
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -929,7 +936,12 @@ func _cover_capital() -> void:
 		return
 	_capital_short = true  # this turn's recruits stay at the capital (AISieges._places), and no Fortify takes their gold
 	# An army standing with enemy armies (a besieged garrison, a siege of ours) is AISieges' business, and stays out of it.
-	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 and _foes_at(a.location).is_empty())
+	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
+	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
+	# Two-seat games keep the old rule (byte gate).
+	var over_sieges := EliminationRules.in_play(_state)
+	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 \
+		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
 		var dy := _d(y.location, cap.id)
@@ -946,13 +958,14 @@ func _cover_capital() -> void:
 		if called.has(a):
 			continue
 		var target := _end_of(a)
-		if _sieges._storms.has(target):
-			continue  # a storm is AISieges' business
+		if _sieges._storms.has(target) and not over_sieges:
+			continue  # a storm is AISieges' business (in a game of three, covering the capital comes first)
 		var group := [a]
 		if not _foes_at(target).is_empty() or _holds.has(target):
 			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
 			if not off.has(target):
 				off.append(target)
+			_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
 		for b in group:
 			if called.has(b):
 				continue
@@ -1199,6 +1212,8 @@ func _field_moves() -> void:
 				_last_via = ""
 		if i == 0:
 			main_dest = dest
+			if _wick.on:
+				_wick.host_dest = dest  # cwhost: the host's place, which a cold band and a pressed march head for
 		for a in g.armies:
 			if dest == g.loc:
 				_hold(a)
@@ -1215,6 +1230,10 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		if not deny.is_empty():
 			_stats.retreats += 1
 			return deny
+	if _wick.on:
+		var press := _wick.press_step(g, _objective_for(here), is_main)  # cwhost: pressing the win, the march on the rival capital
+		if not press.is_empty():
+			return press
 	# A clearly stronger enemy next door: pull back.
 	var danger := _foes_next_to(here)
 	if not danger.is_empty() and _ratio(armies, danger, _ground_bonus(here), 1.0) < RETREAT_RATIO:

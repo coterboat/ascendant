@@ -401,6 +401,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 							"due": dead.successor_turn if dead != null else 0})
 					elif type == "ruler_arrived":
 						result.ruler_log.arrivals.append({"faction": str(fid), "turn": turn})
+		if seat_factions.size() >= 3:
+			_log_capital_falls(result, prev, state, turn)  # capital cover: who lost a capital to a smaller army than it had elsewhere
 		if fought and result.first_battle_turn == 0:
 			result.first_battle_turn = turn
 		quiet = 0 if fought else quiet + 1
@@ -702,7 +704,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (state.sieges and SIEGE_EVENT_TYPES.has(type)) and not (state.magic and MAGIC_EVENT_TYPES.has(type)) \
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
-				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT):  # CW-6: the Candlewake's Wick and Wake; three seats
+				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
+				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
 		if not phases.has(str(e.get("phase", ""))):
@@ -1913,6 +1916,29 @@ static func _tally_pairs(result: Dictionary, turn: int, e: Dictionary) -> void:
 			if not result.pairs.has(key):
 				result.pairs[key] = []
 			(result.pairs[key] as Array).append(turn)
+
+
+## Three seats (the capital cover, 12-10): a capital that changed hands this turn, from `prev` (the turn's start) to `state`:
+## {"faction" (who lost it), "turn", "by", "captor" (the captor's fighters in it after the turn), "elsewhere" (the loser's fighters
+## outside it at the turn's start), "cheap" (captor < elsewhere: the host was away and could have held it)}, in result "capital_falls".
+static func _log_capital_falls(result: Dictionary, prev: GameState, state: GameState, turn: int) -> void:
+	for f in prev.factions:
+		var before := prev.find_province(f.capital)
+		var after := state.find_province(f.capital)
+		if before == null or after == null or before.owner != f.id or after.owner == f.id or after.owner.is_empty():
+			continue
+		var captor := 0
+		for a in state.armies:
+			if a.owner == after.owner and a.location == after.id:
+				captor += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+		var elsewhere := 0
+		for a in prev.armies:
+			if a.owner == f.id and a.location != f.capital:
+				elsewhere += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+		if not result.has("capital_falls"):
+			result["capital_falls"] = []
+		(result.capital_falls as Array).append({"faction": f.id, "turn": turn, "by": after.owner, "captor": captor,
+			"elsewhere": elsewhere, "cheap": captor < elsewhere})
 
 
 static func _battle_record(turn: int, e: Dictionary) -> Dictionary:

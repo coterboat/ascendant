@@ -36,6 +36,26 @@ extends RefCounted
 ##     would hold under DENY_WIN as defender (the forecast, as the capital's defence is judged), the group denies it the battle: a
 ##     fort of ours in reach that holds, else the safest neighbour out of every hot army's reach. Waiting starves the flame.
 ##
+##
+## cwhost (the host plays to win sooner, not to keep every flame lit; docs/cloud-run-1209.md, the bar's line 4). All three rules
+## below play only with one rival left (one_rival): in a game of three the computer plays as before until a rival is out.
+##   * One host, not many bands (merges): at the start of the plan, armies of ours that stand in one province (in the field: our
+##     capital and forts keep their garrisons army by army, the smallest set that holds, so bands there stay bands) at the same
+##     flame become one (a merge takes the lower flame, so at one flame it costs nothing). A small band one flame hotter than the
+##     biggest army there (SMALL_BAND of its size or less) joins it too, giving up one flame on a few units so the host moves
+##     and fights as one; and while we keep more than ARMIES_PER_LAND armies for each province we hold, any hotter band joins
+##     it. Never an army at flame 0 into one that burns (that would gutter the host), nor a burning one into an army at 0, nor
+##     an army under a blessing (it would lose it), nor two commanders into one army. The plan is then made on the board with
+##     the merges done, the one the rules check it against.
+##   * Pressing the win (pressing, press_step, press_joiners), with one rival left: when we clearly outweigh it (PRESS_RATIO times the
+##     strength we can see, at least PRESS_LAND of the land, from turn PRESS_TURN), the flame is no longer worth more than the
+##     war: every free army marches on the host and the rival's capital whatever it burns down on the way, our armies next to
+##     that capital count in the siege and the storm (they march in together), and the host storms it at PRESS_STORM_WIN, since
+##     our reserves keep coming and every turn of waiting burns them down; it starts that siege at the stand-off's odds
+##     (AISieges.STANDOFF_START_WIN) and stays through the breach at the stay odds.
+##   * A cold army doesn't idle (cold_moves, worth_ending, toward_host): an army at flame 0 has nothing left for a harbour to
+##     keep (it gutters there as on the road), so it doesn't shuttle between harbours. It goes to Mother Tallow's Vigil when she
+##     is within VIGIL_REACH (her floor relights it), else it marches with the host, where the next win relights it.
 ## AIPlayer calls these behind `on` (our armies keep a flame) and `against` (a rival's do): in a game where no seated faction keeps
 ## a flame neither is set, nothing here runs and nothing here draws from the seat's RNG, so every Crown–Clans game plays exactly
 ## as before. Like AISieges and AIFog, the instance is attached to a brain for one plan. Its notes say what it did, in plain words.
@@ -61,6 +81,23 @@ const COLD_WORTH := 1.2
 ## no battle it drops a flame (two for the Red Wake) at the end of the turn. At these odds or better a fight is worth it now.
 const WAIT_SURE_PCT := 80
 const WAIT_SURE := WAIT_SURE_PCT / 100.0
+## cwhost: while we keep more armies than this for each province we hold, any band hotter than the host there joins it.
+const ARMIES_PER_LAND := 0.5
+## cwhost: a band at most this share of the host's units, one flame hotter, joins it even under the cap.
+const SMALL_BAND := 0.5
+## cwhost (pressing): we press the win when our armies are at least this many times the strength (the rough guess) of every
+## rival's armies we can see...
+const PRESS_RATIO := 1.25
+## ...and we hold at least this share of the provinces...
+const PRESS_LAND := 0.5
+## ...from this turn on (before it, a lead in fighters is only the opening's Free Holds).
+const PRESS_TURN := 8
+## cwhost (pressing): the storm odds the host takes at a rival capital while we press the win: our reserves keep coming, and
+## every turn of waiting at its walls burns the host down.
+const PRESS_STORM_PCT := 45
+const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
+## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
+const VIGIL_REACH := 3
 
 var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
 ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
@@ -70,6 +107,8 @@ var _part := {}  # Unit -> the attack its army's flame gives it (flame - 1), for
 var _shelters := {}  # province id -> true where an army of ours keeps its flame this turn as things stand (harbour, Vigil)
 var _dist := {}  # province id -> moves to the nearest shelter (absent: none can be reached)
 var _floors := {}  # province id -> the Vigil floor a ruler of ours gives there
+var host_dest := ""  # cwhost: where the main host ends the turn (AIPlayer._field_moves sets it), or ""
+var _press := ""  # cwhost: why we press the win this turn (_read_press), or "" when we don't
 
 
 ## Called by AIPlayer._begin on every plan, before the armies are sorted: who keeps a flame in this game.
@@ -84,6 +123,8 @@ func attach(p_ai) -> void:
 	_shelters = {}
 	_dist = {}
 	_floors = {}
+	host_dest = ""
+	_press = ""
 
 
 ## Called by AIPlayer._collect_armies, on the plan's state and again when a Sacrifice rebases it: the flame parts of the rough
@@ -107,6 +148,7 @@ func refresh() -> void:
 				_part[u] = bonus
 	if not on:
 		return
+	_press = _read_press()  # cwhost
 	var fid := String(ai._fid)
 	var floors := WickRules.vigil_floors(state)
 	for key in floors:
@@ -132,6 +174,8 @@ func refresh() -> void:
 ## Lets go of the plan's state (AIPlayer calls it when the plan is done).
 func end() -> void:
 	ai = null
+	_press = ""
+	host_dest = ""
 	_part = {}
 	_shelters = {}
 	_dist = {}
@@ -215,10 +259,14 @@ func worth_ending(armies: Array, pid: String) -> bool:
 		return true
 	if not armies.any(func(a): return a.flame >= 1):
 		# §8.2: at flame 0 there is no flame left to keep, but it still ends no turn outside a harbour it can reach unless it is
-		# on its way to a fight it wins (only a win relights it): taking land at 0 is no reason.
-		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid)
+		# on its way to a fight it wins (only a win relights it): taking land at 0 is no reason. cwhost: nor is a harbour any
+		# better than the road at 0 (it gutters in both), so a step that brings it to the host, where the next win relights it,
+		# is worth ending too.
+		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or (one_rival() and toward_host(armies, pid))
 	if keeps_flame(pid) or purposeful(armies, pid):
 		return true
+	if pressing() and toward_host(armies, pid):
+		return true  # cwhost: while we press the win, the march on the host and the rival's capital is worth the flame
 	var p: Province = ai._state.find_province(pid)
 	if p == null or p.owner == String(ai._fid):
 		return false
@@ -404,6 +452,29 @@ func cold_moves() -> void:
 			ai._note("Feeding the flame: %s %s the %s at %s (%d%% to win); a win lifts the flame by 1." % [who,
 				"attacks" if armies.size() == 1 else "attack", "Free Holds", ai._province_name(String(fuel.pid)), roundi(float(fuel.rate) * 100.0)])
 			continue
+		if one_rival() and not armies.any(func(a): return a.flame >= 1):
+			# cwhost: at flame 0 a harbour keeps nothing (it gutters there as on the road). Mother Tallow's Vigil relights it, so it
+			# goes to her when she is in reach; otherwise the field moves take it to the host, where the next win relights it.
+			if _floors.has(here):
+				for a in armies:
+					ai._hold(a)
+				_bump("vigil_relights")
+				ai._note("Relighting at the Vigil: %s %s at %s, where %s floor lifts %s to flame %d at the end of the turn." % [who,
+					"waits" if armies.size() == 1 else "wait", ai._province_name(here), RulerRules.current_name(ai._state, String(ai._fid)),
+					"it" if armies.size() == 1 else "them", mini(int(_floors[here]), WickRules.VIGIL_MAX)])
+				continue
+			var vigil := vigil_near(here)
+			var step: String = ai._step_toward(here, vigil, armies) if not vigil.is_empty() else ""
+			if not step.is_empty():
+				for a in armies:
+					ai._move(a, step)
+				_bump("vigil_steps")
+				ai._note("Going to the Vigil: %s %s to %s, toward %s at %s, whose floor relights an army at flame 0." % [who,
+					"goes" if armies.size() == 1 else "go", ai._province_name(step), RulerRules.current_name(ai._state, String(ai._fid)),
+					ai._province_name(vigil)])
+				continue
+			if not host_dest.is_empty() or not String(ai._objective_for(here)).is_empty():
+				continue  # left to the field moves: it marches with the host (worth_ending, toward_host)
 		if shelter_at(here) or _floors.has(here):
 			continue  # left to the field moves, so it masses with the armies there; keep_in_time keeps its flame
 		if marching(armies, here):
@@ -747,6 +818,230 @@ func deny_step(g: Dictionary) -> String:
 		roundi(rate * 100.0), ai._army_names(armies), "pulls back" if armies.size() == 1 else "pull back", ai._province_name(to),
 		", behind its walls" if to == fort else ", out of its reach", waiting])
 	return to
+
+
+# --- cwhost: pressing the win, and the host ---------------------------------------------------------------
+
+## Whether one rival is left in the game (cwhost): every rule of the host (merges, pressing, the cold army's march) plays only
+## then. In a game of three they handed the war to the third side (60 games on Noonfork: the Crown won 52%, the Clans 20%), so
+## there the computer plays as before until a rival is out.
+func one_rival() -> bool:
+	if ai == null:
+		return false
+	var n := 0
+	for f in ai._sorted_factions():
+		if f.id != String(ai._fid):
+			n += 1
+	return n == 1
+
+
+## Whether we press the win this turn (cwhost): one rival is left in the game (in a game of three, pressing one rival hands the
+## war to the other), our armies are at least PRESS_RATIO times the strength (the rough guess, which
+## counts the flame) of every rival's armies we can see, we hold at least PRESS_LAND of the provinces, and it is turn PRESS_TURN or later. Then the
+## flame is worth less than the war, and the host marches and storms (press_words says why). False for a faction with no flame.
+func pressing() -> bool:
+	return on and not _press.is_empty()
+
+
+## Why we press the win, for the notes: "our 120 fighters are 1.8 times the strength of the Aurel Crown's 40 fighters we can see,
+## and we hold 11 of 14 provinces".
+func press_words() -> String:
+	return _press
+
+
+func _read_press() -> String:
+	var state: GameState = ai._state
+	if state.current_turn < PRESS_TURN:
+		return ""
+	var fid := String(ai._fid)
+	var held := 0
+	for p in state.provinces:
+		if p.owner == fid:
+			held += 1
+	if float(held) < PRESS_LAND * float(state.provinces.size()):
+		return ""
+	if not one_rival():
+		return ""
+	var ours: int = ai._units(ai._mine).size()
+	var words := []
+	for f in ai._sorted_factions():
+		if f.id == fid:
+			continue
+		var theirs: Array = ai._foes.filter(func(e): return e.owner == f.id)
+		var ratio: float = ai._ratio(ai._mine, theirs, 1.0, 1.0)
+		if ratio < PRESS_RATIO:
+			return ""
+		words.append("%.1f times the strength of the %s's %d fighters we can see" % [minf(ratio, 9.9), f.faction_name, ai._units(theirs).size()])
+	if words.is_empty():
+		return ""
+	return "our %d fighters are %s, and we hold %d of %d provinces" % [ours, RulerRules._and_list(words), held, state.provinces.size()]
+
+
+## cwhost: our free armies next to `pid` that join a siege or a storm of it while we press the win (pressing): every one, when
+## `pid` is a rival capital. [] otherwise, so a siege is judged as before.
+func press_joiners(pid: String) -> Array:
+	if not pressing() or not ai._is_enemy_capital(pid):
+		return []
+	return ai._free_next_to(pid)
+
+
+## cwhost, pressing the win: the step for the host (the main free group `g`, {"loc", "armies"}; `is_main`) toward the rival
+## capital `objective`: to the capital
+## itself when our siege there holds this turn (AISieges kept it), else a neighbour nearer it with no enemy army in it, where the
+## group and the friends ending there at least match what can reach it (the march need not wait for the usual margin: our
+## reserves keep coming). Ties by id. "" when we don't press, or there is no such step.
+func press_step(g: Dictionary, objective: String, is_main: bool) -> String:
+	if not is_main or not pressing() or objective.is_empty() or not ai._is_enemy_capital(objective):
+		return ""  # the host marches; a band follows the host (toward_host), never on its own
+	var here: String = g.loc
+	var armies: Array = g.armies
+	var d_here: int = ai._d(here, objective)
+	if d_here <= 0:
+		return ""
+	if d_here == 1:
+		return objective if ai._state.sieges and ai._sieges._kept.has(objective) else ""
+	for n in ai._nbrs.get(here, []):
+		if int(ai._d(n, objective)) != d_here - 1 or not ai._foes_at(n).is_empty() or ai._holds.has(n):
+			continue
+		var friends: Array = armies + ai._friends_ending_at(n, armies)
+		var threats: Array = ai._threats_to(n)
+		if threats.is_empty() or float(ai._ratio(friends, threats, ai._ground_bonus(n), 1.0)) >= 1.0:
+			_bump("press_steps")
+			ai._note("Pressing the win: %s %s from %s to %s, on the way to %s; %s." % [ai._army_names(armies),
+				"marches" if armies.size() == 1 else "march", ai._province_name(here), ai._province_name(n), ai._province_name(objective), _press])
+			return n
+	return ""
+
+
+## Whether ending the turn at `pid` brings `armies` (all in one province) to the host (cwhost): `pid` is where the main host
+## ends the turn (host_dest), or a step nearer it, or a step nearer the host's goal: the rival capital we march on.
+func toward_host(armies: Array, pid: String) -> bool:
+	if armies.is_empty():
+		return false
+	var here: String = armies[0].location
+	for target in [host_dest, String(ai._objective_for(here))]:
+		if not String(target).is_empty() and (pid == target or int(ai._d(pid, target)) < int(ai._d(here, target))):
+			return true
+	return false
+
+
+## The province of a Vigil floor of ours (Mother Tallow) nearest `here`, within VIGIL_REACH moves (ties by id), or "".
+func vigil_near(here: String) -> String:
+	var best := ""
+	var ids: Array = _floors.keys()
+	ids.sort()
+	for pid in ids:
+		var d: int = ai._d(here, String(pid))
+		if d <= VIGIL_REACH and (best.is_empty() or d < int(ai._d(here, best))):
+			best = String(pid)
+	return best
+
+
+# --- cwhost: one host, not many bands ------------------------------------------------------------------
+
+## The merges of this turn (MusterOrders, in order), planned on the plan's state before anything else: in each province of the
+## field (not our capital or a fort of ours, whose garrisons are kept army by army), our armies at one flame join the biggest of them (a merge takes the lower flame, so this costs nothing); then a band hotter than
+## the biggest army there that burns (flame 1 or more) joins it when it is one flame hotter and at most SMALL_BAND of its size,
+## or at any flame while we keep more than ARMIES_PER_LAND armies for each province we hold. Never flame 0 with a burning army,
+## never an army under a blessing (it would lose it), never two commanders into one army. Each order is checked with
+## MusterRules on the board the earlier ones leave. [] for a faction that keeps no flame. Its note says what it did.
+func merges() -> Array:
+	if not on or not one_rival():
+		return []
+	var state: GameState = ai._state
+	var fid := String(ai._fid)
+	var board := state.deep_copy([])
+	if board == null:
+		return []
+	var held := 0
+	for p in state.provinces:
+		if p.owner == fid:
+			held += 1
+	var count := 0
+	var by := {}
+	for a in ai._mine:  # sorted by id; the ruler's army is never in it
+		if a.flame < 0 or not WickRules.carries_flame(a):
+			continue
+		count += 1
+		if not by.has(a.location):
+			by[a.location] = []
+		by[a.location].append(a)
+	var crowded := float(count) > ARMIES_PER_LAND * float(maxi(1, held))
+	var out := []
+	var joined := 0
+	var cooled := 0
+	var places := []
+	var locs: Array = by.keys()
+	locs.sort()
+	for loc in locs:
+		var at: Province = state.find_province(String(loc))
+		if at == null or (at.owner == fid and (at.is_capital or at.has_fort or at.fort_level > 0)):
+			continue  # our capital and forts keep their garrisons army by army (the smallest set that holds), so bands stay there
+		var here: Array = by[loc].filter(func(a): return MagicRules.blessing_of(state, a.id).is_empty())
+		if here.size() < 2:
+			continue
+		# Biggest first (then by id): the host of each flame, and the host of the province.
+		here.sort_custom(func(x, y): return x.units.size() > y.units.size() or (x.units.size() == y.units.size() and x.id < y.id))
+		var hosts := {}  # flame -> the army that band of that flame joins
+		var host_cmd := {}  # army id -> whether it has (or gets) a commander
+		var left := []  # one army a flame, after the same-flame merges
+		var n0 := out.size()
+		for a in here:
+			if not hosts.has(a.flame):
+				hosts[a.flame] = a
+				host_cmd[a.id] = a.commander != null
+				left.append(a)
+				continue
+			var h: Army = hosts[a.flame]
+			if _merge_into(board, a, h, host_cmd, out):
+				joined += 1
+		# Across flames: into the biggest burning host here, never at flame 0.
+		var top: Army = null
+		for a in left:
+			if a.flame >= 1 and (top == null or a.units.size() > top.units.size()):
+				top = a
+		if top != null:
+			var tops := _units_after(board, top)
+			for a in left:
+				if a == top or a.flame <= top.flame:
+					continue
+				var size := _units_after(board, a)
+				var small: bool = a.flame - top.flame <= 1 and float(size) <= SMALL_BAND * float(tops)
+				if not (small or crowded):
+					continue
+				if _merge_into(board, a, top, host_cmd, out):
+					joined += 1
+					cooled += 1
+		if out.size() > n0:
+			places.append(ai._province_name(String(loc)))
+	if out.is_empty():
+		return []
+	_bump("merges", out.size())
+	var tail := " (%d of them give up a flame or more to march as one)" % cooled if cooled > 0 else " at the same flame, which costs nothing"
+	ai._note("Gathering the host: %d %s join%s the biggest army where %s at %s%s; one host moves and fights as one." % [joined,
+		"army" if joined == 1 else "armies", "s" if joined == 1 else "", "it stands" if joined == 1 else "they stand",
+		RulerRules._and_list(places.slice(0, 3)) + ("" if places.size() <= 3 else " and %d more places" % (places.size() - 3)), tail])
+	return out
+
+
+## Merges `a` into `h` on `board` (the plan's copy, the earlier merges done) when MusterRules allows it and it leaves no
+## commander behind; appends the order to `out`. Whether it did.
+func _merge_into(board: GameState, a: Army, h: Army, host_cmd: Dictionary, out: Array) -> bool:
+	if a.commander != null and bool(host_cmd.get(h.id, false)):
+		return false  # two commanders: the second would stay behind as an army of its own
+	var order := MusterOrder.merge(a.id, h.id)
+	if not MusterRules.apply(board, String(ai._fid), order).ok:
+		return false
+	if a.commander != null:
+		host_cmd[h.id] = true
+	out.append(order)
+	return true
+
+
+## The units of `a` as it stands on `board` (after the merges planned so far).
+static func _units_after(board: GameState, a: Army) -> int:
+	var b: Army = board.find_army(a.id)
+	return b.units.size() if b != null else a.units.size()
 
 
 # --- words and counters ---------------------------------------------------------------------------------

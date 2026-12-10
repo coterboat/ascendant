@@ -72,6 +72,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
 		"pairs": r.get("pairs", {}),
+		"capital_falls": r.get("capital_falls", []),
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
 
@@ -156,7 +157,30 @@ static func report(rows: Array) -> String:
 		t.sort()
 		md += "| %s | %d | %d | %s |\n" % [Simulator.faction_name(fid), first_out[fid], t.size(), str(t[t.size() / 2]) if not t.is_empty() else "-"]
 	md += pairs_report(rows)
+	md += cheap_falls_report(rows)
 	return md
+
+
+## The capital cover (12-10): the games in which a seat's capital fell to an army smaller than the forces that seat had elsewhere on
+## the map at the turn's start (its host was away and could have held it), by the faction that lost it. Rows from before the
+## measure carry no "capital_falls" and count as none.
+static func cheap_falls_report(rows: Array) -> String:
+	var games := 0
+	var falls := 0
+	var by := {}
+	for r in rows:
+		var cheap: Array = Array(r.get("capital_falls", [])).filter(func(c): return bool(c.get("cheap", false)))
+		falls += Array(r.get("capital_falls", [])).size()
+		if cheap.is_empty():
+			continue
+		games += 1
+		for c in cheap:
+			by[String(c.faction)] = int(by.get(String(c.faction), 0)) + 1
+	var parts := []
+	for fid in FACTIONS:
+		parts.append("%s %d" % [Simulator.faction_name(fid), int(by.get(fid, 0))])
+	return "- **A capital fell to a smaller army than its seat had elsewhere** in %d of %d games (%d capitals fell in all; by who lost it: %s).\n" % [
+		games, rows.size(), falls, ", ".join(parts)]
 
 
 ## Newcomer round 6 ("it felt like 2 against 1"): do the rivals fight each other? Battles between each pair of factions (a battle of all
