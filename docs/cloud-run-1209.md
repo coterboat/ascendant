@@ -444,7 +444,12 @@ the Candlewake while the Clans took three Candlewake provinces; recruits forming
 half-drawn on its first open; still in march mode after a merge order (a stray click became a road march); recruits picked for Highgate
 landed in Crownkeep's queue. Lane r10fix takes those (to 13:15Z). Round 11 (the Candlewake) running to 14:10Z.
 
-**Lanes now:** cwhost (the Long Vigil garrison; 13:30Z); r10fix (round 10's bugs; 13:15Z; claude/b10-r10fix). Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
+**The Long Vigil guard (lane cwhost, not kept; ticket 14):** the Candlewake's home garrison looking out to 4 moves in games of three
+cut their cheap capital falls from 21 to 12 (any rival 4 out) or 15 (only while the host is away), but both took the Clans to 14 wins
+of 60 (23.3%, floor 15): a Candlewake that survives more often wins more. The rule and the numbers are in ticket 14 with its patch; it
+needs a counterweight (the same guard for every seat, or a smaller garrison at that range) and a re-measure.
+
+**Lanes now:** r10fix (round 10's bugs; 13:15Z; claude/b10-r10fix). Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
 Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 passed, 0 failed, no SCRIPT ERROR.** Lane cwhost again (to 13:30Z): a Long Vigil garrison or a leash on the host, in games of three, merged only if the band holds.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)

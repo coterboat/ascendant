@@ -19,3 +19,4 @@ repo's issues, ready to lift into GitHub. None is opened on GitHub from this run
 | 11-game-length.md | A game with every system on runs a median of 20 turns |
 | 12-harvest-w3.md | Harvest is 2-3% of the Candlewake's force (W3 wants 10-20%) |
 | 13-capital-cover-two-seat.md | The computer still leaves its capital open in two-player games |
+| 14-long-vigil-guard.md | The Candlewake lose their capital cheaply in games of three (a guard was tried, not kept) |
