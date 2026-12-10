@@ -241,7 +241,7 @@ func test_a_besieged_capital_gets_a_notice_with_who_how_many_and_what_to_do() ->
 	var n: Dictionary = GameScreen.capital_siege_notice(s, WAKE)
 	assert_false(n.is_empty(), "a siege of the capital is news")
 	var cap := s.find_province(s.find_faction(WAKE).capital)
-	assert_eq(String(n.title), "%s is besieged" % RulerRules._cap(cap.name))
+	assert_eq(String(n.title), "Danger at %s: besieged" % cap.name)
 	assert_eq(String(n.stage), "besieged")
 	var text := String(n.text)
 	assert_true(text.contains("Thornmane Clans") and text.contains("7 armies, 21 fighters"), "who and how many: %s" % text)
@@ -256,7 +256,7 @@ func test_a_breached_capital_gets_its_own_notice_with_the_holding_odds() -> void
 	var s := _besieged(0)
 	var n: Dictionary = GameScreen.capital_siege_notice(s, WAKE)
 	assert_eq(String(n.stage), "breached", "a new stage, a new notice")
-	assert_true(String(n.title).ends_with(": walls down"), String(n.title))
+	assert_eq(String(n.title), "Danger at %s: walls down" % s.find_province(s.find_faction(WAKE).capital).name)
 	assert_true(String(n.text).contains("Your odds of holding:"), String(n.text))
 	assert_true(String(n.text).contains("march out"), String(n.text))
 

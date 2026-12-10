@@ -763,7 +763,8 @@ func announce_losses() -> String:
 ## Newcomer round 6 (t38: the siege of the capital was noticed only on its second turn): at the start of the turn on which a siege of the
 ## capital of the person at the controls begins, and again on the turn its walls are found down, a notice that waits for OK says who
 ## besieges it, with how many, and what can be done, with the odds (FortView: the fort panel's own): holding a storm and a sally while
-## the walls stand, holding through the breach once they are down. Once per siege and stage (a new siege announces again). Read from the
+## the walls stand, holding through the breach once they are down. Titled as the Danger notices are ("Danger at Crownkeep: walls down"),
+## and it takes the capital's danger line's place that turn. Once per siege and stage (a new siege announces again). Read from the
 ## person's own view (fog-safe). Returns the notice's text, or "".
 var _capital_sieges_noticed := {}  # "<faction id>|<province>|<siege since>|<besieged or breached>|<session>" -> true
 var _capital_siege_now := ""  # the capital this turn's siege notice named ("" for none): its danger notice would only repeat it
@@ -808,7 +809,7 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 		if not hold.is_empty():
 			text += " Your odds of holding: %s." % hold
 		text += " Hold and fight it, bring a relief army in, or march out and give it up. %s The fort panel (select %s) has the odds." % [stake, p.name]
-		return {"title": "%s: walls down" % RulerRules._cap(p.name), "text": text, "province": p.id, "since": p.siege_since, "stage": "breached"}
+		return {"title": "Danger at %s: walls down" % p.name, "text": text, "province": p.id, "since": p.siege_since, "stage": "breached"}
 	var fc := FortView.siege_forecast(state, viewer, p.id, [])
 	var dmg := SiegeRules.siege_damage_at(state, p.id)
 	var turn := state.current_turn + 1
@@ -825,7 +826,7 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 	if not odds.is_empty():
 		text += " Your odds: %s." % "; ".join(odds)
 	text += " Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake]
-	return {"title": "%s is besieged" % RulerRules._cap(p.name), "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
+	return {"title": "Danger at %s: besieged" % p.name, "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
 
 
 ## Newcomer round 2 (t19: the capital, 22 units and the ruler behind a 9/9 citadel, fell in one turn to an army the plates showed only as
