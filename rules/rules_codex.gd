@@ -429,7 +429,7 @@ const ENTRIES := {
 	},
 	"battle_formation": {
 		"title": "Ranks on the battlefield",
-		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach.",
+		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach. When a battle is played back, the armies march into contact in the first round and fight it out with their lines touching; a side that breaks turns and runs, and when the battle is over the losers still standing run from the field. The marching is only for show too: the playback stages the result the rules already decided, never another.",
 	},
 	"battle_strength": {
 		"title": "Strength bars",

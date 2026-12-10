@@ -61,6 +61,7 @@ const Scenery := preload("res://world3d/battle_scenery.gd")
 const SiegeBoard := preload("res://world3d/siege_board.gd")
 const SpellFx := preload("res://world3d/spell_fx.gd")
 const SpellPlan := preload("res://world3d/spell_plan.gd")
+const Staging := preload("res://world3d/battle_staging.gd")
 
 ## The field's band the camera frames the battle in (field pixels kept clear at the top for the round banner,
 ## the moment toast and the morale tags, and at the sides and bottom).
@@ -107,6 +108,7 @@ var stage_fort: Node3D
 var scenery: Node3D ## M3c S-5: a battle at walls' ladders, trunk, camp and engines (world3d/battle_scenery.gd)
 var _walls_plate := Rect2() ## where the walls' plate is drawn now (field coordinates), or an empty rect
 var plan := {}
+var approach := {} ## "Lines that meet" (BattleStaging.approach): the sides march into contact in round 1; {"on": false} at walls
 var groups := {} ## M3 3.4's files (BattleFormation.groups_of): {} while every fighter is its own figure
 var game_state: GameState = null ## the state play() was given (the factions' transformations), or null
 var dive_from_board := true ## #125: opened by the host (play()), dive from the board's camera (Board3D.view_rig)
@@ -641,6 +643,7 @@ func _build_field() -> void:
 	_glyph_cards = []
 	effects.clear()
 	plan = {}
+	approach = {}
 	if not built and not land_ready():
 		_field_pending = true
 		_show_message("Preparing the land for this battle...")
@@ -676,6 +679,10 @@ func _build_field() -> void:
 	for si in _log.sides.size():
 		transformations.append(transformation_of(si))
 	figures.build(_log, plan, _side_colours, _side_lin, emblems, factions, groups, transformations)
+	approach = Staging.approach(plan, _log.sides.size())
+	figures.set_approach(approach)  ## the places move into contact; each figure keeps where its march starts
+	if player.time() < float(approach.get("dur", 0.0)):
+		figures.start_approach(0.0, float(approach["dur"]))
 	var wl: Dictionary = plan.get("walls", {})
 	if wl.is_empty():
 		scenery.clear()
@@ -901,24 +908,35 @@ func _points(ids: Array = [], los: bool = false) -> Array:
 		if los:
 			pts.append(Vector3(p.x, y + h * 0.7, p.y))
 		else:
-			pts.append(Vector3(p.x, y, p.y))
-			pts.append(Vector3(p.x, y + h, p.y))
-			if half > 0.0:
-				for d in [Vector2(half, 0.0), Vector2(-half, 0.0), Vector2(0.0, half), Vector2(0.0, -half)]:
-					pts.append(Vector3(p.x + d.x, y + h * 0.5, p.y + d.y))
+			var at := [[p, y]]
+			if fi >= 0 and figures.figs[fi].has("from"):
+				## "Lines that meet": the battle opens with everyone a step behind, where their march into contact starts
+				var fp: Vector2 = figures.figs[fi]["from"]
+				at.append([fp, maxf(terrain.height_at(fp), 0.0) if terrain != null else y])
+			for a in at:
+				var q: Vector2 = a[0]
+				var qy: float = a[1]
+				pts.append(Vector3(q.x, qy, q.y))
+				pts.append(Vector3(q.x, qy + h, q.y))
+				if half > 0.0:
+					for d in [Vector2(half, 0.0), Vector2(-half, 0.0), Vector2(0.0, half), Vector2(0.0, -half)]:
+						pts.append(Vector3(q.x + d.x, qy + h * 0.5, q.y + d.y))
 	## newcomer round 4 (t01_battle_framing): the whole battle keeps its standard bearers and musicians in view too (a side's
 	## musician stood at the screen's edge, half cut, until F)
 	if ids.is_empty() and not los and figures != null:
 		for i in range(figures.n_fighters, figures.figs.size()):
 			var f: Dictionary = figures.figs[i]
-			var hp: Vector2 = f["home"]
-			var fy := float(f["y"])
 			var fh := float(f["h"])
 			var r := maxf(float(f["w"]), float(f["len"])) * 0.5
-			pts.append(Vector3(hp.x, fy, hp.y))
-			pts.append(Vector3(hp.x, fy + fh, hp.y))
-			for d in [Vector2(r, 0.0), Vector2(-r, 0.0), Vector2(0.0, r), Vector2(0.0, -r)]:
-				pts.append(Vector3(hp.x + d.x, fy + fh * 0.5, hp.y + d.y))
+			var places := [f["home"]]
+			if f.has("from"):
+				places.append(f["from"])  ## "Lines that meet": where its march starts
+			for hp: Vector2 in places:
+				var fy := float(f["y"]) if hp == (f["home"] as Vector2) else (maxf(terrain.height_at(hp), 0.0) if terrain != null else float(f["y"]))
+				pts.append(Vector3(hp.x, fy, hp.y))
+				pts.append(Vector3(hp.x, fy + fh, hp.y))
+				for d in [Vector2(r, 0.0), Vector2(-r, 0.0), Vector2(0.0, r), Vector2(0.0, -r)]:
+					pts.append(Vector3(hp.x + d.x, fy + fh * 0.5, hp.y + d.y))
 	## M3c S-5: the whole battle also keeps the walls it stands at (their gate-side corners and tops) and the besiegers' camp in view
 	if ids.is_empty() and not los:
 		pts.append_array(plan.get("walls", {}).get("frame_extra", []))
@@ -1267,7 +1285,9 @@ func _on_beat(b: Dictionary, st: Dictionary) -> void:
 	var now := float(b.t)
 	match String(b.kind):
 		"deploy":
-			if not reduced_motion:
+			if bool(approach.get("on", false)):
+				figures.start_approach(now, float(approach["dur"]))  ## "Lines that meet": everyone marches into contact
+			elif not reduced_motion:
 				var wl: Dictionary = plan.get("walls", {})
 				var march: Dictionary = wl.get("march", {})
 				for i in figures.figs.size():
@@ -1423,20 +1443,19 @@ func _on_beat(b: Dictionary, st: Dictionary) -> void:
 			_bars_dirty = true
 			_glyphs_dirty_3d = true
 		"aftermath":
+			## "Lines that meet" (BattleStaging): the losers still standing when the battle ends turn and run (it fires with the end),
+			## as a side that breaks does; their armies are lost with them
 			for fid3 in b.data.lost:
 				var i6: int = figures.index_of(int(fid3))
 				if i6 >= 0 and String(figures.figs[i6]["hold"]) == "stand" and Figures.hold_of(figures.members_of(i6), st) != "stand":
-					figures.set_hold(i6, "gone")
-					figures.add_motion(i6, {"kind": "fade", "t0": now, "dur": Figures.FADE})
+					_rout_figure(i6, now, BattlePlayer.ROUT)
 			var loser_out := []
 			for si2 in _log.sides.size():
 				loser_out.append(int(st.winner) >= 0 and si2 != int(st.winner))
 			for si3 in _log.sides.size():
 				if loser_out[si3]:
 					for i8 in figures.extras_of(si3):
-						if String(figures.figs[i8]["hold"]) == "stand":
-							figures.set_hold(i8, "gone")
-							figures.add_motion(i8, {"kind": "fade", "t0": now, "dur": Figures.FADE})
+						_rout_figure(i8, now, BattlePlayer.ROUT)
 			_glyphs_dirty_3d = true
 		"result":
 			_show_end_card()
@@ -1569,6 +1588,8 @@ func _on_seeked(st: Dictionary) -> void:
 		var so: Dictionary = st.sides[si]
 		out_sides.append(String(so.out) != "" or (int(st.winner) >= 0 and si != int(st.winner) and _aftermath_done(st)))
 	figures.snap(st, out_sides)
+	if player.time() < float(approach.get("dur", 0.0)):
+		figures.start_approach(0.0, float(approach["dur"]))  ## sought into the approach: the march goes on from where it is
 	figures.sync(player.time(), true)
 	_step_projectiles(player.time())
 	_glyphs_dirty_3d = true
@@ -2570,7 +2591,7 @@ static func stage_rows(seat: int = 0) -> Array:
 			"BattleStage3D.draw_streak", func(ci: CanvasItem, r: Rect2):
 				draw_streak(ci, PackedVector2Array([r.position + Vector2(10, r.size.y - 6), r.get_center() + Vector2(-6, -12), r.end - Vector2(14, 10)]), UiPalette.GILT),
 			"Wings: with reduced motion the fighter stays put and a gilt bolt carries the attack."),
-		BattleLegend._row("rout3d", "Fleeing", "A side that broke: its fighters turn and run for the back of the field and are gone.", "battle_morale", "BattleStage3D.figure_colour",
+		BattleLegend._row("rout3d", "Fleeing", "A side that broke, or the losers still standing when the battle ends: its fighters turn and run for the back of the field and are gone.", "battle_morale", "BattleStage3D.figure_colour",
 			func(ci: CanvasItem, r: Rect2):
 				fig.call(ci, r.get_center() + Vector2(14, 14), 24.0, Color(col, 0.6), false)
 				_arrow(ci, r.get_center() + Vector2(-2, 0), r.get_center() + Vector2(-32, 0)),

@@ -10,6 +10,8 @@ extends SceneTree
 ##   --view=V           "3d" (the default) or "simple": the Battle view setting the host plays them in
 ##   --ui-scale=N       the interface size in percent, 100 or 125, as Settings sets it (the window stays as launched)
 ##   --fixtures=a,b     the stored fixtures (tests/fixtures/battles) to queue, in order (default king_falls_wins,round_cap_defender)
+##   --lines            "Lines that meet" (3D view): instead of the layout shots, shoot each battle's march (mid-approach), the lines in
+##                      contact (round 1's first blows), and the break (the losers turning to run, just after the end)
 ## For each battle of the queue it shoots: the start (the first-visit hint and its Got it), round 2 with the why panel open,
 ## round 2 with it closed (the Why tab on the edge), and the result card. The settings file is DIR/settings.cfg, deleted
 ## first, so the hint shows and the player's own file is never touched. Windowed only (headless draws nothing).
@@ -21,6 +23,7 @@ var ui_scale := 100
 var fixtures: Array = ["king_falls_wins", "round_cap_defender"]
 var lines: PackedStringArray = []
 var shot_n := 0
+var lines_mode := false  ## --lines
 
 
 func _initialize() -> void:
@@ -31,6 +34,7 @@ func _initialize() -> void:
 			"view": view = kv[1]
 			"ui-scale": ui_scale = int(kv[1])
 			"fixtures": fixtures = Array(kv[1].split(","))
+			"lines": lines_mode = true
 	DirAccess.make_dir_recursive_absolute(out)
 	GameSettings.default_path = out.path_join("settings.cfg")
 	if FileAccess.file_exists(GameSettings.default_path):
@@ -71,6 +75,11 @@ func _run() -> void:
 		var v: Control = host.view
 		var name := "b%d" % (i + 1)
 		var title := BattleHost.battle_title(events[i])
+		if lines_mode and v.get("approach") != null:
+			await _line_shots(host, name, title)
+			if i < events.size() - 1:
+				host.next()
+			continue
 		await _shot("%s_start" % name, "%s (%s view), the start: the plates, the centre, the caption with the first-visit hint." % [title, host.view_kind])
 		v.player.seek_round(mini(2, v.player.timeline().rounds()))
 		v.controls.set_why(true, false)
@@ -88,6 +97,35 @@ func _run() -> void:
 	f.store_string("\n".join(lines) + "\n")
 	f.close()
 	quit()
+
+
+## --lines: the march (mid-approach), the lines in contact (round 1's first blows) and the break (the losers turning to run).
+func _line_shots(host: BattleHost, name: String, title: String) -> void:
+	var v: Control = host.view
+	var ap: Dictionary = v.approach
+	var dur := float(ap.get("dur", 0.0))
+	v.player.seek_time(dur * 0.45)
+	await _frames(6)
+	await _shot("%s_approach" % name, "%s: the march into contact, %.1f s in (the lines close by %.1f each)." % [title, dur * 0.45, float(ap.get("close", 0.0))])
+	v.player.seek_time(dur + 0.05)
+	v.player.set_speed(1)
+	v.player.play()
+	await create_timer(0.35).timeout
+	v.player.pause()
+	await _frames(4)
+	await _shot("%s_contact" % name, "%s: round 1, the front ranks in contact, the first blows." % title)
+	var after := -1
+	for b in v.player.beats():
+		if String(b.kind) == "aftermath":
+			after = int(b.i)
+	if after >= 0:
+		v.player.seek_beat(after)
+		v.player.set_speed(1)
+		v.player.play()
+		await create_timer(0.55).timeout
+		v.player.pause()
+		await _frames(4)
+		await _shot("%s_break" % name, "%s: the battle is over: the losers still standing turn and run." % title)
 
 
 ## Waits for the 3D stage's land (time-based: the bake runs on a worker, M5-7) and for the camera to settle.

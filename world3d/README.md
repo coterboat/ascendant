@@ -458,6 +458,12 @@ default (Settings > Battle view keeps Simple).
   to the player's clock: deploy step, lunge and strike pose, release, Wings dive, recoil, topple then fallen
   pose, rout run and shrink, aftermath fade, winners' cheer. The sync is incremental: only moving figures are
   posed again.
+- **Lines that meet** (`battle_staging.gd`, pure; owner-approved 2026-12-10, newcomer round 4's "two blobs, nothing touching"): in
+  round 1 every side marches from a little behind its formation into contact (each figure's place moves forward until the front
+  lines' edges meet), through the deploy beat and round 1's banner, so the playback is no longer than before; the lines fight in
+  contact; at the break a routed side runs, and when the battle ends the losers still standing turn and run (they used to fade).
+  The stage only stages the log: `BattleStaging.outcome` and `tests/test_lines_that_meet.gd` check, for 50 seeded battles, that the
+  staged winner, losses and survivors are the resolved ones. Battles at walls stand as before (ladders and rams later).
 - **Camera** (`battle_camera.gd`, pure): flank yaws (and up to 24 degrees off), pitch raised until no hill or wall
   hides anyone, fitted and centred in the band the 2D leaves clear; a little in favour of the sun behind the
   camera and the defender on the right. A key-moment jump frames the moment's camera hint and rises back after
