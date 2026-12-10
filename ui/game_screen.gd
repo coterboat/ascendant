@@ -215,6 +215,10 @@ var _turn_notice := false  # newcomer round 3: the notice is the turn start's (t
 var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
 var _primer_up := false  # newcomer round 6: the notice shows the Candlewake's first-turn card (WickPrimer; its button says Got it)
+var _foe_up := {}  # newcomer round 7: the first-contact card the notice shows ({"viewer", "seen"}; FoePrimer), {} when it shows another
+var _foe_pending := {}  # newcomer round 7: the first-contact card waiting for the notice up to close ({"viewer", "seen"})
+var _foe_shown := {}  # "<faction id>|<session>" -> true: the first-contact card came, once a game for each person
+var _rulers_lost_noticed := {}  # "<faction id>|<report turn>|<session>" -> true
 var _auto_watched := {}  # M3-5: faction id -> the report turn whose battles auto-watch already played for them
 var chronicle := SiegeChronicle.new()  # M3c S-3: the first-siege sentences and the victory screen's siege numbers
 
@@ -712,10 +716,12 @@ func announce_turn_start() -> void:
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
 	announce_losses()
+	announce_ruler_lost()  # newcomer round 7: a ruler lost in battle, said the turn it happens
 	announce_dangers()
 	announce_auto_research()
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
+	announce_first_contact()  # newcomer round 7: a card of its own, after whatever notice is up
 
 
 ## Newcomer round 5 (start of turn: the notice, the Chronicle and the playback, 3-4 dismissals; "Province lost" up while the playback was
@@ -827,6 +833,87 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 		text += " Your odds: %s." % "; ".join(odds)
 	text += " Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake]
 	return {"title": "Danger at %s: besieged" % p.name, "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
+
+
+## Newcomer round 7 (t05: the Ever-Regent fell in a battle on turn 5, and "1 ruler lost" on the end screen was the first the player knew):
+## on the turn a battle cost the person at the controls their ruler, a notice that waits for OK says where it fell, what happens next (the
+## report's own sentence: the successor, where and when) and what it costs until then. Once per seat and turn. Returns its text, or "".
+func announce_ruler_lost() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var key := "%s|%d|%d" % [fid, int(report.get("turn", 0)), session.get_instance_id()]
+	if int(report.get("turn", 0)) <= 0 or _rulers_lost_noticed.has(key):
+		return ""
+	var n := ruler_lost_notice(report.get("events", []), session.state_for(fid), fid)
+	if n.is_empty():
+		return ""
+	_rulers_lost_noticed[key] = true
+	_add_notice(String(n.title), String(n.text))
+	return String(n.text)
+
+
+## The ruler-lost notice for `viewer` from its report's `events` on its view `state`: {"title", "text"}, or {} when its ruler didn't fall.
+## Pure: tests read it without a screen.
+static func ruler_lost_notice(events: Array, state: GameState, viewer: String) -> Dictionary:
+	for e in events:
+		if String((e as Dictionary).get("type", "")) != "ruler_died" or Array(e.get("factions", [])).is_empty() or String(e.factions.front()) != viewer:
+			continue
+		var provinces: Array = e.get("provinces", [])
+		var places := provinces.map(func(pid): return TurnResolver._province_name(state, String(pid)))
+		var where := " and ".join(places) if not places.is_empty() else "in battle"
+		var name := RulerRules._cap(String(e.get("numbers", {}).get("name", "your ruler")))
+		var text := "%s Until the successor comes you have no ruler ability, no ruler in battle and no sacrifice; your mandates stay. The Ruler panel and the codex's Rulers page say more." % String(
+			e.get("text", ""))
+		return {"title": "Your ruler fell at %s" % where, "text": text, "name": name}
+	return {}
+
+
+## Newcomer round 7 (the Crown against the Candlewake: "fighting them felt like fighting any other faction with odd unit names"): the first
+## time the person at the controls sees an army or the land of a rival that keeps a flame (FoePrimer.first_contact, on their own view:
+## fog-true), a card of its own in the notice, like the Candlewake's own first-turn card: where they were seen, their flame and how it
+## moves, how to beat them, their harbours, the Wake, their rituals and the rising dead, each term a link to its codex page, and the
+## "Fighting the Candlewake" page. Once a game for each person; it waits for any notice already up (its OK brings it). Returns its text.
+func announce_first_contact() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var key := "%s|%d" % [fid, session.get_instance_id()]
+	if not _foe_shown.has(key):
+		var seen := FoePrimer.first_contact(session.state_for(fid), session.view_before(fid), fid)
+		if seen.is_empty():
+			return _show_foe_when_free()
+		_foe_shown[key] = true
+		_foe_pending = {"viewer": fid, "seen": seen}
+	return _show_foe_when_free()
+
+
+## The first-contact card, when one waits and no other notice is up. Returns its text ("" when it didn't show).
+func _show_foe_when_free() -> String:
+	if _foe_pending.is_empty() or session == null or session.phase() != GameSession.Phase.ORDERS:
+		return ""
+	var fid := String(_foe_pending.viewer)
+	if session.current_player() != fid or (notice_panel != null and notice_panel.visible):
+		return ""
+	var card := _foe_pending
+	_foe_pending = {}
+	var st := session.state_for(fid)
+	var seen: Dictionary = card.seen
+	show_notice(FoePrimer.title(st, String(seen.faction)), "")
+	notice_label.visible = false
+	notice_links.text = FoePrimer.bbcode(st, fid, String(seen.faction), seen)
+	notice_links.visible = true
+	_foe_up = card
+	notice_ok.text = "Got it"
+	notice_ok.tooltip_text = TooltipText.plain("Got it", "Hide this card. Each word in it opens its codex page; the codex's \"%s\" page has it all." % String(
+		RulesCodex.entry(FoePrimer.CODEX).get("title", "")))
+	return notice_links.get_parsed_text()
+
+
+## True while the notice shows the first-contact card.
+func foe_card_up() -> bool:
+	return not _foe_up.is_empty() and notice_panel != null and notice_panel.visible
 
 
 ## Newcomer round 2 (t19: the capital, 22 units and the ruler behind a 9/9 citadel, fell in one turn to an army the plates showed only as
@@ -1037,6 +1124,7 @@ func wick_primer_up() -> bool:
 func _primer_gone() -> void:
 	if notice_links != null:
 		notice_links.visible = false
+	_foe_up = {}  # newcomer round 7: the first-contact card shares the links
 	if _primer_up:
 		_primer_up = false
 		GameSettings.mark_hint_seen(WickPrimer.HINT)
@@ -1298,6 +1386,8 @@ func open_settings() -> void:
 ## A small notice under the realm plaque that never blocks the map. OK hides it, and so does End turn.
 func show_notice(title: String, text: String) -> void:
 	_bind()
+	if not _foe_up.is_empty() and notice_panel.visible:
+		_foe_pending = _foe_up  # newcomer round 7: a notice over the first-contact card: the card comes back when it closes
 	_primer_gone()  # newcomer round 6: a notice over the Candlewake's card ends it (it was read, or the turn moved on)
 	notice_title.text = title
 	notice_label.text = text
@@ -1408,6 +1498,7 @@ func _on_notice_ok() -> void:
 	_primer_gone()
 	if fog_was_up:
 		show_wick_primer()  # newcomer round 6: the Candlewake's card waited for the fog hint
+	_show_foe_when_free()  # newcomer round 7: the first-contact card waited for this notice
 
 
 func _go_to_title() -> void:
