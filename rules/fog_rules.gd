@@ -1361,11 +1361,9 @@ static func _seen_in_sight(e: Dictionary, before_sight: Dictionary, after_sight:
 		if n.has(key) and (key != "count" or level == CLEAR):
 			numbers[key] = n[key]
 	var who := [String(factions.front())]
-	var codex := String(e.get("codex", ""))
-	if t == "risen":
-		codex = MarkRules.CODEX
+	var page := MarkRules.CODEX if t == "risen" else String(e.get("codex", ""))  # the dead rising: the Wake's page
 	return {"type": shown_type, "phase": String(e.get("phase", "")), "provinces": [pid], "factions": who, "armies": [],
-		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after), "codex": codex, "rebuilt": true}
+		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after), "codex": page, "rebuilt": true}
 
 
 static func _sees_whole(row: Dictionary, e: Dictionary, viewer: String) -> bool:

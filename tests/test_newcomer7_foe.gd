@@ -173,10 +173,10 @@ func test_a_province_hover_names_its_wake() -> void:
 
 func test_a_ritual_and_the_dead_rising_in_sight_are_in_the_report() -> void:
 	var s := _create([CROWN, WAKE], {"rulers": true, "paths": true, "magic": true, "fog": true})
-	var cast := {"type": "ritual_cast", "phase": "rituals", "provinces": ["thornvale"], "factions": [WAKE], "armies": ["x"], "cause": "cast_order",
+	var cast := {"type": "ritual_cast", "phase": "rituals", "provinces": ["ironspike"], "factions": [WAKE], "armies": ["x"], "cause": "cast_order",
 		"numbers": {"ritual": "kindle", "until_turn": 0, "global": false, "gold": 10}, "text": "secret", "codex": "spell_kindle"}
 	var shown := FogRules.filter_events([cast], CROWN, s, s)
-	assert_eq(shown, [], "Thornvale out of the Crown's sight: nothing")
+	assert_eq(shown, [], "Ironspike out of the Crown's sight: nothing")
 	var a := _wake_army(s)
 	a.location = "thornvale"
 	cast.provinces = ["highcrag"]
