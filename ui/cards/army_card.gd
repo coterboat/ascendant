@@ -200,6 +200,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
 	box.add_child(strip)
+	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 
 	if a.ruler == null:
 		_add_stats(a, box)
@@ -224,6 +225,17 @@ func _build_panel(a: Army, mine: bool) -> void:
 		return
 	_add_composition(a, box)
 	_add_magic_lines(a, box)  # M5-6
+
+
+## Owner-approved polish (12-10): the ruler's face on its army's card says on hover what losing the army costs (RulerFace.loss_line),
+## ahead of what the face said before.
+func _face_hover(face: Control, a: Army) -> void:
+	var tip := RulerFace.tooltip(state, viewing_faction_id, a)
+	if face == null or tip.is_empty():
+		return
+	face.tooltip_text = tip + ("\n\n" + face.tooltip_text if not face.tooltip_text.is_empty() else "")
+	if face.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		face.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 ## Units, strength and (under fog) sight: the numbers of the army, each explaining itself.
@@ -733,7 +745,9 @@ func _build_stand_in(a: Army) -> void:
 			TooltipText.plain("A rival ruler", RulesCodex.text("intel")), UiPalette.TEXT_SECONDARY, box)
 		note.name = "RulerFogNote"
 		link(note, "rival_known")
-		RulerPanel.fill(box, state, a, map.request_codex)
+		# The ruler's face only while it is seen: a remembered ghost keeps its name but not its face (RulerFace.shows_face).
+		RulerPanel.fill(box, state, a, map.request_codex, RulerFace.shows_face(state, viewing_faction_id, a))
+		_face_hover(box.find_child("RulerPortrait", true, false) as Control, a)
 		return
 	var total: Dictionary = a.seen.get("total", {})
 	var count_text := FogView.range_text(total)
