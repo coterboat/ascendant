@@ -253,6 +253,9 @@ func _add_stats(a: Army, box: Control) -> void:
 ## says it on its card, in the rules' words (WickRules.flame_text), linked to Wick (Guttering at flame 0). The hover says what moves it
 ## and what a harbour is. Nothing for an army with no flame.
 func _add_flame_line(a: Army, box: Control) -> void:
+	if a.owner != viewing_faction_id:
+		_add_foe_flame_line(a, box)  # newcomer round 7: a rival's flame, in its opponent's words
+		return
 	var text := WickRules.flame_text(state, a)
 	if text.is_empty():
 		return
@@ -264,6 +267,23 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## Newcomer round 7 (facing the Candlewake: their flame was never visible to an opponent): a rival army that keeps a flame says it on its
+## card as its opponent reads it (FoePrimer.flame_words): "Flame 3 (hot: its regulars hit harder, +2 attack). Make it wait outside its
+## harbours: it cools 1 a turn." Under fog only an army in clear sight shows its flame (FogRules gives the stand-in its exact flame
+## there and nowhere else), so a glimpsed or remembered one says "Flame unknown" and why. Linked to "Fighting the Candlewake".
+func _add_foe_flame_line(a: Army, box: Control) -> void:
+	var text := FoePrimer.flame_words(state, a)
+	if text.is_empty():
+		return
+	var tip := "%s\n\nA hot army's regulars hit harder: they fight at the flame minus 1 attack. A win raises its flame by 1; a turn without a battle lowers it, unless it ends the turn in one of their harbours (their forts, and their land on the Wake-Line or in Deep Wake). At 0 it gutters. Under fog you see an army's flame only while it is in clear sight." % text
+	var colour := UiPalette.NEGATIVE.lightened(0.25) if a.flame >= 2 else (UiPalette.GILT if a.flame == 0 else UiPalette.TEXT_SECONDARY)
+	var line := add_text(text, "", colour, box)
+	line.name = "FlameLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = "Their flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
+	CodexLink.attach(line, FoePrimer.CODEX, map.request_codex)
 
 
 ## The commander, then the fighters by kind, each with its portrait and count and the breakdown of the count.
@@ -503,7 +523,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 		# the province's lead army (danger_lead); the others say in one line that it is there, the whole of it on hover.
 		var lead := danger_lead(state, viewing_faction_id, a.location)
 		if lead != null and lead.id != a.id:
-			text = "Danger here: %s. The whole warning is on %s's card (hover for it)." % [Forecast.odds_short(dangers[0].odds),
+			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.odds_short(dangers[0].odds),
 				TurnReportText.army_name(state, lead.id, lead.owner)]
 	else:
 		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
@@ -742,6 +762,8 @@ func _build_stand_in(a: Army) -> void:
 	var count := add_text("Fighters: %s" % count_text, tip, UiPalette.TEXT_PRIMARY, box)
 	count.name = "FightersLabel"
 	link(count, kind, b)
+	if a.ruler == null:
+		_add_foe_flame_line(a, box)  # newcomer round 7: its flame in clear sight, "Flame unknown" and why otherwise
 	for line in b.lines:
 		var type_id := String(line.get("type", ""))
 		var row: Control = unit_row(box, type_id, a.owner, int(line.value)) if not type_id.is_empty() else box

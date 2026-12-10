@@ -2069,6 +2069,31 @@ static func caster_name(caster: Dictionary) -> String:
 ## Warmth or Wax Skin, 10 research, in the Magic tab), then recruit them at a fort of yours (Recruit on its card)." Once it knows one:
 ## "To get Chandler's Apprentices, recruit them at a fort of yours (Recruit on its card) and cast from their army, or keep them in this
 ## one." Without sieges the fort is the capital. "" for a faction with no mage.
+## Newcomer round 7 (fighting the Candlewake, "their rituals were never announced"): what a ritual a rival cast does, in that
+## rival's opponent's words, from the spell's own numbers, for a ritual of the kinds a flame-keeper casts: "It warms one of their armies
+## by 1 flame at once (never above 3), so it hits harder in this turn's battles." "Through turn 9 their regulars fight every battle as
+## if 1 flame hotter." "Snuffed rise as an army of their own there, through turn 9." "One of their armies is blessed through turn 9:
+## it heals 12 hit points a turn and fights with +1 morale." `until_turn` is the ritual's last turn (0: unknown). "" for any other.
+static func seen_words(spell_id: String, until_turn: int = 0) -> String:
+	var s := spell_data(spell_id)
+	var through := " through turn %d" % until_turn if until_turn > 0 else " for a few turns"
+	match String(s.get("kind", "")):
+		"flame":
+			return "It warms one of their armies by %d flame at once (never above %d), so it hits harder in this turn's battles." % [
+				int(s.get("value", 1)), WickRules.VIGIL_MAX]
+		"global":
+			if int(s.get("flame_bonus", 0)) > 0:
+				return "%s their regulars fight every battle as if %d flame hotter." % [RulerRules._cap(through.strip_edges()), int(s.flame_bonus)]
+		"summon":
+			var sm := summon_data(String(s.get("summon", "")))
+			if not sm.is_empty():
+				return "%s rise as an army of their own there,%s; they fade after that." % [String(sm.get("name", "Summoned creatures")), through]
+		"blessing":
+			return "One of their armies is blessed%s: it heals %d hit points a turn and fights with %+d morale." % [through, int(s.get("value", 0)),
+				int(s.get("morale", 0))]
+	return ""
+
+
 static func how_to_get_mage(state: GameState, faction_id: String) -> String:
 	var mage := String(mage_data(faction_id).get("name", ""))
 	if mage.is_empty() or state == null:

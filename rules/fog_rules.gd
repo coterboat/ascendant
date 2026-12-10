@@ -1328,10 +1328,44 @@ static func filter_events(events: Array, viewer: String, before: GameState, afte
 					moves[key] = {"index": out.size(), "armies": [], "event": e}
 					out.append({})
 				moves[key].armies.append(String(e.armies[0]))
+		if FogData.SEEN_IN_SIGHT.has(t):
+			var seen := _seen_in_sight(e, before_sight, after_sight, after)  # newcomer round 7: what a flame-keeper did in your sight
+			if not seen.is_empty():
+				out.append(seen)
 	for key in moves:
 		var m: Dictionary = moves[key]
 		out[m.index] = _rebuilt_move(m.event, m.armies, before_sight, after_sight, before, after)
 	return out
+
+
+## Newcomer round 7 (FogData.SEEN_IN_SIGHT): a rival's ritual or rising dead rebuilt for a viewer that saw where it happened, or {}.
+## Only for a faction that keeps a flame (the Candlewake), and never for a global ritual (already heralded). A ritual counts where
+## its caster stood as the turn began (the rituals phase comes first: `before_sight`), the dead where they rose as it ended
+## (`after_sight`). The count of the risen is given only in clear sight. The event carries FogData.SEEN_NUMBERS, the province
+## and a FogData.TEXT sentence; never an army id.
+static func _seen_in_sight(e: Dictionary, before_sight: Dictionary, after_sight: Dictionary, after: GameState) -> Dictionary:
+	var t := String(e.get("type", ""))
+	var factions: Array = e.get("factions", [])
+	if factions.is_empty() or not WickRules.has_wick(String(factions.front())) or e.get("provinces", []).is_empty():
+		return {}
+	var n: Dictionary = e.get("numbers", {})
+	if t == "ritual_cast" and bool(n.get("global", false)):
+		return {}
+	var pid := String(n.get("province", "")) if t == "risen" else String(e.provinces.front())
+	var level := String((before_sight if t == "ritual_cast" else after_sight).get(pid, VEILED))
+	if level == VEILED:
+		return {}
+	var shown_type := String(FogData.SEEN_IN_SIGHT[t])
+	var numbers := {"province": pid, "how": t}
+	for key in FogData.SEEN_NUMBERS.get(shown_type, []):
+		if n.has(key) and (key != "count" or level == CLEAR):
+			numbers[key] = n[key]
+	var who := [String(factions.front())]
+	var codex := String(e.get("codex", ""))
+	if t == "risen":
+		codex = MarkRules.CODEX
+	return {"type": shown_type, "phase": String(e.get("phase", "")), "provinces": [pid], "factions": who, "armies": [],
+		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after), "codex": codex, "rebuilt": true}
 
 
 static func _sees_whole(row: Dictionary, e: Dictionary, viewer: String) -> bool:
@@ -1528,6 +1562,23 @@ static func text_for(t: String, numbers: Dictionary, provinces: Array, factions:
 			p["name"] = RulerRules._cap(String(numbers.get("name", "")))
 		"ritual_cast", "ritual_fell", "curse_bit":
 			p["ritual"] = MagicRules.spell_name(String(numbers.get("ritual", "")))  # M5-6: the spell's name, never its id
+			var seen_what := MagicRules.seen_words(String(numbers.get("ritual", "")), int(numbers.get("until_turn", 0)))
+			if t == "ritual_cast" and not factions.is_empty() and WickRules.has_wick(String(factions.front())) and not seen_what.is_empty():
+				text += " " + seen_what  # newcomer round 7: what a flame-keeper's heralded ritual does, in a rival's words
+		"ritual_seen":  # newcomer round 7: a flame-keeper's ritual cast in your sight
+			p["ritual"] = MagicRules.spell_name(String(numbers.get("ritual", "")))
+			p["what"] = MagicRules.seen_words(String(numbers.get("ritual", "")), int(numbers.get("until_turn", 0)))
+		"risen_seen":  # newcomer round 7: the dead rising in your sight
+			var fid := String(factions.front()) if not factions.is_empty() else ""
+			var count := int(numbers.get("count", 0))
+			var unit := type_name(state, fid, String(numbers.get("unit", "")))
+			p["count"] = (": %s" % MusterRules.count_word(count) + " " + (MarkRules._one_name(unit) if count == 1 else unit)) if count > 0 and not unit.is_empty() else ""
+			if String(numbers.get("how", "")) == "harvest":
+				p["how"] = "Their ruler's Harvest raised them after a win there."
+			else:
+				var every := int(MarkRules.risen_rule(state, fid).get("every", 0))
+				p["how"] = "Land they have held long enough (Deep Wake) raises one every %d turns; take it from them to stop it." % every if every > 0 \
+					else "Land they have held long enough (Deep Wake) raises them; take it from them to stop it."
 		"mark_stage", "scar_formed", "scar_consumed":  # CW-1: the marks on the land; a sentence may start with the province
 			p["Province"] = RulerRules._cap(String(p.province))
 			p["stage_name"] = MarkRules.stage_name(String(factions[0]) if not factions.is_empty() else "", int(numbers.get("stage", 0)))

@@ -80,6 +80,8 @@ var _base_tooltip := ""
 var _head_tooltip := ""
 var _fog_tooltip := ""
 var _marks_text := ""
+var _wake_text := ""  # newcomer round 7: the Wake on this province as the viewer reads it (FoePrimer.wake_words)
+var _viewer := ""  # newcomer round 7: whose map this is (a rival's flame is said in its opponent's words)
 var _answer := ""
 const CLICK_HINT := "Click to see its terrain, income and armies."
 
@@ -155,6 +157,8 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	_head_tooltip = TooltipText.plain("%s: %s%s, owned by %s" % [p.name, p.terrain.capitalize(), " (%s)" % grown if not grown.is_empty() else "",
 		owner_name], _answer)
 	_marks_text = marks_text(p, state.sieges)
+	_viewer = viewer
+	_wake_text = FoePrimer.wake_words(state, p.id, viewer)  # newcomer round 7: marks are public, like owners and terrain
 	_compose_tooltip()
 	CodexLink.attach(self, TooltipText.codex_for("province"), codex_requested.emit)
 
@@ -332,7 +336,7 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 				+ "\n\n" + b.tooltip_text
 		else:
 			b.text = FogView.badge_text(state, a)
-			b.tooltip_text = TooltipText.from_breakdown(FogView.army_breakdown(state, viewer, a, before)) + "\n\n" + TooltipText.wrap_text("Click to see it on the card.")
+			b.tooltip_text = TooltipText.from_breakdown(FogView.army_breakdown(state, viewer, a, before)) + _flame_paragraph(state, a) + "\n\n" + TooltipText.wrap_text("Click to see it on the card.")
 			CodexLink.attach(b, "last_seen" if level == FogData.MEMORY else "estimates", codex_requested.emit)
 		if level == FogData.MEMORY:
 			b.modulate = Color(0.78, 0.78, 0.82, 0.7)  # a grey ghost: remembered, not seen
@@ -513,6 +517,8 @@ func _draw_sprout() -> void:
 ## paragraph for its own words: marks_paragraph()).
 func _compose_tooltip() -> void:
 	var parts := [_head_tooltip]
+	if not _wake_text.is_empty():
+		parts.append(TooltipText.wrap_text(_wake_text))  # newcomer round 7: right under the answer, so a foe's harbour reads at a glance
 	if not _fog_tooltip.is_empty():
 		parts.append(TooltipText.wrap_text(_fog_tooltip))
 	parts.append(TooltipText.wrap_text(_marks_text))
@@ -615,13 +621,22 @@ func _army_badge(state: GameState, a: Army, seats: Array) -> Button:
 		b.add_child(_ruler_ring())
 	else:
 		var units := Breakdown.army_units(state, a.id)
-		b.tooltip_text = TooltipText.from_breakdown(units) + "\n\n" + TooltipText.wrap_text(whose + "Click to select this army.")
+		b.tooltip_text = TooltipText.from_breakdown(units) + _flame_paragraph(state, a) + "\n\n" + TooltipText.wrap_text(whose + "Click to select this army.")
 		if state.sieges and a.engines > 0:  # M3c S-3 (§9.1): the siege engines it carries
 			b.tooltip_text += "\n\n" + TooltipText.wrap_text("It carries %s: they don't fight; +%d siege damage each while besieging, for every %d troops with them." % [
 				SiegeRules.engines_text(a.owner, a.engines), int(FortData.SIEGE.engine), int(FortData.SIEGE.troops_per_engine)])
 		CodexLink.attach(b, TooltipText.codex_for("army_units", units), codex_requested.emit)
 	b.pressed.connect(func(): army_pressed.emit(a.id))
 	return b
+
+
+## Newcomer round 7: a rival army's flame on its badge's (and its 3D plate's) hover, as its opponent reads it (FoePrimer.flame_words): exact in
+## clear sight, "Flame unknown" and why otherwise. "" for the viewer's own army, or one that keeps no flame.
+func _flame_paragraph(state: GameState, a: Army) -> String:
+	if a.owner == _viewer:
+		return ""
+	var words := FoePrimer.flame_words(state, a)
+	return "" if words.is_empty() else "\n\n" + TooltipText.wrap_text(words)
 
 
 ## The ruler's second ring (STYLE_BIBLE.md 2.4, "ruler present"): gilt, outside the badge's player colour,

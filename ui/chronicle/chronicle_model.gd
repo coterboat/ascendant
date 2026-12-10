@@ -254,6 +254,9 @@ const TABLE := {
 	},
 	# CW-3 (#254, §3.6): the dead rising from Deep Wake are their owner's news alone.
 	"risen": {"default": ["realm", "recruits_raised", "realm_minor", "The dead rose at {place}", "{row}", "o"]},
+	# Newcomer round 7 (FogData.SEEN_IN_SIGHT): a flame-keeper's ritual cast, or its dead rising, where you could see it
+	"ritual_seen": {"default": ["magic", "ritual_cast", "magic", "{Who} cast {ritual} at {place}", "{row}", ""]},
+	"risen_seen": {"default": ["abroad", "recruits_raised", "abroad", "The dead rose for {who} at {place}", "{row}", ""]},
 	# Three seats (EliminationRules): a faction going out is everyone's news, and the first card of the turn.
 	"faction_out": {
 		# No medallion of its own yet (new art would go through a review batch): the nearest each faction already ships.
@@ -274,7 +277,8 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
-	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out"]  # CW-1, CW-3: the Candlewake's
+	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out",
+	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
@@ -348,7 +352,8 @@ static func _describe(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 	if type == "army_moved" and _first_faction(e) == viewer:
 		return {}  # your own march: the board shows it
 	var involved := bool(e.get("synthetic", false)) or _involves(e, viewer)  # a fog fold event is the viewer's own sight
-	if not involved and String(FogData.AUDIENCE.get(type, {"others": "none"}).get("others", "none")) == "none":
+	var seen_in_sight := FogData.SEEN_IN_SIGHT.values().has(type)  # newcomer round 7: rebuilt for you because you saw it
+	if not involved and not seen_in_sight and String(FogData.AUDIENCE.get(type, {"others": "none"}).get("others", "none")) == "none":
 		return {}  # a rival's private business (its recruits, its gold): not announced, fog or not
 	var variant_key := variant(e, ctx)
 	if variant_key.is_empty():
@@ -596,7 +601,7 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		"sacrificed":
 			f["kept_before"] = int(numbers.get("kept_before", 0))
 			f["kept_after"] = int(numbers.get("kept_after", 0))
-		"ritual_cast", "ritual_fell", "curse_bit", "enchantment_began", "enchantment_ended":
+		"ritual_cast", "ritual_fell", "curse_bit", "enchantment_began", "enchantment_ended", "ritual_seen":
 			var rid := String(numbers.get("ritual", ""))
 			if not rid.is_empty():
 				f["ritual"] = MagicRules.spell_name(rid)
