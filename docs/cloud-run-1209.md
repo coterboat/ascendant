@@ -480,7 +480,7 @@ Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 
 | line | status | evidence |
 | --- | --- | --- |
 | 1. Pickable, no preview or placeholder words | **met except the box** | placeholder words gone (ecad0dd); the "Candlewake (preview)" box and its "numbers may still change" lines stay until the director files the card to take it off |
-| 2. Complete to the others' standard | **met** | every item's tooltip, codex page and report line listed in `test_cw_gaps`; plus the turn-1 card (teach) and first contact (foe) |
+| 2. Complete to the others' standard | **met in play; the single listing test not written** | explanations are tested feature by feature (`test_cw2_explain`, `test_cw3_wake`, `test_cw5_magic`, `test_codex_factions`, `test_cw_gaps`, `test_newcomer6_teach`, `test_newcomer7_foe`), but no one test lists every item with its tooltip, codex page and report line as the bar asks |
 | 3. The computer plays them, and against them | **met** | all four rituals with reasons, Golden/Red plans, one host, presses a rival it outnumbers (cwai, cwhost); the others attack cold armies and wait out hot ones |
 | 4. Balanced: C3 | **met** | Crown 40% and Clans 45% against them (band 40-60%); Crown-Clans 54% |
 | 4. W5 (restated) | **met** | medians 23 and 20 against the control's 20; `test_cw_pair_bands` holds it (with `--balance`) |
@@ -495,7 +495,7 @@ Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 
 | 10. Three-way measured | **met (seat 1 on the floor)** | 60 games: factions 40.0 / 26.7 / 31.7%, seats 25.0 / 36.7 / 36.7%, draws 0, median 29 |
 | 11. Explained, and a newcomer plays one | **met** | new game screen, codex, victory screen, Standings; rounds 6, 8, 9, 10 played games of three |
 
-**Not met as written: lines 4 (W2, W3) and 5 (a report with no unexplained Candlewake rule), and the box in line 1.** Also open: the
+**Not met as written: lines 2 (the single listing test), 4 (W2, W3) and 5 (a report with no unexplained Candlewake rule), and the box in line 1.** Also open: the
 Candlewake lose their capital cheaply in games of three (21 of 60; ticket 14), and two-player computers leave the capital open
 (ticket 13).
 
