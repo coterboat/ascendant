@@ -29,6 +29,8 @@ const W3_BAND := [0.10, 0.20]
 const W4_MIN_WAKE := 2.0
 const W4_MAX_COST := 0.10
 const W5_BAND := [10.0, 16.0]
+## W5 restated 2026-12-10: a Candlewake pair's median decisive game within this many turns of the Crown-Clans control's.
+const W5_WITHIN := 3.0
 const W6_BAND := [0.10, 0.20]
 
 
@@ -192,6 +194,24 @@ static func judge(results: Array) -> Dictionary:
 		j.w["W5"] = _in(float(wk.w5), W5_BAND)
 		j.w["W6"] = _in(float(wk.w6), W6_BAND)
 		j.w5_ok = bool(j.w.W5)
+	# W5 as restated (the director's ruling, 2026-12-10; docs/cloud-run-1209.md, bar line 4): the untouched Crown-Clans control itself
+	# runs past 10-16 with every system on, so each Candlewake pair is held to the control's median: within W5_WITHIN turns of it, with
+	# its win share inside C3. Judged when the control pair was played; "w5_band" keeps the design's 10-16 verdict for the record.
+	var control := "kingdom|beasts"
+	if j.pairs.has(control) and int(j.pairs[control].decisive) > 0:
+		var ok := true
+		var any := false
+		for key in j.pairs:
+			if not String(key).contains("candlewake"):
+				continue
+			any = true
+			var near := absf(float(j.pairs[key].median) - float(j.pairs[control].median)) <= W5_WITHIN
+			j.pairs[key]["w5_near"] = near
+			ok = ok and near and bool(j.c3[key])
+		if any:
+			j["w5_band"] = bool(j.w.get("W5", false))
+			j["w5_control"] = float(j.pairs[control].median)
+			j.w5_ok = ok
 	return j
 
 
@@ -237,7 +257,7 @@ static func to_markdown(j: Dictionary, seeds_text: String = "") -> String:
 		L.append("- **W3** Harvest %s of the force (%d regulars gained; band 10-20%%): %s" % [_pct(float(wk.w3)), wk.force, _mark(bool(j.w.W3))])
 		L.append("- **W4** median provinces at the Wake-Line or deeper after turn 12: %s (%d games got there; band 2+); the Wake's gold %s of income (band at most 10%%): %s" % [
 			Simulator._num(wk.w4_wake), wk.w4_games, _pct(float(wk.w4_cost)), _mark(bool(j.w.W4))])
-		L.append("- **W5** median decisive game %s turns (%d decisive games; band 10-16): %s" % [Simulator._num(wk.w5), wk.w5_games, _mark(bool(j.w.W5))])
+		L.append("- **W5** median decisive game %s turns (%d decisive games; design band 10-16): %s" % [Simulator._num(wk.w5), wk.w5_games, _mark(bool(j.w.W5))])
 		L.append("- **W6** the Risen %s of the force (band 10-20%%): %s" % [_pct(float(wk.w6)), _mark(bool(j.w.W6))])
 	L.append("- **C3:** %s. **Problems** (invariant violations, session and script errors): %d." % [_mark(bool(j.c3_ok)), j.problems])
 	return "\n".join(L)

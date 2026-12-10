@@ -66,7 +66,10 @@ func test_c3_and_w5_are_judged_from_decisive_games() -> void:
 	assert_false(bool(j.c3["kingdom|candlewake"]), "3 of 10 is under 40%")
 	assert_false(bool(j.c3_ok))
 	assert_eq(float(j.wick.w5), 14.5, "W5 is the median decisive length of the Candlewake pairs only")
-	assert_true(bool(j.w5_ok))
+	assert_true(bool(j.w5_band), "the design's 10-16 band, kept for the record")
+	assert_eq(float(j.w5_control), 14.0, "the Crown-Clans control's median decisive game")
+	assert_true(bool(j.pairs["kingdom|candlewake"].w5_near), "14.5 is within 3 turns of the control's 14")
+	assert_false(bool(j.w5_ok), "W5 as restated also needs the pair's win share inside C3, and 3 of 10 misses it")
 	assert_eq(float(j.wick.w1), 2.0, "W1: the median flame a battle began at")
 	assert_eq(int(j.wick.w2_games), 1, "W2: games with guttering")
 	assert_eq(float(j.wick.w3), 0.1, "W3: Harvest's share of the regulars gained")
@@ -98,4 +101,5 @@ func test_the_pairs_hold_c3_and_w5_on_the_fixed_seeds() -> void:
 	for key in j.c3:
 		assert_true(bool(j.c3[key]), "C3: %s's first faction wins %d%% of %d decisive games (band 40-60%%)" % [key,
 			roundi(float(j.pairs[key].share) * 100.0), int(j.pairs[key].decisive)])
-	assert_true(bool(j.w5_ok), "W5: the Candlewake pairs' median decisive game is %s turns (band 10-16)" % str(j.wick.w5))
+	assert_true(bool(j.w5_ok), "W5 (restated 2026-12-10): each Candlewake pair's median within %d turns of the Crown-Clans control's %s, inside C3: %s" % [
+		int(PairMatrix.W5_WITHIN), str(j.get("w5_control", "?")), str(j.pairs.keys().map(func(k): return "%s %s" % [k, str(j.pairs[k].median)]))])
