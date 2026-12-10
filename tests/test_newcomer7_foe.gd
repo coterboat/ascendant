@@ -202,7 +202,7 @@ func test_a_ritual_and_the_dead_rising_in_sight_are_in_the_report() -> void:
 	var items := ChronicleModel.build({"turn": 3, "events": FogRules.filter_events([cast], CROWN, s, s), "fog": true}, FogRules.view_state(s, CROWN), CROWN)
 	assert_eq(items.size(), 1, "the Chronicle has a card for it")
 	if items.size() == 1:
-		assert_eq(String(items[0].headline), "Candlewake cast Kindle at Highcrag")
+		assert_eq(String(items[0].headline), "The Candlewake cast Kindle at Highcrag")
 
 
 # --- 3. which scenario a forecast is for ---------------------------------------------------------
