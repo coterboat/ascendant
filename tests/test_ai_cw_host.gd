@@ -283,3 +283,28 @@ func test_the_codex_says_how_the_computer_gathers_and_presses() -> void:
 	for words in ["one host", "Vigil", "presses the win", "%.1f times the strength" % AIWick.PRESS_RATIO,
 			"%d%% odds or better" % AIWick.PRESS_STORM_PCT]:
 		assert_true(text.contains(words), "the entry says %s" % words)
+
+
+func test_in_a_game_of_three_it_plays_as_before_until_a_rival_is_out() -> void:
+	var errors := []
+	var s := GameState.create(SEED, [CROWN, "beasts", WAKE], {}, {}, errors, "noonfork")
+	assert_eq(errors, [], "a game of three on Noonfork builds")
+	for a in s.armies.duplicate():
+		if a.owner != IndependentData.FACTION_ID and a.ruler == null:
+			s.armies.erase(a)
+	var home := _field(s)
+	assert_true(not home.is_empty(), "a field province next to the Long Vigil")
+	var host := _army(s, WAKE, home, "wickwardens", 5, 1)
+	var band := _army(s, WAKE, home, "wickwardens", 2, 1)
+	var plan := _plan(s, WAKE)
+	assert_eq(plan.merges, [], "two rivals in the game: no merges (the host rules wait for one rival)")
+	var ai := AIPlayer.new()
+	ai.configure(SEED, 2)
+	ai._begin(s, WAKE, SeededRNG.new(SEED), "normal")
+	assert_false(ai._wick.one_rival(), "two rivals")
+	assert_false(ai._wick.pressing(), "and no pressing")
+	s.find_faction("beasts").out_turn = 1
+	ai._begin(s, WAKE, SeededRNG.new(SEED), "normal")
+	assert_true(ai._wick.one_rival(), "with the Clans out, one rival is left")
+	assert_eq(ai._wick.merges().size(), 1, "and the band joins the host: %s" % [band.id])
+	assert_true(host != null)

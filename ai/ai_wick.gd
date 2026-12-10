@@ -37,7 +37,8 @@ extends RefCounted
 ##     fort of ours in reach that holds, else the safest neighbour out of every hot army's reach. Waiting starves the flame.
 ##
 ##
-## cwhost (the host plays to win sooner, not to keep every flame lit; docs/cloud-run-1209.md, the bar's line 4):
+## cwhost (the host plays to win sooner, not to keep every flame lit; docs/cloud-run-1209.md, the bar's line 4). All three rules
+## below play only with one rival left (one_rival): in a game of three the computer plays as before until a rival is out.
 ##   * One host, not many bands (merges): at the start of the plan, armies of ours that stand in one province (in the field: our
 ##     capital and forts keep their garrisons army by army, the smallest set that holds, so bands there stay bands) at the same
 ##     flame become one (a merge takes the lower flame, so at one flame it costs nothing). A small band one flame hotter than the
@@ -46,7 +47,7 @@ extends RefCounted
 ##     it. Never an army at flame 0 into one that burns (that would gutter the host), nor a burning one into an army at 0, nor
 ##     an army under a blessing (it would lose it), nor two commanders into one army. The plan is then made on the board with
 ##     the merges done, the one the rules check it against.
-##   * Pressing the win (pressing, press_step, press_joiners): when we clearly outweigh every rival (PRESS_RATIO times the
+##   * Pressing the win (pressing, press_step, press_joiners), with one rival left: when we clearly outweigh it (PRESS_RATIO times the
 ##     strength we can see, at least PRESS_LAND of the land, from turn PRESS_TURN), the flame is no longer worth more than the
 ##     war: every free army marches on the host and the rival's capital whatever it burns down on the way, our armies next to
 ##     that capital count in the siege and the storm (they march in together), and the host storms it at PRESS_STORM_WIN, since
@@ -261,7 +262,7 @@ func worth_ending(armies: Array, pid: String) -> bool:
 		# on its way to a fight it wins (only a win relights it): taking land at 0 is no reason. cwhost: nor is a harbour any
 		# better than the road at 0 (it gutters in both), so a step that brings it to the host, where the next win relights it,
 		# is worth ending too.
-		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or toward_host(armies, pid)
+		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or (one_rival() and toward_host(armies, pid))
 	if keeps_flame(pid) or purposeful(armies, pid):
 		return true
 	if pressing() and toward_host(armies, pid):
@@ -451,7 +452,7 @@ func cold_moves() -> void:
 			ai._note("Feeding the flame: %s %s the %s at %s (%d%% to win); a win lifts the flame by 1." % [who,
 				"attacks" if armies.size() == 1 else "attack", "Free Holds", ai._province_name(String(fuel.pid)), roundi(float(fuel.rate) * 100.0)])
 			continue
-		if not armies.any(func(a): return a.flame >= 1):
+		if one_rival() and not armies.any(func(a): return a.flame >= 1):
 			# cwhost: at flame 0 a harbour keeps nothing (it gutters there as on the road). Mother Tallow's Vigil relights it, so it
 			# goes to her when she is in reach; otherwise the field moves take it to the host, where the next win relights it.
 			if _floors.has(here):
@@ -821,7 +822,21 @@ func deny_step(g: Dictionary) -> String:
 
 # --- cwhost: pressing the win, and the host ---------------------------------------------------------------
 
-## Whether we press the win this turn (cwhost): our armies are at least PRESS_RATIO times the strength (the rough guess, which
+## Whether one rival is left in the game (cwhost): every rule of the host (merges, pressing, the cold army's march) plays only
+## then. In a game of three they handed the war to the third side (60 games on Noonfork: the Crown won 52%, the Clans 20%), so
+## there the computer plays as before until a rival is out.
+func one_rival() -> bool:
+	if ai == null:
+		return false
+	var n := 0
+	for f in ai._sorted_factions():
+		if f.id != String(ai._fid):
+			n += 1
+	return n == 1
+
+
+## Whether we press the win this turn (cwhost): one rival is left in the game (in a game of three, pressing one rival hands the
+## war to the other), our armies are at least PRESS_RATIO times the strength (the rough guess, which
 ## counts the flame) of every rival's armies we can see, we hold at least PRESS_LAND of the provinces, and it is turn PRESS_TURN or later. Then the
 ## flame is worth less than the war, and the host marches and storms (press_words says why). False for a faction with no flame.
 func pressing() -> bool:
@@ -844,6 +859,8 @@ func _read_press() -> String:
 		if p.owner == fid:
 			held += 1
 	if float(held) < PRESS_LAND * float(state.provinces.size()):
+		return ""
+	if not one_rival():
 		return ""
 	var ours: int = ai._units(ai._mine).size()
 	var words := []
@@ -929,7 +946,7 @@ func vigil_near(here: String) -> String:
 ## never an army under a blessing (it would lose it), never two commanders into one army. Each order is checked with
 ## MusterRules on the board the earlier ones leave. [] for a faction that keeps no flame. Its note says what it did.
 func merges() -> Array:
-	if not on:
+	if not on or not one_rival():
 		return []
 	var state: GameState = ai._state
 	var fid := String(ai._fid)
