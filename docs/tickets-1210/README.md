@@ -16,3 +16,4 @@ repo's issues, ready to lift into GitHub. None is opened on GitHub from this run
 | 08-per-map-board-size.md | Noonfork is drawn as a stretched wheel |
 | 09-byte-gate-depth.md | The byte gate replays 3 turns and went stale unseen |
 | 10-tray-at-125.md | At 125% with 9+ orders the tray shows only number and icon |
+| 11-game-length.md | A game with every system on runs a median of 20 turns |

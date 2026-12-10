@@ -14,3 +14,7 @@ met; "after" shots are this branch, `claude/ascendant-48h-1209`, with the fix. R
 | 04a_before_no_battle_promised.jpg | Before (round 3): "Blackwood: besiege, no battle this turn"; the army inside marched out, met the player on the border, and the player lost two armies and the king. | round 2's fixes merged |
 | 04b_after_border_battle_warned.jpg | After (staged on round 3's position, flat map): "if the army inside marches out at you: border battle: likely loss · won 0 of 24". | 2a70dcd |
 | 05_best_oath_preview.jpg | The game at its best: the Oath of Blood's preview, what you gain and lose, every unit before → after, and how they'll look. | round 2's build |
+| 06a_before_undefended_beside_a_stack.jpg | Before (round 6, turn 29): "Redfallow: undefended, capture it", with the Clans' ruler and six armies next door. The player's 56 fighters died that turn. | ecad0dd |
+| 06b_after_forecast_names_rivals_next_door.jpg | After (staged, Noonfork): "Hollowcross: empty now, but not safe · the Clans' army (~30) + 1 more next door · if they come: likely loss · won 0 of 24". | c7a1f72 |
+| 07a_before_no_standings.jpg | Before (round 6, the same moment): in a game of three the top bar only names each rival and "in sight now"; no land, income or strength, nothing on whether the rivals fight each other. | ecad0dd |
+| 07b_after_three_way_standings.jpg | After (staged, Noonfork): the Standings hover, as far as you know: each faction's provinces, land income and fighters, who holds the most land, the rivals' last fight, how a game of three is won. | 8d09f99 |

@@ -264,7 +264,21 @@ contact, a line forms, and the losers break and run; formations may move during 
 result and stages it, never contradicting it (a test that the staged winner and losses equal the resolved ones for 50 seeds); siege
 ladders and rams are a later job.
 
-**Lanes now:** cwbal (balance; claude/b6-cwbal); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
+**Lanes cwbal and board merged (5f4df56, b0ca043).** cwbal: a pair matrix (`tools/autoplay/pairs.gd`, every pair, both seat orders,
+bands C3 and W1-W6) and the test `test_cw_pair_bands` (fast in the suite; the full seeds 1-30 check runs with `--balance`); one data
+change kept from three measured: the Wake-Line after 2 turns held (was 3) and the Risen every 5 turns (was 4), which brings W1 (flame
+at battle, median 2) and W6 (Risen 16-19%) into band and keeps C3; codex and lock-in wording follow the numbers. Still out: W2
+(guttering in 67-68% of games), W3 (Harvest 2%), W5 (above). The cause, traced on four seeds: the computer splits the host into dozens
+of tiny armies (97 by turn 44 on seed 13) and leaves cold armies shuttling between harbours; it holds most of the map but doesn't take
+the capital for 30 turns. Lane cwhost (claude/b8-cwhost) fixes that play. **For you:** with the Wake-Line at 2, Sitting Up Early and the
+Oath of the Kept's "a turn sooner" overlap, so the second adds nothing.
+board: march forecasts name rival armies next door and the odds if they come ("Hollowcross: empty now, but not safe"); plates on every
+map read as their own province (a probe over every map); a refused march names the province's neighbours; a Standings chip in games of
+three (land, income, fighters as far as you know, the rivals' last fight, how a game of three is won); with two rivals the computer
+marches on the one with more land (survivors fought each other before the first fall in 63% of 60 games, was 50%; seats 38/33/25%,
+the third exactly on the band's floor). three_way_records re-recorded in that commit (proof: matched on the commit before).
+
+**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
 reachable enemies, Noonfork plates, three-way standings, the computer's target with two rivals; claude/b7-board); art (Ludo review
 batches and concepts; claude/ascendant-review-1209).
 
@@ -279,6 +293,12 @@ batches and concepts; claude/ascendant-review-1209).
 4. **Balanced on the same seeds:** each pair (Crown-Clans, Crown-Candlewake, Clans-Candlewake) 40-60% over pooled presets, both seat
    orders, independents on (design band C3); median decisive game 10-16 turns in Candlewake pairs (W5); W1-W4 and W6 reported. A
    test holds C3 and W5.
+   **W5 restated 2026-12-10 (the director's ruling):** under the same settings and seeds, each Candlewake pair's median length is
+   within 3 turns of the Crown-Clans control's median, and its win share stays inside C3. Reason: the untouched Crown-Clans control
+   itself runs a median of 20 turns with every system on, so no faction can be held to 10-16 (that is ticket 11, the owner's call).
+   Measured (seeds 1-30, every system on, independents on, both seat orders, presets pooled): Crown-Clans Crown 54%, median 20;
+   Candlewake-Crown Candlewake 57%, median 25; Candlewake-Clans Candlewake 50%, median 23. **Not met yet** (23-25 against 20).
+   W3 (Harvest 10-20% of force; 2% measured) is not restated: one data change is being tried; if none reaches it, it stays unmet.
 5. **A newcomer finishes a game as them and one against them** (two newcomer rounds), with no crash, no error line, and no moment their
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
