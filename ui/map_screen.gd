@@ -103,6 +103,13 @@ var state: GameState = null
 var viewing_faction_id := ""
 var selected_province_id := ""
 var selected_army_id := ""
+## Newcomer round 10 (t16): the two-click move (select your army, click another province: it marches there) is armed only by
+## selecting the army. Any other order (a merge, a split, a recruit, a ritual, a siege tick), Esc and selecting something else disarm
+## it, so the next click on a province selects that province and never orders a march nobody meant (a merge left the Highgate army
+## selected, and a click meant to select Crownkeep became a King's Roads march for the whole army). The March button arms it again.
+var _move_armed := false
+## True while queue_move runs: its own order change keeps the move armed.
+var _march_ordering := false
 var regions := {}  # province id -> ProvinceRegion
 var board_text_floor := 0  # UI-FIT (#237): the least font size of the 2D plates' text, in canvas pixels (_apply_board_text_floor)
 var orders: OrdersController = null  # issue #6: the viewing faction's orders this turn
@@ -249,7 +256,7 @@ func _select_province(province_id: String, keep_army: bool, frame: bool = true) 
 	# An army that already has its move (or a ritual) is done for the turn: a click elsewhere just selects there. Newcomer playtest
 	# (12-09, turn 2): after ordering a march the player clicked Highcrag to look at it, and its card said "The Crown's 3rd already
 	# has a move order this turn", a refusal of a second march they never meant, which read as the last march's message left over.
-	if mover and orders and _has_its_move(mover.id) and not cards.marching:
+	if mover and orders and not cards.marching and (not _move_armed or _has_its_move(mover.id)):
 		mover = null
 	if mover and orders and mover.owner == viewing_faction_id and mover.location != province_id:
 		var refused := queue_move(mover.id, province_id)
@@ -275,6 +282,19 @@ func _select_province(province_id: String, keep_army: bool, frame: bool = true) 
 	if frame and board != null and board.has_method("keep_in_view") and hud.has_layout():
 		board.call("keep_in_view", province_id, hud.framing_area())  # UI-FIT (#237): never left under the card it opens
 	province_selected.emit(province_id)
+
+
+## True when a click on another province would order the selected army's march: the March strip is up, or the army was just
+## picked and nothing else was ordered since (newcomer round 10, t16).
+func move_armed() -> bool:
+	return (cards != null and cards.marching) or (_move_armed and not selected_army_id.is_empty())
+
+
+## Ends the two-click move and the March strip: the next click on a province selects it (newcomer round 10, t16).
+func disarm_move() -> void:
+	_move_armed = false
+	if cards != null and cards.marching:
+		cards.end_march()
 
 
 ## True when army `army_id` already has its order for the turn: a march or a ritual (the two the army card's March offers).
@@ -304,6 +324,7 @@ func select_army(army_id: String) -> void:
 	if army == null:
 		return
 	selected_army_id = army_id
+	_move_armed = true  # a fresh pick of an army: the next click on another province is its march (until another order)
 	_select_province(army.location, true)
 	army_selected.emit(army_id)
 
@@ -358,7 +379,7 @@ func armies_sharing(army_id: String) -> Array:
 func preview_move(province_id: String) -> String:
 	_bind()
 	var text := ""
-	var army: Army = board_army(selected_army_id) if state else null
+	var army: Army = board_army(selected_army_id) if state and move_armed() else null
 	if orders and army and army.owner == viewing_faction_id and army.location != province_id \
 			and state.find_province(province_id) != null:
 		var glance := MoveGlance.build(orders, army.id, province_id)
@@ -860,7 +881,9 @@ func _register_cancel_layers() -> void:
 	ui_cancel.register("modal", func(): return sacrifice_dialog != null and sacrifice_dialog.visible, close_sacrifice_dialog, 30)
 	ui_cancel.register("modal", func(): return cast_dialog != null and cast_dialog.visible, close_cast_dialog, 30)
 	ui_cancel.register("modal", func(): return ruler_panel != null and ruler_panel.visible, close_ruler_panel, 20)
-	ui_cancel.register("march", func(): return cards.marching, cards.end_march)  # UX-3 (§3.3): the march strip's Esc
+	ui_cancel.register("march", func(): return cards.marching, func():
+		cards.end_march()
+		disarm_move())  # UX-3 (§3.3): the march strip's Esc
 	ui_cancel.register("card", func(): return cards.visible, dismiss_selection_card)
 	ui_cancel.register("lens", func(): return not lens_host.active_id().is_empty(), lens_host.clear)
 	ui_cancel.register("closeup", func(): return board != null and String(board.closeup) != "", func(): board.exit_closeup())
@@ -1076,7 +1099,9 @@ func queue_move(army_id: String, to_province: String) -> String:
 		status_text = siege_status(to_province)
 	_status_about(before, [about_army(army_id), about_province(to_province)])  # a refusal shows on the province clicked too
 	_order_sound(reason, "march")
+	_march_ordering = true
 	_orders_changed()
+	_march_ordering = false
 	return reason
 
 
@@ -1275,6 +1300,8 @@ func _order_sound(reason: String, follow: String) -> void:
 
 
 func _orders_changed() -> void:
+	if not _march_ordering:
+		disarm_move()  # newcomer round 10 (t16): an order that is not a march ends picking one
 	if arrow_layer:
 		arrow_layer.queue_redraw()
 	clear_preview()
