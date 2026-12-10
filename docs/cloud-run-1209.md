@@ -199,7 +199,16 @@ are seat3's, back with its builder: the rulers box no longer reaches the build s
 instead of the player's view; the phase list's digest moved with the new elimination phase (to re-record with proof); the new
 "faction out" notice has no medallion (to use one each faction already ships; no new art).
 
-**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal); seat3 fixes (claude/b6-seat3).
+**Newcomer round 6 (docs/newcomer/round6.md): 40 turns as the Candlewake in a game of three on Noonfork, no winner, nobody out;**
+0 crashes, 0 error lines. Bar lines 5 and 11 are not met (the game must end). What it found, in order of fixing: the Candlewake are
+taught only in fragments (flame, harbours, Wake, rituals, how to get a caster); a march forecast said "undefended, capture it" with
+the Clans' ruler and six armies next door (56 fighters lost); one unit with two names (Combwardens / Wickwardens); Candlewake army cards
+show blank silhouettes; army plates drawn by the wrong province on Noonfork; no alert when your capital is besieged; no standings in a
+game of three ("it felt like 2 against 1"); the fort panel repeats one phrase seven times. Lane teach takes the teaching, names,
+stand-ins, siege alert, fort panel and Merge wording; the forecast, plates and three-way standings go to the next free builder.
+
+**Lanes now:** cwbal (pair matrix, C3/W5 test, Candlewake tuning in data; claude/b6-cwbal); seat3 fixes (claude/b6-seat3); teach
+(round 6's teaching and wording; claude/b7-teach).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
