@@ -38,6 +38,11 @@ your verdict on the base batch (see For Alex).
 
 ## For Alex
 
+**Your answers (12-10 ~02:30Z, via the director):** ASC-RULINGS-1209 "Keep all of it as built": nothing reverted; the open calls
+below are filed as tickets in `docs/tickets-1210/` (ten files, in the issues' shape, not opened on GitHub). ASC-3WAY-1209 "Keep
+them": the three-seat rules stand. Still yours: ASC-CW-BASE (the Candlewake base art; everything Candlewake in the art batches waits
+on it).
+
 Decisions and things only you can do (nothing here blocks the run; I keep going on other work):
 
 - **Noonfork, the map for three:** the name is from the Held Sun lore; the Candlewake's capital ground is "Vigilmere" (they call it the
