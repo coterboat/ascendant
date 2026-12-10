@@ -434,7 +434,17 @@ seat, every system on):
 Every faction and seat is in band; seat 1 sits exactly on the floor (25.0%). The Candlewake are first out a little more than a third of
 the time (37%) and lose their capital cheaply more than the others (21 games): both newcomers found the same thing within 16 turns.
 
-**Lanes now:** none building. Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
+**Newcomer round 10 (second session; docs/newcomer/round10.md): the Crown in a game of three on Noonfork on 7eaf0df, told nothing about
+the Candlewake, 20 turns:** ahead at the stop (11 provinces to the Candlewake's 6); put the Clans out on turn 19 by storming Fangridge,
+held by about 6, with 31 Iron Knights. 0 crashes, 0 error lines. **The director's question is not answered by it**: the player never went
+near the Long Vigil, and the Candlewake host (10-25 and their ruler near Paleford) never attacked them; it was the Clans' capital that was
+walked into. The first-contact card fired on turn 5 and named everything, but "a wall of text, skimmed, remembered nothing". Lost: the
+army card's "close 3/6" against the fort panel's "likely win 24/24" for the same hold; Standings said no battle between the Clans and
+the Candlewake while the Clans took three Candlewake provinces; recruits forming a new army unannounced. Broke: the Plan panel
+half-drawn on its first open; still in march mode after a merge order (a stray click became a road march); recruits picked for Highgate
+landed in Crownkeep's queue. Lane r10fix takes those (to 13:15Z). Round 11 (the Candlewake) running to 14:10Z.
+
+**Lanes now:** cwhost (the Long Vigil garrison; 13:30Z); r10fix (round 10's bugs; 13:15Z; claude/b10-r10fix). Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
 Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 passed, 0 failed, no SCRIPT ERROR.** Lane cwhost again (to 13:30Z): a Long Vigil garrison or a leash on the host, in games of three, merged only if the band holds.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
