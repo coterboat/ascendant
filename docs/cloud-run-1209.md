@@ -339,6 +339,13 @@ losing it costs (the successor, where and when, while the capital holds, and wha
 seen. No new art. Builder's runs: 77/0 and 53 passed with the same turn-report failure; compile 618/0. Looked at: the horn headline
 over the danger notice; faces on both rulers' plates and the army card. Tests on the run branch running.
 
+**Newcomer round 9 (second session; docs/newcomer/round9.md): the Crown in a game of three on Noonfork, no winner at the 45-turn cap;**
+the Candlewake out on turn 15 (their host was off besieging the Clans, about 5 at home), the Clans snowballed to about 180 and besieged
+Crownkeep. 0 crashes, 0 error lines. Ran on a2d1484 (before cwhost, foe, battle, horn). New: a false "the Long Vigil, your capital, was
+taken ... you cannot recruit" for a captured rival capital (confirmed from the shot); a forecast "the Clans' ruler (~1) + 1 more"
+whose "1 more" was about 121; two verdicts on one line; "Seal the orders" a few seconds late; the rout rule unexplained until a tooltip on
+turn 36; from outside, flame, harbours and rituals never seen (lane foe). The capital message and the arrivals wording went to lane r8fix.
+
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; ~10:30Z; claude/b8-cwhost);
 foe (facing the Candlewake; ~10:30Z; claude/b8-foe); r8fix (round
 8: fighters lost in forecasts, relief and lone arrivals, own-keep danger, Standings click, Storm-now text, flame start; ~12:00Z;
