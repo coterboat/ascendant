@@ -2277,7 +2277,7 @@ func standings_panel_text() -> String:
 func standings_text() -> String:
 	if session == null or map.state == null:
 		return ""
-	return Standings.text(map.state, viewer(), session.players(), session.rival_battles(viewer()))
+	return Standings.text(map.state, viewer(), session.players(), session.rival_battles(viewer()), session.rival_captures(viewer()))
 
 
 ## Three seats: a rival that is out of the game on the opponent plaque: its name dimmed and struck through, its banner faded, and

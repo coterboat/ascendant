@@ -89,8 +89,28 @@ static func rival_lines(view: GameState, viewer: String, battles: Dictionary) ->
 	return out
 
 
-## The Standings chip's hover: a line per faction, who leads, the rivals' own battles and how the game is won.
-static func text(view: GameState, viewer: String, players: Array, battles: Dictionary) -> String:
+## Newcomer round 10 (t18): the provinces one rival took from the other (GameSession.rival_captures), latest first: "The Clans took 3
+## provinces from the Candlewake (last on turn 18, Midfold)." [] when none.
+static func capture_lines(view: GameState, viewer: String, captures: Dictionary) -> Array:
+	var keys: Array = captures.keys()
+	keys.sort_custom(func(a, b): return int(captures[a].turn) > int(captures[b].turn) or (int(captures[a].turn) == int(captures[b].turn) and String(a) < String(b)))
+	var out := []
+	for k in keys:
+		var c: Dictionary = captures[k]
+		var ids: PackedStringArray = String(k).split("|")
+		if ids.size() != 2 or ids.has(viewer):
+			continue
+		var p := view.find_province(String(c.province)) if view != null else null
+		var n := int(c.count)
+		out.append("%s took %s from %s (last on turn %d%s)." % [RulerRules._cap(TurnReportText.faction_short(view, ids[0])),
+			"a province" if n == 1 else "%d provinces" % n, TurnReportText.faction_short(view, ids[1]), int(c.turn),
+			", %s" % p.name if p != null else ""])
+	return out
+
+
+## The Standings chip's hover: a line per faction, who leads, the rivals' own battles and land taken from each other, and how the game
+## is won.
+static func text(view: GameState, viewer: String, players: Array, battles: Dictionary, captures: Dictionary = {}) -> String:
 	var list := rows(view, viewer, players)
 	var lines := []
 	for r in list:
@@ -99,13 +119,20 @@ static func text(view: GameState, viewer: String, players: Array, battles: Dicti
 	if standing.size() >= 2 and int(standing[0].provinces) > int(standing[1].provinces):
 		lines.append("Most land: %s." % ("you" if bool(standing[0].you) else String(standing[0].name)))
 	var fought := rival_lines(view, viewer, battles)
-	if fought.is_empty():
+	var taken := capture_lines(view, viewer, captures)
+	if fought.is_empty() and taken.is_empty():
 		var rivals := standing.filter(func(r): return not bool(r.you))
 		if rivals.size() >= 2:
 			lines.append("You have not seen or heard of a battle between %s and %s yet." % [TurnReportText.faction_short(view, String(rivals[0].faction)),
 				TurnReportText.faction_short(view, String(rivals[1].faction))])
 	else:
+		if fought.is_empty():
+			var rivals := standing.filter(func(r): return not bool(r.you))
+			if rivals.size() >= 2:
+				lines.append("You have not seen a battle between %s and %s, but land has changed hands between them:" % [
+					TurnReportText.faction_short(view, String(rivals[0].faction)), TurnReportText.faction_short(view, String(rivals[1].faction))])
 		lines.append_array(fought)
+		lines.append_array(taken)
 	var fog := FogView.active(view) if view != null else false
 	var note := "Land is public: anyone can see who owns a province. Land +N is the gold that land pays a turn before mandates and upkeep."
 	if fog:

@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## Newcomer round 10 (docs/newcomer/round10.md): the fixes it asked for, headless.
 ##   - the recruit picker's other-fort rows: a unit recruits at the fort whose row was picked (t14);
 ##   - the two-click move ends with any other order, Esc and a new pick: a click on a province then selects it (t16);
+##   - the Standings name the land one rival took from the other, per viewer, as well as their battles (t18);
 ##   - a storm of your fort: the fort panel and the army card's danger say their scenarios and agree where they meet (t14);
 
 const Fx := preload("res://tests/siege_fixtures.gd")
@@ -192,3 +193,46 @@ func test_a_storm_from_the_walls_alone_keeps_its_one_line() -> void:
 	assert_true((_node(map.details, "HoldOdds") as Label).text.begins_with("If they storm this turn, your odds of holding: "))
 	assert_true(map.details.find_children("HoldOddsJoined*", "", true, false).is_empty(), "nobody next door: no second line")
 	map.free()
+
+
+# --- 4. the rivals' war: land taken from each other ----------------------------------------------------
+
+const CLANS := "beasts"
+const WAKE := "candlewake"
+
+
+func _three() -> GameSession:
+	var config := {"players": [CROWN, CLANS, WAKE], "seed": 3, "map": "noonfork", "fog": true}
+	var errors := []
+	var start := GameScreen.starting_state(config, errors)
+	assert_eq(errors, [], "the config starts")
+	return GameSession.new(start, config.players, config.seed, AutoBattleResolver.new(), {})
+
+
+func test_provinces_taken_between_rivals_count_without_a_battle() -> void:
+	var session := _three()
+	var before := GameState.from_dict(session.state().to_dict())
+	var free: Array = before.provinces.filter(func(p): return p.owner.is_empty()).map(func(p): return p.id)
+	assert_true(free.size() >= 4, "fixture: land nobody holds yet")
+	for i in 3:
+		before.find_province(free[i]).owner = WAKE
+	before.find_province(free[3]).owner = CROWN
+	var after := GameState.from_dict(before.to_dict())
+	for i in 4:
+		after.find_province(free[i]).owner = CLANS  # three of the Candlewake's, and one of the viewer's own (not a rivals' war)
+	for fid in session.players():
+		session._note_rival_captures(fid, before, after, 18)
+	var c := session.rival_captures(CROWN)
+	assert_eq(c.keys(), ["%s|%s" % [CLANS, WAKE]], "only the two rivals: %s" % str(c))
+	assert_eq(int(c["%s|%s" % [CLANS, WAKE]].count), 3)
+	assert_eq(int(c["%s|%s" % [CLANS, WAKE]].turn), 18)
+	assert_eq(session.rival_captures(CLANS), {}, "per viewer: the taker's own land is not a rivals' war to it")
+	assert_eq((session.rival_captures(WAKE) as Dictionary).keys(), ["%s|%s" % [CLANS, CROWN]], "the Candlewake sees the Clans take the Crown's")
+	var view := session.state_for(CROWN)
+	var lines := Standings.capture_lines(view, CROWN, c)
+	assert_eq(lines.size(), 1)
+	assert_true(String(lines[0]).begins_with("The Clans took 3 provinces from the Candlewake (last on turn 18, "), lines[0])
+	var text := Standings.text(view, CROWN, session.players(), session.rival_battles(CROWN), c)
+	assert_false(text.contains("You have not seen or heard of a battle"), text)
+	assert_true(text.contains(String(lines[0])), text)
+
