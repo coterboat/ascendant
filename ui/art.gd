@@ -26,8 +26,10 @@ class_name Art
 ## Audio will live under AUDIO_DIR with an audio.json map; the audio job wires it, not this file.
 ##
 ## Widgets (Controls that draw themselves, so they cost one node each and never lay out wrongly):
-##   portrait_card(unit_type_id, size, faction_id = "", crop = Crop.FULL)   the portrait in a keylined
-##        frame; without art, a styled placeholder card (a bust silhouette and the unit's initial)
+##   portrait_card(unit_type_id, size, faction_id = "", crop = Crop.FULL, frame, display_name = "")   the portrait in a keylined
+##        frame; without art, a styled placeholder card (a bust silhouette and the unit's initial). `display_name` is what the
+##        player's faction calls the unit now (a transformation renames it: newcomer round 6, "Combwardens" on the army card but
+##        "Wickwardens" on the battle report's card); unit_display_name(state, faction_id, unit_type_id) finds it in a game
 ##   ruler_card(ruler_id, ruler_name, size, faction_id = "")                 the same for a ruler
 ##   banner_card(faction_id, height)                                         the banner at its own aspect;
 ##        without art, a plain drawn pennant
@@ -182,14 +184,13 @@ static func face(tex: Texture2D) -> Texture2D:
 ## A unit's portrait card. `size` is the card's minimum size; FULL keeps the 3:4 portrait, FACE crops
 ## the head for small square icons. `frame` is the border colour (gilt for commanders by default).
 static func portrait_card(unit_type_id: String, card_size: Vector2, faction_id: String = "", crop: Crop = Crop.FULL,
-		frame: Color = Color(0, 0, 0, 0)) -> PortraitCard:
+		frame: Color = Color(0, 0, 0, 0), display_name: String = "") -> PortraitCard:
 	var card := PortraitCard.new()
 	card.name = "Portrait_%s" % unit_type_id.validate_node_name()
 	card.texture = portrait(unit_type_id, faction_id)
 	card.crop = crop
 	card.custom_minimum_size = card_size
-	card.initial = _initials(_unit_name(unit_type_id))
-	card.label = _unit_name(unit_type_id)
+	card.set_unit_name(display_name if not display_name.is_empty() else _unit_name(unit_type_id))
 	card.frame = frame if frame.a > 0.0 else (UiPalette.GILT if _is_commander(unit_type_id) else UiPalette.PANEL_BORDER.lightened(0.15))
 	return card
 
@@ -217,6 +218,29 @@ static func banner_card(faction_id: String, height: float) -> BannerCard:
 	card.initial = _initials(String(FactionData.row(faction_id).get("name", ""))) if not faction_id.is_empty() else ""
 	card.custom_minimum_size = Vector2(roundf(height * BANNER_ASPECT), height)
 	return card
+
+
+## Newcomer round 6 (one unit, two names): the name `faction_id` calls `unit_type_id` by in `state`, from its roster as the game has it
+## (renamed by a transformation: "Combwardens"), its commander or its ruler; the faction data's name without a state or a match.
+static func unit_display_name(state: GameState, faction_id: String, unit_type_id: String) -> String:
+	var f: Faction = state.find_faction(faction_id) if state != null and not faction_id.is_empty() else null
+	if f != null:
+		for ut in f.unit_types:
+			if ut.id == unit_type_id:
+				return ut.name
+		if f.commander_type != null and f.commander_type.id == unit_type_id:
+			return f.commander_type.name
+	return _unit_name(unit_type_id)
+
+
+## Newcomer round 6: the two letters a placeholder card too small for its name band shows ("Wi" for Wickwardens, "Wa" for Wax Hounds,
+## "Ch" for Chandler's Apprentices), so the types in an army whose art hasn't landed can be told apart at a glance: the first
+## capitalised word's first two letters.
+static func monogram(text: String) -> String:
+	for w in text.replace("-", " ").split(" ", false):
+		if w.length() > 0 and w[0] == w[0].to_upper() and w[0] != w[0].to_lower():
+			return w.substr(0, 2) if w.length() > 1 and w[1] != "'" else w.substr(0, 1)
+	return text.substr(0, 2).capitalize()
 
 
 static func _unit_name(unit_type_id: String) -> String:
@@ -261,6 +285,9 @@ class PortraitCard extends Control:
 			frame = value
 			queue_redraw()
 	var initial := ""
+	## Newcomer round 6: the two letters a card too small for its name band draws instead of the initial (Art.monogram), so the
+	## Candlewake's army cards, whose art waits on the owner's review, tell their types apart.
+	var short := ""
 	## CW gaps: the unit's (or ruler's) name, written on the placeholder's foot when the card is tall enough (LABEL_MIN_HEIGHT), so a
 	## card whose art hasn't landed (the Candlewake's, waiting on the owner's review) reads as a named card, not a blank.
 	var label := ""
@@ -276,6 +303,13 @@ class PortraitCard extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	## The unit's name as the player's faction calls it now: the placeholder's name band, its initial and its monogram follow it.
+	func set_unit_name(text: String) -> void:
+		label = text
+		initial = Art._initials(text)
+		short = Art.monogram(text)
+		queue_redraw()
 
 	## True when the art itself is shown (not the placeholder).
 	func has_art() -> bool:
@@ -334,7 +368,15 @@ class PortraitCard extends Control:
 		if not label.is_empty() and r.size.y >= Art.LABEL_MIN_HEIGHT:
 			foot = _draw_label(r)
 			_label_top = foot
-		if not initial.is_empty() and r.size.y >= 40.0:
+		if foot >= r.end.y and r.size.y < 40.0 and not short.is_empty():
+			# Newcomer round 6: too small for the name band (the army card's 40 px chips): the two letters, large, across the bust, a
+			# deliberate stand-in whose types can be told apart (the hover names the unit).
+			var sfont := get_theme_default_font()
+			var sfs := int(clampf(r.size.y * 0.46, 11.0, 24.0))
+			var spos := Vector2(r.position.x, r.position.y + r.size.y * 0.5 + sfs * 0.36)
+			draw_string_outline(sfont, spos, short, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, sfs, 4, UiPalette.KEYLINE_INK)
+			draw_string(sfont, spos, short, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, sfs, UiPalette.GILT)
+		elif not initial.is_empty() and r.size.y >= 40.0:
 			# The initial sits on the chest like a monogram, under the head (above the name's band when there is one).
 			var font := get_theme_default_font()
 			var fs := int(clampf(unit * 0.3, 12.0, 40.0))

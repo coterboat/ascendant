@@ -383,7 +383,7 @@ func _event_row(e: Dictionary, text: String, named: bool = false) -> HBoxContain
 	var provinces: Array = e.get("provinces", [])
 	var unit_id := recruited_unit(e)
 	if not unit_id.is_empty():
-		var card := Art.portrait_card(unit_id, ROW_PORTRAIT, "", Art.Crop.FACE)
+		var card := Art.portrait_card(unit_id, ROW_PORTRAIT, "", Art.Crop.FACE, Color(0, 0, 0, 0), recruited_unit_name(e))
 		row.add_child(card)
 		row.move_child(card, 0)
 
@@ -589,8 +589,19 @@ func _teach_row(t: Dictionary) -> HBoxContainer:
 ## The unit type a "recruited" event is about ("knights"), found by the unit names of the recruiting
 ## faction in the event's text; "" for any other event.
 static func recruited_unit(e: Dictionary) -> String:
+	return String(_recruited(e)[0])
+
+
+## Newcomer round 6 (one unit, two names): the name the recruit line's unit went by when it was recruited, the event's own words
+## ("Combwardens" after the Golden Wake), for its portrait card; "" for any other event.
+static func recruited_unit_name(e: Dictionary) -> String:
+	return String(_recruited(e)[1])
+
+
+## [unit type id, the name the event's text calls it], or ["", ""].
+static func _recruited(e: Dictionary) -> Array:
 	if str(e.get("type", "")) != "recruited":
-		return ""
+		return ["", ""]
 	var factions: Array = e.get("factions", [])
 	var text := str(e.get("text", ""))
 	for f in FactionData.rows():  # CW gaps: the Candlewake's recruits too (the event names its faction)
@@ -598,17 +609,17 @@ static func recruited_unit(e: Dictionary) -> String:
 			continue
 		for u in f.unit_types + [f.commander]:
 			if text.contains(" recruited %s " % u.name):
-				return String(u.id)
+				return [String(u.id), String(u.name)]
 		# M4-2: a transformation's renamed and new units (PathData), which the faction data doesn't name.
 		for nid in AscensionRules.node_ids(String(f.id)):
 			var fx := AscensionRules.node_effects(nid)
 			for type_id in fx.get("rename", {}):
 				if text.contains(" recruited %s " % String(fx.rename[type_id])):
-					return String(type_id)
+					return [String(type_id), String(fx.rename[type_id])]
 			var new_id := String(fx.get("new_unit", ""))
 			if not new_id.is_empty() and text.contains(" recruited %s " % String(AscensionRules.new_unit_data(new_id).name)):  # CW-4: preview units too
-				return new_id
-	return ""
+				return [new_id, String(AscensionRules.new_unit_data(new_id).name)]
+	return ["", ""]
 
 
 ## M3-5: a battle row's Watch: plays the battle back, or says why it can't.
