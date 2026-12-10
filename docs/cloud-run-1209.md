@@ -294,11 +294,16 @@ turn-1 card on Noonfork and the besieged notice.
 **Newcomer round 7 started** (a fresh player as the Crown against the Candlewake computer, two players, on 89e96ca in a frozen
 worktree; before lane cwhost lands).
 
+**Newcomer round 7 (docs/newcomer/round7.md): the Crown against the Candlewake computer, won on turn 31** (14 provinces to 0), 0
+crashes, 0 error lines. Bar line 5's "against them" game is finished, but its condition "no moment the report says the game didn't
+explain a Candlewake rule" is not met: their flame, harbours, Wake, rituals and rising dead were never visible or announced to an
+opponent ("fighting them felt like fighting any other faction with odd unit names"), and the Candlewake computer turtled in its capital
+(lane cwhost is on that). Also: "if you march" and "if they attack" forecasts read as a contradiction; "Army disbanded" and a lost
+ruler unexplained; a doubled Adepts tooltip (confirmed); "Pall (Wickwardens)". Lane foe takes those.
+
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); battle
-(the battle of the turn, then lines that meet; claude/b8-battle). Art lane idle (184 of 1,200 credits). **Full suite on the teach merge: 2394 passed, 1
-failed, no SCRIPT ERROR:** the turn-flow test meets the new capital "walls down" notice where it expects none. Fixed (bc7071b): the notice was right
-(after the playback, once, one Esc); it is now titled as a Danger notice ("Danger at Crownkeep: walls down"), as the probe and the other
-danger notices expect. Turn flow, turn flow UI, alerts, teach: 25 passed, 0 failed on the run branch.
+(the battle of the turn, then lines that meet; claude/b8-battle); foe (facing the Candlewake: first contact, their flame/Wake/rituals
+visible within fog, forecast labels, disbanded and ruler-lost notes; claude/b8-foe). Art lane idle (184 of 1,200 credits).
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
