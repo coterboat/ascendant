@@ -93,7 +93,8 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   the storm). The capital cover works around it; the fort-defence odds themselves are a ticket.
 - **A fortress the Candlewake take keeps the Crown's or the Clans' look** until their own fort model passes your art review. Recommend
   keeping that.
-- **Armies never visibly meet in a battle** (round 4: "two blobs, nothing touching"). The playback has no approach or clash motion, only
+- **Armies never visibly meet in a battle** (round 4: "two blobs, nothing touching"). *Decided 2026-12-10: build it ("Lines that
+  meet", queued after the battle of the turn); ladders and rams later.* The playback has no approach or clash motion, only
   a step forward and a short lunge. It needs new animation: a "close to contact" walk in the first round; ladders and the ram in a storm
   (climb and ram poses from the art lead, the rig line #228); and your call on whether formations may move during playback.
 - **Games of three (Noonfork), four calls I made that are yours:** (1) Player 3 can be "Nobody", which keeps the two-player Noonfork
@@ -257,7 +258,11 @@ report opens on the turn's most important battle with a Watch marker on the map,
 ending; (2) the war horn: a horn and one line when a visible army that outclasses yours can reach your capital or ruler, and when the
 capital is besieged or falls (fog-true); (3) the ruler's face on the army it marches with, with what losing it costs (no enemy ruler
 fog hides); (4) hovers in the oath's shape (gain, loss, one number; the full text one key away). "Lines that meet" (armies marching
-into contact) stays your question.
+into contact) stays your question. **Decided by the owner on 2026-12-10** ("no notes, these are all good"): the four stand in that
+order, and **"Lines that meet" is asked for, built after the battle of the turn**: in the battle playback the armies march into
+contact, a line forms, and the losers break and run; formations may move during playback. Fence: the playback reads the resolved
+result and stages it, never contradicting it (a test that the staged winner and losses equal the resolved ones for 50 seeds); siege
+ladders and rams are a later job.
 
 **Lanes now:** cwbal (balance; claude/b6-cwbal); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
 reachable enemies, Noonfork plates, three-way standings, the computer's target with two rivals; claude/b7-board); art (Ludo review
