@@ -171,7 +171,7 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			var relief := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
 			var out := orders.relief_garrison(army_id, dest.id).filter(func(a): return a.ruler == null)
 			# Newcomer round 8 (t16): without the garrison it fights the siege lines alone, before it can join anyone.
-			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights the besiegers alone, outside")
+			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "outside the walls: fights them alone")
 			if not relief.is_empty():
 				lines.append(relief)
 				var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
@@ -214,7 +214,8 @@ static func own_danger_lines(orders: OrdersController, army_id: String, to: Stri
 	var come := "%s %s" % [Forecast.arrivals_short(view, rivals), "comes" if rivals.size() == 1 else "come"]
 	var dest := view.find_province(to)
 	if bool(reach.get("alone", false)):
-		return ["%s: arrives alone, outside walls" % dest.name, "if %s:" % come, alone_verdict(reach)]
+		# Newcomer rounds 8-11: "arrives alone" was read as "goes in"; the first line says what happens: it fights outside, alone, first.
+		return ["%s: fights outside, alone first" % dest.name, "if %s:" % come, alone_verdict(reach)]
 	return ["%s, but not safe" % lead, "if %s:" % come, Forecast.odds_line(reach)]
 
 

@@ -118,7 +118,7 @@ func test_the_march_forecast_says_it_fights_alone_with_that_fights_own_odds() ->
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
 	assert_eq(String(g.kind), "own_fort")
-	assert_eq(String(g.lines[0]), "Stonegate: arrives alone, outside walls", "%s" % [g.lines])
+	assert_eq(String(g.lines[0]), "Stonegate: fights outside, alone first", "%s" % [g.lines])
 	assert_eq(String(g.lines[1]), "if the Clans' army (~13) comes:", g.lines[1])
 	assert_true(String(g.lines[2]).begins_with("likely loss") and String(g.lines[2]).contains("your 1 fighter falls"), g.lines[2])
 	for line in g.lines:
@@ -138,7 +138,7 @@ func test_a_relief_line_says_it_fights_the_besiegers_alone() -> void:
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
 	assert_eq(String(g.kind), "relief")
-	assert_true((g.lines as Array).has("fights outside the walls, garrison too") or (g.lines as Array).has("fights the besiegers alone, outside"),
+	assert_true((g.lines as Array).has("fights outside the walls, garrison too") or (g.lines as Array).has("outside the walls: fights them alone"),
 		"%s" % [g.lines])
 
 
