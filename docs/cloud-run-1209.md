@@ -45,8 +45,9 @@ on this work; 0 crashes and 0 error lines in every one)
   every army card, one name per unit, two-letter stand-ins until their art is judged. Facing them: a first-contact card on how they fight
   and how to beat them, their flame on a seen army, their Wake on a province, "You saw them cast ..." in the report.
 - **Balanced on the same seeds** (two players, 30 seeds, both seat orders): the Candlewake win 57% of games against the Crown and 50%
-  against the Clans; games run within 3 turns of Crown-Clans (see the bar). Three-way, 60 computer games: each faction wins 30-35% and
-  each is first out about a third of the time.
+  against the Clans (inside 40-60%); games still run longer than Crown-Clans' 20 turns (25 and 23; the restated bar wants within 3),
+  which the computer fix in lane cwhost brings to 23 and 20 once its three-way check passes. Three-way, 60 computer games: each faction
+  wins 30-35%, and the Candlewake are first out a third of the time (the Clans most often).
 - **Forecasts you can trust.** A march says who else can arrive ("empty now, but not safe: the Clans' ~122 in 2 armies"), how many of
   your fighters fall, when you arrive alone outside your own walls, and how often your side broke in the test battles (a break loses
   every fighter there). "If you march" and "If they attack you" are labelled.
