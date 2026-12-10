@@ -295,8 +295,8 @@ turn-1 card on Noonfork and the besieged notice.
 worktree; before lane cwhost lands).
 
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); battle
-(the battle of the turn, then lines that meet; claude/b8-battle). Art lane idle (184 of 1,200 credits). Full suite on the teach merge
-running.
+(the battle of the turn, then lines that meet; claude/b8-battle). Art lane idle (184 of 1,200 credits). **Full suite on the teach merge: 2394 passed, 1
+failed, no SCRIPT ERROR:** the turn-flow test meets the new capital "walls down" notice where it expects none; back with lane teach.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
