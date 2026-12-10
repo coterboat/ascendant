@@ -1835,6 +1835,8 @@ static func more_reasons(odds: Dictionary) -> String:
 
 ## The longest glance line (a card's forecast line is one line, cut with "…" past about this many characters).
 const GLANCE_CHARS := 56
+## Newcomer round 8: what the army card's glance shows whole at 1600x900 before its "…" (its lines are narrower than the strip's).
+const CARD_CHARS := 44
 
 
 ## why_words for a glance line, where room is short: "56 fighters to your 51"; the brief otherwise. "" for none.
@@ -1885,18 +1887,18 @@ static func fall_words(fell: int, fighters: int) -> String:
 	return "about %d of your %d %s %s" % [fell, fighters, "fighter" if fighters == 1 else "fighters", "falls" if fell == 1 else "fall"]
 
 
-## cost_words for a glance line: "about 4 of your 5 fighters fall", "no fighter falls" (the hit points are in the hover); "" without a
-## cost.
+## cost_words for a glance line, short enough for the card's (about 44 characters with the odds): "~4 of 5 fighters fall", "no fighter
+## falls"; "about 4 of your 5 fighters fall" and the hit points are in the hover's paragraph. "" without a cost.
 static func cost_short(odds: Dictionary) -> String:
 	if cost_words(odds).is_empty():
 		return ""
 	var fell := int(odds.cost.fell)
-	return "no fighter falls" if fell == 0 else fall_words(fell, int(odds.cost.fighters))
+	return "no fighter falls" if fell == 0 else "~%d of %d %s %s" % [fell, int(odds.cost.fighters),
+		"fighter" if int(odds.cost.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
 
 
-## The odds and their cost on one glance line: "likely win · won 24 of 24 · about 4 of your 5 fighters fall", or where that is too long
-## "likely win 24/24 · about 14 of your 22 fighters fall" (odds_short and cost_short); odds_words when there is no cost to say; "" when
-## there are no odds.
+## The odds and their cost on one glance line: "likely win 24/24 · ~4 of 5 fighters fall" (newcomer round 8: the card's line cut "won 24
+## of 24 · about 4 of your 5 fi…"); odds_words when there is no cost to say; "" when there are no odds.
 static func odds_line(odds: Dictionary) -> String:
 	var cost := cost_short(odds)
 	var why := why_short(odds)
@@ -1904,13 +1906,14 @@ static func odds_line(odds: Dictionary) -> String:
 		# Newcomer round 5: a likely loss says its main reason where it fits a glance line ("likely loss · won 0 of 24 · 56 fighters to
 		# your 51"); a longer one stays in the paragraph (odds_text).
 		var line := "%s · %s" % [odds_short(odds), why]
+		if line.length() <= CARD_CHARS:
+			return line
+		# Newcomer round 8: the card showed "likely loss · won 0 of 24 · 15 fighters to …"; the tight odds keep the reason whole.
+		line = "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), why]
 		if line.length() <= GLANCE_CHARS:
 			return line
 	if cost.is_empty():
 		return odds_words(odds)
-	var full := "%s · %s" % [odds_short(odds), cost]
-	if full.length() <= GLANCE_CHARS:
-		return full
 	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
 
 

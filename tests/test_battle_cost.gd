@@ -72,7 +72,7 @@ func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> voi
 		assert_eq(g.lines[1], Forecast.odds_line(odds))
 		assert_true(String(g.lines[1]).ends_with(Forecast.cost_short(odds)), g.lines[1])
 		assert_true(String(g.lines[1]).contains("fall"), "newcomer round 8: the line says how many fighters fall: %s" % g.lines[1])
-		assert_true(String(g.lines[1]).length() <= 56, g.lines[1])
+		assert_true(String(g.lines[1]).length() <= 44, "fits the card's line: %s" % g.lines[1])
 	# Twice as many Clans: a likely loss says the whole army goes, not a cost of winning.
 	var a := s.find_army("beasts-1")
 	for k in 3:
@@ -81,7 +81,7 @@ func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> voi
 	assert_eq(String(worse.label), "likely loss", "the setup")
 	assert_eq(Forecast.cost_words(worse), "", "no cost of winning for a likely loss")
 	# Newcomer round 5: with its main reason in place of a cost, where it fits ("likely loss · won 0 of 24 · 25 fighters to your 4").
-	assert_eq(Forecast.odds_line(worse), "%s · %s" % [Forecast.odds_short(worse), Forecast.why_short(worse)], "its line is the odds and why")
+	assert_true(Forecast.odds_line(worse).ends_with(Forecast.why_short(worse)), "its line is the odds and why: %s" % Forecast.odds_line(worse))
 	assert_true(Forecast.odds_line(worse).length() <= 56, Forecast.odds_line(worse))
 
 

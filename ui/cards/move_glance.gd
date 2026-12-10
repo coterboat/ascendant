@@ -198,7 +198,7 @@ static func own_danger_lines(orders: OrdersController, army_id: String, to: Stri
 	var come := "%s %s" % [Forecast.arrivals_short(view, rivals), "comes" if rivals.size() == 1 else "come"]
 	var dest := view.find_province(to)
 	if bool(reach.get("alone", false)):
-		return ["%s: arrives outside the walls, alone" % dest.name, "if %s, it fights first:" % come, alone_verdict(reach)]
+		return ["%s: arrives alone, outside walls" % dest.name, "if %s:" % come, alone_verdict(reach)]
 	return ["%s, but not safe" % lead, "if %s:" % come, Forecast.odds_line(reach)]
 
 
