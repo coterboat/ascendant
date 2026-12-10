@@ -36,6 +36,8 @@ signal codex_requested(key: String)
 const RING_EMBLEM_RADIUS := 9.0
 ## Army badge emblem box, in design space.
 const BADGE_EMBLEM_SIZE := 16.0
+## The ruler's face at the right of its army's badge (RulerFace).
+const BADGE_FACE_SIZE := 18.0
 ## The ruler's gilt ring: how far outside the badge it sits, and its width (design space).
 const RULER_RING_GAP := 3.0
 const RULER_RING_WIDTH := 3.0
@@ -207,7 +209,7 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	box.add_child(army_box)
 	for a in state.armies:
 		if a.location == p.id:
-			army_box.add_child(_army_badge(state, a, seats))
+			army_box.add_child(_army_badge(state, a, seats, viewer))
 	for f in state.factions:
 		if f.capital == p.id and not RulerRules.countdown_text(state, f.id).is_empty():
 			countdown_badge = _countdown_badge(state, f.id)
@@ -578,7 +580,7 @@ func _draw_ghost() -> void:
 		ghost_marker.draw_dashed_line(c + Vector2(-8, y), c + Vector2(8, y), UiPalette.GILT, 2.0, 3.0)
 
 
-func _army_badge(state: GameState, a: Army, seats: Array) -> Button:
+func _army_badge(state: GameState, a: Army, seats: Array, viewer: String = "") -> Button:
 	var b := Button.new()
 	b.name = "Army_%s" % a.id.validate_node_name()
 	b.text = TooltipText.count(a.units.size(), "unit")
@@ -613,6 +615,21 @@ func _army_badge(state: GameState, a: Army, seats: Array) -> Button:
 		b.tooltip_text = RulerPanel.summary(state, a) + "\n\n" + TooltipText.wrap_text(whose + "The gilt ring outside the badge marks the ruler. Click to select this army.")
 		CodexLink.attach(b, "ruler_army", codex_requested.emit)
 		b.add_child(_ruler_ring())
+		# Owner-approved polish (12-10): the ruler's face beside "Ruler", and what losing this army costs first on hover (RulerFace).
+		var face := RulerFace.make(state, viewer, a, BADGE_FACE_SIZE)
+		if face != null:
+			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			face.anchor_left = 1.0
+			face.anchor_right = 1.0
+			face.anchor_top = 0.5
+			face.anchor_bottom = 0.5
+			face.offset_left = -BADGE_FACE_SIZE - 2
+			face.offset_right = -2
+			face.offset_top = -BADGE_FACE_SIZE / 2.0
+			face.offset_bottom = BADGE_FACE_SIZE / 2.0
+			b.add_child(face)
+			style.content_margin_right = 6 + BADGE_FACE_SIZE
+			b.tooltip_text = RulerFace.tooltip(state, viewer, a) + "\n\n" + b.tooltip_text
 	else:
 		var units := Breakdown.army_units(state, a.id)
 		b.tooltip_text = TooltipText.from_breakdown(units) + "\n\n" + TooltipText.wrap_text(whose + "Click to select this army.")

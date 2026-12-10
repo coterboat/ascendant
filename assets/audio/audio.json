@@ -184,6 +184,14 @@
    "volume_db": -6,
    "when": "a side breaks and routs"
   },
+  "war_horn": {
+   "file": "sfx/rout_horn.wav",
+   "bus": "SFX",
+   "volume_db": -4,
+   "max_polyphony": 1,
+   "cooldown_ms": 1500,
+   "when": "the war horn at a turn's start: a visible enemy army that outclasses yours can reach your capital or your ruler's army, or your capital is besieged, breached or falls (reuses the rout horn's file: no horn of its own was recorded)"
+  },
   "capital_captured": {
    "file": "sfx/capital_captured.wav",
    "bus": "SFX",
