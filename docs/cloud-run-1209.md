@@ -463,8 +463,21 @@ nothing for "flame" or "wick" before the game (fixed, below). Round 12 (another 
 **Codex search (this branch):** a search that would match pages a codex holds back (a faction not in this game) says whose they are and
 where they show, instead of "Nothing matches"; test_codex_factions and test_codex_panel 20/0.
 
-**Lanes now:** r10fix (round 10's bugs; 13:15Z; claude/b10-r10fix). Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
-Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 passed, 0 failed, no SCRIPT ERROR.** Lane cwhost again (to 13:30Z): a Long Vigil garrison or a leash on the host, in games of three, merged only if the band holds.
+**Arriving outside your own walls (this branch; ticket 15):** the rule is the siege design (M3C_SIEGES §3.1, §3.6); round 11's turn-30
+shot shows the card already warned before the order ("Ashgate: arrives alone, outside walls ... all 43 of yours fall"); its first line
+now leads with the consequence ("Ashgate: fights outside, alone first"; a relief: "outside the walls: fights them alone"); tests 76/0.
+Whether the rule should change is yours (ticket 15). Strength at a glance: ticket 16.
+
+**Lane r10fix merged (0f94d75, 081c0fd, 160af4e, 31976f9, a6a26c8, f48e15b, 04dbba3):** march mode ends with any other order, Esc or
+selecting a province (selecting an army arms it again); the recruit picker's other-fort row lets an armed army go first, so recruits go
+to the fort picked (the builder's best guess at round 10's cause; not reproduced as played); a fort's two odds name their scenarios ("if
+only the Clans already at X storm" and "if they attack you here, together"); Standings count rival land taken ("The Clans took 3
+provinces from the Candlewake, last on turn 18"); recruits that form a new army say so; the Plan page is sized when first shown (it had
+asked for 6,536 px and pushed Seal off screen; the live probe can't show the half-drawn state headless). Builder's batch 261/0, compile
+626/0.
+
+**Lanes now:** none. Round 12 (another Crown, the walk-in question) in the second session to 13:50Z. Final full suite on b230ee9
+running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
