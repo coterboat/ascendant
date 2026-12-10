@@ -278,9 +278,8 @@ three (land, income, fighters as far as you know, the rivals' last fight, how a 
 marches on the one with more land (survivors fought each other before the first fall in 63% of 60 games, was 50%; seats 38/33/25%,
 the third exactly on the band's floor). three_way_records re-recorded in that commit (proof: matched on the commit before).
 
-**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); teach (round 6's teaching and wording; claude/b7-teach); board (forecasts that count
-reachable enemies, Noonfork plates, three-way standings, the computer's target with two rivals; claude/b7-board); art (Ludo review
-batches and concepts; claude/ascendant-review-1209).
+**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); teach (round 6's teaching and wording; claude/b7-teach). Art lane idle
+(184 of 1,200 credits spent). Tests on the cwbal + board merges running.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
