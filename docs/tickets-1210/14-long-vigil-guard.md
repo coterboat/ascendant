@@ -28,7 +28,10 @@ to both and arrives before the host can turn.
 The guard works (21 to 12 or 15) but a Candlewake that survives more often wins more (31.7% to 40% or 36.7%), mostly at the Clans'
 expense: the Clans fall to 14 wins of 60 (23.3%) against a floor of 15.
 
-**Suggested fix:** the rule ("keep a home garrison sized to the largest seen rival army that can reach the capital within the host's
+**Suggested fix (my pick first):** (1) the guard for every computer seat at once, so a capital the host has left is held against
+the largest seen rival that could reach it within the host's return time; the Clans' capital fell the same way in round 10, and guarding
+only the Candlewake moved the wins to them; (2) if that still moves the band, the guard with a smaller garrison factor at that range.
+In general: the rule ("keep a home garrison sized to the largest seen rival army that can reach the capital within the host's
 return time, or don't march the host beyond it") together with a counterweight in the same change: the same guard for every computer
 seat (so the Clans' capital is covered too: round 10 walked into theirs), or a smaller garrison factor at that range. Re-measure on
 seeds 1-60; keep only if every faction and seat stays in band. Two-player games are untouched (games of three only); see ticket 13.
