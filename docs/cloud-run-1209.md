@@ -473,7 +473,8 @@ selecting a province (selecting an army arms it again); the recruit picker's oth
 to the fort picked (the builder's best guess at round 10's cause; not reproduced as played); a fort's two odds name their scenarios ("if
 only the Clans already at X storm" and "if they attack you here, together"); Standings count rival land taken ("The Clans took 3
 provinces from the Candlewake, last on turn 18"); recruits that form a new army say so; the Plan page is sized when first shown (it had
-asked for 6,536 px and pushed Seal off screen; the live probe can't show the half-drawn state headless). Builder's batch 261/0, compile
+asked for 6,536 px and pushed Seal off screen; the live probe can't show the half-drawn state headless; **seen in a real window after the
+stop**: End turn on turns 1 and 2 opens the Plan with its gold line and Seal, `docs/cloud-run-1209-shots/08_plan_first_open_turn2_seal_shown.jpg`). Builder's batch 261/0, compile
 626/0.
 
 **Newcomer round 12 (second session; docs/newcomer/round12.md): the Crown in a game of three on 7eaf0df, told nothing about the
