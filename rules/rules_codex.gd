@@ -421,12 +421,6 @@ const ENTRIES := {
 		"title": "Watching a battle",
 		"text": "A battle is fought by the rules first, all at once, and only then played back. The playback shows exactly what happened: the same rolls, hits, wounds and morale checks as the battle report, round by round, so watching it can never change the result. A caption after every round says what mattered most, and hovering anyone shows what it is doing and the numbers behind it. Speed it up, pause it, skip to the end or jump to its key moments whenever you like. On the battle screen each side has its plate in a top corner: its name, its role, its strength bar with the notch where it breaks, and its morale. The round and the conditions sit between them, the round's caption in the lower third, and the controls along the bottom: Restart, Play, the speed, the scrubber with a mark for each key moment (click one to jump there), Skip to end, Legend (L) and Settings. Why (W) on the right edge says what is happening now and why.",
 	},
-	# The battle of the turn (owner-approved polish, 2026-12-10): BattleOfTheTurn picks it, the report and the Chronicle open on it,
-	# and every battle of the turn has a Watch marker on the map (WatchMarkers).
-	"battle_of_the_turn": {
-		"title": "Battle of the turn",
-		"text": "Each turn's report opens on its most important battle, with a big Watch button that plays it back. Which one: a battle at your capital first, then one your ruler fought in, then your biggest battle by fighters. A battle you didn't fight counts only if you saw it, and then only when you fought none. With two alike, the one with more fighters, then the one the report lists first. Every other result stays listed below it. Every battle of the turn also has a Watch marker on the map where it was fought; click it to watch that battle. The markers stay until the next turn starts. On the last turn of a game, the ending is never given away before the turn has played out.",
-	},
 	"battle_formation": {
 		"title": "Ranks on the battlefield",
 		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach. When a battle is played back, the armies march into contact in the first round and fight it out with their lines touching; a side that breaks turns and runs, and when the battle is over the losers still standing run from the field. The marching is only for show too: the playback stages the result the rules already decided, never another.",
@@ -622,10 +616,6 @@ const ENTRIES := {
 	"ruler_army": {
 		"title": "The ruler's army",
 		"text": "A ruler travels alone, as its own army: no units and no commander. It moves like any army, one province per turn, or two by a road move with King's Roads. It captures provinces like any army, and it fights together with every other army of yours in the same province or on the same border. Recruits never join the ruler's army, so it can always move on its own: with Warband Muster, the Ninth Fang's recruits join another army of yours where it started the turn, or form a new one. At the start of the game each capital holds the starting army and the ruler's army. A living ruler is always on the map in its army: when the ruler dies the army goes with it, and a successor arrives later in a new ruler's army at the capital.",
-	},
-	"war_horn": {
-		"title": "The war horn",
-		"text": "A horn call at the start of your turn, with one line at the head of the danger notice: \"War horn: the Clans' army ≈38 can reach Crownkeep; yours there 20\". It sounds when an enemy army you can see is stronger than what you have at your capital or with your ruler's army and can reach it this turn (the same test battles as Battle odds say it is not a likely win for you), and when your capital is besieged, its walls come down, or it falls. It sounds once per threat, and again only if that threat grows or a new one comes. It knows only what you see: ≈ is a glimpse, so there may be more, and armies hidden by fog never sound it. Its volume is the Effects volume in Settings.",
 	},
 	"ruler_death": {
 		"title": "When a ruler dies",
@@ -1463,6 +1453,16 @@ const ENTRIES := {
 	"lens_sight": {
 		"title": "Sight lens",
 		"text": "Key 6. Why do I see what I see? Warm lantern rings on the land your sources see, brightest at the source: your provinces, your forts and your armies (a ruler, a commander or a scout sees further), each plate saying what it sees, and a target where your Far Sight looks. A dashed ring shows land your queued marches will bring into sight next turn. The legend lists the four looks of sight. Only in a game with fog of war. This lens is provisional: the veil on the land already shows sight, and the lens is here to explain it.",
+	},
+	# The battle of the turn (owner-approved polish, 2026-12-10): BattleOfTheTurn picks it, the report and the Chronicle open on it,
+	# and every battle of the turn has a Watch marker on the map (WatchMarkers).
+	"battle_of_the_turn": {
+		"title": "Battle of the turn",
+		"text": "Each turn's report opens on its most important battle, with a big Watch button that plays it back. Which one: a battle at your capital first, then one your ruler fought in, then your biggest battle by fighters. A battle you didn't fight counts only if you saw it, and then only when you fought none. With two alike, the one with more fighters, then the one the report lists first. Every other result stays listed below it. Every battle of the turn also has a Watch marker on the map where it was fought; click it to watch that battle. The markers stay until the next turn starts. On the last turn of a game, the ending is never given away before the turn has played out.",
+	},
+	"war_horn": {
+		"title": "The war horn",
+		"text": "A horn call at the start of your turn, with one line at the head of the danger notice: \"War horn: the Clans' army ≈38 can reach Crownkeep; yours there 20\". It sounds when an enemy army you can see is stronger than what you have at your capital or with your ruler's army and can reach it this turn (the same test battles as Battle odds say it is not a likely win for you), and when your capital is besieged, its walls come down, or it falls. It sounds once per threat, and again only if that threat grows or a new one comes. It knows only what you see: ≈ is a glimpse, so there may be more, and armies hidden by fog never sound it. Its volume is the Effects volume in Settings.",
 	},
 }
 
