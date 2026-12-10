@@ -1,5 +1,7 @@
 # Newcomer round 8 (12-10): the Candlewake in a game of three on Noonfork
 
+Window check (12-10 10:58Z, after the director's note on a letterboxing fault in the kit's playbox.py): this round used the repo's `tools/qa/play/play.sh` (own Xvfb at exactly 1600x900, Godot at --resolution 1600x900 --position 0,0), not playbox.py. The shots are 1600x900 and their four corners are game pixels, no black border: not letterboxed.
+
 A fresh AI player who never saw the code played the build at **2ec4cd1** (head of `claude/ascendant-48h-1209` at 07:40Z: round 7's
 write-up, before lane battle's watch markers) in a frozen worktree. Given only `tools/qa/play/NEWCOMER.md` plus: tick "Candlewake
 (preview)", pick Noonfork with 3 seats, play the Candlewake, play to the end (cap 45), and the closing questions. The Aurel Crown and

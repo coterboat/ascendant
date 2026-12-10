@@ -1,5 +1,7 @@
 # Newcomer round 9 (12-10): the Crown against a Candlewake computer, a game of three on Noonfork
 
+Window check (12-10 10:58Z, after the director's note on a letterboxing fault in the kit's playbox.py): this round used the repo's `tools/qa/play/play.sh` (own Xvfb at exactly 1600x900, Godot at --resolution 1600x900 --position 0,0), not playbox.py. The shots are 1600x900 and their four corners are game pixels, no black border: not letterboxed.
+
 A fresh AI player who never saw the code played the build at **a2d1484** (head of `claude/ascendant-48h-1209` at 08:12Z: round 7's
 write-up plus lane battle's watch markers; **before** the build session's computer-player / facing-the-Candlewake work, which had not
 landed). Round 8 ended early, so round 9 started early, as the director's brief allows. Frozen worktree. The player got only
