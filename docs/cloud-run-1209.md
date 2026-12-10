@@ -346,10 +346,38 @@ taken ... you cannot recruit" for a captured rival capital (confirmed from the s
 whose "1 more" was about 121; two verdicts on one line; "Seal the orders" a few seconds late; the rout rule unexplained until a tooltip on
 turn 36; from outside, flame, harbours and rituals never seen (lane foe). The capital message and the arrivals wording went to lane r8fix.
 
-**Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; ~10:30Z; claude/b8-cwhost);
-foe (facing the Candlewake; ~10:30Z; claude/b8-foe); r8fix (round
-8: fighters lost in forecasts, relief and lone arrivals, own-keep danger, Standings click, Storm-now text, flame start; ~12:00Z;
-claude/b9-r8fix). Art lane idle (184 of 1,200 credits).
+**Codex order (d4c5b7e-ish, "Codex: the battle of the turn and the war horn sit after the existing blocks"):** the full suite on
+battle + horn gave 2423 passed, 2 failed: two codex-order tests (the new entries sat inside the M2 and M3-2 blocks); moved to the end,
+text unchanged. **Lane battle's last fix (f847304):** with no battle report the highlight printed the winner's id ("kingdom won."); it
+names the faction.
+
+**Lane foe merged (c2c8d55, bb1609d, 4b753f7, 80f29f6, 5db2b36 and fixes to 0a90323):** **first contact**: the first time your own
+view shows a Candlewake army or their land, a card (once a game): their flame and what it does, how to beat them (attack cold armies,
+make hot ones wait outside their harbours), their harbours, the Wake, their rituals, all numbers from the rules; codex "Fighting the
+Candlewake". **Visible within fog**: a rival Candlewake army's card and plate say its flame in clear sight ("Flame 3 (hot: its regulars
+hit harder, +2 attack)"), "Flame unknown" and why when glimpsed or remembered; a province's Wake stage on its hover; a ritual cast or the
+dead rising where you saw it becomes a report and Chronicle line ("You saw the Candlewake cast Raise the Snuffed at the Long Vigil...").
+**Scenario labels**: "If you march to X: ...", "Danger, if they attack you here: ...". A merge's leftover "Army disbanded" folds into
+the merge line; a new "Your ruler fell at X" notice. The locked mage's reason once; trait names as the unit is called now. Not
+reproduced: round 7's unexplained numbered badge. Looked at: the first-contact card (long: most of the left column) and the report's
+ritual line.
+
+**Lane r8fix merged (bd80319 to 69565b6; one conflict in army_card.gd, two new functions side by side):** forecasts say how many
+fighters fall ("close 9/24 · ~3 of 4 fighters fall"), and the army card counts fighters as forecasts do (commander and ruler included;
+a lone Lamplighter is 1). **Arriving alone** (the rule read, not changed: an army marching into its own walled fort arrives outside as a
+relief and fights alone; the forecast had counted the garrison beside it): "Stonegate: arrives alone, outside walls / if the Clans'
+army (~13) comes: likely loss 0/24 · your 1 fighter falls", and the battle report says why it fought alone. Your own land with rivals
+next door warns too. Clicking Standings shows the standings. The card follows Storm now. Kindling: "New armies start at flame 2, from
+the next one raised; the army you begin with is lit at 1". Merge all says on the button when the ruler blocks it. **Round 9's three:**
+a rival's capital you held is no longer "your capital" when you lose it; several arriving armies read with their total ("the Clans'
+~122 in 2 armies"), two verdicts as "if no one else comes" / "if the Clans' ~51 come too"; **every odds paragraph says how often your
+side broke in the test battles and that breaking loses every fighter there (no retreats)**, on the card too when the fight isn't already
+a likely loss. Not reproduced: the camera drifting between turns. Looked at: the lone-arrival forecast. Full suite on the final tree
+running.
+
+**Lanes now:** cwhost (the host rules gated to "one rival left", then the general capital-cover rule for every computer seat, measured on
+60 three-way games; ~12:30Z; claude/b8-cwhost). Second session: newcomer rounds 10 (Crown, 20 turns) and 11 (the Candlewake) once
+cwhost lands.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
