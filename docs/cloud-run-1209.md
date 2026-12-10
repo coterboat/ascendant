@@ -435,7 +435,7 @@ Every faction and seat is in band; seat 1 sits exactly on the floor (25.0%). The
 the time (37%) and lose their capital cheaply more than the others (21 games): both newcomers found the same thing within 16 turns.
 
 **Lanes now:** none building. Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
-Candlewake, to 14:10Z) on 7eaf0df. Full suite on 7eaf0df running.
+Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 passed, 0 failed, no SCRIPT ERROR.** Lane cwhost again (to 13:30Z): a Long Vigil garrison or a leash on the host, in games of three, merged only if the band holds.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
