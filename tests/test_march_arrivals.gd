@@ -130,5 +130,6 @@ func test_a_march_refused_as_not_next_to_names_the_neighbours() -> void:
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-1", "wildmoor")
 	assert_false(bool(g.ok))
-	assert_eq(String(g.lines[1]), "not next to Crownkeep, whose neighbours are Westwatch, Highcrag and Rivermarch")
+	assert_true(String(g.lines[1]).begins_with("Wildmoor is not next to Crownkeep."), "the rules' own words first: %s" % g.lines[1])
+	assert_eq(String(g.lines[2]), "next to Crownkeep: only Westwatch, Highcrag and Rivermarch")
 	assert_true(String(g.full).contains("Crownkeep borders only Westwatch, Highcrag and Rivermarch"), g.full)

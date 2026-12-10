@@ -31,15 +31,16 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 	var f := orders.move_forecast(army_id, to)
 	if not bool(f.get("ok", false)):
 		var reason := String(f.get("reason", ""))
+		var lines := ["%s: can't be ordered" % dest.name, reason]
 		if String(f.get("code", "")) == "not_adjacent":
 			# Newcomer round 6 (t26): Chimehill and Paleford looked side by side on Noonfork's board, and the march was refused. The hover
 			# names where the army can go instead (the rules' own words stay in the "i").
 			var here := view.find_province(view.find_army(army_id).location) if view.find_army(army_id) != null else null
 			if here != null:
-				reason = "not next to %s, whose neighbours are %s" % [here.name, neighbours_text(view, here)]
+				lines.append("next to %s: only %s" % [here.name, neighbours_text(view, here)])
 				full = "%s %s" % [full, "%s borders only %s: an army there can march to those, and nowhere else this turn." % [
 					here.name, neighbours_text(view, here)]]
-		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": ["%s: can't be ordered" % dest.name, reason],
+		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": lines,
 			"full": full, "codex": "orders"}
 	var arrive := arrival_text(view, f)
 	var kind := orders.siege_kind(army_id, to)
