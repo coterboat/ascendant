@@ -166,3 +166,28 @@ func test_marching_into_your_own_land_warns_of_rivals_next_door() -> void:
 	var k := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
 	assert_eq(String(k.kind), "own_fort")
 	assert_true(String(k.lines[0]).ends_with("but not safe"), "%s" % [k.lines])
+
+
+# --- 4. clicking Standings shows the standings -------------------------------------------------------------
+
+func test_clicking_standings_shows_them_and_not_the_codex() -> void:
+	var was_map := Board3D.active_map
+	var was_land: RefCounted = Board3D._terrain
+	Board3D.active_map = "noonfork"
+	Board3D._terrain = null
+	Board3D.terrain_now()
+	var game := load("res://ui/game_screen.tscn").instantiate() as GameScreen
+	game.autosave_enabled = false
+	game.start_game({"players": ["candlewake", CROWN, CLANS], "seed": 3, "map": "noonfork", "ai": {CROWN: "normal", CLANS: "normal"}})
+	var chip := game.opponent_box.get_node_or_null("StandingsChip") as Button
+	assert_true(chip != null, "a Standings chip on the plaque")
+	if chip != null:
+		var codex_was := game.codex != null and game.codex.visible
+		chip.pressed.emit()
+		assert_true(game.standings_panel_text().contains("Candlewake (you):"), "the click shows the standings: %s" % game.standings_panel_text())
+		assert_eq(game.codex != null and game.codex.visible, codex_was, "and does not open the codex")
+		chip.pressed.emit()
+		assert_eq(game.standings_panel_text(), "", "a second click closes it")
+	game.free()
+	Board3D.active_map = was_map
+	Board3D._terrain = was_land

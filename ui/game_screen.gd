@@ -2071,9 +2071,59 @@ func _standings_chip() -> Button:
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_color_override("font_color", UiPalette.LINK)
 	b.add_theme_color_override("font_hover_color", UiPalette.GILT)
-	b.pressed.connect(func(): open_codex("standings"))
+	b.pressed.connect(toggle_standings)  # newcomer round 8 (t15): a click shows the standings; the codex stays on right-click or F1
 	CodexLink.attach(b, "standings", open_codex)
 	return b
+
+
+## Newcomer round 8 (t15): clicking "Standings" opened the codex page, which said to hover. A click opens (or closes) a small panel under
+## the chip with the hover's own words (standings_text), which stays until you click elsewhere or press it again.
+func toggle_standings() -> void:
+	var chip := opponent_box.get_node_or_null("StandingsChip") as Button
+	if chip == null:
+		return
+	var pop := chip.get_node_or_null("StandingsPanel") as PopupPanel
+	if pop != null and pop.visible:
+		pop.hide()
+		return
+	if pop != null and Time.get_ticks_msec() - int(pop.get_meta("hidden_at", -1000)) < 400:
+		return  # the click on the chip itself closed it (a click outside a popup closes it): that click meant "close"
+	if pop == null:
+		pop = PopupPanel.new()
+		pop.name = "StandingsPanel"
+		pop.popup_hide.connect(func(): pop.set_meta("hidden_at", Time.get_ticks_msec()))
+		var style := StyleBoxFlat.new()
+		style.bg_color = UiPalette.PANEL_RAISED
+		style.border_color = UiPalette.GILT
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
+		style.set_content_margin_all(14)
+		pop.add_theme_stylebox_override("panel", style)
+		var label := Label.new()
+		label.name = "StandingsText"
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(440, 0)
+		label.add_theme_font_size_override("font_size", 16)
+		label.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		pop.add_child(label)
+		chip.add_child(pop)
+	var text := pop.get_node("StandingsText") as Label
+	text.text = "Standings, as far as you know\n\n%s\n\nRight-click or F1 for the codex page." % standings_text()
+	if not chip.is_inside_tree():
+		pop.visible = true  # a screen built off the tree (a test): nothing to place it on
+		return
+	var at := chip.get_screen_position() + Vector2(0, chip.size.y + 4)
+	var width := 472
+	var screen := get_viewport().get_visible_rect().size
+	at.x = clampf(at.x + chip.size.x - width, 8.0, maxf(8.0, screen.x - width - 8))
+	pop.popup(Rect2i(Vector2i(at), Vector2i(width, 0)))
+
+
+## The standings panel's words while it is open, "" when it is not (a test and a shot read it).
+func standings_panel_text() -> String:
+	var chip := opponent_box.get_node_or_null("StandingsChip") as Button
+	var pop := chip.get_node_or_null("StandingsPanel") as PopupPanel if chip != null else null
+	return (pop.get_node("StandingsText") as Label).text if pop != null and pop.visible else ""
 
 
 ## The Standings chip's hover now ("" without a chip).
