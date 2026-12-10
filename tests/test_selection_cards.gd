@@ -351,7 +351,7 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	assert_eq(fight.icon, "battle", "marked with the battle icon")
 	assert_true(fight.ok)
 	_assert_compact(fight, "a fight")
-	assert_eq(fight.lines[0], "Westwatch: fight the Thornmane Clans")
+	assert_eq(fight.lines[0], "If you march to Westwatch: fight the Thornmane Clans")  # newcomer round 7: the scenario first
 	assert_eq(fight.lines[1], Forecast.odds_line(odds), "the odds are the battle test's own, in the one format")
 	assert_true(String(fight.lines[1]).begins_with("%s · won %d of 24" % [odds.label, int(odds.wins)]), fight.lines[1])
 	if Forecast.loss_risky(odds):
@@ -369,7 +369,7 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	var o2 := OrdersController.new(game, CROWN)
 	var army: Army = game.armies.filter(func(a): return a.owner == CROWN and a.ruler == null)[0]
 	var garrison := MoveGlance.build(o2, army.id, "westwatch")
-	assert_eq(garrison.lines[0], "Westwatch: fight the %s" % IndependentData.FACTION_NAME, "the Free Holds garrison")
+	assert_eq(garrison.lines[0], "If you march to Westwatch: fight the %s" % IndependentData.FACTION_NAME, "the Free Holds garrison")
 	assert_true(String(garrison.lines[2]).begins_with("%s +%d/+%d" % ["hills", int(AutoBattleResolver.TERRAIN.hills.defense), int(AutoBattleResolver.TERRAIN.hills.attack)]),
 		"hills +1/+1 from the battle's own terrain table: %s" % garrison.lines[2])
 	# An empty province: the capture and its income, and the arrival turn the forecast gives.
