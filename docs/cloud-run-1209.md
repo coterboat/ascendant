@@ -449,6 +449,20 @@ cut their cheap capital falls from 21 to 12 (any rival 4 out) or 15 (only while 
 of 60 (23.3%, floor 15): a Candlewake that survives more often wins more. The rule and the numbers are in ticket 14 with its patch; it
 needs a counterweight (the same guard for every seat, or a smaller garrison at that range) and a re-measure.
 
+**Newcomer round 11 (second session; docs/newcomer/round11.md): the Candlewake in a game of three on Noonfork on 7eaf0df, lost on turn
+32** (the Clans' ~93 took the Long Vigil; final Clans 8 provinces, Crown 8). 0 crashes, 0 error lines. Won every fight to turn 10 and
+was tied first on turn 8; then squeezed by the Clans (15 to 40 to 90) and the Crown. **The teaching landed**: asked what makes the
+Candlewake different, the player explained flame rising on wins and guttering away from harbours, the Wake-Line and Deep Wake, the
+dead rising, rituals feeding the flame, in their own words. Still lost: their stacks' strength per head with nothing to compare against
+an enemy "≈60"; **moving into their own fort or capital meant fighting alone outside the walls** (the forecast now says "arrives alone,
+outside walls ... all 43 fall", but it is deep in the card; the fourth round in a row, r8 to r11); guttering's "lost 60 hp" a surprise
+(each piece explained, not the loop "keep winning or stay home, or burn down"); the plate number against the card's fighters; Standings
+saying no Clans-Crown battle while the Chronicle had each taking a province from the other (lane r10fix); the Codex search found
+nothing for "flame" or "wick" before the game (fixed, below). Round 12 (another Crown, the walk-in question again) running to 13:50Z.
+
+**Codex search (this branch):** a search that would match pages a codex holds back (a faction not in this game) says whose they are and
+where they show, instead of "Nothing matches"; test_codex_factions and test_codex_panel 20/0.
+
 **Lanes now:** r10fix (round 10's bugs; 13:15Z; claude/b10-r10fix). Second session: newcomer rounds 10 (the Crown, 20 turns, told nothing about the Candlewake) and 11 (the
 Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 passed, 0 failed, no SCRIPT ERROR.** Lane cwhost again (to 13:30Z): a Long Vigil garrison or a leash on the host, in games of three, merged only if the band holds.
 
@@ -487,7 +501,7 @@ Candlewake, to 14:10Z) on 7eaf0df. **Full suite on 7eaf0df: compile 623/0, 2464 
 | 4. W1, W4, W6 | **met** | flame 1.84; Wake-Line pass; Risen 17% |
 | 4. W2 (guttering in 10-40% of games) | **not met** | 67% of games (gutter events -92%, army-turns at flame 0 31.5% to 3.4%) |
 | 4. W3 (Harvest 10-20% of force) | **not met** | 3%; the one data try broke C3 (ticket 12) |
-| 5. A newcomer finishes a game as them and one against them | **finished: yes; "no unexplained rule": not met** | as them: round 8 (out on turn 16) and round 11 (running); against: round 7 (won on turn 31). Rounds 7 and 8 said the Candlewake weren't explained; the teaching and first-contact lanes landed after them; round 10 saw the first-contact card and skimmed it |
+| 5. A newcomer finishes a game as them and one against them | **finished: yes; "no unexplained rule": nearly, not met as written** | as them: rounds 8 (out on turn 16) and 11 (lost on turn 32, on the build with the teaching: the player explained flame, harbours, the Wake, the risen and rituals in their own words; guttering's damage still "a surprise"); against: round 7 (won on turn 31, before the first-contact card; "felt like any other faction") and round 10 (saw the card, skimmed it) |
 | 6. Art | **yours** | review batches only (184 credits); everything Candlewake waits on ASC-CW-BASE |
 | 7. A second map through a registry | **met** | Noonfork; the old map and every record byte for byte |
 | 8. Three seats | **met** | seat3; elimination behind seams (ASC-3WAY-1209 kept) |
