@@ -1,0 +1,134 @@
+{
+ "batch": "crown_clans_gaps_base",
+ "title": "Crown and Clans gaps: base pictures for the magic figures and siege engines (candidates)",
+ "mode": "concept",
+ "items": [
+  {
+   "id": "greenwrath_ready",
+   "kind": "image",
+   "label": "Greenwrath: ready picture (base)",
+   "file": "beasts/greenwrath_ready_t1.webp",
+   "group": "beasts",
+   "text": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Greenwrath as in the portrait in this picture, a towering walking thicket of the Thornmane Clans with the same face and colours, a huge body of twisted briar, roots and moss, the same thick clean outline, now shown as a whole figure from head to feet standing upright on two root-like legs, its long thorny arms held a little away from the body, much taller and bulkier than a man, eyes ahead. Replace the whole canvas with the full-figure picture.",
+   "takes": [
+    {
+     "file": "beasts/greenwrath_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Greenwrath as in the portrait in this picture, a towering walking thicket of the Thornmane Clans with the same face and colours, a huge body of twisted briar, roots and moss, the same thick clean outline, now shown as a whole figure from head to feet standing upright on two root-like legs, its long thorny arms held a little away from the body, much taller and bulkier than a man, eyes ahead. Replace the whole canvas with the full-figure picture."
+    }
+   ],
+   "target": "assets/_concept/beasts/greenwrath_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: drawn from code primitives (world3d/spell_figures.gd, M5-9) because models.json has no row for it. The base (#179): the ready picture a model and its poses are made from, an edit of the portrait Alex kept (#224). No model is made until this is Good. The Greenwrath is summoned (Wake the Greenwrath).",
+    "made_with": "/assets/image/edit from scratchpad/ref/greenwrath_canvas1024.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "shamans_ready",
+   "kind": "image",
+   "label": "Shamans: ready picture (base)",
+   "file": "beasts/shamans_ready_t1.webp",
+   "group": "beasts",
+   "text": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Thornmane shaman as in the portrait in this picture, a boar-headed beastman with the same face, crimson war paint, moss and thorny vines in the fur, bone necklace, and the staff topped with a horned skull and a green glow, the same colours and the same thick clean outline, now shown as a whole figure from head to feet standing in a relaxed A-pose with feet apart, holding the skull staff upright in the right hand out to the side with clear space between the staff and the body, the left arm a little out from the side, eyes ahead. Replace the whole canvas with the full-figure picture.",
+   "takes": [
+    {
+     "file": "beasts/shamans_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Thornmane shaman as in the portrait in this picture, a boar-headed beastman with the same face, crimson war paint, moss and thorny vines in the fur, bone necklace, and the staff topped with a horned skull and a green glow, the same colours and the same thick clean outline, now shown as a whole figure from head to feet standing in a relaxed A-pose with feet apart, holding the skull staff upright in the right hand out to the side with clear space between the staff and the body, the left arm a little out from the side, eyes ahead. Replace the whole canvas with the full-figure picture."
+    }
+   ],
+   "target": "assets/_concept/beasts/shamans_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: drawn from code primitives (world3d/spell_figures.gd, M5-9) because models.json has no row for it. The base (#179): the ready picture a model and its poses are made from, an edit of the portrait Alex kept (#224). No model is made until this is Good.",
+    "made_with": "/assets/image/edit from scratchpad/ref/shamans_canvas1024.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "thornwolves_ready",
+   "kind": "image",
+   "label": "Thornwolves: ready picture (base)",
+   "file": "beasts/thornwolves_ready_t1.webp",
+   "group": "beasts",
+   "text": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full four-legged creature standing with all four feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, all four legs clearly visible and apart, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole creature centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same thornwolf as in the portrait in this picture, a big grey-brown wolf with moss and thorny briar vines grown through its fur and the same face, the same colours and the same thick clean outline, now shown whole from nose to tail standing on all four legs in a calm alert stance, head raised looking ahead, wider than it is tall. Replace the whole canvas with the full-figure picture.",
+   "takes": [
+    {
+     "file": "beasts/thornwolves_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full four-legged creature standing with all four feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, all four legs clearly visible and apart, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole creature centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same thornwolf as in the portrait in this picture, a big grey-brown wolf with moss and thorny briar vines grown through its fur and the same face, the same colours and the same thick clean outline, now shown whole from nose to tail standing on all four legs in a calm alert stance, head raised looking ahead, wider than it is tall. Replace the whole canvas with the full-figure picture."
+    }
+   ],
+   "target": "assets/_concept/beasts/thornwolves_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: drawn from code primitives (world3d/spell_figures.gd, M5-9) because models.json has no row for it. The base (#179): the ready picture a model and its poses are made from, an edit of the portrait Alex kept (#224). No model is made until this is Good. Thornwolves are Shamans' summons.",
+    "made_with": "/assets/image/edit from scratchpad/ref/thornwolves_canvas1024.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "wallbreakers_ready",
+   "kind": "image",
+   "label": "Wallbreakers: ready picture (base)",
+   "file": "beasts/wallbreakers_ready_t1.webp",
+   "group": "beasts",
+   "text": "Concept picture of one tabletop game model for a 3D model, bright high fantasy: a single object standing on its own on the plain floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole object centred with clear space on every side, plain flat light grey background. Subject: the Thornmane Clans' Wallbreakers, a great iron-shod tree trunk slung by thick ropes on a rough log sled, its iron-capped end pointing forward, bone tusks lashed along the sled, moss and briar on the trunk, crimson war paint stripes, no crew.",
+   "takes": [
+    {
+     "file": "beasts/wallbreakers_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one tabletop game model for a 3D model, bright high fantasy: a single object standing on its own on the plain floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole object centred with clear space on every side, plain flat light grey background. Subject: the Thornmane Clans' Wallbreakers, a great iron-shod tree trunk slung by thick ropes on a rough log sled, its iron-capped end pointing forward, bone tusks lashed along the sled, moss and briar on the trunk, crimson war paint stripes, no crew."
+    }
+   ],
+   "target": "assets/_concept/beasts/wallbreakers_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: a code-built trunk on a sled (world3d/kit.gd siege_engine). Text-only cel picture for a model; the bone tusks the prompt asked for are missing.",
+    "made_with": "/assets/image",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "adepts_ready",
+   "kind": "image",
+   "label": "Adepts: ready picture (base)",
+   "file": "kingdom/adepts_ready_t1.webp",
+   "group": "kingdom",
+   "text": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Sunstone Adept of the Aurel Crown as in the portrait in this picture, with the same face and brown hair, the white linen robe with royal-blue and gold trim and gold sash, the same colours and the same thick clean outline, now shown as a whole figure from head to feet standing in a relaxed A-pose with feet apart, holding a staff topped with a glowing golden sunstone upright in her right hand out to her side with clear space between the staff and her body, her left hand open a little out from her side, calm focused expression, eyes ahead. Replace the whole canvas with the full-figure picture.",
+   "takes": [
+    {
+     "file": "kingdom/adepts_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one game miniature for a 3D model, bright high fantasy: a single full figure standing with both feet flat on the plain floor, chunky simplified shapes and large readable forms, a bold clear silhouette, arms held a little away from the body with both hands visible, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light from the front, three-quarter view from slightly above, the whole figure centred with wide empty margin on every side and clear headroom, plain flat light grey background. Subject: the same Sunstone Adept of the Aurel Crown as in the portrait in this picture, with the same face and brown hair, the white linen robe with royal-blue and gold trim and gold sash, the same colours and the same thick clean outline, now shown as a whole figure from head to feet standing in a relaxed A-pose with feet apart, holding a staff topped with a glowing golden sunstone upright in her right hand out to her side with clear space between the staff and her body, her left hand open a little out from her side, calm focused expression, eyes ahead. Replace the whole canvas with the full-figure picture."
+    }
+   ],
+   "target": "assets/_concept/kingdom/adepts_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: drawn from code primitives (world3d/spell_figures.gd, M5-9) because models.json has no row for it. The base (#179): the ready picture a model and its poses are made from, an edit of the portrait Alex kept (#224). No model is made until this is Good.",
+    "made_with": "/assets/image/edit from scratchpad/ref/adepts_canvas1024.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "siege_ram_ready",
+   "kind": "image",
+   "label": "Siege Ram: ready picture (base)",
+   "file": "kingdom/siege_ram_ready_t1.webp",
+   "group": "kingdom",
+   "text": "Concept picture of one tabletop game model for a 3D model, bright high fantasy: a single object standing on its own on the plain floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole object centred with clear space on every side, plain flat light grey background. Subject: the Aurel Crown's Siege Ram, a timber housing on four big wooden wheels with a pitched roof of planks covered in wet hides, a long heavy tree-trunk ram slung on chains under the roof, its big black iron ram head sticking far out of the open front of the housing, clearly visible, royal-blue paint on the roof edge and a small gold sun emblem, no crew.",
+   "takes": [
+    {
+     "file": "kingdom/siege_ram_ready_t2.webp",
+     "label": "take 2",
+     "prompt": "Concept picture of one tabletop game model for a 3D model, bright high fantasy: a single object standing on its own on the plain floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole object centred with clear space on every side, plain flat light grey background. Subject: the Aurel Crown's Siege Ram, a timber housing on four big wooden wheels with a pitched roof of planks covered in wet hides, a long heavy tree-trunk ram slung on chains under the roof, its big black iron ram head sticking far out of the open front of the housing, clearly visible, royal-blue paint on the roof edge and a small gold sun emblem, no crew."
+    }
+   ],
+   "target": "assets/_concept/kingdom/siege_ram_ready.webp",
+   "meta": {
+    "context": "Candidate. In game now: a code-built ram (world3d/kit.gd siege_engine, M3c S-4) and no portrait. Text-only cel picture of the Crown's Siege Ram for a model; the iron ram head reads weakly in both takes (a retry with a stronger prompt did not fix it).",
+    "made_with": "/assets/image",
+    "status": "candidate"
+   }
+  }
+ ],
+ "note": "Candidates (the Crown's and Clans' looks are judged). Audit of what the shipped game still draws as placeholders for the Crown and the Clans: every unit, commander, ruler, mage, summon and transformation has its portrait, every spell has its icon, every faction notice set is whole, and the Free Holds have their models. The gaps are the 3D figures of the two mages and the two summons (code primitives) and the two siege engines (code-built). By the base gate their models wait on these pictures: Good here, then the model stage."
+}
