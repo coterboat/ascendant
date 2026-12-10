@@ -246,7 +246,7 @@ func test_rulers_box_on_goes_to_the_build_screen() -> void:
 	assert_eq(screen.start_button.text, "Choose builds")
 	assert_true(screen.start_button.tooltip_text.contains("build screen"), screen.start_button.tooltip_text)
 	assert_true(screen.rulers_label.visible, "the box explains itself")
-	for l in screen.faction_labels:
+	for l in screen.faction_labels.slice(0, screen.seat_count()):  # three seats: the third row is hidden on the old map
 		assert_true(l.text.ends_with("Picks a ruler and mandates on the build screen."), l.text)
 
 	screen.start_button.pressed.emit()

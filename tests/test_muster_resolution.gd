@@ -11,6 +11,7 @@ const CLANS := "beasts"
 const FORGE := ["crown_drillyard", "crown_charters", "crown_oath_forge", "shield_of_law", "sanctum_ward", "bastion", "sunlance", "dawn_blessing"]
 ## The codex sentence ARM-1 adds to the phase-order entry, and the hash of the entry as it was before it (pinned byte for byte).
 const PHASE_SENTENCE := " Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies."
+const ELIMINATION_SENTENCE := " In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game)."
 const PHASE_ORDER_HASH_BEFORE_ARM1 := "4fcc972baab40a12da9b85634e31012f9636dfb7855e2587ca334d3b6396d434"
 
 
@@ -33,7 +34,10 @@ func test_the_phase_lists_and_the_codex_phase_order_are_unchanged() -> void:
 	assert_false(TurnResolver.PHASES.has("muster") or TurnResolver.PATH_PHASES.has("muster") or TurnResolver.MAGIC_PHASES.has("muster"))
 	var text := RulesCodex.text("phase_order")
 	assert_true(text.contains(PHASE_SENTENCE), "the codex gains its one sentence")
-	assert_eq(text.replace(PHASE_SENTENCE, "").sha256_text(), PHASE_ORDER_HASH_BEFORE_ARM1, "and everything else in the entry is byte for byte what it was")
+	# Three seats (card ASC-3WAY-1209) add one sentence of their own: the elimination step, last of a game of three's turn.
+	assert_true(text.contains(ELIMINATION_SENTENCE), "the codex names the elimination step")
+	assert_eq(text.replace(PHASE_SENTENCE, "").replace(ELIMINATION_SENTENCE, "").sha256_text(), PHASE_ORDER_HASH_BEFORE_ARM1,
+		"and everything else in the entry is byte for byte what it was")
 	# Every muster event says it happened in the orders phase.
 	var s := Kit.game()
 	var r := Kit.resolve(s, {CROWN: [MusterOrder.transfer("kingdom-1", "", [0]), MusterOrder.swap("kingdom-1", "kingdom-2")]})

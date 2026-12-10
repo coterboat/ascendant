@@ -889,7 +889,7 @@ func _announce_out_watch() -> void:
 	var lines := []
 	for o in session.fallen_order():
 		if gone.has(String(o.faction)):
-			lines.append(EliminationRules.out_text(session.state(), String(o.faction), String(o.by), 0, 0))
+			lines.append(EliminationRules.out_text(session.state_for(String(o.faction)), String(o.faction), String(o.by), 0, 0))
 	show_notice("You are out of the game", "%s The others play on without you, and the last one standing wins: press Next turn to watch the rest, or leave from the Menu." % \
 		" ".join(lines))
 
