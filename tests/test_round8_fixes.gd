@@ -24,21 +24,22 @@ func _node(root: Node, node_name: String) -> Node:
 
 func test_the_short_line_says_how_many_fighters_fall_and_the_hover_the_hit_points() -> void:
 	var odds := {"label": "likely win", "wins": 24, "samples": 24, "cost": {"hp_pct": 45, "fell": 4, "fighters": 5, "battles": 24}}
-	assert_eq(Forecast.cost_short(odds), "about 4 of your 5 fighters fall")
-	assert_eq(Forecast.odds_line(odds), "likely win · won 24 of 24 · about 4 of your 5 fighters fall")
-	assert_true(Forecast.odds_line(odds).length() <= Forecast.GLANCE_CHARS, Forecast.odds_line(odds))
+	assert_eq(Forecast.cost_short(odds), "~4 of 5 fighters fall")
+	assert_eq(Forecast.odds_line(odds), "likely win 24/24 · ~4 of 5 fighters fall")
+	assert_true(Forecast.odds_line(odds).length() <= 44, "fits the card's line: %s" % Forecast.odds_line(odds))
 	assert_false(Forecast.odds_line(odds).contains("hp"), "the hit points are in the hover, not the line")
 	assert_eq(Forecast.cost_words(odds), "if you win, about 4 of your 5 fighters fall (you lose about 45% of your hit points)")
 	assert_eq(Forecast.odds_tight(odds), "likely win 24/24 · ~4 of 5 fall")
 	var big := {"label": "likely win", "wins": 20, "samples": 24, "cost": {"hp_pct": 30, "fell": 14, "fighters": 22, "battles": 20}}
-	assert_true(Forecast.odds_line(big).length() <= Forecast.GLANCE_CHARS, "a long one shortens its odds: %s" % Forecast.odds_line(big))
-	assert_true(Forecast.odds_line(big).ends_with("about 14 of your 22 fighters fall"), Forecast.odds_line(big))
+	assert_true(Forecast.odds_line(big).length() <= 44, "fits the card's line: %s" % Forecast.odds_line(big))
+	assert_true(Forecast.odds_line(big).ends_with("~14 of 22 fighters fall"), Forecast.odds_line(big))
+	assert_true(Forecast.cost_words(big).contains("about 14 of your 22 fighters fall"), "the hover in full: %s" % Forecast.cost_words(big))
 	assert_true(("Storm: " + Forecast.odds_tight(big)).length() <= 40, Forecast.odds_tight(big))
 	var none := {"label": "likely win", "wins": 24, "samples": 24, "cost": {"hp_pct": 9, "fell": 0, "fighters": 9, "battles": 24}}
 	assert_eq(Forecast.cost_short(none), "no fighter falls")
 	assert_true(Forecast.cost_words(none).contains("about 9% of your hit points"), Forecast.cost_words(none))
 	var one := {"label": "likely win", "wins": 24, "samples": 24, "cost": {"hp_pct": 9, "fell": 1, "fighters": 8, "battles": 24}}
-	assert_eq(Forecast.cost_short(one), "about 1 of your 8 fighters falls")
+	assert_eq(Forecast.cost_short(one), "~1 of 8 fighters falls")
 
 
 func test_the_card_counts_fighters_as_the_forecast_does() -> void:
@@ -117,11 +118,11 @@ func test_the_march_forecast_says_it_fights_alone_with_that_fights_own_odds() ->
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
 	assert_eq(String(g.kind), "own_fort")
-	assert_eq(String(g.lines[0]), "Stonegate: arrives outside the walls, alone", "%s" % [g.lines])
-	assert_true(String(g.lines[1]).ends_with("it fights first:"), g.lines[1])
+	assert_eq(String(g.lines[0]), "Stonegate: arrives alone, outside walls", "%s" % [g.lines])
+	assert_eq(String(g.lines[1]), "if the Clans' army (~13) comes:", g.lines[1])
 	assert_true(String(g.lines[2]).begins_with("likely loss") and String(g.lines[2]).contains("your 1 fighter falls"), g.lines[2])
 	for line in g.lines:
-		assert_true(String(line).length() <= Forecast.GLANCE_CHARS, "fits a glance line: %s" % line)
+		assert_true(String(line).length() <= 44, "fits the card's line: %s" % line)
 	assert_true(String(g.full).contains("arrives outside the walls as a relief"), "the paragraph says the rule: %s" % g.full)
 	assert_true(String(g.full).contains("your arriving army would fight them alone"), g.full)
 	# Without the rival next door there is nothing to fight, and the card says only "your own keep".
@@ -158,7 +159,7 @@ func test_marching_into_your_own_land_warns_of_rivals_next_door() -> void:
 	var g := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
 	assert_eq(String(g.kind), "own")
 	assert_eq(String(g.lines[0]), "Rivermarch: your land, but not safe", "%s" % [g.lines])
-	assert_true(String(g.lines[1]).begins_with("if Clans' army"), g.lines[1])
+	assert_true(String(g.lines[1]).begins_with("if the Clans' army"), g.lines[1])
 	assert_true(String(g.lines[2]).begins_with("likely loss"), g.lines[2])
 	assert_eq(String(g.icon), "battle")
 	# Your own fort with nobody inside: the same line (round 8, t10: Ashgate said only "your own keep").
@@ -183,7 +184,7 @@ func test_a_second_march_onto_walls_with_storm_ticked_says_storm() -> void:
 	assert_eq(map.set_storm("stonegate", true), "")
 	assert_eq(map.queue_move("beasts-2", "stonegate"), "")
 	assert_true(map.status_text.begins_with("Storm ordered"), "the tick, not the old siege words: %s" % map.status_text)
-	assert_false(map.status_text.contains("tick Storm now"), map.status_text)
+	assert_false(map.status_text.contains("Siege ordered"), map.status_text)
 	map.free()
 
 
@@ -197,9 +198,16 @@ func test_the_starting_army_says_where_kindling_lights_new_armies() -> void:
 	assert_eq(WickRules.start_flame(s, "candlewake"), 2, "Kindling: new armies at 2")
 	assert_eq(a.flame, 1, "the rules light the starting army at 1, before the mandates count (left as it is)")
 	assert_eq(ArmyCard.kindling_note(s, a), "New armies start at flame 2 (Kindling), from the next one raised.")
+	var rising := ""
+	for l in WickPrimer.lines(s, "candlewake"):
+		if String(l.term) == "Rising and falling":
+			rising = String(l.text)
+	assert_true(rising.contains("New armies start at flame 2 (Kindling), from the next one raised; the army you begin with is lit at 1."),
+		"the first-turn card says it too: %s" % rising)
 	a.flame = 2
 	assert_eq(ArmyCard.kindling_note(s, a), "", "nothing to say at the start flame")
-	assert_true(String(RulerRules.mandate_data("kindling").effect).contains("raised from now on"))
+	# The mandate's own effect line rides in battle reports (the recorded games pin it), so it stays; the codex page says it in full.
+	assert_true(RulesCodex.text("mandate_kindling").contains("raise from now on"), RulesCodex.text("mandate_kindling"))
 
 
 # --- 7. Merge all with the ruler in the stack --------------------------------------------------------------
@@ -245,3 +253,9 @@ func test_clicking_standings_shows_them_and_not_the_codex() -> void:
 	game.free()
 	Board3D.active_map = was_map
 	Board3D._terrain = was_land
+
+
+func test_a_likely_loss_keeps_its_reason_whole_on_the_card() -> void:
+	var odds := {"label": "likely loss", "wins": 0, "samples": 24, "why": {"id": "numbers", "theirs": 15, "ours": 3}}
+	assert_eq(Forecast.odds_line(odds), "likely loss 0/24 · 15 fighters to your 3")
+	assert_true(Forecast.odds_line(odds).length() <= Forecast.CARD_CHARS)

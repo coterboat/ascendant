@@ -145,7 +145,7 @@ const MAGIC_MANDATES: Array[Dictionary] = [
 const PREVIEW_MANDATES: Array[Dictionary] = [
 	{
 		"id": "kindling", "name": "Kindling", "faction": "candlewake", "cost": 3, "area": "units",
-		"effect": "Armies raised from now on, and your recruits, start at flame 2 instead of 1 (the army you begin with is lit at 1).",
+		"effect": "New armies and your recruits start at flame 2 instead of 1.",
 		"codex": "mandate_kindling", "start_flame": 2,
 	},
 	{

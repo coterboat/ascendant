@@ -39,9 +39,19 @@ static func lines(state: GameState, fid: String) -> Array:
 	out.append({"key": "wick", "term": "Flame",
 		"text": "every army of yours burns at a flame from 0 to %d (on its card). In a fight its regulars get the flame minus 1 as attack: -1 at 0 up to %+d at %d. Rulers, commanders and mages don't." % [
 			cap, cap - 1, cap]})
+	# Newcomer round 8 (t1): Kindling said new armies start at 2, the starting army's card said Flame 1. The army you begin with is lit
+	# before the mandates count; new ones from the next raised.
+	var start := WickRules.start_flame(state, fid)
+	var lowest := -1
+	for a in state.armies:
+		if a.owner == fid and a.flame >= 0 and (lowest < 0 or a.flame < lowest):
+			lowest = a.flame
+	var starts := "New armies start at %d." % start
+	if lowest >= 0 and lowest < start and state.current_turn <= 0:
+		starts = "New armies start at %s, from the next one raised; the army you begin with is lit at %d." % [WickRules.start_words(state, fid), lowest]
 	out.append({"key": "wick", "term": "Rising and falling",
-		"text": "a win raises it by 1. A turn without a battle lowers it by %d, unless the army ends the turn in a harbour. New armies start at %d." % [
-			WickRules.idle_loss(state, fid), WickRules.start_flame(state, fid)]})
+		"text": "a win raises it by 1. A turn without a battle lowers it by %d, unless the army ends the turn in a harbour. %s" % [
+			WickRules.idle_loss(state, fid), starts]})
 	out.append({"key": "guttering", "term": "Guttering",
 		"text": "at flame 0 its regulars lose %d hit points a turn (never below 1) until it wins." % WickRules.GUTTER_HP})
 	var marks := MarkRules.has_marks(fid)
