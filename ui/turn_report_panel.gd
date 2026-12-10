@@ -106,6 +106,10 @@ var siege_needs_you: VBoxContainer = null  # M3c S-3: the siege "needs you" line
 ## didn't see" (show_report sets it; null: no such lines).
 var fog_label: Label
 var fog_before: GameState = null
+## The battle of the turn (BattleHighlight) above the rows; hidden when the turn had no battle the reader saw.
+var highlight: BattleHighlight
+## The game's last turn still plays out on the board (GameScreen.ending_held): the ending is held back (no winner in the highlight, no banner).
+var hold_ending := false
 
 
 func _init() -> void:
@@ -168,7 +172,8 @@ func show_report_data(report: Dictionary, viewer: String = "", rebuild: bool = f
 		if _is_game_over(e):
 			victory_texts.append(str(e.get("text", "")))
 	victory_label.text = "\n".join(victory_texts)
-	victory_box.visible = not victory_texts.is_empty()
+	victory_box.visible = not victory_texts.is_empty() and not hold_ending
+	_show_highlight(events, viewer, state)
 
 	var current_phase := ""
 	var sieges := state != null and state.sieges
@@ -622,6 +627,16 @@ static func _recruited(e: Dictionary) -> Array:
 	return ["", ""]
 
 
+## The battle of the turn above the rows (BattleOfTheTurn): the reader's own report and view, with the ending held back while it is.
+func _show_highlight(events: Array, viewer: String, state: GameState) -> void:
+	var chosen := BattleOfTheTurn.pick(events, viewer, state)
+	if chosen.is_empty():
+		highlight.clear()
+		return
+	var e: Dictionary = chosen.event
+	highlight.show_highlight(BattleOfTheTurn.highlight(chosen, viewer, state, hold_ending), e, BattleHost.watch_problem(e, can_rebuild))
+
+
 ## M3-5: a battle row's Watch: plays the battle back, or says why it can't.
 func _watch_button(e: Dictionary) -> Button:
 	var w := Button.new()
@@ -789,6 +804,12 @@ func _build() -> void:
 	victory_label.add_theme_font_size_override("font_size", 24)
 	victory_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
 	victory_box.add_child(victory_label)
+
+	highlight = BattleHighlight.new()
+	highlight.watch_requested.connect(func(e: Dictionary): watch_requested.emit(e))
+	highlight.focus_requested.connect(func(pid: String): province_focus_requested.emit(pid))
+	highlight.codex_requested.connect(func(key: String): codex_requested.emit(key))
+	box.add_child(highlight)
 
 	empty_label = Label.new()
 	empty_label.name = "EmptyLabel"

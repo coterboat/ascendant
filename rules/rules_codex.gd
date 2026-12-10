@@ -421,6 +421,12 @@ const ENTRIES := {
 		"title": "Watching a battle",
 		"text": "A battle is fought by the rules first, all at once, and only then played back. The playback shows exactly what happened: the same rolls, hits, wounds and morale checks as the battle report, round by round, so watching it can never change the result. A caption after every round says what mattered most, and hovering anyone shows what it is doing and the numbers behind it. Speed it up, pause it, skip to the end or jump to its key moments whenever you like. On the battle screen each side has its plate in a top corner: its name, its role, its strength bar with the notch where it breaks, and its morale. The round and the conditions sit between them, the round's caption in the lower third, and the controls along the bottom: Restart, Play, the speed, the scrubber with a mark for each key moment (click one to jump there), Skip to end, Legend (L) and Settings. Why (W) on the right edge says what is happening now and why.",
 	},
+	# The battle of the turn (owner-approved polish, 2026-12-10): BattleOfTheTurn picks it, the report and the Chronicle open on it,
+	# and every battle of the turn has a Watch marker on the map (WatchMarkers).
+	"battle_of_the_turn": {
+		"title": "Battle of the turn",
+		"text": "Each turn's report opens on its most important battle, with a big Watch button that plays it back. Which one: a battle at your capital first, then one your ruler fought in, then your biggest battle by fighters. A battle you didn't fight counts only if you saw it, and then only when you fought none. With two alike, the one with more fighters, then the one the report lists first. Every other result stays listed below it. Every battle of the turn also has a Watch marker on the map where it was fought; click it to watch that battle. The markers stay until the next turn starts. On the last turn of a game, the ending is never given away before the turn has played out.",
+	},
 	"battle_formation": {
 		"title": "Ranks on the battlefield",
 		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach.",

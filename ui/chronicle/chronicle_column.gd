@@ -6,6 +6,8 @@ extends PanelContainer
 ##
 ## Two tabs: READ, built here, and PLAN, which UX-5 fills (set_plan_page); until then the Plan tab is a disabled button that says so. Read
 ## has, top to bottom:
+##   - the battle of the turn (BattleHighlight, owner-approved polish 2026-12-10): the turn's most important battle you saw, with a big
+##     Watch; hidden on a turn without one;
 ##   - the summary line: chips such as "1 battle won", "+1 province", "+2 Knights", and the gold ("5 → 23, +18 a turn");
 ##   - how the list is sorted (importance, place, kind) and one filter chip per kind, a hidden kind still counting ("3 hidden");
 ##   - the cards (NoticeCard), in a scrolling list, pinned ones from earlier turns first;
@@ -45,6 +47,7 @@ var full_report_button: Button
 var restore_button: Button
 var auto_option: OptionButton
 var cards: Array[NoticeCard] = []
+var highlight: BattleHighlight  # the battle of the turn, at the top of Read
 var _building := false
 
 
@@ -119,6 +122,12 @@ func _build() -> void:
 	summary_box.name = "Summary"
 	summary_box.add_theme_constant_override("h_separation", 6)
 	summary_box.add_theme_constant_override("v_separation", 4)
+	highlight = BattleHighlight.new(true)
+	highlight.watch_requested.connect(watch_requested.emit)
+	highlight.focus_requested.connect(func(pid: String): focus_requested.emit(pid, ""))
+	highlight.codex_requested.connect(codex_requested.emit)
+	read_page.add_child(highlight)
+	read_page.move_child(highlight, 0)
 	read_page.add_child(summary_box)
 	gold_label = Label.new()
 	gold_label.name = "Gold"
@@ -291,6 +300,11 @@ func show_state(state: Dictionary) -> void:
 	for c in summary_box.get_children():
 		summary_box.remove_child(c)
 		c.queue_free()
+	var hl: Dictionary = state.get("highlight", {})  # the battle of the turn: {"h", "event", "watch_why"}, or {}
+	if hl.is_empty():
+		highlight.clear()
+	else:
+		highlight.show_highlight(hl.h, hl.event, String(hl.get("watch_why", "")))
 	var summary: Dictionary = state.get("summary", {})
 	for chip in summary.get("chips", []):
 		summary_box.add_child(_summary_chip(chip))

@@ -31,6 +31,8 @@ var seat := ""  # whose announcements are showing ("" for nobody)
 var turn := 0  # the turn the announcements describe
 var announcements: Array = []  # this turn's, for `seat`
 var summary: Dictionary = {}
+## The battle of the turn at the top of Read (BattleOfTheTurn on the seat's own report): {"h", "event", "watch_why"}, or {}.
+var battle_highlight: Dictionary = {}
 var last_opened_at := ""  # the card the column last opened at
 var _session: GameSession = null
 var _identity := ""
@@ -143,10 +145,15 @@ func _build() -> void:
 	var report: Dictionary = session.turn_report_for(seat)
 	var st: GameState = session.state_for(seat)
 	turn = int(report.get("turn", 0))
+	battle_highlight = {}
 	if turn <= 0 or st == null:
 		announcements = []
 		summary = ChronicleModel.summary([], report, st, seat)
 		return
+	var chosen := BattleOfTheTurn.pick(report.get("events", []), seat, st)
+	if not chosen.is_empty():
+		battle_highlight = {"h": BattleOfTheTurn.highlight(chosen, seat, st), "event": chosen.event,
+			"watch_why": BattleHost.watch_problem(chosen.event, true)}
 	var before: GameState = session.view_before(seat) if bool(report.get("fog", false)) else null
 	var needs := ChronicleModel.needs(st, seat, turn, session.current_orders())
 	_needs_sig = _signature(needs)
@@ -288,7 +295,7 @@ func _refresh_column() -> void:
 	var counts := ChronicleModel.counts(everything)
 	column.show_state({"cards": cards, "summary": summary if not seat.is_empty() else {}, "sort": settings.sort, "hidden": settings.hidden,
 		"counts": counts, "hidden_count": everything.size() - list.size(), "dismissed_count": _dismissed_now().size(),
-		"auto_open": settings.auto_open, "empty": _empty_text()})
+		"auto_open": settings.auto_open, "empty": _empty_text(), "highlight": battle_highlight if not seat.is_empty() else {}})
 	markers.set_markers(markers_now if column.visible else [])
 
 
@@ -554,6 +561,7 @@ func _switch_seat(eyes: String) -> void:
 	_fresh = {}
 	announcements = []
 	summary = {}
+	battle_highlight = {}
 	turn = 0
 	seat = eyes
 	NoticeArt.viewer = eyes  # the medallions wear the seat's own faction set (UX-ART #222)

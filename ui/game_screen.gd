@@ -154,6 +154,9 @@ var report_button: Button  # the system row's Turn report: today's modal report 
 var codex_button: Button
 var help_button: Button  # the system row's ?: every key and mouse binding
 var chronicle_button: Button  # the system row's Chronicle (UX-6): it opens the column
+## The battle of the turn (owner-approved polish, 2026-12-10): a Watch marker on the map at every battle of the turn the viewer saw, once the
+## turn's playback has ended and until the next turn starts (refresh_watch_markers).
+var watch_markers: WatchMarkers
 var chronicle_hud: ChronicleHud  # UX-6 (§5.2): the Chronicle's Read side: medallions, the column, pins; the ReportHost's presenter
 var plan_hud: PlanHud  # UX-5 (§5.3): the Chronicle's Plan side: your orders as sentences, the checks, the seal's review
 var lenses_button: Button  # a placeholder for UX-7: the lenses
@@ -520,6 +523,7 @@ func open_report() -> bool:
 	# The computer's notes are those of the turn the report shows, which has resolved (AISeat.report_notes).
 	_sync_chronicle()
 	report_panel.chronicle = chronicle  # M3c S-3: the first-siege sentences
+	report_panel.hold_ending = _ending_held  # the battle of the turn: the ending waits for the last turn's playback
 	report_panel.show_report(session, _computer_notes(), viewer())  # M5-2: the viewer's report
 	_keep_replay()
 	report_panel.set_watch_again(can_watch_again())
@@ -1103,6 +1107,46 @@ func _on_handoff_acknowledged() -> void:
 		_open_report_when_played(0.2)
 
 
+## The battle of the turn's Watch markers (WatchMarkers): one at each battle of the viewer's own report of the last resolved turn, the battle
+## of the turn's the larger. None while the turn still plays out on the board (they come when it ends, so they give nothing away: on the
+## game's last turn the ending waits for its playback, ending_held), behind the handoff cover, or before the first turn. They stay until
+## the next turn's report replaces this one. Returns what it shows ([{"event", "province", "title", "tooltip", "chosen", "why"}]).
+func refresh_watch_markers() -> Array:
+	if watch_markers == null:
+		return []
+	var board = map.board if map != null else null
+	if board != null and is_instance_valid(board) and not board.playback_finished.is_connected(_on_board_played):
+		board.playback_finished.connect(_on_board_played)
+	var list := []
+	var eyes := viewer()
+	var shown: bool = session != null and session.phase() != GameSession.Phase.INVALID and not eyes.is_empty() and not handoff.visible \
+		and not _ending_held and map.state != null and not (board != null and is_instance_valid(board) and board.is_playing())
+	if shown and _report_turn() > 0:
+		var events: Array = _report().get("events", [])
+		var chosen := BattleOfTheTurn.pick(events, eyes, map.state)
+		var who := watch_viewer()
+		for e in BattleOfTheTurn.battles(events):
+			var provinces: Array = e.get("provinces", [])
+			if provinces.is_empty():
+				continue
+			var is_chosen: bool = not chosen.is_empty() and same_battle(chosen.event, e)
+			var words := BattleOfTheTurn.marker_text(e, eyes, map.state, is_chosen)
+			var why := BattleHost.watch_problem(e, true)
+			if why.is_empty():
+				why = BattleHost.fog_problem(e, who, map.state.fog)
+			var m := {"event": e, "province": String(provinces[0]), "title": words.title, "tooltip": words.tooltip, "chosen": is_chosen, "why": why}
+			if is_chosen:
+				list.push_front(m)
+			else:
+				list.append(m)
+	watch_markers.set_battles(list)
+	return list
+
+
+func _on_board_played() -> void:
+	refresh_watch_markers()
+
+
 ## The final map, seen by nobody in particular, under the victory screen.
 ## Newcomer round 2 (turn 19): the HUD read "Game over" and Results stood in the seal's place while the last turn was still on
 ## "Movement", which gave the ending away. While the last turn plays out on the board the ending is held back (ending_held()): the
@@ -1655,6 +1699,7 @@ func _show_setup_errors(errors: Array) -> void:
 # --- HUD ------------------------------------------------------------------------------------------
 
 func _update_hud() -> void:
+	refresh_watch_markers()
 	if research_hud:
 		research_hud.refresh()  # M4-4: the chip, and the research panel follows the seat
 	if chronicle_hud:
@@ -1685,10 +1730,12 @@ func _update_hud() -> void:
 		plan_hud.dress_seal()  # UX-9: while the Plan shows, the seal points at the Plan's (and that one pulses)
 	_refresh_opponents()
 	var has_report: bool = session != null and _report_turn() > 0
-	report_button.disabled = not has_report
+	report_button.disabled = not has_report or _ending_held  # newcomer round 2: the last turn's report waits for its playback
 	var report_help := "Read again what happened last turn. Click a line to see it on the map."
 	if not has_report:
 		report_help = "Nothing has happened yet. The report of each turn appears here once every player has ended the turn."
+	elif _ending_held:
+		report_help = "The turn that just resolved plays out on the board first; its report comes when it ends. Skip (Space) jumps to its end."
 	report_button.tooltip_text = TooltipText.plain("Turn report", report_help)
 	ruler_button.visible = session != null and map.state != null and RulerRules.has_rulers(map.state) \
 		and session.phase() != GameSession.Phase.INVALID
@@ -1867,6 +1914,13 @@ func _build_hud() -> void:
 	hud.add_system_button("ruler", ruler_button)
 	chronicle_hud = ChronicleHud.new(self)  # UX-6: the Chronicle button, the medallion stack and the column; it becomes the report host's presenter
 	chronicle_button = chronicle_hud.button
+	watch_markers = WatchMarkers.new()  # the battle of the turn: a Watch marker at each battle on the map
+	watch_markers.map = map
+	watch_markers.watch_requested.connect(func(e: Dictionary): watch_battle(e))
+	watch_markers.codex_requested.connect(func(key: String): open_codex(key))
+	hud.register_piece_source(watch_markers.buttons)  # the markers take the mouse by design
+	hud.add_child(watch_markers)
+	hud.move_child(watch_markers, 0)  # under every plaque and card, and under the Chronicle's numbered discs
 	plan_hud = PlanHud.new(self)  # UX-5: the Plan page in the Chronicle's second tab; the seal asks it first
 	report_button = _hud_button("TurnReportButton", "Turn report", open_turn_report)
 	hud.add_system_button("report", report_button)
