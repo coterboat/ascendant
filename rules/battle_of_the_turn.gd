@@ -136,7 +136,9 @@ static func highlight(chosen: Dictionary, viewer: String, state: GameState = nul
 		result = "Watch it to see how it ended."
 	else:
 		var w := winner_of(e)
-		var wname := w
+		## the winner by name: its side in the report, else its faction in the reader's view (never its id)
+		var wf: Faction = state.find_faction(w) if state != null and not w.is_empty() else null
+		var wname := wf.faction_name if wf != null else "The winner"
 		for s in ss:
 			if String(s.faction) == w:
 				wname = String(s.name)
