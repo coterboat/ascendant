@@ -421,19 +421,25 @@ static func fighters_of(a: Army) -> int:
 	return a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
 
 
-## "the Clans' army (~30)" for one army, "the Clans' ruler (~30) + 2 more" for several (the biggest named: a ruler's army first), short
-## enough for a glance line.
-## Always rough ("~"): under fog it is what you glimpse or remember, and a march can bring more.
+## "the Clans' army (~30)" for one army, "the Clans' ruler (~6)" for a ruler's; for several, the total and how many, "the Clans' ~122 in 2
+## armies" (newcomer round 9, t36: "the Clans' ruler (~1) + 1 more" hid an army of about 121 in the "+1 more"; the armies one by one are
+## in the hover, arrivals_words), short enough for a glance line. Always rough ("~"): under fog it is what you glimpse or remember, and a
+## march can bring more.
 static func arrivals_short(state: GameState, rivals: Array) -> String:
 	if rivals.is_empty():
 		return ""
-	var lead: Army = rivals[0]
+	if rivals.size() == 1:
+		var one: Army = rivals[0]
+		return "%s %s (~%d)" % [RulerRules._possessive(TurnReportText.faction_short(state, one.owner)),
+			"ruler" if one.ruler != null else "army", fighters_of(one)]
+	var n := 0
+	var owners := []
 	for a in rivals:
-		if (a.ruler != null and lead.ruler == null) or ((a.ruler != null) == (lead.ruler != null) and fighters_of(a) > fighters_of(lead)):
-			lead = a
-	var who := "%s %s (~%d)" % [RulerRules._possessive(TurnReportText.faction_short(state, lead.owner)),
-		"ruler" if lead.ruler != null else "army", fighters_of(lead)]
-	return who if rivals.size() == 1 else "%s + %d more" % [who, rivals.size() - 1]
+		n += fighters_of(a)
+		if not owners.has(a.owner):
+			owners.append(a.owner)
+	var who := RulerRules._possessive(TurnReportText.faction_short(state, String(owners[0]))) if owners.size() == 1 else "rivals'"
+	return "%s ~%d in %d armies" % [who, n, rivals.size()]
 
 
 ## What those armies amount to in words, for a paragraph: "the Thornmane Clans' ruler's army at Fangridge (about 30 fighters) and an army
@@ -1408,6 +1414,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 	if walls >= 0:
 		p.walls = walls
 	var originals: Array[Army] = copy.armies.duplicate()
+	var broke := 0  # newcomer round 9: the test chains in which the perspective's side broke
 	var costs := []  # newcomer round 4: what each won chain cost (AutoBattleResolver.add_cost)
 	var wins := 0
 	var scores := {}
@@ -1421,6 +1428,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		copy.armies = armies
 		var rng := SeededRNG.new(AutoBattleResolver.odds_seed(i))
 		var fought := []
+		var sample_broke := false
 		while true:
 			var plan := SiegeRules.next_battle(copy, province_id, moved, siege_orders, fought)
 			if plan.is_empty():
@@ -1433,6 +1441,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 			var ctx := {"kind": "province", "defender": String(plan.defender), "province": p, "province_ids": [province_id],
 				"state": copy, "siege": plan.siege}
 			var r := AutoBattleResolver.fight(sides_in, ctx, rng)
+			sample_broke = sample_broke or AutoBattleResolver.side_broke(r.result.report, perspective)
 			AutoBattleResolver.add_odds_factors(r.result.report, perspective, scores, briefs)
 			AutoBattleResolver._apply_losses(r.sides, r.result.winner)
 			_remove_losers(copy, sides_in, String(r.result.winner))
@@ -1442,6 +1451,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 			if fought.is_empty():
 				break
 		chained = chained or fought.size() > 1
+		broke += 1 if sample_broke else 0
 		if _holds(copy, province_id, perspective):
 			wins += 1
 			costs.append(_chain_cost(originals, copy.armies, province_id, perspective))
@@ -1456,6 +1466,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 	out["reason"] = ""
 	out["battles"] = first
 	out["chained"] = chained
+	out["broke"] = broke
 	return out
 
 
@@ -1858,7 +1869,34 @@ static func odds_text(odds: Dictionary) -> String:
 	if not why.is_empty():
 		words += "; the main reason: " + why
 	var more := odds_if_more(odds)
-	return words if more.is_empty() else "%s; %s" % [words, more]
+	words = words if more.is_empty() else "%s; %s" % [words, more]
+	var breaks := break_words(odds)
+	return words if breaks.is_empty() else "%s; %s" % [words, breaks]
+
+
+# --- breaking (newcomer round 9) ----------------------------------------------------------------------------
+# Newcomer round 9 (t6), and round 1 before it: "likely win, won 21 of 24", and the army killed 5 of 6, broke on morale and was cut down
+# fleeing to the last fighter. A side that breaks loses, and there are no retreats (TurnResolver: every army of a losing side is destroyed).
+# The rule is unchanged; the forecast says it wherever the test battles saw your side break, with how often.
+
+## What breaking means, in plain words (the codex's "battle_rounds" has the rule).
+const BREAK_RULE := "if your side breaks, every fighter there is lost (no retreats)"
+
+
+## "it broke in 3 of 24 test battles: if your side breaks, every fighter there is lost (no retreats)"; "" when it never broke.
+static func break_words(odds: Dictionary) -> String:
+	var n := int(odds.get("broke", 0))
+	if n <= 0:
+		return ""
+	return "your side broke in %d of %d test battles: %s" % [n, int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), BREAK_RULE]
+
+
+## break_words for a glance line: "breaks 3/24: all lost, no retreats"; "" when it never broke.
+static func break_short(odds: Dictionary) -> String:
+	var n := int(odds.get("broke", 0))
+	if n <= 0:
+		return ""
+	return "breaks %d/%d: all lost, no retreat" % [n, int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 # --- what winning costs (newcomer round 4) -------------------------------------------------------------------

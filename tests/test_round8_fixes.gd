@@ -272,3 +272,36 @@ func test_losing_a_rivals_capital_you_held_does_not_say_your_capital() -> void:
 	assert_false(String(lost[0].text).contains("your capital"), lost[0].text)
 	var own := {"type": "captured", "factions": [CLANS, CROWN], "provinces": ["crownkeep"], "numbers": {"is_capital": true}}
 	assert_true(String(ChronicleModel.lost_provinces([own], CROWN, s)[0].text).contains("your capital"), "your own capital still says so")
+
+
+# --- round 9, B: the arrivals line gives the total --------------------------------------------------------
+
+func test_the_arrivals_line_never_hides_a_big_army_behind_a_small_ruler() -> void:
+	var s := Fx.state([
+		["beasts-1", CLANS, "stonegate", Fx.units("tuskers", 120) + ["warchief"]],
+		["beasts-2", CLANS, "highcrag", []],
+	], {"westwatch": CROWN})
+	s.find_army("beasts-2").ruler = Unit.new(s.find_faction(CLANS).unit_types[0], CLANS)
+	var rivals := Forecast.arrivals(s, CROWN, "westwatch")
+	rivals.append(s.find_army("beasts-2"))
+	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' ~122 in 2 armies")
+
+
+# --- round 9, C: a side that can break says so ------------------------------------------------------------
+
+func test_a_forecast_says_how_often_your_side_broke_and_what_that_costs() -> void:
+	var odds := {"label": "likely win", "wins": 21, "samples": 24, "broke": 3}
+	assert_true(Forecast.odds_text(odds).contains("your side broke in 3 of 24 test battles: if your side breaks, every fighter there is lost (no retreats)"),
+		Forecast.odds_text(odds))
+	assert_eq(Forecast.break_short(odds), "breaks 3/24: all lost, no retreat")
+	assert_eq(Forecast.break_words({"label": "likely win", "wins": 24, "samples": 24, "broke": 0}), "", "nothing when it never broke")
+	var s := GameState.new(5)
+	s.find_army("beasts-1").location = "westwatch"
+	var real := Forecast.battle_odds(s, CROWN, ["kingdom-1"], "westwatch")
+	assert_true(real.has("broke"), "the test battles count the breaks")
+	var g := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-1", "westwatch")
+	if int(real.broke) > 0 and not Forecast.loss_risky(real):
+		assert_eq(String(g.lines[2]), Forecast.break_short(real))
+		assert_eq(String(g.codex), "battle_rounds", "the i opens the no-retreats rule")
+	if int(real.broke) > 0:
+		assert_true(String(g.full).contains(Forecast.BREAK_RULE), g.full)

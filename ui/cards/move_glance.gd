@@ -63,14 +63,22 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
 		var lines := ["%s: fight %s" % [dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
+		var codex := "battle_odds" if not odds.is_empty() else "move"
+		var breaks := Forecast.break_short(march.odds)
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
+			# Newcomer round 9 (t6): "likely win, won 21 of 24", and the army broke and was cut down to the last fighter. How often it broke
+			# in the test battles, and what that costs, in place of the win's reward (that is in the "i"); the "i" opens the rule.
+			lines[2] = breaks
+			codex = "battle_rounds"
 		var more := if_more_line(march.odds)
 		if not more.is_empty():
 			lines[2] = more  # under fog, when the top of the range changes the verdict, that is the line (ground and cost are in the "i")
 		var coming := arrivals_line(orders, army_id, to, march.odds)
 		if not coming.is_empty():
 			lines[2] = coming  # newcomer round 6: rivals next door could join it, and that turns the verdict (who and why are in the "i")
+			lines[1] = nobody_else(march.odds, lines[1])  # newcomer round 9 (t35): which verdict is which
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
-			"codex": "battle_odds" if not odds.is_empty() else "move"}
+			"codex": codex}
 	if dest.owner != viewer:
 		var raid := AscensionRules.capture_gold(view, viewer, dest)
 		var income := "+%d gold a turn if no enemy arrives too" % dest.income
@@ -140,6 +148,8 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 				lines.append(breach)
 			var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
 			if not coming.is_empty():
+				if lines.size() > 1:
+					lines[1] = nobody_else(orders.march_odds(army_id, dest.id).odds, lines[1])  # newcomer round 9: which verdict is which
 				lines.append(coming)  # newcomer round 6: rivals next door could join it (the arrival is in the "i")
 				return {"ok": true, "kind": kind, "icon": "battle", "lines": lines, "full": full, "codex": "battle_odds"}
 		"empty":
@@ -242,7 +252,16 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d come: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if %s ~%d come too: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+
+
+## Newcomer round 9 (t35): one glance carried "likely win 18/24" and "if the Clans' ~51 come: likely loss 0/24", and which was which was not
+## plain. With an arrivals line under it, the march's own verdict says it counts nobody else: "if no one else comes: likely win 18/24".
+## `fallback` (the line as it was) when there are no odds.
+static func nobody_else(odds: Dictionary, fallback: String) -> String:
+	if odds.is_empty() or not odds.has("label"):
+		return fallback
+	return "if no one else comes: %s %d/%d" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the

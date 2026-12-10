@@ -79,9 +79,9 @@ func test_a_ruler_and_several_armies_are_summed_up_short() -> void:
 	s.armies.append(Fx.army(s, ["beasts-8", CLANS, "stonegate", Fx.units("tuskers", 9)]))
 	var rivals := Forecast.arrivals(s, CROWN, "westwatch")
 	assert_eq(rivals.map(func(a): return a.id), ["beasts-7", "beasts-8"])
-	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' army (~9) + 1 more", "the biggest named, the rest counted")
+	assert_true(Forecast.arrivals_short(s, rivals).ends_with("in 2 armies"), "newcomer round 9: the total and how many armies: %s" % Forecast.arrivals_short(s, rivals))
 	rivals[0].ruler = Unit.new(clans.unit_types[0], CLANS)
-	assert_eq(Forecast.arrivals_short(s, rivals), "the Clans' ruler (~6) + 1 more", "a ruler's army comes first")
+	assert_true(Forecast.arrivals_short(s, rivals).begins_with("the Clans' ~"), "one faction's total, never hidden behind its ruler: %s" % Forecast.arrivals_short(s, rivals))
 	assert_false(Forecast.arrivals(s, CLANS, "westwatch").any(func(a): return a.owner == CLANS), "your own armies are not rivals")
 
 
@@ -93,8 +93,8 @@ func test_a_battle_that_rivals_next_door_would_turn_says_so() -> void:
 	assert_eq(String(march.odds.label), "likely win", "fixture: the battle there alone")
 	var g := MoveGlance.build(o, "kingdom-1", "westwatch")
 	assert_eq(String(g.kind), "fight")
-	assert_true(String(g.lines[1]).begins_with("likely win"), "the battle there is still the odds line: %s" % [g.lines])
-	assert_true(String(g.lines[2]).begins_with("if the Clans' ~20 come: likely loss "), "the last line says who could turn it: %s" % [g.lines])
+	assert_true(String(g.lines[1]).begins_with("if no one else comes: likely win"), "newcomer round 9: the battle there alone, named so: %s" % [g.lines])
+	assert_true(String(g.lines[2]).begins_with("if the Clans' ~20 come too: likely loss "), "the last line says who could turn it: %s" % [g.lines])
 	assert_true(String(g.full).contains("Next door, an army of the Thornmane Clans at Stonegate"), g.full)
 
 
