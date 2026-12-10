@@ -383,6 +383,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 					real += 0 if IndependentData.is_independent(str(fid)) else 1
 				if real >= 2 and not result.duels.has(turn):
 					result.duels.append(turn)
+				if seat_factions.size() >= 3:
+					_tally_pairs(result, turn, e)
 			elif type == "captured":
 				result.captures += 1
 			elif type == "order_rejected":
@@ -1838,6 +1840,25 @@ static func _queue(session: GameSession, view: GameState, fid: String, orders: A
 			continue
 		_bump(result.rejections, str(OrderBook.check_order(view, fid, order, accepted).get("code", "unclassified")))
 	return accepted
+
+
+## Three seats (newcomer round 6, "it felt like 2 against 1"): who fought whom. Each battle with two or more real factions (never a Free
+## Holds garrison) counts once for every pair of them in it, under "pairs" {"a|b" (ids sorted): [the turn of each such battle]}. Games
+## of two never carry it.
+static func _tally_pairs(result: Dictionary, turn: int, e: Dictionary) -> void:
+	var real := []
+	for fid in e.get("factions", []):
+		if not IndependentData.is_independent(str(fid)) and not real.has(str(fid)):
+			real.append(str(fid))
+	real.sort()
+	if not result.has("pairs"):
+		result["pairs"] = {}
+	for i in real.size():
+		for j in range(i + 1, real.size()):
+			var key := "%s|%s" % [real[i], real[j]]
+			if not result.pairs.has(key):
+				result.pairs[key] = []
+			(result.pairs[key] as Array).append(turn)
 
 
 static func _battle_record(turn: int, e: Dictionary) -> Dictionary:

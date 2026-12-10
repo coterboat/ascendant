@@ -71,6 +71,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
+		"pairs": r.get("pairs", {}),
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
 
@@ -154,6 +155,58 @@ static func report(rows: Array) -> String:
 		var t: Array = out_turns[fid]
 		t.sort()
 		md += "| %s | %d | %d | %s |\n" % [Simulator.faction_name(fid), first_out[fid], t.size(), str(t[t.size() / 2]) if not t.is_empty() else "-"]
+	md += pairs_report(rows)
+	return md
+
+
+## Newcomer round 6 ("it felt like 2 against 1"): do the rivals fight each other? Battles between each pair of factions (a battle of all
+## three counts for every pair), the games in which they met at least once, and, in the games where a faction went out, whether the two
+## left had fought each other before it fell (a "pile-on" when they had not: both only fought the one that fell).
+static func pairs_report(rows: Array) -> String:
+	var keys := []
+	for i in FACTIONS.size():
+		for j in range(i + 1, FACTIONS.size()):
+			var ab := [FACTIONS[i], FACTIONS[j]]
+			ab.sort()
+			keys.append("%s|%s" % ab)
+	var battles := {}
+	var games := {}
+	for k in keys:
+		battles[k] = 0
+		games[k] = 0
+	var all_three := 0
+	var fell_games := 0
+	var survivors_fought := 0
+	var total := 0
+	for r in rows:
+		var pairs: Dictionary = r.get("pairs", {})
+		var met := 0
+		for k in keys:
+			var turns: Array = pairs.get(k, [])
+			battles[k] += turns.size()
+			total += turns.size()
+			if not turns.is_empty():
+				games[k] += 1
+				met += 1
+		if met == keys.size():
+			all_three += 1
+		var fallen: Array = r.get("fallen", [])
+		if fallen.is_empty():
+			continue
+		fell_games += 1
+		var first: Dictionary = fallen[0]
+		var left: Array = FACTIONS.filter(func(f): return f != String(first.faction))
+		left.sort()
+		var before: Array = (pairs.get("%s|%s" % left, []) as Array).filter(func(t): return int(t) <= int(first.turn))
+		if not before.is_empty():
+			survivors_fought += 1
+	var md := "\n| Pair | battles | share of battles | games they met |\n|---|---|---|---|\n"
+	for k in keys:
+		var names: Array = Array(String(k).split("|")).map(func(f): return Simulator.faction_name(String(f)))
+		md += "| %s vs %s | %d | %s | %d of %d |\n" % [names[0], names[1], battles[k], _pct(battles[k], total), games[k], rows.size()]
+	md += "\n- **All three pairs fought** in %d of %d games.\n" % [all_three, rows.size()]
+	md += "- **The two left fought each other before the first faction fell** in %d of %d games where one fell (%s); the rest were a pile-on.\n" % [
+		survivors_fought, fell_games, _pct(survivors_fought, fell_games)]
 	return md
 
 
