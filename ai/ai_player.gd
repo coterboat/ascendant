@@ -936,7 +936,12 @@ func _cover_capital() -> void:
 		return
 	_capital_short = true  # this turn's recruits stay at the capital (AISieges._places), and no Fortify takes their gold
 	# An army standing with enemy armies (a besieged garrison, a siege of ours) is AISieges' business, and stays out of it.
-	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 and _foes_at(a.location).is_empty())
+	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
+	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
+	# Two-seat games keep the old rule (byte gate).
+	var over_sieges := EliminationRules.in_play(_state)
+	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 \
+		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
 		var dy := _d(y.location, cap.id)
@@ -953,13 +958,14 @@ func _cover_capital() -> void:
 		if called.has(a):
 			continue
 		var target := _end_of(a)
-		if _sieges._storms.has(target):
-			continue  # a storm is AISieges' business
+		if _sieges._storms.has(target) and not over_sieges:
+			continue  # a storm is AISieges' business (in a game of three, covering the capital comes first)
 		var group := [a]
 		if not _foes_at(target).is_empty() or _holds.has(target):
 			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
 			if not off.has(target):
 				off.append(target)
+			_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
 		for b in group:
 			if called.has(b):
 				continue
