@@ -475,9 +475,18 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 			ours.append(a)
 	if ours.is_empty():
 		return {"ok": false}
-	var by_faction := {faction_id: ours}
 	var walls_up := state.sieges and p.fort_level > 0 and p.walls > 0
 	var inside: Array = SiegeRules.garrison(state, to_id) if walls_up else []
+	# Newcomer round 8 (t14, t16): at your own fort with its walls standing, your armies already there are its garrison, inside the walls,
+	# and an army marching in arrives outside them (SiegeRules.next_battle: a relief). Rivals who come meet the arriving army there first,
+	# on its own: the garrison stays inside unless it sallies. A lone Wickwarden marching into a keep held by 22 was destroyed so, and so was
+	# a relief of the besieged capital; the forecast had counted the garrison beside them.
+	var alone := walls_up and p.owner == faction_id and not inside.is_empty()
+	if alone:
+		ours = ours.filter(func(a): return not inside.has(a) or army_ids.has(a.id))
+		if ours.is_empty():
+			return {"ok": false}
+	var by_faction := {faction_id: ours}
 	var holders := []
 	for a in state.armies:
 		if a.location != to_id or a.owner == faction_id or String(a.seen.get("level", "")) == FogData.MEMORY or inside.has(a):
@@ -485,8 +494,8 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 		if not by_faction.has(a.owner):
 			by_faction[a.owner] = []
 		(by_faction[a.owner] as Array).append(a)
-		if not holders.has(a.owner):
-			holders.append(a.owner)
+		if not holders.has(a.owner) and not (walls_up and p.owner == faction_id):
+			holders.append(a.owner)  # besiegers outside your walls hold nothing: the battle there is in the open
 	for a in rivals:
 		if not by_faction.has(a.owner):
 			by_faction[a.owner] = []
@@ -500,8 +509,11 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 				mine += _rough_power(a)
 			else:
 				theirs += _rough_power(a)
+	var inside_n := 0
+	for a in inside:
+		inside_n += fighters_of(a)
 	if theirs <= 0.0 or mine / theirs >= DANGER_SAFE_RATIO:
-		return {"ok": true, "safe": true, "arrivals": ids}
+		return {"ok": true, "safe": true, "arrivals": ids, "alone": alone, "inside": inside_n}
 	var fids: Array = by_faction.keys()
 	fids.sort()
 	var sides := []
@@ -509,11 +521,24 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 		sides.append({"faction": fid, "armies": by_faction[fid]})
 	var ctx := {"kind": "province", "defender": holders[0] if holders.size() == 1 else "", "province": p, "province_ids": [to_id],
 		"state": state}
+	if walls_up and p.owner == faction_id:
+		ctx["siege"] = SiegeRules.siege_block(state, p, SiegeRules.OPEN, "relief" if alone else "empty", fids, [])
 	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["safe"] = false
 	odds["arrivals"] = ids
+	odds["alone"] = alone
+	odds["inside"] = inside_n
+	var n := 0
+	for a in ours:
+		n += fighters_of(a)
+	odds["fighters"] = n
 	return odds
+
+
+## Newcomer round 8: why an army marching into its own fort fights on its own (SiegeRules.next_battle, a relief), for the forecast; the
+## province and its garrison ("14 fighters") fill it in.
+const ALONE_RULE := "The walls of %s stand and its garrison (%s) is inside, so an army marching in arrives outside the walls as a relief: whoever is there or comes this turn fights it first, in the open and on its own, before it can join the garrison, which stays inside unless ordered to sally with it."
 
 
 ## The paragraph's sentence for arrival_odds: who is next door and what it would be if they all came. "" when nobody could come.
@@ -525,9 +550,14 @@ static func arrivals_text(state: GameState, faction_id: String, to_id: String, o
 	if rivals.is_empty() or p == null:
 		return ""
 	var text := "Next door, %s could march into %s this turn too." % [arrivals_words(state, rivals), p.name]
+	if bool(odds.get("alone", false)):
+		text += " " + ALONE_RULE % [p.name, _count(int(odds.get("inside", 0)), "fighter")]
 	if bool(odds.get("safe", false)):
 		return text + " If they all came, what you bring is far stronger than what you can see of them."
-	text += " If they all came, you would fight them there: %s." % odds_text(odds)
+	if bool(odds.get("alone", false)):
+		text += " If they all came, your arriving army would fight them alone: %s." % odds_text(odds)
+	else:
+		text += " If they all came, you would fight them there: %s." % odds_text(odds)
 	if loss_risky(odds):
 		text += " " + LOSS_WARNING
 	if is_fog_view(state):

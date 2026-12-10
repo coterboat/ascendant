@@ -67,3 +67,102 @@ func test_a_lone_commander_is_one_fighter_not_zero() -> void:
 	var b := ArmyCard.fighters_breakdown(s, a)
 	assert_eq(int(b.total), 1, "the Lamplighter alone is one fighter")
 	assert_true(TooltipText.from_breakdown(b).contains("= Fighters: 1"), TooltipText.from_breakdown(b))
+
+
+# --- 2. a relief or a lone arrival at your own fort fights alone first ----------------------------------------
+
+const Fx := preload("res://tests/siege_fixtures.gd")
+
+
+## The Crown holds Stonegate (a keep, walls up) with a garrison of 20; a lone Spearman marches in from Westwatch while 12 Tuskers and a
+## Warchief stand next door at Thornvale.
+func _lone_arrival() -> GameState:
+	var s := Fx.state([
+		["kingdom-1", CROWN, "stonegate", Fx.units("spearmen", 20)],
+		["kingdom-2", CROWN, "westwatch", ["spearmen"]],
+		["beasts-1", CLANS, "thornvale", Fx.units("tuskers", 12) + ["warchief"]],
+	], {"stonegate": CROWN, "westwatch": CROWN, "thornvale": CLANS})
+	Fx.set_fort(s, "stonegate", 2)
+	return s
+
+
+func test_the_rules_have_an_arrival_at_your_own_fort_fight_alone_outside_the_walls() -> void:
+	# Read, not changed: SiegeRules.next_battle makes the arrival a relief, fought outside the walls without the garrison.
+	var s := _lone_arrival()
+	var r := Fx.resolve(s, {CROWN: [MoveOrder.new("kingdom-2", "stonegate")], CLANS: [MoveOrder.new("beasts-1", "stonegate")]}, true)
+	var alone := []
+	for e in r.events:
+		var siege = e.get("numbers", {}).get("siege", {})
+		if siege is Dictionary and String(siege.get("why", "")) == "relief":
+			alone.append(e)
+	assert_eq(alone.size(), 1, "one battle outside the walls, as a relief arrived")
+	if alone.size() == 1:
+		assert_true((alone[0].armies as Array).has("kingdom-2"), "the arrival fought")
+		assert_false((alone[0].armies as Array).has("kingdom-1"), "the garrison of 20 stayed inside")
+		assert_false(TurnReportText.alone_reason(alone[0].numbers.siege).is_empty(), "the report says why it fought alone")
+		var line := TurnReportText.line(alone[0], r.events, r.new_state)
+		assert_true(line.contains("Why the arriving army fought alone"), "the turn report's battle line says why: %s" % line)
+		var viewer := BattleReportViewer.new()
+		viewer.show_event(alone[0], r.new_state)
+		assert_eq(viewer.find_children("AloneLabel", "", true, false).size(), 1, "and the battle report's why panel")
+		viewer.free()
+
+
+func test_the_march_forecast_says_it_fights_alone_with_that_fights_own_odds() -> void:
+	var s := _lone_arrival()
+	var odds := Forecast.arrival_odds(s, CROWN, ["kingdom-2"], "stonegate")
+	assert_true(bool(odds.get("alone", false)), "the forecast knows it arrives alone")
+	assert_eq(int(odds.get("fighters", 0)), 1, "it fights with its own one fighter, not the garrison's 20")
+	assert_eq(String(odds.get("label", "")), "likely loss", "one Spearman against 13 Clans")
+	var o := OrdersController.new(s, CROWN)
+	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
+	assert_eq(String(g.kind), "own_fort")
+	assert_eq(String(g.lines[0]), "Stonegate: arrives outside the walls, alone", "%s" % [g.lines])
+	assert_true(String(g.lines[1]).ends_with("it fights first:"), g.lines[1])
+	assert_true(String(g.lines[2]).begins_with("likely loss") and String(g.lines[2]).contains("your 1 fighter falls"), g.lines[2])
+	for line in g.lines:
+		assert_true(String(line).length() <= Forecast.GLANCE_CHARS, "fits a glance line: %s" % line)
+	assert_true(String(g.full).contains("arrives outside the walls as a relief"), "the paragraph says the rule: %s" % g.full)
+	assert_true(String(g.full).contains("your arriving army would fight them alone"), g.full)
+	# Without the rival next door there is nothing to fight, and the card says only "your own keep".
+	s.armies = s.armies.filter(func(a): return a.owner != CLANS)
+	var quiet := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "stonegate")
+	assert_true(String(quiet.lines[0]).begins_with("Stonegate: your own"), "%s" % [quiet.lines])
+
+
+func test_a_relief_line_says_it_fights_the_besiegers_alone() -> void:
+	var s := _lone_arrival()
+	s.find_army("beasts-1").location = "stonegate"  # now besieging
+	s.find_army("kingdom-1").ruler = null
+	var o := OrdersController.new(s, CROWN)
+	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
+	assert_eq(String(g.kind), "relief")
+	assert_true((g.lines as Array).has("fights outside the walls, garrison too") or (g.lines as Array).has("fights the besiegers alone, outside"),
+		"%s" % [g.lines])
+
+
+func test_only_a_relief_battle_says_it_fought_alone() -> void:
+	var siege := {"kind": "open", "why": "relief"}
+	assert_true(TurnReportText.alone_reason(siege).contains("arrives outside them, as a relief"), TurnReportText.alone_reason(siege))
+	assert_eq(TurnReportText.alone_reason({"kind": "open", "why": "sally"}), "")
+	assert_eq(TurnReportText.alone_reason({"kind": "storm", "why": "storm"}), "")
+
+
+# --- 3. the danger line on a march into your own province --------------------------------------------------
+
+func test_marching_into_your_own_land_warns_of_rivals_next_door() -> void:
+	var s := Fx.state([
+		["kingdom-2", CROWN, "crownkeep", Fx.units("spearmen", 3)],
+		["beasts-1", CLANS, "greenglade", Fx.units("tuskers", 14) + ["warchief"]],
+	], {"rivermarch": CROWN, "crownkeep": CROWN, "greenglade": CLANS})
+	var g := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
+	assert_eq(String(g.kind), "own")
+	assert_eq(String(g.lines[0]), "Rivermarch: your land, but not safe", "%s" % [g.lines])
+	assert_true(String(g.lines[1]).begins_with("if Clans' army"), g.lines[1])
+	assert_true(String(g.lines[2]).begins_with("likely loss"), g.lines[2])
+	assert_eq(String(g.icon), "battle")
+	# Your own fort with nobody inside: the same line (round 8, t10: Ashgate said only "your own keep").
+	Fx.set_fort(s, "rivermarch", 2)
+	var k := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
+	assert_eq(String(k.kind), "own_fort")
+	assert_true(String(k.lines[0]).ends_with("but not safe"), "%s" % [k.lines])
