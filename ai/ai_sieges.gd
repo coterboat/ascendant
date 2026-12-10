@@ -148,7 +148,7 @@ func feasible(pid: String, armies: Array) -> bool:
 	if _rough_rate(ai._ratio(armies, held, 1.0, _walls_factor(p.walls))) >= _storm_need(pid, []):
 		return true
 	var extra: Array = ai._foes.filter(func(e): return e.location != pid and int(ai._d(e.location, pid)) <= REACH and not _pinned(e))
-	return _rough_rate(ai._ratio(armies, ai._foes_at(pid) + extra, 1.0, _cover_factor())) >= _start_win()
+	return _rough_rate(ai._ratio(armies, ai._foes_at(pid) + extra, 1.0, _cover_factor())) >= _start_win(pid)
 
 
 ## AIPlayer._advance in a game with sieges, 3 or more moves from the objective: a step along the shortest route
@@ -403,15 +403,20 @@ func attack_forts() -> void:
 ## One turn of a siege of ours: storm at the threshold; otherwise stay while the stay rule allows; otherwise leave.
 func _siege_turn(p: Province, ours: Array) -> void:
 	var relief := _relief_for(p.id)
+	# cwhost: while the Candlewake press the win, our free armies next to a rival capital we besiege march in with the storm
+	# and count in the siege (AIWick.press_joiners); [] for everyone else, so every other siege is judged as before.
+	var joining: Array = ai._wick.press_joiners(p.id)
 	if p.walls > 0:
-		var storm := _storm_odds(p.id, ours, [], relief)
-		if float(storm.rate) >= _storm_need(p.id, relief, ours):
-			_storm(p, ours, [], storm, relief)
+		var storm := _storm_odds(p.id, ours, joining, relief)
+		if float(storm.rate) >= _storm_need(p.id, relief, ours + joining):
+			_storm(p, ours, joining, storm, relief)
 			return
 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
 	var last: bool = p.walls <= dmg
-	var need := _start_win() if last else float(ai._risk(SIEGE_STAY_WIN))
-	var open := _open_odds(p.id, ours, true)
+	# cwhost: pressing the win at a rival capital, the host stays through the breach at the stay odds: our reserves keep coming.
+	var pressed: bool = ai._wick.pressing() and ai._is_enemy_capital(p.id)
+	var need := _start_win(p.id) if last and not pressed else float(ai._risk(SIEGE_STAY_WIN))
+	var open := _open_odds(p.id, ours + joining, true)
 	if float(open.rate) >= need:
 		for a in ours:
 			ai._hold(a)
@@ -471,13 +476,15 @@ func _fort_next_door(p: Province) -> void:
 		_storm(p, [], att, storm, relief)
 		return
 	var open := _open_odds(p.id, att, true)
-	if float(open.rate) >= _start_win():
+	if float(open.rate) >= _start_win(p.id):
 		for a in att:
 			ai._move(a, p.id)
 		var dmg := int(SiegeRules.siege_damage(SiegeRules.troops(att), SiegeRules.engines_of(att)).total)
 		_bump("fort_sieges")
 		var tail := ""  # #184: below the usual odds, either a long stand-off's rule or the aggressive temperament's risk
-		if float(open.rate) < SIEGE_START_WIN:
+		if float(open.rate) < SIEGE_START_WIN and ai._wick.pressing() and capital:
+			tail = " We press the win: %s." % ai._wick.press_words()  # cwhost
+		elif float(open.rate) < SIEGE_START_WIN:
 			tail = " After a long stand-off, even odds are worth a siege." if ai._standoff_fight(float(open.rate), STANDOFF_START_WIN) \
 				else " It plays aggressively and takes the risk."
 		ai._note("Besieging %s: its walls (%d) drop to 0 %s, and in the open %s.%s" % [p.name, p.walls,
@@ -513,6 +520,8 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
 		else "over walls of %d" % p.walls
 	if relief.is_empty() and ai._wick.burns_waiting(staying + moving, p.id):
 		why += ": a siege camp is no harbour, and every turn of waiting burns the flame down"  # CW-6
+	if ai._wick.pressing() and ai._is_enemy_capital(p.id):
+		why += "; we press the win: %s" % ai._wick.press_words()  # cwhost
 	ai._note("Storming %s now: %s (odds: %s)." % [p.name, why, _odds_text(odds)])
 
 
@@ -523,13 +532,19 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
 ## CW-6 (design/CANDLEWAKE.md §2.2: "siege camps are not harbours: they want the storm, not the wait"): when `armies` keep a
 ## flame that waiting at `pid` burns down (AIWick.burns_waiting), a storm is a race against their own flame, and needs only
 ## RACE_STORM_WIN. Only the Candlewake's armies keep a flame, so every other storm needs what it did.
+## cwhost: while the Candlewake press the win (AIWick.pressing), a rival capital needs only AIWick.PRESS_STORM_WIN.
 func _storm_need(pid: String, relief: Array, armies: Array = []) -> float:
-	if not relief.is_empty() or ai._wick.burns_waiting(armies, pid):
-		return ai._risk(RACE_STORM_WIN)
-	return ai._risk(CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN)
+	var need: float = ai._risk(RACE_STORM_WIN) if not relief.is_empty() or ai._wick.burns_waiting(armies, pid) \
+		else ai._risk(CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN)
+	if ai._wick.pressing() and ai._is_enemy_capital(pid):
+		need = minf(need, ai._risk(AIWick.PRESS_STORM_WIN))
+	return need
 
 
-func _start_win() -> float:
+## cwhost: while the Candlewake press the win (AIWick.pressing), a siege of a rival capital `pid` starts at the stand-off's odds.
+func _start_win(pid: String = "") -> float:
+	if not pid.is_empty() and ai._wick.pressing() and ai._is_enemy_capital(pid):
+		return ai._risk(STANDOFF_START_WIN)
 	return ai._risk(SIEGE_START_WIN if ai._standoff.is_empty() else STANDOFF_START_WIN)
 
 
@@ -597,7 +612,7 @@ func approach_step(here: String, objective: String, armies: Array) -> String:
 	if options.is_empty():
 		return ""
 	var open := _open_odds(objective, armies, false)
-	if float(open.rate) < _start_win():
+	if float(open.rate) < _start_win(objective):
 		return ""
 	var step: String = ai._pick_step(options)
 	_bump("approaches")

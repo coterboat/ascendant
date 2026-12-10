@@ -372,6 +372,13 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_rebase(RulerRules.with_sacrifice(state, faction_id, _sacrifice))
 		out.append(SacrificeOrder.new(_sacrifice))
 		_stats.sacrifices = 1
+	if _wick.on:
+		# cwhost: our bands in one province become one host first (the musters resolve before every other order), so the rest
+		# is planned on the board with the merges done, the one OrderBook checks it against. Nothing for a faction without a flame.
+		var musters := _wick.merges()
+		if not musters.is_empty():
+			_rebase(MusterRules.project(_state, faction_id, musters))
+			out.append_array(musters)
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -1199,6 +1206,8 @@ func _field_moves() -> void:
 				_last_via = ""
 		if i == 0:
 			main_dest = dest
+			if _wick.on:
+				_wick.host_dest = dest  # cwhost: the host's place, which a cold band and a pressed march head for
 		for a in g.armies:
 			if dest == g.loc:
 				_hold(a)
@@ -1215,6 +1224,10 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		if not deny.is_empty():
 			_stats.retreats += 1
 			return deny
+	if _wick.on:
+		var press := _wick.press_step(g, _objective_for(here), is_main)  # cwhost: pressing the win, the march on the rival capital
+		if not press.is_empty():
+			return press
 	# A clearly stronger enemy next door: pull back.
 	var danger := _foes_next_to(here)
 	if not danger.is_empty() and _ratio(armies, danger, _ground_bonus(here), 1.0) < RETREAT_RATIO:
