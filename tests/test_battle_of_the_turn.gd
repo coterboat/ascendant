@@ -144,6 +144,11 @@ func test_the_highlight_says_who_where_who_won_and_the_losses() -> void:
 	border.provinces = ["westwatch", "stonegate"]
 	assert_eq(BattleOfTheTurn.place(border, st), "on the border between Westwatch and Stonegate")
 	assert_eq(BattleOfTheTurn.place(e, null), "at westwatch", "without a state, the report's own place")
+	# A battle without a report (the test rules write none) names the winner by its faction's name, never its id.
+	var bare := {"type": "battle", "provinces": ["westwatch"], "factions": [CROWN, CLANS], "numbers": {"winner": CLANS}}
+	var hb := BattleOfTheTurn.highlight(BattleOfTheTurn.pick([bare], "", st), "", st)
+	assert_eq(hb.result, "%s won." % st.find_faction(CLANS).faction_name)
+	assert_false(_flat(hb.tooltip).contains(CLANS), "no raw id: %s" % hb.tooltip)
 
 
 func test_on_the_last_turn_the_held_ending_names_no_winner() -> void:

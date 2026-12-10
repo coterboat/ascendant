@@ -208,6 +208,9 @@ func test_only_battle_events_get_a_battle_report_button() -> void:
 	assert_eq(panel.watch_buttons().size(), battles.size(), "every battle row has Watch")
 	assert_true(panel.watch_buttons()[0].disabled, "a battle fought with the test rules can't be watched")
 	assert_true(panel.watch_buttons()[0].tooltip_text.replace("\n", " ").contains(BattleHost.NO_LOG), panel.watch_buttons()[0].tooltip_text)
+	# The battle of the turn heads the report; its Watch is the row's battle, off with the same reason (not counted again above).
+	assert_true(panel.highlight.visible and panel.highlight.watch_button.disabled, "the highlight's Watch can't play either")
+	assert_true(panel.highlight.watch_button.tooltip_text.replace("\n", " ").contains(BattleHost.NO_LOG), panel.highlight.watch_button.tooltip_text)
 
 	var requested := []
 	panel.battle_report_requested.connect(func(e: Dictionary): requested.append(e))
