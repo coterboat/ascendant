@@ -484,8 +484,9 @@ Candlewake capital while its host is away** (ticket 14; the guard tried today cu
 Plan panel opened without its Seal footer on turn 2 again (on 7eaf0df, before r10fix's sizing fix); a 22-army lost to the Candlewake's
 42 after "no enemy army there now; enemies may still move in"; the no-retreat rule learned from a loss.
 
-**Lanes now:** none. Final full suite on b230ee9
-running.
+**Lanes now:** none. **Final full suite on b230ee9 (with r10fix):
+compile 627/0; at the 14:30Z stop about 1,700 tests had run with 0 failed and the run was still going (the last complete run, on
+7eaf0df before r10fix, was 2464 passed, 0 failed).**
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
