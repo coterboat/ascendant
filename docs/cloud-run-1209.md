@@ -279,7 +279,8 @@ marches on the one with more land (survivors fought each other before the first 
 the third exactly on the band's floor). three_way_records re-recorded in that commit (proof: matched on the commit before).
 
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); teach (round 6's teaching and wording; claude/b7-teach). Art lane idle
-(184 of 1,200 credits spent). Tests on the cwbal + board merges running.
+(184 of 1,200 credits spent). **Full suite after cwbal + board (and the three-way re-record, a4ef765): 2378 passed, 0 failed, no SCRIPT ERROR.** The re-record:
+board's tip matched its own file (4/0); cwbal's Candlewake data moved all three recorded games.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
