@@ -1,0 +1,66 @@
+{
+ "batch": "cw_noonfork_alt",
+ "title": "Noonfork stand-ins: the Long Vigil, a Candlewake fort and banner (alternates, waits on ASC-CW-BASE)",
+ "items": [
+  {
+   "id": "banner_candlewake",
+   "kind": "image",
+   "label": "[alternate] Candlewake banner",
+   "file": "banners/banner_candlewake_t1.webp",
+   "group": "banners",
+   "takes": [
+    {
+     "file": "banners/banner_candlewake_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/banners/candlewake.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; Art.banner_card draws a plain grey pennant (the 'grey pennant' the playtests saw). CW \u00a710: lilac with a soot border, a hem cut into wax drips, an ivory candle ringed by flames. createImage (cel banner block, as the Crown's anchor) then removeBackground, fitted to 256x384, hang point top centre.",
+    "made_with": "/assets/image/remove-background from scratchpad/gen/board/banner_candlewake_i_c1.webp",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   },
+   "text": "Cel-shaded heraldic banner: one tall cloth banner hanging from a short horizontal crossbar, one bold invented emblem in the centre readable at 48 pixels, flat saturated colours with one hard shadow tone, thick clean dark outline, viewed straight on, single banner centred with wide empty margin, plain flat mid-grey background. Subject: Banner of the Candlewake, lilac cloth with a soot-black border, the lower hem cut into a row of wax drips, an ivory candle ringed by small lilac flames as the central emblem. (then removeBackground; take 1 is candidate 1, take 2 candidate 2)"
+  },
+  {
+   "id": "fort_candlewake",
+   "kind": "model",
+   "label": "[alternate] Candlewake border fort (model)",
+   "file": "buildings/fort_candlewake_t1.glb",
+   "group": "buildings",
+   "target": "assets/models/buildings/fort_candlewake.glb",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: forts near the Candlewake draw the nearest capital's kit (Crown or Clans). Ludo model3d (14k faces) from a cel concept picture. It came with a pale lilac ground slab under it; the shipped forts have none, so it may need trimming.",
+    "made_with": "/assets/3d-model from scratchpad/gen/board/fort_candlewake_i_c1.webp",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE",
+    "source_pictures": "review/cw_noonfork_alt/pictures/"
+   },
+   "text": "model3d of this concept picture (prompt): Concept picture of one tabletop terrain model for a 3D model, bright high fantasy: a single building standing on its own with its walls meeting the floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole building centred with clear space on every side, plain flat light grey background. Subject: a small Candlewake border fort on a square of flat pale ground: a square ring of low walls of melted ivory candle wax with drips running down them, two round towers shaped like half-burnt candles with short black wicks and small lilac flames at the back corners, a square gatehouse with an open arched gate in the middle of the front wall, an open yard inside, soot-black stone at the foot of the walls. No skulls, no faces."
+  },
+  {
+   "id": "fortress_candlewake",
+   "kind": "model",
+   "label": "[alternate] The Long Vigil: Candlewake capital fortress (model)",
+   "file": "buildings/fortress_candlewake_t1.glb",
+   "group": "buildings",
+   "takes": [
+    {
+     "file": "buildings/fortress_candlewake_t2.glb",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/models/buildings/fortress_candlewake.glb",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: on Noonfork the Candlewake capital (Vigilmere, the Long Vigil) is drawn with the Crown's or the Clans' fortress (world3d/world_view.gd picks the kit by capital; no candlewake row in assets/models/models.json). Ludo model3d (24k faces, 1024 texture) from a cel concept picture of melted candle towers round one keep-tall candle (manifest C.5). Take 1 keeps lilac flames on the towers; take 2's flames came out black stubs (CW \u00a710 draws flame in code on figures). Installing needs a models.json row (courtyard, gate, extent) like fortress_kingdom; the director recommended keeping the borrowed look until the Candlewake's own art passes review.",
+    "made_with": "/assets/3d-model from scratchpad/gen/board/fortress_candlewake_i_c2.webp",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE",
+    "source_pictures": "review/cw_noonfork_alt/pictures/"
+   },
+   "text": "model3d of this concept picture (prompt): Concept picture of one tabletop terrain model for a 3D model, bright high fantasy: a single building standing on its own with its walls meeting the floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole building centred with clear space on every side, plain flat light grey background. Subject: the Long Vigil, the capital fortress of the Candlewake at Vigilmere, on a square of flat pale ground: a square ring of thick walls of melted ivory candle wax with drips running down them, four stout round corner towers shaped like great half-burnt candles with short black wicks and small lilac flames, a wide arched gate open in the middle of the front wall, and in the centre one huge candle as tall as a keep with a lilac flame, soot-black stone at the foot of the walls, brass fittings on the gate. No skulls, no faces."
+  }
+ ],
+ "note": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. What the Noonfork board shows as stand-ins for the Candlewake: the capital fortress, the border fort and the banner."
+}
