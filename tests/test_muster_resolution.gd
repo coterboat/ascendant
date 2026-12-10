@@ -209,7 +209,8 @@ func test_the_five_events_are_structured_and_say_it_in_words() -> void:
 		if MusterRules.EVENT_TYPES.has(String(e.type)):
 			assert_false(String(e.text).is_empty())
 			assert_false(String(e.text).contains("kingdom-"), "no raw ids in the sentence: %s" % e.text)
-			assert_eq(TurnReportText.line(e, r.events, r.new_state, CROWN), e.text, "the report line is the same sentence")
+			# newcomer round 7: a merge's line also says the army it emptied is gone (its army_disbanded line folds into it)
+			assert_true(TurnReportText.line(e, r.events, r.new_state, CROWN).begins_with(e.text), "the report line is the same sentence")
 
 
 func test_the_sentence_reads_as_the_issue_says() -> void:

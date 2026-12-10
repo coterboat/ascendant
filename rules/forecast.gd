@@ -2163,6 +2163,11 @@ static func _danger_odds(state: GameState, viewer: String, p: Province, fid: Str
 	return flipped(battle_odds(state, fid, armies.map(func(a): return a.id), p.id, DANGER_SAMPLES))
 
 
+## Newcomer round 7: the scenario a danger's odds are for, at the head of its line, so it never reads as the march forecast's ("If you
+## march there: ..."; MoveGlance.IF_YOU_MARCH).
+const IF_ATTACKED := "if they attack you here:"
+
+
 ## One plain sentence for a danger: who, from where, what they could do, and your odds in the one format.
 static func _danger_text(state: GameState, viewer: String, p: Province, d: Dictionary) -> String:
 	var where := "%s, your capital," % p.name if bool(d.capital) else p.name
@@ -2177,7 +2182,8 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 		"relief":
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
 				who, p.name, odds_text(d.odds)]
-	return "Danger: %s could attack your armies at %s this turn. Your odds: %s.%s" % [who, where, odds_text(d.odds), stake]
+	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
+	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds_text(d.odds), RulerRules._cap(who), where, stake]
 
 
 ## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has

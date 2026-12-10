@@ -752,6 +752,23 @@ const ENTRIES := {
 		"title": "Harbour",
 		"text": "Where a Candlewake army can wait without its flame falling: a fort you own, and (with the Wake) a province of yours on the Wake-Line or in Deep Wake, or a cold wake of your own. A siege camp is not a harbour: it wants the storm, not the wait. An army in a harbour that fights no battle keeps its flame in the Wick step.",
 	},
+	# Newcomer round 7 (the Crown against them: "it felt like fighting any other faction with odd unit names"): the page for a player
+	# FACING them, linked from the first-contact card (FoePrimer). The numbers are the faction row's and MarkData's.
+	"fighting_the_candlewake": {
+		"faction": "candlewake",
+		"title": "Fighting the Candlewake",
+		"text": "The Candlewake are a tide that has to keep fighting. Every army of theirs except their ruler's burns at a flame from 0 to %d." % FactionData.PREVIEW_FACTIONS[0].wick.cap
+			+ " A hot army hits harder: its regulars fight at the flame minus 1 attack, -1 at flame 0 up to +%d at the top." % (FactionData.PREVIEW_FACTIONS[0].wick.cap - 1)
+			+ " A win raises its flame by 1; a turn without a battle lowers it by 1, unless it ends the turn in a harbour. At flame 0 it gutters: its regulars lose 2 hit points a turn, never below 1, until it wins."
+			+ " How to beat them: attack their cold armies (flame 0 or 1), and refuse battle to the hot ones while they stand outside their harbours, so each turn of waiting cools them. Don't feed them easy wins: every win makes the winner hotter, and their ruler Half-Death raises the fallen as Wickwardens when it wins in its own province (Harvest)."
+			+ " Their harbours are their forts, their land on the Wake-Line or in Deep Wake, and a cold wake they lost for a while after; a siege camp is none. An army waiting in a harbour keeps its flame, so besiege them or draw them out instead of waiting beside one."
+			+ " The Wake: land they hold turns to wax. It reaches the Wake-Line after %d turns held" % _WAKE_ROW.stages[1].held
+			+ " (a harbour for them, and it pays them %d gold less)" % -_WAKE_ROW.stages[1].gold
+			+ " and Deep Wake after %d," % _WAKE_ROW.stages[2].held
+			+ " where the dead rise as a Wickwarden every %d turns. Take a marked province back and its mark fades as a cold wake; retaken soon, it relights at once." % _WAKE_ROW.risen.every
+			+ " Their rituals, once researched: Kindle warms one army by 1 flame at once; Bonfire Night makes every regular of theirs fight 1 flame hotter for three turns; Raise the Snuffed raises wax dead that fight for them a few turns; Candlemass heals an army every turn."
+			+ " What you see: an army in clear sight shows its flame on its card and on its plate's hover (a glimpsed one, only 'flame unknown'); a province's hover names its Wake; and a ritual they cast, or the dead rising, where you can see it, is in your turn report and the Chronicle. See Wick, Harbour, Guttering and The Wake.",
+	},
 	# CW-6 (#257, design/CANDLEWAKE.md §8): how the computer plays Wick, and against it (see Playing against the computer).
 	"computer_wick": {
 		"faction": "candlewake",

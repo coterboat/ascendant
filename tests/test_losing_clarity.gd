@@ -273,13 +273,13 @@ func test_a_provinces_danger_is_said_in_full_once() -> void:
 	var map := _map(s)
 	map.select_army("kingdom-1")
 	var first := (_node(map.details, "DangerLine") as Label).text
-	assert_true(first.begins_with("Danger: ") and first.contains("you lose the game"), first)
+	assert_true(first.begins_with("Danger, if they attack you here: ") and first.contains("you lose the game"), first)  # newcomer round 7: the scenario first
 	map.selected_army_id = ""
 	map.select_army("kingdom-8")
 	var second := _node(map.details, "DangerLine") as Label
-	assert_true(second.text.begins_with("Danger here: likely loss"), second.text)
+	assert_true(second.text.begins_with("Danger here, if they attack you here: likely loss"), second.text)
 	assert_true(second.text.length() < first.length() / 2, "one short line: %s" % second.text)
-	assert_true(_flat(second.tooltip_text).contains(_flat(first.trim_prefix("Danger: ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
+	assert_true(_flat(second.tooltip_text).contains(_flat(first.trim_prefix("Danger, ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
 	map.free()
 
 

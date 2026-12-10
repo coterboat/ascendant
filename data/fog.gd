@@ -171,6 +171,9 @@ const TEXT := {
 	"scar_consumed": "{Province} relights.",
 	"move": "An army of {faction} ({fighters}: {types}) marched from {from} to {to}.",
 	"move_away": "An army of {faction} ({fighters}: {types}) marched out of {from} toward {to}, out of your sight.",
+	# newcomer round 7 (SEEN_IN_SIGHT): what a rival that keeps a flame did where the viewer could see it
+	"ritual_seen": "You saw {faction} cast {ritual} at {province}. {what}",
+	"risen_seen": "The dead rose for {faction} at {province}, in your sight{count}. {how}",
 	# synthetic events (§2.8): what is left over between the view before the turn and the view after it
 	"sighting_changed": "You now see {fighters} of {faction} at {province} ({level}).",
 	"sighting_lost": "You no longer see that army of {faction} at {province}.",
@@ -178,6 +181,14 @@ const TEXT := {
 	"army_changed": "Your army at {province} now holds {fighters}.",
 	"army_gone": "Your army at {province} is gone.",
 }
+
+## Newcomer round 7 ("their rituals and the dead rising were never visible or announced"): the events of a rival that keeps a flame
+## (WickRules) that a viewer who is not their whole audience is shown anyway, rebuilt, when it saw where they happened: a ritual cast
+## from a province it could see as the turn began (the rituals come first), and the dead rising (the Wake's Risen, a Harvest) in a
+## province it can see as the turn ends. Only the safe numbers below go in. A global ritual is already heralded to everyone ("rebuilt_if_global").
+## {true event type: the type the viewer gets}. FogRules.filter_events; the intel (FogRules.learn) never reads these.
+const SEEN_IN_SIGHT := {"ritual_cast": "ritual_seen", "risen": "risen_seen", "harvest": "risen_seen"}
+const SEEN_NUMBERS := {"ritual_seen": ["ritual", "until_turn"], "risen_seen": ["unit", "count"]}
 
 ## The codex entry each synthetic event links (§11.4).
 const SYNTHETIC_CODEX := {"sighting_changed": "sight", "sighting_lost": "sight", "memory_added": "last_seen",

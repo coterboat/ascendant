@@ -21,6 +21,12 @@ extends RefCounted
 ## arrival turn is the forecast's, the terrain is the battle's.
 
 
+## Newcomer round 7 (t29: "likely win" here beside the army card's "Danger ... likely loss" read as a contradiction): a battle's glance
+## names its scenario at its head, "If you march to Thornvale: fight ...", as the danger line names its own ("Danger, if they attack you
+## here: ...": Forecast.IF_ATTACKED).
+const IF_YOU_MARCH := "If you march to"
+
+
 static func build(orders: OrdersController, army_id: String, to: String) -> Dictionary:
 	var view := orders.view_state()
 	var dest: Province = view.find_province(to) if view != null else null
@@ -61,7 +67,7 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 			reward = "lose: whole army lost"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
 			if bool(march.ruler):
 				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
-		var lines := ["%s: fight %s" % [dest.name, who_text(view, to, enemies)], odds,
+		var lines := ["%s %s: fight %s" % [IF_YOU_MARCH, dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
 		var more := if_more_line(march.odds)
 		if not more.is_empty():

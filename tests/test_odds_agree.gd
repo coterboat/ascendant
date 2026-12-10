@@ -211,7 +211,7 @@ func test_the_danger_is_the_first_line_under_an_armys_name() -> void:
 	var card := map.cards.holder.get_child(0) as ArmyCard
 	assert_true(card.danger_line != null, "the army at Crownkeep is in danger")
 	assert_eq(String(card.danger_line.get_parent().get_child(card.danger_line.get_index() - 1).name), "ArmyTitle", "first under the name")
-	assert_true(card.danger_line.text.begins_with("Danger: "), card.danger_line.text)
+	assert_true(card.danger_line.text.begins_with("Danger, if they attack you here: "), card.danger_line.text)  # newcomer round 7
 	assert_true(card.danger_line.text.contains(" · won "), "with the odds in the one format: %s" % card.danger_line.text)
 	map.free()
 	var calm := _map(GameState.new(5))
