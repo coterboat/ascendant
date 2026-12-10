@@ -296,7 +296,9 @@ worktree; before lane cwhost lands).
 
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; claude/b8-cwhost); battle
 (the battle of the turn, then lines that meet; claude/b8-battle). Art lane idle (184 of 1,200 credits). **Full suite on the teach merge: 2394 passed, 1
-failed, no SCRIPT ERROR:** the turn-flow test meets the new capital "walls down" notice where it expects none; back with lane teach.
+failed, no SCRIPT ERROR:** the turn-flow test meets the new capital "walls down" notice where it expects none. Fixed (bc7071b): the notice was right
+(after the playback, once, one Esc); it is now titled as a Danger notice ("Danger at Crownkeep: walls down"), as the probe and the other
+danger notices expect. Turn flow, turn flow UI, alerts, teach: 25 passed, 0 failed on the run branch.
 
 ### The bar: "the Candlewake are a core faction" (each line checkable by playing or by a named test)
 
