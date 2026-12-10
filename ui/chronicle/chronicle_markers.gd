@@ -320,6 +320,12 @@ func taken_rects() -> Array:
 	if map == null or not is_inside_tree():
 		return out
 	var origin := get_global_rect().position
+	## the battle of the turn's Watch markers (WatchMarkers, a sibling layer): the discs keep clear of them too
+	var watch: Node = get_parent().get_node_or_null("WatchMarkers") if get_parent() != null else null
+	if watch != null and watch.has_method("buttons") and (watch as CanvasItem).visible:
+		for wb: Control in watch.buttons():
+			if wb.visible:
+				out.append(Rect2(wb.get_global_rect().position - origin, wb.size))
 	var board = map.board
 	if board != null and is_instance_valid(board) and board.get("overlay") != null and board.overlay.has_method("taken_rects"):
 		var shift: Vector2 = (board.overlay as Control).get_global_rect().position - origin

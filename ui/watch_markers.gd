@@ -9,7 +9,8 @@ extends Control
 ##
 ## This layer sits in the Table under every plaque and card and ignores the mouse; only the markers take it (TableHud's piece source).
 ## It follows the camera: each frame it projects the province's centre through the 3D board (Board3D.project), or reads the 2D region's
-## place, and stands each marker just under it, clear of the board's plates where it can (ChronicleMarkers.row_at).
+## place, and stands each marker just under it, stepping down past the board's plates where it can (place_under). The Chronicle's
+## numbered discs keep clear of the markers (ChronicleMarkers.taken_rects).
 ##
 ##   set_battles([{"event", "province", "title", "tooltip", "chosen", "why"}])   what to show ([] clears it); "why": "" or why it can't play
 ##   buttons() -> Array[Button]                                                   the markers on the map now (the Table's pieces)
@@ -22,6 +23,8 @@ signal codex_requested(key: String)
 const OFFSCREEN := Vector2(-99999, -99999)
 ## How far under the province's point the marker stands (the Chronicle's numbered discs stand above it).
 const DROP := 14.0
+## How many times a marker steps down past a plate before it stays where it started.
+const STEPS := 3
 
 var map: MapScreen = null
 var _wanted: Array = []
@@ -128,11 +131,25 @@ func _place() -> void:
 			b.visible = false
 			continue
 		b.size = b.get_combined_minimum_size()
-		var r := Rect2(p + Vector2(-b.size.x * 0.5, DROP), b.size)
-		r = ChronicleMarkers.row_at(r, taken, [])
-		b.visible = r.has_area()
+		var r := place_under(Rect2(p + Vector2(-b.size.x * 0.5, DROP), b.size), taken)
+		b.visible = true
 		b.position = r.position.round()
 		taken.append(r)
+
+
+## Where a marker stands, from `r` (just under its province's point): it steps down past the board's plates it meets (`taken`), a few
+## times at most, so it stays by its province; when that doesn't clear them it stays where it started.
+static func place_under(r: Rect2, taken: Array) -> Rect2:
+	var at := r
+	for k in STEPS:
+		var bottom := -INF
+		for o: Rect2 in taken:
+			if o.intersects(at):
+				bottom = maxf(bottom, o.end.y)
+		if bottom == -INF:
+			return at
+		at.position.y = bottom + 2.0
+	return r
 
 
 ## The 3D board's plates and order marks, in this layer's pixels, to stand clear of.

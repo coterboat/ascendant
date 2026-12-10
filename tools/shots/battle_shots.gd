@@ -102,6 +102,11 @@ func _run() -> void:
 ## --lines: the march (mid-approach), the lines in contact (round 1's first blows) and the break (the losers turning to run).
 func _line_shots(host: BattleHost, name: String, title: String) -> void:
 	var v: Control = host.view
+	var waited := 0.0
+	while bool(v.get("_field_pending")) and waited < 120.0:  ## the land for this battle is still baking
+		await create_timer(0.5).timeout
+		waited += 0.5
+	await create_timer(1.0).timeout
 	var ap: Dictionary = v.approach
 	var dur := float(ap.get("dur", 0.0))
 	v.player.seek_time(dur * 0.45)
@@ -114,10 +119,14 @@ func _line_shots(host: BattleHost, name: String, title: String) -> void:
 	v.player.pause()
 	await _frames(4)
 	await _shot("%s_contact" % name, "%s: round 1, the front ranks in contact, the first blows." % title)
-	var after := -1
+	var after := -1  ## the break: the first side to break, else the end of the battle (the losers still standing run)
 	for b in v.player.beats():
-		if String(b.kind) == "aftermath":
+		if String(b.kind) == "rout" and after < 0:
 			after = int(b.i)
+	if after < 0:
+		for b in v.player.beats():
+			if String(b.kind) == "aftermath":
+				after = int(b.i)
 	if after >= 0:
 		v.player.seek_beat(after)
 		v.player.set_speed(1)
@@ -125,7 +134,7 @@ func _line_shots(host: BattleHost, name: String, title: String) -> void:
 		await create_timer(0.55).timeout
 		v.player.pause()
 		await _frames(4)
-		await _shot("%s_break" % name, "%s: the battle is over: the losers still standing turn and run." % title)
+		await _shot("%s_break" % name, "%s: the break: the losers turn and run." % title)
 
 
 ## Waits for the 3D stage's land (time-based: the bake runs on a worker, M5-7) and for the camera to settle.

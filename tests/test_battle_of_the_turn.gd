@@ -293,3 +293,19 @@ func test_markers_wait_for_the_board_and_go_with_the_next_turn() -> void:
 	var after := game.refresh_watch_markers()
 	assert_eq(after.size(), BattleOfTheTurn.battles(game.session.turn_report_for(game.viewer()).events).size(), "the new turn's own battles only")
 	game.free()
+
+
+func test_while_the_last_turn_plays_out_nothing_gives_the_ending_away() -> void:
+	var game := _game()
+	game.handoff.ready_button.pressed.emit()
+	assert_false(game.refresh_watch_markers().is_empty(), "the markers stand")
+	game._ending_held = true  # as _show_game_over holds the ending while the last turn plays out on the board
+	game._update_hud()
+	assert_eq(game.refresh_watch_markers(), [], "no marker while the ending is held")
+	assert_true(game.report_button.disabled, "the turn report waits for the playback too")
+	assert_true(_flat(game.report_button.tooltip_text).contains("plays out on the board first"), game.report_button.tooltip_text)
+	game._end_game_over_hold()
+	game._update_hud()
+	assert_false(game.refresh_watch_markers().is_empty(), "the hold over, they come back")
+	assert_false(game.report_button.disabled)
+	game.free()
