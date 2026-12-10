@@ -259,3 +259,16 @@ func test_a_likely_loss_keeps_its_reason_whole_on_the_card() -> void:
 	var odds := {"label": "likely loss", "wins": 0, "samples": 24, "why": {"id": "numbers", "theirs": 15, "ours": 3}}
 	assert_eq(Forecast.odds_line(odds), "likely loss 0/24 · 15 fighters to your 3")
 	assert_true(Forecast.odds_line(odds).length() <= Forecast.CARD_CHARS)
+
+
+# --- round 9, A: a rival's capital you held is not "your capital" ---------------------------------------
+
+func test_losing_a_rivals_capital_you_held_does_not_say_your_capital() -> void:
+	var s := GameState.new(5)
+	var held := {"type": "captured", "factions": [CLANS, CROWN], "provinces": ["fangridge"], "numbers": {"is_capital": true}}
+	var lost := ChronicleModel.lost_provinces([held], CROWN, s)
+	assert_eq(lost.size(), 1)
+	assert_eq(String(lost[0].text), "Fangridge (the Clans' capital, which you held) was taken by the Clans.")
+	assert_false(String(lost[0].text).contains("your capital"), lost[0].text)
+	var own := {"type": "captured", "factions": [CLANS, CROWN], "provinces": ["crownkeep"], "numbers": {"is_capital": true}}
+	assert_true(String(ChronicleModel.lost_provinces([own], CROWN, s)[0].text).contains("your capital"), "your own capital still says so")
