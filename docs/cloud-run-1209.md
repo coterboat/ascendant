@@ -538,6 +538,15 @@ shutdown lines about resources still in use at exit, as on every run).
 Candlewake lose their capital cheaply in games of three (21 of 60 computer games; round 12's newcomer took it the same way; ticket 14), and two-player computers leave the capital open
 (ticket 13).
 
+### Not verified (or verified only once)
+
+- **The Plan's first-open check is not in the default suite.** `test_plan_first_open` runs only with `-- --slow-probes` (or
+  ASCENDANT_SLOW_PROBES=1), under `timeout`. One run under the play script's xvfb display after the stop read "1 passed, 0 failed" but
+  took 20 min 27 s, close to its 20-minute limit (the probe starts headless). The same probe run in a window under xvfb passed every check
+  in 29 s ("PLAN_PROBE OK"), and the fix was seen in a real window (picture 08). Why headless is so slow (or stalled, as in the run
+  that hung): not found; the probe drives a whole game of three and waits up to 900 frames for turn 2.
+- **Round 10's recruit-to-the-wrong-fort fix** targets the builder's best guess at the cause; not reproduced as played.
+
 ### The bar: "a map for three"
 
 7. **A second map, picked on the new game screen** ("Three Crowns"-style name to be chosen), added through a map registry; the current
