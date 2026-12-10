@@ -32,9 +32,31 @@ any of them)
 - **Shorter words.** Tooltips answer "what does this do for me" first, with the rules one F1 away; no developer jargon on screen.
 - **Two wrong numbers fixed:** a fort held by a lone captain showed a garrison of 0, and fog counted one garrison two or three times.
 
-**The Candlewake (third faction, behind a "Candlewake (preview)" box, off by default):** the computer now plays them properly (it used
-to never leave home against the Crown), and the new game, build, title and victory screens seat any two of the three. Its art waits on
-your verdict on the base batch (see For Alex).
+**12-09 evening to 12-10: the Candlewake as a core faction, and a map for three** (your ask; nine newcomer rounds in all, rounds 6-9
+on this work; 0 crashes and 0 error lines in every one)
+
+- **A map for three: Noonfork** (18 provinces, three-way symmetric, each third worth the same; picked on the new game screen). **Games of
+  three**: a faction whose capital falls is out (armies and ruler gone, land left empty); last one standing wins; a notice when a rival
+  goes out; a Standings view (land, income and fighters as far as you know, and whether your two rivals have been fighting each other).
+  Two-player games are byte for byte what they were.
+- **The Candlewake's computer** casts all four rituals with its reasons in its notes, follows a Golden or Red Wake plan, keeps its host
+  together; the Crown and Clans computers attack cold Candlewake armies and wait out hot ones.
+- **Taught, as them and against them.** Playing them: a turn-1 card (flame, harbours, the Wake, rituals, how to get a caster), flame on
+  every army card, one name per unit, two-letter stand-ins until their art is judged. Facing them: a first-contact card on how they fight
+  and how to beat them, their flame on a seen army, their Wake on a province, "You saw them cast ..." in the report.
+- **Balanced on the same seeds** (two players, 30 seeds, both seat orders): the Candlewake win 57% of games against the Crown and 50%
+  against the Clans; games run within 3 turns of Crown-Clans (see the bar). Three-way, 60 computer games: each faction wins 30-35% and
+  each is first out about a third of the time.
+- **Forecasts you can trust.** A march says who else can arrive ("empty now, but not safe: the Clans' ~122 in 2 armies"), how many of
+  your fighters fall, when you arrive alone outside your own walls, and how often your side broke in the test battles (a break loses
+  every fighter there). "If you march" and "If they attack you" are labelled.
+- **Warnings that reach you.** A war horn and one line when a stronger army you can see can reach your capital or ruler; a notice when
+  your capital is besieged and when its walls fall; "Your ruler fell" when it happens; your ruler's face on the army it marches with.
+- **Battles worth watching.** The turn report opens on the battle of the turn with a big Watch; Watch markers on the map where each fight
+  was; in the playback the lines march into contact and the losers run (the playback never contradicts the result: tested on 50 battles).
+- **Art for your Review Table** (184 of 1,200 credits; nothing wired in, no verdicts): Candlewake portraits, ritual icons, notice
+  medallions, the Long Vigil fortress, six Crown and Clans figures' base pictures, and the Ludo accessories experiment (fitted rigged
+  figures). Everything Candlewake waits on your verdict on their base art.
 
 ## For Alex
 
