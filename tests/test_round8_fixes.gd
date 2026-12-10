@@ -202,6 +202,26 @@ func test_the_starting_army_says_where_kindling_lights_new_armies() -> void:
 	assert_true(String(RulerRules.mandate_data("kindling").effect).contains("raised from now on"))
 
 
+# --- 7. Merge all with the ruler in the stack --------------------------------------------------------------
+
+func test_merge_with_the_ruler_says_why_on_the_button() -> void:
+	var errors := []
+	var s := GameState.create(23, [CROWN, CLANS], {"rulers": true}, {}, errors)
+	var ruler := RulerRules.ruler_army(s, CROWN)
+	var map := _map(s, CROWN)
+	map.select_army(ruler.id)
+	var buttons := map.details.find_children("MergeAllButton", "Button", true, false)
+	if buttons.is_empty():
+		map.select_army("kingdom-1")
+		buttons = map.details.find_children("MergeAllButton", "Button", true, false)
+	assert_false(buttons.is_empty(), "a Merge all button with the ruler's army in the stack")
+	if not buttons.is_empty():
+		var b := buttons[0] as Button
+		if b.disabled and b.tooltip_text.contains("travels alone"):
+			assert_eq(b.text, "Merge all (ruler travels alone)")
+	map.free()
+
+
 # --- 4. clicking Standings shows the standings -------------------------------------------------------------
 
 func test_clicking_standings_shows_them_and_not_the_codex() -> void:

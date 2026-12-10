@@ -274,15 +274,21 @@ func _refresh_buttons() -> void:
 					why = "You have no other army here to carry the engines."
 				elif order == null:
 					why = "Use the engines stepper to say how many engines to send."
+		var ruler_alone := false
 		if order != null:
 			var check := MusterForecast.refusal(_board, _fid(), order)
 			if not check.is_empty():
 				why = String(check.reason)
+				ruler_alone = String(check.get("code", "")) == "ruler_army"
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
 		var title := String(texts[kind])
 		if kind == "merge" and not partner_id.is_empty():
 			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
 			title = "Merge %s into %s" % [TurnReportText.army_name(_board, army_id, _fid()), _short_partner()]
+		if kind == "merge" and ruler_alone:
+			# Newcomer round 8 (t2): greyed with the ruler in the stack, and why only after scrolling the card. The button says it.
+			b.text = "Merge all (ruler travels alone)"
+			title = "Merge all: not with the ruler"
 		b.disabled = not why.is_empty()
 		b.tooltip_text = TooltipText.plain(title, why if not why.is_empty() else body)
 		CodexLink.attach(b, MusterRules.CODEX, map.request_codex)  # the tooltip changed: end it with the codex line again
