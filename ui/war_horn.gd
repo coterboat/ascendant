@@ -1,7 +1,7 @@
 class_name WarHorn
 extends RefCounted
 ## The war horn (owner-approved polish, 2026-12-10): a horn call and one line when an enemy army you can SEE outclasses yours and can
-## reach your capital or your ruler's army this turn ("War horn: the Thornmane Clans' army ≈38 can reach Crownkeep; yours there 20"),
+## reach your capital or your ruler's army this turn ("War horn: the Clans' army ≈38 can reach Crownkeep; yours there 20"),
 ## and the same horn when your capital is besieged, its walls come down, or it falls.
 ##
 ## It adds no new danger rule and no second notice: the threats are Forecast.dangers' (through ChronicleModel.danger_needs's places,
@@ -58,12 +58,12 @@ static func threat(state: GameState, viewer: String, pid: String, d: Dictionary)
 		"approx": bool(seen.approx)}
 
 
-## "the Thornmane Clans'", "the Aurel Crown's".
+## "the Clans'", "the Crown's": the faction's short name, as the turn report says it (TurnReportText.faction_short).
 static func possessive(state: GameState, fid: String) -> String:
-	var name := Forecast._faction_name(state, fid)
+	var name := TurnReportText.faction_short(state, fid)
 	if name.is_empty():
 		return "an enemy's"
-	return "the %s'" % name if name.ends_with("s") else "the %s's" % name
+	return name + "'" if name.ends_with("s") else name + "'s"
 
 
 ## What the viewer sees of armies `ids` on its view: {"fighters", "approx" (a glimpse: the size is the plate's ≈ number), "armies"}. A glimpsed

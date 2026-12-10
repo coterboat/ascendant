@@ -625,7 +625,7 @@ const ENTRIES := {
 	},
 	"war_horn": {
 		"title": "The war horn",
-		"text": "A horn call at the start of your turn, with one line at the head of the danger notice: \"War horn: the Thornmane Clans' army ≈38 can reach Crownkeep; yours there 20\". It sounds when an enemy army you can see is stronger than what you have at your capital or with your ruler's army and can reach it this turn (the same test battles as Battle odds say it is not a likely win for you), and when your capital is besieged, its walls come down, or it falls. It sounds once per threat, and again only if that threat grows or a new one comes. It knows only what you see: ≈ is a glimpse, so there may be more, and armies hidden by fog never sound it. Its volume is the Effects volume in Settings.",
+		"text": "A horn call at the start of your turn, with one line at the head of the danger notice: \"War horn: the Clans' army ≈38 can reach Crownkeep; yours there 20\". It sounds when an enemy army you can see is stronger than what you have at your capital or with your ruler's army and can reach it this turn (the same test battles as Battle odds say it is not a likely win for you), and when your capital is besieged, its walls come down, or it falls. It sounds once per threat, and again only if that threat grows or a new one comes. It knows only what you see: ≈ is a glimpse, so there may be more, and armies hidden by fog never sound it. Its volume is the Effects volume in Settings.",
 	},
 	"ruler_death": {
 		"title": "When a ruler dies",
