@@ -341,7 +341,8 @@ const ENTRIES := {
 	},
 	"undefended": {
 		"title": "Moving into an undefended province",
-		"text": "Moving into an enemy or neutral province with no enemy army in it captures it, as long as no enemy army arrives there too.",
+		"text": "Moving into an enemy or neutral province with no enemy army in it captures it, as long as no enemy army arrives there too."
+			+ " Empty now is not safe: any rival army in a province next to it can march in the same turn, and then you fight it there with nobody defending. The march forecast names the rival armies next door that you can see or remember, with their rough size (~30), and gives your odds if they all came, in the same test battles as any other forecast. It can't count armies you can't see.",
 	},
 	# IND-1 (#142): the numbers are IndependentData's; tests/test_independents.gd checks they match. A constant here can't
 	# read that class: it needs AutoBattleResolver, which needs this one.

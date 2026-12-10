@@ -539,6 +539,34 @@ func border_odds(army_id: String, to: String) -> Dictionary:
 	return odds
 
 
+## Newcomer round 6 (t29, t23): the rival armies next door to `to` that could march in this turn too, fought as if they all came, beside
+## `army_id` and your other marches there (Forecast.arrival_odds, on your view: only what you see or remember). {} when nobody could come.
+## Cached per board like the other odds. The glance and the paragraph read it; resolution never does.
+func arrival_odds(army_id: String, to: String) -> Dictionary:
+	var view := view_state()
+	if view == null or Forecast.arrivals(view, faction_id, to).is_empty():
+		return {}
+	var ids := [army_id]
+	for o in orders():
+		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
+			ids.append(o.army_id)
+	ids.sort()
+	var key := "arrive|%s>%s|%s" % [",".join(ids), to, _view_key if view != state else ""]
+	if _odds_cache.has(key):
+		return _odds_cache[key]
+	var odds := Forecast.arrival_odds(view, faction_id, ids, to)
+	if not bool(odds.get("ok", false)) or (not bool(odds.get("safe", false)) and not odds.has("label")):
+		odds = {}
+	_odds_cache[key] = odds
+	return odds
+
+
+## The paragraph's sentence for arrival_odds ("Next door, ... could march into Redfallow this turn too. If they all came ..."), or "".
+func arrival_text(army_id: String, to: String) -> String:
+	var odds := arrival_odds(army_id, to)
+	return "" if odds.is_empty() else Forecast.arrivals_text(view_state(), faction_id, to, odds)
+
+
 ## Your armies that would meet the rivals of `to` on the border if they marched out: `army_id` and every other army of yours queued to march
 ## from the same province into `to` in one step. [] for a road move.
 func border_armies(army_id: String, to: String) -> Array:
@@ -611,15 +639,17 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 	if not f.ok:
 		return {"ok": false, "text": "This move can't be ordered: %s" % f.reason}
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
+	var others := arrival_text(army_id, to)  # newcomer round 6: who else could get there this turn
 	if not siege.is_empty():
-		return {"ok": true, "text": siege}
+		return {"ok": true, "text": siege if others.is_empty() else "%s %s" % [siege, others]}
 	var odds := move_odds(army_id, to)
 	var line := String(odds.line)
 	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
 		line += " " + Forecast.LOSS_WARNING  # newcomer round 1: say what a loss costs before the march, not after
 		if ruler_fights(army_id, to, "fight"):
 			line += " " + Forecast.ruler_loss_text(view_state(), faction_id)  # newcomer round 2: the ruler is in it
-	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, line]}
+	var text := "Click to order this move. %s %s" % [f.text, line]
+	return {"ok": true, "text": text if others.is_empty() else "%s %s" % [text, others]}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,
