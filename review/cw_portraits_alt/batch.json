@@ -1,0 +1,337 @@
+{
+ "batch": "cw_portraits_alt",
+ "title": "Candlewake portraits: alternates on an unjudged base (waits on ASC-CW-BASE)",
+ "items": [
+  {
+   "id": "amber_saints",
+   "kind": "image",
+   "label": "[alternate] Amber Saints (Golden Wake new unit)",
+   "file": "candlewake_paths/amber_saints_t1.webp",
+   "group": "candlewake_paths",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into an Amber Saint of the Golden Wake: big and upright, the body encased in clear amber-honey wax like resin over a soot-black frame, a tall pointed saint's hood of honey-gold wax, a heavy brass-bound mace, the light in the hollow warm amber. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_paths/amber_saints_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: an Amber Saint of the Candlewake's Golden Wake, big and upright, encased in clear amber-honey wax like resin over a soot-black body, a tall pointed saint's hood of honey-gold wax around a pitch-black empty hollow with a warm amber light inside, a heavy brass-bound mace on the shoulder. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/amber_saints.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Edit of the canon tower-helmed mace figure (candlewake_host_war.png, 7th) into amber resin wax; take 2 a cel restyle.",
+    "made_with": "/assets/image/edit from scratchpad/ref/tower_mace_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "gleaners__wake_red_wake",
+   "kind": "image",
+   "label": "[alternate] Red Gleaners (Red Wake look of the Gleaners)",
+   "file": "candlewake_paths/gleaners__wake_red_wake_t1.webp",
+   "group": "candlewake_paths",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the wax to cherry-red wax running hot and thin, blacken the crescent hook, and make the light in the hollow and the crown flame cherry-red. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_paths/gleaners__wake_red_wake_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: a Red Gleaner of the Candlewake's Red Wake, lean and stooped, cherry-red wax running hot and thin over a soot-black frame, a swept crescent-rim red wax hood around a pitch-black empty hollow with a cherry-red light inside, a cherry-red flame at the crown, a blackened crescent harvesting hook over the shoulder. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/gleaners__wake_red_wake.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file. Edit of the canon Gleaner into cherry-red wax. Path look: an alternate.",
+    "made_with": "/assets/image/edit from scratchpad/ref/gleaners_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "pyre_walkers",
+   "kind": "image",
+   "label": "[alternate] Pyre-Walkers (Red Wake new unit)",
+   "file": "candlewake_paths/pyre_walkers_t1.webp",
+   "group": "candlewake_paths",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into a Pyre-Walker of the Red Wake: half-melted and leaning forward, cherry-red wax sloughing off a soot-black frame, short hooked blades in both hands, the light in the hollow and the crown flame cherry-red. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_paths/pyre_walkers_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into a Pyre-Walker of the Red Wake: half-melted and leaning forward, cherry-red wax sloughing off a soot-black frame, short hooked blades in both hands, the light in the hollow and the crown flame cherry-red. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/pyre_walkers.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Edits of the canon hook-armed figure (candlewake_host_war.png, 8th) into cherry-red melting wax. Take 2's crown flame is lilac; the spec wants cherry-red on the Red Wake.",
+    "made_with": "/assets/image/edit from scratchpad/ref/hook_dancer_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "wickwardens__wake_golden_wake",
+   "kind": "image",
+   "label": "[alternate] Combwardens (Golden Wake look of the Wickwardens)",
+   "file": "candlewake_paths/wickwardens__wake_golden_wake_t1.webp",
+   "group": "candlewake_paths",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the wax to honey-gold beeswax in honeycomb-cell patterns over the shell, with beeswax drips, and make the light in the hollow a warm amber-lilac. Keep the hood, spear and pose. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_paths/wickwardens__wake_golden_wake_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: a Combwarden of the Candlewake's Golden Wake, a hollow shell of honey-gold beeswax with honeycomb-cell patterns: a thick dripping beeswax hood around a pitch-black empty hollow with a warm amber-lilac light inside, soot-black wrappings under the wax, a small flame on a black wick at the crown, the top of a long spear upright beside the hood. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/wickwardens__wake_golden_wake.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; once the Golden Wake is researched the Wickwardens portrait (none yet) stands in. Edit of the canon Wickwarden into honey-gold comb wax. Path looks are made only after the base family is approved (manifest C.2): an alternate.",
+    "made_with": "/assets/image/edit from scratchpad/ref/wickwardens_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "half_death",
+   "kind": "image",
+   "label": "[alternate] Half-Death (ruler)",
+   "file": "candlewake_rulers/half_death_t1.webp",
+   "group": "candlewake_rulers",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: Half-Death, the god of the Candlewake, tall and unhooded, a long serene face: one half smooth pale alabaster with a closed eye, the other half only an empty lilac outline with darkness showing through, a high soot-black collar, tattered ivory robes, a brass lantern hanging from a dark crook beside the head. Calm, ancient, not a skull. No text.",
+   "takes": [
+    {
+     "file": "candlewake_rulers/half_death_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: Half-Death, the god of the Candlewake, tall and unhooded, a long serene face: one half smooth pale alabaster with a closed eye, the other half only an empty lilac outline with darkness showing through, a high soot-black collar, tattered ivory robes, a brass lantern hanging from a dark crook beside the head. Calm, ancient, not a skull. No text."
+    }
+   ],
+   "target": "assets/portraits/rulers/half_death.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the ruler card shows the placeholder. Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle. Take 2 is hooded; the manifest says unhooded.",
+    "made_with": "/assets/image/edit from scratchpad/ref/half_death_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "mother_tallow",
+   "kind": "image",
+   "label": "[alternate] Mother Tallow (ruler)",
+   "file": "candlewake_rulers/mother_tallow_t1.webp",
+   "group": "candlewake_rulers",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: Mother Tallow, the Ninth Chandler, the one living woman among the Candlewake: warm brown skin, grey-streaked dark hair tied back, a white shirt with rolled sleeves under a soot-black apron, brass snuffing shears at the belt, a lit taper held before her chest whose small flame burns warm gold, a steady kind resolute expression, eyes on the viewer. No text.",
+   "takes": [
+    {
+     "file": "candlewake_rulers/mother_tallow_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: Mother Tallow, the Ninth Chandler, the one living woman among the Candlewake: warm brown skin, grey-streaked dark hair tied back, a white shirt with rolled sleeves under a soot-black apron, brass snuffing shears at the belt, a lit taper held before her chest whose small flame burns warm gold, a steady kind resolute expression, eyes on the viewer. No text."
+    }
+   ],
+   "target": "assets/portraits/rulers/mother_tallow.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the ruler card shows the placeholder. Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle.",
+    "made_with": "/assets/image/edit from scratchpad/ref/mother_tallow_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "chandlers_apprentices",
+   "kind": "image",
+   "label": "[alternate] Chandler's Apprentices (mage)",
+   "file": "candlewake_units/chandlers_apprentices_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into a Chandler's Apprentice, a mage of the Candlewake: a squat rounded drooping wax cowl instead of the tall hood, a caster's bell-shaped robe of soot-black cloth under a short ivory wax mantle, no spear and no shield, one hand holding up a short white taper whose lilac flame glows as the focus. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/chandlers_apprentices_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into a Chandler's Apprentice, a mage of the Candlewake: a squat rounded drooping wax cowl instead of the tall hood, a caster's bell-shaped robe of soot-black cloth under a short ivory wax mantle, no spear and no shield, one hand holding up a short white taper whose lilac flame glows as the focus. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/chandlers_apprentices.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). No canon figure exists: an edit of the canon Wickwarden figure into a squat drooping cowl, soot bell robe and a lilac taper (manifest C.1 row). Needs a concept round per the manifest.",
+    "made_with": "/assets/image/edit from scratchpad/ref/wickwardens_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "gleaners",
+   "kind": "image",
+   "label": "[alternate] Gleaners",
+   "file": "candlewake_units/gleaners_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: a Gleaner of the Candlewake, lean and stooped, a hollow shell of pure poured ivory wax: a swept crescent-rim wax hood around a pitch-black empty hollow with one small lilac light inside, soot-black wrappings under the wax, a small lilac flame on a black wick at the crown, a long brass crescent harvesting hook held over the shoulder. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/gleaners_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: a Gleaner of the Candlewake, lean and stooped, a hollow shell of pure poured ivory wax: a swept crescent-rim wax hood around a pitch-black empty hollow with one small lilac light inside, soot-black wrappings under the wax, a small lilac flame on a black wick at the crown, a long brass crescent harvesting hook held over the shoulder. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/gleaners.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle.",
+    "made_with": "/assets/image/edit from scratchpad/ref/gleaners_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "guttering_bear",
+   "kind": "image",
+   "label": "[alternate] Guttering Bear (candlebeast)",
+   "file": "candlewake_units/guttering_bear_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Guttering Bear of the Candlewake, the head and shoulders of a huge bear made of poured ivory wax over a soot-black body, mid-melt and slumping, thick runs of wax dripping from its jaw and shoulders, hollow sockets where the eyes would be with a small lilac light inside, a short black wick with a small lilac flame on its back. Not a skull. No text.",
+   "takes": [
+    {
+     "file": "candlewake_units/guttering_bear_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Guttering Bear of the Candlewake, the head and shoulders of a huge bear made of poured ivory wax over a soot-black body, mid-melt and slumping, thick runs of wax dripping from its jaw and shoulders, hollow sockets where the eyes would be with a small lilac light inside, a short black wick with a small lilac flame on its back. Not a skull. No text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/guttering_bear.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Edits of the canon candlebeast_guttering_bear__codex.png (crop). The cel restyles were plain bears and were dropped.",
+    "made_with": "/assets/image/edit from scratchpad/ref/guttering_bear_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "hundred_wick",
+   "kind": "image",
+   "label": "[alternate] Hundred-Wick",
+   "file": "candlewake_units/hundred_wick_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Hundred-Wick of the Candlewake, a huge fused mass of poured ivory wax shaped like one giant hooded figure with broad slumped shoulders, many small hollows in its body each with a lilac light, a crest of many short black wicks with small lilac flames along its head and shoulders, wax running in thick drips. One body, never a pile of heads. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/hundred_wick_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Hundred-Wick of the Candlewake, a huge fused mass of poured ivory wax shaped like one giant hooded figure with broad slumped shoulders, many small hollows in its body each with a lilac light, a crest of many short black wicks with small lilac flames along its head and shoulders, wax running in thick drips. One body, never a pile of heads. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/hundred_wick.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle. Both takes are edits (the cel restyles came back with human faces and were dropped). Check it does not read as a mound of heads (Alex, round 3b).",
+    "made_with": "/assets/image/edit from scratchpad/ref/hundred_wick_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "lamplighter",
+   "kind": "image",
+   "label": "[alternate] Lamplighter (commander)",
+   "file": "candlewake_units/lamplighter_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Lamplighter, commander of the Candlewake, a stern hooded figure of ivory wax with a pitch-black empty hollow and one lilac light inside, a tall black high-collared cloak with plum lining tied with a lilac ribbon, a very tall brass lantern pole with a glowing lilac lantern held upright beside the head. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/lamplighter_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Lamplighter, commander of the Candlewake, a stern hooded figure of ivory wax with a pitch-black empty hollow and one lilac light inside, a tall black high-collared cloak with plum lining tied with a lilac ribbon, a very tall brass lantern pole with a glowing lilac lantern held upright beside the head. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/lamplighter.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle. Both takes are edits (the cel restyles came back as skulls, a lookalike guard, and were dropped).",
+    "made_with": "/assets/image/edit from scratchpad/ref/lamplighter_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "snuffed",
+   "kind": "image",
+   "label": "[alternate] Snuffed (Raise the Snuffed summon)",
+   "file": "candlewake_units/snuffed_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into one of the Snuffed, a summoned Wickwarden whose wick is out: no flame at the crown, only a thin curl of grey smoke from the black wick, the wax a little greyer and cracked, the light in the hollow faint. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/snuffed_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Change the figure into one of the Snuffed, a summoned Wickwarden whose wick is out: no flame at the crown, only a thin curl of grey smoke from the black wick, the wax a little greyer and cracked, the light in the hollow faint. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/snuffed.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). The manifest has the Snuffed draw with the Wickwarden model and a code tint; this is a portrait of its own for the summon (Art.portrait finds summons by id): the canon Wickwarden figure with the wick snuffed to smoke.",
+    "made_with": "/assets/image/edit from scratchpad/ref/wickwardens_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "tallow_stag",
+   "kind": "image",
+   "label": "[alternate] Tallow Stag (candlebeast)",
+   "file": "candlewake_units/tallow_stag_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Tallow Stag of the Candlewake, the head and shoulders of a great stag made of poured ivory wax over a soot-black frame, wide antlers of dripping wax tipped with small lilac candle flames, hollow sockets where the eyes would be with a small lilac light inside. Not a skull. No text.",
+   "takes": [
+    {
+     "file": "candlewake_units/tallow_stag_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Tallow Stag of the Candlewake, the head and shoulders of a great stag made of poured ivory wax over a soot-black frame, wide antlers of dripping wax tipped with small lilac candle flames, hollow sockets where the eyes would be with a small lilac light inside. Not a skull. No text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/tallow_stag.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Edits of the canon candlebeast_tallow_stag__codex.png (crop). The cel restyles had eyes and were dropped.",
+    "made_with": "/assets/image/edit from scratchpad/ref/tallow_stag_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "wax_hounds",
+   "kind": "image",
+   "label": "[alternate] Wax Hounds (candlebeast)",
+   "file": "candlewake_units/wax_hounds_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: a Wax Hound of the Candlewake, the head and shoulders of a lean hunting hound made of poured ivory wax over a soot-black frame, wax dripping from its jaw, hollow sockets where the eyes would be with a small lilac light inside, a short black wick with a small lilac flame on its spine behind the head. Not a skull. No text.",
+   "takes": [
+    {
+     "file": "candlewake_units/wax_hounds_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: a Wax Hound of the Candlewake, the head and shoulders of a lean hunting hound made of poured ivory wax over a soot-black frame, wax dripping from its jaw, hollow sockets where the eyes would be with a small lilac light inside, a short black wick with a small lilac flame on its spine behind the head. Not a skull. No text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/wax_hounds.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Edits of the canon candlebeast_wax_hounds__codex.png (crop). The cel restyles were plain dogs and were dropped.",
+    "made_with": "/assets/image/edit from scratchpad/ref/wax_hounds_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "wickwardens",
+   "kind": "image",
+   "label": "[alternate] Wickwardens",
+   "file": "candlewake_units/wickwardens_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this figure as a close head-and-shoulders portrait: zoom in so the hood fills the upper half of the frame and the shoulders reach the bottom edge, the hollow's lilac light at 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject exactly: a Wickwarden of the Candlewake, a hollow shell of pure poured ivory wax, a thick dripping wax hood around a pitch-black empty hollow with one small lilac light inside, soot-black wrappings under the wax, a small lilac flame on a black wick at the crown, the top of the long spear upright beside the hood. No face, no eyes, no skull, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/wickwardens_t2.webp",
+     "label": "take 2",
+     "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Subject: A Wickwarden of the Candlewake, a hollow shell of pure poured ivory wax dripping in thick runs: a thick dripping ivory wax hood frames a pitch-black empty hollow where the face should be, one small lilac light glowing deep inside it, soot-black wrappings showing through the wax at the neck and shoulders, a small lilac flame on a short black wick at the crown of the hood, the top of a long iron-tipped spear held upright beside the hood, the dripping rim of a wax tower shield at the lower left. No face, no eyes, no skull, no bones."
+    }
+   ],
+   "target": "assets/portraits/candlewake/wickwardens.webp",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no file; the army card draws a blank grey placeholder silhouette, the battle report an initial card (newcomer round 6). Take 1 is an edit of the figure in the canon picture candlewake_host_war.png (accepted concept art); take 2 another roll or a cel restyle. Take 2 has no wick-light in the hollow and a wax tower-shield rim.",
+    "made_with": "/assets/image/edit from scratchpad/ref/wickwardens_crop.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  }
+ ],
+ "note": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. Army card and battle report portraits, 384x512 webp on the shared indigo ground, two takes each. Install would copy to assets/portraits/candlewake/ (rulers: assets/portraits/rulers/), where Art.portrait finds them with no code change."
+}
