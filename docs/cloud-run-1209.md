@@ -346,7 +346,7 @@ taken ... you cannot recruit" for a captured rival capital (confirmed from the s
 whose "1 more" was about 121; two verdicts on one line; "Seal the orders" a few seconds late; the rout rule unexplained until a tooltip on
 turn 36; from outside, flame, harbours and rituals never seen (lane foe). The capital message and the arrivals wording went to lane r8fix.
 
-**Codex order (d4c5b7e-ish, "Codex: the battle of the turn and the war horn sit after the existing blocks"):** the full suite on
+**Codex order (c80b86d):** the full suite on
 battle + horn gave 2423 passed, 2 failed: two codex-order tests (the new entries sat inside the M2 and M3-2 blocks); moved to the end,
 text unchanged. **Lane battle's last fix (f847304):** with no battle report the highlight printed the winner's id ("kingdom won."); it
 names the faction.
