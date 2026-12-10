@@ -792,7 +792,7 @@ const ENTRIES := {
 	"mandate_kindling": {
 		"faction": "candlewake",
 		"title": "Kindling",
-		"text": "Candlewake mandate, 3 power. Your new armies and your recruits start at flame 2 instead of 1.",
+		"text": "Candlewake mandate, 3 power. Armies you raise from now on, and your recruits, start at flame 2 instead of 1. The army you begin the game with is lit at 1 before the mandates count, and a flame already burning moves only by its own wins and idle turns, so it starts at 1 and climbs by winning.",
 	},
 	"mandate_tallow_levy": {
 		"faction": "candlewake",

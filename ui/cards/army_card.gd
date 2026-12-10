@@ -274,6 +274,9 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	if text.is_empty():
 		return
 	var key := "guttering" if a.flame == 0 else "wick"
+	var start_note := kindling_note(state, a)
+	if not start_note.is_empty():
+		text += " " + start_note  # newcomer round 8 (t1): Kindling said 2, the starting army said Flame 1
 	var tip := "%s\n\nA win raises the flame by 1; a turn without a battle lowers it, unless the army ends the turn in a harbour (a fort of its own, or its own land on the Wake-Line or in Deep Wake). %s" % [
 		text, "Here is a harbour." if WickRules.harbour(state, a.owner, a.location) else "Here is not a harbour."]
 	var line := add_text(text, "", UiPalette.GILT if a.flame >= 2 else (UiPalette.NEGATIVE.lightened(0.25) if a.flame == 0 else UiPalette.TEXT_PRIMARY), box)
@@ -281,6 +284,16 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## Newcomer round 8 (t1): Kindling says new armies start at flame 2, and the army you begin with read "Flame 1". The rules light the
+## starting army before the build's mandates count (GameState: the start army burns at the faction's own start), and a mandate sacrificed
+## for mid-game lights only the armies raised after it; an army's flame then moves only by its own wins and idle turns. So an army below
+## the start flame says where new ones start: "New armies start at flame 2 (Kindling), from the next one raised." "" otherwise.
+static func kindling_note(st: GameState, a: Army) -> String:
+	if a == null or a.flame < 0 or a.flame >= WickRules.start_flame(st, a.owner):
+		return ""
+	return "New armies start at %s, from the next one raised." % WickRules.start_words(st, a.owner)
 
 
 ## The commander, then the fighters by kind, each with its portrait and count and the breakdown of the count.

@@ -187,6 +187,21 @@ func test_a_second_march_onto_walls_with_storm_ticked_says_storm() -> void:
 	map.free()
 
 
+# --- 6. the flame an army starts at ------------------------------------------------------------------------
+
+func test_the_starting_army_says_where_kindling_lights_new_armies() -> void:
+	var errors := []
+	var s := GameState.create(23, [CROWN, "candlewake"], {"rulers": true}, {"candlewake": "harvest_moot"}, errors)
+	assert_eq(errors, [])
+	var a := s.find_army("candlewake-1")
+	assert_eq(WickRules.start_flame(s, "candlewake"), 2, "Kindling: new armies at 2")
+	assert_eq(a.flame, 1, "the rules light the starting army at 1, before the mandates count (left as it is)")
+	assert_eq(ArmyCard.kindling_note(s, a), "New armies start at flame 2 (Kindling), from the next one raised.")
+	a.flame = 2
+	assert_eq(ArmyCard.kindling_note(s, a), "", "nothing to say at the start flame")
+	assert_true(String(RulerRules.mandate_data("kindling").effect).contains("raised from now on"))
+
+
 # --- 4. clicking Standings shows the standings -------------------------------------------------------------
 
 func test_clicking_standings_shows_them_and_not_the_codex() -> void:
