@@ -761,6 +761,9 @@ func announce_losses() -> String:
 		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
 	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
 	_mark_turn_notice()
+	var own := session.state_for(fid).find_faction(fid)
+	if own != null and lost.any(func(l): return String(l.province) == own.capital):
+		sound_war_horn()  # the war horn: your capital fell
 	return text
 
 
@@ -789,6 +792,7 @@ func announce_capital_siege() -> String:
 	_capital_sieges_noticed[key] = true
 	_capital_siege_now = String(n.province)
 	_add_notice(String(n.title), String(n.text))
+	sound_war_horn()  # the war horn: a siege of the capital, or its breach (once per siege and stage, as the notice)
 	return String(n.text)
 
 
@@ -859,6 +863,16 @@ func announce_dangers() -> String:
 		var name := seen.find_province(String(n.province)).name
 		if not places.has(name):
 			places.append(name)
+	# The war horn (owner-approved polish, 12-10): the notice's headline is the horn's one line, its biggest threat in what you can see;
+	# the horn itself sounds once per threat, and again only when it grows (WarHorn.should_sound).
+	var horns := WarHorn.threats(seen, fid)
+	if not _capital_siege_now.is_empty():
+		horns = horns.filter(func(t): return String(t.province) != _capital_siege_now)
+	var horn_key := "%s|%d" % [fid, session.get_instance_id()]
+	if not _horns_sounded.has(horn_key):
+		_horns_sounded[horn_key] = {}
+	if WarHorn.should_sound(horns, _horns_sounded[horn_key]):
+		sound_war_horn()
 	# The notice keeps to the danger and its odds; what losing the ruler costs stays in the Chronicle's Needs you (a ten-line notice
 	# squeezed the province card under it to a sliver).
 	var ruler_cost := Forecast.ruler_loss_short(seen, fid)
@@ -869,8 +883,42 @@ func announce_dangers() -> String:
 			t = t.trim_suffix(" " + ruler_cost) + " Your ruler fights there."
 		lines.append(t)
 	var text := "%s\nMove armies in or out before you end the turn. What it costs: the Chronicle's Needs you." % " ".join(lines)
-	_add_notice("Danger at %s" % RulerRules._and_list(places), text)
+	var title := WarHorn.headline(horns)
+	_add_notice(title if not title.is_empty() else "Danger at %s" % RulerRules._and_list(places), text)
+	if not title.is_empty():
+		_horn_plate()
 	return text
+
+
+## The war horn: threat key -> the size it last sounded at, per seat and session (WarHorn.should_sound).
+var _horns_sounded := {}  # "<faction id>|<session>" -> {"<province>|<rival>": size}
+var _horn_turn := ""  # "<faction id>|<turn>|<session>" the horn last sounded on: once per turn start, however many things call it
+var horn_plays := 0  # how many times the horn has sounded in this screen (tests)
+
+
+## Sounds the war horn, at most once per seat and turn start (a siege and a danger the same turn are one call), and gives the notice's
+## headline the horn's hover.
+func sound_war_horn() -> void:
+	var key := "%s|%d|%d" % [session.current_player(), session.turn_number(), session.get_instance_id()] if session != null else ""
+	if key == _horn_turn:
+		_horn_plate()
+		return
+	_horn_turn = key
+	horn_plays += 1
+	WarHorn.sound()
+	_horn_plate()
+
+
+## The notice's headline explains the horn on hover, and right-click opens its codex page.
+func _horn_plate() -> void:
+	_bind()
+	notice_title.tooltip_text = WarHorn.tooltip()
+	notice_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not notice_title.has_meta(&"horn_linked"):
+		notice_title.set_meta(&"horn_linked", true)
+		notice_title.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and not notice_title.tooltip_text.is_empty():
+				open_codex(WarHorn.CODEX))
 
 
 ## Newcomer round 2 (research went on by itself for ten turns, and the player learned it from the results screen): the first time the
@@ -977,7 +1025,10 @@ func _announce_out_watch() -> void:
 func _add_notice(title: String, text: String) -> void:
 	_bind()
 	if notice_panel.visible and not _fog_hint_up and not _primer_up and not notice_label.text.is_empty():
+		var horn := not notice_title.tooltip_text.is_empty()  # the war horn's notice, stacked on: its headline keeps its hover
 		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
+		if horn:
+			_horn_plate()
 	else:
 		show_notice(title, text)
 	_mark_turn_notice()
@@ -1344,6 +1395,8 @@ func show_notice(title: String, text: String) -> void:
 	_bind()
 	_primer_gone()  # newcomer round 6: a notice over the Candlewake's card ends it (it was read, or the turn moved on)
 	notice_title.text = title
+	notice_title.tooltip_text = ""  # the war horn's hover is the horn notice's alone (_horn_plate)
+	notice_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice_label.text = text
 	notice_label.visible = true
 	notice_panel.visible = true
