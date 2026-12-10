@@ -81,6 +81,13 @@ const CODEX := {
 	"relief": "relief",
 	"siege_move": "siege",
 	"empty_fort": "empty_fort",
+	# the Candlewake (newcomer round 6): the words their cards, forecasts and notices use
+	"flame": "wick",
+	"wick": "wick",
+	"harbour": "harbour",
+	"guttering": "guttering",
+	"wake": "the_wake",
+	"deep_wake": "the_wake",
 	# victory screen
 	"game_over": "victory",
 	"draw": "simultaneous_capture",
