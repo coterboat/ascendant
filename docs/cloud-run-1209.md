@@ -96,6 +96,16 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   equally near, the computer marches on the one whose fighters it sees fewer of; (4) a player who is out sees the whole board and
   watches the computers finish with Next turn. **Length:** three-way games run a median 32 turns; the bar sets no length for them.
   Say if you want one.
+- **Art for your Review Table (12-10, on `claude/ascendant-review-1209`, 111 of 1,200 credits so far):** five batches, no verdicts,
+  nothing wired in. `cw_portraits_alt` (15 Candlewake portraits, 2 takes each), `cw_spell_icons_alt` (6 ritual and spell icons),
+  `faction_out_notices` (a "faction out" medallion per faction), `cw_noonfork_alt` (the Long Vigil fortress, a Candlewake border fort,
+  their banner), `improve_directional_alt` (Crown Spearmen and Clans Tuskers rigged with their weapons, plus 8-direction march sprites;
+  a Good there means "worth a ticket", since a rigged model needs code). Everything Candlewake is an **alternate on the base you
+  haven't judged** (ASC-CW-BASE): judging that base first unlocks the rest. A kept "faction out" medallion needs one image key in
+  code; the fortress needs a models.json row. Notes on takes that miss the manifest (Half-Death hooded, a lilac Pyre-Walker flame)
+  are in the items.
+- **Concepts (docs/concepts-1210/):** five ideas with a picture each; three are your questions (standings as a rule, battle lines
+  that meet, wax beasts poured where a faction fell). Standings (fog-true) and a first-turn Candlewake card are being built now.
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
