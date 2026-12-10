@@ -1,0 +1,35 @@
+# Notes r11 (Candlewake, Noonfork, 3 seats)
+- 11:34 setup: Candlewake checkbox; Noonfork auto-adds 3rd seat; Rotate seats to put Candlewake on P1 (human). Fine.
+- Build screen: Harvest Moot preset default (Half-Death ruler). Kindling tooltip says "It changes no unit numbers for the Candlewake: it works in units." - odd wording.
+- Codex search "flame" and "wick" -> "Nothing matches your search" (113519_codex_flame, 113525_codex_wick) though Kindling entry talks about flame. "fort" works.
+- T1 (11:36): army1 -> Chimehill (forecast likely win 24/24), 5 Wickwardens recruited, research Thicker Tallow. Ruler alone vs Paleford: likely loss. Recruit counts as 5 "orders" in End-turn button (6 orders) - odd.
+- T2: won Chimehill. Watched battle: camera ended zoomed on a giant candle figure (113751_battle1b). Army plate shows "4" while card says 5 fighters - plate apparently not = fighter count; confusing. Yellow numbered circles on map = chronicle cards; marker for Goldmead drawn near Crownkeep. Plan panel shrinks map to a small picture, stays small after closing. Paleford not adjacent to Chimehill (forecast says so - good).
+- T3: 8-army to Paleford forecast "close 11/24"; adding ruler -> "likely win 24/24". Big jump from ruler. Research auto-continued (Brighter Flare) with a clear popup explaining it - nice.
+- T4 (11:41): won Paleford, lost 3 of 9. Thornmane "in sight now".
+- T5: won Gloamwood (ruler+6). Thornmane cast Far Sight on my capital - shown on capital plate, nice. Clicking "Cast a ritual..." by accident: ruler card has March at a different x than other cards (button positions shift between army cards). Ritual tooltip repeats its paragraph twice (114216_hov_gloam2).
+- T5: forecast for Ashgate shows "if no one else comes: likely win / if the Clans' ~4 come too: likely loss" - excellent.
+- T6: won Ashgate. Swore Oath of the Snuffed (preview screen very clear 114535_swear).
+- T7: merge order: "Merge all into ... no march" button, fine. T8 won Midfold. Standings tooltip (114826_standings) answers who's winning: tied with Clans at 6 provinces.
+- T8: battle viewer "Why did that happen" panel (115014_t8f) - nice but opened by clicking a map marker I meant as an army (clicked the Midfold army plate -> it opened battle? Actually clicking at Midfold label while army 'March' mode opened the battle replay of turn 7) - unexpected.
+- T9: tried to move second army to same target via Gloamwood - "can't be ordered: already has a move" shown in forecast box. OK.
+- T10 (11:54): won Highgate & Hollowcross. Crown ruler + ~10-15 at Crownkeep; Clans ≈15 + Ruler at Bramblewood (east of Ashgate). 54/turn income.
+- T11: Red Wake transformation popup. Gold went 63 -> 61 after recruiting; not sure how many recruits were actually bought.
+- T11: research path COMPLETE by turn 11 (only 6 nodes + oath + transformation). Then magic.
+- T12: lost Ashgate (my 2 fighters vs Clans 16). Chimehill then lost T13. Clans ≈15+ruler pushing west.
+- T13: "Danger" warnings everywhere: excellent clarity (115809_c12b, 115926_t13).
+- T14: Capital besieged by 13 Clans. Siege popup lists hold/sally odds (120120_t14) - very clear. Gold income dropped 42->31.
+- T15: siege lifted (Clans left before my relief arrived; "sally found nothing"). Lost Midfold.
+- T16: Crown ~30 + Knight Captain at Larkhill threatening Highgate (ruler there). Moved everything back to Gloamwood. T17 lost Highgate to Crown. Clans ≈40 at Midfold.
+- T17: Danger popup now stacks two warnings, text runs off bottom of the popup box (120555_t17) - cut off.
+- T18: lost Hollowcross. Standings (120826_stand18): Clans 10 prov, Crown 5, me 3. "No battle between Clans and Crown seen yet" - both eating me.
+- T19-20: pulled everything into the Long Vigil: one stack of 37 (17 Wick, 3 Pyre, 7 Wax Hounds, 10 Red Gleaners). Stacked army plates near capital overlap a lot (121219_st20) - had to click the plate to expand, then guess which is which.
+- T21: retook Chimehill (undefended). Clans took Gloamwood from the Crown & Oakenshaw; Crown took Threeways - so they DO fight each other. Research: Magic tab needed again.
+- T22 took Ashgate, T23 lost it (retreated from 60 Clans). "Guttering at Chimehill: regulars lost 60 hp" - army lost HP just by not winning/being out of harbour? surprising.
+- T24: misclick: army card with Recruit button puts March at x=250 not x=147; my march went nowhere (121726_m24). Button rows shift between card types.
+- T25: Siege vs Storm choice: 'Storm now' tickbox, clear. T26 stormed & took Ashgate (43 left).
+- T27: took Midfold; then forecast says my 43 at Midfold vs ~35 Clans = likely loss (won 0 of 6) - "Bloodsworn heals half". Pulled back.
+- T28: took empty Bramblewood palisade. T29 lost Gloamwood (3 fighters) to Crown 31.
+- T29: 43 in Bramblewood palisade vs ~20 Clans nearby = only "close", "if you win ~31 of 43 fall" (122345_a29). Did not understand why my 43 are so weak.
+- T30: moving 43 into Ashgate (own fort with 17 inside): "arrives alone, outside walls; if Crown's ~32 come: likely loss 0/24, all 43 fall" (122513_a30b). Why alone? why outside walls of my own fort? Confusing.
+- T31: Clans ~93 next to capital. Cast Kindle on capital army. Recruited 8. My 17-army moving into the Long Vigil was caught outside the walls and lost 15 of 17 (122818_t32) - the forecast had warned "if enemy arrives this turn too you meet outside the walls" but I hadn't scrolled to that text in the move card.
+- T32: capital besieged by 91, walls 4/9. Fort panel: every option = likely loss 0/24 (122840_fort32b). Clear but hopeless. Ending turn.
