@@ -201,6 +201,7 @@ const MASS_REACH := 3  # ...counting the armies at most this many moves from it
 const STRAGGLER_SHARE := 0.15  # enemy armies this small are not worth a step away from the objective
 const GARRISON_RATIO := 1.3  # recruits alone must be this strong for the garrison to leave
 const SURPLUS_RATIO := 2.5  # extra armies in a threatened capital may leave if the rest are this strong
+const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
 const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
@@ -1499,24 +1500,47 @@ func _safe_at(armies: Array, pid: String) -> bool:
 
 
 ## The nearest enemy capital from `from_id` (ties: faction id order), or "".
-## Three seats: of two rival capitals as near, the one whose faction we see fewer fighters of (_seen_fighters; then by id), so two
-## computers don't both pile onto the first rival by id while the stronger one grows. With one rival it is just the nearest.
+## Three seats: of two rival capitals as near, the one whose faction holds more land (_land_of: who owns a province is public), then the one
+## we see fewer fighters of (_seen_fighters; then by id). Newcomer round 6: going by fewer fighters alone, both computers piled onto the
+## weakest (usually the person: "it felt like 2 against 1") while the leader grew. And a rival that pulls ahead, LEAD_MARGIN or more
+## provinces past the other, counts as one step nearer, so it is never ignored. With one rival it is just the nearest (byte gate).
 func _objective_for(from_id: String) -> String:
 	var best := ""
 	var best_d := 1 << 30
+	var best_land := 0
 	var best_seen := 0
-	for f in _sorted_factions():
-		if f.id == _fid:
-			continue
+	var rivals := _sorted_factions().filter(func(f): return f.id != _fid)
+	for f in rivals:
 		var p := _state.find_province(f.capital)
 		if p == null or p.owner == _fid:
 			continue
 		var d := _d(from_id, p.id)
-		if d < best_d or (d == best_d and _seen_fighters(f.id) < best_seen):
+		var land := _land_of(f.id) if rivals.size() > 1 else 0
+		if rivals.size() > 1:
+			for o in rivals:
+				if o.id != f.id and land >= _land_of(o.id) + LEAD_MARGIN:
+					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
+					break
+		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
+		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
 			best = p.id
 			best_d = d
-			best_seen = _seen_fighters(f.id)
+			best_land = land
+			best_seen = seen
 	return best
+
+
+## Three seats: how many provinces `faction_id` holds (public knowledge, fog or not), cached for the plan.
+func _land_of(faction_id: String) -> int:
+	var key := "land|" + faction_id
+	if _threat_cache.has(key):
+		return int(_threat_cache[key])
+	var n := 0
+	for p in _state.provinces:
+		if p.owner == faction_id:
+			n += 1
+	_threat_cache[key] = n
+	return n
 
 
 ## The fighters of `faction_id` we can see (its armies in our view), cached for the plan.

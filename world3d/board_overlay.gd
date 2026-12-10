@@ -1474,9 +1474,17 @@ func _stack_spot(loc: String, base: Rect2, blocked: Array) -> Rect2:
 		if o.intersects(base):
 			tries.append_array([Vector2(o.end.x + 2.0, base.position.y), Vector2(o.position.x - 2.0 - base.size.x, base.position.y),
 				Vector2(base.position.x, o.end.y + 2.0), Vector2(base.position.x, o.position.y - 2.0 - base.size.y)])
+	# Newcomer round 6 (t12, t20): on Noonfork the provinces stand close, and a plate over its own land, high above its army's banner, stood
+	# beside the NEXT province's name (Paleford's armies by Gloamwood). Spots beside and above the province's own name are tried too, and a
+	# spot reads as the province's only when no other province's name is nearer to it than its own (reads_as).
+	var own := name_rect(loc)
+	if own.size.x > 0.0:
+		var mid := own.position.y + (own.size.y - base.size.y) * 0.5
+		tries.append_array([Vector2(own.get_center().x - base.size.x * 0.5, own.position.y - 2.0 - base.size.y),
+			Vector2(own.end.x + 2.0, mid), Vector2(own.position.x - 2.0 - base.size.x, mid)])
 	tries.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(base.position) < b.distance_squared_to(base.position))
 	var reach := maxf(dx, dy) * 5.0 + 1.0
-	var best: Array = [null, null, null, null]  # clear + on land, clear + touching, clear, on land
+	var best: Array = [null, null, null, null, null]  # clear + on land + reads as its own, clear + on land, clear + touching, clear, on land
 	for p: Vector2 in tries:
 		if p.distance_to(base.position) > reach:
 			continue
@@ -1487,18 +1495,53 @@ func _stack_spot(loc: String, base: Rect2, blocked: Array) -> Rect2:
 				clear = false
 				break
 		var land := on_province(r, loc)
-		if clear and land:
+		if clear and land and reads_as(r, loc):
 			return r
-		if clear and best[1] == null and _touches(r, loc):
+		if clear and land and best[1] == null:
 			best[1] = r
-		if clear and best[2] == null:
+		if clear and best[2] == null and _touches(r, loc):
 			best[2] = r
-		if land and best[3] == null:
+		if clear and best[3] == null:
 			best[3] = r
+		if land and best[4] == null:
+			best[4] = r
 	for r in best:
 		if r != null:
 			return r
 	return base
+
+
+## The rect (this overlay's pixels) of province `pid`'s name plate as placed now, or an empty rect when it has none showing.
+func name_rect(pid: String) -> Rect2:
+	if not _plates.has(pid):
+		return Rect2()
+	var root: Control = _plates[pid]["root"]
+	if not root.visible or root.size.x <= 1.0:
+		return Rect2()
+	return Rect2(root.position, root.size)
+
+
+## Newcomer round 6: true when `rect` reads as province `loc`'s: no other province's name plate is nearer to it than `loc`'s own (nearest
+## edge to nearest edge). True when `loc` shows no name plate.
+func reads_as(rect: Rect2, loc: String) -> bool:
+	var own := name_rect(loc)
+	if own.size.x <= 0.0:
+		return true
+	var mine := _rect_gap(rect, own)
+	for pid in _plates:
+		if String(pid) == loc:
+			continue
+		var other := name_rect(String(pid))
+		if other.size.x > 0.0 and _rect_gap(rect, other) < mine:
+			return false
+	return true
+
+
+## The distance between two rects' nearest edges (0 when they touch or overlap).
+static func _rect_gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x))
+	var dy := maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y))
+	return sqrt(dx * dx + dy * dy)
 
 
 ## True when any of `rect`'s corners or its middle is over province `loc`.

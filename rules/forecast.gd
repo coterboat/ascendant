@@ -394,6 +394,147 @@ static func _border_fight(state: GameState, faction_id: String, army_ids: Array,
 	return odds
 
 
+# --- who else can get there (newcomer round 6) ------------------------------------------------------------------
+# Newcomer round 6 (t29): "Redfallow: undefended, capture it, +9 gold a turn if no enemy arrives too" while the Clans' ruler and six
+# armies stood next door, in sight; the army of 56 died that turn. Likewise a siege at Oakenshaw "likely win 24/24", wiped by a Clans army
+# arriving the same turn. A march forecast now names the rival armies one step from where it goes and fights them as if they all came.
+# It reads only the board it is given (a fog view: what you see, and the ghosts you remember), so it never says more than you know.
+
+## The rival armies that could march into `to_id` this turn as `faction_id`'s armies do: every army of another faction one step away
+## (a neighbouring province), seen or remembered, never a Free Holds garrison (it never moves). Sorted by id. [] for none.
+static func arrivals(state: GameState, faction_id: String, to_id: String) -> Array:
+	var p := state.find_province(to_id) if state != null else null
+	if p == null:
+		return []
+	var out := []
+	for a in state.armies:
+		if a.owner == faction_id or a.owner == IndependentData.FACTION_ID or a.location == to_id:
+			continue
+		if p.neighbors.has(a.location):
+			out.append(a)
+	out.sort_custom(func(x, y): return x.id < y.id)
+	return out
+
+
+## The fighters of `a`: its units, its commander and its ruler.
+static func fighters_of(a: Army) -> int:
+	return a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+
+
+## "the Clans' army (~30)" for one army, "the Clans' ruler (~30) + 2 more" for several (the biggest named: a ruler's army first), short
+## enough for a glance line.
+## Always rough ("~"): under fog it is what you glimpse or remember, and a march can bring more.
+static func arrivals_short(state: GameState, rivals: Array) -> String:
+	if rivals.is_empty():
+		return ""
+	var lead: Army = rivals[0]
+	for a in rivals:
+		if (a.ruler != null and lead.ruler == null) or ((a.ruler != null) == (lead.ruler != null) and fighters_of(a) > fighters_of(lead)):
+			lead = a
+	var who := "%s %s (~%d)" % [RulerRules._possessive(TurnReportText.faction_short(state, lead.owner)),
+		"ruler" if lead.ruler != null else "army", fighters_of(lead)]
+	return who if rivals.size() == 1 else "%s + %d more" % [who, rivals.size() - 1]
+
+
+## What those armies amount to in words, for a paragraph: "the Thornmane Clans' ruler's army at Fangridge (about 30 fighters) and an army
+## of the Thornmane Clans at Grimtor (about 12 fighters)"; a remembered one says when you saw it.
+static func arrivals_words(state: GameState, rivals: Array) -> String:
+	var parts := []
+	for a in rivals:
+		var at := state.find_province(a.location)
+		var fname := _faction_name(state, a.owner)
+		var who := ("%s ruler's army" % RulerRules._possessive("the " + fname)) if a.ruler != null else "an army of the %s" % fname
+		var seen := ""
+		if String(a.seen.get("level", "")) == FogData.MEMORY:
+			seen = ", as you last saw it %s" % seen_when(state, int(a.seen.get("turn", 0)))
+		elif String(a.seen.get("level", "")) == FogRules.GLIMPSE:
+			seen = ", as far as you can see"
+		parts.append("%s at %s (about %d %s%s)" % [who, at.name if at != null else "a place nearby", fighters_of(a),
+			"fighter" if fighters_of(a) == 1 else "fighters", seen])
+	return RulerRules._and_list(parts)
+
+
+## The battle at `to_id` if every army of arrivals() marched in this turn beside `army_ids` (`faction_id`'s marching armies; yours already
+## there join them): rivals standing there now hold and defend it (but a garrison behind standing walls stays inside, so the meeting is
+## outside them, where nobody defends); otherwise everyone arrives and nobody defends. battle_odds' shape plus "arrivals" (the army ids)
+## and "safe" (true, with no battle fought, when what you bring is so much stronger, DANGER_SAFE_RATIO, that it could not be a loss);
+## {"ok": false} when nobody could come. A forecast only: the rivals may march elsewhere, and resolution never reads it.
+static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, to_id: String,
+		samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
+	var p := state.find_province(to_id) if state != null else null
+	var rivals := arrivals(state, faction_id, to_id)
+	if p == null or rivals.is_empty():
+		return {"ok": false}
+	var ours := []
+	for id in army_ids:
+		var a := state.find_army(String(id))
+		if a != null and a.owner == faction_id and not ours.has(a):
+			ours.append(a)
+	for a in state.armies:
+		if a.owner == faction_id and a.location == to_id and not ours.has(a):
+			ours.append(a)
+	if ours.is_empty():
+		return {"ok": false}
+	var by_faction := {faction_id: ours}
+	var walls_up := state.sieges and p.fort_level > 0 and p.walls > 0
+	var inside: Array = SiegeRules.garrison(state, to_id) if walls_up else []
+	var holders := []
+	for a in state.armies:
+		if a.location != to_id or a.owner == faction_id or String(a.seen.get("level", "")) == FogData.MEMORY or inside.has(a):
+			continue
+		if not by_faction.has(a.owner):
+			by_faction[a.owner] = []
+		(by_faction[a.owner] as Array).append(a)
+		if not holders.has(a.owner):
+			holders.append(a.owner)
+	for a in rivals:
+		if not by_faction.has(a.owner):
+			by_faction[a.owner] = []
+		(by_faction[a.owner] as Array).append(a)
+	var ids: Array = rivals.map(func(a): return a.id)
+	var mine := 0.0
+	var theirs := 0.0
+	for fid in by_faction:
+		for a in by_faction[fid]:
+			if fid == faction_id:
+				mine += _rough_power(a)
+			else:
+				theirs += _rough_power(a)
+	if theirs <= 0.0 or mine / theirs >= DANGER_SAFE_RATIO:
+		return {"ok": true, "safe": true, "arrivals": ids}
+	var fids: Array = by_faction.keys()
+	fids.sort()
+	var sides := []
+	for fid in fids:
+		sides.append({"faction": fid, "armies": by_faction[fid]})
+	var ctx := {"kind": "province", "defender": holders[0] if holders.size() == 1 else "", "province": p, "province_ids": [to_id],
+		"state": state}
+	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	odds["ok"] = true
+	odds["safe"] = false
+	odds["arrivals"] = ids
+	return odds
+
+
+## The paragraph's sentence for arrival_odds: who is next door and what it would be if they all came. "" when nobody could come.
+static func arrivals_text(state: GameState, faction_id: String, to_id: String, odds: Dictionary) -> String:
+	if not bool(odds.get("ok", false)):
+		return ""
+	var p := state.find_province(to_id)
+	var rivals := arrivals(state, faction_id, to_id)
+	if rivals.is_empty() or p == null:
+		return ""
+	var text := "Next door, %s could march into %s this turn too." % [arrivals_words(state, rivals), p.name]
+	if bool(odds.get("safe", false)):
+		return text + " If they all came, what you bring is far stronger than what you can see of them."
+	text += " If they all came, you would fight them there: %s." % odds_text(odds)
+	if loss_risky(odds):
+		text += " " + LOSS_WARNING
+	if is_fog_view(state):
+		text += " This counts only the armies you can see or remember."
+	return text
+
+
 ## Gold cost of one unit of `unit_type_id` for `faction_id`, or -1 if they can't recruit it.
 static func recruit_cost(state: GameState, faction_id: String, unit_type_id: String) -> int:
 	return TurnResolver.recruit_cost(state, faction_id, unit_type_id)

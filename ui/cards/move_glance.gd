@@ -30,7 +30,17 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": [full], "full": full, "codex": "move"}
 	var f := orders.move_forecast(army_id, to)
 	if not bool(f.get("ok", false)):
-		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": ["%s: can't be ordered" % dest.name, String(f.get("reason", ""))],
+		var reason := String(f.get("reason", ""))
+		var lines := ["%s: can't be ordered" % dest.name, reason]
+		if String(f.get("code", "")) == "not_adjacent":
+			# Newcomer round 6 (t26): Chimehill and Paleford looked side by side on Noonfork's board, and the march was refused. The hover
+			# names where the army can go instead (the rules' own words stay in the "i").
+			var here := view.find_province(view.find_army(army_id).location) if view.find_army(army_id) != null else null
+			if here != null:
+				lines[1] = "%s borders only %s." % [here.name, neighbours_text(view, here)]  # the rules' words are in the "i"
+				full = "%s %s" % [full, "%s borders only %s: an army there can march to those, and nowhere else this turn." % [
+					here.name, neighbours_text(view, here)]]
+		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": lines,
 			"full": full, "codex": "orders"}
 	var arrive := arrival_text(view, f)
 	var kind := orders.siege_kind(army_id, to)
@@ -56,6 +66,9 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		var more := if_more_line(march.odds)
 		if not more.is_empty():
 			lines[2] = more  # under fog, when the top of the range changes the verdict, that is the line (ground and cost are in the "i")
+		var coming := arrivals_line(orders, army_id, to, march.odds)
+		if not coming.is_empty():
+			lines[2] = coming  # newcomer round 6: rivals next door could join it, and that turns the verdict (who and why are in the "i")
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
 			"codex": "battle_odds" if not odds.is_empty() else "move"}
 	if dest.owner != viewer:
@@ -63,6 +76,13 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		var income := "+%d gold a turn if no enemy arrives too" % dest.income
 		if int(raid.gold) > 0:
 			income += ", +%d at once" % int(raid.gold)
+		var reach := orders.arrival_odds(army_id, to)
+		if not reach.is_empty():
+			# Newcomer round 6 (t29): "undefended, capture it" with the Clans' ruler and six armies next door. Empty now is not safe: who can
+			# come, and the odds if they do (the income and the arrival are in the "i").
+			return {"ok": true, "kind": "capture", "icon": "battle" if Forecast.loss_risky(reach) else "march",
+				"lines": empty_now_lines(orders.view_state(), orders.faction_id, dest.name, to, reach), "full": full,
+				"codex": "battle_odds" if reach.has("label") else "move"}
 		return {"ok": true, "kind": "capture", "icon": "march", "lines": ["%s: undefended, capture it" % dest.name, income, arrive], "full": full, "codex": "move"}
 	return {"ok": true, "kind": "own", "icon": "march", "lines": ["%s: your land" % dest.name, arrive], "full": full, "codex": "move"}
 
@@ -105,13 +125,26 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			# full are in the "i").
 			var storm := Forecast.odds_tight(march.odds)
 			lines.append("Storm: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
+			var coming := arrivals_line(orders, army_id, dest.id, {})
+			if not coming.is_empty():  # newcomer round 6 (t23): a rival next door could fall on the besiegers (the storm is in the "i")
+				lines[2] = coming
+				return {"ok": true, "kind": kind, "icon": "battle", "lines": lines, "full": full, "codex": "battle_odds"}
 			return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "storm"}
 		"breach":
 			lines.append("%s: attack through the breach" % dest.name)
 			var breach := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
 			if not breach.is_empty():
 				lines.append(breach)
+			var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
+			if not coming.is_empty():
+				lines.append(coming)  # newcomer round 6: rivals next door could join it (the arrival is in the "i")
+				return {"ok": true, "kind": kind, "icon": "battle", "lines": lines, "full": full, "codex": "battle_odds"}
 		"empty":
+			var reach := orders.arrival_odds(army_id, dest.id)
+			if not reach.is_empty():  # newcomer round 6: an empty fort with rivals next door is not a free fort
+				return {"ok": true, "kind": kind, "icon": "battle" if Forecast.loss_risky(reach) else icon,
+					"lines": empty_now_lines(view, viewer, "%s %s" % [dest.name, level.to_lower()], dest.id, reach), "full": full,
+					"codex": "battle_odds" if reach.has("label") else "siege"}
 			lines.append("%s: take the empty %s" % [dest.name, level.to_lower()])
 		"relief":
 			# Newcomer round 2 (t15): these odds are march_odds', which the paragraph reads too: the garrison a click sends out counts.
@@ -121,6 +154,9 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights outside the walls")
 			if not relief.is_empty():
 				lines.append(relief)
+				var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
+				if not coming.is_empty():
+					lines[2] = coming  # newcomer round 6: more rivals next door could join the siege lines (the rest is in the "i")
 				return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "siege"}  # the arrival is in the "i"
 		_:
 			lines.append("%s: your own %s" % [dest.name, level.to_lower()])
@@ -128,6 +164,48 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 	lines.append(arrive)
 	return {"ok": true, "kind": kind if kind != "own" else "own_fort", "icon": icon, "lines": lines, "full": full,
 		"codex": "storm" if kind == "besiege" else "siege"}
+
+
+## "Vigilmere and Ashgate": the provinces next to `p`, by name, in map order.
+static func neighbours_text(view: GameState, p: Province) -> String:
+	var names := []
+	for q in view.provinces:
+		if p.neighbors.has(q.id):
+			names.append(q.name)
+	return RulerRules._and_list(names)
+
+
+## Newcomer round 6 (t29): the lines for a place that is empty now but that rival armies next door could reach this turn (`reach`, the
+## controller's arrival_odds): "Redfallow: empty now, but not safe", who ("the Clans' ruler (~30) + 5 more next door"), and the odds
+## if they come in the one format ("if they come: likely loss · won 3 of 24"), or that what you bring far outweighs them.
+static func empty_now_lines(view: GameState, viewer: String, place: String, to: String, reach: Dictionary) -> Array:
+	var rivals := Forecast.arrivals(view, viewer, to)
+	var come := "if it comes" if rivals.size() == 1 else "if they come"
+	var verdict := "you far outnumber %s" % ("it" if rivals.size() == 1 else "them") if bool(reach.get("safe", false)) else Forecast.odds_short(reach)
+	return ["%s: empty now, but not safe" % place, "%s next door" % Forecast.arrivals_short(view, rivals), "%s: %s" % [come, verdict]]
+
+
+## A glance line for a battle or siege march when rival armies next door could join this turn and that would make it worse than `odds`
+## (the march's own odds; {} when it has none, as a siege with no battle): "if the Clans' ~30 come: likely loss 3/24" (the armies next door;
+## who and where are in the "i"). "" when
+## nobody could come, or their coming would not turn a likely win into anything else.
+static func arrivals_line(orders: OrdersController, army_id: String, to: String, odds: Dictionary) -> String:
+	var reach := orders.arrival_odds(army_id, to)
+	if reach.is_empty() or bool(reach.get("safe", false)) or not Forecast.loss_risky(reach):
+		return ""
+	if not odds.is_empty() and Forecast.loss_risky(odds) and String(odds.get("label", "")) == String(reach.label):
+		return ""  # no worse than what the line above says already
+	var view := orders.view_state()
+	var rivals := Forecast.arrivals(view, orders.faction_id, to)
+	var n := 0
+	for a in rivals:
+		n += Forecast.fighters_of(a)
+	var owners := []
+	for a in rivals:
+		if not owners.has(a.owner):
+			owners.append(a.owner)
+	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
+	return "if %s ~%d come: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the

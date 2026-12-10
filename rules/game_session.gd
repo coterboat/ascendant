@@ -113,6 +113,8 @@ var _fog_memory_before := {}  # faction id -> its memory at the start of the las
 var _fog_intel_before := {}  # faction id -> its intel at the start of the last resolved turn
 var _fog_cache := {}  # "state|<viewer>", "before|<viewer>", "report|<viewer>" -> built views and reports
 var _fog_sight := {}  # faction id -> its sight of the current state (FogRules.sight), kept for the next turn
+# --- three seats (newcomer round 6): rival-against-rival battles each seat saw or heard of ---------------------------------
+var _rival_battles := {}  # faction id -> {"a|b" (ids sorted): {"turn", "province", "winner", "count"}}; never saved, rebuilt by from_record's replay
 
 
 func _init(state: GameState = null, players: Array = [], game_seed: int = 0, battle_resolver: BattleResolver = null,
@@ -842,6 +844,9 @@ func _resolve_orders(orders: Dictionary, recorded: Dictionary) -> String:
 	var events: Array = result.events
 	if _state.fog:
 		_fog_turn(events)
+	elif _players.size() >= 3:
+		for fid in _players:
+			_note_rival_battles(fid, events, turn + 1)
 	for e in events:
 		if BATTLE_TYPES.has(e.type):
 			_battles += 1
@@ -875,6 +880,37 @@ func _fog_turn(events: Array) -> void:
 		_fog_memory[fid] = FogRules.remember(memory, fid, _before, _state, events, sights)
 		var shown := FogRules.filter_events(events, fid, _before, _state, null, sights)
 		_fog_intel[fid] = FogRules.learn(_fog_intel_before.get(fid, {}), fid, shown, _state, sights.after)
+		if _players.size() >= 3:
+			_note_rival_battles(fid, shown, _before.current_turn + 1)
+
+
+## Three seats (newcomer round 6: "it felt like 2 against 1"): the battles between two other factions that `viewer` was shown this turn
+## (`events`: its own report's, fog-filtered in a game with fog), kept per pair: the latest one and how many. Bookkeeping for the screens
+## only: never in a state, a record or a digest.
+func _note_rival_battles(viewer: String, events: Array, turn: int) -> void:
+	for e in events:
+		if not BATTLE_TYPES.has(String(e.get("type", ""))):
+			continue
+		var sides := []
+		for fid in e.get("factions", []):
+			if String(fid) != viewer and not IndependentData.is_independent(String(fid)) and not sides.has(String(fid)):
+				sides.append(String(fid))
+		if sides.size() < 2 or Array(e.get("factions", [])).has(viewer):
+			continue
+		sides.sort()
+		if not _rival_battles.has(viewer):
+			_rival_battles[viewer] = {}
+		var key := "%s|%s" % [sides[0], sides[1]]
+		var was: Dictionary = _rival_battles[viewer].get(key, {})
+		var provinces: Array = e.get("provinces", [])
+		_rival_battles[viewer][key] = {"turn": turn, "province": String(provinces[0]) if not provinces.is_empty() else "",
+			"winner": String(e.get("numbers", {}).get("winner", "")), "count": int(was.get("count", 0)) + 1}
+
+
+## The battles between two rivals of `viewer` it saw or heard of (a game of three): {"a|b": {"turn", "province", "winner", "count"}}, the
+## latest per pair. A copy; {} in a game of two or before any.
+func rival_battles(viewer: String) -> Dictionary:
+	return _rival_battles.get(viewer, {}).duplicate(true)
 
 
 ## The first seat from `from` (0-based) that is still in the game, or the seat count when none is (three-seat games skip a
