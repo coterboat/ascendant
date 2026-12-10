@@ -327,8 +327,20 @@ stale; fighters 8 vs 7. They could tell who was next door; who was winning only 
 Clans and the Crown seen yet" told them both were on them. Lane r8fix takes those. Round 9 (the Crown against them, Clans third)
 started 08:15Z on a2d1484, also before cwhost and foe.
 
+**Lane battle on the run branch:** after a re-import (the new classes' cache), compile 614/0 and 127 passed, 1 failed: the
+turn-report test counts Watch buttons and the highlight's Watch is one more; back with lane battle.
+
+**Lane horn merged (ba41588, f89aee8, 77ba9b6, 61c74f5, 6d89006):** **the war horn**: the existing danger notice's headline becomes the
+horn line when a visible enemy army that outclasses yours can reach your capital or your ruler ("War horn: the Clans' army 38 can
+reach Crownkeep and your ruler; yours there 5"; "≈38" under fog), with a horn sound (the existing rout horn, on the Effects bus) once
+per threat, again only if it grows; also when your capital is besieged, its walls fall, or it falls in a game of three. Fog-true;
+codex "War horn". **The ruler's face on the army**: the ruler's portrait on its army's map plate, badge and card; the hover says what
+losing it costs (the successor, where and when, while the capital holds, and what's lost until then); a rival ruler's face only while
+seen. No new art. Builder's runs: 77/0 and 53 passed with the same turn-report failure; compile 618/0. Looked at: the horn headline
+over the danger notice; faces on both rulers' plates and the army card. Tests on the run branch running.
+
 **Lanes now:** cwhost (the Candlewake computer keeps its host together and presses the capital; W3 trial; ~10:30Z; claude/b8-cwhost);
-foe (facing the Candlewake; ~10:30Z; claude/b8-foe); horn (the war horn and the ruler's face; ~11:30Z; claude/b9-horn); r8fix (round
+foe (facing the Candlewake; ~10:30Z; claude/b8-foe); r8fix (round
 8: fighters lost in forecasts, relief and lone arrivals, own-keep danger, Standings click, Storm-now text, flame start; ~12:00Z;
 claude/b9-r8fix). Art lane idle (184 of 1,200 credits).
 
