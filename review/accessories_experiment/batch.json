@@ -1,0 +1,249 @@
+{
+ "batch": "accessories_experiment",
+ "title": "Ludo accessories experiment: fitted kit on rigged Crown and Clans figures (alternates)",
+ "items": [
+  {
+   "id": "tuskers_axe_march",
+   "kind": "image",
+   "label": "[experiment] Clans Tusker: war axe (kit swap): 8-direction march (walk_forward)",
+   "file": "beasts/tuskers_axe_march_t1.gif",
+   "group": "beasts",
+   "text": "createDirectionalSprites walk_forward",
+   "takes": [
+    {
+     "file": "beasts/tuskers_axe_march_t2.gif",
+     "label": "take 2",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t3.gif",
+     "label": "take 3",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t4.gif",
+     "label": "take 4",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t5.gif",
+     "label": "take 5",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t6.gif",
+     "label": "take 6",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t7.gif",
+     "label": "take 7",
+     "prompt": "createDirectionalSprites walk_forward"
+    },
+    {
+     "file": "beasts/tuskers_axe_march_t8.gif",
+     "label": "take 8",
+     "prompt": "createDirectionalSprites walk_forward"
+    }
+   ],
+   "target": "assets/_concept/beasts/accessories/tuskers_axe_march_SW.gif",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. createDirectionalSprites, 8 directions, 16 frames, 256 px, cel_cartoon (8 cr). Takes are the other directions. Sheets in sheets/.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "tuskers_axe_still",
+   "kind": "image",
+   "label": "[experiment] Clans Tusker: war axe (kit swap) (2D still, SW)",
+   "file": "beasts/tuskers_axe_still_t1.png",
+   "group": "beasts",
+   "text": "createDirectionalStills SW, cel_cartoon, isometric",
+   "target": "assets/_concept/beasts/accessories/tuskers_axe_SW.png",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. The same dressed model as a still (createDirectionalStills, cel_cartoon, 0.5 cr) for 2D places (a stand-in card, a plate), so the card and the 3D figure are the same soldier. It is a full figure, not a 3:4 head-and-shoulders portrait.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "tuskers_axe",
+   "kind": "model",
+   "label": "[experiment] Clans Tusker: war axe (kit swap) (rigged GLB)",
+   "file": "beasts/tuskers_axe_t1.glb",
+   "group": "beasts",
+   "text": "The same Tusker body with an axe instead of the club: a kit swap on one rig, the case for an upgrade showing on the figure. Same fit recipe (170%, out 90\u00b0). Checks: sink 0.7%, inside 5.5%.",
+   "target": "assets/models/units/beasts/tuskers_axe__kit.glb",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. In game now: the posed static models (ready, march, strike, fallen), weapons baked in. The same Tusker body with an axe instead of the club: a kit swap on one rig, the case for an upgrade showing on the figure. Same fit recipe (170%, out 90\u00b0). Checks: sink 0.7%, inside 5.5%. A rigged GLB holding its items (attachDirectionalAccessories), loadable by Godot; the battle playback plays posed models, so using it needs a skeleton player (code).",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "tuskers_club_still",
+   "kind": "image",
+   "label": "[experiment] Clans Tusker: stone club (2D still, SW)",
+   "file": "beasts/tuskers_club_still_t1.png",
+   "group": "beasts",
+   "text": "createDirectionalStills SW, cel_cartoon, isometric",
+   "target": "assets/_concept/beasts/accessories/tuskers_club_SW.png",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. The same dressed model as a still (createDirectionalStills, cel_cartoon, 0.5 cr) for 2D places (a stand-in card, a plate), so the card and the 3D figure are the same soldier. It is a full figure, not a 3:4 head-and-shoulders portrait.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "tuskers_club",
+   "kind": "model",
+   "label": "[experiment] Clans Tusker: stone club (rigged GLB)",
+   "file": "beasts/tuskers_club_t1.glb",
+   "group": "beasts",
+   "text": "The wave-1 Tusker body; the club at 170% of the auto-fit, held as a blade and turned 90\u00b0 about the out axis so it rests upright over the shoulder. At the auto-fit (and at 200-260% unturned) it pointed forward like a lance or hid behind the body. Checks: sink 2.3%, inside 11.6% (the haft passes into the forearm).",
+   "target": "assets/models/units/beasts/tuskers_club__kit.glb",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. In game now: the posed static models (ready, march, strike, fallen), weapons baked in. The wave-1 Tusker body; the club at 170% of the auto-fit, held as a blade and turned 90\u00b0 about the out axis so it rests upright over the shoulder. At the auto-fit (and at 200-260% unturned) it pointed forward like a lance or hid behind the body. Checks: sink 2.3%, inside 11.6% (the haft passes into the forearm). A rigged GLB holding its items (attachDirectionalAccessories), loadable by Godot; the battle playback plays posed models, so using it needs a skeleton player (code).",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "aurel_king_standard_still",
+   "kind": "image",
+   "label": "[experiment] King Corvane (the shipped ruler model): royal standard on the back (2D still, SW)",
+   "file": "kingdom/aurel_king_standard_still_t1.png",
+   "group": "kingdom",
+   "text": "createDirectionalStills SW, cel_cartoon, isometric",
+   "target": "assets/_concept/kingdom/accessories/aurel_king_standard_SW.png",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. The same dressed model as a still (createDirectionalStills, cel_cartoon, 0.5 cr) for 2D places (a stand-in card, a plate), so the card and the 3D figure are the same soldier. It is a full figure, not a 3:4 head-and-shoulders portrait.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "aurel_king_standard",
+   "kind": "model",
+   "label": "[experiment] King Corvane (the shipped ruler model): royal standard on the back (rigged GLB)",
+   "file": "kingdom/aurel_king_standard_t1.glb",
+   "group": "kingdom",
+   "text": "The game's aurel_king_ready.glb rigged (1 cr) with a royal-blue standard on the back bone at 220%, raised 8%: steady in every frame, read from SW and SE, edge-on from E and W. In the left hand it was cut by the cloak and grip_gap was 5%.",
+   "target": "assets/models/rulers/aurel_king_standard__kit.glb",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. In game now: the posed static models (ready, march, strike, fallen), weapons baked in. The game's aurel_king_ready.glb rigged (1 cr) with a royal-blue standard on the back bone at 220%, raised 8%: steady in every frame, read from SW and SE, edge-on from E and W. In the left hand it was cut by the cloak and grip_gap was 5%. A rigged GLB holding its items (attachDirectionalAccessories), loadable by Godot; the battle playback plays posed models, so using it needs a skeleton player (code).",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "spearmen_shipped_great_helm_still",
+   "kind": "image",
+   "label": "[experiment] Crown Spearman (the shipped model): gilded great helm (a Royal Armories look) (2D still, SW)",
+   "file": "kingdom/spearmen_shipped_great_helm_still_t1.png",
+   "group": "kingdom",
+   "text": "createDirectionalStills SW, cel_cartoon, isometric",
+   "target": "assets/_concept/kingdom/accessories/spearmen_shipped_great_helm_SW.png",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. The same dressed model as a still (createDirectionalStills, cel_cartoon, 0.5 cr) for 2D places (a stand-in card, a plate), so the card and the 3D figure are the same soldier. It is a full figure, not a 3:4 head-and-shoulders portrait.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "spearmen_shipped_great_helm",
+   "kind": "model",
+   "label": "[experiment] Crown Spearman (the shipped model): gilded great helm (a Royal Armories look) (rigged GLB)",
+   "file": "kingdom/spearmen_shipped_great_helm_t1.glb",
+   "group": "kingdom",
+   "text": "The game's own spearmen_ready.glb, rigged with rigModel (1 cr), wearing a gilded great helm on the head bone. This is the 'upgrade on the existing model' route. Its baked spear swings with the arm in walk_forward, and the helm check 'through' is 36% (the original helmet and plume poke through), so it needs a bare-headed base to be clean.",
+   "target": "assets/models/units/kingdom/spearmen_shipped_great_helm__kit.glb",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. In game now: the posed static models (ready, march, strike, fallen), weapons baked in. The game's own spearmen_ready.glb, rigged with rigModel (1 cr), wearing a gilded great helm on the head bone. This is the 'upgrade on the existing model' route. Its baked spear swings with the arm in walk_forward, and the helm check 'through' is 36% (the original helmet and plume poke through), so it needs a bare-headed base to be clean. A rigged GLB holding its items (attachDirectionalAccessories), loadable by Godot; the battle playback plays posed models, so using it needs a skeleton player (code).",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "spearmen_spear_shield_march",
+   "kind": "image",
+   "label": "[experiment] Crown Spearman: spear and shield as fitted accessories: 8-direction march (generated march clip)",
+   "file": "kingdom/spearmen_spear_shield_march_t1.gif",
+   "group": "kingdom",
+   "text": "createDirectionalSprites generated march clip",
+   "takes": [
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t2.gif",
+     "label": "take 2",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t3.gif",
+     "label": "take 3",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t4.gif",
+     "label": "take 4",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t5.gif",
+     "label": "take 5",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t6.gif",
+     "label": "take 6",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t7.gif",
+     "label": "take 7",
+     "prompt": "createDirectionalSprites generated march clip"
+    },
+    {
+     "file": "kingdom/spearmen_spear_shield_march_t8.gif",
+     "label": "take 8",
+     "prompt": "createDirectionalSprites generated march clip"
+    }
+   ],
+   "target": "assets/_concept/kingdom/accessories/spearmen_spear_shield_march_SW.gif",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. createDirectionalSprites, 8 directions, 16 frames, 256 px, cel_cartoon (8 cr). Takes are the other directions. Sheets in sheets/.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "spearmen_spear_shield_still",
+   "kind": "image",
+   "label": "[experiment] Crown Spearman: spear and shield as fitted accessories (2D still, SW)",
+   "file": "kingdom/spearmen_spear_shield_still_t1.png",
+   "group": "kingdom",
+   "text": "createDirectionalStills SW, cel_cartoon, isometric",
+   "target": "assets/_concept/kingdom/accessories/spearmen_spear_shield_SW.png",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. The same dressed model as a still (createDirectionalStills, cel_cartoon, 0.5 cr) for 2D places (a stand-in card, a plate), so the card and the 3D figure are the same soldier. It is a full figure, not a 3:4 head-and-shoulders portrait.",
+    "made_with": "",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "spearmen_spear_shield",
+   "kind": "model",
+   "label": "[experiment] Crown Spearman: spear and shield as fitted accessories (rigged GLB)",
+   "file": "kingdom/spearmen_spear_shield_t1.glb",
+   "group": "kingdom",
+   "text": "A new rigged body of the Spearman (wave 1) holding a spear at 150% of the auto-fit and a round shield turned 90\u00b0 about the up axis, with a generated march clip (createAnimation, right hand 'grip', forearm held still) instead of the march_forward preset, which swung the spear between upright and level. The spear now holds one pose every frame: upright from SW, at a fixed forward slope from SE. Fit checks: spear inside 0.1%, shield 0.",
+   "target": "assets/models/units/kingdom/spearmen_spear_shield__kit.glb",
+   "meta": {
+    "context": "Candidate. Alternate for comparison (experiment); nothing replaces shipped art. In game now: the posed static models (ready, march, strike, fallen), weapons baked in. A new rigged body of the Spearman (wave 1) holding a spear at 150% of the auto-fit and a round shield turned 90\u00b0 about the up axis, with a generated march clip (createAnimation, right hand 'grip', forearm held still) instead of the march_forward preset, which swung the spear between upright and level. The spear now holds one pose every frame: upright from SW, at a fixed forward slope from SE. Fit checks: spear inside 0.1%, shield 0. A rigged GLB holding its items (attachDirectionalAccessories), loadable by Godot; the battle playback plays posed models, so using it needs a skeleton player (code).",
+    "made_with": "",
+    "status": "candidate"
+   }
+  }
+ ],
+ "note": "Alternates for comparison, not replacements: the owner's ask to try Ludo's accessories. The write-up is docs (ludo-accessories-experiment.md); the contact sheet is contact_sheet.jpg here. The Candlewake caster's staff and candle-crown wait on ASC-CW-BASE (the base gate refuses any Candlewake model)."
+}
