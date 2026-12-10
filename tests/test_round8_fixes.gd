@@ -168,6 +168,25 @@ func test_marching_into_your_own_land_warns_of_rivals_next_door() -> void:
 	assert_true(String(k.lines[0]).ends_with("but not safe"), "%s" % [k.lines])
 
 
+# --- 5. the status line follows Storm now ------------------------------------------------------------------
+
+func test_a_second_march_onto_walls_with_storm_ticked_says_storm() -> void:
+	var s := Fx.state([
+		["kingdom-1", CROWN, "stonegate", Fx.units("spearmen", 2)],
+		["beasts-1", CLANS, "thornvale", Fx.units("tuskers", 10)],
+		["beasts-2", CLANS, "thornvale", Fx.units("tuskers", 10)],
+	], {"stonegate": CROWN, "thornvale": CLANS})
+	Fx.set_fort(s, "stonegate", 2)
+	var map := _map(s, CLANS)
+	assert_eq(map.queue_move("beasts-1", "stonegate"), "")
+	assert_true(map.status_text.begins_with("Siege ordered"), map.status_text)
+	assert_eq(map.set_storm("stonegate", true), "")
+	assert_eq(map.queue_move("beasts-2", "stonegate"), "")
+	assert_true(map.status_text.begins_with("Storm ordered"), "the tick, not the old siege words: %s" % map.status_text)
+	assert_false(map.status_text.contains("tick Storm now"), map.status_text)
+	map.free()
+
+
 # --- 4. clicking Standings shows the standings -------------------------------------------------------------
 
 func test_clicking_standings_shows_them_and_not_the_codex() -> void:

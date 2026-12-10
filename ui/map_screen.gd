@@ -1073,11 +1073,20 @@ func queue_move(army_id: String, to_province: String) -> String:
 			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id)))]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
 		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
-		status_text = "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % state.find_province(to_province).name
+		status_text = siege_status(to_province)
 	_status_about(before, [about_army(army_id), about_province(to_province)])  # a refusal shows on the province clicked too
 	_order_sound(reason, "march")
 	_orders_changed()
 	return reason
+
+
+## The card's status line after a march onto a rival's walls, as the fort's Storm now tick stands. Newcomer round 8 (t12): with Storm now
+## already ticked (the tray said "Storm Ashgate"), a second march there still read "Siege ordered ... tick Storm now above".
+func siege_status(province_id: String) -> String:
+	var place := state.find_province(province_id).name
+	if orders.storm_index(province_id) >= 0:
+		return "Storm ordered: this army joins the storm of %s when the turn ends. Untick Storm now to wait instead." % place
+	return "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % place
 
 
 ## ARM-1: queues a muster (a split, a transfer, a merge or a swap of commanders between your armies in one province). Returns ""
