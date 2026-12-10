@@ -187,8 +187,32 @@ func filter(text: String) -> int:
 			_list.set_item_metadata(idx, key)
 			_shown_keys.append(key)
 	_no_matches.visible = _shown_keys.is_empty()
+	_no_matches.text = no_matches_text(needle)
 	_select_current_in_list()
 	return _shown_keys.size()
+
+
+## Newcomer round 11: "flame" and "wick" found nothing in a codex opened before the game, because a codex shows a faction's own pages
+## only in a game that seats it. When the search would match pages this codex holds back, say whose they are and where they show.
+func no_matches_text(needle: String) -> String:
+	var hidden := {}
+	if not needle.is_empty():
+		for key in RulesCodex.ENTRIES:
+			if RulesCodex.shown_for(String(key), factions):
+				continue
+			var e := RulesCodex.entry(String(key))
+			var body := RulesCodex.text_for(String(key), [], RulesCodex.shown_map)
+			if String(e.get("title", "")).to_lower().contains(needle) or body.to_lower().contains(needle):
+				var fid := RulesCodex.entry_faction(String(key))
+				hidden[fid] = int(hidden.get(fid, 0)) + 1
+	if hidden.is_empty():
+		return "Nothing matches your search."
+	var parts := []
+	for fid in hidden:
+		var name := String(FactionData.row(String(fid)).get("name", fid)) if not String(fid).is_empty() else "another faction"
+		parts.append("%d about the %s" % [int(hidden[fid]), name])
+	return "Nothing here matches, but %s %s: those pages show in a game with them in it (tick \"Candlewake (preview)\" on the new game screen, then open the Codex in the game)." % [
+		", ".join(parts), "matches" if parts.size() == 1 and int(hidden.values()[0]) == 1 else "match"]
 
 
 ## Shows the entry for `key` and selects it in the list, clearing the search if it hides that entry.

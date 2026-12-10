@@ -44,6 +44,10 @@ func test_a_default_codex_holds_no_candlewake_rule_and_a_candlewake_game_holds_t
 		assert_false(panel.entry_keys().has(key), "%s stays out of a codex without the Candlewake" % key)
 	assert_eq(panel.filter("Wick"), panel.listed_keys().size())
 	assert_false(panel.listed_keys().has("wick"), "searching finds no Wick either")
+	# Newcomer round 11: a search that would match the held-back pages says whose they are and where they show.
+	var hint: String = panel.no_matches_text("wick")
+	assert_true(hint.contains("about the Candlewake") and hint.contains("Candlewake (preview)"), hint)
+	assert_eq(panel.no_matches_text("zzqx"), "Nothing matches your search.", "a search matching nothing anywhere says so plainly")
 	panel.set_factions([CROWN, WAKE])
 	for key in _theirs():
 		assert_true(panel.entry_keys().has(key), "%s is listed in a game with the Candlewake" % key)
