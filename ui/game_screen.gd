@@ -2113,6 +2113,9 @@ func toggle_standings() -> void:
 		pop.visible = true  # a screen built off the tree (a test): nothing to place it on
 		return
 	var at := chip.get_screen_position() + Vector2(0, chip.size.y + 4)
+	var plaque := map.table().opponent_panel as Control
+	if plaque != null and plaque.is_visible_in_tree():
+		at.y = maxf(at.y, plaque.get_screen_position().y + plaque.size.y + 6)  # under the whole plaque, not over its tags
 	var width := 472
 	var screen := get_viewport().get_visible_rect().size
 	at.x = clampf(at.x + chip.size.x - width, 8.0, maxf(8.0, screen.x - width - 8))
