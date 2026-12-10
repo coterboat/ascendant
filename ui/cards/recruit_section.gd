@@ -69,7 +69,9 @@ func _build() -> void:
 			link(b, "recruit")
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.pressed.connect(map.queue_recruit.bind(ut.id))
-			if not _grey_if_unpoured(b, ut, f.capital, notes):  # CW-12: a candlebeast greys where it can't be poured
+			if _grey_if_mage_locked(b, ut, notes):  # newcomer round 6: the mage shows, greyed with how to unlock it
+				pass
+			elif not _grey_if_unpoured(b, ut, f.capital, notes):  # CW-12: a candlebeast greys where it can't be poured
 				notes.append(_add_rank_warning.bind(ut, ""))  # M5-8
 			_add_row(b, ut, RecruitOrder.AT_CAPITAL)
 		_add_fortress_view_button(f.capital)  # under the recruit buttons: it shows once the board is ready, and must never push them
@@ -140,7 +142,8 @@ func _add_ruler_recruit_section() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = info.left <= 0
 		b.pressed.connect(map.queue_recruit_with_ruler.bind(ut.id))
-		_grey_if_unpoured(b, ut, String(info.province), notes)  # CW-12
+		if not _grey_if_mage_locked(b, ut, notes):  # newcomer round 6
+			_grey_if_unpoured(b, ut, String(info.province), notes)  # CW-12
 		_add_row(b, ut, RecruitOrder.AT_RULER, "RecruitWithRuler")
 	for note in notes:
 		(note as Callable).call()
@@ -167,6 +170,28 @@ func _grey_if_unpoured(b: Button, ut: UnitType, pid: String, notes: Array) -> bo
 	b.tooltip_text = refused_tip("Can't recruit %s here" % ut.name, poured, b.tooltip_text)
 	notes.append(_add_reason.bind(ut, poured))
 	return true
+
+
+## Newcomer round 6 (t17: the player never found Chandler's Apprentices to recruit): a mage the faction can't recruit yet (it knows no
+## spell) keeps its row, greyed, with the rules' reason and where to research, so the recruit list says how to get one. True when it
+## greyed `b`.
+func _grey_if_mage_locked(b: Button, ut: UnitType, notes: Array) -> bool:
+	if not MagicRules.is_mage(ut) or MagicRules.knows_a_spell(orders.view_state(), viewing_faction_id):
+		return false
+	var reason := mage_locked_reason(MagicRules.mage_gate_reason(orders.view_state(), viewing_faction_id, ut))
+	b.disabled = true
+	b.tooltip_text = refused_tip("Can't recruit %s yet" % ut.name, reason, b.tooltip_text)
+	notes.append(_add_reason.bind(ut, reason))
+	return true
+
+
+## Newcomer round 6: the mage gate's reason as the recruit list says it, with where research is chosen: "... Research Draw the Warmth or
+## Wax Skin (10 research) in the Magic tab (the top bar's Magic button). ...". Any other reason as it is.
+static func mage_locked_reason(reason: String) -> String:
+	var at := reason.find(" research).")
+	if at < 0:
+		return reason
+	return reason.substr(0, at) + " research) in the Magic tab (the Magic button in the top bar)." + reason.substr(at + " research).".length())
 
 
 ## A refusal's line under the rows: "Siege Ram: needs an army at Crownkeep to carry it...".
@@ -336,6 +361,8 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			tip = refused_tip("Can't recruit at %s" % place.name, String(place.reason), tip)
 		elif not fc.ok and String(fc.code) != "not_enough_gold":
 			b.disabled = true
+			if String(fc.code) == "mage_needs_spell":  # newcomer round 6: where to research, too
+				fc.reason = mage_locked_reason(String(fc.reason))
 			tip = refused_tip("Can't recruit %s here" % ut.name, String(fc.reason), tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)

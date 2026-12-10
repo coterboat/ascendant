@@ -117,6 +117,9 @@ func _build() -> void:
 			_add_sally(p, viewer)
 		"storm":
 			_add_storm(p, viewer)
+		_:
+			if stands and p.owner == viewer and p.walls <= 0:
+				_add_breach_hold(p, viewer)  # newcomer round 6: breached, the panel still shows the odds of holding
 	if with_fortify and _may_fortify_here(map, p):
 		var fortify := FortifyControls.make(map, province_id)
 		if fortify != null:
@@ -307,6 +310,21 @@ func _add_sally(p: Province, viewer: String) -> void:
 	l.set_meta(REASON, true)
 
 
+## Newcomer round 6 (t39: once the walls were down the panel no longer showed the odds of holding): at your own fort with its walls
+## down and the besiegers outside, the battle through the breach comes on its own this turn. The panel says so and gives your odds of
+## holding it, as the garrison stands with your queued orders (FortView.siege_odds "breach", the Needs you line's odds), and what else
+## you can do.
+func _add_breach_hold(p: Province, viewer: String) -> void:
+	var s := map.board_state()
+	_heading("OddsHeading", "Your odds this turn", "breach")
+	var odds := FortView.siege_odds("breach", s, viewer, province_id, map.orders.orders())
+	_odds_line("HoldOdds", "Holding %s through the breach (the battle comes on its own this turn): %%s." % p.name, odds, "Odds at the breach")
+	var text := "Hold: stay and fight it in the open; your fighters from inside keep +%d cover. Or bring a relief in, or march out and give %s up." % [
+		FortData.COVER_DEFENSE, p.name]
+	var l := _rules_line("BreachChoice", text, "The breach", RulesCodex.text("breach"), "breach", UiPalette.TEXT_SECONDARY)
+	l.set_meta(REASON, true)
+
+
 ## The garrison's odds lines (S-2, §9.2), before its choices: holding a storm, a sally with every army but the
 ## ruler's, and a relief with that sally.
 func _add_garrison_odds(p: Province, viewer: String) -> void:
@@ -441,9 +459,9 @@ func _label(node_name: String, text: String, colour: Color, parent: Control = nu
 	return l
 
 
-## "the Crown's 3rd and King Corvane I" for armies.
+## "the Crown's 3rd and King Corvane I" for armies; armies the viewer can't tell apart are counted, not repeated (FortView.army_list).
 func _names(armies: Array) -> String:
-	return RulerRules._and_list(armies.map(func(a): return TurnReportText.army_name(map.board_state(), a.id, a.owner)))
+	return FortView.army_list(map.board_state(), armies)
 
 
 static func _count(n: int, singular: String, plural: String = "") -> String:

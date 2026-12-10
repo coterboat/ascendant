@@ -203,6 +203,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	if a.ruler == null:
 		_add_stats(a, box)
+		_add_flame_line(a, box)  # newcomer round 6: the flame on the card, not only in a march forecast
 		if mine:
 			_add_other_armies(a, box)  # ARM-1: Armies here, right under the portraits, so a drag never has to scroll
 	elif FogView.active(state):
@@ -246,6 +247,23 @@ func _add_stats(a: Army, box: Control) -> void:
 	link(strength, "army_strength", sb)
 	if FogView.active(state):
 		_add_sight_line(a, box)  # M5-2: how far it sees
+
+
+## Newcomer round 6 (design/CANDLEWAKE.md §2.5, "the army card: Flame 2: its regulars fight at +1 attack..."): an army that keeps a flame
+## says it on its card, in the rules' words (WickRules.flame_text), linked to Wick (Guttering at flame 0). The hover says what moves it
+## and what a harbour is. Nothing for an army with no flame.
+func _add_flame_line(a: Army, box: Control) -> void:
+	var text := WickRules.flame_text(state, a)
+	if text.is_empty():
+		return
+	var key := "guttering" if a.flame == 0 else "wick"
+	var tip := "%s\n\nA win raises the flame by 1; a turn without a battle lowers it, unless the army ends the turn in a harbour (a fort of its own, or its own land on the Wake-Line or in Deep Wake). %s" % [
+		text, "Here is a harbour." if WickRules.harbour(state, a.owner, a.location) else "Here is not a harbour."]
+	var line := add_text(text, "", UiPalette.GILT if a.flame >= 2 else (UiPalette.NEGATIVE.lightened(0.25) if a.flame == 0 else UiPalette.TEXT_PRIMARY), box)
+	line.name = "FlameLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
+	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
 
 
 ## The commander, then the fighters by kind, each with its portrait and count and the breakdown of the count.

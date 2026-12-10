@@ -328,12 +328,13 @@ func _roster_strip(sr: Dictionary) -> HFlowContainer:
 	var fid := String(sr.get("faction", ""))
 	for u in roster.get("units", []):
 		var n := int(u.get("count", 1))
-		var card := Art.portrait_card(String(u.get("id", "")), ROSTER_PORTRAIT, fid)
+		# Newcomer round 6: the card says the name the roster fought under ("Combwardens"), as the words beside it do
+		var card := Art.portrait_card(String(u.get("id", "")), ROSTER_PORTRAIT, fid, Art.Crop.FULL, Color(0, 0, 0, 0), String(u.get("name", "")))
 		card.count = n
 		_name_card(card, String(u.get("name", "")) if n == 1 else "%s ×%d" % [u.get("name", ""), n], "A unit on this side when the battle began.")
 		strip.add_child(card)
 	for c in roster.get("commanders", []):
-		var card := Art.portrait_card(String(c.get("id", "")), ROSTER_PORTRAIT, fid)
+		var card := Art.portrait_card(String(c.get("id", "")), ROSTER_PORTRAIT, fid, Art.Crop.FULL, Color(0, 0, 0, 0), String(c.get("name", "")))
 		_name_card(card, String(c.get("name", "")), "The commander who led this side. %s" % RulesCodex.text("battle_commanders"))
 		strip.add_child(card)
 	var ruler: Dictionary = roster.get("ruler", {})

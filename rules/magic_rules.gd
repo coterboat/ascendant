@@ -786,8 +786,8 @@ static func check_cast(state: GameState, faction_id: String, order, existing: Ar
 		return _refusal("not_your_army", "That army is not yours, so it can't cast for you.")
 	var caster := caster_for(state, faction_id, army, order.ritual)
 	if caster.is_empty():
-		return _refusal("no_caster", "Your army at %s holds no caster for %s: %s." % [_province_name(state, army.location),
-			spell_name(order.ritual), _who_casts(state, faction_id, school)])
+		return _refusal("no_caster", "Your army at %s holds no caster for %s: %s. %s" % [_province_name(state, army.location),
+			spell_name(order.ritual), _who_casts(state, faction_id, school), how_to_get_mage(state, faction_id)])
 	for o in existing:
 		if not (o is CastOrder):
 			continue
@@ -2062,6 +2062,27 @@ static func caster_name(caster: Dictionary) -> String:
 	if caster.is_empty():
 		return "no caster"
 	return String(caster.name) if String(caster.kind) == RULER else "your %s" % String(caster.name)
+
+
+## Newcomer round 6 (t17: rituals greyed "no caster ... Chandler's Apprentices", and nothing said how to get one): how the faction gets
+## its mage, in one or two plain sentences. While it knows no spell: "To get Chandler's Apprentices, research a spell first (Draw the
+## Warmth or Wax Skin, 10 research, in the Magic tab), then recruit them at a fort of yours (Recruit on its card)." Once it knows one:
+## "To get Chandler's Apprentices, recruit them at a fort of yours (Recruit on its card) and cast from their army, or keep them in this
+## one." Without sieges the fort is the capital. "" for a faction with no mage.
+static func how_to_get_mage(state: GameState, faction_id: String) -> String:
+	var mage := String(mage_data(faction_id).get("name", ""))
+	if mage.is_empty() or state == null:
+		return ""
+	var f := state.find_faction(faction_id)
+	var cap := state.find_province(f.capital) if f != null else null
+	var where := "at a fort of yours (Recruit on its card)" if state.sieges else "at %s (Recruit on its card)" % (cap.name if cap != null else "your capital")
+	if not knows_a_spell(state, faction_id):
+		var firsts := []
+		for school in schools(faction_id):
+			firsts.append(spell_name(String(school_data(school).nodes[0])))
+		var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0])) if not schools(faction_id).is_empty() else 0
+		return "To get %s, research a spell first (%s, %d research, in the Magic tab), then recruit them %s." % [mage, _or_list(firsts), cost, where]
+	return "To get %s, recruit them %s and cast from their army, or keep them in this one." % [mage, where]
 
 
 ## Who can cast a ritual of `school` for the faction: "a Thornmane Shaman, or the Ninth Fang (Blood rituals)".

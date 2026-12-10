@@ -167,6 +167,29 @@ static func state_of(state: GameState, province_id: String) -> String:
 	return "quiet" if p.fort_level > 0 else ""
 
 
+## Armies as one phrase: "the Crown's 3rd and King Corvane I". Newcomer round 6 (t39: "an army of Thornmane Clans" seven times in one
+## sentence): armies that go by the same words (a rival's armies the viewer can't number) are counted once, "7 Thornmane Clans armies",
+## in the order the first of each came.
+static func army_list(state: GameState, armies: Array) -> String:
+	var order := []
+	var counts := {}
+	var owners := {}
+	for a in armies:
+		var n := TurnReportText.army_name(state, a.id, a.owner)
+		if not counts.has(n):
+			order.append(n)
+			counts[n] = 0
+			owners[n] = a.owner
+		counts[n] = int(counts[n]) + 1
+	var parts := []
+	for n in order:
+		if int(counts[n]) == 1:
+			parts.append(n)
+		else:
+			parts.append("%d %s armies" % [int(counts[n]), TurnResolver._faction_name(state, String(owners[n]))])
+	return RulerRules._and_list(parts)
+
+
 ## The besieging faction's name ("" when there is none).
 static func besieger_name(state: GameState, province_id: String) -> String:
 	var fid := SiegeRules.besieging_faction(state, province_id)

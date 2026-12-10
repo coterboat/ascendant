@@ -148,7 +148,8 @@ func unit_row(parent: Control, unit_type_id: String, faction_id: String, count: 
 	row.name = "UnitRow_%s" % unit_type_id.validate_node_name()
 	row.add_theme_constant_override("separation", 10)
 	parent.add_child(row)
-	var card := Art.portrait_card(unit_type_id, ROW_PORTRAIT, faction_id, Art.Crop.FACE)
+	var card := Art.portrait_card(unit_type_id, ROW_PORTRAIT, faction_id, Art.Crop.FACE, Color(0, 0, 0, 0),
+		Art.unit_display_name(state, faction_id, unit_type_id))  # newcomer round 6: what the faction calls it now
 	card.texture = Art.unit_portrait(state, faction_id, unit_type_id)
 	card.count = count
 	row.add_child(card)

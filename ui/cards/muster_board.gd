@@ -256,9 +256,10 @@ func _refresh_buttons() -> void:
 					why = "Click portraits to tick the fighters to split off. An army of one fighter can't be split."
 			"merge":
 				# Newcomer round 2: a merge is an order, and the army it empties can't march that turn; say so where it is ordered.
+				# Newcomer round 6: it still read as costing a move from nowhere, and which army went into which wasn't obvious. The hover
+				# leads with both: who goes into whom, and that the army merged in can't march on its own this turn.
 				var into := TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "your partner army"
-				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. This army then can't march on its own this turn, but %s can, and takes everyone with it. %s" % [
-					into if not partner_id.is_empty() else "none yet", into, WHEN]
+				body = merge_text(TurnReportText.army_name(_board, army_id, _fid()), into if not partner_id.is_empty() else "") + " " + WHEN
 				if order == null:
 					why = "You have no other army here to merge with. Armies muster only within one province."
 			"swap":
@@ -278,9 +279,29 @@ func _refresh_buttons() -> void:
 			if not check.is_empty():
 				why = String(check.reason)
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
+		var title := String(texts[kind])
+		if kind == "merge" and not partner_id.is_empty():
+			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
+			title = "Merge %s into %s" % [TurnReportText.army_name(_board, army_id, _fid()), _short_partner()]
 		b.disabled = not why.is_empty()
-		b.tooltip_text = TooltipText.plain(String(texts[kind]), why if not why.is_empty() else body)
+		b.tooltip_text = TooltipText.plain(title, why if not why.is_empty() else body)
 		CodexLink.attach(b, MusterRules.CODEX, map.request_codex)  # the tooltip changed: end it with the codex line again
+
+
+## Newcomer round 6: the Merge button's words: "Merge all into the Crown's 2nd · no march": into which army, and that the army merged
+## in gives up its march this turn.
+static func merge_label(into: String) -> String:
+	return "Merge all into %s · no march" % into
+
+
+## Newcomer round 6: the Merge hover's lead: "Merge everything in this army into your partner army: the Crown's 3rd (this army) goes into
+## the Crown's 2nd with everyone in it. The Crown's 3rd can't march on its own this turn: only the Crown's 2nd can, and it takes
+## everyone with it." `into` "" while there is no partner army.
+static func merge_text(this_army: String, into: String) -> String:
+	if into.is_empty():
+		return "Merge everything in this army into another army of yours here. The army merged in can't march on its own this turn: only the army it joins can, and it takes everyone with it."
+	return "Merge everything in this army into your partner army: %s (this army) goes into %s with everyone in it. %s can't march on its own this turn: only %s can, and it takes everyone with it." % [
+		this_army, into, RulerRules._cap(this_army), into]
 
 
 func _short_partner() -> String:

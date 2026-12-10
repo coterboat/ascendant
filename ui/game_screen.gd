@@ -189,6 +189,7 @@ var notice_title: Label
 var notice_label: Label
 var notice_ok: Button
 var notice_watch: Button  # newcomer round 2: "Watch it" on the first battle you fought (offer_first_watch)
+var notice_links: RichTextLabel  # newcomer round 6: the Candlewake's first-turn card, one line a term, each linked to its codex page
 var _notice_battle := {}
 var _report_seen := 0  # the last turn report shown to the only human, so each one opens once
 var _snapshot := {}  # SaveGame.computer_snapshot from the start of the turn being played
@@ -213,6 +214,7 @@ var _fog_missed_turns := {}
 var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
 var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
+var _primer_up := false  # newcomer round 6: the notice shows the Candlewake's first-turn card (WickPrimer; its button says Got it)
 var _auto_watched := {}  # M3-5: faction id -> the report turn whose battles auto-watch already played for them
 var chronicle := SiegeChronicle.new()  # M3c S-3: the first-siege sentences and the victory screen's siege numbers
 
@@ -701,12 +703,14 @@ func _show_current_player(play: bool = true) -> void:
 		else:
 			map.select_province(capital.id, false)  # newcomer round 1: selected for recruiting, the camera left where the player put it
 	_fog_hint()
+	show_wick_primer()
 	_update_hud()
 
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
+	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
 	announce_losses()
 	announce_dangers()
 	announce_auto_research()
@@ -756,6 +760,74 @@ func announce_losses() -> String:
 	return text
 
 
+## Newcomer round 6 (t38: the siege of the capital was noticed only on its second turn): at the start of the turn on which a siege of the
+## capital of the person at the controls begins, and again on the turn its walls are found down, a notice that waits for OK says who
+## besieges it, with how many, and what can be done, with the odds (FortView: the fort panel's own): holding a storm and a sally while
+## the walls stand, holding through the breach once they are down. Once per siege and stage (a new siege announces again). Read from the
+## person's own view (fog-safe). Returns the notice's text, or "".
+var _capital_sieges_noticed := {}  # "<faction id>|<province>|<siege since>|<besieged or breached>|<session>" -> true
+var _capital_siege_now := ""  # the capital this turn's siege notice named ("" for none): its danger notice would only repeat it
+
+
+func announce_capital_siege() -> String:
+	_capital_siege_now = ""
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var seen := session.state_for(fid)
+	var n := capital_siege_notice(seen, fid)
+	if n.is_empty():
+		return ""
+	var key := "%s|%s|%d|%s|%d" % [fid, String(n.province), int(n.since), String(n.stage), session.get_instance_id()]
+	if _capital_sieges_noticed.has(key):
+		return ""
+	_capital_sieges_noticed[key] = true
+	_capital_siege_now = String(n.province)
+	_add_notice(String(n.title), String(n.text))
+	return String(n.text)
+
+
+## The capital siege notice for `viewer` on its own view `state`: {"title", "text", "province", "since", "stage" ("besieged" or
+## "breached")}, or {} while its capital stands unbesieged. Pure: tests read it without a screen.
+static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary:
+	var f := state.find_faction(viewer) if state != null else null
+	var p := state.find_province(f.capital) if f != null else null
+	if p == null or p.owner != viewer or not state.sieges or p.fort_level <= 0 or not SiegeRules.siege_stands(state, p.id):
+		return {}
+	var outside := SiegeRules.besiegers(state, p.id)
+	var who := FortView.besieger_name(state, p.id)
+	var force := "%s, %s" % [TooltipText.count(outside.size(), "army", "armies"), TooltipText.count(SiegeRules.troops(outside), "fighter")]
+	var engines := SiegeRules.engines_of(outside)
+	if engines > 0:
+		force += " and %s" % SiegeRules.engines_text(SiegeRules.besieging_faction(state, p.id), engines)
+	var stake := Forecast.capital_stake_text(state, viewer)
+	if p.walls <= 0:
+		var hold := FortView.odds_text(FortView.siege_odds("breach", state, viewer, p.id, []))
+		var text := "The walls of %s, your capital, are down, with the %s outside (%s). The battle through the breach comes on its own this turn, in the open; your fighters from inside keep +%d cover." % [
+			p.name, who, force, FortData.COVER_DEFENSE]
+		if not hold.is_empty():
+			text += " Your odds of holding: %s." % hold
+		text += " Hold and fight it, bring a relief army in, or march out and give it up. %s The fort panel (select %s) has the odds." % [stake, p.name]
+		return {"title": "%s: walls down" % RulerRules._cap(p.name), "text": text, "province": p.id, "since": p.siege_since, "stage": "breached"}
+	var fc := FortView.siege_forecast(state, viewer, p.id, [])
+	var dmg := SiegeRules.siege_damage_at(state, p.id)
+	var turn := state.current_turn + 1
+	var end := SiegeRules.breach_turn(p.walls, int(dmg.total), turn)
+	var text := "The %s besiege %s, your capital: %s. Its walls (%d) reach 0 %s, %s." % [who, p.name, force, p.walls,
+		TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]
+	var odds := []
+	var storm := FortView.odds_text(fc.get("storm_odds", {}))
+	if not storm.is_empty():
+		odds.append("if they storm this turn, holding: %s" % storm)
+	var sally := FortView.odds_text(fc.get("sally_odds", {}))
+	if not sally.is_empty():
+		odds.append("sallying out: %s" % sally)
+	if not odds.is_empty():
+		text += " Your odds: %s." % "; ".join(odds)
+	text += " Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake]
+	return {"title": "%s is besieged" % RulerRules._cap(p.name), "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
+
+
 ## Newcomer round 2 (t19: the capital, 22 units and the ruler behind a 9/9 citadel, fell in one turn to an army the plates showed only as
 ## "≈20"; t10: the ruler died in a fight the player didn't know it was in): when an enemy army the person can see could take their
 ## capital, or beat the armies holding it or their ruler's army (ChronicleModel.danger_needs: Forecast.dangers on their own view), a
@@ -773,6 +845,8 @@ func announce_dangers() -> String:
 	_dangers_noticed[key] = true
 	var seen := session.state_for(fid)  # the person's own view (fog-safe), whatever the map shows yet
 	var needs := ChronicleModel.danger_needs(seen, fid)
+	if not _capital_siege_now.is_empty():
+		needs = needs.filter(func(n): return String(n.province) != _capital_siege_now)  # newcomer round 6: the siege notice said it, with odds
 	if needs.is_empty():
 		return ""
 	var places := []
@@ -897,7 +971,7 @@ func _announce_out_watch() -> void:
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
 func _add_notice(title: String, text: String) -> void:
 	_bind()
-	if notice_panel.visible and not _fog_hint_up and not notice_label.text.is_empty():
+	if notice_panel.visible and not _fog_hint_up and not _primer_up and not notice_label.text.is_empty():
 		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
 	else:
 		show_notice(title, text)
@@ -928,6 +1002,43 @@ func _fog_hint() -> void:
 	show_notice("Fog of war", FOG_HINT)
 	_fog_hint_up = true
 	notice_ok.text = "Got it"
+
+
+## Newcomer round 6 (the Candlewake were taught in fragments over 40 turns): on the first turn of a person who plays a faction that keeps
+## a flame, the notice is their card (WickPrimer): flame and what it does in a fight, how it rises and falls, guttering, harbours, the
+## Wake and Deep Wake, rituals and how to get a caster, a line each, every term a link to its codex page. It waits for Got it (or
+## Esc), and is remembered in the settings (WickPrimer.HINT) like the fog hint: once per installation, until Settings' "Show the
+## first-game guide again". It waits for the fog hint when that is up. Returns the card's text ("" when it didn't show).
+func show_wick_primer() -> String:
+	if session == null or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	if _report_turn() > 0 or GameSettings.hint_seen(WickPrimer.HINT) or not WickPrimer.applies(map.state, fid):
+		return ""
+	if _fog_hint_up or (notice_panel != null and notice_panel.visible and _primer_up):
+		return ""
+	show_notice(WickPrimer.title(map.state, fid), "")
+	notice_label.visible = false
+	notice_links.text = WickPrimer.bbcode(map.state, fid)
+	notice_links.visible = true
+	_primer_up = true
+	notice_ok.text = "Got it"
+	notice_ok.tooltip_text = TooltipText.plain("Got it", "Hide this card for good. Each word in it opens its codex page, and the Codex button in the top bar has them all. Settings' \"Show the first-game guide again\" brings it back.")
+	return notice_links.get_parsed_text()
+
+
+## True while the notice shows the Candlewake's first-turn card.
+func wick_primer_up() -> bool:
+	return _primer_up and notice_panel != null and notice_panel.visible
+
+
+## The Candlewake's card is closed (Got it, Esc, or a notice in its place): remembered, and its lines hidden.
+func _primer_gone() -> void:
+	if notice_links != null:
+		notice_links.visible = false
+	if _primer_up:
+		_primer_up = false
+		GameSettings.mark_hint_seen(WickPrimer.HINT)
 
 
 ## Watch mode: the map seen by nobody in particular, waiting for Next turn.
@@ -1186,8 +1297,10 @@ func open_settings() -> void:
 ## A small notice under the realm plaque that never blocks the map. OK hides it, and so does End turn.
 func show_notice(title: String, text: String) -> void:
 	_bind()
+	_primer_gone()  # newcomer round 6: a notice over the Candlewake's card ends it (it was read, or the turn moved on)
 	notice_title.text = title
 	notice_label.text = text
+	notice_label.visible = true
 	notice_panel.visible = true
 	_fog_hint_up = false
 	_turn_notice = false
@@ -1287,9 +1400,13 @@ func _on_notice_ok() -> void:
 	_turn_notice = false
 	notice_watch.visible = false
 	_notice_battle = {}
+	var fog_was_up := _fog_hint_up
 	if _fog_hint_up:
 		_fog_hint_up = false
 		GameSettings.mark_hint_seen("fog")
+	_primer_gone()
+	if fog_was_up:
+		show_wick_primer()  # newcomer round 6: the Candlewake's card waited for the fog hint
 
 
 func _go_to_title() -> void:
@@ -2277,6 +2394,22 @@ func _build_notice() -> void:
 	notice_ok = ok
 	notice_label = _label("NoticeText", 17, UiPalette.TEXT_PRIMARY)
 	column.add_child(notice_label)
+	# Newcomer round 6: the Candlewake's first-turn card (WickPrimer), a line a term, each term a link to its codex page.
+	notice_links = RichTextLabel.new()
+	notice_links.name = "NoticeLinks"
+	notice_links.bbcode_enabled = true
+	notice_links.fit_content = true
+	notice_links.scroll_active = false
+	notice_links.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice_links.custom_minimum_size = Vector2(360, 0)
+	notice_links.add_theme_font_size_override("normal_font_size", UiPalette.TYPE_FLOOR)
+	notice_links.add_theme_constant_override("paragraph_separation", 4)
+	notice_links.add_theme_color_override("default_color", UiPalette.TEXT_PRIMARY)
+	notice_links.add_theme_color_override("meta_color", UiPalette.LINK)
+	notice_links.meta_clicked.connect(func(meta: Variant): open_codex(String(meta)))
+	notice_links.tooltip_text = TooltipText.plain("Your people", "Click a word to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.visible = false
+	column.add_child(notice_links)
 
 
 ## The turn report panel in a modal frame with a footer: a hint and a Close button.
