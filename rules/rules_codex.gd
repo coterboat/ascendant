@@ -412,7 +412,7 @@ const ENTRIES := {
 	},
 	"battle_odds": {
 		"title": "Battle odds",
-		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong. Unless it is a likely loss, the forecast also says what winning costs, averaged over the test battles you won: \"if you win, you lose about 45% of your hit points (about 9 of your 37 fighters fall)\", or on a short line \"lose ~45% hp\". The fallen are gone and the wounded stay wounded after the battle, so that is what marches on.",
+		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong. Unless it is a likely loss, the forecast also says what winning costs, averaged over the test battles you won: \"if you win, about 9 of your 37 fighters fall (you lose about 45% of your hit points)\", or on a short line \"~9 of 37 fighters fall\", with the hit points in the hover. Fighters are everyone who fights: every unit, the commander and the ruler, counted the same way on the army card and in the battle report. The fallen are gone and the wounded stay wounded after the battle, so that is what marches on.",
 	},
 	# --- battle playback (M3-2, #57; design/M3_BATTLES.md §7.2): the terms the battle player's captions,
 	# key moments and hover explanations use (BattleCaptions, BattleMoments and BattleExplain link here).
@@ -577,7 +577,7 @@ const ENTRIES := {
 	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
 	"standings": {
 		"title": "Standings in a game of three",
-		"text": "In a game of three the opponent plaque at the top right has a Standings button. Hover it to see each faction as far as you know it: how many provinces it holds, the gold its land pays each turn, the fighters of it you can see (and, under fog of war, the ones you remember as last seen), and whether it is out. Who owns a province is never hidden, so the land is exact; the land's gold is before mandates and upkeep. It names who holds the most land, and the battles you saw or heard of between your two rivals (\"The Crown and the Clans last fought on turn 18 at Hollowcross\"), so you can tell whether they are fighting each other or only you. Each rival's name on the plaque shows its own line in its hover. The last faction standing wins: see Winning a game of three.",
+		"text": "In a game of three the opponent plaque at the top right has a Standings button. Hover or click it to see each faction as far as you know it: how many provinces it holds, the gold its land pays each turn, the fighters of it you can see (and, under fog of war, the ones you remember as last seen), and whether it is out. Who owns a province is never hidden, so the land is exact; the land's gold is before mandates and upkeep. It names who holds the most land, and the battles you saw or heard of between your two rivals (\"The Crown and the Clans last fought on turn 18 at Hollowcross\"), so you can tell whether they are fighting each other or only you. Each rival's name on the plaque shows its own line in its hover. The last faction standing wins: see Winning a game of three.",
 	},
 	"faction_out": {
 		"title": "Out of the game",
@@ -803,7 +803,7 @@ const ENTRIES := {
 	"mandate_kindling": {
 		"faction": "candlewake",
 		"title": "Kindling",
-		"text": "Candlewake mandate, 3 power. Your new armies and your recruits start at flame 2 instead of 1.",
+		"text": "Candlewake mandate, 3 power. Armies you raise from now on, and your recruits, start at flame 2 instead of 1. The army you begin the game with is lit at 1 before the mandates count, and a flame already burning moves only by its own wins and idle turns, so it starts at 1 and climbs by winning.",
 	},
 	"mandate_tallow_levy": {
 		"faction": "candlewake",

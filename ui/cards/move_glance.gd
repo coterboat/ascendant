@@ -69,14 +69,22 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
 		var lines := ["%s %s: fight %s" % [IF_YOU_MARCH, dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
+		var codex := "battle_odds" if not odds.is_empty() else "move"
+		var breaks := Forecast.break_short(march.odds)
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
+			# Newcomer round 9 (t6): "likely win, won 21 of 24", and the army broke and was cut down to the last fighter. How often it broke
+			# in the test battles, and what that costs, in place of the win's reward (that is in the "i"); the "i" opens the rule.
+			lines[2] = breaks
+			codex = "battle_rounds"
 		var more := if_more_line(march.odds)
 		if not more.is_empty():
 			lines[2] = more  # under fog, when the top of the range changes the verdict, that is the line (ground and cost are in the "i")
 		var coming := arrivals_line(orders, army_id, to, march.odds)
 		if not coming.is_empty():
 			lines[2] = coming  # newcomer round 6: rivals next door could join it, and that turns the verdict (who and why are in the "i")
+			lines[1] = nobody_else(march.odds, lines[1])  # newcomer round 9 (t35): which verdict is which
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
-			"codex": "battle_odds" if not odds.is_empty() else "move"}
+			"codex": codex}
 	if dest.owner != viewer:
 		var raid := AscensionRules.capture_gold(view, viewer, dest)
 		var income := "+%d gold a turn if no enemy arrives too" % dest.income
@@ -90,6 +98,9 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 				"lines": empty_now_lines(orders.view_state(), orders.faction_id, dest.name, to, reach), "full": full,
 				"codex": "battle_odds" if reach.has("label") else "move"}
 		return {"ok": true, "kind": "capture", "icon": "march", "lines": ["%s: undefended, capture it" % dest.name, income, arrive], "full": full, "codex": "move"}
+	var danger := own_danger_lines(orders, army_id, to, "%s: your land" % dest.name)
+	if not danger.is_empty():  # newcomer round 8 (t10-t11): your own land with a rival next door is not safe either
+		return {"ok": true, "kind": "own", "icon": "battle", "lines": danger, "full": full, "codex": "battle_odds"}
 	return {"ok": true, "kind": "own", "icon": "march", "lines": ["%s: your land" % dest.name, arrive], "full": full, "codex": "move"}
 
 
@@ -127,7 +138,7 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("garrison %s vs your %d · walls %d/%d" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
 				SiegeRules.walls_max(dest.fort_level)])
 			# Newcomer round 2: the storm's odds in the one format (the line is short: "won 20 of 24", the test battles are in the "i").
-			# Newcomer round 4: and what winning it costs ("Storm: likely win 24/24 · lose ~45% hp", in the strip's 40 characters; the words in
+			# Newcomer round 4: and what winning it costs ("Storm: likely win 24/24 · ~4 of 5 fall", in the strip's 40 characters; the words in
 			# full are in the "i").
 			var storm := Forecast.odds_tight(march.odds)
 			lines.append("Storm: %s" % storm if not storm.is_empty() else "tick Storm now to fight, after the click")
@@ -143,6 +154,8 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 				lines.append(breach)
 			var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
 			if not coming.is_empty():
+				if lines.size() > 1:
+					lines[1] = nobody_else(orders.march_odds(army_id, dest.id).odds, lines[1])  # newcomer round 9: which verdict is which
 				lines.append(coming)  # newcomer round 6: rivals next door could join it (the arrival is in the "i")
 				return {"ok": true, "kind": kind, "icon": "battle", "lines": lines, "full": full, "codex": "battle_odds"}
 		"empty":
@@ -157,7 +170,8 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			lines.append("%s: relieve the siege" % dest.name)
 			var relief := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
 			var out := orders.relief_garrison(army_id, dest.id).filter(func(a): return a.ruler == null)
-			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights outside the walls")
+			# Newcomer round 8 (t16): without the garrison it fights the siege lines alone, before it can join anyone.
+			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "fights the besiegers alone, outside")
 			if not relief.is_empty():
 				lines.append(relief)
 				var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
@@ -165,6 +179,12 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 					lines[2] = coming  # newcomer round 6: more rivals next door could join the siege lines (the rest is in the "i")
 				return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "siege"}  # the arrival is in the "i"
 		_:
+			# Newcomer round 8 (t10-t11, t14, t16): marching into your own keep said only "your own keep" while a rival next door could
+			# come, and an army arriving at a fort you hold fights outside the walls on its own first. The danger line, as anywhere else.
+			var danger := own_danger_lines(orders, army_id, dest.id, "%s: your own %s" % [dest.name, level.to_lower()])
+			if not danger.is_empty():
+				return {"ok": true, "kind": "own_fort", "icon": "battle", "lines": danger, "full": full, "codex": "inside_outside"
+					if bool(orders.arrival_odds(army_id, dest.id).get("alone", false)) else "battle_odds"}
 			lines.append("%s: your own %s" % [dest.name, level.to_lower()])
 			icon = "walls"
 	lines.append(arrive)
@@ -179,6 +199,33 @@ static func neighbours_text(view: GameState, p: Province) -> String:
 		if p.neighbors.has(q.id):
 			names.append(q.name)
 	return RulerRules._and_list(names)
+
+
+## Newcomer round 8 (t10-t11, t14, t16): the lines for a march into your own province or fort when rival armies you can see next door could
+## come this turn (the controller's arrival_odds, the same forecast the "empty now" lines read): where, who could come, and the odds if
+## they do. At your own fort with its walls up and a garrison inside, the arriving army fights them alone, outside the walls, first
+## (Forecast.ALONE_RULE), and the lines say so with that fight's own odds. [] when nobody could come or what you bring far outweighs them.
+static func own_danger_lines(orders: OrdersController, army_id: String, to: String, lead: String) -> Array:
+	var reach := orders.arrival_odds(army_id, to)
+	if reach.is_empty() or bool(reach.get("safe", false)) or not reach.has("label"):
+		return []
+	var view := orders.view_state()
+	var rivals := Forecast.arrivals(view, orders.faction_id, to)
+	var come := "%s %s" % [Forecast.arrivals_short(view, rivals), "comes" if rivals.size() == 1 else "come"]
+	var dest := view.find_province(to)
+	if bool(reach.get("alone", false)):
+		return ["%s: arrives alone, outside walls" % dest.name, "if %s:" % come, alone_verdict(reach)]
+	return ["%s, but not safe" % lead, "if %s:" % come, Forecast.odds_line(reach)]
+
+
+## The verdict of a fight your arriving army fights alone (Forecast.arrival_odds with "alone"): a likely loss says every fighter it brings
+## falls ("likely loss 3/24 · all 8 of yours fall"); otherwise the odds and the fighters that fall (Forecast.odds_line).
+static func alone_verdict(odds: Dictionary) -> String:
+	if Forecast.loss_risky(odds) and String(odds.get("label", "")) == "likely loss":
+		var n := int(odds.get("fighters", 0))
+		return "likely loss %d/%d · %s" % [int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)),
+			"your 1 fighter falls" if n == 1 else "all %d of yours fall" % n]
+	return Forecast.odds_line(odds)
 
 
 ## Newcomer round 6 (t29): the lines for a place that is empty now but that rival armies next door could reach this turn (`reach`, the
@@ -211,7 +258,16 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d come: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if %s ~%d come too: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+
+
+## Newcomer round 9 (t35): one glance carried "likely win 18/24" and "if the Clans' ~51 come: likely loss 0/24", and which was which was not
+## plain. With an arrivals line under it, the march's own verdict says it counts nobody else: "if no one else comes: likely win 18/24".
+## `fallback` (the line as it was) when there are no odds.
+static func nobody_else(odds: Dictionary, fallback: String) -> String:
+	if odds.is_empty() or not odds.has("label"):
+		return fallback
+	return "if no one else comes: %s %d/%d" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the
@@ -229,7 +285,7 @@ static func storm_fighters(view: GameState, viewer: String, pid: String, orders:
 
 
 ## "likely win · won 20 of 24 test battles" (Forecast.odds_words, the one odds format: newcomer round 2) from a battle test, or with what
-## winning costs, "likely win · won 20 of 24 · lose ~30% hp" (Forecast.odds_line: newcomer round 4); "" when there is no battle.
+## winning costs, "likely win · won 20 of 24 · about 4 of your 5 fighters fall" (Forecast.odds_line: newcomer round 4); "" when there is no battle.
 static func odds_line(info: Dictionary) -> String:
 	var odds: Dictionary = info.get("odds", {})
 	if odds.is_empty():

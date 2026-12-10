@@ -36,8 +36,8 @@ func test_the_storm_of_crownkeep_says_what_it_costs_and_the_real_storm_cost_abou
 	assert_true(absi(int(c.hp_pct) - real_pct) <= 12, "the forecast's %d%% is about the real %d%%" % [int(c.hp_pct), real_pct])
 	assert_true(absi(int(c.fell) - int(real.fighters_lost)) <= 4, "and its %d fallen about the real %d" % [int(c.fell), int(real.fighters_lost)])
 	var text := Forecast.odds_text(odds)
-	assert_true(text.begins_with("likely win · won 24 of 24 test battles; if you win, you lose about %d%% of your hit points (about %d of your 37 fighters fall)"
-		% [int(c.hp_pct), int(c.fell)]), text)
+	assert_true(text.begins_with("likely win · won 24 of 24 test battles; if you win, about %d of your 37 fighters fall (you lose about %d%% of your hit points)"
+		% [int(c.fell), int(c.hp_pct)]), text)
 
 
 func test_the_glance_and_the_order_line_say_it_within_their_lines() -> void:
@@ -49,7 +49,7 @@ func test_the_glance_and_the_order_line_say_it_within_their_lines() -> void:
 	assert_true((g.lines as Array).size() <= ForecastGlance.MAX_LINES, "three short lines: %s" % [g.lines])
 	var march := o.march_odds("beasts-5", "crownkeep")
 	assert_eq(g.lines[2], "Storm: %s" % Forecast.odds_tight(march.odds), "the storm line is the one odds function's")
-	assert_true(String(g.lines[2]).begins_with("Storm: likely win 24/24 · lose ~%d%% hp" % int(march.odds.cost.hp_pct)), g.lines[2])
+	assert_true(String(g.lines[2]).begins_with("Storm: likely win 24/24 · ~%d of %d fall" % [int(march.odds.cost.fell), int(march.odds.cost.fighters)]), g.lines[2])
 	for line in g.lines:
 		assert_true(String(line).length() <= STRIP_MAX, "fits the march strip: %s" % line)
 	assert_true(String(g.full).contains(Forecast.cost_words(march.odds)), "the \"i\" says it in full: %s" % g.full)
@@ -57,7 +57,7 @@ func test_the_glance_and_the_order_line_say_it_within_their_lines() -> void:
 	assert_eq(o.queue_move("beasts-5", "crownkeep"), "")
 	assert_eq(o.set_storm("crownkeep", true), "")
 	var storm := FortView.siege_odds("storm", o.view_state(), CLANS, "crownkeep", o.orders())
-	assert_true(FortView.odds_text(storm).contains("if you win, you lose about"), FortView.odds_text(storm))
+	assert_true(FortView.odds_text(storm).contains("if you win, about") and FortView.odds_text(storm).contains("of your hit points"), FortView.odds_text(storm))
 
 
 func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> void:
@@ -70,8 +70,9 @@ func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> voi
 	if String(odds.label) != "likely loss":
 		assert_true(odds.has("cost"), "a battle it can win has a cost: %s" % odds.label)
 		assert_eq(g.lines[1], Forecast.odds_line(odds))
-		assert_true(String(g.lines[1]).ends_with("lose ~%d%% hp" % int(odds.cost.hp_pct)), g.lines[1])
-		assert_true(String(g.lines[1]).length() <= 56, g.lines[1])
+		assert_true(String(g.lines[1]).ends_with(Forecast.cost_short(odds)), g.lines[1])
+		assert_true(String(g.lines[1]).contains("fall"), "newcomer round 8: the line says how many fighters fall: %s" % g.lines[1])
+		assert_true(String(g.lines[1]).length() <= 44, "fits the card's line: %s" % g.lines[1])
 	# Twice as many Clans: a likely loss says the whole army goes, not a cost of winning.
 	var a := s.find_army("beasts-1")
 	for k in 3:
@@ -80,7 +81,7 @@ func test_a_plain_fight_glance_says_its_cost_and_a_likely_loss_does_not() -> voi
 	assert_eq(String(worse.label), "likely loss", "the setup")
 	assert_eq(Forecast.cost_words(worse), "", "no cost of winning for a likely loss")
 	# Newcomer round 5: with its main reason in place of a cost, where it fits ("likely loss · won 0 of 24 · 25 fighters to your 4").
-	assert_eq(Forecast.odds_line(worse), "%s · %s" % [Forecast.odds_short(worse), Forecast.why_short(worse)], "its line is the odds and why")
+	assert_true(Forecast.odds_line(worse).ends_with(Forecast.why_short(worse)), "its line is the odds and why: %s" % Forecast.odds_line(worse))
 	assert_true(Forecast.odds_line(worse).length() <= 56, Forecast.odds_line(worse))
 
 
@@ -118,4 +119,4 @@ func test_the_cost_is_the_average_of_the_won_test_battles() -> void:
 
 func test_the_codex_explains_the_cost() -> void:
 	var text := RulesCodex.text("battle_odds")
-	assert_true(text.contains("what winning costs") and text.contains("lose ~45% hp"), text)
+	assert_true(text.contains("what winning costs") and text.contains("about 9 of your 37 fighters fall"), text)

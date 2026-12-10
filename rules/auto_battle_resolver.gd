@@ -421,8 +421,10 @@ static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples
 	var briefs := {}
 	var spells := {}  # M5-7: faction -> {spell: true}, every spell its casters cast in the test battles
 	var costs := []  # newcomer round 4: what each won test battle cost the perspective (win_cost)
+	var broke := 0  # newcomer round 9: the test battles in which the perspective's side broke (and every fighter there was lost)
 	for i in samples:
 		var r := fight(sides, ctx, SeededRNG.new(odds_seed(i)))
+		broke += 1 if side_broke(r.result.report, perspective) else 0
 		if r.result.winner == perspective:
 			wins += 1
 			_close_bleeds(r.sides, perspective)  # as a real battle ends: a winner's bled hp come back
@@ -435,7 +437,17 @@ static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples
 				spells[sr.faction][sid] = true
 	var out := odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
 	add_cost(out, costs)
+	out["broke"] = broke
 	return out
+
+
+## Newcomer round 9 (t6): whether `perspective`'s side broke on morale in a fought battle's `report` (its side's "routed"). A side that
+## breaks loses the battle, and every army of it there is destroyed (no retreats; Forecast.BREAK_RULE says it before a march).
+static func side_broke(report: Dictionary, perspective: String) -> bool:
+	for sr in report.get("sides", []):
+		if String(sr.get("faction", "")) == perspective and bool(sr.get("routed", false)):
+			return true
+	return false
 
 
 ## Newcomer round 4: a storm at "likely win · won 24 of 24" cost about 40% of the army's hit points, and nothing had said so. What one

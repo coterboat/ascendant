@@ -244,8 +244,8 @@ func _add_stats(a: Army, box: Control) -> void:
 	row.name = "ArmyStats"
 	row.add_theme_constant_override("h_separation", 16)
 	box.add_child(row)
-	var unit_breakdown := Breakdown.army_units(state, a.id)
-	var units := add_text("Fighters: %d" % a.units.size(), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
+	var unit_breakdown := fighters_breakdown(state, a)
+	var units := add_text("Fighters: %d" % int(unit_breakdown.total), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
 	units.name = "UnitsLabel"
 	units.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(units, "army_units", unit_breakdown)
@@ -261,6 +261,23 @@ func _add_stats(a: Army, box: Control) -> void:
 		_add_sight_line(a, box)  # M5-2: how far it sees
 
 
+## Newcomer round 8 (t3, t5): a forecast said "lose 3 of your 8 fighters" while this card said "Fighters: 7", and a lone Lamplighter read
+## "Fighters: 0". The card counts fighters as the forecasts, the plates and the battle report do (Forecast.fighters_of): every unit, the
+## commander and the ruler. Breakdown-shaped: one line per kind of unit, then the commander, summing to the shown count.
+static func fighters_breakdown(st: GameState, a: Army) -> Dictionary:
+	var b := Breakdown.army_units(st, a.id)
+	var lines: Array = (b.get("lines", []) as Array).duplicate()
+	for lead in [a.commander, a.ruler]:
+		if lead != null:
+			lines.append({"label": "%s (%s)" % [lead.type.name, "commander" if lead == a.commander else "ruler"], "value": 1, "note": ""})
+	b["lines"] = lines
+	b["title"] = "Fighters in %s" % TurnReportText.army_name(st, a.id, a.owner)
+	b["total_label"] = "Fighters"
+	b["total"] = Forecast.fighters_of(a)
+	b["description"] = "Fighters are everyone who fights: every unit, the commander and the ruler. Forecasts (\"about 1 of your 8 fighters falls\"), the plates on the map and the battle report count the same way. Each fighter can be lost in battle."
+	return b
+
+
 ## Newcomer round 6 (design/CANDLEWAKE.md §2.5, "the army card: Flame 2: its regulars fight at +1 attack..."): an army that keeps a flame
 ## says it on its card, in the rules' words (WickRules.flame_text), linked to Wick (Guttering at flame 0). The hover says what moves it
 ## and what a harbour is. Nothing for an army with no flame.
@@ -272,6 +289,9 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	if text.is_empty():
 		return
 	var key := "guttering" if a.flame == 0 else "wick"
+	var start_note := kindling_note(state, a)
+	if not start_note.is_empty():
+		text += " " + start_note  # newcomer round 8 (t1): Kindling said 2, the starting army said Flame 1
 	var tip := "%s\n\nA win raises the flame by 1; a turn without a battle lowers it, unless the army ends the turn in a harbour (a fort of its own, or its own land on the Wake-Line or in Deep Wake). %s" % [
 		text, "Here is a harbour." if WickRules.harbour(state, a.owner, a.location) else "Here is not a harbour."]
 	var line := add_text(text, "", UiPalette.GILT if a.flame >= 2 else (UiPalette.NEGATIVE.lightened(0.25) if a.flame == 0 else UiPalette.TEXT_PRIMARY), box)
@@ -296,6 +316,16 @@ func _add_foe_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Their flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, FoePrimer.CODEX, map.request_codex)
+
+
+## Newcomer round 8 (t1): Kindling says new armies start at flame 2, and the army you begin with read "Flame 1". The rules light the
+## starting army before the build's mandates count (GameState: the start army burns at the faction's own start), and a mandate sacrificed
+## for mid-game lights only the armies raised after it; an army's flame then moves only by its own wins and idle turns. So an army below
+## the start flame says where new ones start: "New armies start at flame 2 (Kindling), from the next one raised." "" otherwise.
+static func kindling_note(st: GameState, a: Army) -> String:
+	if a == null or a.flame < 0 or a.flame >= WickRules.start_flame(st, a.owner):
+		return ""
+	return "New armies start at %s, from the next one raised." % WickRules.start_words(st, a.owner)
 
 
 ## The commander, then the fighters by kind, each with its portrait and count and the breakdown of the count.

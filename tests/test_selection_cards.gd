@@ -280,7 +280,7 @@ func test_the_army_card_shows_portraits_with_hit_point_bars_strength_and_the_com
 	assert_eq(strength.text, "Rough strength: %d" % int(Breakdown.army_strength(s, army.id).total))
 	assert_true(strength.tooltip_text.contains("= "), "strength keeps today's breakdown tooltip")
 	assert_eq(String(strength.get_meta(CodexLink.META)), "army_strength")
-	assert_eq((_node(card, "UnitsLabel") as Label).text, "Fighters: %d" % army.units.size())
+	assert_eq((_node(card, "UnitsLabel") as Label).text, "Fighters: %d" % Forecast.fighters_of(army))
 	assert_true(_has(card, "CommanderLabel"), "the commander line")
 	assert_false(_has(card, "ArmySight"), "sight is a fog line: none without fog")
 	map.free()
@@ -353,7 +353,7 @@ func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destin
 	_assert_compact(fight, "a fight")
 	assert_eq(fight.lines[0], "If you march to Westwatch: fight the Thornmane Clans")  # newcomer round 7: the scenario first
 	assert_eq(fight.lines[1], Forecast.odds_line(odds), "the odds are the battle test's own, in the one format")
-	assert_true(String(fight.lines[1]).begins_with("%s · won %d of 24" % [odds.label, int(odds.wins)]), fight.lines[1])
+	assert_true(String(fight.lines[1]).begins_with("%s · won %d of 24" % [odds.label, int(odds.wins)]) or String(fight.lines[1]).begins_with("%s %d/24 · " % [odds.label, int(odds.wins)]), fight.lines[1])
 	if Forecast.loss_risky(odds):
 		assert_true(String(fight.lines[2]).contains("lose: whole army lost"), "not a likely win: what a loss costs: %s" % fight.lines[2])
 		assert_true(fight.full.contains(Forecast.LOSS_WARNING), "and the paragraph says it in full")
@@ -519,7 +519,7 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	var vo := OrdersController.new(view, CROWN)
 	var seen := MoveGlance.build(vo, "kingdom-1", "westwatch")
 	assert_eq(seen.kind, "fight", "the glimpsed rival is fought")
-	assert_true(String(seen.lines[1]).contains(" · won "), seen.lines[1])
+	assert_true(String(seen.lines[1]).contains(" · won ") or String(seen.lines[1]).contains("/24 · "), seen.lines[1])  # round 8: tight where long
 	assert_eq(seen.full, vo.move_preview("kingdom-1", "westwatch").text, "the fog paragraph is kept whole")
 	var far_view := session.state_for(CROWN)
 	var unseen := ""

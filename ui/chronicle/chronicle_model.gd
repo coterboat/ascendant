@@ -560,6 +560,8 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 				f["place"] = "the %s-%s border" % [_province_name(state, String(provinces[0])), _province_name(state, String(provinces[1]))]
 		"captured":
 			var gone := factions.size() > 1 and String(factions[1]) == viewer
+			if gone and bool(numbers.get("is_capital", false)) and not provinces.is_empty():
+				gone = capital_owner(state, String(provinces[0])) == viewer  # newcomer round 9 (t41): a rival's capital you held is not yours
 			var note := ""
 			if bool(numbers.get("is_capital", false)) and EliminationRules.in_play(state):
 				note = " It was your capital: you are out of the game." if gone else " It is a capital: its owner is out of the game."
@@ -745,9 +747,26 @@ static func lost_provinces(events: Array, viewer: String, state: GameState) -> A
 		var who := TurnReportText.faction_short(state, by, "a rival") if not by.is_empty() else "a rival"
 		var text := "%s was taken by %s." % [name, who]
 		if bool((e.get("numbers", {}) as Dictionary).get("is_capital", false)):
-			text = "%s, your capital, was taken by %s: you cannot recruit until you retake it." % [name, who]
+			# Newcomer round 9 (t41): the Crown lost the Long Vigil, the Candlewake's capital it had taken, and read "the Long Vigil, your
+			# capital, was taken ... you cannot recruit". Whose capital it is decides the words.
+			var whose := capital_owner(state, pid)
+			if whose == viewer or whose.is_empty():
+				text = "%s, your capital, was taken by %s: you cannot recruit until you retake it." % [name, who]
+			else:
+				text = "%s (%s capital, which you held) was taken by %s." % [name,
+					RulerRules._possessive(TurnReportText.faction_short(state, whose, "a rival")), who]
 		out.append({"province": pid, "name": name, "by": by, "text": text})
 	return out
+
+
+## The faction whose capital `pid` is, "" for none.
+static func capital_owner(state: GameState, pid: String) -> String:
+	if state == null:
+		return ""
+	for f in state.factions:
+		if f.capital == pid:
+			return f.id
+	return ""
 
 
 # --- needs (the current state, not events) --------------------------------------------------------
