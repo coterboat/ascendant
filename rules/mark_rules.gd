@@ -198,8 +198,8 @@ static func _store(state: GameState, province_id: String, entry: Dictionary) -> 
 
 
 ## The Risen (§3.6): where the mark of `province_id`'s owner stands at a stage where the dead rise, the row's "risen" unit rises
-## every "every" turns past that stage's threshold (Deep Wake at 6, every 4: held 10, 14, 18; the capital, held since -6, at
-## the ends of turns 3, 7, 11). They join the lowest-numbered regular army of the owner there, at its flame (they rose in the
+## every "every" turns past that stage's threshold (Deep Wake at 6, every 5: held 11, 16, 21; the capital, held since -6, at
+## the ends of turns 4, 9, 14). They join the lowest-numbered regular army of the owner there, at its flame (they rose in the
 ## wax: no cooling), or form a new army there lit at the start flame (2 with Kindling), which the Wick step counts as raised
 ## this turn. A trickle, never their recruitment.
 static func _rise(state: GameState, province_id: String, e: int, events: Array) -> void:
