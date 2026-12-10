@@ -120,6 +120,18 @@ func test_rival_battles_come_back_with_a_loaded_game() -> void:
 
 
 func test_the_plaque_has_standings_only_in_a_game_of_three() -> void:
+	# A game of two first, on the default map (its board starts no bake). Then Noonfork's land, baked here on the main thread: a board
+	# would bake it on a worker thread that the run can't wait out at its end.
+	var two := load(GAME_SCENE).instantiate() as GameScreen
+	two.autosave_enabled = false
+	two.start_game({"players": [CROWN, CLANS], "seed": 3, "ai": {CLANS: "normal"}})
+	assert_true(two.opponent_box.get_node_or_null("StandingsChip") == null, "not in a game of two")
+	two.free()
+	var was_map := Board3D.active_map
+	var was_land: RefCounted = Board3D._terrain
+	Board3D.active_map = NOON
+	Board3D._terrain = null
+	Board3D.terrain_now()
 	var game := load(GAME_SCENE).instantiate() as GameScreen
 	game.autosave_enabled = false
 	game.start_game({"players": [WAKE, CROWN, CLANS], "seed": 3, "map": NOON, "ai": {CROWN: "normal", CLANS: "normal"}})
@@ -134,11 +146,8 @@ func test_the_plaque_has_standings_only_in_a_game_of_three() -> void:
 	for n in names:
 		assert_true((n as Label).tooltip_text.contains("Standing: "), "each rival's hover has its own line: %s" % (n as Label).tooltip_text)
 	game.free()
-	var two := load(GAME_SCENE).instantiate() as GameScreen
-	two.autosave_enabled = false
-	two.start_game({"players": [CROWN, CLANS], "seed": 3, "ai": {CLANS: "normal"}})
-	assert_true(two.opponent_box.get_node_or_null("StandingsChip") == null, "not in a game of two")
-	two.free()
+	Board3D.active_map = was_map  # the board's land as the other tests had it (no bake started)
+	Board3D._terrain = was_land
 
 
 func test_the_codex_explains_standings() -> void:
