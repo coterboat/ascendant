@@ -1045,6 +1045,22 @@ func plate_cycles(aid: String) -> bool:
 	return chip != null and _stack_open != key and String(chip.get_meta("lead", "")) == aid
 
 
+## Newcomer round 13 (ticket 16): the province whose name plate is under global point `global` ("" for none): the topmost visible plate
+## there. A plate is drawn over the land and carries its own province's tooltip, so where it stands over a neighbour's land (Gloamwood's
+## over Paleford, Goldmead's over Oakenshaw) the board's hover, march preview and click take the plate's province too (Board3D.pick_province).
+func province_plate_at(global: Vector2) -> String:
+	var found := ""
+	var top := -1
+	for id in _plates.keys():
+		var plate: Control = _plates[id]["root"]
+		if not is_instance_valid(plate) or not plate.is_visible_in_tree() or plate.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if plate.get_global_rect().has_point(global) and plate.get_index() > top:
+			top = plate.get_index()
+			found = String(id)
+	return found
+
+
 ## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
 func army_plate_at(global: Vector2) -> String:
 	var found := ""
