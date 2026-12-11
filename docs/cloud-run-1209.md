@@ -570,6 +570,14 @@ Two players (pairs.gd, seeds 1-30, the Candlewake cells): Crown-Candlewake: the 
 the Clans **37%** of decisive games, median 20, 3 unfinished (was 45%, 20). **C3 now fails for Clans-Candlewake** (37% < 40%) and the
 Clans are 1.7 points (one game in 60) under the three-way band; the rule barely moves the walk-in count (21 to 20). Reported, not tuned,
 as asked; ticket 14 is next.
+**A miss:** the relief lane was merged with the full suite red by one (test_turn_flow: its probe replays round 5's turn 22 at a besieged
+Crownkeep, whose facts the new rule changes); the rule here is green before merge. Back with the lane, to be fixed check by check
+(an old expectation the rule made wrong is updated with what the screen says now; anything a player sees that broke is fixed in the
+game), then the suite's last line.
+**For ticket 14:** the relief rule did not move cheap capital falls (33 to 34 of 60), so it was not their cause. Ticket 14's target, as
+the director set it (12-11): cheap capital falls down, each faction 25-42% in three-way games, and the pair floors held (the Clans at
+23.3% and 37% against the Candlewake are part of it). Before any number changes: a sample of ten cheap falls, who was where, what the
+forecast said, what the computer chose.
 
 ### Where the bar stands (12-10, ~12:20Z; the evidence for each line is in the entries below)
 
