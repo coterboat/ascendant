@@ -792,6 +792,22 @@ func province_at(local: Vector2) -> String:
 	return wv.terrain.province_at(g)
 
 
+## Newcomer round 13 (ticket 16): the province the pointer means at a local pixel, the one hover, tooltip and click all take: the
+## province whose name plate is under it (the plate is drawn over the land and its tooltip names its own province), else the land's.
+## Before, the plate's tooltip named the plate's province while the hover, the march preview and the click took the land under the
+## plate: a neighbour's, where a plate overhangs its border.
+func pick_province(local: Vector2) -> String:
+	var on_plate := plate_province_at(local)
+	return on_plate if not on_plate.is_empty() else province_at(local)
+
+
+## The province whose name plate is under a local pixel ("" for none).
+func plate_province_at(local: Vector2) -> String:
+	if not prepared or overlay == null or not overlay.has_method("province_plate_at"):
+		return ""
+	return String(overlay.province_plate_at(get_global_transform() * local))
+
+
 ## The army formation under a local pixel ("" for none): the formation whose figures' screen box holds
 ## the point (the smallest when several do), so a click on an army picks it even where a hill stands
 ## in front of its ground.
@@ -1362,7 +1378,7 @@ func _gui_input(event: InputEvent) -> void:
 				_snap_rig()
 				_drag_ground = unproject(mb.position)
 				if mb.double_click and not _playing:
-					var pid := province_at(mb.position)
+					var pid := pick_province(mb.position)
 					if can_closeup(pid):
 						if map != null and map.selected_province_id != pid:
 							map.select_province(pid)
@@ -1412,11 +1428,12 @@ func click(local: Vector2) -> void:
 		return
 	if map == null:
 		return
-	var aid := army_at(local)
+	var on_plate := plate_province_at(local)  ## a province's name plate is over the figures and the land: it is what was clicked
+	var aid := army_at(local) if on_plate.is_empty() else ""
 	if not aid.is_empty():
 		click_army(aid)
 		return
-	var pid := province_at(local)
+	var pid := on_plate if not on_plate.is_empty() else province_at(local)
 	if not pid.is_empty():
 		map.select_province(pid)
 
@@ -1446,8 +1463,9 @@ func click_army(aid: String, plate: bool = false, cycle: bool = true) -> void:
 
 ## The mouse is over `local`: the province and army under it, the ground's hover band, the move preview.
 func hover(local: Vector2) -> void:
-	var pid := province_at(local)
-	var aid := army_at(local)
+	var on_plate := plate_province_at(local)  ## ticket 16: the plate's province, as its tooltip and a click there say
+	var pid := on_plate if not on_plate.is_empty() else province_at(local)
+	var aid := army_at(local) if on_plate.is_empty() else ""
 	hover_army = aid
 	set_meta(CodexLink.META, TooltipText.codex_for("army_units") if not aid.is_empty() else TooltipText.codex_for("province"))
 	## newcomer round 3: an army's plate selects its army (click_army), so over a plate no march is forecast, unless a destination is
@@ -1472,9 +1490,9 @@ func hover(local: Vector2) -> void:
 
 
 func codex_key_at(local: Vector2) -> String:
-	if not army_at(local).is_empty():
+	if plate_province_at(local).is_empty() and not army_at(local).is_empty():
 		return TooltipText.codex_for("army_units")
-	if not province_at(local).is_empty():
+	if not pick_province(local).is_empty():
 		return TooltipText.codex_for("province")
 	return ""
 
@@ -1495,10 +1513,11 @@ func _notification(what: int) -> void:
 func _get_tooltip(at_position: Vector2) -> String:
 	if not prepared or map == null or map.state == null:
 		return ""
-	var aid := army_at(at_position)
+	var on_plate := plate_province_at(at_position)
+	var aid := army_at(at_position) if on_plate.is_empty() else ""
 	if not aid.is_empty():
 		return overlay.army_tooltip(aid)
-	var pid := province_at(at_position)
+	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
 	return overlay.province_tooltip(pid)
