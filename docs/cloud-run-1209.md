@@ -6,7 +6,7 @@
 before it was green on a332c73 (2491 passed, 0 failed). The suite on the relief merge is in the 12-11 entry below once it lands.
 **The owner's brief for this run (12-11, via the director):** depth, not breadth. Ascendant gets only the open balance tickets: no new
 features, art or maps. **Order:** (1) ticket 15, the relief rule: done and merged (12-11 entry below). (2) Then, one at a time, each
-finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (three misses, nothing kept), ticket 11 (diagnosis only, stopped before tries) (Harvest, 3% against 10-20%), ticket 11 (game length).
+finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (three misses, nothing kept), ticket 11 (diagnosis only, stopped before tries). (3) Newcomer round 13: done, won on turn 30, 0 crashes. The run is finished (Harvest, 3% against 10-20%), ticket 11 (game length).
 For each: state the target first, change data before rules, compare on the same seeds with 60 or more games (a few points is noise),
 run the full suite, and stop at the first change that lands in band; after three misses, stop and write what the three showed.
 (3) Then one source-barred newcomer on Noonfork, then stop and report. **Tools:** tools/autoplay/three_way.gd (60 games, seeds 1-60),
@@ -557,6 +557,27 @@ shutdown lines about resources still in use at exit, as on every run).
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### 12-11: newcomer round 13, a game of three on Noonfork (the run's last step)
+
+**docs/newcomer/round13.md** (shots in round13-shots/): a fresh player who never saw the code, on ee6631f in a frozen worktree, picked
+the Crown with the defaults (three players on Noonfork, no box to tick) and **won on turn 30**: the Clans put the Candlewake out on turn
+23 (taking their capital), and the Crown took Fangridge on turn 30 in a real battle, 42 against 33. **0 crashes, 0 error lines**
+(checked turns 10, 14, 22, 27 and the end); about 2 minutes a turn.
+**The relief rule as a player met it:** the march card said "garrison fights with you" (turn 17) and the turn 9 report said the garrison
+joined a fight; named as liked. Their capital was never attacked, and no capital fell without a fight.
+**Three seats:** who was winning, from the Standings; the rivals fought each other, and the game said so; the win condition was found
+only in the Standings tooltip around turn 12.
+**What broke (no crash):**
+- Hover, preview and order sometimes named different provinces (turns 5, 6, 14, 25, 27; once an order to Ravenhold read "→ Grimtor").
+- A merge was replaced by a later March without a word (turn 15).
+- Plates and the preview army were drawn away from their province, stray numbered bubbles appeared, and the camera jumped after popups.
+- **The recruit list moved under the pointer again:** turn 26, "Max knights" bought 8 crossbowmen when keep rows appeared above. That
+  bug was fixed in round 1 for the capital; the new keep rows bring it back.
+- A forecast's risk line was cut off ("likely loss 0/…"), and they lost an army on it (turn 27).
+**Top 5 (theirs):** province hit-testing; no silent order replacement; win condition and "your keeps recruit" from turn 1, fixed recruit
+buttons; never cut the risk line; less clutter and fewer routine clicks. Per this run's brief (balance tickets only) none of it is fixed
+here; it is listed for the next run.
 
 ### 12-11: ticket 11, game length: diagnosis only; stopped before any try
 
