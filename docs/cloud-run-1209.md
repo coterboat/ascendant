@@ -6,7 +6,7 @@
 before it was green on a332c73 (2491 passed, 0 failed). The suite on the relief merge is in the 12-11 entry below once it lands.
 **The owner's brief for this run (12-11, via the director):** depth, not breadth. Ascendant gets only the open balance tickets: no new
 features, art or maps. **Order:** (1) ticket 15, the relief rule: done and merged (12-11 entry below). (2) Then, one at a time, each
-finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (Harvest, 3% against 10-20%), ticket 11 (game length).
+finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (three misses, nothing kept) (Harvest, 3% against 10-20%), ticket 11 (game length).
 For each: state the target first, change data before rules, compare on the same seeds with 60 or more games (a few points is noise),
 run the full suite, and stop at the first change that lands in band; after three misses, stop and write what the three showed.
 (3) Then one source-barred newcomer on Noonfork, then stop and report. **Tools:** tools/autoplay/three_way.gd (60 games, seeds 1-60),
@@ -72,6 +72,12 @@ on this work; 0 crashes and 0 error lines in every one)
   figures). Everything Candlewake waits on your verdict on their base art.
 
 ## For Alex
+
+**Ticket 12 (12-11): Harvest missed three times; what next?** (details in the 12-11 ticket 12 entry)
+- **My pick: read W3 over the Harvest presets only** (the Vigil's ruler has no Harvest and is 47% of the pooled force); try 3's numbers
+  then need only the three-way counterweight that ticket 14 also needs. This is a restatement of CANDLEWAKE.md's W3, so it is yours.
+- Make Harvest a choice that replaces recruiting (the ticket's rule change; edits CANDLEWAKE.md §4.2).
+- Restate W3 to what recruits-first play gives (about 2-3%) and close the ticket.
 
 **Ticket 14 (12-11): the capital walk-in missed three times; what next?** (details in the 12-11 ticket 14 entry)
 - **My pick: a new ticket pairing try 1's cover (reach 3, every computer seat; cheap falls 34 to 16) with a counterweight for the
@@ -543,6 +549,40 @@ shutdown lines about resources still in use at exit, as on every run).
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### 12-11: ticket 12, Harvest (W3): three misses, nothing kept
+
+**Target, all together:** W3, Harvest 10-20% of the Candlewake's force (pairs.gd seeds 1-30, the four Candlewake cells, both seat
+orders); C3, each Candlewake pair 40-60% pooled (the Clans no worse than today's 37%, the Crown at 40% or above); W5, each Candlewake
+pair's median within 3 turns of the control (20), so 23 at most; three-way (seeds 1-60) no faction or seat further outside 25-42%,
+draws under 10%; and the ticket 14 keep rule (nothing that takes a faction outside 25-42% three-way or a pair under 40%).
+**Baseline (7856b60):** W3 measured 2% (2.3%: 3.97 Harvested a game against 174 regulars; the ticket said 3%). The Vigil preset
+(Mother Tallow, no Harvest) buys 246 regulars a game, 47% of the pooled force, and gives W3 nothing.
+**Three tries, each raising Harvest in data and capping the Candlewake computer's recruit spending (`AIWick.RECRUIT_SHARE`, a share
+of the turn's income, lifted when the capital is threatened):** (1) Harvest 1,1,2,2 to 5,5,6,6, Free Hold 1 to 3, cap 65% for every
+preset; (2) Harvest 8,8,9,9, Free Hold 3, cap 30% for Harvest rulers only; (3) try 2's Harvest, cap 45% for Harvest rulers only, also
+lifted while the host presses the win, the Tallow Levy's Wickwardens 5 to 7 gold.
+
+| | before | try 1 | try 2 | try 3 |
+|---|---|---|---|---|
+| W3 (Harvest share) | **2%** | **8%** | **9%** | 11% |
+| pairs: Crown vs CW (median) | 42% (22) | 49% (**28**) | **71%** (**25**) | 51% (**24**) |
+| pairs: Clans vs CW (median) | **37%** (20) | **32%** (23) | 48% (**26.5**) | 47% (20) |
+| three-way Crown / Clans / CW | 40.0 / **23.3** / 35.0 | 36.7 / 25.0 / 31.7 | 40.0 / **21.7** / 36.7 | **50.0** / 26.7 / **20.0** |
+| three-way seats | 30.0 / 35.0 / 33.3 | 28.3 / 36.7 / 28.3 | 36.7 / 31.7 / 30.0 | 31.7 / 35.0 / 30.0 |
+| draws / unfinished / median length | 1 / 0 / 31 | 2 / 2 / 33 | 1 / 0 / 33 | 1 / 1 / 28 |
+| cheap capital falls (Crown / Clans / CW) | 34 (14/7/20) | 37 (14/8/25) | 39 (10/13/25) | 39 (14/9/21) |
+
+**What the three showed.** A cap for every preset starved the Vigil (246 to 153 recruits, 6 wins in 31) while the Half-Death presets,
+whose income grew as they won, recruited about as before plus the Harvest, so the Clans' pair fell to 32% (try 1). Inside the
+Half-Death games Harvest already reached 15-17% in try 2 but the Vigil's untouched host held the pooled share at 9%, and a 30% cap made
+the Half-Death presets lose. Try 3 came closest: W3 and C3 met, both pairs better than today, W5 missed by one turn (Crown-CW 24
+against 23), but in games of three it sank the Candlewake to 20.0% and lifted the Crown to 50.0%, so under the keep rule it is not
+kept. Every cap leaves gold unspent and makes games longer. Patches for each try: `docs/tickets-1210/12-harvest-try1.patch` to
+`-try3.patch` (whole diffs against 7856b60); tables by preset in `docs/tickets-1210/12-harvest-w3.md`. Merged as docs only; game
+files, byte gates and three_way_records unchanged. Not verified: two "problems" the try 1 pair run counted on seed 26 (no SCRIPT
+ERROR line; kind not found); whether try 2's three-way ran wholly on try 2's code (try 3's files were edited 12 minutes into that run).
+Full suite: last run on 9c1b188, green (2504 passed, 0 failed); everything since is docs only.
 
 ### 12-11: ticket 14, the capital walk-in: three misses, nothing kept
 
