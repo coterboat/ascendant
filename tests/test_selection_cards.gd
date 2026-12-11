@@ -221,6 +221,51 @@ func test_the_recruit_picker_of_a_game_with_forts_keeps_the_section_open_between
 	map.free()
 
 
+## What the open Recruit section shows above its first recruit row, in order: each shown control's name and words.
+func _above_rows(map: MapScreen) -> Array:
+	var section := _node(map.details, "RecruitSection") as Control
+	var out := []
+	var walk := [section]
+	while not walk.is_empty():
+		var n: Node = walk.pop_front()
+		if String(n.name).begins_with("RecruitRow_"):
+			return out
+		if n != section and n is Control and _shown(n as Control, section):
+			out.append("%s:%s" % [n.name, n.get("text") if n.get("text") != null else ""])
+		var kids := n.get_children()
+		kids.reverse()
+		for k in kids:
+			walk.push_front(k)
+	fail("no recruit row in the section")
+	return out
+
+
+func test_newly_taken_forts_never_push_the_recruit_rows_down() -> void:
+	# Newcomer round 13 (t26): two keeps taken since last turn added two rows to the fort picker at the top of the Recruit section, so
+	# every recruit row sat two rows lower and the player's usual "Max" click (after the same scroll) recruited ×8 Crossbowmen in place
+	# of the knights. What is above the rows is the same whether you own one fort or four.
+	var one := Fx.state([["kingdom-1", CROWN, "crownkeep", ["spearmen"]]])
+	Fx.rich(one, CROWN)
+	var map := _map(one, CROWN)
+	map.select_province("crownkeep")
+	map.cards.open_section("recruit")
+	var before := _above_rows(map)
+	map.free()
+	var four := Fx.state([["kingdom-1", CROWN, "crownkeep", ["spearmen"]]], {"stonegate": CROWN, "westwatch": CROWN, "highcrag": CROWN})
+	Fx.rich(four, CROWN)
+	for pid in ["stonegate", "westwatch", "highcrag"]:
+		Fx.set_fort(four, pid, 1)
+	four.find_province("highcrag").owned_since = four.current_turn  # taken last turn: in the picker, greyed
+	var map4 := _map(four, CROWN)
+	map4.select_province("crownkeep")
+	map4.cards.open_section("recruit")
+	assert_eq(_node(map4.details, "RecruitAtPicker").get_child_count(), 4, "the picker lists the capital and the three forts")
+	var after := _above_rows(map4)
+	assert_false(before.is_empty(), "the heading is above the rows")
+	assert_eq(after, before, "the same lines above the recruit rows with four forts as with one")
+	map4.free()
+
+
 func test_fortify_is_the_cards_own_action_and_the_fort_panel_opens_whole() -> void:
 	var s := GameState.with_sieges(5)
 	s.armies.clear()
