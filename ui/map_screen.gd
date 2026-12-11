@@ -1092,8 +1092,8 @@ func queue_move(army_id: String, to_province: String) -> String:
 	status_text = reason if not reason.is_empty() else "Move ordered: it marches when the turn ends. Its tray token's cross takes it back."
 	if reason.is_empty() and not orders.last_relief.is_empty():  # M3c: the garrison comes out to join the relief
 		var place := state.find_province(to_province).name
-		status_text = "Relief ordered into %s; the garrison comes out to join it: %s. Untick them in the fort panel to keep them in." % [
-			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id)))]
+		status_text = "Relief ordered into %s; the whole garrison comes out to fight beside it: %s." % [
+			place, RulerRules._and_list(SiegeRules.garrison(state, to_province).map(func(a): return TurnReportText.army_name(state, a.id)))]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
 		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
 		status_text = siege_status(to_province)

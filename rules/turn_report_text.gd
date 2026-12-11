@@ -909,9 +909,9 @@ static func _battle_line(e: Dictionary, ctx: Dictionary) -> String:
 	if not tail.is_empty():
 		text = text.trim_suffix(".") + "; " + tail
 	var extras := _battle_extras(e, winner, sides, real, ctx)
-	var alone := alone_reason(numbers.get("siege", {}) if numbers.get("siege") is Dictionary else {})
-	if not alone.is_empty():
-		extras = alone if extras.is_empty() else "%s %s" % [extras, alone]  # newcomer round 8 (t14, t16)
+	var relief := relief_reason(numbers.get("siege", {}) if numbers.get("siege") is Dictionary else {})
+	if not relief.is_empty():
+		extras = relief if extras.is_empty() else "%s %s" % [extras, relief]  # newcomer round 8 (t14, t16), ticket 15
 	return text if extras.is_empty() else "%s %s" % [text, extras]
 
 
@@ -1243,8 +1243,8 @@ static func readable_aftermath(text: String) -> String:
 
 
 ## Where an open or breach battle at a fort was fought, from its siege block (numbers.siege): "through the breach",
-## "outside the walls, as the garrison sallied", "outside the walls, as a relief arrived", "outside the walls, as a
-## relief arrived and the garrison sallied to join it", "outside the walls". "" for any other battle (a storm, a
+## "outside the walls, as the garrison sallied", "outside the walls, as a relief arrived", "outside the walls, as an
+## army arrived and the garrison came out to fight beside it", "outside the walls". "" for any other battle (a storm, a
 ## battle away from a fort, or armies arriving together at an empty fort, which "arrived at the same time" says).
 static func siege_where(e: Dictionary) -> String:
 	var siege = e.get("numbers", {}).get("siege", {})
@@ -1260,20 +1260,20 @@ static func siege_where(e: Dictionary) -> String:
 				"relief":
 					return "outside the walls, as a relief arrived"
 				"relief_sally":
-					return "outside the walls, as a relief arrived and the garrison sallied to join it"
+					return "outside the walls, as an army arrived and the garrison came out to fight beside it"
 				"empty":
 					return ""
 			return "outside the walls"
 	return ""
 
 
-## Newcomer round 8 (t14, t16): a lone Wickwarden marching into a keep its own 22 held was "destroyed" on its own, and a relief of the
-## besieged capital was wiped outside the walls before the storm; the player never learned why they fought alone. For an open battle at a
-## fort that a relief brought (its siege block's why, SiegeRules.next_battle), the rule in one sentence; "" for any other battle.
-static func alone_reason(siege: Dictionary) -> String:
-	if siege.is_empty() or String(siege.get("kind", "")) != "open" or String(siege.get("why", "")) != "relief":
+## Newcomer rounds 8-11 and ticket 15 (the owner's ruling, 2026-12-11): an army marching into its own walled fort used to fight whoever
+## was there alone, outside the walls; now the garrison comes out to fight beside it (SiegeRules.next_battle). For an open battle at a fort
+## that an arrival brought with the garrison beside it (its siege block's why, "relief_sally"), the rule in one sentence; "" for any other.
+static func relief_reason(siege: Dictionary) -> String:
+	if siege.is_empty() or String(siege.get("kind", "")) != "open" or String(siege.get("why", "")) != "relief_sally":
 		return ""
-	return "Why the arriving army fought alone: an army that marches into its own fort while the walls stand arrives outside them, as a relief, and fights whoever is there first, on its own; the garrison stays inside unless ordered to sally with it."
+	return "Why the garrison came out: when an army marches into its own fort while the walls stand and an enemy is there or arrives too, they meet outside the walls, and the whole garrison comes out to fight beside it, keeping +%d cover from its fort; if they lose, the garrison that came out falls with it." % FortData.COVER_DEFENSE
 
 
 ## A siege event's line (rule 8): the event's own words, with its turn phrase in the reader's terms, composed from

@@ -528,6 +528,8 @@ static func _check_sally(state: GameState, fid: String, order: SiegeOrder, moves
 ## Inside a province the open battle outside the walls comes first (when two or more factions are outside,
 ## counting sallying armies as their owner's), then the storm (when one was ordered and stormers and garrison
 ## armies are still there). At a breached fort the garrison and the enemy fight once, through the breach.
+## Ticket 15: when the owner's armies arrive and an enemy is there or arrives too, the whole garrison comes out to
+## fight beside them (why "relief_sally", or "rivals" when two or more enemy factions are there), besieged or not.
 static func next_battle(state: GameState, province_id: String, moved: Dictionary, siege_orders: Dictionary, fought: Array = []) -> Dictionary:
 	var p := state.find_province(province_id)
 	if p == null or p.fort_level <= 0 or fought.has(STORM) or fought.has(BREACH):
@@ -562,6 +564,12 @@ static func next_battle(state: GameState, province_id: String, moved: Dictionary
 				holder = a.owner
 		return _plan(state, p, OPEN, "empty", relief, enemies, holder, [])
 	var sallying := sallying_armies(state, province_id, moved, siege_orders)
+	# Ticket 15 (the owner's ruling, 2026-12-11): an army of the owner's that arrives while an enemy is there, or arrives too,
+	# fights beside the garrison. The whole garrison comes out to meet it, as if every army inside (the ruler's too) had
+	# sallied with it: they keep their cover, the arrivals get none, and the battle stays in the open. A sally order tied
+	# to the relief changes nothing then; nobody stays inside, so no storm follows.
+	if not relief.is_empty() and not enemies.is_empty():
+		sallying = inside.duplicate()
 	var stormers := storming_factions(state, province_id, siege_orders)
 	# The open battle outside the walls (rows 3-8, 12, 15): at most one, before any storm.
 	if fought.is_empty() and not enemies.is_empty() and (not relief.is_empty() or not sallying.is_empty() or enemy_fids.size() > 1):

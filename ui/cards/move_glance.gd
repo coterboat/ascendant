@@ -169,22 +169,22 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 			# Newcomer round 2 (t15): these odds are march_odds', which the paragraph reads too: the garrison a click sends out counts.
 			lines.append("%s: relieve the siege" % dest.name)
 			var relief := Forecast.odds_line(orders.march_odds(army_id, dest.id).odds)  # newcomer round 4: with what winning costs
-			var out := orders.relief_garrison(army_id, dest.id).filter(func(a): return a.ruler == null)
-			# Newcomer round 8 (t16): without the garrison it fights the siege lines alone, before it can join anyone.
-			lines.append("fights outside the walls, garrison too" if not out.is_empty() else "outside the walls: fights them alone")
+			# Newcomer round 8 (t16), ticket 15 (the owner's ruling, 2026-12-11): the whole garrison comes out to fight beside it.
+			if not SiegeRules.garrison(view, dest.id).is_empty():
+				lines.append("your garrison comes out with you" if dest.walls > 0 else "your garrison fights with you")
 			if not relief.is_empty():
 				lines.append(relief)
 				var coming := arrivals_line(orders, army_id, dest.id, orders.march_odds(army_id, dest.id).odds)
 				if not coming.is_empty():
-					lines[2] = coming  # newcomer round 6: more rivals next door could join the siege lines (the rest is in the "i")
+					lines[lines.size() - 1] = coming  # newcomer round 6: more rivals next door could join the siege lines (the rest is in the "i")
 				return {"ok": true, "kind": kind, "icon": icon, "lines": lines, "full": full, "codex": "siege"}  # the arrival is in the "i"
 		_:
 			# Newcomer round 8 (t10-t11, t14, t16): marching into your own keep said only "your own keep" while a rival next door could
 			# come, and an army arriving at a fort you hold fights outside the walls on its own first. The danger line, as anywhere else.
 			var danger := own_danger_lines(orders, army_id, dest.id, "%s: your own %s" % [dest.name, level.to_lower()])
 			if not danger.is_empty():
-				return {"ok": true, "kind": "own_fort", "icon": "battle", "lines": danger, "full": full, "codex": "inside_outside"
-					if bool(orders.arrival_odds(army_id, dest.id).get("alone", false)) else "battle_odds"}
+				return {"ok": true, "kind": "own_fort", "icon": "battle", "lines": danger, "full": full, "codex": "relief"
+					if bool(orders.arrival_odds(army_id, dest.id).get("garrison_out", false)) else "battle_odds"}
 			lines.append("%s: your own %s" % [dest.name, level.to_lower()])
 			icon = "walls"
 	lines.append(arrive)
@@ -201,10 +201,15 @@ static func neighbours_text(view: GameState, p: Province) -> String:
 	return RulerRules._and_list(names)
 
 
+## Ticket 15: about how many characters the card's bold first line shows before it is cut.
+const HEAD_CHARS := 38
+
+
 ## Newcomer round 8 (t10-t11, t14, t16): the lines for a march into your own province or fort when rival armies you can see next door could
 ## come this turn (the controller's arrival_odds, the same forecast the "empty now" lines read): where, who could come, and the odds if
-## they do. At your own fort with its walls up and a garrison inside, the arriving army fights them alone, outside the walls, first
-## (Forecast.ALONE_RULE), and the lines say so with that fight's own odds. [] when nobody could come or what you bring far outweighs them.
+## they do. At your own fort with its walls up and a garrison inside, the garrison comes out to fight beside the arriving army (ticket 15,
+## Forecast.GARRISON_RULE), and the lines say so with that fight's own odds, the garrison counted. [] when nobody could come or what you
+## bring far outweighs them.
 static func own_danger_lines(orders: OrdersController, army_id: String, to: String, lead: String) -> Array:
 	var reach := orders.arrival_odds(army_id, to)
 	if reach.is_empty() or bool(reach.get("safe", false)) or not reach.has("label"):
@@ -213,15 +218,20 @@ static func own_danger_lines(orders: OrdersController, army_id: String, to: Stri
 	var rivals := Forecast.arrivals(view, orders.faction_id, to)
 	var come := "%s %s" % [Forecast.arrivals_short(view, rivals), "comes" if rivals.size() == 1 else "come"]
 	var dest := view.find_province(to)
-	if bool(reach.get("alone", false)):
-		# Newcomer rounds 8-11: "arrives alone" was read as "goes in"; the first line says what happens: it fights outside, alone, first.
-		return ["%s: fights outside, alone first" % dest.name, "if %s:" % come, alone_verdict(reach)]
+	if bool(reach.get("garrison_out", false)):
+		# Newcomer rounds 8-11 fought alone outside the walls; ticket 15 (the owner's ruling): the garrison comes out with it, and the odds
+		# count the garrison.
+		# The card's bold first line shows about HEAD_CHARS before it is cut ("Stonegate: your garrison comes out wi…").
+		var head := "%s: garrison fights with you" % dest.name
+		if head.length() > HEAD_CHARS:
+			head = "%s: with your garrison" % dest.name
+		return [head, "if %s:" % come, loss_verdict(reach)]
 	return ["%s, but not safe" % lead, "if %s:" % come, Forecast.odds_line(reach)]
 
 
-## The verdict of a fight your arriving army fights alone (Forecast.arrival_odds with "alone"): a likely loss says every fighter it brings
-## falls ("likely loss 3/24 · all 8 of yours fall"); otherwise the odds and the fighters that fall (Forecast.odds_line).
-static func alone_verdict(odds: Dictionary) -> String:
+## The verdict of a fight at your own fort (Forecast.arrival_odds with "garrison_out"): a likely loss says every fighter of yours there
+## falls, the garrison's too ("likely loss 3/24 · all 28 of yours fall"); otherwise the odds and the fighters that fall (Forecast.odds_line).
+static func loss_verdict(odds: Dictionary) -> String:
 	if Forecast.loss_risky(odds) and String(odds.get("label", "")) == "likely loss":
 		var n := int(odds.get("fighters", 0))
 		return "likely loss %d/%d · %s" % [int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)),

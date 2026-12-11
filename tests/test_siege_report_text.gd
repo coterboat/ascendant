@@ -171,10 +171,12 @@ func test_a_breach_battle_is_named_for_the_breach() -> void:
 func test_a_sally_and_a_relief_are_named_for_what_they_were() -> void:
 	var cases := {
 		"sally": ["outside the walls, as the garrison sallied", {CLANS: [SiegeOrder.sally("beasts-5")]}],
-		"relief": ["outside the walls, as a relief arrived", {CLANS: [MoveOrder.new("beasts-6", "blackwood")]}],
-		"relief_sally": ["outside the walls, as a relief arrived and the garrison sallied to join it",
+		# Ticket 15: a relief always has the garrison beside it, sally order or not, so both read the same.
+		"relief": ["outside the walls, as an army arrived and the garrison came out to fight beside it", {CLANS: [MoveOrder.new("beasts-6", "blackwood")]}],
+		"relief_sally": ["outside the walls, as an army arrived and the garrison came out to fight beside it",
 			{CLANS: [MoveOrder.new("beasts-6", "blackwood"), SiegeOrder.sally("beasts-5", "beasts-6")]}],
 	}
+	var plan_why := {"sally": "sally", "relief": "relief_sally", "relief_sally": "relief_sally"}
 	for why in cases:
 		var s := Fx.state([["kingdom-3", CROWN, "blackwood", Fx.units("spearmen", 3)], ["beasts-5", CLANS, "blackwood", Fx.units("tuskers", 6)],
 			["beasts-6", CLANS, "ebonpeak", Fx.units("tuskers", 4)]], {"blackwood": CLANS, "ebonpeak": CLANS})
@@ -183,7 +185,7 @@ func test_a_sally_and_a_relief_are_named_for_what_they_were() -> void:
 		s.current_turn = 1
 		var result := Fx.resolve(s, cases[why][1], true)
 		var e := _event(result, "battle")
-		assert_eq(String(e.get("numbers", {}).get("siege", {}).get("why", "")), why, "the battle is a %s" % why)
+		assert_eq(String(e.get("numbers", {}).get("siege", {}).get("why", "")), plan_why[why], "the battle is a %s" % plan_why[why])
 		var line := _line(result, "battle")
 		assert_true(line.begins_with("In Blackwood, %s, " % cases[why][0]), "%s: %s" % [why, line])
 		assert_false(line.contains("arrived at the same time"), line)

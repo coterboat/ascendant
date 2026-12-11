@@ -160,7 +160,7 @@ const ENTRIES := {
 			+ " for every %d wall strength left." % FortData.WALL_STEP
 			+ " 2. A sally, a relief army, armies arriving together, and the fight after the breach are all in the open: nobody gets walls or ground, but the garrison's own fighters keep +%d cover from their fort." % FortData.COVER_DEFENSE
 			+ " 3. An empty fort falls to whoever walks in. 4. From the turn after a real army besieges a fort, the fort is cut off: nobody can recruit there, and its income goes to the besiegers. A handful of pickets cuts nothing off."
-			+ " The garrison is the fort owner's armies that were there at the start of the turn and didn't move, a ruler's army too: they are inside the walls. Everyone else in the province is outside: enemy armies, and the owner's armies that arrive this turn, a relief army. If the owner's armies arrive while no enemy is there, they simply go in."
+			+ " The garrison is the fort owner's armies that were there at the start of the turn and didn't move, a ruler's army too: they are inside the walls. Everyone else in the province is outside: enemy armies, and the owner's armies that arrive this turn, a relief army. If the owner's armies arrive while no enemy is there, they simply go in; if an enemy is there or arrives too, the whole garrison comes out to fight beside them, in the open."
 			+ " A neutral fort is the one exception to an open battle where nobody gets the ground: in a game with independents its Free Holds garrison meets you in the open and holds the ground, so it gets the terrain's bonus, but no walls and no cover.",
 	},
 	"siege_damage": {
@@ -190,11 +190,12 @@ const ENTRIES := {
 	"sally": {
 		"title": "Sally",
 		"text": "A Sally order brings one army of your besieged garrison out to attack every army outside the walls. It fights in the open: nobody defends, so nobody gets walls or terrain, but your fighters from inside keep +%d cover." % FortData.COVER_DEFENSE
-			+ " If the sally wins, the siege is lifted. If it loses, the armies that came out are destroyed; armies that stayed inside are unharmed, and if none stayed, the besiegers take the fort. An army with a move order is leaving, not sallying. A sally given with a relief army happens only if that relief army reaches the walls.",
+			+ " If the sally wins, the siege is lifted. If it loses, the armies that came out are destroyed; armies that stayed inside are unharmed, and if none stayed, the besiegers take the fort. An army with a move order is leaving, not sallying. A sally given with a relief army happens only if that relief army reaches the walls; when it does, the whole garrison comes out beside it anyway.",
 	},
 	"relief": {
 		"title": "Relief",
-		"text": "A relief army is your army arriving at your own besieged fort. It is outside the walls, so it meets the besiegers in the open, where nobody defends, and it gets no cover. Order the garrison to sally with it and they fight together; if they win, the siege is lifted and the relief army goes inside. If the relief never arrives, a sally tied to it is called off and the garrison stays inside.",
+		"text": "A relief army is your army arriving at your own fort while its walls stand and its garrison is inside, with an enemy there or arriving too, besieged or not. It is outside the walls, so they meet in the open, where nobody defends, and the whole garrison, your ruler's army too, comes out to fight beside it: the garrison's fighters keep +%d cover, the arriving army gets none." % FortData.COVER_DEFENSE
+			+ " If they win, the enemy is gone, a siege is lifted, and the arriving army goes inside from the next turn. If they lose, the arriving army and the garrison that came out are all destroyed, and the fort falls. With no enemy there, the army simply goes in.",
 	},
 	"breach": {
 		"title": "Breach",

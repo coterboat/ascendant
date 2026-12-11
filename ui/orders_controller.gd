@@ -59,8 +59,9 @@ func _init(p_state: GameState = null, p_faction_id: String = "", p_session: Game
 ## the first legal province by id (move_order_for). Returns "" when accepted, otherwise the rules' reason
 ## it was refused.
 ## M3c: a move into your own besieged fort is a relief, and the garrison comes out to join it (§3.6, §9.2):
-## a sally tied to the relief is queued for every garrison army but the ruler's (last_relief names them; untick
-## them in the fort panel), and a sally ticked before the relief is tied to it.
+## a sally tied to the relief is queued for every garrison army but the ruler's (last_relief names them), and a
+## sally ticked before the relief is tied to it. Since ticket 15 the whole garrison comes out beside a relief
+## anyway (SiegeRules.next_battle), so these sallies are kept but change nothing.
 func queue_move(army_id: String, to_province: String) -> String:
 	last_relief = []
 	var merged := merge_refusal(army_id)
@@ -1056,8 +1057,11 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 				_decap(arrive) if queued else arrive, String(fc3.text)]
 		"relief":
 			return _relief_text(army_id, to, arrive, with_move, queued)
-	return "%s %s %s is your own fort: the army goes inside its walls. If an enemy army arrives there this turn too, you meet outside the walls, where nobody gets walls or ground." % [
+	var own := "%s %s %s is your own fort: the army goes inside its walls. If an enemy army arrives there this turn too, you meet outside the walls, where nobody gets walls or ground." % [
 		"Move to %s:" % p.name if queued else "Click to order this move.", _decap(arrive) if queued else arrive, p.name]
+	if p.walls > 0 and not SiegeRules.garrison(view, to).is_empty():  # ticket 15: the garrison comes out beside you then
+		own += " Your garrison comes out to fight beside you, keeping +%d cover; if you lose, the garrison that came out falls too." % FortData.COVER_DEFENSE
+	return own
 
 
 func _relief_text(army_id: String, to: String, arrive: String, with_move: Array, queued: bool) -> String:
@@ -1070,22 +1074,12 @@ func _relief_text(army_id: String, to: String, arrive: String, with_move: Array,
 		return "%s %s The walls are down, so the battle there comes this turn on its own, in the open: your army fights beside the garrison, whose fighters keep +%d cover; yours get none." % [
 			lead, arrive, FortData.COVER_DEFENSE]
 	var text := "%s %s It meets the siege lines outside the walls, in the open, where nobody gets walls or ground and the relief gets no cover." % [lead, arrive]
-	var out := []
-	var stay := []
-	if queued:
-		for a in SiegeRules.garrison(view, to):
-			(out if sally_index(a.id) >= 0 else stay).append(a)
-	else:
-		for a in relief_garrison(army_id, to):
-			(stay if a.ruler != null else out).append(a)
-	var names := func(list: Array) -> String: return RulerRules._and_list(list.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))
+	# Ticket 15 (the owner's ruling, 2026-12-11): the whole garrison comes out to fight beside the relief, the ruler's army too,
+	# whatever the Sally ticks say (SiegeRules.next_battle).
+	var out := SiegeRules.garrison(view, to).filter(func(a): return a.id != army_id)
 	if not out.is_empty():
-		text += " The garrison comes out to join you: %s" % names.call(out)
-		text += " (%s %s inside)" % [names.call(stay), "stays" if stay.size() == 1 else "stay"] if not stay.is_empty() else ""
-		var them := "them" if out.size() > 1 else "it"
-		text += ". " + ("Untick %s in %s's fort panel to keep %s in." % [them, p.name, them] if not queued else "If the relief doesn't arrive, %s inside." % ("they stay" if out.size() > 1 else "it stays"))
-	elif not stay.is_empty():
-		text += " The garrison stays inside: %s. Tick a sally in %s's fort panel to bring an army out with you." % [names.call(stay), p.name]
+		text += " Your garrison comes out with you, keeping +%d cover: %s. If you lose, the garrison that came out falls too; if the relief doesn't arrive, it stays inside." % [
+			FortData.COVER_DEFENSE, RulerRules._and_list(out.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))]
 	# A preview's odds count the sallies the click will tie to the relief: march_odds', the glance's own (newcomer round 2, t15).
 	var odds := FortView.odds_text(FortView.siege_odds("relief", view, faction_id, to, with_move) if queued else march_odds(army_id, to).odds)
 	if not odds.is_empty():
