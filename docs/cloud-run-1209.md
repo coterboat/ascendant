@@ -591,6 +591,7 @@ of 15 (34 of 60 at 16 or fewer), but it would crown a different faction than the
 the one lever that reaches the band is a new victory rule, and this run's brief is no new features; the Candlewake-only data lever
 works against C3; every siege lever changes Crown-Clans games. Three data tries would have spent the budget on known misses.
 Question for you under For Alex (ticket 11). Merged as a tool and docs only; game files and every gate unchanged.
+**Full suite on the ticket 11 merge: compile 630 scripts checked, 0 failed; 2504 passed, 0 failed, 0 SCRIPT ERROR.**
 
 ### 12-11: ticket 12, Harvest (W3): three misses, nothing kept
 
