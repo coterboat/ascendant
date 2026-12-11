@@ -111,19 +111,33 @@ func test_single_battle_plans_equal_the_estimate() -> void:
 
 
 func test_a_chained_plan_fights_the_chain_on_each_seed() -> void:
-	# The relief from Westwatch arrives while the Clans storm: the open battle first, then the storm if they won it.
+	# A sally while the Clans storm (row 4): the battle at the gate first, then the storm on those who stayed inside if the Clans won it.
 	var s := _state(true, F.units("war_bear", 4) + ["warchief"])
-	var odds := Forecast.storm_odds(s, CLANS, "stonegate", [], ["kingdom-3"])
+	var at_gate := {"storms": {"stonegate": {CLANS: true}}, "sallies": {"kingdom-1": {"faction": CROWN, "with": "", "from": ""}}}
+	var odds := Forecast._plan_odds(s, CLANS, "stonegate", [], at_gate)
 	assert_true(odds.ok, odds.text)
-	assert_eq(odds.battles[0], "open", "the battle outside the walls comes first")
+	assert_eq(odds.battles[0], "open", "the battle at the gate comes first")
 	assert_true(odds.chained, "and in some tests the storm follows")
 	var taken := 0
+	for i in AutoBattleResolver.ODDS_SAMPLES:
+		var r := TurnResolver.resolve(s, {CROWN: [SiegeOrder.sally("kingdom-1")], CLANS: [SiegeOrder.storm("stonegate")]},
+			AutoBattleResolver.odds_seed(i), AutoBattleResolver.new())
+		if r.new_state.find_province("stonegate").owner == CLANS:
+			taken += 1
+	assert_eq(odds.wins, taken, "the odds are what the turn does on the same seeds")
+	# The relief from Westwatch arrives while the Clans storm: since ticket 15 the whole garrison comes out beside it, so nobody stays
+	# inside and no storm follows: one open battle, and the odds are still what the turn does.
+	var storm := Forecast.storm_odds(s, CLANS, "stonegate", [], ["kingdom-3"])
+	assert_true(storm.ok, storm.text)
+	assert_eq(storm.battles, ["open"], "one battle outside the walls")
+	assert_false(storm.chained, "no storm after it")
+	taken = 0
 	for i in AutoBattleResolver.ODDS_SAMPLES:
 		var r := TurnResolver.resolve(s, {CROWN: [MoveOrder.new("kingdom-3", "stonegate")], CLANS: [SiegeOrder.storm("stonegate")]},
 			AutoBattleResolver.odds_seed(i), AutoBattleResolver.new())
 		if r.new_state.find_province("stonegate").owner == CLANS:
 			taken += 1
-	assert_eq(odds.wins, taken, "the odds are what the turn does on the same seeds")
+	assert_eq(storm.wins, taken, "the relief's odds are what the turn does too")
 	# A relief with a sally, from the Crown's side, is checked the same way.
 	var relief := Forecast.relief_odds(s, CROWN, MoveOrder.new("kingdom-3", "stonegate"), ["kingdom-1"])
 	assert_true(relief.ok, relief.text)
@@ -132,7 +146,8 @@ func test_a_chained_plan_fights_the_chain_on_each_seed() -> void:
 	for i in AutoBattleResolver.ODDS_SAMPLES:
 		var r := TurnResolver.resolve(s, {CROWN: [MoveOrder.new("kingdom-3", "stonegate"), SiegeOrder.sally("kingdom-1", "kingdom-3")]},
 			AutoBattleResolver.odds_seed(i), AutoBattleResolver.new())
-		if SiegeRules.besiegers(r.new_state, "stonegate").is_empty():
+		# Lifted and still the Crown's (a lost relief now takes the garrison with it, and the fort falls).
+		if SiegeRules.besiegers(r.new_state, "stonegate").is_empty() and r.new_state.find_province("stonegate").owner == CROWN:
 			lifted += 1
 	assert_eq(relief.wins, lifted)
 	# Orders that can't be given have no odds, with the reason.

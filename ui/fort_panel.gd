@@ -294,7 +294,7 @@ func _add_sally(p: Province, viewer: String) -> void:
 	var text := ""
 	if not relief.is_empty():
 		var ra := s.find_army(relief)
-		text = "Relief from %s: %s marches in this turn and meets the siege lines in the open; the armies ticked above go out with it." % [
+		text = "Relief from %s: %s marches in this turn and meets the siege lines in the open; the whole garrison goes out with it, ticked or not." % [
 			s.find_province(ra.location).name, TurnReportText.army_name(s, ra.id, ra.owner)]
 	else:
 		var reach := []
@@ -304,7 +304,7 @@ func _add_sally(p: Province, viewer: String) -> void:
 		if reach.is_empty():
 			text = "Relief: no army of yours can reach %s this turn." % p.name
 		else:
-			text = "Relief: your %s at %s can reach %s this turn. Select one and click %s: the garrison comes out to join it." % [
+			text = "Relief: your %s at %s can reach %s this turn. Select one and click %s: the whole garrison comes out to fight beside it." % [
 				"army" if reach.size() == 1 else "armies", RulerRules._and_list(reach), p.name, p.name]
 	var l := _rules_line("ReliefNote", text, "Relief", RulesCodex.text("relief"), "relief", UiPalette.TEXT_SECONDARY)
 	l.set_meta(REASON, true)

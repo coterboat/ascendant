@@ -220,7 +220,9 @@ func _under_siege(p: Province, inside: Array, foes: Array) -> void:
 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
 	var falls: bool = p.walls <= dmg
 	# Relief with a sally: every free army next to the fort marches in and every garrison army but the ruler's
-	# sallies with it. Through a breach there is no sally: the relief fights beside the garrison there.
+	# sallies with it. Through a breach there is no sally: the relief fights beside the garrison there. Since ticket 15
+	# the whole garrison (the ruler's army too) comes out beside a relief anyway; the sallies stay, harmless, and the
+	# odds (Forecast.relief_odds, the rules' own plan) count everyone who comes out.
 	var relief: Array = ai._free_next_to(p.id)
 	if not relief.is_empty():
 		var need: float = ai._risk(CAPITAL_RELIEF_WIN if cap else RELIEF_WIN)  # #184: less for the aggressive temperament
@@ -992,8 +994,8 @@ func walls_stand(pid: String) -> bool:
 ##
 ## `relief` (newcomer round 4's computer games: "Recalling 2 armies to Crownkeep ... likely win, 88%", and the 11 recalled met the
 ## Clans' 16 outside the walls and lost, then the 8 inside lost the storm): armies of ours that march in this turn as the enemy
-## does. They don't stand behind the walls: they meet the attackers outside first, as a relief (SiegeRules.next_battle), and the
-## storm odds fight them so (Forecast.storm_odds' relief).
+## does. They don't stand behind the walls: they meet the attackers outside, as a relief with the whole garrison beside them
+## (SiegeRules.next_battle, ticket 15), and the storm odds fight them so (Forecast.storm_odds' relief).
 func defense_rate(pid: String, defenders: Array, threats: Array, relief: Array = []) -> float:
 	if defenders.is_empty():
 		return 0.0
@@ -1096,7 +1098,7 @@ func _storm_odds(pid: String, staying: Array, moving: Array, relief: Array) -> D
 ## whole garrison fights beside the relief anyway.
 func _relief_odds(pid: String, relief: Array, sally: Array) -> Dictionary:
 	var foes: Array = ai._foes_at(pid)
-	var with: Array = sally if state.find_province(pid).walls > 0 else ai._mine_at(pid)
+	var with: Array = ai._mine_at(pid)  # ticket 15: the whole garrison fights beside a relief, walls up or down
 	var ratio: float = ai._ratio(relief + with, foes, 1.0, 1.0)
 	if ratio <= AIPlayer.HOPELESS_RATIO:
 		return _rough(0.05)

@@ -121,21 +121,21 @@ func test_every_row_of_the_crossing_table() -> void:
 		["storm", "storm", CROWN, ["kingdom-2"], ["kingdom-2", "beasts-4"]]])
 	r = _resolve(_state(true, -1, ["kingdom-1"]), {CLANS: [storm], CROWN: [SiegeOrder.sally("kingdom-1")]})
 	_check_battles("4 (the sally wins)", r.events, [["open", "gate", "", ["kingdom-1"], ["kingdom-1", "beasts-4"]]])
-	# 5. a relief arrives, garrison holds, besiegers wait: open, relief against besiegers; the garrison stays in.
+	# 5. a relief arrives, besiegers wait: open, and since ticket 15 (the owner's ruling, 2026-12-11) the whole garrison
+	#    comes out to fight beside the relief, from inside, with no sally order.
 	r = _resolve(_state(true), {CROWN: [relief]})
-	_check_battles("5", r.events, [["open", "relief", "", [], ["kingdom-3", "beasts-4"]]])
-	# 6. a relief arrives and a garrison army sallies with it: one open battle together.
+	_check_battles("5", r.events, [["open", "relief_sally", "", ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "kingdom-3", "beasts-4"]]])
+	# 6. a relief arrives and a garrison army sallies with it: one open battle together; the rest of the garrison comes too.
 	r = _resolve(_state(true), {CROWN: [relief, SiegeOrder.sally("kingdom-1", "kingdom-3")]})
-	_check_battles("6", r.events, [["open", "relief_sally", "", ["kingdom-1"], ["kingdom-1", "kingdom-3", "beasts-4"]]])
-	# 7. a relief arrives, besiegers storm, garrison holds: open (relief against besiegers); it loses, so the storm
-	#    follows, and the besiegers fight twice.
+	_check_battles("6", r.events, [["open", "relief_sally", "", ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "kingdom-3", "beasts-4"]]])
+	# 7. a relief arrives, besiegers storm: one open battle, the whole garrison beside the relief; it loses, and with
+	#    nobody left inside no storm follows: the fort falls.
 	r = _resolve(_state(true, -1, ["beasts-4"]), {CROWN: [relief], CLANS: [storm]})
-	_check_battles("7", r.events, [["open", "relief", "", [], ["kingdom-3", "beasts-4"]],
-		["storm", "storm", CROWN, ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "beasts-4"]]])
-	# 8. relief, sally and storm: one open battle (relief and sally), then the storm on those who stayed inside.
+	_check_battles("7", r.events, [["open", "relief_sally", "", ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "kingdom-3", "beasts-4"]]])
+	assert_eq(r.new_state.find_province("stonegate").owner, CLANS, "row 7: nobody stayed inside, so the fort falls")
+	# 8. relief, sally and storm: the same one open battle, and no storm.
 	r = _resolve(_state(true, -1, ["beasts-4"]), {CROWN: [relief, SiegeOrder.sally("kingdom-1", "kingdom-3")], CLANS: [storm]})
-	_check_battles("8", r.events, [["open", "relief_sally", "", ["kingdom-1"], ["kingdom-1", "kingdom-3", "beasts-4"]],
-		["storm", "storm", CROWN, ["kingdom-2"], ["kingdom-2", "beasts-4"]]])
+	_check_battles("8", r.events, [["open", "relief_sally", "", ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "kingdom-3", "beasts-4"]]])
 	# 9. besiegers leave, the garrison sallies: no battle, the siege lines were empty, the siege is lifted.
 	r = _resolve(_state(true), {CLANS: [MoveOrder.new("beasts-4", "blackwood")], CROWN: [SiegeOrder.sally("kingdom-1")]})
 	_check_battles("9", r.events, [])
@@ -168,13 +168,13 @@ func test_every_row_of_the_crossing_table() -> void:
 	_check_battles("14", r.events, [])
 	assert_true(_types(r.events).has("siege_started"))
 	# 15. the owner's army and an enemy arrive together: at the empty fort the winner holds it; at a garrisoned
-	#     fort with no siege the arrivals meet in the open and the garrison stays inside.
+	#     fort with no siege the arrivals meet in the open and (ticket 15) the garrison comes out beside its own.
 	var empty := _state(false)
 	empty.armies = empty.armies.filter(func(a): return not ["kingdom-1", "kingdom-2"].has(a.id))
 	r = _resolve(empty, {CLANS: [arrive], CROWN: [relief]})
 	_check_battles("15 (empty)", r.events, [["open", "empty", "", [], ["kingdom-3", "beasts-4"]]])
 	r = _resolve(_state(false), {CLANS: [arrive], CROWN: [relief]})
-	_check_battles("15 (garrisoned)", r.events, [["open", "relief", "", [], ["kingdom-3", "beasts-4"]]])
+	_check_battles("15 (garrisoned)", r.events, [["open", "relief_sally", "", ["kingdom-1", "kingdom-2"], ["kingdom-1", "kingdom-2", "kingdom-3", "beasts-4"]]])
 	# 16. walls at 0 at the start of the turn, garrison and enemy there: the battle through the breach, on its own,
 	#     in the open; a relief arriving fights beside the garrison, without cover.
 	r = _resolve(_state(true, 0), {})
@@ -276,9 +276,10 @@ func test_cover_only_on_fighters_from_inside_in_sallies_and_breaches_and_no_terr
 	var cases := [
 		# [what, besieged, walls, orders, from inside (cover), not from inside]
 		["a sally", true, -1, {CROWN: [SiegeOrder.sally("kingdom-1")]}, ["kingdom-1"], ["beasts-4"]],
-		["a relief", true, -1, {CROWN: [MoveOrder.new("kingdom-3", "stonegate")]}, [], ["kingdom-3", "beasts-4"]],
+		["a relief (ticket 15: the garrison comes out)", true, -1, {CROWN: [MoveOrder.new("kingdom-3", "stonegate")]},
+			["kingdom-1", "kingdom-2"], ["kingdom-3", "beasts-4"]],
 		["a relief and a sally", true, -1, {CROWN: [MoveOrder.new("kingdom-3", "stonegate"), SiegeOrder.sally("kingdom-1", "kingdom-3")]},
-			["kingdom-1"], ["kingdom-3", "beasts-4"]],
+			["kingdom-1", "kingdom-2"], ["kingdom-3", "beasts-4"]],
 		["the breach", true, 0, {}, ["kingdom-1", "kingdom-2"], ["beasts-4"]],
 	]
 	for c in cases:

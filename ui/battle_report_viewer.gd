@@ -242,11 +242,11 @@ func _add_why() -> void:
 			var loss_label := _text(inner, loss, _tip("No retreats", RulesCodex.text("battle_rounds")), 22, UiPalette.NEGATIVE.lightened(0.3))
 			loss_label.name = "LossLabel"
 			CodexLink.attach(loss_label, "battle_rounds", codex_requested.emit)
-	var alone := TurnReportText.alone_reason(_siege())
-	if not alone.is_empty():  # newcomer round 8 (t16): why a relief fought on its own, outside the walls
-		var alone_label := _text(inner, alone, _tip("Outside the walls", RulesCodex.text("inside_outside")), 20, UiPalette.TEXT_PRIMARY)
-		alone_label.name = "AloneLabel"
-		CodexLink.attach(alone_label, "inside_outside", codex_requested.emit)
+	var relief := TurnReportText.relief_reason(_siege())
+	if not relief.is_empty():  # newcomer round 8 (t16), ticket 15: why the garrison came out beside the arriving army
+		var relief_label := _text(inner, relief, _tip("Outside the walls", RulesCodex.text("relief")), 20, UiPalette.TEXT_PRIMARY)
+		relief_label.name = "ReliefLabel"
+		CodexLink.attach(relief_label, "relief", codex_requested.emit)
 	var why := String(_report.get("why", ""))
 	var why_text := "Why: %s." % _cap(why) if not why.is_empty() else "Why: the report gives no single reason."
 	var why_label := _text(inner, why_text, _why_tooltip(), 24, UiPalette.TEXT_PRIMARY)

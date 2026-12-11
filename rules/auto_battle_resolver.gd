@@ -2654,8 +2654,9 @@ static func siege_sentence(siege: Dictionary, place: String, names: Array, terra
 		"relief":
 			return "At %s, a relief army of the %s met the %s siege lines outside the walls, where nobody holds the ground." % [place, owner, theirs]
 		"relief_sally":
-			return "At %s, a relief army of the %s reached the walls and met the %s siege lines, and the garrison sallied to join it. Outside the walls nobody holds the ground." % [
-				place, owner, theirs]
+			# Ticket 15: every arrival at its own walled, garrisoned fort with an enemy there fights so, besieged or not.
+			return "At %s, the garrison of the %s came out to fight beside its army as it arrived, against the %s. Outside the walls nobody holds the ground." % [
+				place, owner, them if not them.is_empty() else "enemy"]
 		"rivals":
 			return "At %s, the %s met outside the walls, where nobody holds the ground." % [place, everyone]
 		"empty":

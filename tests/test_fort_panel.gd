@@ -458,9 +458,11 @@ func test_relief_queues_sallies_for_every_garrison_army_but_the_rulers() -> void
 	map.select_army("kingdom-7")
 	var preview := map.preview_move("stonegate")
 	assert_true(preview.contains("relief"), "a relief: %s" % preview)
-	assert_true(preview.contains("The garrison comes out to join you"), preview)
+	# Ticket 15: the whole garrison comes out beside the relief, the ruler's army too, whatever the ticks say.
+	assert_true(preview.contains("Your garrison comes out with you"), preview)
 	assert_true(preview.contains(TurnReportText.army_name(s, "kingdom-3")) and preview.contains(TurnReportText.army_name(s, "kingdom-4")), preview)
-	assert_true(preview.contains("%s stays inside" % ruler.ruler.type.name), "the ruler stays inside: %s" % preview)
+	assert_true(preview.contains(TurnReportText.army_name(s, ruler.id)), "the ruler's army comes out too: %s" % preview)
+	assert_false(preview.contains("Untick") or preview.contains("stay inside)") or preview.contains("stays inside)"), "nothing says it can stay in: %s" % preview)
 	assert_eq(map.queue_move("kingdom-7", "stonegate"), "")
 	var sallies := _siege_orders(map)
 	var by_army := {}
@@ -471,7 +473,7 @@ func test_relief_queues_sallies_for_every_garrison_army_but_the_rulers() -> void
 	assert_eq(by_army.keys().size(), 2, "every garrison army but the ruler's")
 	assert_true(by_army.has("kingdom-3") and by_army.has("kingdom-4"))
 	assert_false(by_army.has(ruler.id), "the ruler stays inside")
-	assert_true(map.status_text.contains("join"), map.status_text)
+	assert_true(map.status_text.contains("the whole garrison comes out to fight beside it"), map.status_text)
 	map.select_province("stonegate")
 	assert_true(_node(_fort(map), "ReliefNote").text.contains("Westwatch"), "the fort panel shows the relief: %s" % _node(_fort(map), "ReliefNote").text)
 	# Cancelling the relief move removes the tied sallies (the rules' re-check).
@@ -494,7 +496,7 @@ func test_a_sally_ticked_before_the_relief_goes_out_with_it() -> void:
 	assert_eq(sallies.size(), 1, "still one sally for the army")
 	assert_eq(sallies[0].with_army, "kingdom-7", "now tied to the relief, so it stays in if the relief never comes")
 	var line: String = Array(map.orders.order_texts()).filter(func(t): return t.begins_with("Relief for Stonegate"))[0]
-	assert_true(line.contains("The garrison comes out to join you: the Crown's 3rd"), line)
+	assert_true(line.contains("Your garrison comes out with you, keeping +%d cover: the Crown's 3rd" % FortData.COVER_DEFENSE), line)
 	map.free()
 
 
@@ -793,7 +795,7 @@ func test_battle_viewer_chips_for_storm_open_and_breach() -> void:
 	assert_eq(String(relief.text), "Outside the walls: nobody holds the ground", "no cover line in a relief-only battle")
 	# The report line's "where they met" for each kind of battle at a fort (TurnReportText).
 	var where := {"sally": "outside the walls, as the garrison sallied", "relief": "outside the walls, as a relief arrived",
-		"relief_sally": "outside the walls, as a relief arrived and the garrison sallied to join it", "rivals": "outside the walls"}
+		"relief_sally": "outside the walls, as an army arrived and the garrison came out to fight beside it", "rivals": "outside the walls"}
 	for why in where:
 		assert_eq(TurnReportText.siege_where(_siege_battle("open", why)), where[why], why)
 	assert_eq(TurnReportText.siege_where(_siege_battle("storm", "storm")), "", "a storm keeps its held / attacked line")

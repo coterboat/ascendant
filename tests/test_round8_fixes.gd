@@ -70,7 +70,7 @@ func test_a_lone_commander_is_one_fighter_not_zero() -> void:
 	assert_true(TooltipText.from_breakdown(b).contains("= Fighters: 1"), TooltipText.from_breakdown(b))
 
 
-# --- 2. a relief or a lone arrival at your own fort fights alone first ----------------------------------------
+# --- 2. a relief or a lone arrival at your own fort: ticket 15, the garrison comes out to fight beside it ----------------
 
 const Fx := preload("res://tests/siege_fixtures.gd")
 
@@ -87,66 +87,72 @@ func _lone_arrival() -> GameState:
 	return s
 
 
-func test_the_rules_have_an_arrival_at_your_own_fort_fight_alone_outside_the_walls() -> void:
-	# Read, not changed: SiegeRules.next_battle makes the arrival a relief, fought outside the walls without the garrison.
+func test_the_rules_have_the_garrison_fight_beside_an_arrival_at_your_own_fort() -> void:
+	# Ticket 15 (the owner's ruling, 2026-12-11): SiegeRules.next_battle brings the garrison of 20 out beside the arriving Spearman.
 	var s := _lone_arrival()
 	var r := Fx.resolve(s, {CROWN: [MoveOrder.new("kingdom-2", "stonegate")], CLANS: [MoveOrder.new("beasts-1", "stonegate")]}, true)
-	var alone := []
+	var joint := []
 	for e in r.events:
 		var siege = e.get("numbers", {}).get("siege", {})
-		if siege is Dictionary and String(siege.get("why", "")) == "relief":
-			alone.append(e)
-	assert_eq(alone.size(), 1, "one battle outside the walls, as a relief arrived")
-	if alone.size() == 1:
-		assert_true((alone[0].armies as Array).has("kingdom-2"), "the arrival fought")
-		assert_false((alone[0].armies as Array).has("kingdom-1"), "the garrison of 20 stayed inside")
-		assert_false(TurnReportText.alone_reason(alone[0].numbers.siege).is_empty(), "the report says why it fought alone")
-		var line := TurnReportText.line(alone[0], r.events, r.new_state)
-		assert_true(line.contains("Why the arriving army fought alone"), "the turn report's battle line says why: %s" % line)
+		if siege is Dictionary and String(siege.get("why", "")) == "relief_sally":
+			joint.append(e)
+	assert_eq(joint.size(), 1, "one battle outside the walls, the garrison beside the arrival")
+	if joint.size() == 1:
+		assert_true((joint[0].armies as Array).has("kingdom-2"), "the arrival fought")
+		assert_true((joint[0].armies as Array).has("kingdom-1"), "the garrison of 20 came out beside it")
+		assert_eq(Array(joint[0].numbers.siege.from_inside), ["kingdom-1"], "the garrison fights from inside, with its cover")
+		assert_false(TurnReportText.relief_reason(joint[0].numbers.siege).is_empty(), "the report says why the garrison came out")
+		var line := TurnReportText.line(joint[0], r.events, r.new_state)
+		assert_true(line.contains("Why the garrison came out"), "the turn report's battle line says why: %s" % line)
+		assert_true(String(joint[0].text).contains("came out to fight beside its army as it arrived"), "the event says so: %s" % joint[0].text)
 		var viewer := BattleReportViewer.new()
-		viewer.show_event(alone[0], r.new_state)
-		assert_eq(viewer.find_children("AloneLabel", "", true, false).size(), 1, "and the battle report's why panel")
+		viewer.show_event(joint[0], r.new_state)
+		assert_eq(viewer.find_children("ReliefLabel", "", true, false).size(), 1, "and the battle report's why panel")
 		viewer.free()
 
 
-func test_the_march_forecast_says_it_fights_alone_with_that_fights_own_odds() -> void:
+func test_the_march_forecast_says_the_garrison_comes_out_with_that_fights_own_odds() -> void:
 	var s := _lone_arrival()
 	var odds := Forecast.arrival_odds(s, CROWN, ["kingdom-2"], "stonegate")
-	assert_true(bool(odds.get("alone", false)), "the forecast knows it arrives alone")
-	assert_eq(int(odds.get("fighters", 0)), 1, "it fights with its own one fighter, not the garrison's 20")
-	assert_eq(String(odds.get("label", "")), "likely loss", "one Spearman against 13 Clans")
+	assert_true(bool(odds.get("garrison_out", false)), "the forecast knows the garrison comes out")
+	assert_eq(int(odds.get("fighters", 0)), 21, "it fights with its own one fighter and the garrison's 20")
+	assert_eq(String(odds.get("label", "")), "likely win", "21 Crown, the 20 with cover, against 13 Clans")
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
 	assert_eq(String(g.kind), "own_fort")
-	assert_eq(String(g.lines[0]), "Stonegate: fights outside, alone first", "%s" % [g.lines])
+	assert_eq(String(g.lines[0]), "Stonegate: garrison fights with you", "%s" % [g.lines])
+	assert_true(String(g.lines[0]).length() <= MoveGlance.HEAD_CHARS, "the bold first line fits uncut: %s" % g.lines[0])
 	assert_eq(String(g.lines[1]), "if the Clans' army (~13) comes:", g.lines[1])
-	assert_true(String(g.lines[2]).begins_with("likely loss") and String(g.lines[2]).contains("your 1 fighter falls"), g.lines[2])
+	assert_true(String(g.lines[2]).begins_with("likely win"), g.lines[2])
 	for line in g.lines:
 		assert_true(String(line).length() <= 44, "fits the card's line: %s" % line)
-	assert_true(String(g.full).contains("arrives outside the walls as a relief"), "the paragraph says the rule: %s" % g.full)
-	assert_true(String(g.full).contains("your arriving army would fight them alone"), g.full)
+	assert_false(String(g.full).contains("alone"), "nothing says it fights alone: %s" % g.full)
+	assert_true(String(g.full).contains("the whole garrison comes out to fight beside it"), "the paragraph says the rule: %s" % g.full)
+	assert_true(String(g.full).contains("your arriving army and the garrison would fight them together"), g.full)
 	# Without the rival next door there is nothing to fight, and the card says only "your own keep".
 	s.armies = s.armies.filter(func(a): return a.owner != CLANS)
 	var quiet := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "stonegate")
 	assert_true(String(quiet.lines[0]).begins_with("Stonegate: your own"), "%s" % [quiet.lines])
 
 
-func test_a_relief_line_says_it_fights_the_besiegers_alone() -> void:
+func test_a_relief_line_says_the_garrison_comes_out_with_it() -> void:
 	var s := _lone_arrival()
 	s.find_army("beasts-1").location = "stonegate"  # now besieging
 	s.find_army("kingdom-1").ruler = null
 	var o := OrdersController.new(s, CROWN)
 	var g := MoveGlance.build(o, "kingdom-2", "stonegate")
 	assert_eq(String(g.kind), "relief")
-	assert_true((g.lines as Array).has("fights outside the walls, garrison too") or (g.lines as Array).has("outside the walls: fights them alone"),
-		"%s" % [g.lines])
+	assert_true((g.lines as Array).has("your garrison comes out with you"), "%s" % [g.lines])
+	for line in g.lines:
+		assert_false(String(line).contains("alone"), "%s" % [g.lines])
 
 
-func test_only_a_relief_battle_says_it_fought_alone() -> void:
-	var siege := {"kind": "open", "why": "relief"}
-	assert_true(TurnReportText.alone_reason(siege).contains("arrives outside them, as a relief"), TurnReportText.alone_reason(siege))
-	assert_eq(TurnReportText.alone_reason({"kind": "open", "why": "sally"}), "")
-	assert_eq(TurnReportText.alone_reason({"kind": "storm", "why": "storm"}), "")
+func test_only_a_relief_battle_with_the_garrison_says_why_it_came_out() -> void:
+	var siege := {"kind": "open", "why": "relief_sally"}
+	assert_true(TurnReportText.relief_reason(siege).contains("the whole garrison comes out to fight beside it"), TurnReportText.relief_reason(siege))
+	assert_eq(TurnReportText.relief_reason({"kind": "open", "why": "sally"}), "")
+	assert_eq(TurnReportText.relief_reason({"kind": "open", "why": "relief"}), "")
+	assert_eq(TurnReportText.relief_reason({"kind": "storm", "why": "storm"}), "")
 
 
 # --- 3. the danger line on a march into your own province --------------------------------------------------

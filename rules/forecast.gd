@@ -94,17 +94,15 @@ static func _fort_move(state: GameState, fid: String, order: MoveOrder, others: 
 		if not enemies.is_empty():
 			out.enemy_present = true
 			out.siege_row = "relief"
-			var tied := 0
-			for o in others:
-				if o is SiegeOrder and o.is_sally() and o.with_army == army.id:
-					tied += 1
 			out.text += " It arrives outside the walls as a relief: it meets the %s siege lines there in the open, where nobody gets walls or ground, and it gets no cover." % \
 				RulerRules._possessive(_faction_name(state, enemies[0].owner))
-			out.text += " %s." % ("%s from the garrison sally to fight beside it, with their cover" % _count(tied, "army", "armies") if tied > 0
-				else "Order the garrison to sally with it to fight together")
+			if dest.walls > 0 and not garrison.is_empty():  # ticket 15: the whole garrison comes out beside it (SiegeRules.next_battle)
+				out.text += " " + GARRISON_JOINS % [_count(garrison.size(), "army", "armies"), FortData.COVER_DEFENSE]
 		else:
 			out.siege_row = "own"
 			out.text += " If an enemy army arrives there this turn too, you meet outside the walls, where nobody gets walls or ground."
+			if dest.walls > 0 and not garrison.is_empty():
+				out.text += " " + GARRISON_JOINS % [_count(garrison.size(), "army", "armies"), FortData.COVER_DEFENSE]
 		return out
 	var holds := state.garrison_at(dest.id)  # IND-1 (#142): a neutral fort's Free Holds garrison is not an owner's garrison
 	if holds != null and dest.owner.is_empty():
@@ -483,15 +481,10 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 		return {"ok": false}
 	var walls_up := state.sieges and p.fort_level > 0 and p.walls > 0
 	var inside: Array = SiegeRules.garrison(state, to_id) if walls_up else []
-	# Newcomer round 8 (t14, t16): at your own fort with its walls standing, your armies already there are its garrison, inside the walls,
-	# and an army marching in arrives outside them (SiegeRules.next_battle: a relief). Rivals who come meet the arriving army there first,
-	# on its own: the garrison stays inside unless it sallies. A lone Wickwarden marching into a keep held by 22 was destroyed so, and so was
-	# a relief of the besieged capital; the forecast had counted the garrison beside them.
-	var alone := walls_up and p.owner == faction_id and not inside.is_empty()
-	if alone:
-		ours = ours.filter(func(a): return not inside.has(a) or army_ids.has(a.id))
-		if ours.is_empty():
-			return {"ok": false}
+	# Newcomer round 8 (t14, t16) and ticket 15 (the owner's ruling, 2026-12-11): at your own fort with its walls standing, your armies
+	# already there are its garrison, inside the walls, and an army marching in arrives outside them (SiegeRules.next_battle: a relief).
+	# Rivals who come meet it there in the open, and the whole garrison comes out to fight beside it, keeping its cover (from_inside).
+	var garrison_out := walls_up and p.owner == faction_id and not inside.is_empty()
 	var by_faction := {faction_id: ours}
 	var holders := []
 	for a in state.armies:
@@ -519,7 +512,7 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	for a in inside:
 		inside_n += fighters_of(a)
 	if theirs <= 0.0 or mine / theirs >= DANGER_SAFE_RATIO:
-		return {"ok": true, "safe": true, "arrivals": ids, "alone": alone, "inside": inside_n}
+		return {"ok": true, "safe": true, "arrivals": ids, "garrison_out": garrison_out, "inside": inside_n}
 	var fids: Array = by_faction.keys()
 	fids.sort()
 	var sides := []
@@ -528,12 +521,13 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	var ctx := {"kind": "province", "defender": holders[0] if holders.size() == 1 else "", "province": p, "province_ids": [to_id],
 		"state": state}
 	if walls_up and p.owner == faction_id:
-		ctx["siege"] = SiegeRules.siege_block(state, p, SiegeRules.OPEN, "relief" if alone else "empty", fids, [])
+		ctx["siege"] = SiegeRules.siege_block(state, p, SiegeRules.OPEN, "relief_sally" if garrison_out else "empty", fids,
+			inside if garrison_out else [])
 	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["safe"] = false
 	odds["arrivals"] = ids
-	odds["alone"] = alone
+	odds["garrison_out"] = garrison_out
 	odds["inside"] = inside_n
 	var n := 0
 	for a in ours:
@@ -542,9 +536,13 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	return odds
 
 
-## Newcomer round 8: why an army marching into its own fort fights on its own (SiegeRules.next_battle, a relief), for the forecast; the
-## province and its garrison ("14 fighters") fill it in.
-const ALONE_RULE := "The walls of %s stand and its garrison (%s) is inside, so an army marching in arrives outside the walls as a relief: whoever is there or comes this turn fights it first, in the open and on its own, before it can join the garrison, which stays inside unless ordered to sally with it."
+## Newcomer round 8 and ticket 15: what happens to an army marching into its own fort when rivals come (SiegeRules.next_battle, a relief
+## with the garrison beside it), for the forecast; the province, its garrison ("14 fighters") and the cover fill it in.
+const GARRISON_RULE := "The walls of %s stand and its garrison (%s) is inside, so an army marching in arrives outside the walls as a relief: whoever is there or comes this turn meets it in the open, and the whole garrison comes out to fight beside it, keeping +%d cover from its fort; the arriving army gets none. If they lose, the garrison that came out falls too."
+
+## Ticket 15: the move forecast's sentence for a march into your own walled fort with a garrison inside (_fort_move), filled with the
+## garrison's armies ("2 armies") and the cover.
+const GARRISON_JOINS := "If an enemy is there or arrives too, the garrison (%s, your ruler's too if inside) comes out to fight beside it, with +%d cover; if they lose, the garrison that came out falls too."
 
 
 ## The paragraph's sentence for arrival_odds: who is next door and what it would be if they all came. "" when nobody could come.
@@ -556,12 +554,12 @@ static func arrivals_text(state: GameState, faction_id: String, to_id: String, o
 	if rivals.is_empty() or p == null:
 		return ""
 	var text := "Next door, %s could march into %s this turn too." % [arrivals_words(state, rivals), p.name]
-	if bool(odds.get("alone", false)):
-		text += " " + ALONE_RULE % [p.name, _count(int(odds.get("inside", 0)), "fighter")]
+	if bool(odds.get("garrison_out", false)):
+		text += " " + GARRISON_RULE % [p.name, _count(int(odds.get("inside", 0)), "fighter"), FortData.COVER_DEFENSE]
 	if bool(odds.get("safe", false)):
 		return text + " If they all came, what you bring is far stronger than what you can see of them."
-	if bool(odds.get("alone", false)):
-		text += " If they all came, your arriving army would fight them alone: %s." % odds_text(odds)
+	if bool(odds.get("garrison_out", false)):
+		text += " If they all came, your arriving army and the garrison would fight them together: %s." % odds_text(odds)
 	else:
 		text += " If they all came, you would fight them there: %s." % odds_text(odds)
 	if loss_risky(odds):
