@@ -577,6 +577,7 @@ Crown's, and that is not an AI distance; per the brief there is no fourth guess.
 (`-- --case SEED:LOSER:TURN`, with an opt-in `on_plan` hook in the simulator that changes nothing when unused) and the try-3 patch
 `docs/tickets-1210/14-cover-reach-1211.patch` (tries 1 and 2 are it without the later constants). Merged 9c1b188; no game code
 changed. Question for you under For Alex (ticket 14).
+**Full suite on 9c1b188: compile 629 scripts checked, 0 failed; 2504 passed, 0 failed, 0 SCRIPT ERROR.**
 
 ### 12-11: ticket 15, an arriving stack fights beside the garrison (the owner's ruling)
 
