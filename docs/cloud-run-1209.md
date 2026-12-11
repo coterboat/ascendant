@@ -6,7 +6,7 @@
 before it was green on a332c73 (2491 passed, 0 failed). The suite on the relief merge is in the 12-11 entry below once it lands.
 **The owner's brief for this run (12-11, via the director):** depth, not breadth. Ascendant gets only the open balance tickets: no new
 features, art or maps. **Order:** (1) ticket 15, the relief rule: done and merged (12-11 entry below). (2) Then, one at a time, each
-finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (three misses, nothing kept) (Harvest, 3% against 10-20%), ticket 11 (game length).
+finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (three misses, nothing kept), ticket 11 (diagnosis only, stopped before tries) (Harvest, 3% against 10-20%), ticket 11 (game length).
 For each: state the target first, change data before rules, compare on the same seeds with 60 or more games (a few points is noise),
 run the full suite, and stop at the first change that lands in band; after three misses, stop and write what the three showed.
 (3) Then one source-barred newcomer on Noonfork, then stop and report. **Tools:** tools/autoplay/three_way.gd (60 games, seeds 1-60),
@@ -72,6 +72,14 @@ on this work; 0 crashes and 0 error lines in every one)
   figures). Everything Candlewake waits on your verdict on their base art.
 
 ## For Alex
+
+**Ticket 11 (12-11): game length; what next?** (details in the 12-11 ticket 11 entry; the gate question is the director's card
+ASC-LENGTH-1211)
+- **My pick: a land-share win for games of three only** (a new rule, so yours). Its share and hold length are tuned against the
+  25-42% band before anything is kept; the readout gives a median near 15, but as played it would change the winner in half the games.
+  Two-seat games stay untouched.
+- Faster two-seat games through the march and the stand-offs (computer aggression, Free Holds), re-recording the gates (ASC-LENGTH-1211).
+- Restate the brief's 10-16 to what the game gives (about 20 for two seats, about 30 for three) and close the ticket.
 
 **Ticket 12 (12-11): Harvest missed three times; what next?** (details in the 12-11 ticket 12 entry)
 - **My pick: read W3 over the Harvest presets only** (the Vigil's ruler has no Harvest and is 47% of the pooled force); try 3's numbers
@@ -549,6 +557,40 @@ shutdown lines about resources still in use at exit, as on every run).
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### 12-11: ticket 11, game length: diagnosis only; stopped before any try
+
+**Scope (the director, 12-11, option b):** the byte gates stay frozen (two-seat Crown-Clans games are the game the owner last played and
+called good; re-recording them is his call, filed as ASC-LENGTH-1211). Tries may change only games with the Candlewake or games of three.
+**Target as the brief sets it:** a median of 10-16 turns, with the keep rule of tickets 12 and 14 (three-way 25-42% each, pairs 40% or
+more, C3, draws under 10%).
+**Baseline (eebd99a; decisive games; q25 / median / q75 / q90; share at 16 or fewer):** Crown-Clans 16.5 / 20 / 25 / 30.2, 25%;
+Crown-CW 18 / 22 / 33.2 / 44.2, 17%; Clans-CW 18 / 20 / 27 / 39.4, 14% (3 unfinished); three-way 24 / 31 / 40.5 / 46.2, 3% (1 draw).
+The ticket's 25 and 23 for the Candlewake pairs are stale; eebd99a measures 22 and 20.
+**Where the turns go** (`tools/autoplay/length_diag.gd`, which reads the same games through the simulator's opt-in hook; it matched
+pairs.gd in 180 of 180 games and three_way.gd in 60 of 60). Median turns per phase:
+
+| | marching (before the first rival siege) | besieging | last capital | stalemate (between sieges) | length |
+|---|---|---|---|---|---|
+| Crown-Clans | 11 | 4 | 0 | 2 | 20 |
+| Crown-CW | 12 | 4 | 0 | 3 | 22 |
+| Clans-CW | 16 | 3 | 0 | 0 | 20 |
+| three-way | 14 | 7 | 0 | 10 | 31 |
+
+Share of the extra length in games over 16 (marching / besieging / last capital / stalemate): Crown-Clans 26 / 25 / 5 / 45%;
+Crown-CW 29 / 28 / 4 / 39%; Clans-CW 39 / 16 / 6 / 39%; three-way 3 / 38 / 2 / 57%. A capital siege lasts 2-3 turns at the median: the
+walls are not where the turns go. The turns go to the long march before the first siege and to stand-offs between sieges that broke off
+or were lifted. Losers pull everything into the capital and sit there (Crown-Clans: 40 of 59, a median 9 turns); a clear winner rarely
+fails to close (a median 0-1 turns from twice the fighters to the end).
+**What scope (b) can reach:** Crown-Clans none (371 turns above 16, fixed by construction). The Candlewake pairs: in principle all, but a
+Candlewake-only data or AI lever reaches only the turns of the games it wins (56% and 55%), by making it win sooner; Clans-CW already
+misses C3 (the Clans at 37%), so that lever pushes the wrong way. The three-way: all 979 turns above 16, but only with a new rule gated
+to games of three (a land-share win). Read as played, "half of Noonfork's 18 provinces for 3 turn ends" would end the games at a median
+of 15 (34 of 60 at 16 or fewer), but it would crown a different faction than the actual winner in 30 of 60 games.
+**Why no tries.** The director's instruction: if the length is mostly in what only the owner can move, stop after the diagnosis. Here
+the one lever that reaches the band is a new victory rule, and this run's brief is no new features; the Candlewake-only data lever
+works against C3; every siege lever changes Crown-Clans games. Three data tries would have spent the budget on known misses.
+Question for you under For Alex (ticket 11). Merged as a tool and docs only; game files and every gate unchanged.
 
 ### 12-11: ticket 12, Harvest (W3): three misses, nothing kept
 
