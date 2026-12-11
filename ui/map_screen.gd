@@ -1322,8 +1322,9 @@ func change_via(index: int) -> void:
 func cancel_order(index: int) -> void:
 	var before := _orders_about()
 	var about: Array = before[index].about if index >= 0 and index < before.size() else []  # the order's card, its army's, its places'
+	var meant := orders.cancel_warning(index, true)  # newcomer round 13 (t15): a merge cancelled says what that leaves behind
 	var reason := orders.cancel(index)
-	status_text = reason if not reason.is_empty() else "Order cancelled." + _removed_text(orders.last_removed())
+	status_text = reason if not reason.is_empty() else (meant if not meant.is_empty() else "Order cancelled.") + _removed_text(orders.last_removed())
 	_status_about(before, about)
 	if reason.is_empty():
 		GameAudio.sfx("order_cancelled")

@@ -461,6 +461,9 @@ func _add_actions(a: Army, box: Control) -> void:
 		if orders.orders()[i] is MusterOrder:  # ARM-1: say which: an army can have a muster and a move
 			cancel.text = "Cancel muster"
 			cancel.tooltip_text = TooltipText.plain("Cancel muster", "Cancel this split, merge or swap. Orders that rely on it, like a move for the army it formed, go with it, and the status line says which. Nothing happens until the turn ends.")
+			var warning := orders.cancel_warning(i)  # newcomer round 13 (t15): what cancelling it leaves behind, before the click
+			if not warning.is_empty():
+				cancel.tooltip_text += "\n\n" + TooltipText.wrap_text(warning)
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		actions.add_child(cancel)
