@@ -6,7 +6,7 @@
 before it was green on a332c73 (2491 passed, 0 failed). The suite on the relief merge is in the 12-11 entry below once it lands.
 **The owner's brief for this run (12-11, via the director):** depth, not breadth. Ascendant gets only the open balance tickets: no new
 features, art or maps. **Order:** (1) ticket 15, the relief rule: done and merged (12-11 entry below). (2) Then, one at a time, each
-finished before the next: ticket 14 (the Candlewake capital walk-in), ticket 12 (Harvest, 3% against 10-20%), ticket 11 (game length).
+finished before the next: ticket 14 (the Candlewake capital walk-in: three misses, nothing kept, 12-11 entry), ticket 12 (Harvest, 3% against 10-20%), ticket 11 (game length).
 For each: state the target first, change data before rules, compare on the same seeds with 60 or more games (a few points is noise),
 run the full suite, and stop at the first change that lands in band; after three misses, stop and write what the three showed.
 (3) Then one source-barred newcomer on Noonfork, then stop and report. **Tools:** tools/autoplay/three_way.gd (60 games, seeds 1-60),
@@ -72,6 +72,12 @@ on this work; 0 crashes and 0 error lines in every one)
   figures). Everything Candlewake waits on your verdict on their base art.
 
 ## For Alex
+
+**Ticket 14 (12-11): the capital walk-in missed three times; what next?** (details in the 12-11 ticket 14 entry)
+- **My pick: a new ticket pairing try 1's cover (reach 3, every computer seat; cheap falls 34 to 16) with a counterweight for the
+  Candlewake, so they win by something other than walk-ins.** Built only on your go, with the same method.
+- Leave the walk-in as it is and accept the Clans under the band (23.3%, 37% against the Candlewake).
+- Take try 1 alone and accept the Candlewake falling under the band (28.3%, seat 3 at 16.7%) and longer games.
 
 **Your answers (12-10 ~02:30Z, via the director):** ASC-RULINGS-1209 "Keep all of it as built": nothing reverted; the open calls
 below are filed as tickets in `docs/tickets-1210/` (ten files, in the issues' shape, not opened on GitHub). ASC-3WAY-1209 "Keep
@@ -537,6 +543,40 @@ shutdown lines about resources still in use at exit, as on every run).
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### 12-11: ticket 14, the capital walk-in: three misses, nothing kept
+
+**Target (the director's, 12-11), all together on seeds 1-60:** cheap capital falls down from 34 of 60 (Crown 14 / Clans 7 /
+Candlewake 20); each faction and each seat 25-42% (today 40.0 / **23.3** / 35.0; seats 30.0 / 35.0 / 33.3); draws under 10%; the pair
+floors held (C3 40-60%; today Crown-CW has the Crown at 42%, Clans-CW the Clans at **37%**).
+**Diagnosis first (ten cheap falls on 423e5a3, table in `docs/tickets-1210/14-long-vigil-guard.md`).** In seven of ten the loser's main
+army was three or more moves from home and kept marching away (to mass, capture or besiege) while a rival army it could see stood two
+or three moves out. The capital cover only reacts to a rival exactly two moves away and recalls only armies within two moves; the
+garrison rule keeps only armies already home; the last-turn defence recalls only adjacent armies. So nothing turned a host three moves
+out back, and by the time the rival is next door the computer's own note says "no army of ours is near enough to come back". The other
+three were not walk-ins (a bigger army won; a host squeezed by both rivals; a garrison that sallied and never came back).
+**Three tries, AI constants only (`_cover_capital`), every computer seat at once in games with the Candlewake; Crown-Clans games keep
+the two-move reach (byte gates unchanged):** (1) cover reach 3; (2) reach 3, needing only an even chance at three moves; (3) try 2 plus
+reach 4 for the Candlewake's own computer.
+
+| | before | try 1 | try 2 | try 3 |
+|---|---|---|---|---|
+| wins Crown / Clans / CW | 40.0 / **23.3** / 35.0 | 41.7 / **18.3** / 28.3 | **45.0** / 28.3 / **23.3** | **45.0** / 26.7 / **18.3** |
+| wins by seat | 30.0 / 35.0 / 33.3 | 41.7 / 30.0 / **16.7** | 38.3 / 41.7 / **16.7** | 31.7 / 28.3 / 30.0 |
+| unfinished / draws / median length | 0 / 1 / 31 | 7 / 0 / 36 | 2 / 0 / 34.5 | 6 / 0 / 36 |
+| cheap-fall games (Crown / Clans / CW) | 34 (14 / 7 / 20) | **16** (6 / 2 / 10) | 27 (5 / 9 / 18) | 20 (3 / 11 / 8) |
+| pairs: Crown-CW, Crown share | 42% | **38%** | **36%** | 46% (6 unfinished) |
+| pairs: Clans-CW, Clans share | **37%** | **39.7%** | **39%** | 44% (10 unfinished) |
+
+**What the three showed.** The cover works: at full reach cheap falls halve (34 to 16). But the Candlewake win mostly by those
+walk-ins (16 cheap capitals before, 3-6 after), so closing them drops the Candlewake to 18-28% while the Crown, which takes capitals by
+force, rises to 42-45%. A long cover also stalls games (up to 7 unfinished, median 36 turns) and hurts the Clans most (it keeps the
+ruler's recruits home). Seat 3 fell to 16.7% in tries 1 and 2; the cause was not found. Try 3 held the pair floors only by making the
+Candlewake hold back, with 6 and 10 pair games unfinished. Closing the walk-in needs a counterweight for the Candlewake's attack or the
+Crown's, and that is not an AI distance; per the brief there is no fourth guess. Kept: the diagnostic `tools/autoplay/fall_diag.gd`
+(`-- --case SEED:LOSER:TURN`, with an opt-in `on_plan` hook in the simulator that changes nothing when unused) and the try-3 patch
+`docs/tickets-1210/14-cover-reach-1211.patch` (tries 1 and 2 are it without the later constants). Merged 9c1b188; no game code
+changed. Question for you under For Alex (ticket 14).
 
 ### 12-11: ticket 15, an arriving stack fights beside the garrison (the owner's ruling)
 
