@@ -324,6 +324,9 @@ func _recruit_rows_stay() -> void:
 	var other := map.cards.details.find_child("RecruitAt_%s" % String(picked[0]).validate_node_name(), true, false) as Button
 	_check(other != null and not other.disabled, "the other fort in the picker takes recruits")
 	if other != null:
+		# Newcomer round 13 (t26): the picker is under the recruit rows, so the player scrolls down to it first.
+		map.cards.scroll.ensure_control_visible(other)
+		await _frames(4)
 		await _click(_centre(other))
 		await _frames(8)
 		_check(map.selected_province_id == String(picked[0]), "the picker moved to %s" % picked[0])

@@ -293,7 +293,28 @@ func adopt_forecast(panel: Control) -> void:
 	panel.offset_bottom = 0
 	if not panel.visibility_changed.is_connected(_set_forecast_hint):
 		panel.visibility_changed.connect(_set_forecast_hint)
+	if panel is ForecastGlance and not (panel as ForecastGlance).shown.is_connected(fit_forecast_slot):
+		(panel as ForecastGlance).shown.connect(fit_forecast_slot)
+		panel.visibility_changed.connect(fit_forecast_slot)
+		forecast_slot.resized.connect(fit_forecast_slot)
 	_set_forecast_hint()
+
+
+## Newcomer round 13 (t27): the forecast's lines wrap rather than end in "...", so the slot is as tall as the forecast needs, FORECAST_H
+## at least (the hint's height while nothing is hovered). It changes only while the pointer is on the board, hovering a province.
+func fit_forecast_slot() -> void:
+	var want := FORECAST_H
+	var width := forecast_slot.size.x if forecast_slot.size.x > 1.0 else details.size.x
+	if forecast_glance is ForecastGlance and forecast_glance.visible and width > 1.0:
+		want = maxf(want, (forecast_glance as ForecastGlance).height_for(width))
+	if not is_equal_approx(forecast_slot.custom_minimum_size.y, want):
+		forecast_slot.custom_minimum_size.y = want
+		_want_layout()
+
+
+## The forecast slot's height now (FORECAST_H, or more for a forecast whose lines wrap).
+func forecast_h() -> float:
+	return forecast_slot.custom_minimum_size.y
 
 
 ## What the slot says while nothing is hovered (and nothing at all while a forecast shows).
@@ -502,7 +523,7 @@ func fit(max_height: float) -> void:
 		# The forecast slot shows when the scroll keeps a useful height beside it; in a squeezed card the pinned actions win.
 		var sep := float(details.get_theme_constant("separation"))
 		var pinned_h := (pinned.get_combined_minimum_size().y + sep) if pinned.visible else 0.0
-		_update_forecast_slot(max_height - header_h - padding - pinned_h - FORECAST_H - sep >= FORECAST_SCROLL_MIN)
+		_update_forecast_slot(max_height - header_h - padding - pinned_h - forecast_h() - sep >= FORECAST_SCROLL_MIN)
 	var room := maxf(max_height - header_h - padding - _pinned_height(), SCROLL_MIN)
 	var want := clampf(holder.get_combined_minimum_size().y, SCROLL_MIN, room)
 	if not is_equal_approx(scroll.custom_minimum_size.y, want):
@@ -568,7 +589,7 @@ func _pinned_height() -> float:
 	if pinned.visible:
 		h += pinned.get_combined_minimum_size().y + sep
 	if forecast_slot.visible and forecast_slot.get_parent() == details:
-		h += FORECAST_H + sep
+		h += forecast_h() + sep
 	return h
 
 

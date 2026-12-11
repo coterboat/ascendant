@@ -408,6 +408,38 @@ func merged_into(id: String) -> Dictionary:
 	return {}
 
 
+## Newcomer round 13 (t15): what cancelling the order at `index` undoes beyond itself, in plain words, so the order's card can say it before
+## the click and the status line after it; "" when nothing. A merge: the army merged in stays apart, and a march of the army it joins
+## goes without it ("If you cancel this merge, the Crown's 3rd (22 fighters) stays at Crownkeep: the Crown's 6th marches to Goldmead
+## without them (order 2)."). Any order the cancel would also take back (OrderBook.recheck, as cancel() runs it) is named too. `done`:
+## the words for after the cancel ("Merge cancelled: ...").
+func cancel_warning(index: int, done: bool = false) -> String:
+	var list := orders()
+	if index < 0 or index >= list.size():
+		return ""
+	var o = list[index]
+	var parts := []
+	if o is MusterOrder and o.kind == MusterOrder.MERGE:
+		var from := state.find_army(o.from_army)
+		var from_name := TurnReportText.army_name(state, o.from_army, faction_id)
+		var into := TurnReportText.army_name(state, o.to_army, faction_id)
+		var where := state.find_province(from.location).name if from != null and state.find_province(from.location) != null else "where it stands"
+		var who := "%s (%d fighters)" % [from_name, Forecast.fighters_of(from)] if from != null else from_name
+		var march := ""
+		for i in list.size():
+			if list[i] is MoveOrder and list[i].army_id == o.to_army:
+				var dest := state.find_province(list[i].to)
+				march = "%s marches to %s without them%s" % [into, dest.name if dest != null else list[i].to, "" if done else " (order %d)" % number_of(i)]
+		var what := "%s stays at %s: %s" % [who, where, march] if not march.is_empty() else "%s stays a separate army at %s, beside %s" % [who, where, into]
+		parts.append(("Merge cancelled: %s." if done else "If you cancel this merge, %s.") % what)
+	var rest := list.duplicate()
+	rest.remove_at(index)
+	var dropped: Array = OrderBook.recheck(state, faction_id, rest).dropped
+	if not dropped.is_empty() and not done:  # after the cancel, the status line names them already (_removed_text)
+		parts.append("It would also take back: %s" % " ".join(dropped.map(func(d): return String(d.text))))
+	return " ".join(parts)
+
+
 ## Newcomer round 2: a merge is an order, and the army it empties can't march that turn; nothing said so (the rules' own refusal reads
 ## "There is no such army on the map"). The refusal of a march for an army a queued merge of yours empties, or "" for any other army.
 func merge_refusal(army_id: String) -> String:

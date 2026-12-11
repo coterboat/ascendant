@@ -55,6 +55,16 @@ func _build() -> void:
 	var line := add_order_line(self, index)
 	line.add_theme_font_size_override("font_size", 16)
 	add_storm_now_row(self, index)
+	# Newcomer round 13 (t15): what cancelling it would undo beyond itself, said before the click (a merge cancelled by a stray click left
+	# the army it joins to march alone).
+	var warning := orders.cancel_warning(index)
+	if not warning.is_empty():
+		var warn := add_text(warning, TooltipText.plain("If you cancel it", warning), UiPalette.GILT)
+		warn.name = "CancelWarning"
+		if order is MusterOrder:
+			link_key(warn, MusterRules.CODEX)
+		else:
+			link(warn, "order_check")
 	var note := add_text(OrderMarks.REALM_NOTE if number == 0 else "Number %d is this order's place in your list. Cancel or change an order and the ones after it move up." % number,
 		TooltipText.plain("Numbers", OrderMarks.RENUMBER_NOTE), UiPalette.TEXT_SECONDARY)
 	note.name = "NumberNote"
@@ -70,6 +80,13 @@ func _add_actions(mark: Dictionary) -> void:
 	actions.add_theme_constant_override("v_separation", 6)
 	add_child(actions)
 	pinned_nodes.append(actions)
+	# Newcomer round 13 (t15): the first action takes nothing back. A click on the capital's plates landed on a merge's mark and opened
+	# this card, and the player's next click, where the province card's Recruit sits, was Cancel muster: the merge went, unseen, and the
+	# army it joined marched alone. Keep order sits in that spot (as Fortify left the province card's first spot, 12-09), and goes back.
+	var keep := action_button("KeepButton", "Keep order", "", TooltipText.plain("Keep order",
+		"Keep this order as it is and go back to the card you came from. Nothing changes."))
+	keep.pressed.connect(func(): map.cards.dismiss())
+	actions.add_child(keep)
 	# Change route: only for a road move with another way through (King's Roads or Forest Stride).
 	var tip := via_tooltip(index)
 	if not tip.is_empty():
@@ -86,6 +103,9 @@ func _add_actions(mark: Dictionary) -> void:
 	cancel_button = action_button("CancelButton", "Cancel muster" if muster else "Cancel order", "dismiss", "Cancel this order. Nothing happens until the turn ends, so you can change your mind. The orders after it move up one number.")
 	if muster:
 		cancel_button.tooltip_text = TooltipText.plain("Cancel muster", "Cancel this split, merge or swap. Orders that rely on it, like a move for the army it formed, go with it, and the status line says which. Nothing happens until the turn ends. The orders after it move up one number.")
+	var warning := orders.cancel_warning(index)
+	if not warning.is_empty():
+		cancel_button.tooltip_text += "\n\n" + TooltipText.wrap_text(warning)
 	cancel_button.pressed.connect(func(): map.cancel_order(index))
 	actions.add_child(cancel_button)
 

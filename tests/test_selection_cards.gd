@@ -221,6 +221,51 @@ func test_the_recruit_picker_of_a_game_with_forts_keeps_the_section_open_between
 	map.free()
 
 
+## What the open Recruit section shows above its first recruit row, in order: each shown control's name and words.
+func _above_rows(map: MapScreen) -> Array:
+	var section := _node(map.details, "RecruitSection") as Control
+	var out := []
+	var walk := [section]
+	while not walk.is_empty():
+		var n: Node = walk.pop_front()
+		if String(n.name).begins_with("RecruitRow_"):
+			return out
+		if n != section and n is Control and _shown(n as Control, section):
+			out.append("%s:%s" % [n.name, n.get("text") if n.get("text") != null else ""])
+		var kids := n.get_children()
+		kids.reverse()
+		for k in kids:
+			walk.push_front(k)
+	fail("no recruit row in the section")
+	return out
+
+
+func test_newly_taken_forts_never_push_the_recruit_rows_down() -> void:
+	# Newcomer round 13 (t26): two keeps taken since last turn added two rows to the fort picker at the top of the Recruit section, so
+	# every recruit row sat two rows lower and the player's usual "Max" click (after the same scroll) recruited ×8 Crossbowmen in place
+	# of the knights. What is above the rows is the same whether you own one fort or four.
+	var one := Fx.state([["kingdom-1", CROWN, "crownkeep", ["spearmen"]]])
+	Fx.rich(one, CROWN)
+	var map := _map(one, CROWN)
+	map.select_province("crownkeep")
+	map.cards.open_section("recruit")
+	var before := _above_rows(map)
+	map.free()
+	var four := Fx.state([["kingdom-1", CROWN, "crownkeep", ["spearmen"]]], {"stonegate": CROWN, "westwatch": CROWN, "highcrag": CROWN})
+	Fx.rich(four, CROWN)
+	for pid in ["stonegate", "westwatch", "highcrag"]:
+		Fx.set_fort(four, pid, 1)
+	four.find_province("highcrag").owned_since = four.current_turn  # taken last turn: in the picker, greyed
+	var map4 := _map(four, CROWN)
+	map4.select_province("crownkeep")
+	map4.cards.open_section("recruit")
+	assert_eq(_node(map4.details, "RecruitAtPicker").get_child_count(), 4, "the picker lists the capital and the three forts")
+	var after := _above_rows(map4)
+	assert_false(before.is_empty(), "the heading is above the rows")
+	assert_eq(after, before, "the same lines above the recruit rows with four forts as with one")
+	map4.free()
+
+
 func test_fortify_is_the_cards_own_action_and_the_fort_panel_opens_whole() -> void:
 	var s := GameState.with_sieges(5)
 	s.armies.clear()
@@ -337,6 +382,40 @@ func _assert_compact(g: Dictionary, where: String) -> void:
 		# the first lines are short; a refused destination's second line is the rules' own reason, which wraps to two lines on the card
 		assert_true(String(g.lines[i]).length() <= (90 if i == 1 and not g.ok else GLANCE_LINE_MAX), "%s: a short line: %s" % [where, g.lines[i]])
 	assert_true(String(g.full).length() > 2 * String(g.lines[0]).length(), "%s: the paragraph is the long one" % where)
+
+
+func test_the_forecasts_risk_line_is_never_cut_off() -> void:
+	# Newcomer round 13 (t27): the forecast for Fangridge read "if the Clans' ~30 come too: likely loss 0/…", cut where its verdict was, and
+	# the player marched and lost 9 of 16; t15's "If you march to Goldmead: fight the Th…" too. No line ends in "...": each wraps, whole,
+	# and the card's forecast slot grows to hold it. The "▾ More" cue is a solid tab, not letters over the card's last line.
+	var s := GameState.new(5)
+	var map := _map(s, CROWN)
+	map.select_army("kingdom-1")
+	var glance := map.hover_panel
+	assert_true(map.cards.forecast_slot.is_ancestor_of(glance), "the forecast lives in the army card's slot")
+	glance.show_glance({"ok": true, "kind": "fort", "icon": "battle", "codex": "battle_odds", "full": "The whole forecast.",
+		"lines": ["Fangridge: besiege, no fight at walls", "garrison ≈6 vs your 16 · walls 9/9", "if the Clans' ~30 come too: likely loss 0/24"]})
+	var labels := glance.find_children("ForecastLine_*", "Label", true, false)
+	assert_eq(labels.size(), 3)
+	for l: Label in labels:
+		assert_eq(l.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING, "%s is never trimmed to \"...\"" % l.text)
+		assert_false(l.clip_text, "nor clipped: %s" % l.text)
+		assert_true(l.autowrap_mode != TextServer.AUTOWRAP_OFF, "it wraps when the card is narrower than it: %s" % l.text)
+		assert_true(l.max_lines_visible < 0, "every one of its lines shows: %s" % l.text)
+	# The slot is as tall as the lines wrapped at its width (measured from their fonts), and the plain slot again with no forecast.
+	var wide := glance.height_for(2000.0)
+	var narrow := glance.height_for(300.0)
+	assert_true(narrow > wide, "at a card's width the long lines wrap, so the forecast is taller: %s, %s on one line each" % [narrow, wide])
+	map.cards.forecast_slot.size.x = 300.0
+	map.cards.fit_forecast_slot()
+	assert_eq(map.cards.forecast_slot.custom_minimum_size.y, maxf(SelectionCards.FORECAST_H, narrow), "the slot grows to hold every line")
+	glance.clear()
+	assert_eq(map.cards.forecast_slot.custom_minimum_size.y, SelectionCards.FORECAST_H, "the plain slot with no forecast")
+	var more := map.cards.more_button
+	assert_false(more.flat, "\"▾ More\" draws its own tab")
+	var tab := more.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_true(tab != null and is_equal_approx(tab.bg_color.a, 1.0), "a solid one, so it never prints over the card's text")
+	map.free()
 
 
 func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destination() -> void:

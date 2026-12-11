@@ -553,3 +553,47 @@ func test_a_merged_armys_card_says_where_it_goes_and_shows_the_way() -> void:
 	go.pressed.emit()
 	assert_eq(map.selected_army_id, a.id, "and it selects that army")
 	map.free()
+
+
+func test_a_merge_is_never_dropped_by_a_click_meant_for_another_card() -> void:
+	# Newcomer round 13 (t15): "Merge all into the Crown's 6th", then March: both orders stood. The player's next routine click, on the
+	# capital's plates, landed on the merge's mark and opened its order card; the click after it, where the province card's Recruit sits,
+	# was that card's Cancel muster. The bar went from "1 Merge, 2 → Goldmead" to "1 → Goldmead" and the 6th marched alone, leaving 22
+	# behind. The order card's first action is Keep order, and before any click the card says what cancelling the merge would do.
+	var t := _two_armies("sieges")
+	var map: MapScreen = t.map
+	var a: Army = t.a
+	var b: Army = t.b
+	var s: GameState = t.state
+	map.select_army(b.id)
+	assert_eq(map.queue_muster(MusterOrder.merge(b.id, a.id)), "", "Merge all is ordered")
+	var to := String(s.find_province(a.location).neighbors[0])
+	assert_eq(map.queue_move(a.id, to), "", "and the army it joins marches")
+	assert_eq(map.orders.orders().size(), 2, "both orders stand")
+	map.show_order(0)
+	assert_eq(map.cards.mode, "order", "the merge's card")
+	var actions := _node(map.details, "OrderActions") as Control
+	var first := actions.get_child(0) as Button
+	assert_eq(String(first.name), "KeepButton", "the first action, where other cards put Recruit or March, takes nothing back")
+	var cancel := _node(actions, "CancelButton") as Button
+	assert_true(cancel.get_index() > first.get_index(), "Cancel muster is not first")
+	var from := TurnReportText.army_name(s, b.id, CROWN)
+	var into := TurnReportText.army_name(s, a.id, CROWN)
+	var dest := s.find_province(to).name
+	var warn := _node(map.details, "CancelWarning") as Label
+	assert_true(warn != null and warn.visible, "the card says, before any click, what cancelling the merge does")
+	if warn == null:
+		map.free()
+		return
+	assert_true(warn.text.contains(from) and warn.text.contains("stays") and warn.text.contains(into) and warn.text.contains(dest),
+		"plainly: %s" % warn.text)
+	assert_true(cancel.tooltip_text.replace("\n", " ").contains(dest), "its hover too: %s" % cancel.tooltip_text)
+	first.pressed.emit()
+	assert_eq(map.orders.orders().size(), 2, "Keep order keeps both")
+	assert_true(map.cards.mode != "order", "and leaves the order's card")
+	# A real Cancel still cancels, and the status line says what it meant.
+	map.show_order(0)
+	(_node(map.details, "CancelButton") as Button).pressed.emit()
+	assert_eq(map.orders.orders().size(), 1, "cancelled on purpose: the merge goes")
+	assert_true(map.status_text.contains("stays") and map.status_text.contains(dest), "and the line says so: %s" % map.status_text)
+	map.free()

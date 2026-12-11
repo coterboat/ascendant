@@ -2,9 +2,9 @@ class_name RecruitSection
 extends CardBase
 ## UX-3 (design/UX_WAR_TABLE.md §3.2): the province card's Recruit section, moved from the side panel. The Recruit button on
 ## an owned province opens it, and it holds what the panel showed when that province was selected:
-##   - a game with sieges: "Recruit at <fort>", a picker of every fort you own (each with its count this turn, greyed with the
-##     rules' reason when it can't take recruits) and the recruit buttons for the fort selected (the engine too, at a keep or a
-##     citadel), each with its price breakdown and, where it would leave a mage's rank exposed, the warning;
+##   - a game with sieges: "Recruit at <fort>" with its count this turn, the recruit buttons for the fort selected (the engine too, at
+##     a keep or a citadel), each with its price breakdown and, where it would leave a mage's rank exposed, the warning, and under
+##     them a picker of every fort you own (each with its count, greyed with the rules' reason when it can't take recruits);
 ##   - a game without: "Recruit at <capital>" and its buttons;
 ##   - "View fortress" on the 3D board, at a capital;
 ##   - with Warband Muster, "Recruit with <ruler>": how many are left and one button per regular unit;
@@ -241,16 +241,16 @@ func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> 
 	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
 
 
-## The picker's one row when you own a single fort: "Crownkeep (citadel): 0 of 8 this turn" with its breakdown. One line that never
-## wraps nor grows: when the fort can't take recruits it says so in a word ("· full") and its hover, and the rules' reason goes under the
+## The fort's count under the "Recruit at" heading, above the rows: "Crownkeep (citadel): 0 of 8 this turn" with its breakdown. One line
+## that never wraps nor grows, whatever forts you own (newcomer round 13, t26): when the fort can't take recruits it says so in a word ("· full") and its hover, and the rules' reason goes under the
 ## recruit rows (newcomer round 4, t03: a reason appearing here mid-turn pushed every row down and a "Max" click missed).
-func _add_single_place(picker: Control, r: Dictionary) -> void:
+func _add_here_line(parent: Control, r: Dictionary) -> void:
 	var limit := Breakdown.recruit_limit(state, String(r.province), viewing_faction_id, orders.orders())
 	var tip := TooltipText.from_breakdown(limit)
 	if not r.ok:
 		tip = TooltipText.plain("%s can't take recruits" % r.name, String(r.reason)) + "\n\n" + tip
-	var count := add_text(place_line(r), tip, UiPalette.TEXT_PRIMARY, picker)
-	count.name = "RecruitAt_%s" % String(r.province).validate_node_name()
+	var count := add_text(place_line(r), tip, UiPalette.TEXT_PRIMARY, parent)
+	count.name = "RecruitHere"
 	count.add_theme_font_size_override("font_size", 16)
 	_one_line(count)
 	link(count, "recruit_at")
@@ -300,8 +300,8 @@ func _add_place_reason(r: Dictionary) -> void:
 	why.add_theme_font_size_override("font_size", 15)
 
 
-## M3c S-3: "Recruit at <fort>": a picker of every fort you own (each with its count this turn, greyed with the
-## rules' reason when it can't take recruits), then the recruit buttons for the fort selected on the map.
+## M3c S-3: "Recruit at <fort>" and its count, the recruit buttons for the fort selected on the map, then a picker of every fort you own
+## (each with its count this turn, greyed with the rules' reason when it can't take recruits).
 func _add_fort_recruit_section(f: Faction) -> void:
 	var places := orders.recruit_places()
 	var here := places.filter(func(r): return r.province == province_id)
@@ -314,43 +314,10 @@ func _add_fort_recruit_section(f: Faction) -> void:
 	heading.tooltip_text = TooltipText.plain("Recruit at", RulesCodex.text("recruit_at_forts"))
 	heading.mouse_filter = Control.MOUSE_FILTER_PASS
 	link(heading, "recruit_at")
-	var picker := VBoxContainer.new()
-	picker.name = "RecruitAtPicker"
-	picker.add_theme_constant_override("separation", 2)
-	add_child(picker)
-	if places.size() == 1:
-		# One fort of yours: nothing to pick between, so its count is a line (the card is short on room), not a button.
-		_add_single_place(picker, place)
-		places = []
-	for r in places:
-		var b := Button.new()
-		b.name = "RecruitAt_%s" % String(r.province).validate_node_name()
-		b.toggle_mode = true
-		b.button_pressed = r.province == province_id
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 16)
-		b.text = place_line(r)
-		_one_line(b)
-		var limit := Breakdown.recruit_limit(state, String(r.province), viewing_faction_id, orders.orders())
-		var tip := TooltipText.from_breakdown(limit)
-		if not r.ok:
-			b.disabled = true
-			tip = refused_tip("%s can't take recruits" % r.name, String(r.reason), tip)
-		else:
-			tip = TooltipText.plain("Recruit at %s" % r.name, "Click to recruit here: the buttons below make their recruits at %s, and they join your armies there." % r.name) + "\n\n" + tip
-		b.tooltip_text = tip
-		link(b, "recruit_at")
-		var pid := String(r.province)
-		b.pressed.connect(func():
-			map.cards.carry_sections = true  # the picker moves between your forts: the Recruit section stays open
-			# Newcomer round 10 (t14): the pick is never the second click of a move. With an army of yours still picked for a march,
-			# select_province took this click as that march's destination and left the card on the capital, whose rows the next
-			# click recruited at. The army is let go first, so the card always moves to the fort whose row was clicked.
-			map.disarm_move()
-			map.selected_army_id = ""
-			map.select_province(pid))
-		picker.add_child(b)
+	# Newcomer round 13 (t26): the picker of your forts sat here, above the rows, and grew a row for each fort taken; two keeps taken
+	# in one turn pushed every recruit row two rows down and the usual "Max" click recruited ×8 Crossbowmen in place of the knights.
+	# Above the rows is now only this fort's count, on one line that never wraps, whatever forts you own; the picker is under them.
+	_add_here_line(self, place)
 	# Every fort's reason is a line under the recruit rows, never in the picker above them: a fort that fills up mid-turn says so
 	# without pushing a row down under the pointer (newcomer round 4, t03). The fort picked that can't take recruits keeps its rows,
 	# greyed, so nothing below the picker comes or goes either.
@@ -387,12 +354,59 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		_add_row(b, ut, at)
 		if place.ok:
 			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
+	if every.size() > 1:
+		_add_picker(every)
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
 	# the pointer (newcomer playtest, 12-09).
 	if place.province == f.capital:
 		_add_fortress_view_button(f.capital)
 	for note in place_notes + notes:
 		(note as Callable).call()
+
+
+## Under the recruit rows (newcomer round 13, t26: above them, each fort taken pushed every row down): "Recruit at another fort" and a
+## row per fort of yours (each with its count this turn, greyed with the rules' reason when it can't take recruits). A click on one moves
+## the card there with the section open, so its rows take the place of these, at the same height.
+func _add_picker(places: Array) -> void:
+	var title := add_text("Recruit at another fort: click it", TooltipText.plain("Recruit at another fort",
+		"Each fort you own can take recruits every turn, up to its own count. Click a fort here to show its recruit buttons in place of these. %s" % RulesCodex.text("recruit_at_forts")),
+		UiPalette.TEXT_SECONDARY)
+	title.name = "RecruitAtPickerTitle"
+	title.add_theme_font_size_override("font_size", 15)
+	link(title, "recruit_at")
+	var picker := VBoxContainer.new()
+	picker.name = "RecruitAtPicker"
+	picker.add_theme_constant_override("separation", 2)
+	add_child(picker)
+	for r in places:
+		var b := Button.new()
+		b.name = "RecruitAt_%s" % String(r.province).validate_node_name()
+		b.toggle_mode = true
+		b.button_pressed = r.province == province_id
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 16)
+		b.text = place_line(r)
+		_one_line(b)
+		var limit := Breakdown.recruit_limit(state, String(r.province), viewing_faction_id, orders.orders())
+		var tip := TooltipText.from_breakdown(limit)
+		if not r.ok:
+			b.disabled = true
+			tip = refused_tip("%s can't take recruits" % r.name, String(r.reason), tip)
+		else:
+			tip = TooltipText.plain("Recruit at %s" % r.name, "Click to recruit here: the recruit buttons show %s's units, and they join your armies there." % r.name) + "\n\n" + tip
+		b.tooltip_text = tip
+		link(b, "recruit_at")
+		var pid := String(r.province)
+		b.pressed.connect(func():
+			map.cards.carry_sections = true  # the picker moves between your forts: the Recruit section stays open
+			# Newcomer round 10 (t14): the pick is never the second click of a move. With an army of yours still picked for a march,
+			# select_province took this click as that march's destination and left the card on the capital, whose rows the next
+			# click recruited at. The army is let go first, so the card always moves to the fort whose row was clicked.
+			map.disarm_move()
+			map.selected_army_id = ""
+			map.select_province(pid))
+		picker.add_child(b)
 
 
 ## One recruit row: the unit's button `b` (a click is one recruit) and "+5" and "Max N"
