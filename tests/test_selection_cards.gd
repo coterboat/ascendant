@@ -384,6 +384,40 @@ func _assert_compact(g: Dictionary, where: String) -> void:
 	assert_true(String(g.full).length() > 2 * String(g.lines[0]).length(), "%s: the paragraph is the long one" % where)
 
 
+func test_the_forecasts_risk_line_is_never_cut_off() -> void:
+	# Newcomer round 13 (t27): the forecast for Fangridge read "if the Clans' ~30 come too: likely loss 0/…", cut where its verdict was, and
+	# the player marched and lost 9 of 16; t15's "If you march to Goldmead: fight the Th…" too. No line ends in "...": each wraps, whole,
+	# and the card's forecast slot grows to hold it. The "▾ More" cue is a solid tab, not letters over the card's last line.
+	var s := GameState.new(5)
+	var map := _map(s, CROWN)
+	map.select_army("kingdom-1")
+	var glance := map.hover_panel
+	assert_true(map.cards.forecast_slot.is_ancestor_of(glance), "the forecast lives in the army card's slot")
+	glance.show_glance({"ok": true, "kind": "fort", "icon": "battle", "codex": "battle_odds", "full": "The whole forecast.",
+		"lines": ["Fangridge: besiege, no fight at walls", "garrison ≈6 vs your 16 · walls 9/9", "if the Clans' ~30 come too: likely loss 0/24"]})
+	var labels := glance.find_children("ForecastLine_*", "Label", true, false)
+	assert_eq(labels.size(), 3)
+	for l: Label in labels:
+		assert_eq(l.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING, "%s is never trimmed to \"...\"" % l.text)
+		assert_false(l.clip_text, "nor clipped: %s" % l.text)
+		assert_true(l.autowrap_mode != TextServer.AUTOWRAP_OFF, "it wraps when the card is narrower than it: %s" % l.text)
+		assert_true(l.max_lines_visible < 0, "every one of its lines shows: %s" % l.text)
+	# The slot is as tall as the lines wrapped at its width (measured from their fonts), and the plain slot again with no forecast.
+	var wide := glance.height_for(2000.0)
+	var narrow := glance.height_for(300.0)
+	assert_true(narrow > wide, "at a card's width the long lines wrap, so the forecast is taller: %s, %s on one line each" % [narrow, wide])
+	map.cards.forecast_slot.size.x = 300.0
+	map.cards.fit_forecast_slot()
+	assert_eq(map.cards.forecast_slot.custom_minimum_size.y, maxf(SelectionCards.FORECAST_H, narrow), "the slot grows to hold every line")
+	glance.clear()
+	assert_eq(map.cards.forecast_slot.custom_minimum_size.y, SelectionCards.FORECAST_H, "the plain slot with no forecast")
+	var more := map.cards.more_button
+	assert_false(more.flat, "\"▾ More\" draws its own tab")
+	var tab := more.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_true(tab != null and is_equal_approx(tab.bg_color.a, 1.0), "a solid one, so it never prints over the card's text")
+	map.free()
+
+
 func test_the_compact_forecast_of_a_fight_an_empty_province_and_a_refused_destination() -> void:
 	var s := GameState.new(5)
 	s.find_army("beasts-1").location = "westwatch"
