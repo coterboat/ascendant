@@ -4,8 +4,9 @@ extends SceneTree
 ## on the 3D board at 1600x900, loaded from newcomer round 5's autosaves (tests/fixtures/saves/newcomer5_turn22.json and _turn23.json: the
 ## Crown's capital besieged, then breached, with the Clans' host at its walls), pressed with real keys and clicks.
 ## Newcomer round 5:
-##   * turn 22 sealed through the Plan: the Plan's seal closes the Chronicle, and no notice or card shows while the turn plays out; after it, the
-##     "Danger at Crownkeep" notice (newer than anything else open) closes on one Esc, with a Chronicle that opened by itself;
+##   * turn 22 sealed through the Plan: the Plan's seal closes the Chronicle, and no notice or card shows while the turn plays out; after it
+##     (since ticket 15 the Clans lift the siege that turn) no notice comes, the capital's card does, and one Esc closes it, with a Chronicle
+##     that opened by itself;
 ##   * Esc walks a stack of open things, one a press, newest and topmost first: the codex over the research panel, the research panel, the
 ##     notice, the card, the lens, then (nothing left) the menu, and Esc closes the menu;
 ##   * with the menu open, a click on the Research button closes the menu and opens Research (turn 19: "the first click did nothing");
@@ -147,17 +148,24 @@ func _turn_22() -> void:
 	_check(not g.notice_panel.visible, "no notice while it plays: %s" % g.notice_title.text)
 	_check(not g.map.cards.visible, "and no card (the capital's read \"Walls 0 of 9\" while the board stood the turn's start)")
 	await _wait_playback(b)
-	_check(g.turn_notice_up() and g.notice_title.text.contains("Danger"), "after it, the turn's notice: %s" % g.notice_title.text)
+	# Ticket 15 (the owner's ruling, 2026-12-11) moved this replayed game at turn 13: the Crown's relief of Crownkeep now fights beside
+	# the garrison and lives, so by turn 22 the capital holds about 53 behind its walls and the Clans' host leaves them for Highcrag. The
+	# siege is lifted, nothing threatens the capital, and no Danger notice comes: the capital's card comes up after the playback instead.
+	var st: GameState = g.session.state_for(g.session.current_player())
+	_check(not SiegeRules.is_besieged(st, "crownkeep"), "after it, the siege of Crownkeep is lifted (the Clans left its walls)")
+	_check(not g.notice_up(), "so no turn notice comes: %s" % g.notice_title.text)
 	if g.chronicle_hud.is_open():
 		_check(g.chronicle_opened_by_itself(), "a Chronicle open now opened by itself")
+	_check(g.map.cards.visible and g.map.selected_province_id == "crownkeep", "the capital's card comes up after the playback")
 	await _key(KEY_ESCAPE)
-	_check(not g.notice_panel.visible and not g.chronicle_hud.is_open(), "one Esc clears the notice (and a Chronicle the turn opened)")
-	_check(g.map.cards.visible, "the capital's card stays for the next Esc")
+	_check(not g.map.cards.visible and not g.chronicle_hud.is_open(), "one Esc closes it (and a Chronicle the turn opened), the newest thing open")
 
 
 ## Esc down a stack of open things: the notice again, a lens, Research, the codex over it; then the menu.
 func _esc_stack() -> void:
 	var g := game
+	g.map.select_province("crownkeep", false)  # the capital's card, under the notice (ticket 15: turn 22 now ends with only the card up)
+	await _frames(4)
 	g._add_notice("Danger at Crownkeep", "An army of the Clans could take Crownkeep.")
 	await _frames(4)
 	await _key(KEY_1)
