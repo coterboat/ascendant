@@ -330,6 +330,9 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			# M5-1: in a fog game the seat is handed its view, as AISeat hands it to the computer; the true state stays here
 			var view := session.state_for(fid)
 			var orders: Array = policies[seat].orders(view, fid, rngs[seat])
+			var on_plan: Callable = options.get("on_plan", Callable())
+			if on_plan.is_valid():
+				on_plan.call(turn, fid, view, session.state(), orders, policies[seat])  # a diagnostic's look at each plan; nothing changes
 			var accepted := _queue(session, view, fid, orders, result)
 			if not wick.is_empty():
 				log_wick_recruits(wick, view, fid, accepted)  # cwbal: W3 and W6's total force
