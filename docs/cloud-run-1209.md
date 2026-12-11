@@ -578,6 +578,10 @@ game), then the suite's last line.
 the director set it (12-11): cheap capital falls down, each faction 25-42% in three-way games, and the pair floors held (the Clans at
 23.3% and 37% against the Candlewake are part of it). Before any number changes: a sample of ten cheap falls, who was where, what the
 forecast said, what the computer chose.
+**Fixed (4d693fc, merged 5171e8f):** the probe replays round 5's save with today's engine; the relief rule changes that game on turn 13
+(the Crown's relief of Crownkeep now lives, the garrison beside it), so by turn 22 the Clans lift the siege and no Danger notice is
+due. All 8 failures were old expectations (verdicts in 4d693fc's message; the changed checks red on 69d9ef7, no game code changed).
+**Full suite on 5171e8f: compile 628 scripts checked, 0 failed; 2504 passed, 0 failed, 0 SCRIPT ERROR.** Ticket 15 done.
 
 ### Where the bar stands (12-10, ~12:20Z; the evidence for each line is in the entries below)
 
