@@ -1,5 +1,18 @@
 # Cloud run 2026-12-09 → 12-11 (director's 48 h)
 
+## Handoff (12-11, second run; read this first)
+
+**State:** `claude/ascendant-48h-1209` at the relief merge (347130e) and later run-log commits; everything is pushed. The last full suite
+before it was green on a332c73 (2491 passed, 0 failed). The suite on the relief merge is in the 12-11 entry below once it lands.
+**The owner's brief for this run (12-11, via the director):** depth, not breadth. Ascendant gets only the open balance tickets: no new
+features, art or maps. **Order:** (1) ticket 15, the relief rule: done and merged (12-11 entry below). (2) Then, one at a time, each
+finished before the next: ticket 14 (the Candlewake capital walk-in), ticket 12 (Harvest, 3% against 10-20%), ticket 11 (game length).
+For each: state the target first, change data before rules, compare on the same seeds with 60 or more games (a few points is noise),
+run the full suite, and stop at the first change that lands in band; after three misses, stop and write what the three showed.
+(3) Then one source-barred newcomer on Noonfork, then stop and report. **Tools:** tools/autoplay/three_way.gd (60 games, seeds 1-60),
+tools/autoplay/pairs.gd (seeds 1-30, `--only` the Candlewake cells), the full suite via tests/runner.gd. Every Godot run goes through
+the scratchpad's `gslot` (at most two Godot processes at once).
+
 Branch: `claude/ascendant-48h-1209`, from `next` 663a06d. Newest entry first. Linux container, 4 cores, no GPU (llvmpipe), Godot
 4.5.1 (`godot451`).
 
@@ -148,6 +161,17 @@ Decisions and things only you can do (nothing here blocks the run; I keep going 
   battle needs a skeleton player in code (a ticket if you want it). The Candlewake kit waits on ASC-CW-BASE.
 - **Concepts (docs/concepts-1210/):** five ideas with a picture each; three are your questions (standings as a rule, battle lines
   that meet, wax beasts poured where a faction fell). Standings (fog-true) and a first-turn Candlewake card are being built now.
+- **Ticket 15's details I picked (12-11), one question each, my pick first** (the rule itself is your call, done):
+  - **a.** It also applies when the fort isn't besieged yet (the enemy arrives the same turn as your stack): yes, same rule (round 11's
+    case). Or only at an already-besieged fort?
+  - **b.** Your ruler's army in the garrison comes out too (the smallest reading: the garrison is everyone inside). Your ruler can now
+    fall in such a battle; the old tick kept the ruler in by default. Or keep the ruler inside unless ticked?
+  - **c.** If the joint battle is lost, the garrison that came out is lost too and, with nobody left inside, the fort falls. Keep?
+  - **d.** A storm ordered for the same turn no longer follows the relief battle (nobody stays inside). Keep?
+  - **e.** Sally orders tied to a relief are still accepted but change nothing (the whole garrison goes out "ticked or not"). Keep the
+    tick, or remove it from the fort panel?
+  - **f.** The rule moved the Clans to 37% against the Candlewake (C3 floor 40%) and 23.3% in games of three (floor 25%). Accept, or
+    should balance work restore them (ticket 14's work may move it)?
 - (more as the run goes)
 
 ### Playtest script (what to poke at)
@@ -513,6 +537,39 @@ shutdown lines about resources still in use at exit, as on every run).
    report says the game didn't explain a Candlewake rule.
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
+
+### 12-11: ticket 15, an arriving stack fights beside the garrison (the owner's ruling)
+
+The owner's answer on ASC-RELIEF-1210 (ticket 15), 2026-12-11, verbatim: **"Change it: an arriving stack fights with the garrison
+(Claude builds it)"**. Built on lane relief (32ed9d9, 8e7eaae; merged 347130e). When your armies arrive at your own walled fort with a
+garrison inside and an enemy is there or arrives too, the whole garrison comes out and fights beside them in the open battle (it keeps
+its +2 cover; the arrivals get none); storm and breach are unchanged. The march card: "Stonegate: garrison fights with you / if the
+Clans' army (~15) comes: / likely win 24/24 · ~8 of 20 fighters fall" (picture 09, in a window); the forecast, fort panel, report
+lines and codex say the same. Tests: the new test_relief_joins_garrison (13; the 7 for the new rule red on 69d9ef7, the 6 for the
+unchanged side green there) and every changed test seen red on the old rule; builder's runs 226/0 and 73/0, compile 628/0.
+**Records:** no two-seat record moved (cw0_legacy_digests, main_records, m5_base_records pass unchanged). The three-way records were
+re-recorded in the rule commit (they passed on 69d9ef7; only test_three_way_records failed on the rule): kingdom_first from turn 14
+(same falls, same winner), beasts_first from turn 6 (winner the Candlewake, now the Crown), candlewake_first from turn 11 (winner the
+Candlewake, now the Clans).
+**design/ disagrees now:** design/M3C_SIEGES.md §3.1, §3.6 and §3.9 rows 5, 7, 8 and 15 still describe a relief that fights alone (or
+with a ticked sally). Not edited (the repo's rule); the owner's answer above is the change, for him to bring the doc in line.
+
+**Balance, before (69d9ef7) and after, nothing tuned:**
+
+| 60 games of three, seeds 1-60 | before | after |
+| --- | --- | --- |
+| wins Crown / Clans / Candlewake (band 25-42%) | 40.0 / 26.7 / 31.7% | 40.0 / **23.3** / 35.0% |
+| wins by seat 1 / 2 / 3 | 25.0 / 36.7 / 36.7% | 30.0 / 35.0 / 33.3% |
+| first out Crown / Clans / Candlewake | 14 / 23 / 22 | 14 / 26 / 20 |
+| the Candlewake's share of first eliminations | 37% | 33% |
+| median turn out | 24 / 23 / 24 | 24 / 25 / 23 |
+| unfinished / draws / median length | 1 / 0 / 29 | 0 / 1 / 31 |
+| games with a cheap capital fall (by loser Crown / Clans / CW) | 33 (12 / 7 / 21) | 34 (14 / 7 / 20) |
+
+Two players (pairs.gd, seeds 1-30, the Candlewake cells): Crown-Candlewake: the Crown 42%, median 22 (was 40%, 23); Clans-Candlewake:
+the Clans **37%** of decisive games, median 20, 3 unfinished (was 45%, 20). **C3 now fails for Clans-Candlewake** (37% < 40%) and the
+Clans are 1.7 points (one game in 60) under the three-way band; the rule barely moves the walk-in count (21 to 20). Reported, not tuned,
+as asked; ticket 14 is next.
 
 ### Where the bar stands (12-10, ~12:20Z; the evidence for each line is in the entries below)
 
