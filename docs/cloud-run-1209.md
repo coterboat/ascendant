@@ -558,6 +558,29 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-11: ticket 16, "what I pointed at is not what I got" (round 13; the director's addition)
+
+Four fixes, each reproduced first with a test red at f7b7dff and green after, plus a before/after picture
+(docs/cloud-run-1209-shots/10a-11b, 16_2a-16_4b). No rules, data or balance change; the gate tests passed in each lane.
+- **Plate over a neighbour's land** (fb3f463): the tooltip came from the name plate; hover, preview and click came from the land under
+  it, so where a plate hangs over a neighbour they disagreed (Ravenhold's over Grimtor: round 13's "→ Grimtor"). Now the plate under
+  the pointer wins for all of them. Test: test_pointer_pick (part `plates`).
+- **Camera jump when the Chronicle closes** (8a2d3c4): the wider framing area snapped the camera 200-380 px before the next click
+  (round 13's click on Ashgate). The camera now stays; F and zooming out use the wider area. Test: test_pointer_pick (part `camera`).
+- **Recruit rows pushed down by new keeps** (18beaf9): the fort picker above the rows grew a row per fort owned. It now sits below
+  them, and above them is one line, "Recruit at X". Test: test_selection_cards::test_newly_taken_forts_never_push_the_recruit_rows_down.
+- **Risk line cut off** (bca7839): each forecast line had a fixed 72 px slot and was trimmed where its verdict is. Lines now wrap whole
+  and the slot grows; "▾ More" is a solid tab. Test: test_selection_cards::test_the_forecasts_risk_line_is_never_cut_off.
+- **The "dropped" merge** (a87de50): replayed from round 13's own clicks, the March never replaced the merge. The player's usual click
+  on the capital landed on the merge's order mark, and their next usual click hit that card's first button, Cancel muster. The order
+  card now puts "Keep order" first and says before any click what cancelling does ("the Crown's 3rd (22 fighters) stays at
+  Crownkeep..."); the status line names the merge. Test: test_muster_card::test_a_merge_is_never_dropped_by_a_click_meant_for_another_card.
+
+**A miss: merged and pushed before the full suite.** The full suite on the merged head (ab26f30): compile 632 checked, 0 failed;
+**2506 passed, 3 failed**, 0 SCRIPT ERROR. All three are in test_table_geometry, which drives a second Godot process that neither lane
+ran: a click at 1280x720 picks a neighbouring province, and at 1600x900@125% the capital's label is framed under the card. Being
+bisected and fixed in claude/b16-geo; newcomer round 14 waits until the suite is green.
+
 ### 12-11: newcomer round 13, a game of three on Noonfork (the run's last step)
 
 **docs/newcomer/round13.md** (shots in round13-shots/): a fresh player who never saw the code, on ee6631f in a frozen worktree, picked
