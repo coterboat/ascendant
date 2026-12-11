@@ -6,10 +6,12 @@ extends SceneTree
 ##   * t5, t6, t14, t25, t27: over a province's name plate, where the plate stands over a neighbour's land, the tooltip (the plate's) named
 ##     the plate's province while the march preview, the click and the order went to the land under the plate (Gloamwood's plate over
 ##     Paleford, Goldmead's over Oakenshaw, Ravenhold's over Grimtor). Hover, tooltip and click now all take the plate's province.
+##   * t29: closing the Chronicle refitted the whole-map camera at once to the wider framing area, so the land jumped under the pointer
+##     and the next click (aimed at an army) hit Ashgate. Closing it now leaves the camera where it is.
 ## It prints one PASS or FAIL line a check and a last line, "PICK_PROBE OK" or "PICK_PROBE FAILED n". Never touches the player's
 ## settings or saves (they go to a scratch folder under user://).
 ##
-##   godot --headless --path . --script res://tests/pointer_pick_probe.gd
+##   godot --headless --path . --script res://tests/pointer_pick_probe.gd [-- --part=plates|camera]
 
 const SCRATCH := "user://pointer_pick_probe"
 const MAX_SPOTS := 6
@@ -81,9 +83,16 @@ func _run() -> void:
 	if game.map.cards != null and game.map.cards.marching:
 		game.map.disarm_move()
 	await _frames(20)
-	var spots := await _plate_spots(board)
-	await _hover_and_click_on_plates(board, spots)
-	await _march_onto_plates(board, spots)
+	var part := "all"  # `-- --part=plates` or `-- --part=camera` runs one half (tests/test_pointer_pick.gd runs each on its own)
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--part="):
+			part = String(a).trim_prefix("--part=")
+	if part != "camera":
+		var spots := await _plate_spots(board)
+		await _hover_and_click_on_plates(board, spots)
+		await _march_onto_plates(board, spots)
+	if part != "plates":
+		await _chronicle_close_keeps_camera(board)
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("PICK_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	game.queue_free()
@@ -195,3 +204,27 @@ func _march_onto_plates(board: Board3D, spots: Array) -> void:
 				map.cancel_order(i)
 		await _frames(4)
 
+
+## Round 13 t29: at the whole-map view, closing the Chronicle leaves the land where it was on screen (the pointer's aim stays good).
+func _chronicle_close_keeps_camera(board: Board3D) -> void:
+	var map := game.map
+	map.disarm_move()
+	board.fit_whole(true)
+	game.chronicle_hud.open()
+	await _frames(30)
+	board.fit_whole(true)
+	await _frames(10)
+	var ids := ["crownkeep", "ashgate", "fangridge"]
+	var before := {}
+	for id in ids:
+		before[id] = board.project(board.wv.terrain.centre_of(id))
+	game.chronicle_hud.close()
+	await _frames(30)
+	for id in ids:
+		var now: Vector2 = board.project(board.wv.terrain.centre_of(id))
+		_check(now.distance_to(before[id]) < 3.0, "closing the Chronicle leaves %s where it was on screen (%s -> %s)" % [id, before[id], now])
+	# F still frames the whole map in the wider area
+	board.fit_whole(true)
+	await _frames(4)
+	var wide: Vector2 = board.project(board.wv.terrain.centre_of("fangridge"))
+	_check(wide.x > (before["fangridge"] as Vector2).x + 20.0, "F then fits the whole map to the wider area (Fangridge %s -> %s)" % [before["fangridge"], wide])

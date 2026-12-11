@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## Newcomer round 13 (ticket 16, item 1), "what I pointed at is not what I got": hover preview, tooltip and click must all take the
 ## province under the pointer. The runner's tests run before the scene tree is live, so tests/pointer_pick_probe.gd is a real (headless)
 ## main loop in a child process: a game of three on Noonfork at 1600x900 on the 3D board, pointed at and clicked with real events. It
-## reports a PASS or FAIL line for each check (the same arrangement as tests/plate_click_probe.gd). About 20 s.
+## reports a PASS or FAIL line for each check (the same arrangement as tests/plate_click_probe.gd). About 20 s a part.
 
 const PROBE := "res://tests/pointer_pick_probe.gd"
 const SCRATCH := "user://pointer_pick_probe"
@@ -16,8 +16,15 @@ func test_hover_tooltip_and_click_take_the_plate_under_the_pointer() -> void:
 	_run_part("plates", 20)
 
 
+## Round 13 t29: closing the Chronicle refitted the whole-map camera at once, so the land jumped under the pointer and the next click hit
+## Ashgate instead of the player's army.
+func test_closing_the_chronicle_leaves_the_land_under_the_pointer() -> void:
+	_run_part("camera", 4)
+
+
 func _run_part(part: String, at_least: int) -> void:
-	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE]
+	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
+		"--", "--part=%s" % part]
 	var output := []
 	var code := OS.execute("timeout", cmd, output, true)
 	var text := "\n".join(output)

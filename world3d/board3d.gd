@@ -141,6 +141,7 @@ var _action_zoom := 0.0
 var _pre_play := {}
 var stay_on_action := false
 var _fit_rect := Rect2() ## UX-1: where the whole-map framing goes, in this board's pixels (empty: the whole board)
+var _fit_rect_board := Vector2.ZERO ## the board's size when _fit_rect was set (a new window size always refits: set_fit_rect)
 var _fit_target := Vector2.ZERO ## the ground point the whole-map camera looks at (the land's centre, slid so it lands in _fit_rect)
 var _fit_size := Vector2.ZERO
 var _press := false
@@ -1027,10 +1028,18 @@ func closeup_rig(province_id: String) -> Dictionary:
 func set_fit_rect(r: Rect2) -> void:
 	if r == _fit_rect:
 		return
+	## Newcomer round 13 (t29, ticket 16): closing the Chronicle widened the area and the whole-map camera refitted to it at once, so the
+	## land jumped under the pointer and the next click (aimed at an army) hit Ashgate. Where the area only grew (a panel closed, the
+	## board the same size) the land framed for the old area is still all in view: the camera stays put, and F (or zooming out) fits
+	## the wider area. A narrower area (the Chronicle opening) or a new window size still refits, so no land is left under a panel.
+	var grew := _fit_rect.size.x >= 64.0 and _fit_rect.size.y >= 64.0 and r.encloses(_fit_rect) and size == _fit_rect_board
 	_fit_rect = r
+	_fit_rect_board = size
 	if not prepared:
 		return
 	_compute_fit()
+	if grew:
+		return
 	if zoom <= 0.001 and closeup.is_empty() and not _playing:
 		fit_whole(true)
 
