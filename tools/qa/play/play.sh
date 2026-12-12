@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # tools/qa/play/play.sh: drive the real game window by hand, for a play-tester who never reads the source (a person, or an
-# agent given only this script). It runs Godot windowed on its own virtual X display (Xvfb) with its own empty user folder (no
-# settings, no saves: the first-game guide shows, as for a new player), and gives you a mouse, a keyboard and a camera.
+# agent given only this script). It runs Godot windowed on its own virtual X display (Xvfb) with the session's own user folder
+# (the first start: no settings, no saves, so the first-game guide shows, as for a new player), and gives you a mouse, a keyboard
+# and a camera.
 #
-#   tools/qa/play/play.sh start [--session=NAME] [--size=1600x900] [--resume] [-- extra godot args]   start the game (waits for
-#                                              the window); --resume keeps the session's saves and settings (after a crash)
+#   tools/qa/play/play.sh start [--session=NAME] [--size=1600x900] [--fresh] [-- extra godot args]   start the game (waits for
+#                                              the window). It keeps the session's user folder (its saves and settings), so after
+#                                              a crash or a machine restart `start` again and the title offers Continue. --fresh
+#                                              empties it first (a new player again). (--resume, from before, is the default now.)
 #   tools/qa/play/play.sh shot [NAME]          save a screenshot, prints its path (PNG, the window's size)
 #   tools/qa/play/play.sh click X Y [right|double]   move to X,Y (window pixels) and click (left by default)
 #   tools/qa/play/play.sh move X Y             move the mouse (hover: wait ~1 s then shot to see a tooltip)
@@ -21,6 +24,9 @@
 # Every action is appended to $DIR/actions.log with a timestamp; shots land in $DIR/shots/. $DIR is
 # ${ASCENDANT_PLAY_DIR:-/tmp/ascendant-play}/NAME (NAME defaults to "default"); pass --session=NAME to every command when several
 # sessions run at once (each gets its own display). Godot: $GODOT, else godot451, else godot on the PATH.
+# A machine restart kills the game and the display but leaves $DIR (here /tmp is on the disk, not in memory: round 14's folder
+# outlived the restart): the session's pid files are then stale, and `start` and `stop` only trust a pid that is still the
+# session's own Godot or Xvfb. The last run's godot.log is kept as godot.log.1.
 # Rendering is software (llvmpipe) when there's no GPU: expect 2 to 10 frames a second; wait after every click.
 set -u
 
@@ -29,7 +35,7 @@ GODOT="${GODOT:-$(command -v godot451 || command -v godot)}"
 BASE="${ASCENDANT_PLAY_DIR:-/tmp/ascendant-play}"
 SESSION="default"
 SIZE="1600x900"
-RESUME=0
+FRESH=0
 ARGS=()
 CMD="${1:-}"; shift || true
 REST=()
@@ -37,7 +43,8 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--session=*) SESSION="${1#*=}" ;;
 		--size=*) SIZE="${1#*=}" ;;
-		--resume) RESUME=1 ;;
+		--fresh) FRESH=1 ;;
+		--resume) ;;  # the default since ticket 17: start keeps the session's user folder
 		--) shift; ARGS=("$@"); break ;;
 		*) REST+=("$1") ;;
 	esac
@@ -54,7 +61,10 @@ need_display() {
 	local w; w="$(win)"; [ -n "$w" ] && xdotool windowfocus "$w" 2>/dev/null
 }
 win() { DISPLAY="$(disp)" xdotool search --pid "$(cat "$DIR/godot.pid")" 2>/dev/null | tail -1; }
-pid_alive() { [ -f "$DIR/godot.pid" ] && kill -0 "$(cat "$DIR/godot.pid")" 2>/dev/null; }
+# True when pid file $1 names a live process whose command line contains $2. After a machine restart the file is stale and its pid
+# may belong to something else by now: never trust (or kill) it then.
+ours() { [ -f "$1" ] && grep -qa -- "$2" "/proc/$(cat "$1")/cmdline" 2>/dev/null; }
+pid_alive() { ours "$DIR/godot.pid" "$(basename "$GODOT")" && kill -0 "$(cat "$DIR/godot.pid")" 2>/dev/null; }
 # xdotool works in screen pixels; the window sits at the screen's top left (Xvfb has no window manager), so window = screen.
 settle() { sleep "${1:-0.4}"; }
 
@@ -62,9 +72,15 @@ case "$CMD" in
 start)
 	if pid_alive; then echo "play: session '$SESSION' already running (stop it first)"; exit 0; fi
 	W="${SIZE%x*}"; H="${SIZE#*x}"
-	# A fresh user folder (no settings, no saves) unless --resume keeps the last one (after a crash or a restart: Continue works).
-	[ "$RESUME" = 1 ] || rm -rf "$DIR/userdata"
+	# The session's user folder is kept (its saves and settings: after a crash or a machine restart the title offers Continue);
+	# --fresh empties it (no settings, no saves: a new player). Ticket 17: round 14's 30-turn game was lost when `start`, after a
+	# restart, made a fresh folder. A display or game left over from before a restart is not running: forget its files.
+	if [ "$FRESH" = 1 ]; then rm -rf "$DIR/userdata"; fi
 	mkdir -p "$DIR/userdata"
+	if [ -d "$DIR/userdata/godot/app_userdata" ]; then kept="kept"; else kept="new"; fi
+	ours "$DIR/xvfb.pid" Xvfb && kill "$(cat "$DIR/xvfb.pid")" 2>/dev/null
+	rm -f "$DIR/godot.pid" "$DIR/xvfb.pid" "$DIR/display"
+	[ -f "$DIR/godot.log" ] && mv -f "$DIR/godot.log" "$DIR/godot.log.1"
 	# A free display number: 90 + a hash of the session name, stepping on while one's taken.
 	n=$((90 + $(printf '%s' "$SESSION" | cksum | cut -d' ' -f1) % 50))
 	while [ -e "/tmp/.X11-unix/X$n" ] || [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
@@ -76,14 +92,14 @@ start)
 	(cd "$ROOT" && XDG_DATA_HOME="$DIR/userdata" XDG_CONFIG_HOME="$DIR/userdata" exec "$GODOT" --path . \
 		--resolution "${W}x${H}" --position 0,0 --audio-driver Dummy "${ARGS[@]}") >"$DIR/godot.log" 2>&1 &
 	echo $! > "$DIR/godot.pid"
-	log "start display=:$n size=$SIZE godot=$GODOT args=${ARGS[*]:-}"
+	log "start display=:$n size=$SIZE godot=$GODOT user folder=$kept args=${ARGS[*]:-}"
 	for _ in $(seq 1 120); do
 		if ! pid_alive; then echo "play: Godot exited at start"; tail -20 "$DIR/godot.log"; exit 1; fi
 		if [ -n "$(win)" ]; then break; fi
 		sleep 1
 	done
 	sleep 8
-	echo "started session '$SESSION' on :$n (${SIZE}); dir $DIR"
+	echo "started session '$SESSION' on :$n (${SIZE}); dir $DIR; user folder $kept$([ "$kept" = kept ] && echo ' (saves and settings from before)')"
 	;;
 shot)
 	need_display
@@ -150,14 +166,14 @@ errors)
 	grep -E 'ERROR|SCRIPT ERROR|signal [0-9]+|handle_crash' "$DIR/godot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort | uniq -c | sort -rn | head -40
 	;;
 stop)
-	[ -f "$DIR/godot.pid" ] && kill "$(cat "$DIR/godot.pid")" 2>/dev/null
+	pid_alive && kill "$(cat "$DIR/godot.pid")" 2>/dev/null
 	sleep 2
-	[ -f "$DIR/godot.pid" ] && kill -9 "$(cat "$DIR/godot.pid")" 2>/dev/null
-	[ -f "$DIR/xvfb.pid" ] && kill "$(cat "$DIR/xvfb.pid")" 2>/dev/null
+	pid_alive && kill -9 "$(cat "$DIR/godot.pid")" 2>/dev/null
+	ours "$DIR/xvfb.pid" Xvfb && kill "$(cat "$DIR/xvfb.pid")" 2>/dev/null
 	rm -f "$DIR/godot.pid" "$DIR/xvfb.pid" "$DIR/display"
 	log "stop"; echo "stopped '$SESSION'"
 	;;
 *)
-	sed -n '2,23p' "$0"; exit 64
+	sed -n '2,29p' "$0"; exit 64
 	;;
 esac

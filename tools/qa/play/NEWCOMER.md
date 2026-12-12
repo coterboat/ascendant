@@ -15,12 +15,14 @@ you something.
 - Play **one whole game to its end** (you win, you lose, or the game stops you), against the computer, with the settings a new
   player would leave alone. If after about 40 turns nobody has won, stop and say so. If the game crashes, write down exactly what
   you did just before, then restart (`start` again) and carry on from the title (Continue, if it offers it).
+- If the game window goes away because the machine restarted (not a crash), run `start` again with the same SESSION: your saves are
+  kept (the game saves itself at the start of every turn), so pick **Continue** on the title and play on. Never pass `--fresh`.
 - The game is slow here (software rendering): after a click, wait 1-3 s before the next shot; after ending a turn, 10-30 s.
 
 ## Your controls (run from the repo root; always pass `--session=SESSION`)
 
 ```
-tools/qa/play/play.sh start --session=SESSION            # once, at the start
+tools/qa/play/play.sh start --session=SESSION            # at the start (and again after a crash or a restart: saves kept)
 tools/qa/play/play.sh shot NAME --session=SESSION        # prints the PNG path; then read the PNG
 tools/qa/play/play.sh click X Y [right|double] --session=SESSION
 tools/qa/play/play.sh move X Y --session=SESSION         # hover (then wait 1 and shot, for tooltips)
