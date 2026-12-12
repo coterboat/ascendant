@@ -36,6 +36,12 @@ func test_a_watch_marker_steps_round_the_plates_and_never_back_onto_them() -> vo
 	assert_true(at.position.distance_to(start.position) < 200.0, "and it stays by its province (%s, from %s)" % [at, start])
 
 
+## Round 14 t22: Esc, pressed to drop a march forecast, closed the whole army card; the next click, aimed at the card, fell through to the
+## board, picked the Long Vigil under where the card had been, and the camera glided far to the south-west.
+func test_escape_drops_the_march_forecast_and_keeps_the_card() -> void:
+	_run_part("escape", 6)
+
+
 func _run_part(part: String, at_least: int) -> void:
 	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
 		"--", "--part=%s" % part]

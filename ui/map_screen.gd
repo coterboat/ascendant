@@ -881,9 +881,15 @@ func _register_cancel_layers() -> void:
 	ui_cancel.register("modal", func(): return sacrifice_dialog != null and sacrifice_dialog.visible, close_sacrifice_dialog, 30)
 	ui_cancel.register("modal", func(): return cast_dialog != null and cast_dialog.visible, close_cast_dialog, 30)
 	ui_cancel.register("modal", func(): return ruler_panel != null and ruler_panel.visible, close_ruler_panel, 20)
-	ui_cancel.register("march", func(): return cards.marching, func():
-		cards.end_march()
-		disarm_move())  # UX-3 (§3.3): the march strip's Esc
+	# UX-3 (§3.3): the march strip's Esc. Newcomer round 14 (ticket 17, t22): an army just picked (its march armed, the two-click move)
+	# with a march forecast in its card is a march being aimed too: Esc, pressed to drop the forecast, closed the whole card, and the next
+	# click, aimed at the card, fell through to the board and opened an enemy capital's card far away. Esc drops the forecast and the
+	# armed march; the card stays (a second Esc closes it).
+	ui_cancel.register("march", func(): return cards.marching or (move_armed() and hover_panel != null and hover_panel.visible), func():
+		if cards.marching:
+			cards.end_march()
+		disarm_move()
+		clear_preview())
 	ui_cancel.register("card", func(): return cards.visible, dismiss_selection_card)
 	ui_cancel.register("lens", func(): return not lens_host.active_id().is_empty(), lens_host.clear)
 	ui_cancel.register("closeup", func(): return board != null and String(board.closeup) != "", func(): board.exit_closeup())
