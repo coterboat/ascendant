@@ -558,6 +558,40 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: ticket 18, the capital guard plus a Candlewake counterweight: three misses, nothing kept
+
+The owner's answer on ASC-WALKIN-1211: "Build the capital guard plus a Candlewake counterweight as a new ticket". The guard is ticket 14's try 1: cover reach 3 in games with the Candlewake, reach 2 kept for Crown-Clans.
+
+**Keep rule:** three-way each faction and each seat 25–42% and draws under 10%; each pair 40% or more and C3 40–60%. Pairs were judged pooled, because the frozen Crown-Clans cell has the Clans at 36.7% in one seat order on every build. A stand-off with nothing happening counts as a miss; a longer game does not.
+
+| three-way, seeds 1-60 | before (d71d386) | guard | try 1 | try 2 | try 3 |
+|---|---|---|---|---|---|
+| Crown / Clans / CW | 40.0 / 23.3 / 35.0 | 41.7 / 18.3 / 28.3 | 41.7 / 18.3 / 31.7 | 28.3 / 26.7 / 21.7 | 30.0 / 23.3 / 25.0 |
+| seat 1 / 2 / 3 | 30.0 / 35.0 / 33.3 | 41.7 / 30.0 / 16.7 | 40.0 / 35.0 / 16.7 | 28.3 / 21.7 / 26.7 | 31.7 / 18.3 / 28.3 |
+| draws / unfinished | 1 / 0 | 0 / 7 | 0 / 5 | 0 / 14 | 0 / 13 |
+| median length | 31 | 36 | 35 | 39 | 38 |
+| games with a cheap capital fall | 34 | 16 | 18 | 17 | 13 |
+| stalemate share of all turns | 32.9% | 37.5% | 37.5% | 37.4% | 37.9% |
+
+| pairs pooled (seeds 1-30, both orders) | before | guard | try 1 | try 2 | try 3 |
+|---|---|---|---|---|---|
+| Crown share, Crown-CW | 41.7% | 37.9% | 37.9% | 40.4% | 40.4% |
+| Clans share, Clans-CW | 36.8% | 39.7% | 39.7% | 37.9% | 37.9% |
+| Crown share, Crown-Clans | 52.5% | the same, byte for byte | (not re-run: the tries change only the Candlewake computer) | | |
+
+The tries, each on top of the guard and each changing Candlewake computer constants only:
+1. Try 1 holds sieges of rival capitals through the breach turn.
+2. Try 2 adds marching on the leader in three-way games, and a press ratio of 1.5 in two-seat games.
+3. Try 3 adds pressing the leader from turn 20 in three-way games.
+
+The guard halves the cheap falls, as planned. With it on, though, 5 to 14 games of 60 become stand-offs that run to the turn limit (stalemate share 45–52% of turns inside those games), and no Candlewake computer constant tried undid that. Seat 3 also falls to 16.7% with the guard alone; why was not found.
+
+**Nothing is kept.** The game files are as they were. The gates and three_way_records were not changed or re-recorded. The record is docs/tickets-1210/18-capital-guard.md plus one patch per build (18-guard, 18-try1/2/3). The open choice, for the card: a counterweight that is not about how the computer plays, or a weaker guard (ticket 14's try 2, which calls armies home only at even odds).
+
+**Newcomer round with the guard:** not run. There is no guard in the game to play against. It can be run on 18-guard.patch if wanted.
+
+Checks on the exact merged commit 429aeab (docs only): compile 636/0; full suite **2520 passed, 0 failed, 0 SCRIPT ERROR**.
+
 ### 12-12: the Harvest measure (ASC-HARVEST-1211), merged
 
 The owner's answer: "Measure the target over Harvest rulers only (15 to 17% there already)".
