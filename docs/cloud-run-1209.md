@@ -578,8 +578,13 @@ Four fixes, each reproduced first with a test red at f7b7dff and green after, pl
 
 **A miss: merged and pushed before the full suite.** The full suite on the merged head (ab26f30): compile 632 checked, 0 failed;
 **2506 passed, 3 failed**, 0 SCRIPT ERROR. All three are in test_table_geometry, which drives a second Godot process that neither lane
-ran: a click at 1280x720 picks a neighbouring province, and at 1600x900@125% the capital's label is framed under the card. Being
-bisected and fixed in claude/b16-geo; newcomer round 14 waits until the suite is green.
+ran: a click at 1280x720 picks a neighbouring province, and at 1600x900@125% the capital's label is framed under the card. The director's bisect and ours agree: 8a2d3c4 turned all three red; the plate rule did not.
+**Fixed (5decde3, pictures 16_5a/16_5b):** the game was wrong, not the tests (none edited). Leaving a fortress close-up put back the
+view saved on entering it even if the window or UI scale had changed meanwhile; before 8a2d3c4 that saved view happened to frame the
+wide area, after it the narrow Chronicle-open one, so the capital sat under the card. A player hits it too (Chronicle open and closed,
+View fortress, change the window or scale, Back). Now Back frames the whole map afresh when the window changed; closing the Chronicle
+still keeps the land under the pointer. **Full suite on 46da194 before the merge: compile 632 checked, 0 failed; 2509 passed, 0
+failed, 0 SCRIPT ERROR.** Merged after it.
 
 ### 12-11: newcomer round 13, a game of three on Noonfork (the run's last step)
 
