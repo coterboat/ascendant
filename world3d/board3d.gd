@@ -974,7 +974,7 @@ func enter_closeup(province_id: String, instant: bool = false) -> bool:
 	if not can_closeup(province_id) or _playing:
 		return false
 	if closeup.is_empty():
-		_pre_closeup = {"goal": goal.duplicate(), "zoom": zoom}
+		_pre_closeup = {"goal": goal.duplicate(), "zoom": zoom, "board": size, "fit_rect": _fit_rect}
 	if not closeup.is_empty() and closeup != province_id:
 		wv.set_cutaway(closeup, false)
 	closeup = province_id
@@ -1003,6 +1003,15 @@ func exit_closeup(instant: bool = false) -> void:
 	goal = back.duplicate()
 	goal["yaw"] = 0.0
 	zoom = float(_pre_closeup.get("zoom", 0.0))
+	## Ticket 16 (the Table's geometry at 125%): the whole-map view kept from before the close-up was framed for the window and the
+	## framing area of then. Where the window changed size meanwhile, or the area is no longer a superset of the old one (a panel
+	## opened), that view can leave land under the card: the whole map is framed afresh for now. Where nothing changed, or the area
+	## only grew (the Chronicle closed: set_fit_rect keeps the camera then), the camera goes back exactly where it was.
+	if zoom <= 0.001:
+		var was_board: Vector2 = _pre_closeup.get("board", size)
+		var was_fit: Rect2 = _pre_closeup.get("fit_rect", _fit_rect)
+		if was_board != size or not _fit_rect.encloses(was_fit):
+			goal = rig_for(_fit_target, 0.0)
 	if instant:
 		_snap_rig()
 	if overlay != null:
