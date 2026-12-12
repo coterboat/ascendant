@@ -145,19 +145,18 @@ func _place() -> void:
 ## Where a marker stands, from `r` (just under its province's point): it steps down past the board's plates it meets (`taken`), a few
 ## times at most, so it stays by its province. Newcomer round 14 (ticket 17, t20): when that didn't clear them it went back to where it
 ## started, on the army plates there, and a click on the player's plate played the battle back. It now takes the nearest spot round `r`
+## (a third step down stood under the next province's name: Midfold's marker under Ashgate's)
 ## (REACH half-widths and heights, below before above) clear of `taken`; else the nearest clear of `plates` (the army plates and "+N"
 ## chips, which it gives way to first); else `r`.
 static func place_under(r: Rect2, taken: Array, plates: Array = []) -> Rect2:
 	var at := r
-	for k in STEPS + 1:
+	for k in STEPS:
 		var bottom := -INF
 		for o: Rect2 in taken:
 			if o.intersects(at):
 				bottom = maxf(bottom, o.end.y)
 		if bottom == -INF:
 			return at
-		if k == STEPS:
-			break
 		at.position.y = bottom + 2.0
 	var dx := r.size.x * 0.5 + 4.0
 	var dy := r.size.y + 2.0
