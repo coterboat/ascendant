@@ -24,7 +24,9 @@ const STRENGTH_GUIDE := "For your real chances, select one of your armies next t
 
 var army_id := ""
 var panel: PanelContainer = null
+var action_row: HBoxContainer = null  # the pinned row: the buttons (actions), then the Storm now slot at its right end
 var actions: HFlowContainer = null
+var storm_slot: VBoxContainer = null  # ticket 17: Storm now's own place, the right end of the action row
 var march_button: Button = null
 var recruit_button: Button = null
 var route_button: Button = null
@@ -381,14 +383,29 @@ func _add_orders(a: Army, box: Control) -> void:
 		line.add_theme_font_size_override("font_size", 16)
 
 
-## The order types the army owns, as buttons.
+## The order types the army owns, as buttons, and the fort's Storm now tick at the row's right end.
+## Ticket 17 (newcomer round 14, turns 22 and 26): Storm now followed the buttons, so it sat at about x 313 on a card with Recruit
+## and at about x 212 on any other, where a card with Recruit has March. The player gave the Crown's 13th its march to Ravenhold
+## (a walled keep), then made their usual click for March (250,179): it ticked the 13th's Storm now, and the tray read "3 Storm
+## Ravenhold". Storm now orders at once, so it is never in the first two spots, where another card's routine buttons sit (as
+## Fortify left the province card's first spot, 12-09, and Keep order came first on an order's card, ticket 16): it has its own
+## place at the right end of the action row, the same on every army card, and the buttons flow to its left.
 func _add_actions(a: Army, box: Control) -> void:
+	action_row = HBoxContainer.new()
+	action_row.name = "ArmyActions"
+	action_row.add_theme_constant_override("separation", 6)
+	box.add_child(action_row)
+	pinned_nodes.append(action_row)
 	actions = HFlowContainer.new()
-	actions.name = "ArmyActions"
+	actions.name = "ArmyButtons"
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
-	box.add_child(actions)
-	pinned_nodes.append(actions)
+	action_row.add_child(actions)
+	storm_slot = VBoxContainer.new()
+	storm_slot.name = "StormSlot"
+	storm_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	storm_slot.add_theme_constant_override("separation", 6)
 	wants_forecast = true  # an army of yours: hovering a province shows what a march there would do
 	var list := order_indexes(a)
 	var cards := map.cards
@@ -430,11 +447,11 @@ func _add_actions(a: Army, box: Control) -> void:
 	var choice := FortPanel.siege_choice(map, a.location)
 	if choice == "storm":
 		storm_toggle = storm_now_toggle(a.location)
-		actions.add_child(storm_toggle)
+		storm_slot.add_child(storm_toggle)
 	if not choice.is_empty():
 		siege_button = action_button("SiegeButton", "Siege details" if choice == "storm" else "Sally: lift the siege", "siege", "")
 		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
-		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Opens the fort panel: the walls and when they fall, who is inside, and the odds of storming now or waiting. Storm now, beside it, orders the storm." \
+		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Opens the fort panel: the walls and when they fall, who is inside, and the odds of storming now or waiting. Storm now, at the right end of this row, orders the storm." \
 			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out (a win lifts the siege) or to stay inside, with the odds.") % [
 				state.find_province(a.location).name])
 		CodexLink.attach(siege_button, "storm" if choice == "storm" else "sally", map.request_codex)
@@ -450,7 +467,7 @@ func _add_actions(a: Army, box: Control) -> void:
 		var target := orders.storm_target(i)
 		if target.is_empty():
 			continue
-		actions.add_child(storm_now_toggle(target))
+		storm_slot.add_child(storm_now_toggle(target))
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
@@ -467,6 +484,11 @@ func _add_actions(a: Army, box: Control) -> void:
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		actions.add_child(cancel)
+	if storm_slot.get_child_count() > 0:
+		action_row.add_child(storm_slot)
+	else:
+		storm_slot.free()
+		storm_slot = null
 
 
 ## Newcomer round 3: a besieger's storm odds, pinned under the action row beside its Storm now tick: what storming now gives, ticked
