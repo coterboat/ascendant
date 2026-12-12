@@ -1488,6 +1488,16 @@ func _stack_lead(members: Array) -> String:
 	return String(members[0][0])
 
 
+## The army whose plate leads a group when none of its armies is selected: a ruler's army, else the board's first (_stack_lead).
+func _usual_lead(ids: Array) -> String:
+	var st: GameState = board.map.state
+	for id in ids:
+		var a := st.find_army(String(id)) if st != null else null
+		if a != null and a.ruler != null:
+			return String(id)
+	return String(ids[0])
+
+
 ## The "+N" chip's hover: what it folds (each folded plate's words) and how to see them.
 func _stack_tip(key: String, members: Array) -> String:
 	var st: GameState = board.map.state
@@ -1513,6 +1523,7 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 	var chip: Control = _stack_chips.get(key)
 	var folds := chip != null and members.size() >= STACK_FOLD
 	var lead := _stack_lead(members)
+	var board_order: Array = members.map(func(m): return String(m[0]))
 	if folds:  # the lead plate first; plates side by side keep the board's order (newcomer round 5: a selected plate moving first slid the
 		# other army's plate under the pointer, and the next click there selected it)
 		members = members.filter(func(m): return m[0] == lead) + members.filter(func(m): return m[0] != lead)
@@ -1534,6 +1545,14 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 	for m in members:
 		x += (m[1] as Vector2).x
 		top = minf(top, (m[1] as Vector2).y)
+	# Ticket 17: a folded row is laid out as it is with its usual lead (a ruler's army, else the board's first), whichever army leads
+	# now, the lead set against the chip: the chip (and the unfolded rows over it) stand in the same place whichever army leads (the
+	# lead's width moved them between hovers)
+	var lead_w := 0.0
+	if folds:
+		lead_w = (_army_plates[_usual_lead(board_order)] as Control).size.x
+		w = lead_w + gap + (chip as Control).size.x
+	var left := x / members.size() - w * 0.5
 	var ids: Array = members.map(func(m): return String(m[0]))
 	ids.sort()
 	var out := _held_row(key, ids, row, gap)  # ticket 17: held where it stood (the pointer is on it, or an order was just given)
@@ -1542,34 +1561,41 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 		for pr in out:
 			group = (pr[1] as Rect2) if not group.has_area() else group.merge(pr[1])
 	else:
-		group = _stack_spot(key.get_slice("|", 0), Rect2(Vector2(x / members.size() - w * 0.5, top - h), Vector2(w, h)), blocked)
+		group = _stack_spot(key.get_slice("|", 0), Rect2(Vector2(left, top - h), Vector2(w, h)), blocked)
 		if folds and _stack_open == key:
 			if _stack_open_at.x == INF:
 				_stack_open_at = group.position
 			group.position = _stack_open_at  # a hover that lights the province must not slide the chip from under the pointer
 		var cx := group.position.x
+		if folds:
+			cx += lead_w - (row[0] as Control).size.x
 		for c in row:
 			var sz: Vector2 = (c as Control).size
 			out.append([c, Rect2(Vector2(cx, group.position.y + (h - sz.y) * 0.5), sz)])
 			cx += sz.x + gap
 	_note_row(key, ids, out)
 	if folds and _stack_open == key:
+		# Newcomer round 14 (ticket 17): the unfolded rows were laid out from the armies left after the lead, so each army picked out of the
+		# stack (it leads it next time) shuffled the others, and each hover unfolded them in another order. Every army of the group has its
+		# own slot now, in the board's order, STACK_COLUMNS to a row above the chip's row, the columns meeting over the chip's middle (a
+		# plate's width never moves its neighbour); the lead's slot stays empty while it stands in the chip's row.
+		var mid: float = (out[1][1] as Rect2).get_center().x
 		var y := group.position.y
 		var open := group
-		for i in range(0, extra.size(), STACK_COLUMNS):
-			var line: Array = extra.slice(i, i + STACK_COLUMNS)
-			var lw := 0.0
+		for i in range(0, board_order.size(), STACK_COLUMNS):
+			var line: Array = board_order.slice(i, i + STACK_COLUMNS)
 			var lh := 0.0
-			for c in line:
-				lw += (c as Control).size.x + (gap if lw > 0.0 else 0.0)
-				lh = maxf(lh, (c as Control).size.y)
+			for id in line:
+				lh = maxf(lh, (_army_plates[id] as Control).size.y)
 			y -= lh + gap
-			var lx := group.get_center().x - lw * 0.5
-			for c in line:
-				var r := Rect2(Vector2(lx, y), (c as Control).size)
+			for k in line.size():
+				if String(line[k]) == lead:
+					continue
+				var c: Control = _army_plates[line[k]]
+				var lx := mid - gap * 0.5 - c.size.x if k == 0 else mid + gap * 0.5
+				var r := Rect2(Vector2(lx, y + (lh - c.size.y) * 0.5), c.size)
 				out.append([c, r])
 				open = open.merge(r)
-				lx += r.size.x + gap
 		_stack_open_rect = open
 		for c in extra:
 			move_child(c, get_child_count() - 1)  # over the plates around it while it is open

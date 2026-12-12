@@ -15,6 +15,11 @@ func test_army_plates_stay_put_across_an_order() -> void:
 	_run_part("order", 7)
 
 
+## Round 14: hovering a "+N" chip unfolded the stack's plates in a different order each time (after each army picked out of it).
+func test_a_chip_unfolds_its_plates_in_the_same_places_every_hover() -> void:
+	_run_part("chip", 10)
+
+
 func _run_part(part: String, at_least: int) -> void:
 	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
 		"--", "--part=%s" % part]
