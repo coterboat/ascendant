@@ -88,9 +88,30 @@ static func sides(e: Dictionary) -> Array:
 		if not (sr is Dictionary):
 			continue
 		var ruler: Dictionary = sr.get("ruler", {}) if sr.get("ruler") is Dictionary else {}
+		var armies = sr.get("armies", [])
 		out.append({"faction": String(sr.get("faction", "")), "name": String(sr.get("name", "")), "start": int(sr.get("fighters_start", 0)),
-			"lost": int(sr.get("fighters_lost", 0)), "ruler": not ruler.is_empty(), "ruler_fell": bool(ruler.get("fell", false))})
+			"lost": int(sr.get("fighters_lost", 0)), "ruler": not ruler.is_empty(), "ruler_fell": bool(ruler.get("fell", false)),
+			"routed": bool(sr.get("routed", false)), "armies": (armies as Array).size() if armies is Array else 0})
 	return out
+
+
+## One side's losses for the highlight: "Candlewake lost 18 of 76 fighters". Ticket 17 (newcomer round 14, turn 28): "Aurel Crown
+## lost 18 of 39 fighters", yet all 39 were gone from the map: the side that loses a battle loses every army it had there (there
+## are no retreats), so the line of a losing side with fighters still standing says how many fell in the fight and how many were
+## lost when it broke, or with its army when it lost without breaking: "Aurel Crown lost all 39 fighters: 18 fell in the fight,
+## 21 when the army broke". The numbers are the battle report's own (fighters_start, fighters_lost, routed).
+static func loss_line(s: Dictionary, winner: String) -> String:
+	var start := int(s.start)
+	var fell := int(s.lost)
+	var rest := start - fell
+	if winner.is_empty() or String(s.faction) == winner or rest <= 0:
+		return "%s lost %d of %d %s" % [s.name, fell, start, "fighter" if start == 1 else "fighters"]
+	var many := int(s.get("armies", 1)) > 1
+	var how := ("when its armies broke" if many else "when the army broke") if bool(s.get("routed", false)) \
+		else ("with its armies when it lost the battle" if many else "with the army when it lost the battle")
+	if start == 1:
+		return "%s lost its only fighter %s" % [s.name, how]
+	return "%s lost all %d fighters: %d fell in the fight, %d %s" % [s.name, start, fell, rest, how]
 
 
 ## The winner's faction id of a battle event ("" when it names none).
@@ -148,7 +169,7 @@ static func highlight(chosen: Dictionary, viewer: String, state: GameState = nul
 			result = "%s won: you lost." % wname
 			tone = "loss"
 		for s in ss:
-			var line := "%s lost %d of %d %s" % [s.name, int(s.lost), int(s.start), "fighter" if int(s.start) == 1 else "fighters"]
+			var line := loss_line(s, w)
 			if bool(s.ruler_fell):
 				line += ", and its ruler fell"
 			losses.append(line + ".")
