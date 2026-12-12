@@ -558,6 +558,27 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: newcomer round 15, after ticket 17 (the lane's last step)
+
+**docs/newcomer/round15.md** (cited shots in round15-shots/): a fresh player, source-barred, on 7d8f838 in a frozen worktree, briefed
+only to play. The Crown, three seats on Noonfork, **played to the end: knocked out at the end of turn 27** when the Clans took Crownkeep
+(the Clans led, 11 provinces by turn 19; no winner when they stopped after watching turn 28). 0 crashes, 0 error lines (checked turns
+10, 15, 19, 23, 27, end). No machine restart this time, so the harness fix went untested in anger.
+**Did ticket 17's six come back?**
+- Storm now / take-backs under a routine click: not seen.
+- Plates moving after an order: not seen. **Stacks still hard to pick:** the "+N" chip fans plates above the province, near labels and
+  the top edge; once (turn 8) a click on a plate selected a different army than meant.
+- Watch button over a plate: not seen.
+- **A camera move on a plate click (turn 20):** a click on a stacked plate at Gloamwood panned and zoomed the map and opened the
+  province card instead of the army. Not reproduced. Likely the existing keep-in-view glide after a board click (UI-FIT #237) that the
+  item 4 builder left in place, reached here by a click that hit the province, not the plate.
+- Battle count: no broken-army report came up to read.
+**New pointer findings:** the "Province lost" popup's OK also closed the Chronicle, so the next click fell to the map (turn 27); the
+top-right Standings and Menu buttons shift with the Chronicle open, so the Chronicle's close spot is sometimes Menu (turn 25).
+**For the owner's list (not built):** a warning when a march leaves a province or the capital empty (four provinces lost unopposed);
+the win rule on turn 1 and a standing scoreboard; the card's text cut under "More" hiding the siege odds; large tooltips covering the
+target; Oaths and research running out explained before they happen; fewer clicks a routine turn.
+
 ### 12-12: ticket 17, from round 14 (the director's last pass; the lane stops after it)
 
 Six items: (1) "Storm now" in one place on every army card, and no Storm order from a click meant for something else (round 14's turn
