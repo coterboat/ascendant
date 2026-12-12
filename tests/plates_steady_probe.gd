@@ -322,6 +322,7 @@ func _watch_gives_way_to_plates(board: Board3D) -> void:
 			places.append(a.location)
 	_check(places.size() >= 8, "army plates show at many provinces (%d)" % places.size())
 	var on_plate := []
+	var shown := 0
 	var event := {"kind": "battle", "province": "", "turn": 1}
 	for pid in places:
 		event["province"] = pid
@@ -330,6 +331,7 @@ func _watch_gives_way_to_plates(board: Board3D) -> void:
 		var b: Button = wm.marker(String(pid))
 		if b == null or not b.is_visible_in_tree():
 			continue
+		shown += 1
 		var mr := b.get_global_rect()
 		for id in ov._army_plates:
 			var pr := _rect(String(id))
@@ -345,6 +347,7 @@ func _watch_gives_way_to_plates(board: Board3D) -> void:
 			wm.set_battles([{"event": event.duplicate(), "province": shot_at, "title": "Battle of %s" % shot_at, "tooltip": "", "chosen": true, "why": ""}])
 			await _frames(4)
 			await _shot("watch_" + shot_at)
+	_check(shown == places.size(), "a Watch marker shows by every one of them (%d of %d)" % [shown, places.size()])
 	_check(on_plate.is_empty(), "no Watch marker stands on an army plate or a chip (%d provinces): %s" % [places.size(), on_plate])
 	# a click on an army plate by a Watch marker selects the army, never plays the battle back
 	var asked := []

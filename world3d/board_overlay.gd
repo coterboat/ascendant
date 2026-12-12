@@ -1076,6 +1076,15 @@ func province_plate_at(global: Vector2) -> String:
 	return found
 
 
+## The army plates and "+N" chips showing now, in this overlay's pixels (WatchMarkers keeps its markers off them, ticket 17).
+func army_plate_rects() -> Array:
+	var out := []
+	for c in _army_plates.values() + _stack_chips.values():
+		if is_instance_valid(c) and (c as Control).is_visible_in_tree():
+			out.append(Rect2((c as Control).position, (c as Control).size))
+	return out
+
+
 ## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
 func army_plate_at(global: Vector2) -> String:
 	var found := ""

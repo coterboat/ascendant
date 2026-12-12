@@ -20,6 +20,22 @@ func test_a_chip_unfolds_its_plates_in_the_same_places_every_hover() -> void:
 	_run_part("chip", 10)
 
 
+## Round 14 t20: the map's Watch marker stood on the player's army plate at Fangridge, and a click on the plate played the battle back.
+func test_the_watch_marker_never_stands_on_an_army_plate() -> void:
+	_run_part("watch", 3)
+
+
+## A marker that can't step down clear of the plates under it looks round for a clear spot; it never falls back onto them (round 14 t20:
+## stepped down past the army plates, the name and the stats row, it went back to its first spot, on the army plates).
+func test_a_watch_marker_steps_round_the_plates_and_never_back_onto_them() -> void:
+	var start := Rect2(Vector2(100, 100), Vector2(110, 40))
+	var taken := [Rect2(90, 105, 120, 22), Rect2(95, 129, 110, 24), Rect2(98, 155, 104, 22), Rect2(100, 179, 60, 26), Rect2(100, 207, 60, 30)]
+	var at := WatchMarkers.place_under(start, taken)
+	for o: Rect2 in taken:
+		assert_false(o.intersects(at), "the marker (%s) is clear of %s" % [at, o])
+	assert_true(at.position.distance_to(start.position) < 200.0, "and it stays by its province (%s, from %s)" % [at, start])
+
+
 func _run_part(part: String, at_least: int) -> void:
 	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
 		"--", "--part=%s" % part]
