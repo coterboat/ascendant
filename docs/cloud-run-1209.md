@@ -558,6 +558,29 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: the Harvest measure (ASC-HARVEST-1211), merged
+
+The owner's answer: "Measure the target over Harvest rulers only (15 to 17% there already)".
+
+- W3 now counts only the Candlewake games whose ruler has Harvest. Whether a ruler has it is read from the ruler's data (ability "harvest"); no ruler name is written into the code. Half-Death has it (the Long Procession, the Harvest Moot); Mother Tallow (the Ninth Chandler's Vigil) does not. The old pooled reading is kept in the report for the record.
+- The one design edit, design/CANDLEWAKE.md, the W3 row: "... (Red Wake: 20–30%), measured over the games whose ruler has Harvest". Nothing else under design/.
+- test_cw_pair_bands: its W3 games now record a Half-Death build. A new case puts two Tallow games beside two Half-Death games, which is in band under the new measure and a miss under the old. No other test's expectation changed.
+- No game code, rules or data changed.
+
+| measure (pairs.gd --seed 1 --games 30, the four Candlewake cells) | games | Harvest / force | W3 |
+|---|---|---|---|
+| old: every Candlewake game | 120 | 476 / 20843 | 2.3% (miss) |
+| new: Harvest-ruler games only | 86 | 476 / 11149 | **4.3% (miss)** |
+
+By preset: the Vigil 0 / 9694 (now left out); the Long Procession 187 / 4593 (4.1%); the Harvest Moot 289 / 6556 (4.4%). W3 is still under the 10–20% band on today's game. The 15–17% in the owner's note came from ticket 12's try 2 and try 3 data changes, which were not kept. Only the reading moved.
+
+Checks on the exact merged commit b3301e2:
+- compile_check: 636 scripts, 0 failed.
+- First full suite: 2519 passed, 1 failed, in test_plate_anchors (isle: kingdom-2 read as Crownkeep's). Two Godot processes from the ticket 18 builder were running at the same time.
+- That test alone, twice: 1 passed, 0 failed each time.
+- Full suite rerun: **2520 passed, 0 failed, 0 SCRIPT ERROR**. Merged (fast-forward) only after that green run.
+- I count test_plate_anchors as flaky under load. It is not fixed, and it is noted for ASC-ASKS-1212.
+
 ### 12-12: the owner's answers (via the director, ~04:50Z) and what they open
 
 Alex answered four cards on his dashboard (12-12, ~02:45-03:50Z), his words:
