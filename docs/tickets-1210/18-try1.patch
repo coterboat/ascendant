@@ -1,0 +1,243 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index d38d8a9..6d16a1a 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -202,6 +202,9 @@ const STRAGGLER_SHARE := 0.15  # enemy armies this small are not worth a step aw
+ const GARRISON_RATIO := 1.3  # recruits alone must be this strong for the garrison to leave
+ const SURPLUS_RATIO := 2.5  # extra armies in a threatened capital may leave if the rest are this strong
+ const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
++## Ticket 14: how many moves out _cover_capital looks in a game with the Candlewake (two in a Crown-Clans game): an enemy army
++## that far could stand next to the capital before a host one move farther out could come back.
++const COVER_REACH := 3
+ const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
+ ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
+ ## is never a threat, only a price on its province: the armies marching in together must clear it.
+@@ -910,25 +913,41 @@ func _cover_capital() -> void:
+ 		return  # an enemy army that can reach it this turn is _defend_capital's business
+ 	if _sieges.capital_besieged():
+ 		return  # AISieges.defend_forts' business
++	_cover_within(cap, 2)
++	# Ticket 14: in a game with the Candlewake (every game of three on Noonfork, and their two-seat games) the cover looks
++	# COVER_REACH moves out. Crown-Clans games keep two moves (their recorded games stay byte for byte).
++	if _wick.on or _wick.against:
++		for k in range(3, COVER_REACH + 1):
++			_cover_within(cap, k)
++
++
++## One ring of _cover_capital: the enemy armies 2 to `k` moves from the capital (at the top of each sighting) could stand next to
++## it in k - 1 turns and attack it the turn after, when only the armies next to it can be recalled; so what ends this turn within
++## k - 1 moves of it (and this turn's recruits) must hold it at HOLD_TARGET by the rough guess, or our armies at most k moves
++## away that would end the turn farther off come back to k - 1 moves (k = 2: next to it, where an army two moves off can step in
++## without meeting us first). k = 2 is the rule of newcomer round 3; k = 3 is ticket 14's.
++func _cover_within(cap: Province, k: int) -> void:
+ 	var near := []
+ 	for e in _foes:
+-		if _d(e.location, cap.id) == 2:
++		var de := _d(e.location, cap.id)
++		if de >= 2 and de <= k:
+ 			near.append(e)
+ 	if near.is_empty():
+ 		return
+ 	near = _fog.top(near)
+ 	var nbrs: Array = _nbrs.get(cap.id, [])
+ 	var open := []  # the provinces next to the capital an enemy army two moves away can step into without meeting us
+-	for e in near:
+-		for m in nbrs:
+-			if not _nbrs.get(e.location, []).has(m) or open.has(m):
+-				continue
+-			var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
+-			if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
+-				open.append(m)
+-	if open.is_empty():
+-		return
+-	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= 1)
++	if k == 2:
++		for e in near:
++			for m in nbrs:
++				if not _nbrs.get(e.location, []).has(m) or open.has(m):
++					continue
++				var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
++				if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
++					open.append(m)
++		if open.is_empty():
++			return
++	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= k - 1)
+ 	var recruits := _recruit_units()
+ 	var need: float = HOLD_TARGET[_level]
+ 	var ratio := _cover_ratio(cap.id, recruits, ready, near)
+@@ -940,7 +959,7 @@ func _cover_capital() -> void:
+ 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
+ 	# Two-seat games keep the old rule (byte gate).
+ 	var over_sieges := EliminationRules.in_play(_state)
+-	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 \
++	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
+ 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
+ 	cands.sort_custom(func(x, y):
+ 		var dx := _d(x.location, cap.id)
+@@ -971,7 +990,7 @@ func _cover_capital() -> void:
+ 				continue
+ 			if not left.has(_end_of(b)):
+ 				left.append(_end_of(b))
+-			var spot := _cover_spot(b, cap.id, open)
++			var spot := _cover_spot(b, cap.id, open) if k == 2 else _cover_step(b, cap.id, k - 1)
+ 			if _wick.on and not spot.is_empty() and _wick.keep_in_time([b], b.location, spot) != spot:
+ 				spot = ""  # CW-6: never out of time to keep its flame
+ 			if spot.is_empty():
+@@ -981,7 +1000,7 @@ func _cover_capital() -> void:
+ 			called.append(b)
+ 			if not spots.has(_end_of(b)):
+ 				spots.append(_end_of(b))
+-			if _d(_end_of(b), cap.id) <= 1:
++			if _d(_end_of(b), cap.id) <= k - 1:
+ 				ready.append(b)
+ 		ratio = _cover_ratio(cap.id, recruits, ready, near)
+ 	_stats["covers"] = 1
+@@ -993,6 +1012,10 @@ func _cover_capital() -> void:
+ 		_notes = _notes.filter(func(t): return not (String(t).begins_with("Attacking the enemy at %s " % name) or String(t).begins_with("Taking %s for " % name)))
+ 	var where := _places_text(near)
+ 	if called.is_empty():
++		if k > 2:
++			_note("Guarding %s: %s at %s could stand next to it in %s turns and attack it the turn after; this turn's recruits stay there, and no army of ours within %d moves can come nearer in time (rough odds as defender: %s)." % [
++				cap.name, _units_of(near), where, _count_words(k - 1), k, _odds_words(_rate_from_ratio(ratio))])
++			return
+ 		_note("Guarding %s: %s at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
+ 			cap.name, _units_of(near), where, _odds_words(_rate_from_ratio(ratio))])
+ 		return
+@@ -1000,6 +1023,11 @@ func _cover_capital() -> void:
+ 	var who := _army_names(called)
+ 	who = who.substr(0, 1).to_upper() + who.substr(1)
+ 	var called_off := "" if off.is_empty() else ", calling off the attack on %s" % ", ".join(off.map(func(pid): return _province_name(String(pid))))
++	if k > 2:
++		_note("Covering %s: %s at %s could stand next to it in %s turns and attack it the turn after, faster than an army of ours farther off could come back. %s %s the turn at %s, %d moves from it or nearer%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
++			cap.name, _units_of(near), where, _count_words(k - 1), who, "ends" if called.size() == 1 else "end", " and ".join(names), k - 1, called_off,
++			_odds_words(_rate_from_ratio(ratio))])
++		return
+ 	_note("Covering %s: %s at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
+ 		cap.name, _units_of(near), where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
+ 
+@@ -1042,6 +1070,21 @@ func _cover_spot(a: Army, cap_id: String, open: Array) -> String:
+ 	return best
+ 
+ 
++## _cover_within's place for `a` in a ring past two moves: where it stands when that is `within` moves of the capital or nearer,
++## else a province next to it that many moves from the capital, with no enemy army or Free Holds garrison in it, by id; "" when
++## there is none.
++func _cover_step(a: Army, cap_id: String, within: int) -> String:
++	if _d(a.location, cap_id) <= within:
++		return a.location
++	var best := ""
++	for n in _nbrs.get(a.location, []):
++		if _d(n, cap_id) > within or not _foes_at(n).is_empty() or _holds.has(n):
++			continue
++		if best.is_empty() or n < best:
++			best = n
++	return best
++
++
+ # --- 2. the enemy capital -------------------------------------------------------------------------
+ 
+ func _strike_capitals() -> void:
+@@ -3340,6 +3383,12 @@ static func _count_text(what) -> String:
+ 	return "%d %s" % [n, "army" if n == 1 else "armies"]
+ 
+ 
++## "two", "three", ... for a small count in a note (the number itself past ten).
++static func _count_words(n: int) -> String:
++	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
++	return words[n] if n >= 0 and n < words.size() else str(n)
++
++
+ ## ", even if the enemy army next to it joins in" when an attack's odds count possible reinforcements.
+ static func _joiners_text(odds: Dictionary) -> String:
+ 	var n := int(odds.get("helpers", 0))
+diff --git a/ai/ai_sieges.gd b/ai/ai_sieges.gd
+index e854e1e..14fcb59 100644
+--- a/ai/ai_sieges.gd
++++ b/ai/ai_sieges.gd
+@@ -416,7 +416,7 @@ func _siege_turn(p: Province, ours: Array) -> void:
+ 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
+ 	var last: bool = p.walls <= dmg
+ 	# cwhost: pressing the win at a rival capital, the host stays through the breach at the stay odds: our reserves keep coming.
+-	var pressed: bool = ai._wick.pressing() and ai._is_enemy_capital(p.id)
++	var pressed: bool = ai._wick.presses_siege(p.id)  # ticket 18: and the Candlewake at any rival capital
+ 	var need := _start_win(p.id) if last and not pressed else float(ai._risk(SIEGE_STAY_WIN))
+ 	var open := _open_odds(p.id, ours + joining, true)
+ 	if float(open.rate) >= need:
+@@ -484,8 +484,9 @@ func _fort_next_door(p: Province) -> void:
+ 		var dmg := int(SiegeRules.siege_damage(SiegeRules.troops(att), SiegeRules.engines_of(att)).total)
+ 		_bump("fort_sieges")
+ 		var tail := ""  # #184: below the usual odds, either a long stand-off's rule or the aggressive temperament's risk
+-		if float(open.rate) < SIEGE_START_WIN and ai._wick.pressing() and capital:
+-			tail = " We press the win: %s." % ai._wick.press_words()  # cwhost
++		if float(open.rate) < SIEGE_START_WIN and ai._wick.presses_siege(p.id):
++			var words: String = ai._wick.siege_words(p.id)  # cwhost, ticket 18
++			tail = " %s%s." % [words.substr(0, 1).to_upper(), words.substr(1)]
+ 		elif float(open.rate) < SIEGE_START_WIN:
+ 			tail = " After a long stand-off, even odds are worth a siege." if ai._standoff_fight(float(open.rate), STANDOFF_START_WIN) \
+ 				else " It plays aggressively and takes the risk."
+@@ -522,8 +523,8 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
+ 		else "over walls of %d" % p.walls
+ 	if relief.is_empty() and ai._wick.burns_waiting(staying + moving, p.id):
+ 		why += ": a siege camp is no harbour, and every turn of waiting burns the flame down"  # CW-6
+-	if ai._wick.pressing() and ai._is_enemy_capital(p.id):
+-		why += "; we press the win: %s" % ai._wick.press_words()  # cwhost
++	if ai._wick.presses_siege(p.id):
++		why += "; %s" % ai._wick.siege_words(p.id)  # cwhost, ticket 18
+ 	ai._note("Storming %s now: %s (odds: %s)." % [p.name, why, _odds_text(odds)])
+ 
+ 
+@@ -538,14 +539,14 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
+ func _storm_need(pid: String, relief: Array, armies: Array = []) -> float:
+ 	var need: float = ai._risk(RACE_STORM_WIN) if not relief.is_empty() or ai._wick.burns_waiting(armies, pid) \
+ 		else ai._risk(CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN)
+-	if ai._wick.pressing() and ai._is_enemy_capital(pid):
++	if ai._wick.presses_siege(pid):
+ 		need = minf(need, ai._risk(AIWick.PRESS_STORM_WIN))
+ 	return need
+ 
+ 
+ ## cwhost: while the Candlewake press the win (AIWick.pressing), a siege of a rival capital `pid` starts at the stand-off's odds.
+ func _start_win(pid: String = "") -> float:
+-	if not pid.is_empty() and ai._wick.pressing() and ai._is_enemy_capital(pid):
++	if ai._wick.presses_siege(pid):
+ 		return ai._risk(STANDOFF_START_WIN)
+ 	return ai._risk(SIEGE_START_WIN if ai._standoff.is_empty() else STANDOFF_START_WIN)
+ 
+diff --git a/ai/ai_wick.gd b/ai/ai_wick.gd
+index 28bd013..fdc5b7c 100644
+--- a/ai/ai_wick.gd
++++ b/ai/ai_wick.gd
+@@ -98,6 +98,11 @@ const PRESS_STORM_PCT := 45
+ const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
+ ## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
+ const VIGIL_REACH := 3
++## Ticket 18 (the capital guard's counterweight): a siege camp is no harbour, so at a rival's capital the Candlewake never wait
++## for better odds while their flame burns down: they besiege it, storm it and fight through its breach at the odds of pressing
++## the win (AISieges: the stand-off's start odds, PRESS_STORM_WIN, the stay odds through the breach) whether or not they press.
++## With the capital guard the other seats no longer leave their capitals open to a walk-in; this is the Candlewake's way in.
++const SIEGE_CAPITALS_HARD := true
+ 
+ var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
+ ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
+@@ -877,6 +882,21 @@ func _read_press() -> String:
+ 	return "our %d fighters are %s, and we hold %d of %d provinces" % [ours, RulerRules._and_list(words), held, state.provinces.size()]
+ 
+ 
++## Ticket 18: whether our siege of `pid` is judged at the odds of pressing the win (AISieges): while we press the win, or always
++## (SIEGE_CAPITALS_HARD) when `pid` is a rival's capital. False for a faction with no flame, so every other siege is judged as before.
++func presses_siege(pid: String) -> bool:
++	if not on or pid.is_empty() or not ai._is_enemy_capital(pid):
++		return false
++	return pressing() or SIEGE_CAPITALS_HARD
++
++
++## Ticket 18: why a siege of `pid` is judged at those odds, for the notes: the press's words, or the siege camp's.
++func siege_words(pid: String) -> String:
++	if pressing():
++		return "we press the win: %s" % _press
++	return "a siege camp is no harbour, so at a rival's capital we don't wait for better odds while the flame burns down"
++
++
+ ## cwhost: our free armies next to `pid` that join a siege or a storm of it while we press the win (pressing): every one, when
+ ## `pid` is a rival capital. [] otherwise, so a siege is judged as before.
+ func press_joiners(pid: String) -> Array:
