@@ -558,6 +558,18 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: ticket 17, from round 14 (the director's last pass; the lane stops after it)
+
+Six items: (1) "Storm now" in one place on every army card, and no Storm order from a click meant for something else (round 14's turn
+26); (2) army plates do not move under the pointer, after an order or between hovers of a "+N" chip; (3) the Watch button never over an
+army plate; (4) the turn-22 camera jump (three tries to reproduce, starting with `_snap_rig` on mouse press during a glide); (5) the
+battle report says how many fell in the fight and how many were lost when the side broke (words only); (6) the play harness survives a
+machine restart so a round can finish. Method as ticket 16, with one change for the 12-11 miss: the full suite, test_table_geometry
+included, green on the merged result before any merge or push to this branch. Two lanes: claude/b17-a (items 1, 5, 6) and claude/b17-b
+(items 2, 3, 4). Then round 15 (fresh, source-barred, three seats), then one closing message.
+Out of scope, for the owner's list: a recruit-everywhere panel or "repeat recruits", select-all or a drag box for armies, shorter
+tooltips, a standing score, Merge costing the turn, siege against storm.
+
 ### 12-12: newcomer round 14, after ticket 16 (the run's last step)
 
 **docs/newcomer/round14.md** (shots in round14-shots/): a fresh player, never saw the code, on bec5c86 in a frozen worktree, briefed
