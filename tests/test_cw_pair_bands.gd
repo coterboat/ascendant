@@ -22,7 +22,9 @@ static func balance_enabled() -> bool:
 	return not ["", "0", "false", "no"].has(OS.get_environment(BALANCE_ENV).strip_edges().to_lower())
 
 
-func _game(cell: String, seed: int, winner: String, turns: int, flames: Array = [], guttered: int = 0) -> Dictionary:
+## A slim game. The Candlewake's build defaults to a Half-Death preset (its ruler has Harvest); `harvested` its Harvest that game.
+func _game(cell: String, seed: int, winner: String, turns: int, flames: Array = [], guttered: int = 0, build: String = "harvest_moot",
+		harvested: int = 2) -> Dictionary:
 	var seats := cell.split(">")
 	var key := [String(seats[0]), String(seats[1])]
 	var pair := ""
@@ -32,9 +34,10 @@ func _game(cell: String, seed: int, winner: String, turns: int, flames: Array = 
 	var wick := {}
 	if key.has("candlewake"):
 		wick["candlewake"] = {"battle_flames": flames, "guttered": guttered, "cap_over": 0, "cap_max": 0.3, "start_regulars": 4,
-			"recruited": 12, "harvested": 2, "risen": 2, "wake_at_12": 3, "wake_cost": 5, "income": 100}
+			"recruited": 14 - harvested, "harvested": harvested, "risen": 2, "wake_at_12": 3, "wake_cost": 5, "income": 100}
 	return {"cell": cell, "pair": pair, "seed": seed, "seats": key, "finished": not winner.is_empty(), "draw": winner == "draw",
-		"winner": "" if winner == "draw" else winner, "turns": turns, "builds": {}, "problems": 0, "wick": wick}
+		"winner": "" if winner == "draw" else winner, "turns": turns,
+		"builds": {"candlewake": build} if key.has("candlewake") else {}, "problems": 0, "wick": wick}
 
 
 func test_the_matrix_plays_every_pair_in_both_seat_orders() -> void:
@@ -72,7 +75,37 @@ func test_c3_and_w5_are_judged_from_decisive_games() -> void:
 	assert_false(bool(j.w5_ok), "W5 as restated also needs the pair's win share inside C3, and 3 of 10 misses it")
 	assert_eq(float(j.wick.w1), 2.0, "W1: the median flame a battle began at")
 	assert_eq(int(j.wick.w2_games), 1, "W2: games with guttering")
-	assert_eq(float(j.wick.w3), 0.1, "W3: Harvest's share of the regulars gained")
+	assert_eq(float(j.wick.w3), 0.1, "W3: Harvest's share of the regulars gained, in the games with a Harvest ruler")
+	assert_eq(int(j.wick.w3_games), 10, "every Candlewake game here has Half-Death")
+
+
+## The owner's answer on card ASC-HARVEST-1211 (2026-12-12): "Measure the target over Harvest rulers only". A game whose ruler has no
+## Harvest (Mother Tallow, the Vigil) harvests nothing by rule; it is left out of W3 instead of diluting it.
+func test_w3_reads_only_the_games_with_a_harvest_ruler() -> void:
+	assert_true(PairMatrix.has_harvest(_game("candlewake>kingdom", 1, "kingdom", 14, [], 0, "harvest_moot"), "candlewake"),
+		"the Harvest Moot's Half-Death has Harvest (its data)")
+	assert_true(PairMatrix.has_harvest(_game("candlewake>kingdom", 1, "kingdom", 14, [], 0, "the_long_procession"), "candlewake"),
+		"the Long Procession's Half-Death has Harvest")
+	assert_false(PairMatrix.has_harvest(_game("candlewake>kingdom", 1, "kingdom", 14, [], 0, "ninth_chandlers_vigil"), "candlewake"),
+		"the Vigil's Mother Tallow has none")
+	assert_false(PairMatrix.has_harvest(_game("kingdom>beasts", 1, "kingdom", 14), "candlewake"), "no build recorded: no Harvest")
+	var rs := []
+	# Two Half-Death games, Harvest 2 of 20 regulars gained each (10%: in band); two Tallow games, the same force and no Harvest.
+	for i in 2:
+		rs.append(_game("candlewake>kingdom", i, "kingdom", 14, [], 0, "harvest_moot", 2))
+		rs.append(_game("kingdom>candlewake", i, "kingdom", 14, [], 0, "ninth_chandlers_vigil", 0))
+	var j := PairMatrix.judge(rs)
+	assert_eq(int(j.wick.games), 4, "all four are Candlewake games")
+	assert_eq(int(j.wick.w3_games), 2, "W3 reads the two Half-Death games")
+	assert_eq(int(j.wick.w3_force), 40, "their force only")
+	assert_eq(float(j.wick.w3), 0.1, "Harvest 4 of 40: the Tallow games no longer dilute it")
+	assert_true(bool(j.w.W3), "10% is in the 10-20% band (pooled over every game it read 5%, a miss)")
+	assert_eq(float(j.wick.w3_all), 0.05, "the reading over every game, kept for the record")
+	assert_true(PairMatrix.to_markdown(j).contains("in games with a Harvest ruler (2 games"), "the report says what W3 is read over")
+	# With only Tallow games there is nothing to read: W3 is not met.
+	var tallow := PairMatrix.judge(rs.filter(func(r): return str(r.builds.candlewake) == "ninth_chandlers_vigil"))
+	assert_eq(int(tallow.wick.w3_games), 0)
+	assert_false(bool(tallow.w.W3), "no Harvest ruler, no W3 reading")
 
 
 func test_a_candlewake_game_logs_what_the_bands_read() -> void:
