@@ -42,6 +42,12 @@ func test_escape_drops_the_march_forecast_and_keeps_the_card() -> void:
 	_run_part("escape", 6)
 
 
+## The director's candidate for t22: a press on the board during a glide snapped the camera to the glide's end, so the click picked what was
+## under the pointer after the jump.
+func test_a_click_during_a_glide_lands_where_it_was_pressed() -> void:
+	_run_part("glide", 2)
+
+
 func _run_part(part: String, at_least: int) -> void:
 	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
 		"--", "--part=%s" % part]
