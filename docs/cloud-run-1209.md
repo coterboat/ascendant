@@ -558,6 +558,27 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: newcomer round 14, after ticket 16 (the run's last step)
+
+**docs/newcomer/round14.md** (shots in round14-shots/): a fresh player, never saw the code, on bec5c86 in a frozen worktree, briefed
+only to play. The Crown, three seats on Noonfork: the Clans out on turn 19 (Fangridge stormed); the Candlewake's ~80 with their ruler
+beat 39 of the Crown's at Ashgate on turn 28; on turn 30 the Crown was marching ~82 on the Long Vigil when **the machine restarted**.
+The game could not be continued: `play.sh start` makes a fresh user folder, so the save was gone (the harness, not the game). No winner;
+0 crashes, 0 error lines (checked turns 5, 9, 13, 19, 24, 28).
+**Did ticket 16's four come back?**
+1. **Wrong province under the pointer:** not seen (no tooltip, preview or click disagreeing about a province). **But a camera jump
+   is reported** (turn 22): Escape to cancel a march, then a click on an army plate; the view jumped south-west and opened the Long
+   Vigil's card. Not reproduced or diagnosed. It is not the Chronicle-close jump that was fixed; a candidate the item 1 builder noted
+   and left alone is the board's mouse press snapping a still-gliding camera to its goal (`_snap_rig`).
+2. **An order silently replaced:** not seen. Related, new: an unwanted "Storm Ravenhold" order appeared on turn 26 (the player removed it
+   with the tray's x), and the "Storm now" box sits at a different place on cards with a Recruit button (313,179) than without (212,179).
+3. **Recruit buttons moving when keeps appear:** not seen. The same family: the Storm box above, and army plates re-ordering under the
+   pointer after an order and on each "+N" hover (turn 27, a click took the wrong army).
+4. **The risk line cut off:** not seen; the forecast was named as right every time, the Ashgate defeat included.
+**Other findings (not built; for the owner's list):** the battle report said "lost 18 of 39" while all 39 were gone (the rest broke);
+the Watch button drawn over an army plate (a click opened the replay); stray order-number badges; long tooltips; most clicks spent
+recruiting at every fort.
+
 ### 12-11: ticket 16, "what I pointed at is not what I got" (round 13; the director's addition)
 
 Four fixes, each reproduced first with a test red at f7b7dff and green after, plus a before/after picture
