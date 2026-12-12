@@ -955,6 +955,14 @@ func _snap_rig() -> void:
 	wv.apply_rig()
 
 
+## A press on the board (a click, the start of a drag) stops a glide where the camera stands. Newcomer round 14 (ticket 17): the press
+## snapped the camera to the glide's end (a double-click's, or a selection framed in view), so the click picked whatever was under the
+## pointer after the jump, not what the player pressed on.
+func _stop_glide() -> void:
+	goal = wv.rig.duplicate()
+	wv.apply_rig()
+
+
 # ------------------------------------------------------------------ the fortress close-up (M3a.2)
 
 ## True while the fortress close-up is on.
@@ -1393,7 +1401,7 @@ func _gui_input(event: InputEvent) -> void:
 				_press = true
 				_drag = false
 				_press_pos = mb.position
-				_snap_rig()
+				_stop_glide()
 				_drag_ground = unproject(mb.position)
 				if mb.double_click and not _playing:
 					var pid := pick_province(mb.position)
@@ -1413,7 +1421,7 @@ func _gui_input(event: InputEvent) -> void:
 			_press = mb.pressed
 			_drag = mb.pressed
 			if mb.pressed:
-				_snap_rig()
+				_stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
 		elif CodexLink.is_open_click(mb):

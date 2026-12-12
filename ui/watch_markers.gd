@@ -23,8 +23,10 @@ signal codex_requested(key: String)
 const OFFSCREEN := Vector2(-99999, -99999)
 ## How far under the province's point the marker stands (the Chronicle's numbered discs stand above it).
 const DROP := 14.0
-## How many times a marker steps down past a plate before it stays where it started.
+## How many times a marker steps down past a plate before it looks round for a clear spot.
 const STEPS := 3
+## How far round its first spot a marker looks for a clear one, in its half-widths and its heights.
+const REACH := 3
 
 var map: MapScreen = null
 var _wanted: Array = []
@@ -124,6 +126,7 @@ func _place() -> void:
 	var taken := _taken_rects()
 	var board = map.board if map != null else null
 	var playing: bool = board != null and is_instance_valid(board) and board.has_method("is_playing") and board.is_playing()  # a replay of the turn
+	var plates := _plate_rects()
 	for pid in _buttons:
 		var b: Button = _buttons[pid]
 		var p := point_of(String(pid))
@@ -131,15 +134,21 @@ func _place() -> void:
 			b.visible = false
 			continue
 		b.size = b.get_combined_minimum_size()
-		var r := place_under(Rect2(p + Vector2(-b.size.x * 0.5, DROP), b.size), taken)
-		b.visible = true
+		var r := place_under(Rect2(p + Vector2(-b.size.x * 0.5, DROP), b.size), taken, plates)
+		## newcomer round 14 (ticket 17, t20): a marker never stands on an army plate (a click there is the army's); with no spot clear
+		## of them near its province it doesn't show (the turn report's Watch plays the battle)
+		b.visible = not plates.any(func(o: Rect2): return o.intersects(r))
 		b.position = r.position.round()
 		taken.append(r)
 
 
 ## Where a marker stands, from `r` (just under its province's point): it steps down past the board's plates it meets (`taken`), a few
-## times at most, so it stays by its province; when that doesn't clear them it stays where it started.
-static func place_under(r: Rect2, taken: Array) -> Rect2:
+## times at most, so it stays by its province. Newcomer round 14 (ticket 17, t20): when that didn't clear them it went back to where it
+## started, on the army plates there, and a click on the player's plate played the battle back. It now takes the nearest spot round `r`
+## (a third step down stood under the next province's name: Midfold's marker under Ashgate's)
+## (REACH half-widths and heights, below before above) clear of `taken`; else the nearest clear of `plates` (the army plates and "+N"
+## chips, which it gives way to first); else `r`.
+static func place_under(r: Rect2, taken: Array, plates: Array = []) -> Rect2:
 	var at := r
 	for k in STEPS:
 		var bottom := -INF
@@ -149,7 +158,33 @@ static func place_under(r: Rect2, taken: Array) -> Rect2:
 		if bottom == -INF:
 			return at
 		at.position.y = bottom + 2.0
+	var dx := r.size.x * 0.5 + 4.0
+	var dy := r.size.y + 2.0
+	var tries: Array = []
+	for i in range(-REACH, REACH + 1):
+		for j in range(-REACH, REACH + 1):
+			var off := Vector2(i * dx, j * dy)
+			tries.append([off.length() + (dy * 0.5 if j < 0 else 0.0), r.position + off])
+	tries.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	for want in [taken + plates, plates]:
+		for t in tries:
+			var spot := Rect2(t[1], r.size)
+			if not (want as Array).any(func(o: Rect2): return o.intersects(spot)):
+				return spot
 	return r
+
+
+## The 3D board's army plates and "+N" chips, in this layer's pixels: a marker never stands on one.
+func _plate_rects() -> Array:
+	var out := []
+	if map == null or not is_inside_tree():
+		return out
+	var board = map.board
+	if board != null and is_instance_valid(board) and board.get("overlay") != null and board.overlay.has_method("army_plate_rects"):
+		var shift: Vector2 = (board.overlay as Control).get_global_rect().position - get_global_rect().position
+		for r: Rect2 in board.overlay.army_plate_rects():
+			out.append(Rect2(r.position + shift, r.size))
+	return out
 
 
 ## The 3D board's plates and order marks, in this layer's pixels, to stand clear of.

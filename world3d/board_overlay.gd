@@ -69,6 +69,16 @@ var _stack_open_rect := Rect2()
 var _stack_open_lead := "" ## the opened group's lead when it opened
 var _pointer := Vector2(-100000, -100000) ## the mouse, in this overlay's pixels, from the last motion seen (_input)
 var _stack_open_at := Vector2(INF, INF) ## where the opened group's first row stands: it stays there while open (the pointer is on it)
+## Newcomer round 14 (ticket 17, t27): after one of two armies at Ashgate was ordered to march, its figures gathered at the gate and its
+## plate took the march arrow, so both plates moved and the next click, aimed at the other army's plate, picked the ordered one again.
+## Every group of plates keeps the place it was laid out at (its row's rects, by slot) while it is held: from the moment the pointer is
+## over it, and from an order (any change of the viewer's orders), until the pointer has been over it and left. A held group is laid out
+## afresh at once when the camera moves, the window changes, a new turn comes, or an army comes to or leaves its province (_holds).
+var _holds := {} ## group key -> {"ids": its armies' ids, sorted, "rects": [Rect2] its first row by slot, "area": Rect2, "on": bool, "visited": bool}
+var _hold_view := Transform3D()
+var _hold_size := Vector2.ZERO
+var _hold_state: GameState = null
+var _hold_orders := "" ## the viewer's orders and the gathered armies when the plates were last refreshed: a change holds every group
 var _built_for: GameState = null
 var _army_sig := ""
 var _order_marks: Array = [] ## [OrderToken], one per mark of the viewer's queued orders (UX-4)
@@ -149,6 +159,11 @@ func refresh() -> void:
 			_legend_tip()
 	_update_province_marks()
 	_dirty = true
+	var given := "%s|%s" % [str(map.orders.orders()) if map.orders != null else "", JSON.stringify(board.armies.gathered)]
+	if given != _hold_orders:
+		if _hold_state == map.state and not _hold_orders.is_empty():
+			hold_all()  ## an order: no plate moves under the pointer for it (ticket 17)
+		_hold_orders = given
 	var sig := "%s|%s|%s|%s" % [map.state.get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered)]
 	if sig != _army_sig and not _playing:
 		_army_sig = sig
@@ -1061,6 +1076,15 @@ func province_plate_at(global: Vector2) -> String:
 	return found
 
 
+## The army plates and "+N" chips showing now, in this overlay's pixels (WatchMarkers keeps its markers off them, ticket 17).
+func army_plate_rects() -> Array:
+	var out := []
+	for c in _army_plates.values() + _stack_chips.values():
+		if is_instance_valid(c) and (c as Control).is_visible_in_tree():
+			out.append(Rect2((c as Control).position, (c as Control).size))
+	return out
+
+
 ## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
 func army_plate_at(global: Vector2) -> String:
 	var found := ""
@@ -1236,8 +1260,9 @@ func _process(_delta: float) -> void:
 		_stack_open = ""  ## the mouse left the opened group: its plates fold behind the chip again
 		_stack_open_lead = ""
 		_dirty = true
-	## only when the camera moved, a turn is playing, or the map changed: an idle board costs nothing here
 	var view: Transform3D = board.wv.cam_xform
+	_watch_holds(view)
+	## only when the camera moved, a turn is playing, or the map changed: an idle board costs nothing here
 	if not _dirty and not _playing and view.is_equal_approx(_last_view):
 		return
 	_dirty = false
@@ -1302,6 +1327,77 @@ func _process(_delta: float) -> void:
 		_play_label.text = _play_text()
 		_update_caption()
 	queue_redraw()
+
+
+## Holds every group of plates where it stands now (an order was given): each stays until the pointer has been over it and left (_holds).
+func hold_all() -> void:
+	for key in _holds:
+		(_holds[key] as Dictionary)["on"] = true
+
+
+## True while group `key`'s plates are held where they stand (tests).
+func held(key: String) -> bool:
+	return bool((_holds.get(key, {}) as Dictionary).get("on", false))
+
+
+## The holds follow the pointer, the camera, the window and the turn (_holds): a group the pointer is over is held; a held group the
+## pointer has been over and left is laid out afresh; a camera move, a new window size, a new turn or a playback lets every group go.
+func _watch_holds(view: Transform3D) -> void:
+	var st: GameState = board.map.state
+	if _playing or st != _hold_state or size != _hold_size or not view.is_equal_approx(_hold_view):
+		_holds.clear()
+		_hold_state = st
+		_hold_size = size
+		_hold_view = view
+		return
+	for key in _holds:
+		var h: Dictionary = _holds[key]
+		var area: Rect2 = h["area"]
+		if key == _stack_open:
+			area = area.merge(_stack_open_rect)
+		var over := area.grow(6.0).has_point(_pointer)
+		if over:
+			if not bool(h["on"]) or not bool(h["visited"]):
+				h["on"] = true
+				h["visited"] = true
+		elif bool(h["visited"]):
+			h["on"] = false  ## the pointer left it: it may be laid out afresh
+			h["visited"] = false
+			_dirty = true
+
+
+## Group `key`'s first row (`row`, its controls in order) where its hold keeps it: each control at its slot's spot, a plate that grew
+## (a march arrow) growing toward its left where the slot after it would be covered. [] when the group isn't held, or its armies or its
+## row changed (laid out afresh).
+func _held_row(key: String, ids: Array, row: Array, gap: float) -> Array:
+	var h: Dictionary = _holds.get(key, {})
+	if h.is_empty() or not bool(h["on"]) or h["ids"] != ids or (h["rects"] as Array).size() != row.size():
+		return []
+	var was: Array = h["rects"]
+	var out: Array = []
+	for i in row.size():
+		var sz: Vector2 = (row[i] as Control).size
+		var r: Rect2 = was[i]
+		var x := r.position.x
+		if i + 1 < row.size() and x + sz.x + gap > (was[i + 1] as Rect2).position.x:
+			var left := (was[i + 1] as Rect2).position.x - gap - sz.x
+			if i == 0 or left >= (out[i - 1][1] as Rect2).end.x + gap:
+				x = left
+		out.append([row[i], Rect2(Vector2(x, r.position.y + (r.size.y - sz.y) * 0.5), sz)])
+	return out
+
+
+## Notes where group `key`'s first row stands now (its slots), for the hold; a held group keeps its slots.
+func _note_row(key: String, ids: Array, placed: Array) -> void:
+	var h: Dictionary = _holds.get(key, {})
+	var area := Rect2()
+	for pr in placed:
+		area = (pr[1] as Rect2) if not area.has_area() else area.merge(pr[1])
+	if not h.is_empty() and bool(h["on"]) and h["ids"] == ids and (h["rects"] as Array).size() == placed.size():
+		h["area"] = area
+		return
+	_holds[key] = {"ids": ids, "rects": placed.map(func(pr): return pr[1]), "area": area, "on": bool(h.get("on", false)) and h.get("ids") == ids,
+		"visited": bool(h.get("visited", false)) and h.get("ids") == ids}
 
 
 ## A province's armies of one owner are one group of plates: up to STACK_FOLD - 1 side by side; from STACK_FOLD on, the lead army's plate
@@ -1401,6 +1497,16 @@ func _stack_lead(members: Array) -> String:
 	return String(members[0][0])
 
 
+## The army whose plate leads a group when none of its armies is selected: a ruler's army, else the board's first (_stack_lead).
+func _usual_lead(ids: Array) -> String:
+	var st: GameState = board.map.state
+	for id in ids:
+		var a := st.find_army(String(id)) if st != null else null
+		if a != null and a.ruler != null:
+			return String(id)
+	return String(ids[0])
+
+
 ## The "+N" chip's hover: what it folds (each folded plate's words) and how to see them.
 func _stack_tip(key: String, members: Array) -> String:
 	var st: GameState = board.map.state
@@ -1426,6 +1532,7 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 	var chip: Control = _stack_chips.get(key)
 	var folds := chip != null and members.size() >= STACK_FOLD
 	var lead := _stack_lead(members)
+	var board_order: Array = members.map(func(m): return String(m[0]))
 	if folds:  # the lead plate first; plates side by side keep the board's order (newcomer round 5: a selected plate moving first slid the
 		# other army's plate under the pointer, and the next click there selected it)
 		members = members.filter(func(m): return m[0] == lead) + members.filter(func(m): return m[0] != lead)
@@ -1447,34 +1554,57 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 	for m in members:
 		x += (m[1] as Vector2).x
 		top = minf(top, (m[1] as Vector2).y)
-	var group := _stack_spot(key.get_slice("|", 0), Rect2(Vector2(x / members.size() - w * 0.5, top - h), Vector2(w, h)), blocked)
+	# Ticket 17: a folded row is laid out as it is with its usual lead (a ruler's army, else the board's first), whichever army leads
+	# now, the lead set against the chip: the chip (and the unfolded rows over it) stand in the same place whichever army leads (the
+	# lead's width moved them between hovers)
+	var lead_w := 0.0
+	if folds:
+		lead_w = (_army_plates[_usual_lead(board_order)] as Control).size.x
+		w = lead_w + gap + (chip as Control).size.x
+	var left := x / members.size() - w * 0.5
+	var ids: Array = members.map(func(m): return String(m[0]))
+	ids.sort()
+	var out := _held_row(key, ids, row, gap)  # ticket 17: held where it stood (the pointer is on it, or an order was just given)
+	var group := Rect2()
+	if not out.is_empty():
+		for pr in out:
+			group = (pr[1] as Rect2) if not group.has_area() else group.merge(pr[1])
+	else:
+		group = _stack_spot(key.get_slice("|", 0), Rect2(Vector2(left, top - h), Vector2(w, h)), blocked)
+		if folds and _stack_open == key:
+			if _stack_open_at.x == INF:
+				_stack_open_at = group.position
+			group.position = _stack_open_at  # a hover that lights the province must not slide the chip from under the pointer
+		var cx := group.position.x
+		if folds:
+			cx += lead_w - (row[0] as Control).size.x
+		for c in row:
+			var sz: Vector2 = (c as Control).size
+			out.append([c, Rect2(Vector2(cx, group.position.y + (h - sz.y) * 0.5), sz)])
+			cx += sz.x + gap
+	_note_row(key, ids, out)
 	if folds and _stack_open == key:
-		if _stack_open_at.x == INF:
-			_stack_open_at = group.position
-		group.position = _stack_open_at  # a hover that lights the province must not slide the chip from under the pointer
-	var out: Array = []
-	var cx := group.position.x
-	for c in row:
-		var sz: Vector2 = (c as Control).size
-		out.append([c, Rect2(Vector2(cx, group.position.y + (h - sz.y) * 0.5), sz)])
-		cx += sz.x + gap
-	if folds and _stack_open == key:
+		# Newcomer round 14 (ticket 17): the unfolded rows were laid out from the armies left after the lead, so each army picked out of the
+		# stack (it leads it next time) shuffled the others, and each hover unfolded them in another order. Every army of the group has its
+		# own slot now, in the board's order, STACK_COLUMNS to a row above the chip's row, the columns meeting over the chip's middle (a
+		# plate's width never moves its neighbour); the lead's slot stays empty while it stands in the chip's row.
+		var mid: float = (out[1][1] as Rect2).get_center().x
 		var y := group.position.y
 		var open := group
-		for i in range(0, extra.size(), STACK_COLUMNS):
-			var line: Array = extra.slice(i, i + STACK_COLUMNS)
-			var lw := 0.0
+		for i in range(0, board_order.size(), STACK_COLUMNS):
+			var line: Array = board_order.slice(i, i + STACK_COLUMNS)
 			var lh := 0.0
-			for c in line:
-				lw += (c as Control).size.x + (gap if lw > 0.0 else 0.0)
-				lh = maxf(lh, (c as Control).size.y)
+			for id in line:
+				lh = maxf(lh, (_army_plates[id] as Control).size.y)
 			y -= lh + gap
-			var lx := group.get_center().x - lw * 0.5
-			for c in line:
-				var r := Rect2(Vector2(lx, y), (c as Control).size)
+			for k in line.size():
+				if String(line[k]) == lead:
+					continue
+				var c: Control = _army_plates[line[k]]
+				var lx := mid - gap * 0.5 - c.size.x if k == 0 else mid + gap * 0.5
+				var r := Rect2(Vector2(lx, y + (lh - c.size.y) * 0.5), c.size)
 				out.append([c, r])
 				open = open.merge(r)
-				lx += r.size.x + gap
 		_stack_open_rect = open
 		for c in extra:
 			move_child(c, get_child_count() - 1)  # over the plates around it while it is open
