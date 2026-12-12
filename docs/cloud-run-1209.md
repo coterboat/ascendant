@@ -567,6 +567,29 @@ battle report says how many fell in the fight and how many were lost when the si
 machine restart so a round can finish. Method as ticket 16, with one change for the 12-11 miss: the full suite, test_table_geometry
 included, green on the merged result before any merge or push to this branch. Two lanes: claude/b17-a (items 1, 5, 6) and claude/b17-b
 (items 2, 3, 4). Then round 15 (fresh, source-barred, three seats), then one closing message.
+**Done.** Each item reproduced red first (at 0cb4cf8 or its lane parent), one test per fix, before/after pictures 17_1a-17_6b; no
+rules, data or balance change; no existing test edited.
+- **1, Storm now** (6548587, 4391d9f): the player clicked 250,179 92 times as their March spot; on a card without Recruit that spot
+  became "Storm now" (turn 26: "3 Storm Ravenhold"). Storm now and every take-back (Cancel order, Cancel muster, Change route) now sit
+  in one slot at the right end of every army card; the routine spots (150,179 and 250,179) hold March or nothing that changes an
+  order (the director's ruling). Tests: test_storm_now_place (both).
+- **2, plates stay put** (72f2a2a, 5030245): an order widened the ordered plate and the group was laid out again; a "+N" chip unfolded
+  around whichever army was picked. Groups now hold while the pointer is over them and across an order; each army has a fixed slot in
+  the unfolded rows. Tests: test_plates_steady (order, chip).
+- **3, Watch gives way** (7f35f4d, 8a86505): the marker stepped down three times and then went back onto the plates; now it takes the
+  nearest clear spot, or hides (the turn report's Watch still plays). Tests: test_plates_steady (watch), test_a_watch_marker_steps_round_the_plates_and_never_back_onto_them.
+- **4, the turn-22 jump: reproduced on the third try** (d500410, 7a1d523): Escape closed the whole army card while a march forecast was
+  up, so the next click (aimed at the card's Merge row) fell through to the board, selected the Long Vigil, and the keep-in-view glide
+  followed. Escape now drops the forecast first and keeps the card. The `_snap_rig` candidate was not this jump but a real bug of its
+  own (a click during a glide jumped to the glide's end); a press now stops the glide where it is. Tests: test_plates_steady (escape,
+  glide).
+- **5, battle count** (fdfbe79): "lost 18 of 39" now reads like "lost all 12 fighters: 2 fell in the fight, 10 when the army broke".
+  Words only. Test: test_battle_count_words.
+- **6, harness** (d03bdda): `play.sh start` emptied the session's folder unless given `--resume`; it now keeps saves unless `--fresh`.
+  /tmp is on disk here and survived the restart. tools/qa/play/restart_check.sh: FAILED with the old play.sh, OK with the new
+  (Continue loads the turn-2 autosave).
+**Full suite on the merged result (claude/b17-int, aea0b20) before the merge: compile 636 checked, 0 failed; 2519 passed, 0 failed, 0
+SCRIPT ERROR (test_table_geometry 18 of 18 in it).** Then fast-forwarded into this branch.
 Out of scope, for the owner's list: a recruit-everywhere panel or "repeat recruits", select-all or a drag box for armies, shorter
 tooltips, a standing score, Merge costing the turn, siege against storm.
 
