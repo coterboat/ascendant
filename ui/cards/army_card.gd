@@ -26,7 +26,7 @@ var army_id := ""
 var panel: PanelContainer = null
 var action_row: HBoxContainer = null  # the pinned row: the buttons (actions), then the Storm now slot at its right end
 var actions: HFlowContainer = null
-var storm_slot: VBoxContainer = null  # ticket 17: Storm now's own place, the right end of the action row
+var storm_slot: VBoxContainer = null  # ticket 17: the right end of the action row: Storm now first, then Change route and the cancels
 var march_button: Button = null
 var recruit_button: Button = null
 var route_button: Button = null
@@ -402,8 +402,13 @@ func _add_actions(a: Army, box: Control) -> void:
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
 	action_row.add_child(actions)
+	# Ticket 17, the director's ruling (12-12): with Storm now out of the flow, Cancel order became the second button of an army card
+	# without Recruit, where 250,179 (March on a card with Recruit, the player's routine click) lands. A take-back never sits where a
+	# routine click lands (as Keep order came first on an order's card, ticket 16): Change route and the cancels go in the right-hand
+	# slot too, under Storm now, each against the right edge, and the flow on the left holds only Recruit, March and buttons that open
+	# something (Siege details, Cast a ritual).
 	storm_slot = VBoxContainer.new()
-	storm_slot.name = "StormSlot"
+	storm_slot.name = "RightSlot"
 	storm_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	storm_slot.add_theme_constant_override("separation", 6)
 	wants_forecast = true  # an army of yours: hovering a province shows what a march there would do
@@ -439,7 +444,7 @@ func _add_actions(a: Army, box: Control) -> void:
 			continue
 		route_button = action_button("ViaButton", "Change route", "", tip, "road_move")
 		route_button.pressed.connect(map.change_via.bind(i))
-		actions.add_child(route_button)
+		_to_right_slot(route_button)
 	# Storm or lift a siege: at a fort it besieges (Storm now or wait), or inside a fort that is besieged (Sally): the fort panel.
 	# Newcomer round 3: "Storm the walls" on a besieger only opened the fort panel, its toggle under "More", and the player found no
 	# confirm. A besieger's card now has the march card's own "Storm now" tick in its action row, the storm's odds right under the row,
@@ -447,7 +452,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	var choice := FortPanel.siege_choice(map, a.location)
 	if choice == "storm":
 		storm_toggle = storm_now_toggle(a.location)
-		storm_slot.add_child(storm_toggle)
+		_to_right_slot(storm_toggle, 0)
 	if not choice.is_empty():
 		siege_button = action_button("SiegeButton", "Siege details" if choice == "storm" else "Sally: lift the siege", "siege", "")
 		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
@@ -467,7 +472,7 @@ func _add_actions(a: Army, box: Control) -> void:
 		var target := orders.storm_target(i)
 		if target.is_empty():
 			continue
-		storm_slot.add_child(storm_now_toggle(target))
+		_to_right_slot(storm_now_toggle(target), 0)
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
@@ -483,12 +488,21 @@ func _add_actions(a: Army, box: Control) -> void:
 				cancel.tooltip_text += "\n\n" + TooltipText.wrap_text(warning)
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
-		actions.add_child(cancel)
+		_to_right_slot(cancel)
 	if storm_slot.get_child_count() > 0:
 		action_row.add_child(storm_slot)
 	else:
 		storm_slot.free()
 		storm_slot = null
+
+
+## Ticket 17: `c` against the right edge of the action row's right-hand slot; `at` 0 puts it first (Storm now: the same place on
+## every army card), else after what is there.
+func _to_right_slot(c: Control, at: int = -1) -> void:
+	c.size_flags_horizontal = Control.SIZE_SHRINK_END
+	storm_slot.add_child(c)
+	if at >= 0:
+		storm_slot.move_child(c, at)
 
 
 ## Newcomer round 3: a besieger's storm odds, pinned under the action row beside its Storm now tick: what storming now gives, ticked

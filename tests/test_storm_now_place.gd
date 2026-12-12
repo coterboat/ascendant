@@ -11,7 +11,8 @@ extends "res://tests/test_case.gd"
 ## card's Recruit and March, the province card's Recruit and Fort panel, an order card's Keep order).
 ## The runner's tests run before the scene tree is live, so no Container is ever sorted here: the first line of each action row is
 ## laid out by hand from the real controls' minimum sizes and the rows' own separations, as Godot's Box and Flow containers place
-## them (left to right, a flow wrapping when the next button would pass the width, a box giving its expanding child what is left).
+## them (left to right, a flow wrapping when the next button would pass the width, a box giving its expanding child what is left,
+## a control that shrinks to the end against its slot's right edge).
 
 const Fx := preload("res://tests/siege_fixtures.gd")
 const FortTest := preload("res://tests/test_fort_panel.gd")
@@ -62,7 +63,9 @@ func _shown(c: Node) -> Array:
 ## Places `c` at `at`, `width` wide, and records its buttons (first line only).
 func _place(c: Control, at: Vector2, width: float, out: Dictionary) -> void:
 	if c is BaseButton:
-		out[String(c.name)] = Rect2(at, c.get_combined_minimum_size())
+		var size := c.get_combined_minimum_size()
+		var x := at.x + (width - size.x if c.size_flags_horizontal & Control.SIZE_SHRINK_END and width > size.x else 0.0)
+		out[String(c.name)] = Rect2(Vector2(x, at.y), size)
 		return
 	var kids := _shown(c)
 	if c is HFlowContainer:
@@ -155,11 +158,74 @@ func test_storm_now_has_one_place_on_every_army_card_clear_of_the_routine_button
 	# And never where another card's routine button sits.
 	for k in storm:
 		var r: Rect2 = storm[k]
+		for x in [48.0, 148.0]:  # the routine clicks, 150,179 and 250,179 in the window (see ROUTINE_X below)
+			assert_false(x >= r.position.x and x < r.end.x, "Storm now (army card %s, %s) is under a routine click at x %d of the row" % [k, r, x])
 		for b in routine:
 			if String(b).ends_with("StormNowToggle"):
-				assert_true(false, "Storm now is one of the first two buttons on the %s" % b)
-				continue
+				continue  # an army card whose row holds only March: Storm now is its second button, but at the row's right end
 			var br: Rect2 = routine[b]
 			var overlap_x := minf(r.end.x, br.end.x) - maxf(r.position.x, br.position.x)
 			assert_false(overlap_x > 0.0, "Storm now (army card %s, x %d to %d) is clear of the %s (x %d to %d)" % [
 				k, r.position.x, r.end.x, b, br.position.x, br.end.x])
+
+
+## The director's ruling on ticket 17 (12-12): a take-back may not sit where a routine click lands. The player's routine clicks on a
+## card's action row were 150,179 (the first spot: March, or Recruit) and 250,179 (the second: March on a card with Recruit); with the
+## row starting at x 102 in the window, those are x 48 and x 148 of the row. On every army card, in every state, what is under those
+## two points is March, Recruit or a button that only opens something (never Cancel order, Cancel muster, Change route or Storm now),
+## or nothing.
+const ROUTINE_X := [48.0, 148.0]
+const TAKE_BACKS := ["CancelButton", "ViaButton", "StormNowToggle"]
+
+
+func _under_routine_clicks(map: MapScreen) -> Array:
+	var rects := _row(map, "ArmyActions")
+	var out := []
+	for x in ROUTINE_X:
+		for n in rects:
+			var r: Rect2 = rects[n]
+			if x >= r.position.x and x < r.end.x:
+				out.append(n)
+	return out
+
+
+func test_the_march_spot_is_never_a_take_back_on_any_army_card() -> void:
+	var states := {}  # what the card shows -> the buttons under the routine clicks
+	var s := _state()
+	var map := _map(s, CROWN)
+	map.select_army("kingdom-2")
+	states["with Recruit, no order"] = _under_routine_clicks(map)
+	map.select_army("kingdom-3")
+	states["no Recruit, no order"] = _under_routine_clicks(map)
+	assert_eq(map.queue_move("kingdom-2", "wildmoor"), "", "the 2nd marches on Wildmoor (no fort)")
+	assert_eq(map.queue_move("kingdom-3", "crownkeep"), "", "the 3rd marches home to Crownkeep")
+	map.select_army("kingdom-2")
+	states["with Recruit, a march"] = _under_routine_clicks(map)
+	map.select_army("kingdom-3")
+	states["no Recruit, a march"] = _under_routine_clicks(map)
+	map.free()
+	s = _state()
+	map = _map(s, CROWN)
+	assert_eq(map.queue_move("kingdom-2", "stonegate"), "")
+	assert_eq(map.queue_move("kingdom-3", "stonegate"), "")
+	map.select_army("kingdom-2")
+	states["with Recruit, a march into an enemy fort"] = _under_routine_clicks(map)
+	map.select_army("kingdom-3")
+	states["no Recruit, a march into an enemy fort"] = _under_routine_clicks(map)
+	(_find(map.details, "StormNowToggle") as BaseButton).button_pressed = true
+	map.select_army("kingdom-3")
+	states["no Recruit, the storm ticked"] = _under_routine_clicks(map)
+	map.free()
+	s = _state()
+	map = _map(s, CROWN)
+	assert_eq(map.queue_muster(MusterOrder.transfer("kingdom-3", "", [0])), "", "a split of the 3rd")
+	map.select_army("kingdom-3")
+	states["no Recruit, a split"] = _under_routine_clicks(map)
+	map.free()
+	var m2 := _map(FortTest.besieged_keep(), CLANS)
+	m2.select_army("beasts-5")
+	states["a besieger"] = _under_routine_clicks(m2)
+	m2.free()
+	for k in states:
+		for n in states[k]:
+			assert_false(TAKE_BACKS.has(n), "the army card %s: a routine click (x 48 or 148 of the row) lands on %s" % [k, n])
