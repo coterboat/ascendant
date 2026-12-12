@@ -558,6 +558,23 @@ shutdown lines about resources still in use at exit, as on every run).
 6. **Art: not in this bar.** It waits on your base verdict (#179). Until then their stand-ins are labelled placeholders that read as
    deliberate (named silhouettes, a "C" pennant); this line is "met" only by you.
 
+### 12-12: the owner's answers (via the director, ~04:50Z) and what they open
+
+Alex answered four cards on his dashboard (12-12, ~02:45-03:50Z), his words:
+- **ASC-WALKIN-1211:** "Build the capital guard plus a Candlewake counterweight as a new ticket". Ticket 18: the guard is ticket 14's
+  try 1; the counterweight is ours to design (data first), judged by the keep rule (three-way 25-42% each faction and seat, every pair
+  40% or more, C3, draws under 10%); Crown-Clans byte gates frozen; at most three counterweight tries; nothing kept if none passes.
+- **ASC-HARVEST-1211:** "Measure the target over Harvest rulers only (15 to 17% there already)". W3 is measured over games with a
+  Harvest ruler; the one W3 sentence in design/CANDLEWAKE.md is restated to say so (his go for that sentence only).
+- **ASC-LENGTH-1211:** "let's honestly see where it takes us without predefining it too much. if more turns leads to more interesting
+  gameplay, we go there, if it becomes a boring slogfest, we adjust". **Ticket 11 closed as watched in play:** no land-share rule, no
+  unfreeze, no restated brief. Game length is reported as a fact; a stand-off with nothing happening is a miss, a longer game is not.
+- **ASC-LAYOUT-1212:** "Keep both as built" (Keep order first; the fort picker below the recruit rows). The ticket 17 right-end slot
+  (Storm now and the take-backs) came after; still open with him, kept as built meanwhile.
+Order: the Harvest measure (claude/b18-h), then ticket 18 (claude/b18-g); full suite green on the exact commit before any merge; then one
+fresh player on three seats with the guard in, asked whether capitals felt fair to take and to hold. Round 15's open pointing faults
+and the players' unbuilt asks are on ASC-ASKS-1212, not this pass.
+
 ### 12-12: newcomer round 15, after ticket 17 (the lane's last step)
 
 **docs/newcomer/round15.md** (cited shots in round15-shots/): a fresh player, source-barred, on 7d8f838 in a frozen worktree, briefed
