@@ -10,7 +10,9 @@ extends RefCounted
 ## Bands (§9): C3 each pair 40-60% of its decisive games (draws and unfinished games apart), pooled over both seat orders;
 ## W1 the median flame a Candlewake battle began at 1.3-2.3; W2 guttering in 10-40% of Candlewake games, and no army (alive 4 turns
 ## or more) at the cap in more than 60% of its turns; W3 Harvest 10-20% of the Candlewake's force (the regulars it gained: its start
-## army, its recruits, the Harvest and the Risen); W4 the median count of its provinces at the Wake-Line or deeper after turn 12 is 2
+## army, its recruits, the Harvest and the Risen), read over the games whose Candlewake ruler has Harvest (the owner, 2026-12-12,
+## card ASC-HARVEST-1211: a ruler without it, Mother Tallow, harvests nothing by rule and no longer dilutes the share; the Red Wake's
+## 20-30% reads over the same games, and the matrix judges only 10-20%); W4 the median count of its provinces at the Wake-Line or deeper after turn 12 is 2
 ## or more, and the Wake's gold is at most 10% of its income; W5 the median decisive game 10-16 turns in the Candlewake pairs; W6
 ## the Risen 10-20% of its force. Each W band is read over the games of the pairs that seat the Candlewake.
 
@@ -123,7 +125,9 @@ static func share(t: Dictionary, faction_id: String) -> float:
 
 
 ## The Wick bands over the slim results that seat `faction_id` (a faction keeping a flame): {"games", "w1" (median battle flame),
-## "w2" (share of games with guttering), "w2_over" (armies over the cap share), "w2_max", "w3", "w6" (shares of the force),
+## "w2" (share of games with guttering), "w2_over" (armies over the cap share), "w2_max", "w3" (Harvest's share of the force in
+## the games whose ruler has Harvest, has_harvest), "w3_games" and "w3_force" (those games and their force), "w3_all" (Harvest's
+## share over every game, the reading before 2026-12-12, for the record), "w6" (the Risen's share of the force),
 ## "w4_wake" (median provinces at the Wake-Line or deeper after turn 12, over the games that got there), "w4_cost" (Wake gold /
 ## income), "w5" (median decisive length of those games), "force" (regulars gained)}.
 static func wick_bands(results: Array, faction_id: String = WAKE) -> Dictionary:
@@ -134,6 +138,9 @@ static func wick_bands(results: Array, faction_id: String = WAKE) -> Dictionary:
 	var most := 0.0
 	var force := 0
 	var harvested := 0
+	var h_games := 0
+	var h_force := 0
+	var h_harvested := 0
 	var risen := 0
 	var wake12 := []
 	var cost := 0
@@ -148,8 +155,13 @@ static func wick_bands(results: Array, faction_id: String = WAKE) -> Dictionary:
 		guttered += 1 if int(g.get("guttered", 0)) > 0 else 0
 		over += int(g.get("cap_over", 0))
 		most = maxf(most, float(g.get("cap_max", 0.0)))
-		force += int(g.get("start_regulars", 0)) + int(g.get("recruited", 0)) + int(g.get("harvested", 0)) + int(g.get("risen", 0))
+		var gained := int(g.get("start_regulars", 0)) + int(g.get("recruited", 0)) + int(g.get("harvested", 0)) + int(g.get("risen", 0))
+		force += gained
 		harvested += int(g.get("harvested", 0))
+		if has_harvest(r, faction_id):
+			h_games += 1
+			h_force += gained
+			h_harvested += int(g.get("harvested", 0))
 		risen += int(g.get("risen", 0))
 		if int(g.get("wake_at_12", -1)) >= 0:
 			wake12.append(int(g.wake_at_12))
@@ -159,9 +171,22 @@ static func wick_bands(results: Array, faction_id: String = WAKE) -> Dictionary:
 			lengths.append(int(r.turns))
 	return {"games": games, "w1": float(Simulator.stats_of(flames).median), "w1_mean": float(Simulator.stats_of(flames).mean),
 		"battles": flames.size(), "w2": float(guttered) / maxf(1.0, games), "w2_games": guttered, "w2_over": over, "w2_max": most,
-		"force": force, "w3": float(harvested) / maxf(1.0, force), "w6": float(risen) / maxf(1.0, force),
+		"force": force, "w3": float(h_harvested) / maxf(1.0, h_force), "w3_games": h_games, "w3_force": h_force,
+		"w3_all": float(harvested) / maxf(1.0, force), "w6": float(risen) / maxf(1.0, force),
 		"w4_wake": float(Simulator.stats_of(wake12).median), "w4_games": wake12.size(), "w4_cost": float(cost) / maxf(1.0, income),
 		"w5": float(Simulator.stats_of(lengths).median), "w5_games": lengths.size()}
+
+
+## Whether `faction_id`'s ruler in the slim result `r` has Harvest, from the ruler's data (its ability is "harvest", as WickRules.harvest
+## reads it), by the build the game recorded for it (a preset id or an explicit build). False with no build recorded.
+static func has_harvest(r: Dictionary, faction_id: String) -> bool:
+	var id := str(Dictionary(r.get("builds", {})).get(faction_id, ""))
+	if id.is_empty():
+		return false
+	var build := Simulator.parse_build(id, faction_id)
+	if build.has("error"):
+		return false
+	return String(RulerRules.ruler_data(str(build.ruler)).get("ability", "")) == "harvest"
 
 
 ## Judges slim results: {"cells": {cell id: tally}, "pairs": {pair: tally + "share" (of its first faction)}, "c3": {pair: bool},
@@ -189,7 +214,7 @@ static func judge(results: Array) -> Dictionary:
 	if int(wk.games) > 0:
 		j.w["W1"] = _in(float(wk.w1), W1_BAND)
 		j.w["W2"] = _in(float(wk.w2), W2_BAND) and int(wk.w2_over) == 0
-		j.w["W3"] = _in(float(wk.w3), W3_BAND)
+		j.w["W3"] = int(wk.w3_games) > 0 and _in(float(wk.w3), W3_BAND)
 		j.w["W4"] = float(wk.w4_wake) >= W4_MIN_WAKE and float(wk.w4_cost) <= W4_MAX_COST
 		j.w["W5"] = _in(float(wk.w5), W5_BAND)
 		j.w["W6"] = _in(float(wk.w6), W6_BAND)
@@ -254,7 +279,8 @@ static func to_markdown(j: Dictionary, seeds_text: String = "") -> String:
 			float(wk.w1_mean), wk.battles, _mark(bool(j.w.W1))])
 		L.append("- **W2** guttering in %d of %d games (%s; band 10-40%%); armies at the cap in more than 60%% of their turns: %d (most %s): %s" % [
 			wk.w2_games, wk.games, _pct(float(wk.w2)), wk.w2_over, _pct(float(wk.w2_max)), _mark(bool(j.w.W2))])
-		L.append("- **W3** Harvest %s of the force (%d regulars gained; band 10-20%%): %s" % [_pct(float(wk.w3)), wk.force, _mark(bool(j.w.W3))])
+		L.append("- **W3** Harvest %s of the force in games with a Harvest ruler (%d games, %d regulars gained; band 10-20%%): %s. Over all %d games, Tallow's included: %s" % [
+			_pct(float(wk.w3)) if int(wk.w3_games) > 0 else "n/a", wk.w3_games, wk.w3_force, _mark(bool(j.w.W3)), wk.games, _pct(float(wk.w3_all))])
 		L.append("- **W4** median provinces at the Wake-Line or deeper after turn 12: %s (%d games got there; band 2+); the Wake's gold %s of income (band at most 10%%): %s" % [
 			Simulator._num(wk.w4_wake), wk.w4_games, _pct(float(wk.w4_cost)), _mark(bool(j.w.W4))])
 		L.append("- **W5** median decisive game %s turns (%d decisive games; design band 10-16): %s" % [Simulator._num(wk.w5), wk.w5_games, _mark(bool(j.w.W5))])
