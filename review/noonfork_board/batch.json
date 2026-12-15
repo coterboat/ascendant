@@ -1,0 +1,36 @@
+{
+ "batch": "noonfork_board",
+ "title": "Noonfork board: a Candlewake war camp (alternate) and a landmark for the middle (candidate)",
+ "items": [
+  {
+   "id": "camp_candlewake",
+   "kind": "model",
+   "label": "[alternate] Candlewake war camp (model)",
+   "file": "buildings/camp_candlewake_t1.glb",
+   "group": "buildings",
+   "text": "model3d of: Concept picture of one tabletop terrain model for a 3D model, bright high fantasy: a single building standing on its own with its walls meeting the floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole building centred with clear space on every side, plain flat light grey background. Subject: a Candlewake war camp on a patch of pale trampled grass: three low tents of soot-black cloth stiffened with dripping ivory wax, a ring of tall ivory candles on iron spikes with small lilac flames instead of a campfire, a brass bell on a wooden frame, a rack of long spears. No skulls, no faces.",
+   "target": "assets/models/buildings/camp_candlewake.glb",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: a Candlewake army mustering outside a full yard borrows the Crown's or the Clans' camp (models.json has camp_kingdom and camp_beasts only). Model of a cel picture (source in pictures/): soot tents stiffened with wax, a bell, spears. In the model the ring of lilac candles came out as pale crystal shapes and the bell is lost; a weak take.",
+    "made_with": "/assets/3d-model from scratchpad/gen/w2board/camp_candlewake_i_c2.webp",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "noonfork_stone",
+   "kind": "model",
+   "label": "The Noonfork: a landmark for the contested middle (model)",
+   "file": "props/noonfork_stone_t1.glb",
+   "group": "props",
+   "text": "model3d of: Concept picture of one tabletop terrain model for a 3D model, bright high fantasy: a single landmark standing on its own on a round patch of forest floor, chunky simplified shapes, a bold clear silhouette, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole building centred with clear space on every side, plain flat light grey background. Subject: the Noonfork, an ancient landmark in a forest clearing: a tall standing stone of pale gold-veined granite split at the top into three prongs like a great fork, each prong pointing to one of three roads, a worn bronze sun disc set in the stone where the prongs meet, moss and small oak trees round its foot, three worn stone paths leading away from it.",
+   "target": "assets/models/props/noonfork_stone.glb",
+   "meta": {
+    "context": "Candidate. Candidate, and a question for the owner: Noonfork's three middle provinces (Hollowcross, Threeways, Midfold) are ordinary forests drawn with the generic forest landmark (standing stones; world3d/world_view.gd picks landmarks by terrain), so the contested middle doesn't read as the map's heart. This is a map-specific landmark, a three-pronged stone with a bronze sun disc (the map is named for the Held Sun's noon). Placing it needs code (a per-map landmark), so a Good means 'worth a ticket'.",
+    "made_with": "/assets/3d-model from scratchpad/gen/w2board/noonfork_middle_i_c2.webp",
+    "status": "candidate"
+   }
+  }
+ ],
+ "note": "Wave 2 item 4. The camp is an alternate on an unjudged base; waits on ASC-CW-BASE. The landmark is a candidate that needs a code ticket to place. The capital markers are code (a crown glyph on the plate), not art, so nothing is made for them."
+}

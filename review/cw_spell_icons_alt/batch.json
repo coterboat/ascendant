@@ -1,0 +1,139 @@
+{
+ "batch": "cw_spell_icons_alt",
+ "title": "Candlewake spell icons: alternates (waits on ASC-CW-BASE)",
+ "items": [
+  {
+   "id": "candlemass",
+   "kind": "image",
+   "label": "[alternate] Candlemass (Wax III, blessing)",
+   "file": "wax/candlemass_t1.png",
+   "group": "wax",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: a ring of many small lit white candles with warm honey-gold flames around a soft golden glow.",
+   "takes": [
+    {
+     "file": "wax/candlemass_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: a ring of many small lit white candles with warm honey-gold flames around a soft golden glow."
+    }
+   ],
+   "target": "assets/ui/spells/candlemass.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Take 1 restyled from Sunburst; take 2 text-only on a flat amber ground.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/spells/sunburst.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "raise_the_snuffed",
+   "kind": "image",
+   "label": "[alternate] Raise the Snuffed (Wax II, summon)",
+   "file": "wax/raise_the_snuffed_t1.png",
+   "group": "wax",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: an open hand of ivory wax rising out of a pool of molten honey-gold wax, a thin curl of grey smoke from a snuffed black wick on its palm.",
+   "takes": [
+    {
+     "file": "wax/raise_the_snuffed_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: an open hand of ivory wax rising out of a pool of molten honey-gold wax, a thin curl of grey smoke from a snuffed black wick on its palm."
+    }
+   ],
+   "target": "assets/ui/spells/raise_the_snuffed.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Both text-only on a flat amber ground (the restyles from Wake the Greenwrath kept its green ground, a lookalike guard for the Candlewake, and were dropped). The hands came out gold, not ivory wax.",
+    "made_with": "/assets/image",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "wax_skin",
+   "kind": "image",
+   "label": "[alternate] Wax Skin (Wax I, battle shield)",
+   "file": "wax/wax_skin_t1.png",
+   "group": "wax",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: a tall heater shield of thick dripping honey-gold wax, wax running from its rim.",
+   "takes": [
+    {
+     "file": "wax/wax_skin_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep amber-brown glowing honey-gold. Subject: a tall heater shield of thick dripping honey-gold wax, wax running from its rim."
+    }
+   ],
+   "target": "assets/ui/spells/wax_skin.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Take 1 restyled from Shield of Law; take 2 text-only on a flat amber ground.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/spells/shield_of_law.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "bonfire_night",
+   "kind": "image",
+   "label": "[alternate] Bonfire Night (Wick III, global)",
+   "file": "wick/bonfire_night_t1.png",
+   "group": "wick",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a great roaring lilac bonfire under a dark night sky with a thin crescent moon, sparks rising.",
+   "takes": [
+    {
+     "file": "wick/bonfire_night_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a great roaring lilac bonfire under a dark night sky with a thin crescent moon, sparks rising."
+    }
+   ],
+   "target": "assets/ui/spells/bonfire_night.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Take 1 is lilac but sits in a rounded tile (the spec says no frame); take 2 (restyled from Blood Moon) has a red-orange flame where the Wick wants lilac.",
+    "made_with": "/assets/image",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "draw_the_warmth",
+   "kind": "image",
+   "label": "[alternate] Draw the Warmth (Wick I, battle bolt)",
+   "file": "wick/draw_the_warmth_t1.png",
+   "group": "wick",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a streak of lilac flame flying like an arrow, pulled out of a small warm golden glow it leaves dimmer behind it.",
+   "takes": [
+    {
+     "file": "wick/draw_the_warmth_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a streak of lilac flame flying like an arrow, pulled out of a small warm golden glow it leaves dimmer behind it."
+    }
+   ],
+   "target": "assets/ui/spells/draw_the_warmth.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Take 1 restyled from the shipped Bloodbolt icon; take 2 text-only on a flat violet ground (no glow).",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/spells/bloodbolt.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "kindle",
+   "kind": "image",
+   "label": "[alternate] Kindle (Wick II ritual, +1 flame)",
+   "file": "wick/kindle_t1.png",
+   "group": "wick",
+   "text": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a short black candle wick catching a tall bright lilac flame, sparks rising.",
+   "takes": [
+    {
+     "file": "wick/kindle_t2.png",
+     "label": "take 2",
+     "prompt": "Spell icon for a fantasy strategy game, cel-shaded: one bold symbol large in the centre, full bleed square, on a deep ground in the school's colour with a radiating glow and light rays, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, no frame, no border, no text, no letters, readable at 32 pixels. The ground is deep violet glowing lilac. Subject: a short black candle wick catching a tall bright lilac flame, sparks rising."
+    }
+   ],
+   "target": "assets/ui/spells/kindle.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: no icon; the Magic tab and spellbook show the spell without one. Both restyled from the shipped Dawn Blessing icon. Both carry Dawn Blessing's gold glow round a lilac flame; the Wick ground should be violet.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/spells/dawn_blessing.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  }
+ ],
+ "note": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. 256x256 PNG, one symbol on the school's ground (Wick lilac, Wax honey), as assets/ui/spells/README.md. Far Sight already has an icon (shared), so it is not here. The Candlewake's icons are held as alternates with the rest of its art until the base is judged."
+}

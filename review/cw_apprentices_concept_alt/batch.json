@@ -1,0 +1,39 @@
+{
+ "batch": "cw_apprentices_concept_alt",
+ "title": "Chandler's Apprentices concept round (alternate, waits on ASC-CW-BASE)",
+ "mode": "concept",
+ "items": [
+  {
+   "id": "chandlers_apprentices",
+   "kind": "image",
+   "label": "[alternate] Chandler's Apprentices (mage): concept",
+   "file": "candlewake/chandlers_apprentices_t1.webp",
+   "group": "candlewake",
+   "text": "Character concept art for a fantasy strategy game, one full figure shown whole from head to feet in a front three-quarter view, standing, thick clean dark outline, painterly cel shading with flat colour areas, plain flat light grey background, no text. Subject: a Chandler's Apprentice, a mage of the Candlewake: a hollow shell of pure poured ivory wax over soot-black wrappings, a squat rounded drooping wax cowl around a pitch-black empty hollow with one small lilac light deep inside, no face and no eyes, a caster's bell-shaped robe of soot-black cloth under a short dripping ivory wax mantle, brass fittings and a small brass snuffer at the belt, one hand holding up a short white taper whose lilac flame glows as the focus of its magic, a short black wick on the crown of the cowl. Warlike, not sad. No skull, no bones, no candlestick with a face, no green.",
+   "takes": [
+    {
+     "file": "candlewake/chandlers_apprentices_t2.webp",
+     "label": "take 2",
+     "prompt": "Character concept art for a fantasy strategy game, one full figure shown whole from head to feet in a front three-quarter view, standing, thick clean dark outline, painterly cel shading with flat colour areas, plain flat light grey background, no text. Subject: a Chandler's Apprentice, a mage of the Candlewake: a hollow shell of pure poured ivory wax over soot-black wrappings, a squat rounded drooping wax cowl around a pitch-black empty hollow with one small lilac light deep inside, no face and no eyes, a caster's bell-shaped robe of soot-black cloth under a short dripping ivory wax mantle, brass fittings and a small brass snuffer at the belt, one hand holding up a short white taper whose lilac flame glows as the focus of its magic, a short black wick on the crown of the cowl. Warlike, not sad. No skull, no bones, no candlestick with a face, no green."
+    },
+    {
+     "file": "candlewake/chandlers_apprentices_t3.webp",
+     "label": "take 3",
+     "prompt": "Character concept art for a fantasy strategy game, one full figure shown whole from head to feet in a front three-quarter view, standing, thick clean dark outline, painterly cel shading with flat colour areas, plain flat light grey background, no text. Subject: a Chandler's Apprentice, a mage of the Candlewake: a hollow shell of pure poured ivory wax over soot-black wrappings, a squat rounded drooping wax cowl around a pitch-black empty hollow with one small lilac light deep inside, no face and no eyes, a caster's bell-shaped robe of soot-black cloth under a short dripping ivory wax mantle, brass fittings and a small brass snuffer at the belt, one hand holding up a short white taper whose lilac flame glows as the focus of its magic, a short black wick on the crown of the cowl. Warlike, not sad. No skull, no bones, no candlestick with a face, no green."
+    },
+    {
+     "file": "candlewake/chandlers_apprentices_t4.webp",
+     "label": "take 4",
+     "prompt": "Character concept art for a fantasy strategy game, one full figure shown whole from head to feet in a front three-quarter view, standing, thick clean dark outline, painterly cel shading with flat colour areas, plain flat light grey background, no text. Subject: a Chandler's Apprentice, a mage of the Candlewake: a hollow shell of pure poured ivory wax over soot-black wrappings, a squat rounded drooping wax cowl around a pitch-black empty hollow with one small lilac light deep inside, no face and no eyes, a caster's bell-shaped robe of soot-black cloth under a short dripping ivory wax mantle, brass fittings and a small brass snuffer at the belt, one hand holding up a short white taper whose lilac flame glows as the focus of its magic, a short black wick on the crown of the cowl. Warlike, not sad. No skull, no bones, no candlestick with a face, no green."
+    }
+   ],
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. Concept round, no install target (Good goes to canon). Two text-only takes came back as white hoods with eye slits, an unwanted real-world lookalike, and were dropped.",
+    "made_with": "/assets/image/style from scratchpad/ref/host_pair_full.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  }
+ ],
+ "note": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. The manifest's C.1 row asks for a concept round before the Apprentices' portrait or model (no canon figure). Four takes, restyled from the canon host figures (Lamplighter and Wickwarden, candlewake_host_war.png)."
+}

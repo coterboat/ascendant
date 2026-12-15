@@ -1,0 +1,69 @@
+{
+ "batch": "faction_out_notices",
+ "title": "Notice medallions: faction out (Crown, Clans; Candlewake as an alternate)",
+ "items": [
+  {
+   "id": "faction_out_beasts",
+   "kind": "image",
+   "label": "Faction out: Thornmane Clans set",
+   "file": "beasts/faction_out_beasts_t1.png",
+   "group": "beasts",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: an ochre and crimson dusk sky, a green hill; the throne of lashed bone and thorny briar with red paint marks.",
+   "takes": [
+    {
+     "file": "beasts/faction_out_beasts_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: an ochre and crimson dusk sky, a green hill; the throne of lashed bone and thorny briar with red paint marks."
+    },
+    {
+     "file": "beasts/faction_out_beasts_t3.png",
+     "label": "take 3",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: an ochre and crimson dusk sky, a green hill; the throne of lashed bone and thorny briar with red paint marks."
+    }
+   ],
+   "target": "assets/ui/notices/beasts/faction_out.png",
+   "meta": {
+    "context": "Candidate. In game now: the faction_out notice has no medallion of its own; ChronicleModel.TABLE reuses province_lost (you are out), province_taken (you put them out) and province_seen (a rival is out). Wiring a new image key is a code change (ChronicleModel.IMAGES), not part of this batch. Restyled from the Clans' own province_lost medallion.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/beasts/province_lost.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "faction_out_candlewake",
+   "kind": "image",
+   "label": "[alternate] Faction out: Candlewake set",
+   "file": "candlewake/faction_out_candlewake_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: a violet dusk sky, a green hill; the throne of melted ivory wax with small lilac candle flames on its posts.",
+   "target": "assets/ui/notices/candlewake/faction_out.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: the faction_out notice has no medallion of its own; ChronicleModel.TABLE reuses province_lost (you are out), province_taken (you put them out) and province_seen (a rival is out). Wiring a new image key is a code change (ChronicleModel.IMAGES), not part of this batch. Restyled from the Candlewake's own province_lost medallion (the shipped set Alex kept 10-19). Take 1 keeps the rim clear; the other two painted their own ring and were dropped.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/province_lost.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "faction_out_kingdom",
+   "kind": "image",
+   "label": "Faction out: Aurel Crown set",
+   "file": "kingdom/faction_out_kingdom_t1.png",
+   "group": "kingdom",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: a bright blue sky with a sun and white clouds, a green hill; the throne of pale white stone with gold sun pommels.",
+   "takes": [
+    {
+     "file": "kingdom/faction_out_kingdom_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer rim kept plain sky, no text, no letters, no frame, no badge. Subject: a plain cream banner lowered and furled, its pole laid across the seat of an empty throne on the hilltop, a last wisp of smoke rising from a cold brazier beside it. Setting: a bright blue sky with a sun and white clouds, a green hill; the throne of pale white stone with gold sun pommels."
+    }
+   ],
+   "target": "assets/ui/notices/kingdom/faction_out.png",
+   "meta": {
+    "context": "Candidate. In game now: the faction_out notice has no medallion of its own; ChronicleModel.TABLE reuses province_lost (you are out), province_taken (you put them out) and province_seen (a rival is out). Wiring a new image key is a code change (ChronicleModel.IMAGES), not part of this batch. Restyled from the Crown's own province_lost medallion. All three Crown takes painted their own gold ring; these two are cropped inside it (the middle 84%) so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/kingdom/province_lost.png",
+    "status": "candidate"
+   }
+  }
+ ],
+ "note": "512x512 RGBA PNG cut to a disc, the viewer's faction set (NoticeArt). Subject in every set: a plain cream banner lowered and furled across an empty throne, a cold brazier smoking; the same for 'you are out', 'you put them out' and 'a rival is out', so it never paints the outcome (the game adds the ring and the badge). The Candlewake item is an alternate on an unjudged base; waits on ASC-CW-BASE. The Crown and Clans items are candidates."
+}

@@ -1,0 +1,231 @@
+{
+ "batch": "chronicle_new_kinds_notices",
+ "title": "Notice medallions for the Chronicle's new kinds (Crown, Clans candidates; Candlewake alternates)",
+ "items": [
+  {
+   "id": "beasts__mark_stage",
+   "kind": "image",
+   "label": "Clans: the Wake reaches a province (mark_stage)",
+   "file": "beasts/beasts__mark_stage_t1.png",
+   "group": "beasts",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Wake spreading over a hillside: pale ivory candle wax creeping over the green grass like frost, drips of wax on the stones, small lilac flames burning on short black wicks along its edge. Setting: an ochre and crimson dusk sky over a green hill.",
+   "takes": [
+    {
+     "file": "beasts/beasts__mark_stage_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Wake spreading over a hillside: pale ivory candle wax creeping over the green grass like frost, drips of wax on the stones, small lilac flames burning on short black wicks along its edge. Setting: an ochre and crimson dusk sky over a green hill."
+    }
+   ],
+   "target": "assets/ui/notices/beasts/mark_stage.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Take 2 has a gold flame on its tallest candle; the Wake burns lilac.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/beasts/terrain_changed.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "beasts__scar_consumed",
+   "kind": "image",
+   "label": "Clans: a cold wake relights (scar_consumed)",
+   "file": "beasts/beasts__scar_consumed_t1.png",
+   "group": "beasts",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a hillside of cracked grey wax relighting: one short black wick catching a new small lilac flame, warm light spreading over the grey wax around it. Setting: an ochre and crimson dusk sky over a green hill.",
+   "target": "assets/ui/notices/beasts/scar_consumed.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one. The grey wax reads as a stone disc.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/beasts/terrain_changed.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "beasts__scar_formed",
+   "kind": "image",
+   "label": "Clans: a cold wake forms (scar_formed)",
+   "file": "beasts/beasts__scar_formed_t1.png",
+   "group": "beasts",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a cold wake: a hillside covered in hardened grey wax, cracked and dull, a few snuffed black wicks with thin curls of grey smoke, no flames. Setting: an ochre and crimson dusk sky over a green hill.",
+   "target": "assets/ui/notices/beasts/scar_formed.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/beasts/terrain_changed.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "candlewake__flame_changed",
+   "kind": "image",
+   "label": "[alternate] Candlewake: an army's flame changes (flame_changed)",
+   "file": "candlewake/candlewake__flame_changed_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a single short ivory candle on the hilltop with its lilac flame burning tall and bright, wax running down its side. Setting: a violet dusk sky over a green hill.",
+   "takes": [
+    {
+     "file": "candlewake/candlewake__flame_changed_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a single short ivory candle on the hilltop with its lilac flame burning tall and bright, wax running down its side. Setting: a violet dusk sky over a green hill."
+    }
+   ],
+   "target": "assets/ui/notices/candlewake/flame_changed.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the muster medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own muster medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/muster.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__guttered",
+   "kind": "image",
+   "label": "[alternate] Candlewake: an army gutters (guttered)",
+   "file": "candlewake/candlewake__guttered_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a single short ivory candle guttering, its lilac flame shrunk to a tiny bead with a curl of smoke, melted wax pooled round its foot. Setting: a violet dusk sky over a green hill.",
+   "takes": [
+    {
+     "file": "candlewake/candlewake__guttered_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a single short ivory candle guttering, its lilac flame shrunk to a tiny bead with a curl of smoke, melted wax pooled round its foot. Setting: a violet dusk sky over a green hill."
+    }
+   ],
+   "target": "assets/ui/notices/candlewake/guttered.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the healing medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own healing medallion. Neither flame really gutters (both burn full); kept for the composition, likely a redo.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/healing.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__harvest",
+   "kind": "image",
+   "label": "[alternate] Candlewake: Half-Death's Harvest raises the dead (harvest)",
+   "file": "candlewake/candlewake__harvest_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a brass lantern on a dark wooden crook planted on a battlefield hill among dropped swords and dented helmets, lilac wisps of light rising from the ground into the lantern. Setting: a violet dusk sky over a green hill.",
+   "takes": [
+    {
+     "file": "candlewake/candlewake__harvest_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a brass lantern on a dark wooden crook planted on a battlefield hill among dropped swords and dented helmets, lilac wisps of light rising from the ground into the lantern. Setting: a violet dusk sky over a green hill."
+    }
+   ],
+   "target": "assets/ui/notices/candlewake/harvest.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the recruits_raised medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own recruits_raised medallion. A lantern on a crook (Half-Death's) over the dropped swords of a won field; no figures, by the base gate.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/recruits_raised.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__mark_stage",
+   "kind": "image",
+   "label": "[alternate] Candlewake: the Wake reaches a province (mark_stage)",
+   "file": "candlewake/candlewake__mark_stage_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Wake spreading over a hillside: pale ivory candle wax creeping over the green grass like frost, drips of wax on the stones, small lilac flames burning on short black wicks along its edge. Setting: a violet dusk sky over a green hill.",
+   "target": "assets/ui/notices/candlewake/mark_stage.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/terrain_changed.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__risen",
+   "kind": "image",
+   "label": "[alternate] Candlewake: the dead rise from Deep Wake (risen)",
+   "file": "candlewake/candlewake__risen_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a row of short ivory wax candles pushing up out of the earth of a grassy hill, small lilac flames lighting on their black wicks. Setting: a violet dusk sky over a green hill.",
+   "takes": [
+    {
+     "file": "candlewake/candlewake__risen_t2.png",
+     "label": "take 2",
+     "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a row of short ivory wax candles pushing up out of the earth of a grassy hill, small lilac flames lighting on their black wicks. Setting: a violet dusk sky over a green hill."
+    }
+   ],
+   "target": "assets/ui/notices/candlewake/risen.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the recruits_raised medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own recruits_raised medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one. Take 2 has a large ivory disc behind the candles.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/recruits_raised.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__scar_consumed",
+   "kind": "image",
+   "label": "[alternate] Candlewake: a cold wake relights (scar_consumed)",
+   "file": "candlewake/candlewake__scar_consumed_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a hillside of cracked grey wax relighting: one short black wick catching a new small lilac flame, warm light spreading over the grey wax around it. Setting: a violet dusk sky over a green hill.",
+   "target": "assets/ui/notices/candlewake/scar_consumed.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/terrain_changed.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "candlewake__scar_formed",
+   "kind": "image",
+   "label": "[alternate] Candlewake: a cold wake forms (scar_formed)",
+   "file": "candlewake/candlewake__scar_formed_t1.png",
+   "group": "candlewake",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a cold wake: a hillside covered in hardened grey wax, cracked and dull, a few snuffed black wicks with thin curls of grey smoke, no flames. Setting: a violet dusk sky over a green hill.",
+   "target": "assets/ui/notices/candlewake/scar_formed.png",
+   "meta": {
+    "context": "Alternate on an unjudged base; waits on ASC-CW-BASE (the Candlewake base batch, not judged yet). Not final. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Cropped inside its painted ring.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/candlewake/terrain_changed.png",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "kingdom__mark_stage",
+   "kind": "image",
+   "label": "Crown: the Wake reaches a province (mark_stage)",
+   "file": "kingdom/kingdom__mark_stage_t1.png",
+   "group": "kingdom",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Wake spreading over a hillside: pale ivory candle wax creeping over the green grass like frost, drips of wax on the stones, small lilac flames burning on short black wicks along its edge. Setting: a bright blue sky with a sun and white clouds over a green hill.",
+   "target": "assets/ui/notices/kingdom/mark_stage.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one. Subject from the accepted canon candlewake_melt.png (the Wake creeping over the land).",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/kingdom/terrain_changed.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "kingdom__scar_consumed",
+   "kind": "image",
+   "label": "Crown: a cold wake relights (scar_consumed)",
+   "file": "kingdom/kingdom__scar_consumed_t1.png",
+   "group": "kingdom",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a hillside of cracked grey wax relighting: one short black wick catching a new small lilac flame, warm light spreading over the grey wax around it. Setting: a bright blue sky with a sun and white clouds over a green hill.",
+   "target": "assets/ui/notices/kingdom/scar_consumed.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one. The grey wax reads as a stone disc.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/kingdom/terrain_changed.png",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "kingdom__scar_formed",
+   "kind": "image",
+   "label": "Crown: a cold wake forms (scar_formed)",
+   "file": "kingdom/kingdom__scar_formed_t1.png",
+   "group": "kingdom",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a cold wake: a hillside covered in hardened grey wax, cracked and dull, a few snuffed black wicks with thin curls of grey smoke, no flames. Setting: a bright blue sky with a sun and white clouds over a green hill.",
+   "target": "assets/ui/notices/kingdom/scar_formed.png",
+   "meta": {
+    "context": "Candidate. In game now: this event borrows the terrain_changed medallion (ChronicleModel.TABLE). A new image key in ChronicleModel.IMAGES is a code change, not part of this batch; the file would land at the target with no other change. Restyled from this set's own terrain_changed medallion. Most takes came back with a painted ring of their own; those are cropped inside it, so the game's ring is the only one.",
+    "made_with": "/assets/image/style from /home/user/wt-review/assets/ui/notices/kingdom/terrain_changed.png",
+    "status": "candidate"
+   }
+  }
+ ],
+ "note": "The Chronicle kinds that borrow another kind's medallion: the Wake's three (mark_stage, scar_formed, scar_consumed: public, so every viewer's set) and the Candlewake's own four (flame_changed, guttered, harvest, risen). faction_out is in faction_out_notices. 512x512 RGBA discs in the shipped bright cel style, restyled from each set's own medallions. Candlewake items are alternates on an unjudged base; waits on ASC-CW-BASE."
+}
