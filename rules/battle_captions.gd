@@ -465,13 +465,13 @@ static func _impact(battle_log: Dictionary, report: Dictionary, r: Dictionary, n
 		if si < 0:
 			continue
 		var worth := float(re.impact[si].get(id, 0.0))
-		if roundi(worth) < MIN_WORTH:
+		if PortableMath.round_i(worth) < MIN_WORTH:
 			continue
 		if best.is_empty() or worth > float(best.worth):
 			best = {"id": id, "side": si, "worth": worth}
 	if best.is_empty():
 		return {}
-	var phrase := _worth_phrase(battle_log, String(best.id), int(best.side), roundi(float(best.worth)), n)
+	var phrase := _worth_phrase(battle_log, String(best.id), int(best.side), PortableMath.round_i(float(best.worth)), n)
 	if phrase.is_empty():
 		return {}
 	var l := _mk("Round %d: %s." % [n, phrase], "impact", String(best.id), _codex_or(BattleExplain.factor_entry(String(best.id)), "battle_rounds"),
@@ -511,7 +511,7 @@ static func _luck(battle_log: Dictionary, report: Dictionary, r: Dictionary) -> 
 	if best < 0:
 		return {}
 	return _mk("Lucky round for %s: %d damage where about %d was expected." % [battle_log.sides[best].name, int(re.dealt[best]),
-		roundi(float(re.expected[best]))], "luck", "luck", "battle_hit_chance", best, report)
+		PortableMath.round_i(float(re.expected[best]))], "luck", "luck", "battle_hit_chance", best, report)
 
 
 # --- words --------------------------------------------------------------------------------------------

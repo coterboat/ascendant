@@ -2174,11 +2174,11 @@ func _guard_holds() -> void:
 	for pid in pids:
 		var rate := _hold_rate(into[pid], pid)
 		if rate >= _risk(float(HOLD_ATTACK_RATE[_level])):
-			_note("Attacking the %s: %d%% to win." % [TurnReportText.army_name(_state, _holds[pid].id).trim_prefix("the "), roundi(rate * 100.0)])
+			_note("Attacking the %s: %d%% to win." % [TurnReportText.army_name(_state, _holds[pid].id).trim_prefix("the "), PortableMath.round_i(rate * 100.0)])
 			continue
 		for a in into[pid]:
 			_hold(a)
-		_note("Holding back from %s: its garrison is too strong for now (%d%% to win)." % [_province_name(pid), roundi(rate * 100.0)])
+		_note("Holding back from %s: its garrison is too strong for now (%d%% to win)." % [_province_name(pid), PortableMath.round_i(rate * 100.0)])
 
 
 ## #184: the odds a fight needs, `base` less RISK_DISCOUNT for the aggressive temperament (and `base` itself otherwise).
@@ -3350,4 +3350,4 @@ static func _joiners_text(odds: Dictionary) -> String:
 
 static func _odds_words(rate: float, label: String = "") -> String:
 	var l := label if not label.is_empty() else _label_for(rate)
-	return "%s, %d%%" % [l, roundi(rate * 100.0)]
+	return "%s, %d%%" % [l, PortableMath.round_i(rate * 100.0)]

@@ -450,7 +450,7 @@ func cold_moves() -> void:
 				ai._move(a, String(fuel.pid))
 			_bump("fuel")
 			ai._note("Feeding the flame: %s %s the %s at %s (%d%% to win); a win lifts the flame by 1." % [who,
-				"attacks" if armies.size() == 1 else "attack", "Free Holds", ai._province_name(String(fuel.pid)), roundi(float(fuel.rate) * 100.0)])
+				"attacks" if armies.size() == 1 else "attack", "Free Holds", ai._province_name(String(fuel.pid)), PortableMath.round_i(float(fuel.rate) * 100.0)])
 			continue
 		if one_rival() and not armies.any(func(a): return a.flame >= 1):
 			# cwhost: at flame 0 a harbour keeps nothing (it gutters there as on the road). Mother Tallow's Vigil relights it, so it
@@ -757,7 +757,7 @@ func wait_out(pid: String, held: Array, rate: float) -> String:
 	var after := maxi(0, top - WickRules.idle_loss(ai._state, String(hot[0].owner)))
 	_bump("waits")
 	return "Waiting out the flame: %s at %s %s at flame %d outside any harbour; with no battle it drops to flame %d at the end of the turn, and our odds now are only %d%%." % [
-		ai._army_names(hot), ai._province_name(pid), "burns" if hot.size() == 1 else "burn", top, after, roundi(rate * 100.0)]
+		ai._army_names(hot), ai._province_name(pid), "burns" if hot.size() == 1 else "burn", top, after, PortableMath.round_i(rate * 100.0)]
 
 
 ## Our free group `g` ({"loc", "armies"}) against a hot rival army (§8.8): when a rival's army at flame HOT or more, in sight, can
@@ -815,7 +815,7 @@ func deny_step(g: Dictionary) -> String:
 		"burns" if hot.size() == 1 else "burn"]
 	ai._note("Denying the battle: %s at %s %s at flame %d and could attack %s, where we would win only %d%%; %s %s to %s%s, so %s." % [
 		ai._army_names(hot), ai._places_text(hot), "burns" if hot.size() == 1 else "burn", flames.max(), ai._province_name(here),
-		roundi(rate * 100.0), ai._army_names(armies), "pulls back" if armies.size() == 1 else "pull back", ai._province_name(to),
+		PortableMath.round_i(rate * 100.0), ai._army_names(armies), "pulls back" if armies.size() == 1 else "pull back", ai._province_name(to),
 		", behind its walls" if to == fort else ", out of its reach", waiting])
 	return to
 

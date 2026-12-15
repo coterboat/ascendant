@@ -1272,7 +1272,7 @@ func _open_words(odds: Dictionary) -> String:
 	var head := "we likely win" if label == "likely win" else ("we likely lose" if label == "likely loss" else "it is close")
 	if int(odds.wins) >= 0:
 		return "%s (%d of %d test battles)" % [head, int(odds.wins), int(odds.samples)]
-	return "%s (%d%% by a rough guess)" % [head, roundi(float(odds.rate) * 100.0)]
+	return "%s (%d%% by a rough guess)" % [head, PortableMath.round_i(float(odds.rate) * 100.0)]
 
 
 func _in_turns(n: int) -> String:
