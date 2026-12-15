@@ -31,6 +31,8 @@ var seat := ""  # whose announcements are showing ("" for nobody)
 var turn := 0  # the turn the announcements describe
 var announcements: Array = []  # this turn's, for `seat`
 var summary: Dictionary = {}
+## The battle of the turn at the top of Read (BattleOfTheTurn on the seat's own report): {"h", "event", "watch_why"}, or {}.
+var battle_highlight: Dictionary = {}
 var last_opened_at := ""  # the card the column last opened at
 var _session: GameSession = null
 var _identity := ""
@@ -132,6 +134,7 @@ func on_report_ready(report_turn: int, context: Dictionary) -> void:
 	_remember_needs()
 	if bool(act.open):
 		open(String(act.at))
+		opened_by_itself = true
 
 
 # --- building ---------------------------------------------------------------------------------------
@@ -142,10 +145,15 @@ func _build() -> void:
 	var report: Dictionary = session.turn_report_for(seat)
 	var st: GameState = session.state_for(seat)
 	turn = int(report.get("turn", 0))
+	battle_highlight = {}
 	if turn <= 0 or st == null:
 		announcements = []
 		summary = ChronicleModel.summary([], report, st, seat)
 		return
+	var chosen := BattleOfTheTurn.pick(report.get("events", []), seat, st)
+	if not chosen.is_empty():
+		battle_highlight = {"h": BattleOfTheTurn.highlight(chosen, seat, st), "event": chosen.event,
+			"watch_why": BattleHost.watch_problem(chosen.event, true)}
 	var before: GameState = session.view_before(seat) if bool(report.get("fog", false)) else null
 	var needs := ChronicleModel.needs(st, seat, turn, session.current_orders())
 	_needs_sig = _signature(needs)
@@ -287,7 +295,7 @@ func _refresh_column() -> void:
 	var counts := ChronicleModel.counts(everything)
 	column.show_state({"cards": cards, "summary": summary if not seat.is_empty() else {}, "sort": settings.sort, "hidden": settings.hidden,
 		"counts": counts, "hidden_count": everything.size() - list.size(), "dismissed_count": _dismissed_now().size(),
-		"auto_open": settings.auto_open, "empty": _empty_text()})
+		"auto_open": settings.auto_open, "empty": _empty_text(), "highlight": battle_highlight if not seat.is_empty() else {}})
 	markers.set_markers(markers_now if column.visible else [])
 
 
@@ -386,6 +394,13 @@ func is_open() -> bool:
 	return column != null and column.visible
 
 
+## Newcomer round 3: true while the column is open because the turn opened it (on_report_ready), not the player: the turn start's
+## one key (Esc, or Space) closes it with the turn's notice (GameScreen.dismiss_turn_start).
+var opened_by_itself := false
+## When the column last opened (Time.get_ticks_usec): Esc closes the newer of it and the turn's notice first (GameScreen.notice_on_top).
+var opened_at := 0
+
+
 func toggle() -> void:
 	if is_open():
 		close()
@@ -395,6 +410,7 @@ func toggle() -> void:
 
 ## Opens the column (at the card `at`, which it scrolls to and flashes). Nothing happens when nobody in particular is looking.
 func open(at: String = "") -> void:
+	opened_by_itself = false
 	_sync_game()
 	var eyes := _eyes()
 	if eyes.is_empty():
@@ -409,6 +425,8 @@ func open(at: String = "") -> void:
 		for it in stack_items():
 			if not seen.has(String(it.id)):
 				_fresh[String(it.id)] = true
+	if not was_open:
+		opened_at = Time.get_ticks_usec()
 	column.visible = true
 	_hud.set_chronicle_open(true)
 	_on_layout()
@@ -427,6 +445,7 @@ func open(at: String = "") -> void:
 
 
 func close() -> void:
+	opened_by_itself = false
 	if not is_open():
 		return
 	column.visible = false
@@ -542,6 +561,7 @@ func _switch_seat(eyes: String) -> void:
 	_fresh = {}
 	announcements = []
 	summary = {}
+	battle_highlight = {}
 	turn = 0
 	seat = eyes
 	NoticeArt.viewer = eyes  # the medallions wear the seat's own faction set (UX-ART #222)

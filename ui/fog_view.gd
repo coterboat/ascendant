@@ -48,6 +48,73 @@ static func vision_level(state: GameState, viewer: String, pid: String, memory: 
 
 # --- numbers as players read them (§2.4) ---------------------------------------------------------------
 
+## The garrison of `pid` as the viewer may state it: {"count", "units", "leaders", "approx", "known", "text", "armies", "leader_names"}.
+## `count` is the fighters who defend it (units, commanders and a ruler), as a battle report counts them: newcomer round 1 saw a
+## "0" garrison at Stonegate and still had a fight, because its Hold Captain (a commander, not a unit) still stood there. The
+## armies are the owner's standing in the province (a neutral province's: the Free Holds'), read from `st`, which in a fog game is
+## the viewer's view: in clear sight exact, glimpsed the "≈" estimate of the units, and out of sight (`level` "veiled" or "never")
+## not known ("?"), never what is really there. The board's plates and the march forecast both read it.
+static func garrison_of(st: GameState, pid: String, level: String) -> Dictionary:
+	var out := {"count": 0, "units": 0, "leaders": 0, "approx": false, "known": true, "text": "0", "armies": 0, "leader_names": []}
+	var p := st.find_province(pid) if st != null else null
+	if p == null:
+		return out
+	if level == FogRules.VEILED or level == NEVER:
+		out.known = false
+		out.text = "?"
+		return out
+	var owner_id: String = p.owner if not p.owner.is_empty() else IndependentData.FACTION_ID
+	var pooled := false
+	for a in st.armies:
+		if a.location != pid or a.owner != owner_id or String(a.seen.get("level", "")) == FogData.MEMORY:
+			continue
+		out.armies += 1
+		if is_stand_in(a) and String(a.seen.get("level", "")) == FogRules.GLIMPSE:
+			out.approx = true
+			# Every stand-in of a glimpsed pool carries the pool's one rounded total (FogRules._note): count it once. Summing it per
+			# stand-in made Fangridge's 65 units (three stand-ins) read "≈214" to newcomer round 1.
+			if not pooled:
+				out.units += int((a.seen.get("total", {}) as Dictionary).get("shown", a.units.size()))
+				pooled = true
+		else:
+			out.units += a.units.size()
+		for lead in [a.commander, a.ruler]:
+			if lead != null:
+				out.leaders += 1
+				(out.leader_names as Array).append(lead.type.name)
+	out.count = int(out.units) + int(out.leaders)
+	out.text = ("≈%d" if out.approx else "%d") % out.count
+	return out
+
+
+## The garrison's hover words for garrison_of's `g` at `where` (a province name): how many fighters, how sure, what a march meets.
+static func garrison_words(where: String, g: Dictionary) -> String:
+	if not bool(g.known):
+		return "You can't see %s now, so you can't say who stands in it. A rival's armies out of sight show only as grey ghosts of what you last saw. Land in clear sight shows its garrison exactly." % where
+	if int(g.armies) == 0:
+		return "No army stands in %s: an enemy that marches in takes it without a battle." % where
+	var units := int(g.units)
+	var leaders := int(g.leaders)
+	var counts := {}
+	for n in g.leader_names:
+		counts[String(n)] = int(counts.get(String(n), 0)) + 1
+	var parts := []
+	for n in counts:  # "its Warchief", "its 3 Warchiefs and the Tenth Fang"
+		parts.append(n if int(counts[n]) == 1 else "%d %ss" % [int(counts[n]), n])
+	var names := "its " + RulerRules._and_list(parts)
+	if units == 0:
+		return "No units stand in %s, but %s still %s, and a commander or ruler alone still defends: an enemy that marches in fights a battle there." % [
+			where, names, "does" if leaders == 1 else "do"]
+	var about := "about " if bool(g.approx) else ""
+	var count := int(g.count)
+	var body := "%s%d %s %s in %s, in %s, defending it: %s%d %s" % ["About " if bool(g.approx) else "", count,
+		"fighter" if count == 1 else "fighters", "stands" if count == 1 else "stand", where, TooltipText.count(int(g.armies), "army", "armies"),
+		about, units, "unit" if units == 1 else "units"]
+	body += " and %s, who %s too." % [names, "fights" if leaders == 1 else "fight"] if leaders > 0 else ", with no commander."
+	if bool(g.approx):
+		body += " You glimpse them, so the number is rounded."
+	return body
+
 ## The number of a round count without "about": "20", or "1-2".
 static func about(rc: Dictionary) -> String:
 	return FogData.FEW_TEXT if String(rc.get("text", "")) == FogData.FEW_TEXT else str(int(rc.get("shown", 0)))
@@ -102,8 +169,7 @@ static func province_text(state: GameState, viewer: String, pid: String, memory:
 	var entry: Dictionary = memory.get("provinces", {}).get(pid, {})
 	var parts := []
 	if level != FogRules.VEILED:
-		for s in FogRules.sources(state, viewer, pid):
-			parts.append(String(s.text))
+		parts.append(FogRules.sources_sentence(state, viewer, pid))
 	else:
 		var seen_turn := int(entry.get("seen_turn", -1))
 		if seen_turn < 0:
@@ -185,27 +251,27 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 	var level := String(note.get("level", ""))
 	var who := Forecast._faction_name(state, army.owner)
 	var lines := []
-	var by_type := {}
-	for u in army.units:
-		by_type[u.type.id] = int(by_type.get(u.type.id, 0)) + 1
+	# Every stand-in of a pool carries the pool's sighting (FogRules._note), and the heading reads the pool's total, so
+	# the lines do too: a stand-in that is only a commander (the pool's second Warchief) has no fighters of its own, and
+	# counting its own units made "6 fighters ... = Fighters: 0" (newcomer round 5).
 	var counts: Dictionary = note.get("counts", {})
 	var n := 0
 	for type_id in counts:
-		var here := int(by_type.get(type_id, 0))
-		if here <= 0:
-			continue
 		var c: Dictionary = counts[type_id]
+		var shown := int(c.get("shown", 0))
+		if shown <= 0:
+			continue
 		var name := FogRules.type_name(state, army.owner, String(type_id))
-		var label := "%d %s" % [here, name]
+		var label := "%d %s" % [shown, name]
 		var line_note := "exactly"
 		if level == FogRules.GLIMPSE:
-			label = "about %d %s (%d-%d)" % [int(c.shown), name, int(c.low), int(c.high)]
+			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)]
 			line_note = "a glimpse, rounded"
 		elif level == FogData.MEMORY:
-			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(int(c.shown)), name]
+			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(shown), name]
 			line_note = "as you last saw them"
-		lines.append({"label": label, "value": here, "note": line_note, "type": String(type_id)})
-		n += here
+		lines.append({"label": label, "value": shown, "note": line_note, "type": String(type_id)})
+		n += shown
 	var total: Dictionary = note.get("total", FogRules.round_count(n))
 	var desc := PackedStringArray()
 	var sources := FogRules.sources(state, viewer, army.location)
@@ -227,8 +293,9 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 	desc.append("Last turn: %s." % last_turn_text(state, army, before))
 	if level != FogRules.CLEAR:
 		desc.append("Fight them, or cast Far Sight once you have a mage, to see them exactly." if state.magic else "Fight them to see them exactly.")
+	# No sum under no lines (a ruler's stand-in): "= Fighters: 0" beside a ruler reads as an empty army.
 	var b := {"title": army_heading(state, army), "description": " ".join(desc), "lines": lines,
-		"total_label": "About" if level == FogRules.GLIMPSE else "Fighters", "total": n, "codex": "estimates" if level != FogRules.CLEAR else "vision_clear"}
+		"total_label": "" if lines.is_empty() else ("About" if level == FogRules.GLIMPSE else "Fighters"), "total": n, "codex": "estimates" if level != FogRules.CLEAR else "vision_clear"}
 	if level == FogData.MEMORY:
 		b.codex = "last_seen"
 	return b
@@ -272,20 +339,23 @@ static func scout_line(ut: UnitType) -> String:
 ## What `viewer` knows about rival `fid` (§11.1's rival panel): {"text": "What you know about the Thornmane Clans: the
 ## Great Thornmane (kept power 7, seen on turn 5). Mandates: Iron Discipline. They may have more.", "where" (the
 ## ruler's place: "Alive, location unknown", "Alive, glimpsed at Thornvale", "Alive, last seen at Wildmoor 2 turns
-## ago", or a dead ruler's line), "kept" (the kept power line), "mandates" (the mandates line), "path" (the nodes you
-## know, or "")}. {} without fog.
+## ago", or a dead ruler's line), "kept" (the kept power line), "kept_value" (#292: the same for a row that already says
+## "Kept power": "10 at most (the most it could be with the mandates you know)", "7, seen on turn 5"), "mandates" (the
+## mandates line), "path" (the nodes you know, or "")}. {} without fog.
 static func rival_summary(state: GameState, viewer: String, fid: String, intel: Dictionary) -> Dictionary:
 	if not active(state) or state.find_faction(fid) == null:
 		return {}
 	var f := state.find_faction(fid)
 	var k: Dictionary = intel.get(fid, {})
-	var out := {"where": "", "kept": "", "mandates": "", "path": ""}
+	var out := {"where": "", "kept": "", "kept_value": "", "mandates": "", "path": ""}
 	var bits := PackedStringArray()
 	if f.has_ruler():
 		var name := RulerRules.current_name(state, fid)
 		var known := int(k.get("kept_power", -1)) >= 0
 		out.kept = "kept power %d, seen on turn %d" % [f.kept_power, int(k.get("kept_turn", 0))] if known \
 			else "kept power %d at most: the most it could be with the mandates you know" % f.kept_power
+		out.kept_value = "%d, seen on turn %d" % [f.kept_power, int(k.get("kept_turn", 0))] if known \
+			else "%d at most (the most it could be with the mandates you know)" % f.kept_power
 		bits.append("%s (%s)" % [name, out.kept])
 		out.where = ruler_where(state, viewer, fid)
 		var names := f.mandates.map(func(mid): return RulerRules.mandate_name(String(mid)))

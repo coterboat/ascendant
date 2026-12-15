@@ -8,6 +8,10 @@ class_name TurnReportText
 ## lines here, when it is shown, from each event's structured fields, the other events of the turn and the
 ## state after the turn. A loaded game reads exactly like a game just played.
 ##
+## Every sentence of every line starts with a capital, whoever wrote it (#284, RulerRules.cap_sentences): a line that
+## opens with a name written for running text ("the Long Vigil fell to ...", the fog's "the Aurel Crown swore ...")
+## or a sentence after one ("Gold: 17 -> 22. the Long Vigil paid nothing") reads "The ...". No word changes.
+##
 ##   rows(events, state, viewer = "", before = null) -> [{"event", "text"}]   the report, in display order
 ##   line(event, events, state, viewer = "", before = null) -> String         one event's line
 ##   display_order(events, state) -> Array        the events in report order, moves grouped by destination
@@ -43,9 +47,10 @@ class_name TurnReportText
 ##        as the garrison sallied", "... as a relief arrived";
 ##      - every turn word is the reader's: the report of turn T is read at the start of turn T + 1, the turn the top
 ##        bar shows, so a siege line says "this turn (T + 1)", "next turn (T + 2)", "in 3 turns (turn T + 3)"
-##        (reader_turn, reader_end), where the event's own text says "next turn (T + 1)". The phrase comes from the
-##        event's numbers (breach_turn, cut_off_from, battle_turn, recruit_from); the rest of the line is the
-##        resolver's own words, so the two never disagree on anything else.
+##        (reader_turn, reader_end), where the event's own text says "next turn (T + 1)"; after "from" a far turn leads
+##        with its number, "from turn T + 3 (in 3 turns)" (reader_from, #279). The phrase comes from the event's numbers
+##        (breach_turn, cut_off_from, battle_turn, recruit_from); the rest of the line is the resolver's own words, so
+##        the two never disagree on anything else.
 
 const BORDER := "border_battle"
 const BATTLE := "battle"
@@ -60,18 +65,18 @@ const NAMES_HINT := "Every army keeps one name until it is gone: a ruler's army 
 # --- the report -----------------------------------------------------------------------------------
 
 ## The report's lines in display order: [{"event": the event, "text": its line}]. Without a state the
-## lines are the events' own text, in resolver order.
+## lines are the events' own text, in resolver order. Every sentence starts with a capital (#284).
 static func rows(events: Array, state: GameState, viewer: String = "", before: GameState = null) -> Array:
 	var out := []
 	if state == null:
 		for e in events:
 			if not is_beat(e, events):
-				out.append({"event": e, "text": own_text(e, viewer)})
+				out.append({"event": e, "text": _sentences(own_text(e, viewer))})
 		return out
 	var ctx := _context(events, state, before, viewer)
 	var texts := {}
 	for i in events.size():
-		texts[i] = _line_at(i, ctx)
+		texts[i] = _sentences(_line_at(i, ctx))
 	var shown := []
 	for i in _order(events, state):
 		if not is_beat(events[i], events):
@@ -88,7 +93,7 @@ static func rows(events: Array, state: GameState, viewer: String = "", before: G
 			out.append({"event": events[shown[k]], "text": texts[shown[k]]})
 		else:
 			var merged := _merged_recruits(group.map(func(g): return events[g]))
-			out.append({"event": merged, "text": _recruited_line(merged, ctx)})
+			out.append({"event": merged, "text": _sentences(_recruited_line(merged, ctx))})
 		k += group.size()
 	return out
 
@@ -132,6 +137,10 @@ static func _merged_recruits(group: Array) -> Dictionary:
 ## the same report holds its ritual_cast (a rival who reads only the public fort_raised still gets its line).
 static func is_beat(e: Dictionary, events: Array) -> bool:
 	match String(e.get("type", "")):
+		"army_disbanded":  # newcomer round 7: an army emptied by a merge is said on the merge's line ("its banner is folded")
+			var gone := String(e.get("numbers", {}).get("army", ""))
+			return events.any(func(o): return String(o.get("type", "")) == "armies_merged" and String(o.get("numbers", {}).get("from", "")) == gone \
+				and Array(o.get("factions", [])) == Array(e.get("factions", [])))
 		"enchantment_began", "summoned":
 			return events.any(func(o): return String(o.get("type", "")) == "ritual_cast")
 		"fort_raised":
@@ -140,11 +149,22 @@ static func is_beat(e: Dictionary, events: Array) -> bool:
 	return false
 
 
+## Newcomer round 7 ("Army disbanded" in the Chronicle, with no reason, after every merge): the army_disbanded event of `events` that
+## merge `e` emptied (the army it merged from), or {}. Its line is folded into the merge's (is_beat).
+static func _merge_folds(e: Dictionary, events: Array) -> Dictionary:
+	var from := String(e.get("numbers", {}).get("from", ""))
+	for o in events:
+		if String(o.get("type", "")) == "army_disbanded" and String(o.get("numbers", {}).get("army", "")) == from \
+				and Array(o.get("factions", [])) == Array(e.get("factions", [])):
+			return o
+	return {}
+
+
 ## One event's line. `events` is the whole turn's report it belongs to (it reads the other events: who
-## moved where, who died, the faction's income).
+## moved where, who died, the faction's income). Every sentence starts with a capital (#284).
 static func line(e: Dictionary, events: Array, state: GameState, viewer: String = "", before: GameState = null) -> String:
 	if state == null:
-		return own_text(e, viewer)
+		return _sentences(own_text(e, viewer))
 	var all := events
 	var index := -1
 	for i in events.size():
@@ -154,7 +174,7 @@ static func line(e: Dictionary, events: Array, state: GameState, viewer: String 
 		all = events.duplicate()
 		all.append(e)
 		index = all.size() - 1
-	return _line_at(index, _context(all, state, before, viewer))
+	return _sentences(_line_at(index, _context(all, state, before, viewer)))
 
 
 ## The events in display order: the resolver's order, except that the moves of the movement phase are
@@ -198,7 +218,9 @@ static func _is_plain_move(e: Dictionary) -> bool:
 
 ## An army's name for life: its ruler's name for a ruler's army, otherwise "the Crown's 3rd" from the
 ## number in its id. `owner` is needed only for an army that is not in `state` and whose id has no faction.
-static func army_name(state: GameState, army_id: String, owner: String = "", ruler_name: String = "") -> String:
+## #322: `side_name`, the name its side fought under in the battle log, names the faction when `state` can't (no state, or
+## a side that isn't one of its factions), so an army is never "an army of an unknown faction" or "the faction's 9th".
+static func army_name(state: GameState, army_id: String, owner: String = "", ruler_name: String = "", side_name: String = "") -> String:
 	if not ruler_name.is_empty():
 		return ruler_name
 	var a: Army = state.find_army(army_id) if state != null else null
@@ -208,13 +230,14 @@ static func army_name(state: GameState, army_id: String, owner: String = "", rul
 		var p: Province = state.find_province(army_id.trim_prefix(IndependentData.ARMY_PREFIX)) if state != null else null
 		if p != null:
 			return "the %s %s" % [p.name, IndependentData.garrison_kind(p.terrain)]
+		return "the %s garrison" % _possessive(_faction_name(state, IndependentData.FACTION_ID, side_name))  # #322: with no map to name it by
 	var fid := owner
 	if fid.is_empty():
 		fid = a.owner if a != null else faction_of(army_id)
 	var n := army_number(army_id)
 	if n <= 0:
-		return "an army of %s" % _faction_name(state, fid)
-	return "%s %s" % [_possessive(faction_short(state, fid)), ordinal(n)]
+		return "an army of %s" % _faction_name(state, fid, side_name)
+	return "%s %s" % [_possessive(faction_short(state, fid, side_name)), ordinal(n)]
 
 
 ## The number in an army id ("kingdom-12" -> 12), or 0 when it has none.
@@ -243,11 +266,12 @@ static func ordinal(n: int) -> String:
 	return "%d%s" % [n, suffix]
 
 
-## A faction's short name in running text: the last word of its name, with "the" ("the Crown", "the Clans").
-static func faction_short(state: GameState, fid: String) -> String:
-	var name := _faction_name(state, fid)
+## A faction's short name in running text: the last word of its name, with "the" ("the Crown", "the Clans"; CW-0: a one-word
+## name too, "the Candlewake").
+static func faction_short(state: GameState, fid: String, fallback: String = "") -> String:
+	var name := _faction_name(state, fid, fallback)
 	var words := name.split(" ", false)
-	return "the %s" % words[words.size() - 1] if words.size() > 1 else name
+	return "the %s" % words[words.size() - 1] if not words.is_empty() else name
 
 
 ## Army ids in number order (numbers sort as numbers: 9 before 10).
@@ -311,7 +335,7 @@ static func log_armies(battle_log, faction_id: String, state: GameState = null) 
 			for en in entries:
 				if en.role == "ruler":
 					ruler = String(en.name)
-			var title := army_name(state, id, faction_id, ruler)
+			var title := army_name(state, id, faction_id, ruler, String(side.get("name", "")))  # #322: named for its own side
 			if ruler.is_empty() and not entries.is_empty():
 				title += " (%s)" % units_phrase(entries)
 			var from := ""
@@ -502,8 +526,15 @@ static func _line_at(i: int, ctx: Dictionary) -> String:
 			text = _recruited_line(e, ctx)
 		"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded":
 			text = MusterRules.event_sentence(ctx.state, e)  # ARM-1: names for life, the owner's report only
+			if String(e.get("type", "")) == "armies_merged" and not _merge_folds(e, ctx.events).is_empty():
+				var mfid := String(Array(e.get("factions", [""])).front())
+				text += " Its banner is folded: %s is gone, every fighter of it now in %s." % [
+					MusterRules._army(ctx.state, mfid, String(e.numbers.get("from", ""))),
+					MusterRules._army(ctx.state, mfid, String(e.numbers.get("to", "")))]  # newcomer round 7
 		"siege_started", "walls_damaged", "walls_breached", "siege_lifted", "fort_built":
 			text = _siege_line(e, ctx)  # M3c: the reader's turn words
+		"research_gained":
+			text = AscensionRules.gained_line(e)  # #281: "(Fangridge 5)" while no other province pays research
 	return text if not text.is_empty() else own_text(e, ctx.viewer)
 
 
@@ -878,6 +909,9 @@ static func _battle_line(e: Dictionary, ctx: Dictionary) -> String:
 	if not tail.is_empty():
 		text = text.trim_suffix(".") + "; " + tail
 	var extras := _battle_extras(e, winner, sides, real, ctx)
+	var relief := relief_reason(numbers.get("siege", {}) if numbers.get("siege") is Dictionary else {})
+	if not relief.is_empty():
+		extras = relief if extras.is_empty() else "%s %s" % [extras, relief]  # newcomer round 8 (t14, t16), ticket 15
 	return text if extras.is_empty() else "%s %s" % [text, extras]
 
 
@@ -943,6 +977,24 @@ static func _side_subject(side: Dictionary, ctx: Dictionary, fid: String = "") -
 	if not side.armies.is_empty():
 		text += " (%s)" % _names(side.armies, ctx)
 	return {"text": text, "plural": _plural(side.entries)}
+
+
+## Newcomer round 1 read "5 of 13 fell" and found the whole army gone. For a battle report's side `sr` (AutoBattleResolver's side
+## report) that lost to `winner`: how many fell in the fight and that the rest went with their army, as the rule is (no retreats: every
+## army of the losing side is destroyed, TurnResolver._fight). "" for the winner. `name` is how the side is called ("Aurel Crown").
+static func loss_sentence(sr: Dictionary, winner: String, name: String = "") -> String:
+	if sr.is_empty() or String(sr.get("faction", "")) == winner or winner.is_empty():
+		return ""
+	var who := name if not name.is_empty() else String(sr.get("name", "The losing side"))
+	var start := int(sr.get("fighters_start", 0))
+	var lost := int(sr.get("fighters_lost", (sr.get("lost", []) as Array).size()))
+	var rest := start - lost
+	if rest <= 0:
+		return "%s lost: all %d of its %s fell." % [who, start, "fighter" if start == 1 else "fighters"]
+	var how := "fled and %s cut down" % ("was" if rest == 1 else "were") if bool(sr.get("routed", false)) \
+		else "%s destroyed with %s army" % ["was" if rest == 1 else "were", "its" if rest == 1 else "their"]
+	return "%s lost: %d of its %d fighters fell in the fight, and the other %d %s. The side that loses a battle loses every army it had there: there are no retreats." % [
+		who, lost, start, rest, how]
 
 
 static func _loser_outcome(fid: String, side: Dictionary, report: Dictionary, winner: String, ctx: Dictionary) -> String:
@@ -1164,6 +1216,16 @@ static func reader_turn(turn: int, now: int) -> String:
 	return "in %d turns (turn %d)" % [n, turn]
 
 
+## "from this turn (8)", "from next turn (9)", "from turn 10 (in 3 turns)": from `turn` on, as someone reading at the start of
+## turn `now` counts it (reader_turn's count). A far turn leads with its number, so the wait reads as one phrase (#279: a
+## captured fort's line read "can recruit there from in 3 turns (turn 10)").
+static func reader_from(turn: int, now: int) -> String:
+	var n := turn - now + 1
+	if n <= 2:
+		return "from %s" % reader_turn(turn, now)
+	return "from turn %d (in %d turns)" % [turn, n]
+
+
 ## "at the end of this turn (8)", "at the end of next turn (9)", "in 3 turns (end of turn 10)": the end of `turn`, as
 ## someone reading at the start of turn `now` counts it.
 static func reader_end(turn: int, now: int) -> String:
@@ -1181,8 +1243,8 @@ static func readable_aftermath(text: String) -> String:
 
 
 ## Where an open or breach battle at a fort was fought, from its siege block (numbers.siege): "through the breach",
-## "outside the walls, as the garrison sallied", "outside the walls, as a relief arrived", "outside the walls, as a
-## relief arrived and the garrison sallied to join it", "outside the walls". "" for any other battle (a storm, a
+## "outside the walls, as the garrison sallied", "outside the walls, as a relief arrived", "outside the walls, as an
+## army arrived and the garrison came out to fight beside it", "outside the walls". "" for any other battle (a storm, a
 ## battle away from a fort, or armies arriving together at an empty fort, which "arrived at the same time" says).
 static func siege_where(e: Dictionary) -> String:
 	var siege = e.get("numbers", {}).get("siege", {})
@@ -1198,11 +1260,20 @@ static func siege_where(e: Dictionary) -> String:
 				"relief":
 					return "outside the walls, as a relief arrived"
 				"relief_sally":
-					return "outside the walls, as a relief arrived and the garrison sallied to join it"
+					return "outside the walls, as an army arrived and the garrison came out to fight beside it"
 				"empty":
 					return ""
 			return "outside the walls"
 	return ""
+
+
+## Newcomer rounds 8-11 and ticket 15 (the owner's ruling, 2026-12-11): an army marching into its own walled fort used to fight whoever
+## was there alone, outside the walls; now the garrison comes out to fight beside it (SiegeRules.next_battle). For an open battle at a fort
+## that an arrival brought with the garrison beside it (its siege block's why, "relief_sally"), the rule in one sentence; "" for any other.
+static func relief_reason(siege: Dictionary) -> String:
+	if siege.is_empty() or String(siege.get("kind", "")) != "open" or String(siege.get("why", "")) != "relief_sally":
+		return ""
+	return "Why the garrison came out: when an army marches into its own fort while the walls stand and an enemy is there or arrives too, they meet outside the walls, and the whole garrison comes out to fight beside it, keeping +%d cover from its fort; if they lose, the garrison that came out falls with it." % FortData.COVER_DEFENSE
 
 
 ## A siege event's line (rule 8): the event's own words, with its turn phrase in the reader's terms, composed from
@@ -1220,21 +1291,21 @@ static func _siege_line(e: Dictionary, ctx: Dictionary) -> String:
 				text = text.replace("The walls reach 0 %s," % SiegeRules.report_when(end, reported), "The walls reach 0 %s," % reader_end(end, now))
 			if int(numbers.get("cut_off_from", 0)) > 0:
 				var from := int(numbers.cut_off_from)
-				text = text.replace("From next turn (%d) " % from, "From %s " % reader_turn(from, now))
+				text = text.replace("From next turn (%d) " % from, "%s " % _cap(reader_from(from, now)))
 		"walls_breached":
 			var battle := int(numbers.get("battle_turn", now))
 			text = text.replace("still there next turn (%d)," % battle, "still there %s," % reader_turn(battle, now))
 		"siege_lifted":
-			text = text.replace("from next turn (%d)." % now, "from %s." % reader_turn(now, now))
+			text = text.replace("from next turn (%d)." % now, "%s." % reader_from(now, now))
 		"fort_built":
 			var from := int(numbers.get("recruit_from", now))
-			text = text.replace("from next turn (%d)," % from, "from %s," % reader_turn(from, now))
+			text = text.replace("from next turn (%d)," % from, "%s," % reader_from(from, now))
 	return text
 
 
 ## A capture's fort clause (rule 8), from the event's numbers: " It came with its keep (walls 2 of 6): the Aurel Crown
-## can recruit there from next turn (9)." A fort retaken within FortData.RETAKE_TURNS recruits at once. "" when no
-## fort came with the province.
+## can recruit there from turn 11 (in 3 turns)." (reader_from). A fort retaken within FortData.RETAKE_TURNS recruits at
+## once ("from this turn (9), since they retook it ..."). "" when no fort came with the province.
 static func _fort_came_with(e: Dictionary, fname: String, ctx: Dictionary) -> String:
 	var numbers: Dictionary = e.get("numbers", {})
 	var level := int(numbers.get("fort_level", 0))
@@ -1242,7 +1313,7 @@ static func _fort_came_with(e: Dictionary, fname: String, ctx: Dictionary) -> St
 		return ""
 	var now := int((ctx.state as GameState).current_turn) + 1
 	var from := int(numbers.get("recruit_from", now + 1))
-	var when := "from %s" % reader_turn(from, now)
+	var when := reader_from(from, now)
 	if from <= now:
 		when += ", since they retook it within %d turns of losing it" % FortData.RETAKE_TURNS
 	return " It came with its %s (walls %d of %d): the %s can recruit there %s." % [SiegeRules.level_word(level), int(numbers.get("walls", 0)),
@@ -1361,13 +1432,19 @@ static func _unit_type_by_name(s: GameState, fid: String, unit_name: String) -> 
 
 # --- names ----------------------------------------------------------------------------------------
 
-static func _faction_name(s: GameState, fid: String) -> String:
+## A faction's name: from the game state, else the faction data, else the Free Holds' own name; `fallback` (#322: the name its side
+## fought under in a battle log) when none of them knows it, and "an unknown faction" only when there is no fallback either.
+static func _faction_name(s: GameState, fid: String, fallback: String = "") -> String:
 	var f: Faction = s.find_faction(fid) if s != null else null
 	if f != null:
 		return f.faction_name
-	for d in FactionData.FACTIONS:
+	for d in FactionData.rows():
 		if String(d.id) == fid:
 			return String(d.name)
+	if IndependentData.is_independent(fid):  # #322: the Free Holds are no seat's faction
+		return IndependentData.FACTION_NAME
+	if not fallback.is_empty():
+		return fallback
 	return "an unknown faction"
 
 
@@ -1375,9 +1452,9 @@ static func _province_name(s: GameState, pid: String) -> String:
 	var p: Province = s.find_province(pid) if s != null else null
 	if p != null:
 		return p.name
-	for d in MapData.PROVINCES:
-		if String(d.id) == pid:
-			return String(d.name)
+	var named := MapRegistry.province_name(s.map_id if s != null else "", pid)  # the game's own map
+	if not named.is_empty():
+		return named
 	return "a place not on the map"
 
 
@@ -1386,7 +1463,7 @@ static func _unit_type_name(s: GameState, type_id: String) -> String:
 		var name := TurnResolver._unit_type_name(s, type_id)
 		if name != "an unknown unit type":
 			return name
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():
 		for u in f.unit_types + [f.commander]:
 			if String(u.id) == type_id:
 				return String(u.name)
@@ -1399,3 +1476,8 @@ static func _possessive(name: String) -> String:
 
 static func _cap(text: String) -> String:
 	return RulerRules._cap(text)
+
+
+## `text` with every sentence starting with a capital (#284).
+static func _sentences(text: String) -> String:
+	return RulerRules.cap_sentences(text)

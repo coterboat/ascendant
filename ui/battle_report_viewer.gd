@@ -70,6 +70,8 @@ const FACTOR_ENTRIES := {
 	"ruler": "ruler_in_battle",
 	"morale_ruler": "ruler_in_battle",
 	"ability_dread": "ability_dread",
+	"flame": "wick",  # CW-2
+	"morale_Toll": "trait_toll",
 }
 ## Player-facing names for the morale effects in a morale check.
 const MORALE_PART_NAMES := {
@@ -79,6 +81,7 @@ const MORALE_PART_NAMES := {
 	"ruler": "Its ruler still standing",
 	"Dread": "Dread (the enemy's Great Thornmane)",
 	"Dread Lands": "Dread Lands (fighting on the Blood Pact's own land)",  # M4-4, for M4-3's morale part
+	"Toll": "Toll (its Lamplighter, for the enemies fallen)",  # CW-2
 }
 
 var title_label: Label
@@ -232,6 +235,18 @@ func _add_why() -> void:
 	var result := _text(inner, _result_sentence(), _tip("How a battle ends", RulesCodex.text("battle_rounds")), 30, UiPalette.GILT)
 	result.name = "ResultLabel"
 	CodexLink.attach(result, "battle_rounds", codex_requested.emit)
+	# Newcomer round 1: the headline said who won; the casualties ("8 of 22 fell") hid that the rest went with the army. Say it here.
+	for sr in _sides():
+		var loss := TurnReportText.loss_sentence(sr, String(_report.get("winner", "")))
+		if not loss.is_empty():
+			var loss_label := _text(inner, loss, _tip("No retreats", RulesCodex.text("battle_rounds")), 22, UiPalette.NEGATIVE.lightened(0.3))
+			loss_label.name = "LossLabel"
+			CodexLink.attach(loss_label, "battle_rounds", codex_requested.emit)
+	var relief := TurnReportText.relief_reason(_siege())
+	if not relief.is_empty():  # newcomer round 8 (t16), ticket 15: why the garrison came out beside the arriving army
+		var relief_label := _text(inner, relief, _tip("Outside the walls", RulesCodex.text("relief")), 20, UiPalette.TEXT_PRIMARY)
+		relief_label.name = "ReliefLabel"
+		CodexLink.attach(relief_label, "relief", codex_requested.emit)
 	var why := String(_report.get("why", ""))
 	var why_text := "Why: %s." % _cap(why) if not why.is_empty() else "Why: the report gives no single reason."
 	var why_label := _text(inner, why_text, _why_tooltip(), 24, UiPalette.TEXT_PRIMARY)
@@ -297,8 +312,11 @@ func _add_sides() -> void:
 			if key in [AutoBattleResolver.WALLS, AutoBattleResolver.COVER]:  # M3c S-3: the walls' parts, in words
 				what = "part of the walls"
 			var part := BattleExplain.part_name(_report, String(key))  # "walls (4 of 6)", "cover of the walls" (S-2)
+			var title := String(entry.get("title", part))
+			if what == "trait":  # newcomer round 7: the names this side's units fought under ("Pall (Combwardens)")
+				title = TooltipText.trait_title(title, TooltipText.trait_holders(_state, String(sr.get("faction", "")), sr.get("roster", {}), String(key)))
 			_text(col, "%s: changed %d %s" % [_cap(part), n, "attack" if n == 1 else "attacks"],
-				_tip(String(entry.get("title", part)), "Counted once for every attack this %s changed in the battle. %s" % [what, String(entry.get("text", ""))]), 17)
+				_tip(title, "Counted once for every attack this %s changed in the battle. %s" % [what, String(entry.get("text", ""))]), 17)
 		# Skirmish is about reach since #41 (it attacks the second rank), so it sits with the side that has it.
 		for f in _report.get("all_factors", []):
 			if f.get("id", "") == AutoBattleResolver.SKIRMISH and f.get("faction", "") == sr.get("faction", ""):
@@ -318,12 +336,13 @@ func _roster_strip(sr: Dictionary) -> HFlowContainer:
 	var fid := String(sr.get("faction", ""))
 	for u in roster.get("units", []):
 		var n := int(u.get("count", 1))
-		var card := Art.portrait_card(String(u.get("id", "")), ROSTER_PORTRAIT, fid)
+		# Newcomer round 6: the card says the name the roster fought under ("Combwardens"), as the words beside it do
+		var card := Art.portrait_card(String(u.get("id", "")), ROSTER_PORTRAIT, fid, Art.Crop.FULL, Color(0, 0, 0, 0), String(u.get("name", "")))
 		card.count = n
 		_name_card(card, String(u.get("name", "")) if n == 1 else "%s ×%d" % [u.get("name", ""), n], "A unit on this side when the battle began.")
 		strip.add_child(card)
 	for c in roster.get("commanders", []):
-		var card := Art.portrait_card(String(c.get("id", "")), ROSTER_PORTRAIT, fid)
+		var card := Art.portrait_card(String(c.get("id", "")), ROSTER_PORTRAIT, fid, Art.Crop.FULL, Color(0, 0, 0, 0), String(c.get("name", "")))
 		_name_card(card, String(c.get("name", "")), "The commander who led this side. %s" % RulesCodex.text("battle_commanders"))
 		strip.add_child(card)
 	var ruler: Dictionary = roster.get("ruler", {})

@@ -7,9 +7,20 @@ extends SceneTree
 ## Options (all optional):
 ##   --games N        games to play (default 50), on seeds S, S+1, ... S+N-1
 ##   --seed S         first game seed (default 1)
-##   --p1 / --p2      policy of seat 1 / seat 2: greedy, random, turtle, ai or ai_easy (default greedy)
+##   --p1 / --p2      policy of seat 1 / seat 2: greedy, random, turtle, ai or ai_easy (default greedy); #184: ai_aggressive
+##                    (the aggressive temperament) or ai_roll (the temperament the new game screen rolls for a computer in
+##                    that seat on that seed, AIPlayer.choose_temperament)
 ##   --seat1 FACTION  faction in seat 1: kingdom (Aurel Crown, default) or beasts (Thornmane Clans);
 ##                    seat 2 gets the other one
+##   --seat2 FACTION  CW-6 (#257): faction in seat 2. Name both seats to seat the Candlewake (candlewake, the preview faction):
+##                    `--seat1 candlewake --seat2 kingdom`. Such a game is built as the new game screen builds it
+##                    (GameState.create), with any of the systems (--rulers, --paths, --magic, --sieges, --independents,
+##                    --fog: the Candlewake research their path and the Wick and Wax schools and cast all their spells and
+##                    rituals, CW-6), and the report adds its Wick lines: the share of its
+##                    army-turns at each flame, in a harbour and guttering, and the flame its battles began at (with --list,
+##                    one row a game). A Crown–Clans game is built and played exactly as before
+##   --map ID         Maps: play on map ID (MapRegistry: isle, the default, or noonfork, the map made for three). A game off
+##                    the default map is built as the new game screen builds it (GameState.create), any two factions
 ##   --turn-cap T     turns before a game counts as unfinished (default 60)
 ##   --out PATH       also write the markdown report to PATH
 ##   --list           also print one table row per game (seed, result, turns, battles, ...)
@@ -70,6 +81,10 @@ extends SceneTree
 ##                    the bands are then judged on those games alone
 ##   --work-dir PATH  with --matrix and --jobs above 1, where the worker processes write their results
 ##                    (default user://autoplay_matrix); the files are removed afterwards
+##   --temperament T  with --matrix --sieges (#184), the computer's temperament in the siege games and their baseline (not
+##                    band S8's): normal (the default), aggressive (both seats), mixed (seat 1 aggressive, seat 2 normal) or
+##                    roll (each seat rolls it as the new game screen does, AIPlayer.choose_temperament). With --p1/--p2 use the policies
+##                    ai_aggressive and ai_roll instead
 ##   --save-results PATH  with --matrix --magic or --sieges, also write the games' raw results to PATH, so a run can be chunked
 ##                    (--only G:, --only GF:, --only GT:, --only GB:, --only P, and with & for both: --only "G:&+iron_crown";
 ##                    for sieges --only "S:&beast_god", S0:, S7, S8) and judged later with --merge
@@ -119,7 +134,7 @@ func _initialize() -> void:
 	var opts := _parse(OS.get_cmdline_user_args())
 	if opts.has("error"):
 		printerr("autoplay: %s" % opts.error)
-		printerr("usage: godot --headless --path . -s tools/autoplay/autoplay.gd -- --games 50 --seed 1 --p1 greedy --p2 greedy [--seat1 kingdom|beasts] [--turn-cap 60] [--out report.md] [--list] [--rulers [--builds PRESET1,PRESET2]]")
+		printerr("usage: godot --headless --path . -s tools/autoplay/autoplay.gd -- --games 50 --seed 1 --p1 greedy --p2 greedy [--seat1 kingdom|beasts|candlewake] [--seat2 FACTION] [--turn-cap 60] [--out report.md] [--list] [--rulers [--builds PRESET1,PRESET2]]")
 		quit(2)
 		return
 	var catcher := ErrorCatcher.new()
@@ -142,7 +157,8 @@ func _initialize() -> void:
 	var started := Time.get_ticks_msec()
 	# Every engine or script error logged during a game is filed under that game's seed and turn.
 	var options := {"rulers": opts.rulers, "builds": opts.builds, "paths": opts.paths, "branches": opts.branches,
-		"independents": opts.independents, "magic": opts.magic, "fog": opts.fog, "tithe": opts.tithe, "sieges": opts.sieges}
+		"independents": opts.independents, "magic": opts.magic, "fog": opts.fog, "tithe": opts.tithe, "sieges": opts.sieges,
+		"map": opts.map}
 	var results := Simulator.run_batch(opts.games, opts.seed, opts.seats, opts.policies, opts.turn_cap, catcher.take, options)
 	var summary := Simulator.summarize(results)
 	var seconds := (Time.get_ticks_msec() - started) / 1000.0
@@ -176,10 +192,16 @@ func _initialize() -> void:
 		extra += " --sieges"
 	if not str(opts.tithe).is_empty():
 		extra += " --tithe " + str(opts.tithe)
-	md += "\n- **Run:** `--games %d --seed %d --p1 %s --p2 %s --seat1 %s --turn-cap %d%s`, %.1f s." % [opts.games, opts.seed,
-		opts.policies[0], opts.policies[1], opts.seats[0], opts.turn_cap, extra, seconds]
+	if not str(opts.map).is_empty():
+		extra += " --map " + str(opts.map)
+	var seat2 := "" if FACTIONS.has(opts.seats[0]) and FACTIONS.has(opts.seats[1]) else " --seat2 %s" % opts.seats[1]  # CW-6
+	md += "\n- **Run:** `--games %d --seed %d --p1 %s --p2 %s --seat1 %s%s --turn-cap %d%s`, %.1f s." % [opts.games, opts.seed,
+		opts.policies[0], opts.policies[1], opts.seats[0], seat2, opts.turn_cap, extra, seconds]
 	if opts.list:
 		md += "\n\n" + Simulator.game_lines(results)
+		var wick_rows := Simulator.wick_game_lines(results)  # CW-6 (#257): only a game that seats the Candlewake has a row
+		if not wick_rows.is_empty():
+			md += "\n\n" + wick_rows
 	print(md)
 	if not opts.out.is_empty():
 		var f := FileAccess.open(opts.out, FileAccess.WRITE)
@@ -202,9 +224,10 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		"turn_cap": Simulator.TURN_CAP, "out": "", "list": false, "rulers": false, "builds": ["", ""], "paths": false, "independents": false, "branches": ["", ""],
 		"magic": false, "fog": false, "tithe": "", "save_results": "", "merge": "", "records": false, "no_records": false, "sieges": false,
 		"matrix": false, "jobs": clampi(OS.get_processor_count(), 1, MAX_JOBS), "scale": 1.0, "work_dir": "user://autoplay_matrix",
-		"worker": false, "cell": "", "from": 0, "count": 0, "only": "", "record_m2": "", "note": ""}
+		"worker": false, "cell": "", "from": 0, "count": 0, "only": "", "record_m2": "", "note": "", "temperament": "", "map": ""}
 	var builds_arg := ""
 	var branches_arg := ""
+	var named := ["", ""]  # CW-6: --seat1 and --seat2, as given
 	var i := 0
 	while i < args.size():
 		var key := args[i]
@@ -219,6 +242,12 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		if key == "--independents":
 			opts.independents = true
 			i += 1
+			continue
+		if key == "--map":
+			opts.map = args[i + 1] if i + 1 < args.size() else ""
+			if not MapRegistry.has(String(opts.map)) or String(opts.map).is_empty():
+				return {"error": "--map: '%s' is not a map (%s)" % [opts.map, ", ".join(MapRegistry.ids())]}
+			i += 2
 			continue
 		if key == "--paths":
 			opts.paths = true
@@ -276,10 +305,11 @@ func _parse(args: PackedStringArray) -> Dictionary:
 				if not Policies.NAMES.has(value):
 					return {"error": "%s must be one of %s" % [key, ", ".join(Policies.NAMES)]}
 				opts.policies[0 if key == "--p1" else 1] = value
-			"--seat1":
-				if not FACTIONS.has(value):
-					return {"error": "--seat1 must be kingdom or beasts"}
-				opts.seats = [value, FACTIONS[1] if value == FACTIONS[0] else FACTIONS[0]]
+			"--seat1", "--seat2":
+				# CW-6 (#257): any faction a game can seat (FactionData.ids), the Candlewake's preview included
+				if not FactionData.ids().has(value):
+					return {"error": "%s must be one of %s" % [key, ", ".join(FactionData.ids())]}
+				named[0 if key == "--seat1" else 1] = value
 			"--turn-cap":
 				if not value.is_valid_int() or value.to_int() < 1:
 					return {"error": "--turn-cap must be a positive whole number"}
@@ -308,6 +338,10 @@ func _parse(args: PackedStringArray) -> Dictionary:
 				opts.only = value
 			"--record-m2":
 				opts.record_m2 = value
+			"--temperament":
+				if not ["normal", "aggressive", "mixed", "roll"].has(value):
+					return {"error": "--temperament must be normal, aggressive, mixed or roll"}
+				opts.temperament = value
 			"--note":
 				opts.note = value
 			"--cell":  # worker processes only
@@ -318,6 +352,10 @@ func _parse(args: PackedStringArray) -> Dictionary:
 				opts.count = value.to_int()
 			_:
 				return {"error": "unknown option %s" % key}
+	var seated := _seats_from(named)
+	if seated.has("error"):
+		return seated
+	opts.seats = seated.seats
 	if not builds_arg.is_empty():
 		if not opts.rulers:
 			return {"error": "--builds needs --rulers"}
@@ -366,6 +404,27 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		if opts.policies[clans_seat] == "ai":
 			opts.policies[clans_seat] = "ai_bleed"
 	return opts
+
+
+## The seats --seat1 and --seat2 name: {"seats": [seat 1's faction, seat 2's]} or {"error"}. With neither, the Crown and then
+## the Clans; with only one of those two, the other one in the other seat (as --seat1 always did). CW-6 (#257): a game with the
+## Candlewake names both seats, and GameState.seating_problems says why a pair can't play (a faction twice).
+static func _seats_from(named: Array) -> Dictionary:
+	var a := str(named[0])
+	var b := str(named[1])
+	if a.is_empty() and b.is_empty():
+		return {"seats": FACTIONS.duplicate()}
+	if b.is_empty() or a.is_empty():
+		var given := a if b.is_empty() else b
+		if not FACTIONS.has(given):
+			return {"error": "--seat%d %s needs --seat%d: name the faction in the other seat too" % [1 if b.is_empty() else 2, given,
+				2 if b.is_empty() else 1]}
+		var other: String = FACTIONS[1] if given == FACTIONS[0] else FACTIONS[0]
+		return {"seats": [given, other] if b.is_empty() else [other, given]}
+	var problems := GameState.seating_problems([a, b])
+	if not problems.is_empty():
+		return {"error": " ".join(problems)}
+	return {"seats": [a, b]}
 
 
 # --- the build balance matrix (M2-8, #36) ----------------------------------------------------------
@@ -500,6 +559,8 @@ func _systems(opts: Dictionary) -> Dictionary:
 		out["magic"] = true
 	if opts.fog:
 		out["fog"] = true
+	if not str(opts.temperament).is_empty():
+		out["temperament"] = str(opts.temperament)  # #184: SiegeMatrix.temperament_policies
 	return out
 
 
@@ -696,6 +757,8 @@ func _play_items(items: Array, cells: Array, opts: Dictionary, catcher: ErrorCat
 				args.append("--paths")
 			if opts.independents:
 				args.append("--independents")
+			if not str(opts.temperament).is_empty():
+				args.append_array(["--temperament", str(opts.temperament)])
 			var pid := OS.create_process(exe, args)
 			if pid <= 0:
 				problems.append("could not start a worker for %s, seeds %d-%d" % [item.cell, item.from, item.from + item.count - 1])

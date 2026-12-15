@@ -11,6 +11,13 @@ class_name MapData
 ## Incomes, terrain and forts mirror too: each province matches its mirror (e.g. crownkeep and
 ## fangridge are both plains with a fort and earn 12), so both halves make 53 gold per turn.
 ## Factions differ through their units, not the map.
+## It is the default map of the map registry (MapRegistry.DEFAULT, "isle"): a game on it saves no map key, so every game, record
+## and save from before the registry reads exactly as it did. Its layout (WEST, MIRROR) is here for the registry; ui/map_layout.gd
+## keeps its old names for them.
+
+const ID := "isle"
+const NAME := "The Twin Isle"
+const DESCRIPTION := "The first map, made for two: its west and east halves mirror each other, Crownkeep and Fangridge five moves apart."
 
 const PROVINCES: Array[Dictionary] = [
 	# id, name, terrain (plains/forest/hills), income, neighbors (ids), is_capital, has_fort
@@ -30,9 +37,34 @@ const PROVINCES: Array[Dictionary] = [
 	{"id": "fangridge", "name": "Fangridge", "terrain": "plains", "income": 12, "neighbors": ["ebonpeak", "ironspike", "bloodfen"], "is_capital": true, "has_fort": true},  # beasts capital
 ]
 
-static func create_provinces() -> Array[Province]:
+## Where each province is drawn, in the 1000 x 600 design space: the west half by hand, each east province at the mirror image
+## (x -> 1000 - x) of its west twin (same terrain, income and fort), which makes the fairness visible.
+const WEST := {
+	"crownkeep": Vector2(95, 300),
+	"westwatch": Vector2(215, 130),
+	"highcrag": Vector2(235, 300),
+	"rivermarch": Vector2(215, 470),
+	"stonegate": Vector2(370, 105),
+	"thornvale": Vector2(405, 300),
+	"greenglade": Vector2(370, 495),
+}
+
+## West province -> its east mirror twin.
+const MIRROR := {
+	"crownkeep": "fangridge",
+	"westwatch": "ebonpeak",
+	"highcrag": "ironspike",
+	"rivermarch": "bloodfen",
+	"stonegate": "blackwood",
+	"thornvale": "wildmoor",
+	"greenglade": "deepwood",
+}
+
+
+## The provinces of map `map_id` (MapRegistry; "" for this, the default map) as fresh Province objects, in the map's order.
+static func create_provinces(map_id: String = "") -> Array[Province]:
 	var provinces: Array[Province] = []
-	for p in PROVINCES:
+	for p in MapRegistry.provinces(map_id):
 		var province := Province.new()
 		province.id = p.id
 		province.name = p.name

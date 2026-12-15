@@ -38,6 +38,7 @@ var message: Label = null
 var _board: GameState = null
 var _preview_key := ""
 var _preview: Dictionary = {}
+var _render_queued := false  # the forecast's lines are rebuilt once the mouse event that changed them is over (_show_preview)
 
 
 static func make(host: MapScreen, army: Army) -> MusterBoard:
@@ -76,7 +77,12 @@ func _build() -> void:
 	partner_id = String(map.orders.muster_partners.get(army_id, ""))
 	if not candidates.has(partner_id):
 		partner_id = String(candidates[0]) if not candidates.is_empty() else ""
-	# The forecast sits right under the heading, where the pointer travelling from the card's portraits to a row passes it.
+	# The actions and New army come before the other armies' rows: they are what most orders use, and what a squeezed card must not hide.
+	# The actions come first, above the forecast: a hovered button's forecast grows below it, so the button never moves away from the
+	# pointer (CRASH-1, #249: Split, pushed down by its own forecast, left the click on a line of that forecast).
+	_add_engines(me)
+	_add_buttons(me)
+	# The forecast sits under them, where the pointer travelling from the card's portraits to New army or a row passes it.
 	forecast_box = PanelContainer.new()
 	forecast_box.name = "MusterForecast"
 	forecast_box.custom_minimum_size = Vector2(0, RESERVED_H)
@@ -85,9 +91,6 @@ func _build() -> void:
 	forecast_lines = VBoxContainer.new()
 	forecast_lines.add_theme_constant_override("separation", 3)
 	forecast_box.add_child(forecast_lines)
-	# The actions and New army come before the other armies' rows: they are what most orders use, and what a squeezed card must not hide.
-	_add_engines(me)
-	_add_buttons(me)
 	new_zone = DropZone.make(self)
 	add_child(new_zone)
 	for id in ids:
@@ -130,7 +133,7 @@ func _add_engines(me: Army) -> void:
 	engines_label.name = "EnginesLabel"
 	engines_label.add_theme_font_size_override("font_size", 16)
 	engines_label.tooltip_text = TooltipText.plain("Siege engines", "Engines move only when you say so. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
-		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, RulesCodex.text("muster")])
+		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, WHEN])
 	engines_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	engines_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	engines_row.add_child(engines_label)
@@ -232,6 +235,10 @@ func button_order(kind: String) -> MusterOrder:
 	return null
 
 
+## When a muster happens, in one line (the muster codex entry, F1 on any of these, has the rest).
+const WHEN := "It is an order: it happens first when the turn resolves, before any march, so a new army can be given its own move this turn."
+
+
 func _refresh_buttons() -> void:
 	var texts := {"split": "Split", "merge": "Merge all", "swap": "Swap commanders", "engines": "Send engines"}
 	for pair in _button_pairs():
@@ -240,36 +247,67 @@ func _refresh_buttons() -> void:
 		var order := button_order(kind)
 		var why := ""
 		var body := ""
+		# Newcomer round 1 (t31_merge_all_wall_of_text.png): these hovers carried the whole muster codex entry. Now what the button does
+		# and when; the rules are the codex's (F1 on the button).
 		match kind:
 			"split":
-				body = "Split the fighters you ticked off into a new army that can be given its own move this turn, or, with none ticked, the back half of this army. %s" % RulesCodex.text("muster")
+				body = "Split the fighters you ticked off into a new army, or, with none ticked, the back half of this army. %s" % WHEN
 				if order == null:
 					why = "Click portraits to tick the fighters to split off. An army of one fighter can't be split."
 			"merge":
-				body = "Merge everything in this army into your partner army (%s), and its commander too if that army has none. %s" % [
-					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+				# Newcomer round 2: a merge is an order, and the army it empties can't march that turn; say so where it is ordered.
+				# Newcomer round 6: it still read as costing a move from nowhere, and which army went into which wasn't obvious. The hover
+				# leads with both: who goes into whom, and that the army merged in can't march on its own this turn.
+				var into := TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "your partner army"
+				body = merge_text(TurnReportText.army_name(_board, army_id, _fid()), into if not partner_id.is_empty() else "") + " " + WHEN
 				if order == null:
 					why = "You have no other army here to merge with. Armies muster only within one province."
 			"swap":
 				body = "This army and your partner army (%s) exchange commanders at once, so neither is ever without one. %s" % [
-					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
 				if order == null:
 					why = "You have no other army here to swap commanders with."
 			"engines":
 				body = "Send the engines the stepper says (%d) from this army to your partner army (%s), without any fighters: it carries them from here on. %s" % [
-					engines_going, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", RulesCodex.text("muster")]
+					engines_going, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
 				if partner_id.is_empty():
 					why = "You have no other army here to carry the engines."
 				elif order == null:
 					why = "Use the engines stepper to say how many engines to send."
+		var ruler_alone := false
 		if order != null:
 			var check := MusterForecast.refusal(_board, _fid(), order)
 			if not check.is_empty():
 				why = String(check.reason)
+				ruler_alone = String(check.get("code", "")) == "ruler_army"
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
+		var title := String(texts[kind])
+		if kind == "merge" and not partner_id.is_empty():
+			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
+			title = "Merge %s into %s" % [TurnReportText.army_name(_board, army_id, _fid()), _short_partner()]
+		if kind == "merge" and ruler_alone:
+			# Newcomer round 8 (t2): greyed with the ruler in the stack, and why only after scrolling the card. The button says it.
+			b.text = "Merge all (ruler travels alone)"
+			title = "Merge all: not with the ruler"
 		b.disabled = not why.is_empty()
-		b.tooltip_text = TooltipText.plain(String(texts[kind]), why if not why.is_empty() else body)
+		b.tooltip_text = TooltipText.plain(title, why if not why.is_empty() else body)
 		CodexLink.attach(b, MusterRules.CODEX, map.request_codex)  # the tooltip changed: end it with the codex line again
+
+
+## Newcomer round 6: the Merge button's words: "Merge all into the Crown's 2nd · no march": into which army, and that the army merged
+## in gives up its march this turn.
+static func merge_label(into: String) -> String:
+	return "Merge all into %s · no march" % into
+
+
+## Newcomer round 6: the Merge hover's lead: "Merge everything in this army into your partner army: the Crown's 3rd (this army) goes into
+## the Crown's 2nd with everyone in it. The Crown's 3rd can't march on its own this turn: only the Crown's 2nd can, and it takes
+## everyone with it." `into` "" while there is no partner army.
+static func merge_text(this_army: String, into: String) -> String:
+	if into.is_empty():
+		return "Merge everything in this army into another army of yours here. The army merged in can't march on its own this turn: only the army it joins can, and it takes everyone with it."
+	return "Merge everything in this army into your partner army: %s (this army) goes into %s with everyone in it. %s can't march on its own this turn: only %s can, and it takes everyone with it." % [
+		this_army, into, RulerRules._cap(this_army), into]
 
 
 func _short_partner() -> String:
@@ -404,13 +442,30 @@ func preview(order: MusterOrder) -> void:
 		return
 	_preview_key = key
 	_preview = MusterForecast.of(map.orders.state, _fid(), order, map.orders.orders())
-	_render(_preview)
+	_show_preview()
 
 
 func clear_preview() -> void:
 	_preview_key = ""
 	_preview = {}
-	_render({})
+	_show_preview()
+
+
+## CRASH-1 (#249): the forecast's lines change after the mouse event that asked for them, never inside it. Godot 4.5 picks the control
+## the pointer moves onto before it sends the old one mouse_exited, and keeps that control as hovered even when the handler freed it:
+## Split's mouse_exited rebuilt the forecast and freed the very line the pointer had moved onto, and the next mouse event read it freed
+## and crashed the game. Off the tree (a headless test) no pointer can be over it, so the lines change at once.
+func _show_preview() -> void:
+	if not is_inside_tree():
+		_render(_preview)
+	elif not _render_queued:
+		_render_queued = true
+		_render_after_event.call_deferred()
+
+
+func _render_after_event() -> void:
+	_render_queued = false
+	_render(_preview)
 
 
 func _render(f: Dictionary) -> void:
@@ -449,7 +504,7 @@ func _line(text: String, colour: Color, node_name: String) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
 	l.add_theme_color_override("font_color", colour)
-	l.tooltip_text = TooltipText.plain("Muster forecast", "What the order would do, worked out with the rules the turn uses, before you give it. Strength is the army card's rough size guide (attack plus defense of its fighters); sight is how many provinces around it the army sees. %s" % RulesCodex.text("muster"))
+	l.tooltip_text = TooltipText.plain("Muster forecast", "What the order would do, worked out with the rules the turn uses, before you give it. Strength is the army card's rough size guide (attack plus defense of its fighters); sight is how many provinces around it the army sees. %s" % WHEN)
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	CodexLink.attach(l, MusterRules.CODEX, map.request_codex)
 	forecast_lines.add_child(l)
@@ -577,7 +632,7 @@ class DropZone extends PanelContainer:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		z.add_child(l)
-		z.tooltip_text = TooltipText.plain("New army", "Drop fighters here to split them off into a new army at this place. It gets the next number, appears at once, and can be given a move this turn. %s" % RulesCodex.text("muster"))
+		z.tooltip_text = TooltipText.plain("New army", "Drop fighters here to split them off into a new army at this place. It gets the next number, appears at once, and can be given a move this turn. %s" % WHEN)
 		return z
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:

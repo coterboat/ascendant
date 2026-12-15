@@ -1,0 +1,255 @@
+extends SceneTree
+## Three-way balance measure (bar line 10, docs/cloud-run-1209.md "12-09 (evening)"; card ASC-3WAY-1209): computer-only games of
+## three on Noonfork with every system on (rulers, paths, magic, forts and sieges, independents, fog of war), on fixed seeds, every
+## seat rotation of the three factions in turn (6 orders, so 60 games give each order 10). Each seat is the computer at Normal (the
+## "ai" policy, as a computer seat plays: its build and temperament rolled from the seed and seat). Reports the win rate per seat and
+## per faction (target each 25-42%), draws (target under 10%), unfinished games, the median game length, and when each faction went
+## out. Games are written one JSON line each, so a run can be split over several processes and reported together.
+##
+##   godot --headless --path . -s tools/autoplay/three_way.gd -- --games 60 --seed 1 --jsonl OUT.jsonl [--from K --to M]
+##   godot --headless --path . -s tools/autoplay/three_way.gd -- --report OUT.jsonl [MORE.jsonl ...] [--out REPORT.md]
+## --from/--to play only games K..M-1 of the run (0-based), so two processes can share one run; --turn-cap T (default 60).
+
+const Simulator := preload("res://tools/autoplay/simulator.gd")
+const FACTIONS := ["kingdom", "beasts", "candlewake"]
+const ORDERS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+const MAP := "noonfork"
+const WIN_BAND := [0.25, 0.42]
+const DRAW_MAX := 0.10
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var report_at := args.find("--report")
+	if report_at >= 0:
+		var files := []
+		var i := report_at + 1
+		while i < args.size() and not args[i].begins_with("--"):
+			files.append(args[i])
+			i += 1
+		var md := report(read_lines(files))
+		print(md)
+		var out := _arg(args, "--out", "")
+		if not out.is_empty():
+			var f := FileAccess.open(out, FileAccess.WRITE)
+			f.store_string(md + "\n")
+			f.close()
+		quit(0)
+		return
+	var games := int(_arg(args, "--games", "60"))
+	var first_seed := int(_arg(args, "--seed", "1"))
+	var from := int(_arg(args, "--from", "0"))
+	var to := int(_arg(args, "--to", str(games)))
+	var cap := int(_arg(args, "--turn-cap", str(Simulator.TURN_CAP)))
+	var path := _arg(args, "--jsonl", "")
+	var f: FileAccess = null
+	if not path.is_empty():
+		f = FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+		f.seek_end()
+	for g in range(from, mini(to, games)):
+		var t0 := Time.get_ticks_msec()
+		var row := play(g, first_seed, cap)
+		row["ms"] = Time.get_ticks_msec() - t0
+		var line := JSON.stringify(row)
+		print(line)
+		if f != null:
+			f.store_line(line)
+			f.flush()
+	quit(0)
+
+
+## Game `g` of a run from `first_seed`: seed first_seed + g, seats in ORDERS[g % 6]. One row: {"seed", "seats", "winner", "winner_seat",
+## "draw", "finished", "turns", "fallen" ([{"faction", "turn", "by"}]), "violations", "errors"}.
+static func play(g: int, first_seed: int, cap: int) -> Dictionary:
+	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
+	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
+		"fog_probe": false}
+	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
+	var checks := {}
+	for v in r.violations:
+		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
+	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
+		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
+			"turn": o.turn, "by": o.by}),
+		"pairs": r.get("pairs", {}),
+		"capital_falls": r.get("capital_falls", []),
+		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
+		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+static func read_lines(files: Array) -> Array:
+	var rows := []
+	for path in files:
+		var text := FileAccess.get_file_as_string(String(path))
+		for line in text.split("\n", false):
+			var row = JSON.parse_string(line)
+			if row is Dictionary:
+				rows.append(row)
+	return rows
+
+
+## The markdown report of `rows` (play()'s rows).
+static func report(rows: Array) -> String:
+	var n := rows.size()
+	if n == 0:
+		return "No games."
+	var by_seat := [0, 0, 0]
+	var by_faction := {}
+	var seated := {}
+	var draws := 0
+	var unfinished := 0
+	var lengths := []
+	var violations := 0
+	var errors := 0
+	var checks := {}
+	var first_out := {}
+	var out_turns := {}
+	for fid in FACTIONS:
+		by_faction[fid] = 0
+		seated[fid] = 0
+		first_out[fid] = 0
+		out_turns[fid] = []
+	for r in rows:
+		for fid in r.seats:
+			seated[fid] += 1
+		violations += int(r.violations)
+		for c in r.get("checks", {}):
+			checks[c] = int(checks.get(c, 0)) + int(r.checks[c])
+		errors += int(r.errors)
+		if not bool(r.finished):
+			unfinished += 1
+			continue
+		lengths.append(int(r.turns))
+		if bool(r.draw):
+			draws += 1
+		elif int(r.winner_seat) > 0:
+			by_seat[int(r.winner_seat) - 1] += 1
+			by_faction[String(r.winner)] += 1
+		var fallen: Array = r.fallen
+		if not fallen.is_empty():
+			first_out[String(fallen[0].faction)] += 1
+		for o in fallen:
+			out_turns[String(o.faction)].append(int(o.turn))
+	lengths.sort()
+	var median := 0.0
+	if not lengths.is_empty():
+		median = lengths[lengths.size() / 2] if lengths.size() % 2 == 1 else (lengths[lengths.size() / 2 - 1] + lengths[lengths.size() / 2]) / 2.0
+	var md := "## Three-way games on Noonfork (computer at Normal in every seat, every system on)\n\n"
+	md += "- **Games:** %d (seeds %d-%d), every seat order of the three factions in turn; %d finished, %d unfinished at the turn cap.\n" % [
+		n, int(rows[0].seed), int(rows[-1].seed), n - unfinished, unfinished]
+	md += "- **Median length:** %s turns (finished games; min %s, max %s).\n" % [str(median), str(lengths[0]) if not lengths.is_empty() else "-",
+		str(lengths[-1]) if not lengths.is_empty() else "-"]
+	md += "- **Draws:** %d (%s) — target under %d%%: %s.\n" % [draws, _pct(draws, n), int(DRAW_MAX * 100), _verdict(float(draws) / n <= DRAW_MAX, float(draws) / n - DRAW_MAX)]
+	var parts := []
+	for c in checks:
+		parts.append("%s %d" % [c, checks[c]])
+	md += "- **Problems:** %d invariant violations%s, %d errors.\n\n" % [violations, " (%s)" % ", ".join(parts) if not parts.is_empty() else "", errors]
+	md += "| | wins | of games | win rate | target 25-42% |\n|---|---|---|---|---|\n"
+	for s in 3:
+		var rate := float(by_seat[s]) / n
+		md += "| Seat %d | %d | %d | %s | %s |\n" % [s + 1, by_seat[s], n, _pct(by_seat[s], n), _band(rate)]
+	for fid in FACTIONS:
+		var rate := float(by_faction[fid]) / maxi(1, seated[fid])
+		md += "| %s | %d | %d | %s | %s |\n" % [Simulator.faction_name(fid), by_faction[fid], seated[fid], _pct(by_faction[fid], seated[fid]), _band(rate)]
+	md += "\n| Faction | out first | went out (games) | median turn out |\n|---|---|---|---|\n"
+	for fid in FACTIONS:
+		var t: Array = out_turns[fid]
+		t.sort()
+		md += "| %s | %d | %d | %s |\n" % [Simulator.faction_name(fid), first_out[fid], t.size(), str(t[t.size() / 2]) if not t.is_empty() else "-"]
+	md += pairs_report(rows)
+	md += cheap_falls_report(rows)
+	return md
+
+
+## The capital cover (12-10): the games in which a seat's capital fell to an army smaller than the forces that seat had elsewhere on
+## the map at the turn's start (its host was away and could have held it), by the faction that lost it. Rows from before the
+## measure carry no "capital_falls" and count as none.
+static func cheap_falls_report(rows: Array) -> String:
+	var games := 0
+	var falls := 0
+	var by := {}
+	for r in rows:
+		var cheap: Array = Array(r.get("capital_falls", [])).filter(func(c): return bool(c.get("cheap", false)))
+		falls += Array(r.get("capital_falls", [])).size()
+		if cheap.is_empty():
+			continue
+		games += 1
+		for c in cheap:
+			by[String(c.faction)] = int(by.get(String(c.faction), 0)) + 1
+	var parts := []
+	for fid in FACTIONS:
+		parts.append("%s %d" % [Simulator.faction_name(fid), int(by.get(fid, 0))])
+	return "- **A capital fell to a smaller army than its seat had elsewhere** in %d of %d games (%d capitals fell in all; by who lost it: %s).\n" % [
+		games, rows.size(), falls, ", ".join(parts)]
+
+
+## Newcomer round 6 ("it felt like 2 against 1"): do the rivals fight each other? Battles between each pair of factions (a battle of all
+## three counts for every pair), the games in which they met at least once, and, in the games where a faction went out, whether the two
+## left had fought each other before it fell (a "pile-on" when they had not: both only fought the one that fell).
+static func pairs_report(rows: Array) -> String:
+	var keys := []
+	for i in FACTIONS.size():
+		for j in range(i + 1, FACTIONS.size()):
+			var ab := [FACTIONS[i], FACTIONS[j]]
+			ab.sort()
+			keys.append("%s|%s" % ab)
+	var battles := {}
+	var games := {}
+	for k in keys:
+		battles[k] = 0
+		games[k] = 0
+	var all_three := 0
+	var fell_games := 0
+	var survivors_fought := 0
+	var total := 0
+	for r in rows:
+		var pairs: Dictionary = r.get("pairs", {})
+		var met := 0
+		for k in keys:
+			var turns: Array = pairs.get(k, [])
+			battles[k] += turns.size()
+			total += turns.size()
+			if not turns.is_empty():
+				games[k] += 1
+				met += 1
+		if met == keys.size():
+			all_three += 1
+		var fallen: Array = r.get("fallen", [])
+		if fallen.is_empty():
+			continue
+		fell_games += 1
+		var first: Dictionary = fallen[0]
+		var left: Array = FACTIONS.filter(func(f): return f != String(first.faction))
+		left.sort()
+		var before: Array = (pairs.get("%s|%s" % left, []) as Array).filter(func(t): return int(t) <= int(first.turn))
+		if not before.is_empty():
+			survivors_fought += 1
+	var md := "\n| Pair | battles | share of battles | games they met |\n|---|---|---|---|\n"
+	for k in keys:
+		var names: Array = Array(String(k).split("|")).map(func(f): return Simulator.faction_name(String(f)))
+		md += "| %s vs %s | %d | %s | %d of %d |\n" % [names[0], names[1], battles[k], _pct(battles[k], total), games[k], rows.size()]
+	md += "\n- **All three pairs fought** in %d of %d games.\n" % [all_three, rows.size()]
+	md += "- **The two left fought each other before the first faction fell** in %d of %d games where one fell (%s); the rest were a pile-on.\n" % [
+		survivors_fought, fell_games, _pct(survivors_fought, fell_games)]
+	return md
+
+
+static func _band(rate: float) -> String:
+	if rate < WIN_BAND[0]:
+		return "under by %.1f points" % ((WIN_BAND[0] - rate) * 100.0)
+	if rate > WIN_BAND[1]:
+		return "over by %.1f points" % ((rate - WIN_BAND[1]) * 100.0)
+	return "in band"
+
+
+static func _verdict(ok: bool, over: float) -> String:
+	return "met" if ok else "over by %.1f points" % (over * 100.0)
+
+
+static func _pct(a, b) -> String:
+	return "%.1f%%" % (100.0 * float(a) / maxf(1.0, float(b)))
+
+
+static func _arg(args: PackedStringArray, key: String, fallback: String) -> String:
+	var i := args.find(key)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else fallback

@@ -167,6 +167,46 @@ static func sources(state: GameState, viewer: String, pid: String) -> Array:
 	return out
 
 
+## Why `viewer` sees `pid`, said once (newcomer round 2: the Ironspike tooltip repeated "Glimpsed from..." for every source): the
+## first reason as sources() gives it, then the others folded into one "Also seen from ..." sentence. "" when out of sight.
+static func sources_sentence(state: GameState, viewer: String, pid: String) -> String:
+	var why := sources(state, viewer, pid)
+	if why.is_empty():
+		return ""
+	var out := String(why[0].text)
+	if out.begins_with("In clear sight"):
+		return out  # one reason says it
+	var lands := []
+	var forts := []
+	var armies := []
+	var far := []
+	for i in range(1, why.size()):
+		var src: Dictionary = why[i]
+		var where := _province_name(state, String(src.province))
+		match String(src.kind):
+			"owned":
+				lands.append(where)
+			"fort":
+				forts.append(where)
+			"army":
+				if not armies.has(where):
+					armies.append(where)
+			"far_sight":
+				far.append(where)
+	var also := []
+	if not lands.is_empty():
+		also.append("your land at %s" % RulerRules._and_list(lands))
+	if not forts.is_empty():
+		also.append("your %s at %s" % ["fort" if forts.size() == 1 else "forts", RulerRules._and_list(forts)])
+	if not armies.is_empty():
+		also.append("your %s at %s" % ["army" if armies.size() == 1 else "armies", RulerRules._and_list(armies)])
+	if not far.is_empty():
+		also.append("your Far Sight")
+	if not also.is_empty():
+		out += " Also seen from %s." % RulerRules._and_list(also)
+	return out
+
+
 ## One line on how far `viewer` sees at `pid` (§11.1): the first reason sources() gives, or "Out of sight: ..."
 static func sight_text(state: GameState, viewer: String, pid: String) -> String:
 	var why := sources(state, viewer, pid)
@@ -516,6 +556,7 @@ static func stand_ins(state: GameState, viewer: String, view_sight: Dictionary, 
 	var out := []
 	var mem_provinces: Dictionary = memory.get("provinces", {})
 	var mem_rulers: Dictionary = memory.get("rulers", {})
+	var latest := _latest_remembered(state, mem_provinces)
 	for f in _sorted_factions(state):
 		if f.id == viewer:
 			continue
@@ -530,26 +571,80 @@ static func stand_ins(state: GameState, viewer: String, view_sight: Dictionary, 
 			if level != VEILED:
 				if not by_place.has(pid):
 					continue
-				var pool := pool_now(state, f.id, by_place[pid], level, state.current_turn)
-				_add_stand_ins(out, f.id, pid, pool, _note(pool, level, state.current_turn), true)
-				if not pool.ruler.is_empty():
-					out.append(_ruler_stand_in(f.id, pid, int(pool.ruler.hp), level, state.current_turn, pool.ruler.from))
+				for group in flame_groups(by_place[pid], level):  # CW-1: one pool, or a Wick faction's in clear sight by flame
+					var pool := pool_now(state, f.id, group.armies, level, state.current_turn)
+					_add_stand_ins(out, f.id, pid, pool, _note(pool, level, state.current_turn), true, String(group.slot), int(group.flame))
+					if not pool.ruler.is_empty():
+						out.append(_ruler_stand_in(f.id, pid, int(pool.ruler.hp), level, state.current_turn, pool.ruler.from))
 				continue
 			var mem: Dictionary = mem_provinces.get(pid, {}).get("pools", {}).get(f.id, {})
+			if not mem.is_empty() and latest.has(pid) and String(latest[pid]) != f.id:
+				mem = {}  # three seats: an older sighting of another rival there gives way to the latest
 			if not mem.is_empty():
 				_add_stand_ins(out, f.id, pid, mem, _note(mem, FogData.MEMORY, int(mem.turn)), false)
 			var rm: Dictionary = mem_rulers.get(f.id, {})
-			if not rm.is_empty() and String(rm.province) == pid and RulerRules.ruler_alive(state, f.id):
+			if not rm.is_empty() and String(rm.province) == pid and RulerRules.ruler_alive(state, f.id) \
+					and not (latest.has(pid) and String(latest[pid]) != f.id):
 				out.append(_ruler_stand_in(f.id, pid, int(rm.hp), FogData.MEMORY, int(rm.turn), []))
 	out.sort_custom(func(a, b): return String(a.id) < String(b.id))
 	return out
 
 
-static func _add_stand_ins(out: Array, fid: String, pid: String, pool: Dictionary, note: Dictionary, now: bool) -> void:
+## Three seats: in a province out of sight where the memory holds two or more rivals' pools (seen there on different turns, which
+## only a game of three can give: in a game of two there is one rival), {province id: the one rival shown}: the latest seen (ties: the
+## province's owner, then the first by id). Two rivals never stand together in a view outside a fort they besiege. {} otherwise.
+static func _latest_remembered(state: GameState, mem_provinces: Dictionary) -> Dictionary:
+	var out := {}
+	for pid in mem_provinces:
+		var pools: Dictionary = mem_provinces[pid].get("pools", {})
+		if pools.size() < 2:
+			continue
+		var p := state.find_province(String(pid))
+		var best := ""
+		var best_turn := -1
+		var ids := pools.keys()
+		ids.sort()
+		for fid in ids:
+			var t := int(pools[fid].get("turn", 0))
+			var owner_tie := t == best_turn and p != null and p.owner == String(fid)
+			if t > best_turn or owner_tie:
+				best = String(fid)
+				best_turn = t
+		out[String(pid)] = best
+	return out
+
+
+## CW-1 (#252, design/CANDLEWAKE.md §2.4): the groups `armies` (one rival's, in one province) are pooled in: [{"armies", "slot",
+## "flame"}]. The exact flame is shown only in clear sight, so there a faction that keeps a flame (WickRules) is pooled once for
+## each flame, with "f<flame>" before each stand-in's slot ("f3", "f3b"), the way blessed fighters are pooled
+## apart from plain ones; its ruler's army, which carries no flame, is a group of its own. Every other faction, and every
+## faction glimpsed or remembered ("flame unknown"), is one group as before, with no flame.
+static func flame_groups(armies: Array, level: String) -> Array:
+	var wick := level == CLEAR and not armies.is_empty() and WickRules.has_wick(String(armies[0].owner))
+	if not wick:
+		return [{"armies": armies, "slot": "", "flame": -1}]
+	var by_flame := {}
+	for a in armies:
+		if not by_flame.has(a.flame):
+			by_flame[a.flame] = []
+		by_flame[a.flame].append(a)
+	var flames := by_flame.keys()
+	flames.sort()
+	var out := []
+	for flame in flames:
+		out.append({"armies": by_flame[flame], "slot": "f%d" % flame if int(flame) >= 0 else "", "flame": int(flame)})
+	return out
+
+
+static func _add_stand_ins(out: Array, fid: String, pid: String, pool: Dictionary, note: Dictionary, now: bool, prefix: String = "",
+		flame: int = -1) -> void:
 	for s in pool.stand_ins:
-		out.append({"id": view_id(fid, pid, String(s.slot)), "owner": fid, "location": pid, "units": s.units.duplicate(true),
+		var stand_in := {"id": view_id(fid, pid, prefix + String(s.slot)), "owner": fid, "location": pid, "units": s.units.duplicate(true),
 			"commander": s.commander.duplicate(), "ruler": null, "engines": int(s.get("engines", 0)), "note": note.duplicate(true),
-			"from": s.get("from", []).duplicate() if now else []})
+			"from": s.get("from", []).duplicate() if now else []}
+		if flame >= 0:
+			stand_in["flame"] = flame  # CW-1: clear sight only (flame_groups)
+		out.append(stand_in)
 
 
 static func _ruler_stand_in(fid: String, pid: String, hp: int, level: String, turn: int, from: Array) -> Dictionary:
@@ -639,6 +734,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			ad["ruler"] = {"type_id": String(rf.ruler_type), "current_hp": max_hp if hp < 0 else clampi(hp, 1, max_hp), "owner": s.owner}
 		if int(s.engines) > 0:
 			ad["engines"] = int(s.engines)
+		if int(s.get("flame", -1)) >= 0:
+			ad["flame"] = int(s.flame)  # CW-1: a Wick faction's stand-in in clear sight shows its exact flame
 		ad["seen"] = s.note.duplicate(true)
 		armies.append(ad)
 	if state.sieges:
@@ -667,6 +764,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 	if state.magic:
 		d["magic"] = true
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)
+	if MarkRules.in_play(state):
+		d["marks"] = MarkRules.marks_copy(state.marks)  # CW-1: marks and scars are public, like terrain and owners (§3.1)
+	if truth.has("map"):
+		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true
 	d["view_of"] = viewer
 	var errors := []
@@ -703,6 +804,8 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		c["spellbook"] = {}
 		c["enchant_counter"] = 0
 		c["bastions"] = []
+	if f.has("out"):
+		c["out"] = Dictionary(f.out).duplicate()  # being out of the game is public
 	return c
 
 
@@ -781,6 +884,13 @@ static func _view_enchantments(state: GameState, viewer: String, view_sight: Dic
 		if not global and String(view_sight.get(pid, VEILED)) == VEILED:
 			continue
 		c.id = "%s%s" % [FogData.VIEW_PREFIX, c.ritual] if global else "%s%s-%s" % [FogData.VIEW_PREFIX, c.ritual, pid]
+		# CW-6: a one-army blessing (Candlemass) can lie twice in one province, on two of a rival's armies there; the second
+		# view id gets "-2", and so on, so the view still loads. Every other enchantment is one a province and keeps its id.
+		var base := String(c.id)
+		var n := 1
+		while out.any(func(o): return String(o.id) == String(c.id)):
+			n += 1
+			c.id = "%s-%d" % [base, n]
 		var seen_armies := []
 		if c.kind == "blessing":
 			for s in ins:
@@ -1218,10 +1328,42 @@ static func filter_events(events: Array, viewer: String, before: GameState, afte
 					moves[key] = {"index": out.size(), "armies": [], "event": e}
 					out.append({})
 				moves[key].armies.append(String(e.armies[0]))
+		if FogData.SEEN_IN_SIGHT.has(t):
+			var seen := _seen_in_sight(e, before_sight, after_sight, after)  # newcomer round 7: what a flame-keeper did in your sight
+			if not seen.is_empty():
+				out.append(seen)
 	for key in moves:
 		var m: Dictionary = moves[key]
 		out[m.index] = _rebuilt_move(m.event, m.armies, before_sight, after_sight, before, after)
 	return out
+
+
+## Newcomer round 7 (FogData.SEEN_IN_SIGHT): a rival's ritual or rising dead rebuilt for a viewer that saw where it happened, or {}.
+## Only for a faction that keeps a flame (the Candlewake), and never for a global ritual (already heralded). A ritual counts where
+## its caster stood as the turn began (the rituals phase comes first: `before_sight`), the dead where they rose as it ended
+## (`after_sight`). The count of the risen is given only in clear sight. The event carries FogData.SEEN_NUMBERS, the province
+## and a FogData.TEXT sentence; never an army id.
+static func _seen_in_sight(e: Dictionary, before_sight: Dictionary, after_sight: Dictionary, after: GameState) -> Dictionary:
+	var t := String(e.get("type", ""))
+	var factions: Array = e.get("factions", [])
+	if factions.is_empty() or not WickRules.has_wick(String(factions.front())) or e.get("provinces", []).is_empty():
+		return {}
+	var n: Dictionary = e.get("numbers", {})
+	if t == "ritual_cast" and bool(n.get("global", false)):
+		return {}
+	var pid := String(n.get("province", "")) if t == "risen" else String(e.provinces.front())
+	var level := String((before_sight if t == "ritual_cast" else after_sight).get(pid, VEILED))
+	if level == VEILED:
+		return {}
+	var shown_type := String(FogData.SEEN_IN_SIGHT[t])
+	var numbers := {"province": pid, "how": t}
+	for key in FogData.SEEN_NUMBERS.get(shown_type, []):
+		if n.has(key) and (key != "count" or level == CLEAR):
+			numbers[key] = n[key]
+	var who := [String(factions.front())]
+	var page := MarkRules.CODEX if t == "risen" else String(e.get("codex", ""))  # the dead rising: the Wake's page
+	return {"type": shown_type, "phase": String(e.get("phase", "")), "provinces": [pid], "factions": who, "armies": [],
+		"cause": "seen", "numbers": numbers, "text": text_for(shown_type, numbers, [pid], who, after).strip_edges(), "codex": page, "rebuilt": true}
 
 
 static func _sees_whole(row: Dictionary, e: Dictionary, viewer: String) -> bool:
@@ -1334,7 +1476,7 @@ static func _rebuilt_move(e: Dictionary, army_ids: Array, before_sight: Dictiona
 	var total := exact_count(n) if String(before_sight.get(from)) == CLEAR else round_count(n)
 	var numbers := {"faction": fid, "from": from, "to": to, "total": total, "types": type_list}
 	var away := String(after_sight.get(to, VEILED)) == VEILED
-	var text := String(FogData.TEXT.move_away if away else FogData.TEXT.move).format(_move_params(numbers, before))
+	var text := RulerRules.cap_sentences(String(FogData.TEXT.move_away if away else FogData.TEXT.move).format(_move_params(numbers, before)))
 	return {"type": "army_moved", "phase": e.phase, "provinces": [from, to], "factions": [fid], "armies": [], "cause": "seen",
 		"numbers": numbers, "text": text, "codex": "move", "rebuilt": true, "view_from": from, "view_to": to}
 
@@ -1364,7 +1506,8 @@ static func safe_key(e: Dictionary) -> String:
 
 
 ## The text of a rebuilt event (§2.8), from its FogData.TEXT template filled in with its safe `numbers` and the
-## public names of `provinces` and `factions` (read from `state`), and nothing else.
+## public names of `provinces` and `factions` (read from `state`), and nothing else. Every sentence starts with a
+## capital (#284): most templates open with {faction}, "the Aurel Crown", and the line reads "The Aurel Crown swore ...".
 static func text_for(t: String, numbers: Dictionary, provinces: Array, factions: Array, state: GameState) -> String:
 	var p := {}
 	for k in numbers:
@@ -1404,7 +1547,7 @@ static func text_for(t: String, numbers: Dictionary, provinces: Array, factions:
 					"new_name": String(names.get("to", old))})
 			var new_unit := String(numbers.get("new_unit", ""))
 			if not new_unit.is_empty():
-				p["new_unit_name"] = String(PathData.NEW_UNITS.get(new_unit, {}).get("name", new_unit))
+				p["new_unit_name"] = String(AscensionRules.new_unit_data(new_unit).get("name", new_unit))
 				text += String(FogData.TEXT.transformed_new_unit)
 			var opens := String(numbers.get("opens_mandate", ""))
 			if not opens.is_empty():
@@ -1417,7 +1560,27 @@ static func text_for(t: String, numbers: Dictionary, provinces: Array, factions:
 			p["name"] = RulerRules._cap(String(numbers.get("name", "")))
 		"ritual_cast", "ritual_fell", "curse_bit":
 			p["ritual"] = MagicRules.spell_name(String(numbers.get("ritual", "")))  # M5-6: the spell's name, never its id
-	return text.format(p)
+			var seen_what := MagicRules.seen_words(String(numbers.get("ritual", "")), int(numbers.get("until_turn", 0)))
+			if t == "ritual_cast" and not factions.is_empty() and WickRules.has_wick(String(factions.front())) and not seen_what.is_empty():
+				text += " " + seen_what  # newcomer round 7: what a flame-keeper's heralded ritual does, in a rival's words
+		"ritual_seen":  # newcomer round 7: a flame-keeper's ritual cast in your sight
+			p["ritual"] = MagicRules.spell_name(String(numbers.get("ritual", "")))
+			p["what"] = MagicRules.seen_words(String(numbers.get("ritual", "")), int(numbers.get("until_turn", 0)))
+		"risen_seen":  # newcomer round 7: the dead rising in your sight
+			var fid := String(factions.front()) if not factions.is_empty() else ""
+			var count := int(numbers.get("count", 0))
+			var unit := type_name(state, fid, String(numbers.get("unit", "")))
+			p["count"] = (": %s" % MusterRules.count_word(count) + " " + (MarkRules._one_name(unit) if count == 1 else unit)) if count > 0 and not unit.is_empty() else ""
+			if String(numbers.get("how", "")) == "harvest":
+				p["how"] = "Their ruler's Harvest raised them after a win there."
+			else:
+				var every := int(MarkRules.risen_rule(state, fid).get("every", 0))
+				p["how"] = "Land they have held long enough (Deep Wake) raises one every %d turns; take it from them to stop it." % every if every > 0 \
+					else "Land they have held long enough (Deep Wake) raises them; take it from them to stop it."
+		"mark_stage", "scar_formed", "scar_consumed":  # CW-1: the marks on the land; a sentence may start with the province
+			p["Province"] = RulerRules._cap(String(p.province))
+			p["stage_name"] = MarkRules.stage_name(String(factions[0]) if not factions.is_empty() else "", int(numbers.get("stage", 0)))
+	return RulerRules.cap_sentences(text.format(p))
 
 
 ## A unit type's name for players, from `fid`'s roster, commander or ruler (renamed by a transformation, if so).
@@ -1585,9 +1748,10 @@ static func synthetic_events(view_before: GameState, view_after: GameState, show
 		var state: GameState = view_after if view_after != null else view_before
 		var template := "army_gone" if own and gone else t
 		var total_text := String(note.get("total", {}).get("text", str(total))) if not note.is_empty() else str(total)
-		var text := String(FogData.TEXT.get(template, "")).format({"faction": _the_faction(state, String(entry.owner)),
+		# #284: "{province} is out of your sight now" opens with a name, "the Long Vigil" among them
+		var text := RulerRules.cap_sentences(String(FogData.TEXT.get(template, "")).format({"faction": _the_faction(state, String(entry.owner)),
 			"province": _province_name(state, String(entry.location)), "total": total_text, "fighters": fighters_words(total_text),
-			"level": String(FogData.LEVEL_NAMES.get(String(entry.level), entry.level)), "turn": int(numbers.turn)})
+			"level": String(FogData.LEVEL_NAMES.get(String(entry.level), entry.level)), "turn": int(numbers.turn)}))
 		out.append({"type": t, "phase": "view", "provinces": [String(entry.location)], "factions": [String(entry.owner)],
 			"armies": [id], "cause": "view", "numbers": numbers, "text": text, "codex": String(FogData.SYNTHETIC_CODEX.get(t, "sight")),
 			"synthetic": true})

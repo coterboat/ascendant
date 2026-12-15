@@ -154,6 +154,25 @@ func test_every_card_shows_its_node_state_with_the_plain_reason() -> void:
 		assert_true(seen.has(name), "the stages cover a %s node" % name)
 
 
+## #281 (QA-1): on turn 1 only the capital pays research, and the Research per turn box says so plainly: "Crownkeep 5", not "Crownkeep
+## 5, 0 other provinces 0". So does the Researching line ("You gain 5 a turn (Crownkeep 5)").
+func test_the_research_box_names_the_capital_alone_before_any_capture() -> void:
+	var s := _paths()
+	var capital := int(PathData.RESEARCH.capital)
+	var cap := s.find_province(s.find_faction(CROWN).capital).name
+	AscensionRules.set_target(s, CROWN, "crown_charters")
+	var panel := _panel(s, CROWN)
+	var parts := panel.sidebar.find_child("RateParts", true, false) as Label
+	assert_true(parts != null, "the box says where research comes from")
+	if parts:
+		assert_eq(parts.text, "%s %d" % [cap, capital])
+	var text := panel.sidebar.find_child("TargetText", true, false) as Label
+	assert_true(text != null and text.text.contains("You gain %d a turn (%s %d)," % [capital, cap, capital]), text.text if text else "no Researching line")
+	# The breakdown behind the box still shows its "0 other provinces: +0" line: a sum, which says where more research would come from.
+	assert_true(parts == null or parts.tooltip_text.contains("%s (capital): %d" % [cap, capital]), parts.tooltip_text if parts else "")
+	panel.free()
+
+
 func test_the_sidebar_shows_research_per_turn_the_pool_and_the_target() -> void:
 	var s := _paths()
 	s.find_faction(CROWN).research_points = 4
@@ -184,7 +203,8 @@ func test_research_this_queues_through_the_session_with_its_forecast() -> void:
 	var game := _game({"paths": true})
 	var hud := game.research_hud
 	assert_true(hud.chip.visible, "the chip shows in a paths game")
-	assert_true(hud.chip.text.begins_with("Research: choose"), hud.chip.text)
+	assert_true(hud.chip.text.begins_with("Research: pick one"), hud.chip.text)
+	assert_true(hud.asks_for_pick(), "nothing chosen and nothing to carry on to: the chip wears its frame and pill")
 	hud.chip.pressed.emit()
 	var panel := hud.panel
 	assert_true(panel != null and panel.visible, "the chip opens the research panel")
@@ -345,7 +365,17 @@ func test_the_rivals_research_target_is_never_on_screen() -> void:
 	var start := AscensionRules.with_nodes(_paths(), CROWN, ["crown_drillyard"])
 	assert_true(int(AscensionRules.research_rate(start, CROWN).rate) < AscensionRules.node_cost("crown_charters"),
 		"neither target completes this turn, so the turn report is the same either way")
+	# Each game starts from the settings as they were (a hint the first game marks seen, such as the first battle's Watch offer,
+	# would change what the next game shows, whatever seat 1 researched).
+	var settings_path := GameSettings.default_path
+	var settings_before := FileAccess.get_file_as_bytes(settings_path) if FileAccess.file_exists(settings_path) else PackedByteArray()
 	for target in ["", "crown_arbalests", "crown_charters"]:
+		if settings_before.is_empty():
+			DirAccess.remove_absolute(settings_path)
+		else:
+			var f := FileAccess.open(settings_path, FileAccess.WRITE)
+			f.store_buffer(settings_before)
+			f.close()
 		var game := _game_from(start)
 		var hud := game.research_hud
 		if not target.is_empty():
@@ -424,7 +454,9 @@ func test_the_chip_appears_only_in_games_with_paths_and_fits_the_top_bar() -> vo
 	assert_true(chip.visible)
 	var c := PathView.chip(game.map.state, CROWN, [])
 	assert_eq(chip.text, String(c.text))
-	assert_true(chip.tooltip_text.begins_with(TooltipText.from_breakdown(Breakdown.research_progress(game.map.state, CROWN))), "the chip's tooltip is the research breakdown")
+	assert_true(chip.tooltip_text.begins_with(TooltipText.wrap_text(String(c.tooltip))), "the chip's tooltip first says plainly what it means now")
+	assert_true(String(c.tooltip).contains("not lost: they are saved"), c.tooltip)
+	assert_true(chip.tooltip_text.contains(TooltipText.from_breakdown(Breakdown.research_progress(game.map.state, CROWN))), "then the research breakdown")
 	assert_eq(String(chip.get_meta(CodexLink.META)), "research_order")
 	var top := preload("res://tests/test_table_hud.gd").new()
 	top._assert_fits(game.map, "paths game with the research chip")
@@ -474,8 +506,15 @@ func test_the_turn_report_speaks_to_you_about_your_transformation_and_needs_you(
 	assert_eq(game.session.current_player(), CROWN)
 	var own := _visible_text(game.report_panel)
 	assert_true(own.contains("Your people have become the Celestial Host."), "seat 1 reads its own transformation")
+	# Newcomer round 1: nothing is chosen after the transformation, but research carries on along the line last researched
+	# (a tier II node after the tier I ones), so it is not a need: the chip names what End turn will queue.
 	var needs := game.report_panel.needs_you_label
-	assert_true(needs != null and needs.text.begins_with("Needs you: Choose what to research"), "the needs-you line: nothing is chosen after a transformation")
+	assert_true(needs == null or not needs.visible or not needs.text.contains("research"), "no research need while research carries on")
+	var next := AscensionRules.carry_on(game.session.state(), CROWN)
+	assert_true(AscensionRules.node_kind(next) == PathData.TIER2, "it carries on to a tier II node: %s" % next)
+	assert_eq(game.session.carried_research(), next)
+	assert_true(game.research_hud.chip.text.begins_with("Research: %s" % AscensionRules.node_name(next)) and game.research_hud.chip.text.ends_with("auto"), game.research_hud.chip.text)
+	assert_false(game.research_hud.asks_for_pick())
 	game.close_turn_report()
 	game.end_turn()
 	game.handoff.ready_button.pressed.emit()
@@ -513,3 +552,63 @@ func test_the_ruler_panel_names_the_people_and_the_battle_report_names_path_part
 	assert_eq(BattleReportViewer._part_name("path_crown_oath_forge"), "Deep Mines")
 	assert_eq(BattleReportViewer._part_entry("path_crown_arbalests"), "node_crown_arbalests")
 	assert_true(BattleReportViewer.MORALE_PART_NAMES.has("Dread Lands"))
+
+
+## Newcomer round 3 (t14): the panel said "Nothing is being researched" while the top bar read "Research: Sanctum Ward 11/15 · auto".
+## With nothing chosen and a line to carry on along, both tabs of the panel name what End turn researches by itself, as the chip does,
+## and how to change it; once something is picked, the "auto" goes from both.
+func test_the_panel_says_what_research_carries_on_with_as_the_chip_does() -> void:
+	var s := AscensionRules.with_nodes(GameState.with_magic(21), CROWN, ["crown_drillyard"])
+	s.find_faction(CROWN).research_points = 11
+	var carried := AscensionRules.carry_on(s, CROWN)
+	assert_false(carried.is_empty(), "research has a line to carry on along")
+	var chip := PathView.chip(s, CROWN, [], carried)
+	assert_eq(String(chip.carried), carried, "the chip says auto")
+	var name := AscensionRules.node_name(carried)
+	var panel := _panel(s, CROWN)
+	assert_eq(panel.carried_research(), carried, "the panel knows what End turn carries on with")
+	for tab in ["path", "magic"]:
+		if tab == "magic":
+			panel.show_magic()
+		var text := _visible_text(panel.sidebar)
+		assert_false(text.contains("Nothing is being researched"), "%s tab: no 'nothing is being researched' beside the chip's auto" % tab)
+		assert_true(text.contains("carries on by itself with %s" % name), "%s tab: it names what research carries on with" % tab)
+		assert_true(text.contains("Research this on another card"), "%s tab: and how to change it" % tab)
+	panel.free()
+	# picked: no auto anywhere
+	var picked := [ResearchOrder.new(carried)]
+	var chosen := _panel(s, CROWN, picked)
+	assert_eq(chosen.carried_research(), "", "a pick is not carried on")
+	assert_false(_visible_text(chosen.sidebar).contains("carries on by itself"), "and the panel says nothing of carrying on")
+	chosen.free()
+
+
+## Newcomer round 3: after the Oath, Spearmen became Sunspears and the recruit list changed with no notice the player saw. The turn
+## that transforms your people names each renamed unit, old → new, in the turn-start notice, once; a rival's transformation doesn't.
+func test_a_transformation_names_its_renamed_units_in_the_turn_start_notice() -> void:
+	var s := AscensionRules.with_nodes(_paths(), CROWN, ["crown_drillyard", "crown_charters", "crown_oath_dawn"])
+	s.find_faction(CROWN).research_points = AscensionRules.node_cost("crown_celestial_host")
+	var game := _game_from(s)
+	game.autosave_enabled = false
+	assert_eq(game.session.queue_research("crown_celestial_host"), "", "the transformation is queued")
+	assert_eq(game.end_turn(), "")
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	assert_eq(game.end_turn(), "")
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	assert_eq(game.session.current_player(), CROWN)
+	var event := {}
+	for e in game.session.turn_report_for(CROWN).get("events", []):
+		if String(e.get("type", "")) == "transformed":
+			event = e
+	assert_false(event.is_empty(), "the turn transformed the Crown")
+	var n := AscensionRules.transformation_notice(event)
+	var old_name := AscensionRules.base_unit_name(CROWN, "spearmen")
+	assert_true(String(n.get("title", "")).contains("%s → Sunspears" % old_name), "old → new in the title: %s" % n)
+	assert_true(game.notice_panel.visible and game.notice_title.text.contains("%s → Sunspears" % old_name), "the notice is up: %s" % game.notice_title.text)
+	assert_true(game.notice_label.text.contains("recruit list shows Sunspears"), "and says the recruit list changed: %s" % game.notice_label.text)
+	assert_true(game.turn_notice_up(), "a turn-start notice (its OK says Esc)")
+	assert_eq(game.announce_transformation(), "", "once")
+	assert_eq(AscensionRules.transformation_notice({"type": "research_done", "numbers": {}}), {}, "an ordinary node says nothing")
+	game.free()

@@ -69,15 +69,77 @@ func link_key(control: Control, key: String) -> void:
 
 
 ## The last order's result, as the side panel showed it: the rules' reason when an order was refused, or what was ordered.
-## Nothing when there is nothing to say.
-func add_status() -> Label:
-	if map.status_text.is_empty():
+## Nothing when there is nothing to say, or (#289) when the result is about something else: `about` is what this card is about
+## (MapScreen.about_army, about_province, about_order), and the result shows only when it shares one of them.
+## `reserve`: the card gives orders from its own buttons (your province, your army), so the line keeps a fixed slot of
+## STATUS_LINES lines whether or not it has anything to say, and longer text ends in "..." with all of it on hover. A line that
+## appeared above the buttons pushed them down under the pointer, so a second quick click on "Recruit Sunspears" recruited the
+## unit above it (newcomer playtest, 12-09).
+const STATUS_LINES := 2
+const STATUS_FONT := 17
+## What the reserved slot says until an order from this card gives it a result.
+const STATUS_IDLE := "Orders you give here are checked at once, and the result shows on this line."
+
+
+func add_status(about: Array, reserve: bool = false) -> Label:
+	var has := not map.status_text.is_empty() and map.status_is_about(about)
+	if not has and not reserve:
 		return null
-	var status := add_text(map.status_text, TooltipText.plain("Order check",
-		"Orders are checked with the same rules the turn uses, so a refused order would fail at the end of the turn too."), UiPalette.GILT)
-	status.name = "StatusLabel"
-	link(status, "order_check")
+	var rule := "Orders are checked with the same rules the turn uses, so a refused order would fail at the end of the turn too."
+	# Reserved, the line can be cut short, so its tooltip carries all of it.
+	var tip := TooltipText.plain("Order check", "%s\n\n%s" % [map.status_text, rule] if reserve else rule)
+	var status := add_text(map.status_text if has else STATUS_IDLE, tip if has else "", UiPalette.GILT if has else UiPalette.TEXT_DISABLED)
+	status.name = "StatusLabel" if has else "StatusSlot"
+	if has:
+		link(status, "order_check")
+	if reserve:
+		var font := status.get_theme_font("font")
+		var line := (font.get_height(STATUS_FONT) if font != null else 24.0) + float(status.get_theme_constant("line_spacing"))
+		status.custom_minimum_size.y = ceilf(line * STATUS_LINES)
+		status.max_lines_visible = STATUS_LINES
+		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		status.clip_text = true
+		status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		if has:
+			var full := String(map.status_text)
+			status.resized.connect(func(): fit_status(status, full))
 	return status
+
+
+## Newcomer round 4: a line cut by the slot ended in a bare "…" and the player couldn't tell there was more. Most order lines fit two
+## lines now; one that doesn't (a long name, a rules' refusal) ends at a word with STATUS_MORE, which says the rest is on hover (the
+## label's tooltip has all of it).
+const STATUS_MORE := "… more on hover"
+
+
+static func fit_status(status: Label, full: String) -> void:
+	if status.size.x <= 1.0:
+		return
+	status.text = full
+	if status_lines(status, full) <= STATUS_LINES:
+		return
+	var words := full.split(" ", false)
+	var lo := 0
+	var hi := words.size() - 1
+	while lo < hi:  # the most words that fit with the marker
+		var mid := (lo + hi + 1) / 2
+		if status_lines(status, " ".join(words.slice(0, mid)).rstrip(",;:.") + STATUS_MORE) <= STATUS_LINES:
+			lo = mid
+		else:
+			hi = mid - 1
+	status.text = " ".join(words.slice(0, lo)).rstrip(",;:.") + STATUS_MORE
+
+
+## How many lines `text` takes in `label` at its width and font (measured with the font: a Label shapes its own text only on its next
+## frame).
+static func status_lines(label: Label, text: String) -> int:
+	var font := label.get_theme_font("font")
+	var px := label.get_theme_font_size("font_size")
+	var style := label.get_theme_stylebox("normal")
+	var w := label.size.x - (style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT) if style != null else 0.0)
+	var h := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, px, -1,
+		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+	return maxi(1, roundi(h / font.get_height(px)))
 
 
 ## A row in a card: the unit's portrait (its face, with a count badge for more than one), then the caller's label. Returns the row.
@@ -86,7 +148,8 @@ func unit_row(parent: Control, unit_type_id: String, faction_id: String, count: 
 	row.name = "UnitRow_%s" % unit_type_id.validate_node_name()
 	row.add_theme_constant_override("separation", 10)
 	parent.add_child(row)
-	var card := Art.portrait_card(unit_type_id, ROW_PORTRAIT, faction_id, Art.Crop.FACE)
+	var card := Art.portrait_card(unit_type_id, ROW_PORTRAIT, faction_id, Art.Crop.FACE, Color(0, 0, 0, 0),
+		Art.unit_display_name(state, faction_id, unit_type_id))  # newcomer round 6: what the faction calls it now
 	card.texture = Art.unit_portrait(state, faction_id, unit_type_id)
 	card.count = count
 	row.add_child(card)
@@ -164,7 +227,7 @@ func storm_now_toggle(province_id: String) -> CheckBox:
 	t.button_pressed = orders.storm_index(province_id) >= 0
 	var check := orders.storm_check(province_id)
 	var p := state.find_province(province_id)
-	var tip := "Off: your armies besiege %s and the walls drop each turn. On: every army of yours there storms it this turn, from the march, against its walls (+%d defense) and its %s." % [
+	var tip := "Off: your armies besiege %s: no battle at the walls this turn (an army inside can still march out toward yours and meet it on the border), and the walls drop each turn. On: every army of yours there, and every one marching in, storms it this turn, against its walls (+%d defense) and its %s." % [
 		p.name, SiegeRules.walls_defense(p.walls), p.terrain]
 	if not check.is_empty():
 		t.disabled = true

@@ -471,7 +471,7 @@ The existing AI reads only what it already knows: `ai/ai_player.gd:67-76` and `:
 | **C3** | each pair (Crown–Clans, Crown–Candlewake, Clans–Candlewake) 40–60% over pooled presets |
 | **W1** | the median flame at the start of a Candlewake battle is 1.3–2.3 |
 | **W2** | guttering happens in 10–40% of Candlewake games; no army spends more than 60% of its turns at the cap |
-| **W3** | Harvest is 10–20% of the Candlewake's total force (Red Wake: 20–30%) |
+| **W3** | Harvest is 10–20% of the Candlewake's total force (Red Wake: 20–30%), measured over the games whose ruler has Harvest |
 | **W6** | the Risen are 10–20% of the Candlewake's total force (Golden Wake toward 20%) |
 | **W4** | the median number of Wake-Line provinces at turn 12 is ≥ 2; the Wake's gold cost is ≤ 10% of income |
 | **W5** | median decisive game 10–16 turns in Candlewake pairs |

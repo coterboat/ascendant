@@ -73,7 +73,7 @@ func _assert_no_raw_ids(text: String, what: String) -> void:
 
 func test_new_game_screen_offers_human_or_computer_per_seat() -> void:
 	var screen := load(NEW_GAME_SCENE).instantiate() as NewGameScreen
-	assert_eq(screen.kind_pickers.size(), 2)
+	assert_eq(screen.seat_count(), 2, "two seats on the old map (a third row waits for a map for three)")
 	# Start from the hotseat setup without systems (the default is you against the computer, with every system:
 	# tests/test_mvp_defaults.gd), so the pickers are walked from Human to Computer.
 	assert_true(screen.set_seat_kind(2, "human"))
@@ -94,7 +94,10 @@ func test_new_game_screen_offers_human_or_computer_per_seat() -> void:
 	assert_true(screen.computer_label.visible, "the screen explains how the computer plays")
 	assert_true(screen.computer_title.visible)
 	assert_false(screen.hotseat_label.visible, "in place of the hotseat explanation, which doesn't apply")
-	assert_true(screen.faction_labels[1].text.ends_with("The computer plays this seat at the Normal level."), screen.faction_labels[1].text)
+	assert_true(screen.faction_labels[1].text.contains("The computer plays this seat at the Normal level."), screen.faction_labels[1].text)
+	# #184: then its style, the seat's roll from the seed.
+	assert_true(screen.faction_labels[1].text.ends_with("Its style, from the seed: %s." % AIPlayer.temperament_name(
+		AIPlayer.choose_temperament(screen.config().seed, 1))), screen.faction_labels[1].text)
 	assert_true(screen.faction_labels[0].text.begins_with("Plays in Vermilion"), "seat 1's line is unchanged")
 	screen.level_pickers[1].select(0)
 	screen.level_pickers[1].item_selected.emit(0)

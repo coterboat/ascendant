@@ -117,6 +117,9 @@ func _build() -> void:
 			_add_sally(p, viewer)
 		"storm":
 			_add_storm(p, viewer)
+		_:
+			if stands and p.owner == viewer and p.walls <= 0:
+				_add_breach_hold(p, viewer)  # newcomer round 6: breached, the panel still shows the odds of holding
 	if with_fortify and _may_fortify_here(map, p):
 		var fortify := FortifyControls.make(map, province_id)
 		if fortify != null:
@@ -131,6 +134,9 @@ func _add_status(p: Province, stands: bool) -> void:
 		var who := FortView.besieger_name(s, province_id)
 		var n := SiegeRules.turn_of_siege(s, province_id)
 		var text := ("Breached, with the %s outside: turn %d of the siege" if p.walls <= 0 else "Besieged by the %s: turn %d of the siege") % [who, n]
+		var vf := s.find_faction(map.viewing_faction_id)
+		if vf != null and vf.capital == province_id and p.owner == vf.id:
+			text += ". " + Forecast.capital_stake_text(s, vf.id)  # newcomer round 5: what is at stake at the capital, where the siege is
 		var status := _number("SiegeStatusLabel", text, FortView.turn_of_siege_breakdown(s, province_id), UiPalette.NEGATIVE.lightened(0.15))
 		status.set_meta("summary", true)  # a siege that stands shows on the closed card
 		return
@@ -226,14 +232,33 @@ func _add_cut_off(p: Province) -> void:
 func _add_sally(p: Province, viewer: String) -> void:
 	var s := map.board_state()  # ARM-1: the board a queued muster leaves, so an army it forms can sally
 	var o := map.orders
-	_add_garrison_odds(p, viewer)
+	# Newcomer round 5 (t22): the choice and its "Nobody sallies" default sat under a long scroll of odds. The choice comes first, with
+	# holding as a choice of its own, ticked while no army sallies; the odds of each choice follow it.
 	_heading("SallyHeading", "Sally: come out and fight", "sally")
 	var inside := SiegeRules.garrison(s, province_id)
 	var ticked := []
 	for a in inside:
-		var queued := o.sally_index(a.id) >= 0
-		if queued:
+		if o.sally_index(a.id) >= 0:
 			ticked.append(a.id)
+	var hold := CheckBox.new()
+	hold.name = "SallyHold"
+	hold.text = "Nobody sallies: the garrison holds inside the walls"
+	hold.button_pressed = ticked.is_empty()
+	hold.focus_mode = Control.FOCUS_NONE
+	hold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hold.add_theme_font_size_override("font_size", FONT)
+	hold.tooltip_text = TooltipText.plain("Hold: the default", "Unless you tick an army below, nobody comes out: the garrison stays inside and, if they storm, fights behind the walls. Ticking this again calls back every sally you ticked.")
+	CodexLink.attach(hold, "sally", map.request_codex)
+	var queued_ids := ticked.duplicate()
+	hold.toggled.connect(func(on: bool):
+		if not on:
+			hold.set_pressed_no_signal(true)  # holding is undone by ticking an army, not by unticking this
+			return
+		for id in queued_ids:
+			map.set_sally(String(id), false))
+	add_child(hold)
+	for a in inside:
+		var queued := ticked.has(a.id)
 		var tick := CheckBox.new()
 		tick.name = "SallyTick_%s" % a.id.validate_node_name()
 		var title := TurnReportText.army_name(s, a.id, a.owner)
@@ -257,17 +282,19 @@ func _add_sally(p: Province, viewer: String) -> void:
 		add_child(tick)
 		if not check.is_empty() and not queued:
 			_reason("SallyReason_%s" % a.id.validate_node_name(), String(check.reason))
-	var risk := FortView.staying_breakdown(s, province_id, inside, ticked)
-	_number("SallyRisk", FortView.risk_text(s, province_id, inside, ticked), risk, UiPalette.TEXT_SECONDARY)
+	if not ticked.is_empty():
+		var risk := FortView.staying_breakdown(s, province_id, inside, ticked)
+		_number("SallyRisk", FortView.risk_text(s, province_id, inside, ticked), risk, UiPalette.TEXT_SECONDARY)
 	var sally_odds := FortView.siege_odds("sally", s, viewer, province_id, o.orders())
 	var odds := FortView.odds_text(sally_odds)
 	if not odds.is_empty() and not ticked.is_empty():
 		_number("SallyOdds", "Sallying now: %s." % odds, FortView.odds_breakdown(sally_odds, "Sally odds"), UiPalette.GILT)
+	_add_garrison_odds(p, viewer)
 	var relief := o.relief_into(province_id)
 	var text := ""
 	if not relief.is_empty():
 		var ra := s.find_army(relief)
-		text = "Relief from %s: %s marches in this turn and meets the siege lines in the open; the armies ticked above go out with it." % [
+		text = "Relief from %s: %s marches in this turn and meets the siege lines in the open; the whole garrison goes out with it, ticked or not." % [
 			s.find_province(ra.location).name, TurnReportText.army_name(s, ra.id, ra.owner)]
 	else:
 		var reach := []
@@ -277,9 +304,24 @@ func _add_sally(p: Province, viewer: String) -> void:
 		if reach.is_empty():
 			text = "Relief: no army of yours can reach %s this turn." % p.name
 		else:
-			text = "Relief: your %s at %s can reach %s this turn. Select one and click %s: the garrison comes out to join it." % [
+			text = "Relief: your %s at %s can reach %s this turn. Select one and click %s: the whole garrison comes out to fight beside it." % [
 				"army" if reach.size() == 1 else "armies", RulerRules._and_list(reach), p.name, p.name]
 	var l := _rules_line("ReliefNote", text, "Relief", RulesCodex.text("relief"), "relief", UiPalette.TEXT_SECONDARY)
+	l.set_meta(REASON, true)
+
+
+## Newcomer round 6 (t39: once the walls were down the panel no longer showed the odds of holding): at your own fort with its walls
+## down and the besiegers outside, the battle through the breach comes on its own this turn. The panel says so and gives your odds of
+## holding it, as the garrison stands with your queued orders (FortView.siege_odds "breach", the Needs you line's odds), and what else
+## you can do.
+func _add_breach_hold(p: Province, viewer: String) -> void:
+	var s := map.board_state()
+	_heading("OddsHeading", "Your odds this turn", "breach")
+	var odds := FortView.siege_odds("breach", s, viewer, province_id, map.orders.orders())
+	_odds_line("HoldOdds", "Holding %s through the breach (the battle comes on its own this turn): %%s." % p.name, odds, "Odds at the breach")
+	var text := "Hold: stay and fight it in the open; your fighters from inside keep +%d cover. Or bring a relief in, or march out and give %s up." % [
+		FortData.COVER_DEFENSE, p.name]
+	var l := _rules_line("BreachChoice", text, "The breach", RulesCodex.text("breach"), "breach", UiPalette.TEXT_SECONDARY)
 	l.set_meta(REASON, true)
 
 
@@ -291,7 +333,19 @@ func _add_garrison_odds(p: Province, viewer: String) -> void:
 	if not fc.has("storm_odds") and not fc.has("sally_odds"):
 		return
 	_heading("OddsHeading", "Your odds this turn", "battle_odds")
-	_odds_line("HoldOdds", "If they storm this turn, your odds of holding: %s.", fc.get("storm_odds", {}), "If they storm")
+	# Newcomer round 10 (t14): the army card's danger ("close · won 3 of 6", those next door and those at the walls together) and this
+	# line ("likely win · won 24 of 24", only those already at the walls) read as two answers to one question. Each says its scenario,
+	# and where others next door could join the storm, the danger's own odds are here too, in the army card's words.
+	var joined := _storm_dangers_from_outside(s, viewer)
+	var hold := "If they storm this turn, your odds of holding: %s."
+	if not joined.is_empty():
+		hold = "If only the %s already at %s storm this turn, your odds of holding: %%s." % [
+			Forecast._faction_name(s, String(fc.get("besieger", ""))), p.name]
+	_odds_line("HoldOdds", hold, fc.get("storm_odds", {}), "If they storm")
+	for i in joined.size():
+		var d: Dictionary = joined[i]
+		_odds_line("HoldOddsJoined" if i == 0 else "HoldOddsJoined%d" % i, "If they attack you here, %s together, your odds of holding: %%s." % String(d.who),
+			d.odds, "If they attack you here")
 	var others := SiegeRules.garrison(s, province_id).filter(func(a): return a.ruler == null).size()
 	_odds_line("SallyAllOdds", "Sallying with %s: %%s." % ("your army" if others == 1 else "all %d armies but your ruler's" % others),
 		fc.get("sally_odds", {}), "Sally odds")
@@ -299,6 +353,16 @@ func _add_garrison_odds(p: Province, viewer: String) -> void:
 		var ra := s.find_army(String(fc.reach[0]))
 		_odds_line("ReliefOdds", "Relief from %s, with that sally: %%s." % s.find_province(ra.location).name, fc.get("relief_odds", {}),
 			"Relief odds")
+
+
+## The storm dangers at this fort (Forecast.dangers, the army card's danger line) that count armies from next door as well as those
+## already at its walls: the scenario the fort's own "if they storm" line leaves out.
+func _storm_dangers_from_outside(s: GameState, viewer: String) -> Array:
+	var out := []
+	for d in Forecast.dangers(s, viewer, province_id):
+		if String(d.kind) == "storm" and (d.get("from", []) as Array).any(func(pid): return String(pid) != province_id):
+			out.append(d)
+	return out
 
 
 ## An odds line, "<text with the verdict>", explained by its test battles; nothing when there are no odds.
@@ -320,15 +384,21 @@ func _add_storm(p: Province, viewer: String) -> void:
 	toggle.add_theme_font_size_override("font_size", FONT)
 	toggle.button_pressed = o.storm_index(province_id) >= 0
 	var check := o.storm_check(province_id)
-	var tip := "Off: you wait, the siege goes on and the walls drop. On: every army of yours at %s attacks the garrison this turn, which defends with its walls (+%d defense) and its %s." % [
-		p.name, SiegeRules.walls_defense(p.walls), p.terrain]
+	# Newcomer round 2: this hover ran the whole siege forecast into its first lines. The answer first, in two short lines; the forecast
+	# after a blank line; the rules behind F1.
+	var tip := "On: every army of yours at %s attacks the garrison this turn, behind its walls (+%d defense).\nOff: you wait, and the walls drop." % [
+		p.name, SiegeRules.walls_defense(p.walls)]
 	if not check.is_empty():
 		toggle.disabled = true
 		tip = "%s\n\n%s" % [String(check.reason), tip]
 	var fc := FortView.siege_forecast(s, viewer, province_id, o.orders())  # S-2's §9.2 text, odds included
+	var head := []
+	for line in tip.split("\n"):
+		head.append(TooltipText.wrap_text(line))
+	var body := "\n".join(head)
 	if fc.ok and not String(fc.text).is_empty():
-		tip += " " + String(fc.text)
-	toggle.tooltip_text = TooltipText.plain("Storm", tip)
+		body += "\n\n" + TooltipText.wrap_text(String(fc.text))
+	toggle.tooltip_text = "Storm\n\n" + body
 	CodexLink.attach(toggle, "storm", map.request_codex)
 	var pid := province_id
 	toggle.toggled.connect(func(on: bool): map.set_storm(pid, on))
@@ -411,9 +481,9 @@ func _label(node_name: String, text: String, colour: Color, parent: Control = nu
 	return l
 
 
-## "the Crown's 3rd and King Corvane I" for armies.
+## "the Crown's 3rd and King Corvane I" for armies; armies the viewer can't tell apart are counted, not repeated (FortView.army_list).
 func _names(armies: Array) -> String:
-	return RulerRules._and_list(armies.map(func(a): return TurnReportText.army_name(map.board_state(), a.id, a.owner)))
+	return FortView.army_list(map.board_state(), armies)
 
 
 static func _count(n: int, singular: String, plural: String = "") -> String:

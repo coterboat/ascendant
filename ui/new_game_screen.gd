@@ -4,7 +4,9 @@ extends Control
 ## computer plays it (#35; the computer at Easy or Normal), and the game seed, random by default.
 ## Start emits start_requested(config) with
 ##   {"players": [faction ids in seat order], "seed": int}
-## plus, only when the computer plays a seat, "ai": {faction id: "easy" or "normal"}. A seat not in
+## plus, only when the computer plays a seat, "ai": {faction id: "easy" or "normal"} and (#184) "temperaments": each computer
+## seat's style, rolled from the seed and the seat (AISeat.temperaments_for) and shown on its faction line, Steady or
+## Aggressive, with what it means in the tooltip. A seat not in
 ## "ai" is human, so a hotseat config is exactly {"players", "seed"} as before. This is what
 ## GameScreen.start_game(config) takes. Every seat may be the computer: then the game is watch mode.
 ## While any seat is the computer, the computer's explanation (RulesCodex "computer_opponent") takes the
@@ -45,8 +47,8 @@ extends Control
 ## Builds its children in code, so it works before it is in the tree (headless tests).
 ##
 ## API:
-##   config() -> Dictionary          {"players", "seed"}, plus "ai" for computer seats and "rulers": true
-##                                   while the rulers box is ticked; only meaningful when is_valid()
+##   config() -> Dictionary          {"players", "seed"}, plus "ai" and "temperaments" (#184) for computer seats and
+##                                   "rulers": true while the rulers box is ticked; only meaningful when is_valid()
 ##   is_valid() -> bool
 ##   error_text() -> String          every problem in plain words, "" when valid
 ##   set_seed(value: int)            new_seed(avoid) -> int picks a random one (the "New seed" button),
@@ -70,27 +72,62 @@ extends Control
 ##   set_all_systems(on)             every box at once (cleared: the basic game)
 ##   systems_ticked() -> Array       the SYSTEMS keys whose box is ticked, in screen order
 ##   default_systems() -> Dictionary (static) the config keys every system starts with: {"rulers": true, ...}
-##   quick_start_config(rng) -> Dictionary   Quick start's config (static): a random faction for the person
+##   quick_start_config(rng, preview) -> Dictionary   Quick start's config (static): a random faction for the person
 ##                                   in seat 1, the computer at Normal in seat 2, every system on (default_systems)
-##                                   with the balanced preset for the person, and a random seed
+##                                   with the balanced preset for the person, and a random seed. CW-0: the factions are
+##                                   quick_start_factions(preview, default_systems()): with the preview off, the dice are
+##                                   exactly as before. #184: the computer's style is its seat's roll ("temperaments")
 ##   build_screen                    the BuildScreen Start opens while rulers are on (null until then);
 ##                                   build_screen_open() -> bool
 ##   seat_faction(seat) -> String, faction_ids() -> Array[String]
 ##   start() -> bool                 emits start_requested when valid (the Start button, Enter in the seed);
 ##                                   with rulers on, opens the build screen instead, which emits it later
 ##   back()                          emits back_requested (the Back button, Esc)
+##   set_preview(on), preview_on()   CW-7 (#258): the "Candlewake (preview)" box, off by default (design/CANDLEWAKE.md §12).
+##                                   Ticked, the pickers offer the Candlewake too (FactionData.playable(true)); cleared, a
+##                                   seat that played them goes back to the Crown or the Clans. Never saved, like the system
+##                                   boxes; a rematch of a Candlewake game ticks it again. config() is unchanged: the
+##                                   players name the factions, so a Crown-Clans config is exactly what it was.
+##                                   preview_changed(on) tells the title (its banners, Quick start and codex follow it).
+##   set_map(id) -> bool, map_id()  Maps: the "Map" picker (MapRegistry, the default the Twin Isle first). config() adds "map" only
+##                                   off the default map, so a config on the old map is exactly what it was; the line under it is
+##                                   the map's description, and on a map with more capitals than players it names the capital this
+##                                   seating leaves free and what that one is (a Free Hold with Independents ticked, empty without).
+##                                   A rematch keeps the map; Quick start always plays the default map.
+## CW-7: three factions to two seats, no mirrors. Each seat's line names its capital as the game will
+## (FactionData.capital_shown): the Candlewake take whichever capital their rival leaves free and call it the Long Vigil,
+## and the line and tooltip say which province that is.
 
 signal start_requested(config: Dictionary)
 signal back_requested
 ## MVP-3 (#177): the computer's paragraph links its codex entry (the title screen opens the codex there).
 signal codex_requested(key: String)
+## CW-7 (#258): the Candlewake's preview box was ticked or cleared.
+signal preview_changed(on: bool)
 
+## Seats on the default map (FactionData.SEATS). Three seats (the owner's 12-09 ask): a map with three capitals (Noonfork) shows a
+## third seat row (MAX_SEATS), the computer at Normal by default; its "Nobody" leaves that capital free, a game of two as before.
 const SEAT_COUNT := 2
-const KINDS := ["human", "computer"]  # the seat kind pickers' items, in order
-const KIND_NAMES := ["Human", "Computer"]
+const MAX_SEATS := 3
+const KINDS := ["human", "computer", "open"]  # the seat kind pickers' items, in order ("open" only on the third seat)
+const KIND_NAMES := ["Human", "Computer", "Nobody"]
 const LEVELS := ["easy", "normal"]  # AIPlayer.DIFFICULTIES, in the level pickers' order
 const DEFAULT_LEVEL := "normal"
-const DEFAULT_KINDS := ["human", "computer"]  # MVP: you against the computer
+const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the computer (and a second computer on a map for three)
+## Three seats: the line under the seats while a third seat plays (RulesCodex "last_standing", "faction_out" in its tooltip).
+const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
+## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
+const PREVIEW_NAME := "Candlewake (preview)"
+const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
+const PREVIEW_SEATS := "Preview: the Candlewake's numbers may still change. Any two of the three factions play, never the same one twice."
+const PREVIEW_THREE := "Preview: the Candlewake's numbers may still change. A game of three seats all three factions, each on its own capital."
+## Each faction's own rule, for its tooltip, and in a few words for its seat line (only the Candlewake have one yet).
+const FACTION_RULE_LINES := {
+	"candlewake": "Their own rule, Wick: each army burns at a flame from 0 to 3; a win feeds it, a turn without a battle outside a harbour starves it, and the hotter it burns, the harder its regulars hit.",
+}
+const FACTION_RULE_SHORT := {
+	"candlewake": "Wick: a win feeds each army's flame, and waiting outside a harbour starves it.",
+}
 ## MVP-2 (#163): the six system boxes in screen order, with the config key each adds and its name on the screen. Every one
 ## starts ticked (default_systems); the grid of two columns fills across in this order.
 const SYSTEMS := [
@@ -112,6 +149,9 @@ const SYSTEM_LINES := {
 	"fog": "You see only near your land and your armies.",
 	"independents": "Free fighters garrison every neutral province.",
 }
+## Maps: what a free capital is in this game (the line under the map picker, with Independents ticked and without).
+const FREE_CAPITAL_LINE := "nobody's capital, a Free Holds citadel worth 12 gold a turn to whoever takes it, and taking it wins nothing more."
+const FREE_CAPITAL_EMPTY := "nobody's capital, standing empty: 12 gold a turn to whoever marches in first, and taking it wins nothing more."
 const MAX_SEED_DIGITS := 18  # any 18-digit number fits in a 64-bit int
 const MAX_RANDOM_SEED := 999999999
 const BACKGROUND := Color("#14131F")
@@ -138,6 +178,8 @@ var rematch_label: Label  # shown after prefill(): why the seats are already set
 var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
+var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
 var start_button: Button
 var back_button: Button
@@ -148,12 +190,17 @@ var sieges_toggle: CheckBox  # M3c: "Forts & sieges": on by default; independent
 var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
+var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
+var map_picker: OptionButton  # Maps: which map the game is on (MapRegistry.ids(), the default first)
+var map_label: Label  # Maps: the picked map's line, and the capital this seating leaves free
 var systems_label: Label  # MVP-2: which systems this game plays with, and how the boxes lean on each other
 var defaults_label: Label  # MVP-2: shown once to a settings file from before the flip: every system starts ticked now
 var settings_file := ""  # the settings file the defaults notice reads ("" = GameSettings.default_path); tests set it
 var build_screen: BuildScreen = null  # opened by Start while rulers are on; built on first use
 var _last_builds := {}  # faction id -> the last game's build of a human seat (rematch)
 var _model: GameState
+var _factions: Array[Faction] = []  # CW-7: every faction row, the preview ones too (FactionData.create_factions): data only
 var _rng := RandomNumberGenerator.new()
 var _digits := RegEx.create_from_string("^[0-9]+$")
 
@@ -163,10 +210,11 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_model = GameState.new()
+	_factions = FactionData.create_factions(FactionData.ids())
 	_rng.randomize()
 	_build()
-	for i in SEAT_COUNT:
-		seat_pickers[i].select(i % _model.factions.size())
+	_fill_pickers(FactionData.LEGACY_PAIR)
+	for i in MAX_SEATS:
 		kind_pickers[i].select(KINDS.find(DEFAULT_KINDS[i]))
 	new_seed()
 
@@ -200,6 +248,7 @@ func config() -> Dictionary:
 			ai[ids[i]] = seat_level(i + 1)
 	if not ai.is_empty():
 		out["ai"] = ai
+		out["temperaments"] = AISeat.temperaments_for(ids, ai, out.seed)  # #184: each computer's style, from the seed
 	if rulers_on():
 		out["rulers"] = true
 	if paths_on():
@@ -212,7 +261,50 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+	if map_id() != MapRegistry.DEFAULT:
+		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## Maps: picks map `id` (MapRegistry; "" the default). False, changing nothing, for a map that isn't one.
+func set_map(id: String) -> bool:
+	var want := MapRegistry.resolve(id)
+	var idx := MapRegistry.ids().find(want)
+	if idx < 0:
+		return false
+	map_picker.select(idx)
+	_on_map_picked()
+	return true
+
+
+## Three seats: the seats the picked map offers (FactionData.max_seats: two on the default map, three on Noonfork).
+func map_seats() -> int:
+	return clampi(FactionData.max_seats(map_id()), SEAT_COUNT, MAX_SEATS)
+
+
+## How many players this setup seats: the map's seats, less a third seat left to "Nobody".
+func seat_count() -> int:
+	var n := map_seats()
+	if n > SEAT_COUNT and seat_kind(n) == "open":
+		n -= 1
+	return n
+
+
+## Three seats: a map with a third seat shows its row; a game of three needs every faction, so the Candlewake's preview box is
+## ticked for it (their line says why).
+func _on_map_picked() -> void:
+	var three := map_seats() > SEAT_COUNT
+	if three and not preview_on() and seat_kind(MAX_SEATS) != "open":
+		set_preview(true)
+	else:
+		_fill_pickers(_all_ids())
+
+
+## The picked map's id (MapRegistry).
+func map_id() -> String:
+	if map_picker == null or map_picker.selected < 0:
+		return MapRegistry.DEFAULT
+	return String(map_picker.get_item_metadata(map_picker.selected))
 
 
 func is_valid() -> bool:
@@ -240,13 +332,20 @@ func new_seed(avoid: int = -1) -> int:
 ## Seats every player at once: `players` holds faction ids in seat order. Returns false, changing
 ## nothing, unless there is one known faction per seat.
 func set_seats(players: Array) -> bool:
-	if players.size() != seat_pickers.size():
+	if map_seats() > SEAT_COUNT and players.size() >= SEAT_COUNT and players.size() <= map_seats():
+		# three seats: a game of two on a map for three leaves the third seat to nobody, and a game of three fills it
+		var third := kind_pickers[MAX_SEATS - 1]
+		if players.size() == SEAT_COUNT:
+			third.select(KINDS.find("open"))
+		elif seat_kind(MAX_SEATS) == "open":
+			third.select(KINDS.find(DEFAULT_KINDS[MAX_SEATS - 1]))
+	if players.size() != seat_count():
 		return false
 	var ids := faction_ids()
 	for fid in players:
 		if not ids.has(String(fid)):
 			return false
-	for i in seat_pickers.size():
+	for i in players.size():
 		seat_pickers[i].select(ids.find(String(players[i])))
 	_refresh()
 	return true
@@ -261,6 +360,10 @@ func prefill(last_game: Dictionary) -> void:
 	_close_builds()
 	var players := Array(last_game.get("players", []))
 	var ai: Dictionary = last_game.get("ai", {}) if last_game.get("ai") is Dictionary else {}
+	if players.any(func(fid): return FactionData.is_preview(String(fid))):
+		set_preview(true)  # CW-7: a rematch of a Candlewake game offers them again
+	if last_game.has("players"):  # Maps: a rematch is on the same map (first: the map says how many seats there are)
+		set_map(GameScreen.map_of(last_game) if MapRegistry.has(GameScreen.map_of(last_game)) else "")
 	rematch_label.visible = set_seats(players)
 	if rematch_label.visible:
 		for i in players.size():
@@ -300,12 +403,17 @@ func prefill(last_game: Dictionary) -> void:
 	new_seed(int(last_game.get("seed", -1)))
 
 
+## Player 1 and Player 2 trade factions; with three seats, every faction moves one seat on (Player 3's to Player 1).
 func swap_seats() -> void:
+	var n := seat_count()
 	var picks := []
-	for p in seat_pickers:
-		picks.append(p.selected)
-	picks.reverse()
-	for i in seat_pickers.size():
+	for i in n:
+		picks.append(seat_pickers[i].selected)
+	if n == SEAT_COUNT:
+		picks.reverse()
+	else:
+		picks.push_front(picks.pop_back())
+	for i in n:
 		seat_pickers[i].select(picks[i])
 	_refresh()
 
@@ -313,16 +421,17 @@ func swap_seats() -> void:
 ## Sets the faction of `seat` (1-based). Returns false, changing nothing, for an unknown seat or faction.
 func select_faction(seat: int, faction_id: String) -> bool:
 	var index := faction_ids().find(faction_id)
-	if seat < 1 or seat > seat_pickers.size() or index < 0:
+	if seat < 1 or seat > map_seats() or index < 0:  # three seats: the third only on a map for three
 		return false
 	seat_pickers[seat - 1].select(index)
 	_refresh()
 	return true
 
 
-## Sets who plays `seat` (1-based): "human" or "computer". Returns false, changing nothing, otherwise.
+## Sets who plays `seat` (1-based): "human" or "computer", or on the third seat "open" (nobody). Returns false, changing nothing,
+## otherwise.
 func set_seat_kind(seat: int, kind: String) -> bool:
-	if seat < 1 or seat > kind_pickers.size() or not KINDS.has(kind):
+	if seat < 1 or seat > map_seats() or not KINDS.has(kind) or KINDS.find(kind) >= kind_pickers[seat - 1].item_count:
 		return false
 	kind_pickers[seat - 1].select(KINDS.find(kind))
 	_refresh()
@@ -353,19 +462,61 @@ func seat_level(seat: int) -> String:
 	return LEVELS[maxi(level_pickers[seat - 1].selected, 0)]
 
 
-## Faction id picked for `seat` (1-based), or "".
+## Faction id picked for `seat` (1-based), or "" (for a seat this setup doesn't seat too).
 func seat_faction(seat: int) -> String:
-	if seat < 1 or seat > seat_pickers.size():
+	if seat < 1 or seat > seat_count():
 		return ""
 	return _seat_ids()[seat - 1]
 
 
-## Every faction that can be picked, in the order the pickers list them.
+## Every faction that can be picked, in the order the pickers list them: the Crown and the Clans, and the Candlewake while
+## the preview box is ticked (CW-7).
 func faction_ids() -> Array[String]:
 	var out: Array[String] = []
-	for f in _model.factions:
-		out.append(f.id)
+	for fid in FactionData.playable(preview_on()):
+		out.append(String(fid))
 	return out
+
+
+## CW-7 (#258): ticks or clears the "Candlewake (preview)" box. Cleared, a seat that played the Candlewake plays the first
+## of the Crown and the Clans the other seat leaves free.
+func set_preview(on: bool) -> void:
+	var was := preview_on()
+	preview_toggle.set_pressed_no_signal(on)
+	_fill_pickers(_all_ids())
+	if was != on:
+		preview_changed.emit(on)
+
+
+func preview_on() -> bool:
+	return preview_toggle != null and preview_toggle.button_pressed
+
+
+## CW-7: fills every faction picker with faction_ids(), keeping `wanted` (faction ids in seat order) where they are still
+## offered; a seat whose faction is gone takes the first offered faction no other seat holds.
+func _fill_pickers(wanted: Array) -> void:
+	var ids := faction_ids()
+	var picks := []
+	for i in seat_pickers.size():
+		var fid := String(wanted[i]) if i < wanted.size() else ""
+		picks.append(fid if ids.has(fid) else "")
+	for i in picks.size():
+		if String(picks[i]).is_empty():
+			for fid in ids:
+				if not picks.has(fid):
+					picks[i] = fid
+					break
+	for i in seat_pickers.size():
+		var picker := seat_pickers[i]
+		picker.clear()
+		for fid in ids:
+			var f := _faction(fid)
+			picker.add_item(f.faction_name)
+			var idx := picker.item_count - 1
+			picker.set_item_metadata(idx, f.id)
+			picker.get_popup().set_item_tooltip(idx, _faction_tooltip(f))
+		picker.select(ids.find(String(picks[i])))
+	_refresh()
 
 
 ## Emits start_requested(config()) when the setup is valid. Returns whether it did. With rulers on, it
@@ -490,15 +641,17 @@ func build_screen_open() -> bool:
 ## seat 2, with every system on (default_systems: rulers, paths, forts and sieges, magic, fog of war and independents)
 ## and a random seed. The person gets their faction's balanced preset and the
 ## computer the preset its seeded dice pick (BuildScreen.computer_build, the same roll AISeat makes), so
-## the game starts at once, without the build screen. The same as Start with this screen's defaults.
-static func quick_start_config(rng: RandomNumberGenerator = null) -> Dictionary:
+## the game starts at once, without the build screen. #184: the computer plays the style its seat rolls from the seed
+## (AISeat.temperaments_for), which draws nothing from `rng`. The same as Start with this screen's defaults.
+## CW-0 (#251): `preview` is the Candlewake's preview box (CW-7, #258; design/CANDLEWAKE.md §12). The two factions come from quick_start_factions, so
+## with the preview off they are the Crown and the Clans and the dice fall exactly as before; with it on, the Candlewake can
+## come up once they play every system Quick start turns on.
+static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool = false) -> Dictionary:
 	var dice := rng
 	if dice == null:
 		dice = RandomNumberGenerator.new()
 		dice.randomize()
-	var ids := []
-	for f in FactionData.FACTIONS:
-		ids.append(f.id)
+	var ids := quick_start_factions(preview, default_systems())
 	var human: String = ids[dice.randi_range(0, ids.size() - 1)]
 	var others := ids.filter(func(fid): return fid != human)
 	var opponent: String = others[dice.randi_range(0, others.size() - 1)]
@@ -506,8 +659,15 @@ static func quick_start_config(rng: RandomNumberGenerator = null) -> Dictionary:
 	var builds := {human: RulerRules.preset_build(RulerRules.balanced_preset(human)),
 		opponent: BuildScreen.computer_build(opponent, game_seed, 1)}
 	var out := {"players": [human, opponent], "seed": game_seed, "ai": {opponent: DEFAULT_LEVEL}, "builds": builds}
+	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
 	return out
+
+
+## The factions Quick start may seat (CW-0): those a player may pick (FactionData.playable, the preview ones only with
+## `preview` on) that can play every system in `systems` (GameState.system_problems), in data order.
+static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
+	return FactionData.playable(preview).filter(func(fid): return GameState.system_problems(fid, systems).is_empty())
 
 
 func _open_builds() -> void:
@@ -537,10 +697,16 @@ func _on_builds_back() -> void:
 
 # --- checks ---------------------------------------------------------------------------------------
 
+## The faction ids of the seats this setup seats (seat_count), in seat order.
 func _seat_ids() -> Array:
+	return _all_ids().slice(0, seat_count())
+
+
+## Every seat row's faction id, the third's too while it is hidden or nobody's.
+func _all_ids() -> Array:
 	var ids := []
 	for p in seat_pickers:
-		ids.append(String(p.get_item_metadata(p.selected)) if p.selected >= 0 else "")
+		ids.append(String(p.get_item_metadata(p.selected)) if p.selected >= 0 and p.item_count > 0 else "")
 	return ids
 
 
@@ -570,9 +736,23 @@ func _problems() -> Array[String]:
 			if not String(ids[i]).is_empty() and ids[i] == ids[j]:
 				out.append("Player %d and Player %d both picked %s. Each player needs a different faction." % [
 					i + 1, j + 1, _faction(ids[i]).faction_name])
+	# CW-7: a faction that can't play a ticked system yet says so (GameState.system_problems), once per faction.
+	var flags := config_flags()
+	for fid in ids:
+		if not String(fid).is_empty() and ids.find(fid) == ids.rfind(fid):
+			for msg in GameState.system_problems(String(fid), flags):
+				out.append(String(msg))
 	var seed_problem := _seed_problem(seed_edit.text)
 	if not seed_problem.is_empty():
 		out.append(seed_problem)
+	return out
+
+
+## The ticked systems as config keys ({"rulers": true, ...}), only those ticked.
+func config_flags() -> Dictionary:
+	var out := {}
+	for key in systems_ticked():
+		out[key] = true
 	return out
 
 
@@ -587,8 +767,13 @@ func _refresh() -> void:
 	start_button.disabled = not problems.is_empty()
 	start_button.tooltip_text = "Start the game with these players and this seed. Player 1 gives orders first." if problems.is_empty() \
 		else "You can't start yet:\n%s" % "\n".join(problems)
+	var seats := seat_count()
+	for i in seat_boxes.size():
+		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
+	if three_way_label != null:
+		three_way_label.visible = seats > SEAT_COUNT
 	var humans := 0
-	for i in kind_pickers.size():
+	for i in seats:
 		if seat_kind(i + 1) == "human":
 			humans += 1
 	var to_builds := rulers_on() and humans > 0
@@ -601,7 +786,7 @@ func _refresh() -> void:
 	for i in kind_pickers.size():
 		var is_computer := seat_kind(i + 1) == "computer"
 		level_pickers[i].visible = is_computer
-		if is_computer:
+		if is_computer and i < seats:
 			computers += 1
 	computer_label.visible = computers > 0
 	computer_title.visible = computers > 0
@@ -609,24 +794,75 @@ func _refresh() -> void:
 	# Against the computer, passing the computer around doesn't apply: its explanation takes the place.
 	hotseat_label.visible = computers == 0
 	_hotseat_title.visible = computers == 0
-	if computers == kind_pickers.size():
+	if computers == seats:
 		computer_label.text = "The computer plays every seat, so you will watch: press Next turn to play each turn. %s" % _computer_short()
 	elif computers > 0:
 		computer_label.text = _computer_short()
 	var ids := _seat_ids()
 	for i in seat_pickers.size():
+		if i >= ids.size():  # three seats: a third seat left to nobody leaves its capital free
+			faction_labels[i].text = "Nobody plays this seat: %s stays free (see the map's line)." % _third_capital_name() if map_seats() > i else ""
+			faction_labels[i].tooltip_text = ""
+			continue
 		var f := _faction(ids[i])
-		faction_labels[i].text = "Plays in %s. %s" % [UiPalette.seat_color_name(i), _faction_summary(f)] if f else ""
+		faction_labels[i].text = "Plays in %s. %s" % [UiPalette.seat_color_name(i), _faction_summary(f, ids)] if f else ""
+		var style := ""  # #184: the computer's style, the one config() hands the game for this seed and seat
 		if f and seat_kind(i + 1) == "computer":
+			style = AIPlayer.choose_temperament(_seed_value(), i)
 			faction_labels[i].text += " The computer plays this seat at the %s level." % AISeat.level_name(seat_level(i + 1))
+			faction_labels[i].text += " Its style, from the seed: %s." % AIPlayer.temperament_name(style)
 			if rulers_on():
 				faction_labels[i].text += " Its build: one of its three presets, picked at random from the seed."
 		elif f and rulers_on():
 			faction_labels[i].text += " Picks a ruler and mandates on the build screen."
-		faction_labels[i].tooltip_text = _faction_tooltip(f) if f else ""
-		seat_pickers[i].tooltip_text = "Player %d plays %s.\n\n%s" % [i + 1, f.faction_name, _faction_tooltip(f)] if f \
+		faction_labels[i].tooltip_text = _faction_tooltip(f, ids) if f else ""
+		if not style.is_empty():
+			faction_labels[i].tooltip_text += "\n\n" + TooltipText.wrap_text(AIPlayer.temperament_line(style))
+		seat_pickers[i].tooltip_text = "Player %d plays %s.\n\n%s" % [i + 1, f.faction_name, _faction_tooltip(f, ids)] if f \
 			else "Pick the faction Player %d plays." % (i + 1)
+	if preview_label != null:
+		preview_label.visible = preview_on()
+		preview_label.text = PREVIEW_SEATS if seats == SEAT_COUNT else PREVIEW_THREE
+	if swap_button != null:
+		swap_button.text = "Swap seats" if seats == SEAT_COUNT else "Rotate seats"
+	_refresh_map_label()
 	_refresh_systems_label()
+
+
+## Maps: the picked map's line under the picker, and, on a map with more capitals than this game has players, which capital this
+## seating leaves free and what it is in this game.
+func _refresh_map_label() -> void:
+	if map_label == null:
+		return
+	var id := map_id()
+	map_label.visible = id != MapRegistry.DEFAULT  # the default map's line is the picker's tooltip: its screen keeps its height
+	map_label.text = "%s: %s" % [MapRegistry.display_name(id), MapRegistry.description(id)]
+	var tip := "%s\n\n%s" % [MapRegistry.display_name(id), TooltipText.wrap_text(MapRegistry.description(id))]
+	var free := free_capitals(id, _seat_ids())
+	if not free.is_empty():
+		var names: Array[String] = []
+		for pid in free:
+			names.append(MapRegistry.province_name(id, String(pid)))
+		var line := "This game leaves %s free: %s" % [_names_list(names),
+			FREE_CAPITAL_LINE if independents_on() else FREE_CAPITAL_EMPTY]
+		map_label.text += " " + line
+		tip += "\n\n" + TooltipText.wrap_text(line)
+	map_label.tooltip_text = tip
+	map_picker.tooltip_text = TooltipText.plain("Map", "Which map the game is played on. %s" % MapRegistry.description(id))
+
+
+## Three seats: the name of the capital a third seat would sit at on the picked map ("" on a map for two).
+func _third_capital_name() -> String:
+	var caps := MapRegistry.capital_ids(map_id())
+	var free := free_capitals(map_id(), _seat_ids())
+	var pid := String(free[0]) if not free.is_empty() else (String(caps[MAX_SEATS - 1]) if caps.size() >= MAX_SEATS else "")
+	return MapRegistry.province_name(map_id(), pid)
+
+
+## Maps: the capitals of `on_map` that a game of `players` seats nobody at (MapRegistry.capital_ids minus FactionData.capitals_for).
+static func free_capitals(on_map: String, players: Array) -> Array:
+	var seated := FactionData.capitals_for(players.filter(func(fid): return not String(fid).is_empty()), on_map).values()
+	return MapRegistry.capital_ids(on_map).filter(func(pid): return not seated.has(pid))
 
 
 ## MVP-2: the line under the boxes: which systems this game plays with, and how the boxes lean on each other.
@@ -653,35 +889,88 @@ static func _names_list(names: Array[String]) -> String:
 
 
 func _faction(fid: String) -> Faction:
-	return _model.find_faction(fid)
+	for f in _factions:
+		if f.id == fid:
+			return f
+	return null
 
 
 func _computer_short() -> String:
 	return "Same rules as you, and it never sees your orders. Easy makes more mistakes than Normal."  # MVP-3 (#177): one line
 
 
-## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain."
-func _faction_summary(f: Faction) -> String:
+## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain." CW-7: the capital as
+## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil (at Fangridge), ...", then the
+## faction's own rule and the preview line when it has them. Units poured only on marked land (the candlebeasts) are named
+## after the rest.
+func _faction_summary(f: Faction, players: Array = []) -> String:
 	var names := []
+	var marked := 0
 	for ut in f.unit_types:
-		names.append(ut.name)
+		if ut.mark_stage.is_empty():
+			names.append(ut.name)
+		else:
+			marked += 1
 	var units: String = ", ".join(names)
 	if names.size() > 1:
 		units = "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names.back()]
-	var capital := _model.find_province(f.capital)
-	var text := "Capital %s, %d gold to start. %s" % [capital.name if capital else "unknown", f.gold, units]
+	var text := "Capital %s, %d gold to start. %s" % [_capital_phrase(f.id, players, map_id()), f.gold, units]
 	if f.commander_type:
 		text += ", led by a %s" % f.commander_type.name
-	return text + "."
+	if marked > 0:
+		text += ", with candlebeasts poured in Deep Wake"
+	text += "."
+	if FACTION_RULE_SHORT.has(f.id):
+		text += " " + String(FACTION_RULE_SHORT[f.id])
+	return text
 
 
-func _faction_tooltip(f: Faction) -> String:
+## "Crownkeep", or for a faction that names the capital it takes, "the Long Vigil (at Fangridge)" (CW-7).
+static func _capital_phrase(fid: String, players: Array, on_map: String = "") -> String:
+	var seating := players if players.has(fid) else [fid]
+	var shown := FactionData.capital_shown(fid, seating, on_map)
+	var ground := FactionData.capital_ground(fid, seating, on_map)
+	if shown.is_empty():
+		return "unknown"
+	if ground.is_empty() or ground == shown:
+		return shown
+	return "%s (at %s)" % [shown, ground]
+
+
+## CW-7: how a faction without a capital of its own gets one: "The Candlewake take whichever capital their rival leaves
+## free and call it the Long Vigil: Fangridge against the Aurel Crown, Crownkeep against the Thornmane Clans." "" for a
+## faction with a capital of its own.
+static func free_capital_text(fid: String) -> String:
+	var r := FactionData.row(fid)
+	if r.is_empty() or not String(r.get("capital", "")).is_empty():
+		return ""
+	var places: Array[String] = []
+	for other in FactionData.ids():
+		if other != fid and not String(FactionData.row(other).get("capital", "")).is_empty():
+			places.append("%s against the %s" % [FactionData.capital_ground(fid, [other, fid]), String(FactionData.row(other).name)])
+	var named := String(r.get("capital_name", ""))
+	return "The %s take whichever capital their rival leaves free%s: %s." % [String(r.name),
+		" and call it %s" % named if not named.is_empty() else "", _names_list(places)]
+
+
+## CW-7: `players` (faction ids in seat order) names the capital as that seating does; without them, a faction that takes
+## the free capital says how (free_capital_text).
+func _faction_tooltip(f: Faction, players: Array = []) -> String:
 	var lines := PackedStringArray()
-	lines.append(f.faction_name)
+	lines.append(f.faction_name + (" (preview)" if FactionData.is_preview(f.id) else ""))
+	if FactionData.is_preview(f.id):
+		lines.append(TooltipText.wrap_text(PREVIEW_LINE))
+	if FACTION_RULE_LINES.has(f.id):
+		lines.append(TooltipText.wrap_text(String(FACTION_RULE_LINES[f.id])))
 	lines.append(TooltipText.wrap_text("Starting gold %d: %s" % [f.gold, Faction.describe("gold")]))
-	var capital := _model.find_province(f.capital)
-	if capital:
-		lines.append(TooltipText.wrap_text("Capital %s: %s" % [capital.name, Province.describe("capital")]))
+	var free := free_capital_text(f.id) if map_id() == MapRegistry.DEFAULT else ""
+	if players.has(f.id):
+		lines.append(TooltipText.wrap_text("Capital %s: %s%s" % [_capital_phrase(f.id, players, map_id()), Province.describe("capital"),
+			" " + free if not free.is_empty() else ""]))
+	elif not free.is_empty():
+		lines.append(TooltipText.wrap_text("Capital: %s %s" % [free, Province.describe("capital")]))
+	else:
+		lines.append(TooltipText.wrap_text("Capital %s: %s" % [_capital_phrase(f.id, []), Province.describe("capital")]))
 	lines.append("")
 	var types: Array = f.unit_types.duplicate()
 	if f.commander_type:
@@ -809,11 +1098,13 @@ func _build() -> void:
 	var seats_heading := _label("SeatsHeading", "Who plays which faction", 24, UiPalette.GILT)
 	seats_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seats_head.add_child(seats_heading)
-	for i in SEAT_COUNT:
+	for i in MAX_SEATS:
 		var seat_box := VBoxContainer.new()
 		seat_box.name = "Seat%d" % (i + 1)
 		seat_box.add_theme_constant_override("separation", 4)
+		seat_box.visible = i < SEAT_COUNT  # three seats: the third shows on a map for three (_refresh)
 		box.add_child(seat_box)
+		seat_boxes.append(seat_box)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		seat_box.add_child(row)
@@ -828,11 +1119,6 @@ func _build() -> void:
 		picker.name = "FactionPicker"
 		picker.custom_minimum_size = Vector2(320, 44)
 		picker.add_theme_font_size_override("font_size", 22)
-		for f in _model.factions:
-			picker.add_item(f.faction_name)
-			var idx := picker.item_count - 1
-			picker.set_item_metadata(idx, f.id)
-			picker.get_popup().set_item_tooltip(idx, _faction_tooltip(f))
 		picker.item_selected.connect(func(_index: int): _refresh())
 		# The picked faction reads in the seat's colour, the colour it will have in the game.
 		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -847,12 +1133,36 @@ func _build() -> void:
 		seat_box.add_child(summary)
 		faction_labels.append(summary)
 
+	# CW-7 (#258): the Candlewake's preview box sits on the seats' heading (it costs no height); its line shows under the
+	# seats while it is ticked.
+	preview_toggle = CheckBox.new()
+	preview_toggle.name = "PreviewToggle"
+	preview_toggle.text = PREVIEW_NAME
+	preview_toggle.add_theme_font_size_override("font_size", 18)
+	preview_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain(PREVIEW_NAME, preview_tooltip()), "wick")
+	preview_toggle.set_pressed_no_signal(false)
+	preview_toggle.toggled.connect(func(on: bool): set_preview(on))
+	seats_head.add_child(preview_toggle)
+	CodexLink.attach(preview_toggle, "wick", codex_requested.emit)
+	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
+	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip(preview_label, preview_toggle.tooltip_text)
+	preview_label.visible = false
+	box.add_child(preview_label)
+	three_way_label = _label("ThreeWayLabel", THREE_WAY_LINE, 16, UiPalette.GILT)
+	three_way_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip(three_way_label, CodexLink.with_link(TooltipText.plain(String(RulesCodex.entry("last_standing").get("title", "")),
+		"%s\n\n%s" % [RulesCodex.text("last_standing"), RulesCodex.text("faction_out")]), "last_standing"))
+	CodexLink.attach(three_way_label, "last_standing", codex_requested.emit)
+	three_way_label.visible = false
+	box.add_child(three_way_label)
+
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"
 	swap_button.text = "Swap seats"
 	swap_button.custom_minimum_size = Vector2(170, 38)
 	swap_button.add_theme_font_size_override("font_size", 18)
-	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer."
+	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer. With three players, every faction moves one seat on."
 	swap_button.pressed.connect(swap_seats)
 	seats_head.add_child(swap_button)
 
@@ -865,7 +1175,7 @@ func _build() -> void:
 	seed_row.add_child(seed_heading)
 	seed_edit = LineEdit.new()
 	seed_edit.name = "SeedEdit"
-	seed_edit.custom_minimum_size = Vector2(320, 44)
+	seed_edit.custom_minimum_size = Vector2(220, 44)
 	seed_edit.add_theme_font_size_override("font_size", 22)
 	seed_edit.placeholder_text = "A whole number"
 	seed_edit.max_length = MAX_SEED_DIGITS + 4
@@ -881,6 +1191,29 @@ func _build() -> void:
 	new_seed_button.tooltip_text = "Pick a new random seed."
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
+
+	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
+	# picked map's line shows under the row once a map other than the default is picked
+	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)
+	map_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	seed_row.add_child(map_heading)
+	map_picker = OptionButton.new()
+	map_picker.name = "MapPicker"
+	map_picker.custom_minimum_size = Vector2(240, 44)
+	map_picker.add_theme_font_size_override("font_size", 22)
+	for id in MapRegistry.ids():
+		map_picker.add_item(MapRegistry.display_name(id))
+		map_picker.set_item_metadata(map_picker.item_count - 1, id)
+		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
+	map_picker.select(0)
+	map_picker.item_selected.connect(func(_index: int): _on_map_picked())
+	seed_row.add_child(map_picker)
+	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
+	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	map_label.visible = false
+	box.add_child(map_label)
 
 	# The six boxes in two columns, each with a line of what it adds. Their heading carries a line of which of them this game
 	# plays with and how they lean on each other (both link the codex's "Game systems"); what the Rulers box leads to has a
@@ -1050,6 +1383,12 @@ func _build_independents_row(box: Container) -> void:
 	_add_system(box, independents_toggle, "independents")
 
 
+## CW-7: the preview box's explanation (design/CANDLEWAKE.md, the goal and §12).
+static func preview_tooltip() -> String:
+	return "Adds a third faction to the pickers: the Candlewake, a tide that has to keep fighting. %s The land they hold slowly turns to wax (the Wake): a harbour for their armies, and in time the dead rise from it. %s A game is still two players, each a different faction, so either seat may play them against the Crown or the Clans. %s Untick it to play the Crown and the Clans only." % [
+		String(FACTION_RULE_LINES.candlewake), free_capital_text("candlewake"), PREVIEW_LINE]
+
+
 ## The independents box's explanation.
 static func independents_tooltip() -> String:
 	return "Every neutral province starts with a garrison of the %s, local fighters who answer to no ruler. To take a province you must beat its garrison in battle, so expanding costs troops and the richest provinces need a real army. Unticked, neutral provinces are empty and fall to the first army that walks in. It works with every other box." % IndependentData.FACTION_NAME
@@ -1067,9 +1406,13 @@ func _kind_picker(i: int) -> OptionButton:
 	picker.custom_minimum_size = Vector2(170, 44)
 	picker.add_theme_font_size_override("font_size", 20)
 	for k in KIND_NAMES.size():
+		if KINDS[k] == "open" and i < SEAT_COUNT:
+			continue  # only a third seat can be left to nobody
 		picker.add_item(KIND_NAMES[k])
 	picker.get_popup().set_item_tooltip(0, "A person plays this seat. With two people, the screen is covered between their turns so nobody sees the other's orders.")
 	picker.get_popup().set_item_tooltip(1, "The computer plays this seat, by the same rules as you. It gives its orders at the same time as you, without seeing yours.")
+	if picker.item_count > KINDS.find("open"):
+		picker.get_popup().set_item_tooltip(KINDS.find("open"), "Nobody plays this seat: a game of two on this map, and this capital stands free for anyone to take.")
 	picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Who plays Player %d" % (i + 1),
 		"A person, or the computer. %s" % RulesCodex.text("computer_opponent")), "computer_opponent")
 	picker.select(0)

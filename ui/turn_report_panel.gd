@@ -11,7 +11,8 @@ extends PanelContainer
 ## notes (AIPlayer.last_plan_notes) for the turn that just resolved, in a box of its own that scrolls
 ## when the notes are long. The host passes them in (AISeat.report_notes), and they are never shown
 ## before the turn resolves, because they describe the computer's simultaneous orders. The section
-## remembers whether the player opened or closed it.
+## remembers whether the player opened or closed it. #286: the rows keep ROWS_MIN_HEIGHT whatever the game-over banner and
+## the notes take; the notes give way first (RowsAndNotes).
 ## Reads the session only and never changes rules state. Builds its children in code.
 ## Art (#10): a recruitment row shows the recruited unit's face at its left (Art), and the panel uses the
 ## style bible's deep indigo.
@@ -56,6 +57,7 @@ const PHASE_TITLES := {
 	"income": "Income",
 	"rituals": "Rituals",  # M5-6
 	"enchantments": "Enchantments",  # M5-6
+	"elimination": "Out of the game",  # three seats: EliminationRules
 	"victory": "Victory",
 }
 const GAME_OVER_TYPE := "game_over"
@@ -65,6 +67,10 @@ const ROW_PORTRAIT := Vector2(40, 40)
 const NOTES_MAX_HEIGHT := 190
 const NOTE_LINE_HEIGHT := 25
 const NOTE_CHARS_PER_LINE := 105
+## #286: the rows keep at least this height (a phase heading and three lines) whatever the game-over banner and the notes take: the notes
+## give way first, down to NOTES_MIN_HEIGHT (two lines; they scroll), and only then does the report grow (RowsAndNotes).
+const ROWS_MIN_HEIGHT := 160
+const NOTES_MIN_HEIGHT := 2 * NOTE_LINE_HEIGHT + 6
 
 var header_label: Label
 var watch_again_button: Button  # M3a.2: hidden unless the host can replay the turn (set_watch_again)
@@ -80,6 +86,7 @@ var victory_box: PanelContainer
 var victory_label: Label
 var rows_box: VBoxContainer
 var scroll: ScrollContainer
+var rows_and_notes: RowsAndNotes  # #286: the rows' scroll over the notes section, sharing what the report leaves them
 var _event_rows: Array[Button] = []
 var _battle_buttons: Array[Button] = []
 var _codex_buttons: Array[Button] = []
@@ -90,6 +97,7 @@ var notes_scroll: ScrollContainer
 var notes_body: VBoxContainer
 var _note_labels: Array[Label] = []
 var _viewer := ""  # M4-4: the faction the report is shown to ("" for public text only)
+var lost_box: VBoxContainer = null  # newcomer round 1: "Province lost: Stonegate was taken by the Clans." at the very top
 var needs_you_label: Label = null  # M4-4: "Choose what to research: ..." at the top, when it applies
 ## M3c S-3: the game's siege chronicle (the game screen sets it), for the first-siege sentences; null: none.
 var chronicle: SiegeChronicle = null
@@ -98,6 +106,10 @@ var siege_needs_you: VBoxContainer = null  # M3c S-3: the siege "needs you" line
 ## didn't see" (show_report sets it; null: no such lines).
 var fog_label: Label
 var fog_before: GameState = null
+## The battle of the turn (BattleHighlight) above the rows; hidden when the turn had no battle the reader saw.
+var highlight: BattleHighlight
+## The game's last turn still plays out on the board (GameScreen.ending_held): the ending is held back (no winner in the highlight, no banner).
+var hold_ending := false
 
 
 func _init() -> void:
@@ -129,7 +141,14 @@ func show_report(session: GameSession, computer_notes: Array = [], eyes: String 
 		var needs := ChronicleModel.needs(after, viewer, int(report.get("turn", 0)))
 		var research := needs.filter(func(n): return String(n.kind) == "research")
 		show_needs_you(String(research[0].text) if not research.is_empty() else "")
-		show_siege_needs_you(needs.filter(func(n): return String(n.kind) == "siege").map(func(n): return {"text": n.text, "province": n.province, "codex": n.codex}))  # M3c
+		show_siege_needs_you(needs.filter(func(n): return String(n.kind) in ["danger", "siege"]).map(func(n): return {"text": n.text, "province": n.province, "codex": n.codex}))  # M3c
+		show_lost(ChronicleModel.lost_provinces(report.get("events", []), viewer, after))
+		# Newcomer round 2: the turn research first went on by itself says so, once (the game screen's notice says it too).
+		var first := session.first_auto_research(viewer)
+		show_auto_research(PathView.auto_research_text(String(first.node)) if not first.is_empty() and int(first.turn) == int(report.get("turn", 0)) else "")
+	else:
+		show_lost([])
+		show_auto_research("")
 	_show_seats(session, after)
 	show_computer_notes(computer_notes)
 
@@ -153,7 +172,8 @@ func show_report_data(report: Dictionary, viewer: String = "", rebuild: bool = f
 		if _is_game_over(e):
 			victory_texts.append(str(e.get("text", "")))
 	victory_label.text = "\n".join(victory_texts)
-	victory_box.visible = not victory_texts.is_empty()
+	victory_box.visible = not victory_texts.is_empty() and not hold_ending
+	_show_highlight(events, viewer, state)
 
 	var current_phase := ""
 	var sieges := state != null and state.sieges
@@ -212,7 +232,7 @@ static func phase_title(phase: String) -> String:
 
 
 ## Fills the "What the computer was thinking" section under the events: one block per computer seat
-## ({"faction_name", "seat", "level", "notes"}, see AISeat.report_notes). An empty list hides it. Entries that are all
+## ({"faction_name", "seat", "level", "temperament", "notes"}, see AISeat.report_notes). An empty list hides it. Entries that are all
 ## "hidden": true (fog: the notes are kept back) show as one quiet line, without the header.
 func show_computer_notes(entries: Array) -> void:
 	_note_labels.clear()
@@ -235,11 +255,11 @@ func show_computer_notes(entries: Array) -> void:
 		line.add_theme_font_size_override("font_size", 15)
 		line.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
 		line.tooltip_text = TooltipText.plain("What the computer was thinking", "The computer's own reasons for the orders it gave this turn. Under the fog of war they would name its hidden armies and plans, so they are kept back until the game is over. %s" % AISeat.tag_help(
-			String(first.get("faction_name", "The computer")), String(first.get("level", ""))))
+			String(first.get("faction_name", "The computer")), String(first.get("level", "")), String(first.get("temperament", ""))))
 		CodexLink.attach(line, "computer_opponent", codex_requested.emit)
 		notes_body.add_child(line)
 		_note_labels.append(line)
-		notes_scroll.custom_minimum_size = Vector2(0, 28)
+		_set_notes_height(28)
 		_refresh_notes_toggle()
 		return
 	var lines := 0  # rough wrapped line count, for the box's height
@@ -262,13 +282,22 @@ func show_computer_notes(entries: Array) -> void:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_font_size_override("font_size", 17)
 			l.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
-			l.tooltip_text = TooltipText.plain("%s, %s" % [faction_name, AISeat.tag_text(level)], AISeat.tag_help(faction_name, level))
+			l.tooltip_text = TooltipText.plain("%s, %s" % [faction_name, AISeat.tag_text(level)], AISeat.tag_help(faction_name, level,
+				String(entry.get("temperament", ""))))
 			CodexLink.attach(l, "computer_opponent", codex_requested.emit)
 			notes_body.add_child(l)
 			_note_labels.append(l)
 			lines += ceili((String(line).length() + 3) / float(NOTE_CHARS_PER_LINE))
-	notes_scroll.custom_minimum_size = Vector2(0, mini(lines * NOTE_LINE_HEIGHT + 6, NOTES_MAX_HEIGHT))
+	_set_notes_height(mini(lines * NOTE_LINE_HEIGHT + 6, NOTES_MAX_HEIGHT))
 	_refresh_notes_toggle()
+
+
+## #286: the notes box wants `height` for its lines, but asks for no more than NOTES_MIN_HEIGHT of its own: RowsAndNotes gives it the rest
+## while the rows keep ROWS_MIN_HEIGHT.
+func _set_notes_height(height: int) -> void:
+	rows_and_notes.want = height
+	notes_scroll.custom_minimum_size = Vector2(0, mini(height, NOTES_MIN_HEIGHT))
+	rows_and_notes.queue_sort()
 
 
 ## Opens or closes the notes section; the choice holds for the next reports too.
@@ -321,7 +350,8 @@ func _show_seats(session: GameSession, state: GameState) -> void:
 		name_label.add_theme_color_override("font_color", UiPalette.seat_color(i).lightened(0.3))
 		seat.add_child(name_label)
 		if session.is_computer(fid):
-			seat.add_child(VictoryScreen.computer_tag(faction_name, session.computer_level(fid), codex_requested.emit))
+			seat.add_child(VictoryScreen.computer_tag(faction_name, session.computer_level(fid), codex_requested.emit,
+				session.computer_temperament(fid)))
 	seats_box.visible = true
 
 
@@ -358,7 +388,7 @@ func _event_row(e: Dictionary, text: String, named: bool = false) -> HBoxContain
 	var provinces: Array = e.get("provinces", [])
 	var unit_id := recruited_unit(e)
 	if not unit_id.is_empty():
-		var card := Art.portrait_card(unit_id, ROW_PORTRAIT, "", Art.Crop.FACE)
+		var card := Art.portrait_card(unit_id, ROW_PORTRAIT, "", Art.Crop.FACE, Color(0, 0, 0, 0), recruited_unit_name(e))
 		row.add_child(card)
 		row.move_child(card, 0)
 
@@ -424,6 +454,30 @@ func show_needs_you(text: String) -> void:
 	rows_box.move_child(needs_you_label, 0)
 
 
+## Newcomer round 2: "Research went on by itself: ..." under the needs, the one turn research first carried on by itself. "" removes it.
+var auto_research_label: Label = null
+
+
+func show_auto_research(text: String) -> void:
+	if auto_research_label != null and is_instance_valid(auto_research_label):
+		auto_research_label.get_parent().remove_child(auto_research_label)
+		auto_research_label.queue_free()
+	auto_research_label = null
+	if text.is_empty():
+		return
+	auto_research_label = Label.new()
+	auto_research_label.name = "AutoResearch"
+	auto_research_label.text = "Research went on by itself: %s" % text
+	auto_research_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	auto_research_label.add_theme_font_size_override("font_size", 18)
+	auto_research_label.add_theme_color_override("font_color", UiPalette.GILT)
+	auto_research_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	auto_research_label.tooltip_text = TooltipText.plain("Research went on by itself", RulesCodex.text("research_order"))
+	CodexLink.attach(auto_research_label, "research_order", codex_requested.emit)
+	rows_box.add_child(auto_research_label)
+	rows_box.move_child(auto_research_label, 0)
+
+
 ## M3c S-3: the siege "needs you" lines (FortView.needs_you: [{"text", "province", "codex"}]) at the top, under
 ## any research line; each one shows its fort on the map when clicked. [] removes them.
 func show_siege_needs_you(lines: Array) -> void:
@@ -453,6 +507,38 @@ func show_siege_needs_you(lines: Array) -> void:
 		siege_needs_you.add_child(b)
 	rows_box.add_child(siege_needs_you)
 	rows_box.move_child(siege_needs_you, 1 if needs_you_label != null else 0)
+
+
+## Newcomer round 1 (Stonegate and Bloodfen lost without the player noticing): the provinces you lost this turn
+## (ChronicleModel.lost_provinces) head the report, above any "needs you" line, in the bad tone, each showing its province on the
+## map when clicked. [] removes them.
+func show_lost(lines: Array) -> void:
+	if lost_box != null:
+		rows_box.remove_child(lost_box)
+		lost_box.queue_free()
+		lost_box = null
+	if lines.is_empty():
+		return
+	lost_box = VBoxContainer.new()
+	lost_box.name = "ProvincesLost"
+	lost_box.add_theme_constant_override("separation", 2)
+	for line in lines:
+		var b := Button.new()
+		b.name = "Lost_%s" % String(line.province).validate_node_name()
+		b.text = "Province lost: %s" % String(line.text)
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size", 18)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, UiPalette.NEGATIVE)
+		b.tooltip_text = TooltipText.plain("Province lost", "%s Its income and its recruits are theirs now. Click to show it on the map." % String(line.text))
+		CodexLink.attach(b, "capture", codex_requested.emit)
+		var pid := String(line.province)
+		b.pressed.connect(func(): province_focus_requested.emit(pid))
+		lost_box.add_child(b)
+	rows_box.add_child(lost_box)
+	rows_box.move_child(lost_box, 0)
 
 
 ## UX-9: the width a wrapping row's words measure their height at (narrower than the panel at its smallest, 1280x720 logical).
@@ -508,26 +594,47 @@ func _teach_row(t: Dictionary) -> HBoxContainer:
 ## The unit type a "recruited" event is about ("knights"), found by the unit names of the recruiting
 ## faction in the event's text; "" for any other event.
 static func recruited_unit(e: Dictionary) -> String:
+	return String(_recruited(e)[0])
+
+
+## Newcomer round 6 (one unit, two names): the name the recruit line's unit went by when it was recruited, the event's own words
+## ("Combwardens" after the Golden Wake), for its portrait card; "" for any other event.
+static func recruited_unit_name(e: Dictionary) -> String:
+	return String(_recruited(e)[1])
+
+
+## [unit type id, the name the event's text calls it], or ["", ""].
+static func _recruited(e: Dictionary) -> Array:
 	if str(e.get("type", "")) != "recruited":
-		return ""
+		return ["", ""]
 	var factions: Array = e.get("factions", [])
 	var text := str(e.get("text", ""))
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():  # CW gaps: the Candlewake's recruits too (the event names its faction)
 		if not factions.is_empty() and f.id != str(factions[0]):
 			continue
 		for u in f.unit_types + [f.commander]:
 			if text.contains(" recruited %s " % u.name):
-				return String(u.id)
+				return [String(u.id), String(u.name)]
 		# M4-2: a transformation's renamed and new units (PathData), which the faction data doesn't name.
 		for nid in AscensionRules.node_ids(String(f.id)):
 			var fx := AscensionRules.node_effects(nid)
 			for type_id in fx.get("rename", {}):
 				if text.contains(" recruited %s " % String(fx.rename[type_id])):
-					return String(type_id)
+					return [String(type_id), String(fx.rename[type_id])]
 			var new_id := String(fx.get("new_unit", ""))
-			if not new_id.is_empty() and text.contains(" recruited %s " % String(PathData.NEW_UNITS[new_id].name)):
-				return new_id
-	return ""
+			if not new_id.is_empty() and text.contains(" recruited %s " % String(AscensionRules.new_unit_data(new_id).name)):  # CW-4: preview units too
+				return [new_id, String(AscensionRules.new_unit_data(new_id).name)]
+	return ["", ""]
+
+
+## The battle of the turn above the rows (BattleOfTheTurn): the reader's own report and view, with the ending held back while it is.
+func _show_highlight(events: Array, viewer: String, state: GameState) -> void:
+	var chosen := BattleOfTheTurn.pick(events, viewer, state)
+	if chosen.is_empty():
+		highlight.clear()
+		return
+	var e: Dictionary = chosen.event
+	highlight.show_highlight(BattleOfTheTurn.highlight(chosen, viewer, state, hold_ending), e, BattleHost.watch_problem(e, can_rebuild))
 
 
 ## M3-5: a battle row's Watch: plays the battle back, or says why it can't.
@@ -610,6 +717,8 @@ func _on_codex_pressed(key: String) -> void:
 
 func _clear_rows() -> void:
 	needs_you_label = null  # freed with the rows below
+	auto_research_label = null
+	lost_box = null
 	siege_needs_you = null
 	_event_rows.clear()
 	_battle_buttons.clear()
@@ -696,17 +805,29 @@ func _build() -> void:
 	victory_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
 	victory_box.add_child(victory_label)
 
+	highlight = BattleHighlight.new()
+	highlight.watch_requested.connect(func(e: Dictionary): watch_requested.emit(e))
+	highlight.focus_requested.connect(func(pid: String): province_focus_requested.emit(pid))
+	highlight.codex_requested.connect(func(key: String): codex_requested.emit(key))
+	box.add_child(highlight)
+
 	empty_label = Label.new()
 	empty_label.name = "EmptyLabel"
 	empty_label.text = "Nothing happened this turn."
 	empty_label.visible = false
 	box.add_child(empty_label)
 
+	# #286: the rows and the computer's notes share what the headline, the seats and the banner leave them (RowsAndNotes).
+	rows_and_notes = RowsAndNotes.new()
+	rows_and_notes.name = "RowsAndNotes"
+	rows_and_notes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rows_and_notes.gap = float(box.get_theme_constant("separation"))
+	box.add_child(rows_and_notes)
 	scroll = ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
+	rows_and_notes.add_child(scroll)
 	rows_box = VBoxContainer.new()
 	rows_box.name = "Rows"
 	rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -718,7 +839,7 @@ func _build() -> void:
 	notes_section.name = "ComputerNotes"
 	notes_section.add_theme_constant_override("separation", 4)
 	notes_section.visible = false
-	box.add_child(notes_section)
+	rows_and_notes.add_child(notes_section)
 	notes_section.add_child(HSeparator.new())
 	var toggle := Button.new()
 	toggle.name = "ComputerNotesToggle"
@@ -735,9 +856,45 @@ func _build() -> void:
 	notes_scroll = ScrollContainer.new()
 	notes_scroll.name = "ComputerNotesScroll"
 	notes_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	notes_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL  # #286: it takes what RowsAndNotes gives the section
 	notes_section.add_child(notes_scroll)
 	notes_body = VBoxContainer.new()
 	notes_body.name = "ComputerNotesBody"
 	notes_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notes_body.add_theme_constant_override("separation", 4)
 	notes_scroll.add_child(notes_body)
+	rows_and_notes.rows = scroll
+	rows_and_notes.notes = notes_section
+	rows_and_notes.notes_box = notes_scroll
+
+
+## #286: lays the rows' scroll over the computer's notes. The rows keep ROWS_MIN_HEIGHT at least and get every pixel the notes don't take;
+## the notes take the height their lines want (`want`) while that leaves the rows their least, else what is left, never less than their
+## own least (the rule, the toggle and NOTES_MIN_HEIGHT of notes, which scroll). Its minimum is the rows' least with the notes at theirs,
+## so the report grows (and PanelFit shrinks it to the window) only when even that does not fit. The rows used to be the only thing that
+## gave way: on the game's last report, under a five-line banner and 190 px of notes, they were left half a line.
+class RowsAndNotes extends Container:
+	var rows: Control
+	var notes: Control  # the notes section: its rule and toggle, then the notes box
+	var notes_box: Control
+	var want := 0.0  # the notes box's height for its lines
+	var gap := 14.0
+
+	func _get_minimum_size() -> Vector2:
+		var h := float(TurnReportPanel.ROWS_MIN_HEIGHT)
+		if notes != null and notes.visible:
+			h += gap + notes.get_combined_minimum_size().y
+		return Vector2(0.0, h)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN or rows == null:
+			return
+		var notes_h := 0.0
+		if notes != null and notes.visible:
+			var least := notes.get_combined_minimum_size().y
+			var full := least
+			if notes_box.visible:
+				full += maxf(want - notes_box.get_combined_minimum_size().y, 0.0)
+			notes_h = clampf(size.y - TurnReportPanel.ROWS_MIN_HEIGHT - gap, least, full)
+			fit_child_in_rect(notes, Rect2(0.0, size.y - notes_h, size.x, notes_h))
+		fit_child_in_rect(rows, Rect2(0.0, 0.0, size.x, maxf(size.y - (notes_h + gap if notes_h > 0.0 else 0.0), 0.0)))

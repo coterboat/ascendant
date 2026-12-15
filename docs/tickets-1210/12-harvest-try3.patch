@@ -1,0 +1,71 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index d38d8a9..a78aad1 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -1591,6 +1591,9 @@ func _plan_recruits(base: Array) -> Array:
+ 			roster.append(ut)
+ 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
+ 	var gold := _me.gold - _gold_reserved - _ritual_gold  # M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
++	var cap_gold := _wick.recruit_cap() if _wick.on and not _capital_threatened() else -1  # ticket 12 (try)
++	if cap_gold >= 0:
++		gold = mini(gold, cap_gold)
+ 	var out := []
+ 	if _level == "easy":
+ 		# Cruder: random affordable picks until the gold runs out.
+diff --git a/ai/ai_wick.gd b/ai/ai_wick.gd
+index 28bd013..c84a784 100644
+--- a/ai/ai_wick.gd
++++ b/ai/ai_wick.gd
+@@ -98,6 +98,9 @@ const PRESS_STORM_PCT := 45
+ const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
+ ## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
+ const VIGIL_REACH := 3
++## ticket 12 (W3, try): with a Harvest ruler the host buys less, since Harvest raises the dead for free: our recruits take at
++## most this share of the turn's income (the rest stays in the treasury), unless our capital is threatened or we press the win.
++const RECRUIT_SHARE := 0.45
+ 
+ var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
+ ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
+@@ -652,6 +655,14 @@ func recruit_note(orders: Array, place: String) -> String:
+ 		"it" if cold.size() == 1 else "them"]
+ 
+ 
++## The most gold our recruits may take this turn (RECRUIT_SHARE of our income), or -1 for no limit (a faction with no flame,
++## or whose ruler has no Harvest).
++func recruit_cap() -> int:
++	if not on or pressing() or not ai._me.has_ruler() or String(RulerRules.ruler_data(ai._me.ruler_type).get("ability", "")) != "harvest":
++		return -1
++	return int(floor(RECRUIT_SHARE * float(TurnResolver.income_of(ai._state, String(ai._fid)).total)))
++
++
+ # --- §8.4: Harvest ------------------------------------------------------------------------------------
+ 
+ ## Where our ruler goes to fight for Harvest this turn (§8.4), or "": a ruler of ours with Harvest, in the field (AIPlayer's "field"
+diff --git a/data/mandates.gd b/data/mandates.gd
+index 9adc858..2b7cddc 100644
+--- a/data/mandates.gd
++++ b/data/mandates.gd
+@@ -151,7 +151,7 @@ const PREVIEW_MANDATES: Array[Dictionary] = [
+ 	{
+ 		"id": "tallow_levy", "name": "Tallow Levy", "faction": "candlewake", "cost": 3, "area": "economy",
+ 		"effect": "Wickwardens cost 5 gold instead of %d." % FactionData.PREVIEW_FACTIONS[0].unit_types[0].cost,
+-		"codex": "mandate_tallow_levy", "unit_cost": {"wickwardens": 5},
++		"codex": "mandate_tallow_levy", "unit_cost": {"wickwardens": 7},
+ 	},
+ ]
+ 
+diff --git a/data/rulers.gd b/data/rulers.gd
+index 3e4f97f..86168a1 100644
+--- a/data/rulers.gd
++++ b/data/rulers.gd
+@@ -176,8 +176,8 @@ const ABILITIES := {
+ 	# from a win over only a Free Hold, at any rank; `unit` is the type that rises. Vigil never lifts a flame above 3.
+ 	"harvest": {
+ 		"name": "Harvest",
+-		"values": [1, 1, 2, 2],
+-		"free_hold": 1,
++		"values": [8, 8, 9, 9],
++		"free_hold": 3,
+ 		"unit": "wickwardens",
+ 		"short": "{value} risen a won battle",
+ 		"effect": "Once a turn, when {ruler} wins a battle in a province against an army of another player, {value} Wickwardens rise from the dead there (1 when it beat only a Free Hold). They join the lowest-numbered of your armies that fought, at its flame, or form a new army.",

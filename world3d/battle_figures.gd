@@ -9,7 +9,9 @@
 ## (identity in code, never in the art), whose alpha carries the 0.15 s red tint of a hit.
 ##
 ## Motions (motion kinds, each {"kind", "t0", "dur", ...} on a figure; none draws a random number):
-##   deploy  the front rank steps forward into its place, marching
+##   deploy  the front rank steps forward into its place, marching (a battle at walls; elsewhere the approach does more)
+##   approach  "Lines that meet" (BattleStaging): every figure of a side marches from behind its formation's place into contact,
+##           {"from"}: where it starts; it arrives in its place (`home`, moved into contact by set_approach) as round 1's attacks begin
 ##   march_out  M3c S-5: a sally spills out of the gate (a column from the yard, through the gate, to its place), or a relief
 ##           comes in along the road; a fighter on a wall (or behind one in a storm: slot "rail") strikes where it stands, and
 ##           keeps the height it stands at ("lift") while it moves
@@ -19,7 +21,8 @@
 ##   dive    Wings: a leap in an arc onto the target, landing on the impact, then back
 ##   recoil  a hit: knocked back 0.15 s, tinted red
 ##   topple  a death: toppling about the feet, then lying in the fallen pose (desaturated 30%)
-##   rout    turning and running to the side's back edge at 1.5x, shrinking away at the end
+##   rout    turning and running to the side's back edge at 1.5x, shrinking away at the end (a side that breaks, and every
+##           figure of a losing side still standing when the battle ends)
 ##   fade    shrinking away where it stands (the aftermath's lost; a rout with reduced motion)
 ##   cheer   the winners' hop (rulers in their cheer pose)
 ## The hold states ("stand", "fallen", "gone") are set at the beat; a motion animates the change.
@@ -52,6 +55,9 @@ var figs: Array = [] ## by index: the log's fighters (index = fighter id), then 
 var n_fighters := 0
 var groups: Dictionary = {} ## key -> {"mi": MultiMeshInstance3D, "n": int (drawn now), "cap": int}
 var banners: Array = [] ## by side: the standard bearer's banner node
+## #265: by side, the yaw its banner's cloth turns to (radians) instead of following its bearer; empty (every banner follows its
+## bearer, the cloth seen from the flank) until the stage sets it for a battle of more sides
+var banner_yaw: Array = []
 var reduced_motion := false
 var shadows := true
 var land: RefCounted = null ## the baked land (the ground under a moving figure)
@@ -133,6 +139,7 @@ func build(battle_log: Dictionary, plan: Dictionary, colours: Array, lin: Array,
 
 func clear() -> void:
 	_fig_of = []
+	banner_yaw = []
 	for g in groups.values():
 		(g["mi"] as Node).queue_free()
 	groups.clear()
@@ -254,6 +261,33 @@ func add_motion(i: int, m: Dictionary) -> void:
 	figs[i]["was_active"] = true
 
 
+## "Lines that meet" (BattleStaging.approach): every figure's place moves forward into contact (`home`, where it fights all battle) and
+## it keeps "from", where its approach march starts. Call once after build(); a battle at walls has an approach that is off.
+func set_approach(ap: Dictionary) -> void:
+	if not bool(ap.get("on", false)):
+		return
+	var fwd: Array = ap["fwd"]
+	for f in figs:
+		var si := int(f["side"])
+		if si >= fwd.size():
+			continue
+		var d: Vector2 = fwd[si]
+		var home: Vector2 = (f["home"] as Vector2) + d * float(ap["close"])
+		f["home"] = home
+		f["y"] = maxf(_ground(home, float(f["y"])), 0.0)
+		f["from"] = home - d * (float(ap["close"]) + float(ap["back"]))
+	_dirty = true
+
+
+## Starts every figure's approach march at clock time `t0` for `dur` (no-op without set_approach, or with reduced motion).
+func start_approach(t0: float, dur: float) -> void:
+	if reduced_motion:
+		return
+	for i in figs.size():
+		if figs[i].has("from"):
+			add_motion(i, {"kind": "approach", "t0": t0, "dur": dur, "from": figs[i]["from"]})
+
+
 ## The figure indices of side `si`'s colour party (standard bearer, musician).
 func extras_of(si: int) -> Array:
 	var out := []
@@ -311,6 +345,13 @@ func pose_at(i: int, now: float) -> Dictionary:
 		if t < 0.0:
 			continue
 		match String(m["kind"]):
+			"approach":
+				if t < dur and hold == "stand":
+					var ka := t / dur
+					var ea := ka * ka * (3.0 - 2.0 * ka)
+					out["pos"] = (m["from"] as Vector2).lerp(home, ea)
+					out["pose"] = "march"
+					out["hop"] = absf(sin(t * STEP_RATE + float(f["phase"]))) * HOP
 			"deploy":
 				if t < dur and hold == "stand":
 					var k := t / dur
@@ -541,7 +582,10 @@ func _xform(f: Dictionary, p: Dictionary) -> Transform3D:
 	var xf := Transform3D(basis, Vector3(pos.x, y, pos.y))
 	if String(f["role"]) == "bearer" and int(f["side"]) < banners.size():
 		var bn: Node3D = banners[int(f["side"])]
-		bn.transform = Transform3D(Basis(Vector3.UP, yaw + PI * 0.5).scaled(Vector3.ONE * sc), xf * Vector3(0.95, 1.2, 0.0))
+		var byaw := yaw + PI * 0.5
+		if int(f["side"]) < banner_yaw.size():
+			byaw = float(banner_yaw[int(f["side"])])
+		bn.transform = Transform3D(Basis(Vector3.UP, byaw).scaled(Vector3.ONE * sc), xf * Vector3(0.95, 1.2, 0.0))
 		bn.visible = sc > 0.05 and fall < 0.5
 	return xf
 

@@ -7,6 +7,15 @@ class_name RulesCodex
 ## retuned number shows up here by itself. StubBattleResolver is a test-only stand-in and has no
 ## entry: players never see its rules.
 
+## CW-3: the Candlewake's mark (MarkData), whose numbers the Wake's entry reads.
+const _WAKE_ROW := MarkData.ROWS.candlewake
+## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
+const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
+const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
+
+## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
+const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
+
 const ENTRIES := {
 	# --- the basic terms (#8): the map, gold, armies, units and their stats. The map's tooltips link here
 	# (TooltipText.CODEX). The terrain and fort numbers match AutoBattleResolver.TERRAIN and FORT_DEFENSE;
@@ -151,7 +160,7 @@ const ENTRIES := {
 			+ " for every %d wall strength left." % FortData.WALL_STEP
 			+ " 2. A sally, a relief army, armies arriving together, and the fight after the breach are all in the open: nobody gets walls or ground, but the garrison's own fighters keep +%d cover from their fort." % FortData.COVER_DEFENSE
 			+ " 3. An empty fort falls to whoever walks in. 4. From the turn after a real army besieges a fort, the fort is cut off: nobody can recruit there, and its income goes to the besiegers. A handful of pickets cuts nothing off."
-			+ " The garrison is the fort owner's armies that were there at the start of the turn and didn't move, a ruler's army too: they are inside the walls. Everyone else in the province is outside: enemy armies, and the owner's armies that arrive this turn, a relief army. If the owner's armies arrive while no enemy is there, they simply go in."
+			+ " The garrison is the fort owner's armies that were there at the start of the turn and didn't move, a ruler's army too: they are inside the walls. Everyone else in the province is outside: enemy armies, and the owner's armies that arrive this turn, a relief army. If the owner's armies arrive while no enemy is there, they simply go in; if an enemy is there or arrives too, the whole garrison comes out to fight beside them, in the open."
 			+ " A neutral fort is the one exception to an open battle where nobody gets the ground: in a game with independents its Free Holds garrison meets you in the open and holds the ground, so it gets the terrain's bonus, but no walls and no cover.",
 	},
 	"siege_damage": {
@@ -181,11 +190,12 @@ const ENTRIES := {
 	"sally": {
 		"title": "Sally",
 		"text": "A Sally order brings one army of your besieged garrison out to attack every army outside the walls. It fights in the open: nobody defends, so nobody gets walls or terrain, but your fighters from inside keep +%d cover." % FortData.COVER_DEFENSE
-			+ " If the sally wins, the siege is lifted. If it loses, the armies that came out are destroyed; armies that stayed inside are unharmed, and if none stayed, the besiegers take the fort. An army with a move order is leaving, not sallying. A sally given with a relief army happens only if that relief army reaches the walls.",
+			+ " If the sally wins, the siege is lifted. If it loses, the armies that came out are destroyed; armies that stayed inside are unharmed, and if none stayed, the besiegers take the fort. An army with a move order is leaving, not sallying. A sally given with a relief army happens only if that relief army reaches the walls; when it does, the whole garrison comes out beside it anyway.",
 	},
 	"relief": {
 		"title": "Relief",
-		"text": "A relief army is your army arriving at your own besieged fort. It is outside the walls, so it meets the besiegers in the open, where nobody defends, and it gets no cover. Order the garrison to sally with it and they fight together; if they win, the siege is lifted and the relief army goes inside. If the relief never arrives, a sally tied to it is called off and the garrison stays inside.",
+		"text": "A relief army is your army arriving at your own fort while its walls stand and its garrison is inside, with an enemy there or arriving too, besieged or not. It is outside the walls, so they meet in the open, where nobody defends, and the whole garrison, your ruler's army too, comes out to fight beside it: the garrison's fighters keep +%d cover, the arriving army gets none." % FortData.COVER_DEFENSE
+			+ " If they win, the enemy is gone, a siege is lifted, and the arriving army goes inside from the next turn. If they lose, the arriving army and the garrison that came out are all destroyed, and the fort falls. With no enemy there, the army simply goes in.",
 	},
 	"breach": {
 		"title": "Breach",
@@ -209,6 +219,11 @@ const ENTRIES := {
 	"unit_wallbreakers": {
 		"title": "Wallbreakers",
 		"text": "The Thornmane Clans' siege engine, %d gold. " % FortData.ENGINES.beasts.cost + FortData.ENGINES.beasts.text,
+	},
+	"unit_guttering_ram": {
+		"faction": "candlewake",
+		"title": "Guttering Ram",
+		"text": "The Candlewake's siege engine, %d gold. " % FortData.ENGINES.candlewake.cost + FortData.ENGINES.candlewake.text,
 	},
 	"terrain_plains": {
 		"title": "Plains",
@@ -271,11 +286,16 @@ const ENTRIES := {
 	"computer_opponent": {
 		"title": "Playing against the computer",
 		"text": "Any seat can be played by the computer instead of a person. The computer plays by exactly the same rules as you: it sees the same map, it gets the same gold and units, and its orders are checked the same way. It gives its orders at the same time as you, from the map as it stood at the start of the turn, so it never sees the orders you give. After the turn resolves, the turn report shows what it was thinking. Easy makes more mistakes than Normal: it passes up about one in three of its good attacks and captures, recruits at random instead of picking the best mix, works out the odds of fewer battles before it fights, and settles for a thinner guard on its capital. Neither level cheats."
+			# Newcomer round 4: a storm on its capital judged by the storm's own odds.
+			+ " In a game with forts, Normal judges a storm on its capital by the same storm odds you see before you storm, counting the armies it calls back as the relief they are, meeting the attackers outside the walls first."
 			# M5-4 (#115, design/M5_MAGIC_FOG.md §10.1): with fog of war the map it sees is its own view, and only that.
 			+ " In a game with fog of war it plays from its own view of the map, the one you would have in its place: it never sees an army you could not see, it plans its attacks against the numbers it has glimpsed, it counts the top of each estimate when it guards its capital, it forgets an army it saw more than %d turns ago, and it sends a scout to look at a target it cannot see. Its notes in the turn report say so, once the game is over." % AIFog.MEMORY_TRUST
 			# M5-10 (#121, design/M5_MAGIC_FOG.md §10.2): what the computer does with magic.
-			+ " In a game with magic it researches its faction's spells along a plan of its own, starting with the first spell of the school its Oath will open, recruits mages (never more than one for every %d regular units, so their second rank is not exposed) and casts rituals from armies that were going to hold anyway, never from an army it has sent to attack." % AIMagic.MAGE_PER
-			+ " Its rituals take at most %d%% of the gold left after the troops it cannot do without; it wards its capital ahead of a rival that can curse it, and the Thornmane Clans' computer pays a ritual in blood when its Shamans' army can spare the hit points. Its notes in the turn report say what it cast and why." % AIMagic.RITUAL_SHARE_PCT,
+			+ " In a game with magic it researches its faction's spells along a plan of its own, starting with the first spell of the school its Oath will open, recruits mages for the fight their army is heading to, not the fort they are recruited in (never more than one for every %d regular units, so their second rank is not exposed) and casts rituals from armies that were going to hold anyway, never from an army it has sent to attack." % AIMagic.MAGE_PER
+			+ " Its rituals take at most %d%% of the gold left after the troops it cannot do without; it wards its capital ahead of a rival that can curse it, and the Thornmane Clans' computer pays a ritual in blood when its Shamans' army can spare the hit points. Its notes in the turn report say what it cast and why." % AIMagic.RITUAL_SHARE_PCT
+			# #184: each computer seat's style (AIPlayer.TEMPERAMENTS), rolled from the seed by the new game screen and Quick start.
+			+ " Each computer also has a style, rolled from the seed with its seat and shown on the new game screen beside its level, so a new seed can give another. Steady: "
+			+ AIPlayer.STEADY_HELP + " Aggressive: " + AIPlayer.AGGRESSIVE_HELP + " An aggressive computer says so in its first notes. Neither style cheats.",
 	},
 	# --- the pre-game build screen (M2-5, #33): BuildScreen. The rules it shows are in the ruler block below. ---
 	"build_screen": {
@@ -284,7 +304,7 @@ const ENTRIES := {
 	},
 	"phase_order": {
 		"title": "How a turn resolves",
-		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade.",
+		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
 	},
 	"turn_review": {
 		"title": "Review before sealing",
@@ -325,7 +345,8 @@ const ENTRIES := {
 	},
 	"undefended": {
 		"title": "Moving into an undefended province",
-		"text": "Moving into an enemy or neutral province with no enemy army in it captures it, as long as no enemy army arrives there too.",
+		"text": "Moving into an enemy or neutral province with no enemy army in it captures it, as long as no enemy army arrives there too."
+			+ " Empty now is not safe: any rival army in a province next to it can march in the same turn, and then you fight it there with nobody defending. The march forecast names the rival armies next door that you can see or remember, with their rough size (~30), and gives your odds if they all came, in the same test battles as any other forecast. It can't count armies you can't see.",
 	},
 	# IND-1 (#142): the numbers are IndependentData's; tests/test_independents.gd checks they match. A constant here can't
 	# read that class: it needs AutoBattleResolver, which needs this one.
@@ -395,7 +416,7 @@ const ENTRIES := {
 	},
 	"battle_odds": {
 		"title": "Battle odds",
-		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won: likely win (65% or more), close, or likely loss (35% or less), with the main reasons. The real battle uses this turn's own rolls, so a likely win can still go wrong.",
+		"text": "Before you attack, the forecast fights the same battle with the real rules 24 times on fixed test seeds and tells you how often you won, the same way everywhere a battle is forecast: \"likely win · won 20 of 24 test battles\". A likely win is 16 or more of 24, a likely loss 8 or fewer, and close is in between; the main reasons are one hover away. The real battle uses this turn's own rolls, so a likely win can still go wrong. Unless it is a likely loss, the forecast also says what winning costs, averaged over the test battles you won: \"if you win, about 9 of your 37 fighters fall (you lose about 45% of your hit points)\", or on a short line \"~9 of 37 fighters fall\", with the hit points in the hover. Fighters are everyone who fights: every unit, the commander and the ruler, counted the same way on the army card and in the battle report. The fallen are gone and the wounded stay wounded after the battle, so that is what marches on.",
 	},
 	# --- battle playback (M3-2, #57; design/M3_BATTLES.md §7.2): the terms the battle player's captions,
 	# key moments and hover explanations use (BattleCaptions, BattleMoments and BattleExplain link here).
@@ -406,7 +427,7 @@ const ENTRIES := {
 	},
 	"battle_formation": {
 		"title": "Ranks on the battlefield",
-		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach.",
+		"text": "Fighters stand in the ranks the battle rules give them. The front rank holds every unit without Volley, and the rulers who fight in front. The second rank holds the Crossbowmen and the Ever-Regent, shielded while at least as many front-rank fighters stand as second-rank ones. Commanders stand in the back line, out of reach while any unit stands. The defender holds its own ground. Where a fighter stands within its rank is only for show: who attacks whom is decided by the rules, among the enemies it can reach. When a battle is played back, the armies march into contact in the first round and fight it out with their lines touching; a side that breaks turns and runs, and when the battle is over the losers still standing run from the field. The marching is only for show too: the playback stages the result the rules already decided, never another.",
 	},
 	"battle_strength": {
 		"title": "Strength bars",
@@ -481,6 +502,27 @@ const ENTRIES := {
 		"title": "Lifedrinker (Bloodsworn)",
 		"text": AutoBattleResolver.TRAIT_TEXT["Lifedrinker"] + " It heals after the round's damage lands and before morale is checked, so a Bloodsworn that falls that round heals nothing. Like any wound, what it doesn't heal carries over after the battle.",
 	},
+	# --- the Candlewake (CW-2, #253; design/CANDLEWAKE.md §2, §4): their traits' words are AutoBattleResolver's
+	"trait_pall": {
+		"faction": "candlewake",
+		"title": "Pall (Wickwardens)",
+		"text": AutoBattleResolver.TRAIT_TEXT["Pall"] + " A wall of wax shields and hoods: every point of attack still counts, but every swing finds less to hit.",
+	},
+	"trait_siphon": {
+		"faction": "candlewake",
+		"title": "Siphon (Gleaners)",
+		"text": AutoBattleResolver.TRAIT_TEXT["Siphon"] + " It heals after the round's damage lands, after any Flare, and before morale is checked, so a Gleaner that falls that round heals nothing.",
+	},
+	"trait_flare": {
+		"faction": "candlewake",
+		"title": "Flare (the Hundred-Wick)",
+		"text": AutoBattleResolver.TRAIT_TEXT["Flare"] + " The Flares of one round go one after another, after the round's deaths: a fighter one Flare fells is gone before the next picks. Commanders behind the line and the second rank are out of its reach.",
+	},
+	"trait_toll": {
+		"faction": "candlewake",
+		"title": "Toll (the Lamplighter)",
+		"text": AutoBattleResolver.TRAIT_TEXT["Toll"] + " The count goes on all battle, counted before each round's morale check; it lifts the line only while the Lamplighter stands. A fallen ruler or commander counts like any fighter.",
+	},
 	# --- battles at forts (M3c S-2, #100; design/M3C_SIEGES.md §4, §9.6): the numbers come from AutoBattleResolver's
 	# constants (FortData's), so a retuned wall step shows up here by itself.
 	"battle_walls": {
@@ -525,11 +567,25 @@ const ENTRIES := {
 	},
 	"victory": {
 		"title": "Winning the game",
-		"text": "Capture the enemy capital to win. A capital is captured like any other province: after battles, if only your armies are in it, it becomes yours. The game ends when that turn finishes resolving, and the victory screen shows the turns played, the battles fought and how many provinces each side holds. In a game with rulers, a ruler's death never ends the game, however often it happens: a successor takes over at the capital, and only the capital decides who wins. The victory screen also shows each player's build. In a game with forts and sieges, a besieged capital is not captured: only taking it ends the game.",
+		"text": "Capture the enemy capital to win. A capital is captured like any other province: after battles, if only your armies are in it, it becomes yours. The game ends when that turn finishes resolving, and the victory screen shows the turns played, the battles fought and how many provinces each side holds. In a game with rulers, a ruler's death never ends the game, however often it happens: a successor takes over at the capital, and only the capital decides who wins. The victory screen also shows each player's build. In a game with forts and sieges, a besieged capital is not captured: only taking it ends the game. In a game of three, a fallen capital puts that faction out and the others play on: see Winning a game of three.",
 	},
 	"simultaneous_capture": {
 		"title": "Both capitals fall in the same turn",
 		"text": "Turns resolve at the same time for everyone, so both sides can capture each other's capital in the same turn. If that happens, nobody wins: the game ends in a draw.",
+	},
+	# --- three seats (the owner's 12-09 ask, card ASC-3WAY-1209): EliminationRules, VictoryCheck ---
+	"last_standing": {
+		"title": "Winning a game of three",
+		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+	},
+	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
+	"standings": {
+		"title": "Standings in a game of three",
+		"text": "In a game of three the opponent plaque at the top right has a Standings button. Hover or click it to see each faction as far as you know it: how many provinces it holds, the gold its land pays each turn, the fighters of it you can see (and, under fog of war, the ones you remember as last seen), and whether it is out. Who owns a province is never hidden, so the land is exact; the land's gold is before mandates and upkeep. It names who holds the most land, and the battles you saw or heard of between your two rivals (\"The Crown and the Clans last fought on turn 18 at Hollowcross\"), so you can tell whether they are fighting each other or only you. Each rival's name on the plaque shows its own line in its hover. The last faction standing wins: see Winning a game of three.",
+	},
+	"faction_out": {
+		"title": "Out of the game",
+		"text": "In a game of three, a faction whose capital another faction holds at the end of a turn is out. Its armies and its ruler leave the board, its provinces become neutral and empty, so anyone may take them by marching in, and it gives no more orders. Everyone is told at once: a notice, a line in the turn report and the Chronicle, and its name on the rivals' plaque is struck out. The warnings say it before it happens: when a rival could take your capital this turn, the danger line says \"If Crownkeep falls, you are out of the game.\" If you are out and nobody else at the computer is still playing, the computers play on and you can watch the rest with Next turn. See Winning a game of three.",
 	},
 	# --- the ruler (M2, #29): rulers, succession, mandates, builds. Rules: RulerRules; numbers: data/rulers.gd,
 	# data/mandates.gd, data/build_presets.gd. The M2 ticket that ships a mechanic finishes its entry. ---
@@ -599,7 +655,7 @@ const ENTRIES := {
 	},
 	"build_presets": {
 		"title": "Build presets",
-		"text": "Each faction has three ready-made builds: one keeps all its power, one spends it all, and one is balanced. Aurel Crown: Warrior King (King Corvane, no mandates), Iron Crown (King Corvane with Royal Armories, Heavy Tithes and Veteran Levies) and Regent's Court (the Ever-Regent with Royal Armories and King's Roads, keeping 5). Thornmane Clans: Beast-God Unbound (the Great Thornmane, no mandates), Clan Moot (the Ninth Fang with Iron Discipline, Blood Frenzy and Sworn Vassals) and Blood of the Fang (the Ninth Fang with Iron Discipline and Drilled Ranks, keeping 5). A game with rulers gives a faction its balanced build unless another is chosen. AI seats pick one of the three.",
+		"text": "Each faction has three ready-made builds: one keeps all its power, one spends it all, and one is balanced. Aurel Crown: Warrior King (King Corvane, no mandates), Iron Crown (King Corvane with Royal Armories, Heavy Tithes and Veteran Levies) and Regent's Court (the Ever-Regent with Heavy Tithes and King's Roads, keeping 4). Thornmane Clans: Beast-God Unbound (the Great Thornmane, no mandates), Clan Moot (the Ninth Fang with Iron Discipline, Blood Frenzy and Sworn Vassals) and Blood of the Fang (the Ninth Fang with Iron Discipline and Drilled Ranks, keeping 5). A game with rulers gives a faction its balanced build unless another is chosen. AI seats pick one of the three.",
 	},
 	"ai_seat": {
 		"title": "AI seats",
@@ -686,6 +742,264 @@ const ENTRIES := {
 	"field_recruit": {
 		"title": "Recruiting in the field",
 		"text": "With Warband Muster, the Ninth Fang can recruit regular units where it stands, not only at the capital: up to its ability rank each turn, at the usual prices. Select the Fang's province to recruit with it. They gather where the Fang starts the turn and appear there at the end of the turn, joining your first army there that isn't the Fang's own, or forming a new one, even if the Fang has marched on; if you no longer own that province then, or if the Fang has fallen, they are cancelled and you keep the gold. Commanders still come only from the capital.",
+	},
+	# --- the Candlewake (CW-2, #253; design/CANDLEWAKE.md §2, §4): Wick, its harbours, the rulers and their mandates
+	"wick": {
+		"faction": "candlewake",
+		"title": "Wick",
+		"text": "The Candlewake's own rule. Every army of theirs except a ruler's burns at a flame, from 0 to %d, shown on its banner. Its regular units fight at the flame minus 1 attack: -1 at flame 0, +1 at flame 2, +2 at flame 3. Commanders, rulers, mages and summoned creatures never do." % FactionData.PREVIEW_FACTIONS[0].wick.cap
+			+ " A battle is fought at the flame the army had when the battles began. In the Wick step at the end of the turn, after the wake and before income, an army that won a battle this turn gains 1 flame; one that fought no battle loses 1, unless it ends the turn in a harbour; an army raised this turn keeps its flame."
+			+ " A new army starts at flame %d (2 with Kindling); recruits that join an army bring it down to their flame, and a split keeps its flame on both parts while a merge takes the lower. At flame 0 an army gutters. See Harbour and Guttering." % FactionData.PREVIEW_FACTIONS[0].wick.start,
+	},
+	"harbour": {
+		"faction": "candlewake",
+		"title": "Harbour",
+		"text": "Where a Candlewake army can wait without its flame falling: a fort you own, and (with the Wake) a province of yours on the Wake-Line or in Deep Wake, or a cold wake of your own. A siege camp is not a harbour: it wants the storm, not the wait. An army in a harbour that fights no battle keeps its flame in the Wick step.",
+	},
+	# Newcomer round 7 (the Crown against them: "it felt like fighting any other faction with odd unit names"): the page for a player
+	# FACING them, linked from the first-contact card (FoePrimer). The numbers are the faction row's and MarkData's.
+	"fighting_the_candlewake": {
+		"faction": "candlewake",
+		"title": "Fighting the Candlewake",
+		"text": "The Candlewake are a tide that has to keep fighting. Every army of theirs except their ruler's burns at a flame from 0 to %d." % FactionData.PREVIEW_FACTIONS[0].wick.cap
+			+ " A hot army hits harder: its regulars fight at the flame minus 1 attack, -1 at flame 0 up to +%d at the top." % (FactionData.PREVIEW_FACTIONS[0].wick.cap - 1)
+			+ " A win raises its flame by 1; a turn without a battle lowers it by 1, unless it ends the turn in a harbour. At flame 0 it gutters: its regulars lose 2 hit points a turn, never below 1, until it wins."
+			+ " How to beat them: attack their cold armies (flame 0 or 1), and refuse battle to the hot ones while they stand outside their harbours, so each turn of waiting cools them. Don't feed them easy wins: every win makes the winner hotter, and their ruler Half-Death raises the fallen as Wickwardens when it wins in its own province (Harvest)."
+			+ " Their harbours are their forts, their land on the Wake-Line or in Deep Wake, and a cold wake they lost for a while after; a siege camp is none. An army waiting in a harbour keeps its flame, so besiege them or draw them out instead of waiting beside one."
+			+ " The Wake: land they hold turns to wax. It reaches the Wake-Line after %d turns held" % _WAKE_ROW.stages[1].held
+			+ " (a harbour for them, and it pays them %d gold less)" % -_WAKE_ROW.stages[1].gold
+			+ " and Deep Wake after %d," % _WAKE_ROW.stages[2].held
+			+ " where the dead rise as a Wickwarden every %d turns. Take a marked province back and its mark fades as a cold wake; retaken soon, it relights at once." % _WAKE_ROW.risen.every
+			+ " Their rituals, once researched: Kindle warms one army by 1 flame at once; Bonfire Night makes every regular of theirs fight 1 flame hotter for three turns; Raise the Snuffed raises wax dead that fight for them a few turns; Candlemass heals an army every turn."
+			+ " What you see: an army in clear sight shows its flame on its card and on its plate's hover (a glimpsed one, only 'flame unknown'); a province's hover names its Wake; and a ritual they cast, or the dead rising, where you can see it, is in your turn report and the Chronicle. See Wick, Harbour, Guttering and The Wake.",
+	},
+	# CW-6 (#257, design/CANDLEWAKE.md §8): how the computer plays Wick, and against it (see Playing against the computer).
+	"computer_wick": {
+		"faction": "candlewake",
+		"title": "The computer and Wick",
+		"text": (("Playing the Candlewake, the computer feeds a cold army's flame on a fight it wins, next door or up to %d moves away, takes land next to a harbour with a cold army (the Wake grows from held land), brings an army with no fight in reach home to a harbour before its flame burns out, lets its recruits form a new army beside a hot one rather than cool it, and storms a fort sooner, since a siege camp is no harbour and every turn of waiting burns the flame down. With magic it casts Bonfire Night before its main army's battle, Kindle on the army about to attack (or one that would drop a flame or gutter), Candlemass on the main army about to attack or a wounded one, and Raise the Snuffed with an enemy in reach; Draw the Warmth and Wax Skin its casters use in battle. With paths each build leans to a side of the fork for a reason it gives when it swears: the Golden Wake for economy and a sooner Wake, the Red Wake for momentum and flame 4, and its research and sacrifices follow that plan. Playing against them, it pulls back from an army at flame %%d or more that it would likely lose to, so that flame burns down waiting; it would rather fight a guttering or cold army; and it waits out a hot army that stands outside its harbours (it cools with no battle) unless the odds are %%%%d%%%%%%%% or better, but never one in a harbour, a cold wake included, where waiting cools nothing. Its notes in the turn report say when it does any of these." % AIWick.MARCH_REACH) % AIWick.HOT) % AIWick.WAIT_SURE_PCT
+			+ HOST_WORDS,
+	},
+	"guttering": {
+		"faction": "candlewake",
+		"title": "Guttering",
+		"text": "A Candlewake army at flame 0 gutters: in each Wick step its regular units lose 2 hit points, never below 1, until it wins a battle. It is never destroyed this way, and its rulers and commanders never gutter.",
+	},
+	"ruler_half_death": {
+		"faction": "candlewake",
+		"title": "Half-Death",
+		"text": "Ruler of the Candlewake, a god. What is left of the Wright, who died at noon, mid-stroke. It fights in the front rank. When its body falls it comes back at the Candlewake's capital after 1 turn, 3 kept power smaller. Its province ability is Harvest. In a game with magic it casts Draw the Warmth in battle from turn 1, and the Wick's rituals once researched (Kindle, Bonfire Night), never Wax's.",
+	},
+	"ruler_mother_tallow": {
+		"faction": "candlewake",
+		"title": "Mother Tallow",
+		"text": "Ruler of the Candlewake, a mortal line: the Ninth Chandler, the one living woman among the dead, her taper burning gold. She fights in the second rank. When she dies, the Tenth Chandler takes up the taper at the capital 2 turns later, with half her kept power. Her province ability is Vigil. In a game with magic she casts Wax's rituals once researched (Raise the Snuffed, Candlemass), never in battle.",
+	},
+	"ability_harvest": {
+		"faction": "candlewake",
+		"title": "Harvest",
+		"text": "Half-Death's province ability. Once a turn, when Half-Death wins a battle in a province against an army of another player, Wickwardens rise from the dead there: 1 at ability ranks 1 and 2, 2 at ranks 3 and 4. A win over only a Free Hold raises 1 at any rank. They join the lowest-numbered Candlewake army that fought there, at its flame (they rose in the fire, so they don't cool it), or form a new army. A fort's chain of battles counts once, and it never raises the enemy's dead.",
+	},
+	"ability_vigil": {
+		"faction": "candlewake",
+		"title": "Vigil",
+		"text": "Mother Tallow's province ability. In the Wick step, after an idle army's loss and before guttering, your armies in her province burn at least at flame 1 at ability ranks 1 and 2, flame 2 at ranks 3 and 4. Vigil never lifts a flame above 3.",
+	},
+	"mandate_kindling": {
+		"faction": "candlewake",
+		"title": "Kindling",
+		"text": "Candlewake mandate, 3 power. Armies you raise from now on, and your recruits, start at flame 2 instead of 1. The army you begin the game with is lit at 1 before the mandates count, and a flame already burning moves only by its own wins and idle turns, so it starts at 1 and climbs by winning.",
+	},
+	"mandate_tallow_levy": {
+		"faction": "candlewake",
+		"title": "Tallow Levy",
+		"text": "Candlewake mandate, 3 power. Wickwardens cost %d gold" % MandateData.PREVIEW_MANDATES[1].unit_cost.wickwardens
+			+ " instead of %d." % FactionData.PREVIEW_FACTIONS[0].unit_types[0].cost,
+	},
+	# CW-3 (#254, design/CANDLEWAKE.md §3): the Wake, the Candlewake's mark on the land, and marks in general. The numbers are
+	# MarkData's row.
+	"the_wake": {
+		"faction": "candlewake",
+		"title": "The Wake",
+		"text": "The Candlewake's mark on the land they hold: every household keeps a candle in its window all night, as you do for the dead. Nobody is hurt; the wax is the receipt."
+			+ " A province they take sits up at once (Sitting Up), reaches the Wake-Line after %d turns held" % _WAKE_ROW.stages[1].held
+			+ " and Deep Wake after %d. Their capital, the Long Vigil, stands in Deep Wake from the start." % _WAKE_ROW.stages[2].held
+			+ " On the Wake-Line and in Deep Wake their armies keep their flame there (a harbour), and the province pays them %d gold less: the living sit up all night." % -_WAKE_ROW.stages[1].gold
+			+ " Lose a marked province and the mark becomes a cold wake for %d turns for each stage it had reached." % _WAKE_ROW.scar_turns
+			+ " A cold wake still shelters Candlewake armies, and if they retake the province before it fades, it relights at once at the stage it had."
+			+ " In Deep Wake the dead rise: one Wickwarden every %d turns, joining the lowest-numbered Candlewake army there at its flame, or forming a new army at the start flame. It is a trickle, never their recruitment." % _WAKE_ROW.risen.every
+			+ " You can read it from the land: the ground goes pale with wax, spreading from the roads and buildings as it deepens; a lilac flame burns in every window;"
+			+ " candle-posts line the roads from %s on; and the buildings slump as they melt. A cold wake is greyer and unlit, its wax fading back toward the roads." % _WAKE_ROW.stages[1].name
+			+ " Marks are public, like owners and terrain. See Harbour and Marks on the land.",
+	},
+	"marks_on_the_land": {
+		"faction": "candlewake",
+		"title": "Marks on the land",
+		"text": "Some peoples change the land they hold, and the change outlasts their hold on it. The longer they keep a province, the deeper their mark; when they lose it, the mark lingers a while before it fades. Everyone sees the marks, as they see owners and terrain, so the map tells who held what, for how long, and who took it from them. The Candlewake's mark is the Wake; other peoples' marks are coming.",
+	},
+	# CW-8 (#259, design/CANDLEWAKE.md §3.1, §5): the Candlewake's capital, a page of its own (lane Art's codex plate goes here). The
+	# numbers are MarkData's row.
+	"long_vigil": {
+		"faction": "candlewake",
+		"title": "The Long Vigil",
+		"text": "The Candlewake's capital, a city of the dead round one candle as tall as a keep. It stands in %s from the start, so it is the harbour that never cools: an army of theirs that waits there keeps its flame." % _WAKE_ROW.stages[2].name
+			+ " The dead rise there every %d turns from the first, and the candlebeasts can be poured there from turn 1." % _WAKE_ROW.risen.every
+			+ " If it falls, its mark becomes a cold wake that lasts %d turns for every stage it had reached; retake it before that fades and it relights at once." % _WAKE_ROW.scar_turns
+			+ " On the board it stands pale with wax, a flame in every window. See The Wake, Harbour and Candlebeasts.",
+	},
+	# CW-12 (#263, design/CANDLEWAKE.md §4.5): the candlebeasts, the roster's last three rows (FactionData); the gate is MarkData's.
+	"candlebeasts": {
+		"faction": "candlewake",
+		"title": "Candlebeasts",
+		"text": "Beasts the Wake has poured over: the wax remembers a shape and fills it. The Candlewake pour them only in a province of theirs that stands in %s, their capital from the start;" % _WAKE_ROW.stages[2].name
+			+ " anywhere else the recruit list shows them greyed, with how long until %s. A province must already stand there when the turn is ordered: one taken or retaken this turn pours from the next." % _WAKE_ROW.stages[2].name
+			+ " They are regulars: they fight at flame - 1 and gutter like the rest, and neither the Risen nor Harvest raises them."
+			+ " %s" % _WAKE_UNITS[3].name + " (%d hit points," % _WAKE_UNITS[3].hp + " attack %d," % _WAKE_UNITS[3].attack + " defense %d," % _WAKE_UNITS[3].defense
+				+ " morale %d," % _WAKE_UNITS[3].morale + " %d gold," % _WAKE_UNITS[3].cost + " %s): they hunt past the line to the archers." % _WAKE_UNITS[3].trait
+			+ " The %s" % _WAKE_UNITS[4].name + " (%d hit points," % _WAKE_UNITS[4].hp + " attack %d," % _WAKE_UNITS[4].attack + " defense %d," % _WAKE_UNITS[4].defense
+				+ " morale %d," % _WAKE_UNITS[4].morale + " %d gold," % _WAKE_UNITS[4].cost + " %s): it hits hardest in the first round, harder still in a forest." % _WAKE_UNITS[4].trait
+			+ " The %s" % _WAKE_UNITS[5].name + " (%d hit points," % _WAKE_UNITS[5].hp + " attack %d," % _WAKE_UNITS[5].attack + " defense %d," % _WAKE_UNITS[5].defense
+				+ " morale %d," % _WAKE_UNITS[5].morale + " %d gold," % _WAKE_UNITS[5].cost + " %s): mid-melt, and wounded wax burns hotter." % _WAKE_UNITS[5].trait
+			+ " More forms will come as the Wake pours over more of the land. See The Wake.",
+	},
+	# CW-4 (#255, design/CANDLEWAKE.md §6): the Candlewake's path, the Pouring (the director's provisional name, for Alex to
+	# rename), its nodes and their rules. The numbers are the host's and the path's data.
+	"path_candlewake": {
+		"faction": "candlewake",
+		"title": "The Pouring",
+		"text": "The Candlewake's path is the Pouring: wax poured into a new mould, where they become something else. Tier I: Thicker Tallow (Wickwardens +3 maximum hit points) and Sitting Up Early (the Wake-Line a turn sooner). Tier II: Brighter Flare (a Hundred-Wick's Flare deals 1 more; needs Thicker Tallow) and Hungry Gleaners (Gleaners +2 attack; needs Sitting Up Early). The fork, each Oath needing any two ordinary nodes: the Oath of the Kept leads to the Golden Wake, who cool down into land and money, and the Oath of the Snuffed to the Red Wake, who burn hot and swell through battle. Swearing one closes the other for the rest of the game. Each Oath brings its economy rule at once (Meadow Wake, Pyre Roads); the transformation after it brings the rest.",
+	},
+	"node_wake_thicker_tallow": {
+		"faction": "candlewake",
+		"title": "Thicker Tallow",
+		"text": "Candlewake path, tier I, %d research, no prerequisite." % _POURING[0].cost
+			+ " Wickwardens have 3 more maximum hit points (%d" % _WAKE_UNITS[0].hp + " to %d). The Wickwardens already on the map gain 3 hit points at once, and recruits arrive at the new maximum." % (_WAKE_UNITS[0].hp + 3),
+	},
+	"node_wake_sitting_up_early": {
+		"faction": "candlewake",
+		"title": "Sitting Up Early",
+		"text": "Candlewake path, tier I, %d research, no prerequisite." % _POURING[1].cost
+			+ " Your provinces reach the Wake-Line a turn sooner: after %d" % maxi(1, _WAKE_ROW.stages[1].held - 1) + (" turn" if maxi(1, _WAKE_ROW.stages[1].held - 1) == 1 else " turns")
+			+ " held instead of %d. Deep Wake stays where it is. See The Wake." % _WAKE_ROW.stages[1].held,
+	},
+	"node_wake_brighter_flare": {
+		"faction": "candlewake",
+		"title": "Brighter Flare",
+		"text": "Candlewake path, tier II, %d research, needs Thicker Tallow." % _POURING[2].cost
+			+ " A Hundred-Wick's Flare deals 1 more damage to each enemy it burns: %d" % (AutoBattleResolver.FLARE_DAMAGE + 1) + " instead of %d." % AutoBattleResolver.FLARE_DAMAGE,
+	},
+	"node_wake_hungry_gleaners": {
+		"faction": "candlewake",
+		"title": "Hungry Gleaners",
+		"text": "Candlewake path, tier II, %d research, needs Sitting Up Early." % _POURING[3].cost
+			+ " Gleaners have 2 more attack (%d" % _WAKE_UNITS[1].attack + " to %d)." % (_WAKE_UNITS[1].attack + 2),
+	},
+	"node_wake_oath_kept": {
+		"faction": "candlewake",
+		"title": "Oath of the Kept",
+		"text": "Candlewake path, Oath, %d research, needs any two ordinary nodes." % _POURING[4].cost
+			+ " Swearing it leads to the Golden Wake and closes the Oath of the Snuffed and the Red Wake for the rest of the game. Its economy rule, Meadow Wake, starts at once: your Wake pays gold instead of costing it, and the Wake-Line comes a turn sooner. See Meadow Wake.",
+	},
+	"node_wake_golden_wake": {
+		"faction": "candlewake",
+		"title": "Golden Wake",
+		"text": "Candlewake transformation, %d research, needs the Oath of the Kept." % _POURING[5].cost
+			+ " The Kept win: they feed on hives and meadows instead of people, and the wax turns honey-gold. Wickwardens become Combwardens: 2 more maximum hit points and 1 more morale. Amber Saints join the roster: %d hit points" % PathData.PREVIEW_NEW_UNITS.amber_saints.hp
+			+ ", attack %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.attack + ", defense %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.defense
+			+ ", morale %d" % PathData.PREVIEW_NEW_UNITS.amber_saints.morale + ", %d gold, trait Iron Hide." % PathData.PREVIEW_NEW_UNITS.amber_saints.cost
+			+ " The Long Sleep: the dead rise from the Wake-Line too, and every 3 turns instead of %d. Forswears Muster Grounds." % _WAKE_ROW.risen.every,
+	},
+	"node_wake_oath_snuffed": {
+		"faction": "candlewake",
+		"title": "Oath of the Snuffed",
+		"text": "Candlewake path, Oath, %d research, needs any two ordinary nodes." % _POURING[6].cost
+			+ " Swearing it leads to the Red Wake and closes the Oath of the Kept and the Golden Wake for the rest of the game. Its economy rule, Pyre Roads, starts at once: a win in your own Wake gives 2 flame instead of 1, never above the flame's cap. See Pyre Roads.",
+	},
+	"node_wake_red_wake": {
+		"faction": "candlewake",
+		"title": "Red Wake",
+		"text": "Candlewake transformation, %d research, needs the Oath of the Snuffed." % _POURING[7].cost
+			+ " They stop apologising, and the wax runs cherry-red. Gleaners become Red Gleaners: 2 more attack, 2 fewer maximum hit points, and Siphon heals 2. Pyre-Walkers join the roster: %d hit points" % PathData.PREVIEW_NEW_UNITS.pyre_walkers.hp
+			+ ", attack %d" % PathData.PREVIEW_NEW_UNITS.pyre_walkers.attack + ", defense %d" % PathData.PREVIEW_NEW_UNITS.pyre_walkers.defense
+			+ ", morale %d" % PathData.PREVIEW_NEW_UNITS.pyre_walkers.morale + ", %d gold, trait Berserk." % PathData.PREVIEW_NEW_UNITS.pyre_walkers.cost
+			+ " The flame burns to 4: an army above 3 that doesn't win drops to 3 the same turn, even in a harbour, and an army idle outside a harbour loses 2. Kindling and Vigil still never lift a flame above 3. The Swelling: every Harvest raises one more Wickwarden, against players and Free Holds alike; the Risen keep their rate. Forswears Iron Discipline.",
+	},
+	"meadow_wake": {
+		"faction": "candlewake",
+		"title": "Meadow Wake",
+		"text": "The economy rule of the Oath of the Kept. A province of yours on the Wake-Line or in Deep Wake pays you 1 gold instead of costing you 1, and your provinces reach the Wake-Line a turn sooner, never before 1 turn held (with Sitting Up Early, after 1). It shows in each province's income and on its card. See The Wake.",
+	},
+	"pyre_roads": {
+		"faction": "candlewake",
+		"title": "Pyre Roads",
+		"text": "The economy rule of the Oath of the Snuffed. A Candlewake army that wins a battle in a province of yours that stood at the Wake-Line or deeper when the battles began gains 2 flame in the Wick step instead of 1, once a turn, never above the flame's cap (4 once you are the Red Wake). A cold wake you retake that turn doesn't count: it wasn't yours when the battles began. The orders forecast says when a move is on Pyre Roads. See Wick.",
+	},
+	"the_long_sleep": {
+		"faction": "candlewake",
+		"title": "The Long Sleep",
+		"text": "The province rule of the Golden Wake. The dead rise from your provinces on the Wake-Line too, not only Deep Wake, and every 3 turns instead of %d: a Wickwarden at the end of the third turn past the Wake-Line, then every 3 turns. They join your lowest-numbered army there, or form a new one. See The Wake." % _WAKE_ROW.risen.every,
+	},
+	# --- CW-5 (#256, design/CANDLEWAKE.md §7): the Candlewake's magic, the Wick and Wax schools, behind their preview. The numbers
+	# match MagicData's PREVIEW_ tables; tests/test_cw5_magic.gd checks them.
+	"school_wick": {
+		"faction": "candlewake",
+		"title": "School of the Wick",
+		"text": "A Candlewake school: warmth drawn from the living, and the flame fed. Its battle spell is Draw the Warmth, its ritual Kindle, its greater working Bonfire Night, which only the Oath of the Snuffed opens. The Red Wake adds +1 mastery in the Wick. Each point of mastery adds 1 damage to Draw the Warmth. Half-Death casts the Wick's spells, never Wax's.",
+	},
+	"school_wax": {
+		"faction": "candlewake",
+		"title": "School of Wax",
+		"text": "A Candlewake school: wax that hardens, raises and keeps. Its battle spell is Wax Skin, its ritual Raise the Snuffed, its greater working Candlemass, which only the Oath of the Kept opens. The Golden Wake adds +1 mastery in Wax. Each point of mastery has Wax Skin cover 1 more unit and lets Raise the Snuffed raise 1 more. Mother Tallow casts Wax's rituals.",
+	},
+	"spell_draw_the_warmth": {
+		"faction": "candlewake",
+		"title": "Draw the Warmth",
+		"text": "Wick battle spell, tier I, 10 research. A bolt: 3 sure damage to the enemy unit or creature it can reach with the fewest hit points left that isn't already going to die this round. Rulers and commanders only when nothing else is in reach. The caster bleeds nothing. +1 damage per point of Wick mastery. Half-Death casts it in battle from turn 1.",
+	},
+	"spell_kindle": {
+		"faction": "candlewake",
+		"title": "Kindle",
+		"text": "Wick ritual, tier II, 15 research, 10 gold. Cast on a province within 2 where an army of yours stands, whoever owns it: one army of yours there gains 1 flame at once, in the rituals phase, so it fights this turn's battles at its new flame. Never above 3, even with the Red Wake's flame 4, and it never lowers a flame. The order can name the army; without one it warms the lowest-numbered of yours there that it can. It warms regulars only, so an army of summoned creatures or mages alone can't take it. A rival's Sanctum Ward on the province turns it aside, as it does any ritual aimed there.",
+	},
+	"spell_bonfire_night": {
+		"faction": "candlewake",
+		"title": "Bonfire Night",
+		"text": "The Wick's greater working, tier III, 25 research, 30 gold, opened only by the Oath of the Snuffed. Through turn T + 2, your regulars fight every battle as if 1 flame hotter, never above your cap (3, or 4 with the Red Wake): an army at flame 1 fights at +1 attack instead of +0. Battles only: the flames themselves don't move, so the Wick step, guttering and Pyre Roads read them as they are. Only one global ritual can be up at a time, so it can't be cast while the Blood Moon is up, nor the moon while it is.",
+	},
+	"spell_wax_skin": {
+		"faction": "candlewake",
+		"title": "Wax Skin",
+		"text": "Wax battle spell, tier I, 10 research. A shield: +4 defense this round for up to 6 of your front-rank units of one type, the most numerous with units not yet shielded, that have no terrain or fort bonus. A field spell, like Shield of Law: it does nothing for defenders in a fort, forest or hills. +1 unit per point of Wax mastery.",
+	},
+	"spell_raise_the_snuffed": {
+		"faction": "candlewake",
+		"title": "Raise the Snuffed",
+		"text": "Wax ritual, tier II, 15 research, 4 gold a body. Raises 3 Snuffed, up to 3 plus your Wax mastery, as a new army of their own at the caster's province, which holds that turn. They fade at the end of turn T + 4. A new band can be raised only once the last has faded or fallen.",
+	},
+	"spell_candlemass": {
+		"faction": "candlewake",
+		"title": "Candlemass",
+		"text": "Wax's greater working, tier III, 25 research, 25 gold, opened only by the Oath of the Kept. Cast on a province you own within 2 where an army of yours stands, through turn T + 4: one army of yours there is blessed, wherever it then goes (the army the order names, or the lowest-numbered of yours there, your ruler's own army last). It heals 12 hit points in each enchantments phase, one at a time to its most wounded fighter, and a side gets +1 morale in a battle when at least half its fighters are blessed. Mastery never changes a greater working.",
+	},
+	"node_wick_mastery": {
+		"faction": "candlewake",
+		"title": "Wick Mastery",
+		"text": "Wick mastery node, 20 research, after Kindle. +1 mastery in the Wick for every caster of yours: Draw the Warmth deals 1 more damage. Kindle stays at 1 flame. Mastery is at most +3.",
+	},
+	"node_wax_mastery": {
+		"faction": "candlewake",
+		"title": "Wax Mastery",
+		"text": "Wax mastery node, 20 research, after Raise the Snuffed. +1 mastery in Wax for every caster of yours: Wax Skin covers 1 more unit and the band can be 1 Snuffed bigger. Mastery is at most +3.",
+	},
+	"unit_snuffed": {
+		"faction": "candlewake",
+		"title": "Snuffed",
+		"text": "Raised by Raise the Snuffed: 7 hit points, attack 9, defense 8, morale 8, Pall. Never recruited; mandates, path parts and flame leave them alone. They fade at the end of the turn their card names, and a band that falls can be raised again the next turn, at 4 gold each.",
+	},
+	"mage_candlewake": {
+		"faction": "candlewake",
+		"title": "Chandler's Apprentices",
+		"text": "The Candlewake's mage: 8 hit points, attack 7, defense 5, morale 9, 17 gold, the trait Mage. In a game with magic they are on the roster from turn 1, but can be recruited only once the Candlewake knows a spell; Half-Death's own Draw the Warmth doesn't count. They cast the Wick's and Wax's battle spells and rituals, and Far Sight. Flame never touches them: they fight at no flame and never gutter.",
 	},
 	# --- M4-1 (#66): research and the paths of ascension (design/M4_ASCENSION.md §2, §3, §9.3). One contiguous
 	# block. The numbers match data/paths.gd; tests/test_research.gd checks them. M4-2 adds the rules of the
@@ -1130,7 +1444,7 @@ const ENTRIES := {
 	},
 	"view_odds": {
 		"title": "Odds against what you can see",
-		"text": "Under fog of war, a battle forecast is worked out against what you can see: the shown numbers of a glimpsed army at full health, the mandates and spells you know, and the kept power you know or assume. It gives two odds, at the shown numbers and at the top of the range, and lists its guesses on hover. They may have more you haven't seen. A rival's mages with no spell you know of are assumed to cast the first spell of their first school (Sunlance for the Crown, Briar Snare for the Clans), and the forecast says so. Against a province out of sight it gives no odds. After a battle, the report says what you didn't see.",
+		"text": "Under fog of war, a battle forecast is worked out against what you can see: the shown numbers of a glimpsed army at full health, the mandates and spells you know, and the kept power you know or assume. Its odds are at the shown numbers. When the most they could have (the top of the range you glimpsed) would change the verdict, it says so in plain words: \"if they have as many as 20: likely loss · won 3 of 24 test battles\". Its guesses are listed on hover. They may have more you haven't seen. A rival's mages with no spell you know of are assumed to cast the first spell of their first school (Sunlance for the Crown, Briar Snare for the Clans), and the forecast says so. Against a province out of sight it gives no odds. After a battle, the report says what you didn't see.",
 	},
 	# --- UX-7 (#217; design/UX_WAR_TABLE.md §4): the map lenses, the codex page "Map lenses" and one entry per lens. They show what the
 	# game already has (ui/map_lens.gd) and change no rule. Making's count is its first version (Alex 10-10). Plain text: tooltips quote them.
@@ -1162,12 +1476,76 @@ const ENTRIES := {
 		"title": "Sight lens",
 		"text": "Key 6. Why do I see what I see? Warm lantern rings on the land your sources see, brightest at the source: your provinces, your forts and your armies (a ruler, a commander or a scout sees further), each plate saying what it sees, and a target where your Far Sight looks. A dashed ring shows land your queued marches will bring into sight next turn. The legend lists the four looks of sight. Only in a game with fog of war. This lens is provisional: the veil on the land already shows sight, and the lens is here to explain it.",
 	},
+	# The battle of the turn (owner-approved polish, 2026-12-10): BattleOfTheTurn picks it, the report and the Chronicle open on it,
+	# and every battle of the turn has a Watch marker on the map (WatchMarkers).
+	"battle_of_the_turn": {
+		"title": "Battle of the turn",
+		"text": "Each turn's report opens on its most important battle, with a big Watch button that plays it back. Which one: a battle at your capital first, then one your ruler fought in, then your biggest battle by fighters. A battle you didn't fight counts only if you saw it, and then only when you fought none. With two alike, the one with more fighters, then the one the report lists first. Every other result stays listed below it. Every battle of the turn also has a Watch marker on the map where it was fought; click it to watch that battle. The markers stay until the next turn starts. On the last turn of a game, the ending is never given away before the turn has played out.",
+	},
+	"war_horn": {
+		"title": "The war horn",
+		"text": "A horn call at the start of your turn, with one line at the head of the danger notice: \"War horn: the Clans' army ≈38 can reach Crownkeep; yours there 20\". It sounds when an enemy army you can see is stronger than what you have at your capital or with your ruler's army and can reach it this turn (the same test battles as Battle odds say it is not a likely win for you), and when your capital is besieged, its walls come down, or it falls. It sounds once per threat, and again only if that threat grows or a new one comes. It knows only what you see: ≈ is a glimpse, so there may be more, and armies hidden by fog never sound it. Its volume is the Effects volume in Settings.",
+	},
 }
+
+
+## The faction an entry belongs to (#285: "candlewake" for the preview faction's own rules), or "" for the game's shared rules.
+static func entry_faction(id: String) -> String:
+	return String(ENTRIES.get(id, {}).get("faction", ""))
+
+
+## Whether entry `id` belongs in the codex of a game that seats `factions` (#285): a faction's own entries only where that
+## faction plays, every shared entry always. A codex outside a game passes the factions a new game can seat.
+static func shown_for(id: String, factions: Array) -> bool:
+	var fid := entry_faction(id)
+	return fid.is_empty() or factions.has(fid)
 
 
 static func entry(id: String) -> Dictionary:
 	return ENTRIES.get(id, {})
 
 
+## The factions of the game the screens show (seat order), for the entries that name places (the forts list): GameScreen sets it
+## as it shows a game. Display only, never read by a rule; empty (the default, outside a game) reads as the Crown and the Clans,
+## so every Crown–Clans text is what it always was.
+static var shown_factions: Array = []
+## The map of the game the screens show (MapRegistry id; "" the default, the Twin Isle): the forts list names that map's forts.
+## GameScreen sets it with shown_factions. Display only.
+static var shown_map: String = ""
+
+## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
+## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
+const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
+
+
+## The text of entry `id` as the shown game reads it: text_for with shown_factions.
 static func text(id: String) -> String:
-	return entry(id).get("text", "")
+	return text_for(id, shown_factions, shown_map)
+
+
+## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
+## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
+## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
+## Maps: on any map but the default (`map_id`), the forts list is that map's own forts and capitals (MapRegistry.forts).
+static func text_for(id: String, factions: Array, map_id: String = "") -> String:
+	var t := String(entry(id).get("text", ""))
+	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
+	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
+		return t
+	return t.replace(FORTS_PHRASE, forts_named(factions if not factions.is_empty() else FactionData.LEGACY_PAIR, map_id))
+
+
+## The map's forts as a game of `factions` names them, in FORTS_PHRASE's order (FORTS_PHRASE itself for the Crown and the Clans).
+## Maps: on another map than the default (`map_id`), that map's forts and capitals in map order (MapRegistry.forts).
+static func forts_named(factions: Array, map_id: String = "") -> String:
+	var names := PackedStringArray()
+	var places: Array = Array(FORTS_PHRASE.replace(" and ", ", ").split(", "))
+	if MapRegistry.resolve(map_id) != MapRegistry.DEFAULT:
+		places = MapRegistry.forts(map_id)
+	for place in places:
+		var shown := String(place)
+		for fid in FactionData.capitals_for(factions, map_id):
+			if FactionData.capital_ground(String(fid), factions, map_id) == String(place):
+				shown = FactionData.capital_shown(String(fid), factions, map_id)
+		names.append(shown)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]

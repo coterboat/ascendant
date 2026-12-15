@@ -1,0 +1,111 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index d38d8a9..f64a616 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -852,12 +852,24 @@ func _recall_rate(pid: String, inside: Array, recalled: Array, threats: Array) -
+ func _size_garrison(cap: Province, home: Array) -> void:
+ 	var near := []
+ 	var far := []
++	# 12-10 (the Long Vigil's cheap falls): the Candlewake computer in a game of three looks one move further for the army that
++	# keeps its garrison home (AIWick.GUARD_REACH): its host, burning down away from harbours, is slow to come back. Every other
++	# seat, and every two-seat game, looks three moves out as before.
++	var reach: int = _wick.guard_reach() if _wick.on else 3
+ 	for e in _foes:
+ 		var d := _d(e.location, cap.id)
+ 		if d == 2:
+ 			near.append(e)
+-		elif d == 3:
++		elif d >= 3 and d <= 3:
+ 			far.append(e)
++	if reach > 3:
++		# ...but only while our armies within two moves of the capital (the home garrison aside) are weaker than that army: with
++		# the host near, it can come back in time.
++		for e in _foes:
++			if _d(e.location, cap.id) == reach:
++				var back: Array = _mine.filter(func(a): return a.location != cap.id and _d(a.location, cap.id) <= 2)
++				if _ratio(back, [e], 1.0, 1.0) < 1.0:
++					far.append(e)
+ 	if near.is_empty() and far.is_empty():
+ 		return
+ 	var threat: Array = _fog.top(near + far)  # M5-4: at the top of each sighting
+@@ -886,7 +898,13 @@ func _size_garrison(cap: Province, home: Array) -> void:
+ 	if not near.is_empty() and _ratio_units(garrison, _units(threat), bonus, 1.0) < 1.0:
+ 		_capital_short = true
+ 	var where := _places_text(near if not near.is_empty() else far)
+-	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
++	var moves := "two" if not near.is_empty() else "three"
++	if near.is_empty() and far.all(func(e): return _d(e.location, cap.id) > 3):
++		moves = "%d" % reach  # 12-10: only the Candlewake in a game of three looks this far
++		_note("Keeping the garrison in %s: an enemy army at %s is %s moves away, and our host, away from its harbours, could not be back in time to hold it." % [
++			cap.name, _places_text(far), moves])
++		return
++	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, moves])
+ 
+ 
+ ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
+diff --git a/ai/ai_wick.gd b/ai/ai_wick.gd
+index 28bd013..1560692 100644
+--- a/ai/ai_wick.gd
++++ b/ai/ai_wick.gd
+@@ -96,6 +96,9 @@ const PRESS_TURN := 8
+ ## every turn of waiting at its walls burns the host down.
+ const PRESS_STORM_PCT := 45
+ const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
++## 12-10: in a game of three, how many moves out a rival army keeps our capital's garrison home (AIPlayer._size_garrison; three
++## for everyone else): the Long Vigil fell cheaply in 21 of 60 games while the host was away.
++const GUARD_REACH := 4
+ ## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
+ const VIGIL_REACH := 3
+ 
+@@ -822,6 +825,12 @@ func deny_step(g: Dictionary) -> String:
+ 
+ # --- cwhost: pressing the win, and the host ---------------------------------------------------------------
+ 
++## How many moves out a rival army keeps our capital's garrison home (AIPlayer._size_garrison): GUARD_REACH in a game of three
++## (a fallen capital puts us out, and the host is slow to come back), 3 otherwise, as for every other seat.
++func guard_reach() -> int:
++	return GUARD_REACH if on and ai != null and EliminationRules.in_play(ai._state) else 3
++
++
+ ## Whether one rival is left in the game (cwhost): every rule of the host (merges, pressing, the cold army's march) plays only
+ ## then. In a game of three they handed the war to the third side (60 games on Noonfork: the Crown won 52%, the Clans 20%), so
+ ## there the computer plays as before until a rival is out.
+diff --git a/tests/test_ai_capital_cover.gd b/tests/test_ai_capital_cover.gd
+index f599bc2..fec0743 100644
+--- a/tests/test_ai_capital_cover.gd
++++ b/tests/test_ai_capital_cover.gd
+@@ -89,3 +89,34 @@ func test_in_a_game_of_three_the_siege_comes_home_to_cover_the_capital() -> void
+ 		"a note says why: %s" % [plan.notes])
+ 	assert_false(plan.orders.any(func(o): return o is SiegeOrder and o.action == SiegeOrder.STORM and o.province == st.fort),
+ 		"and no storm is ordered there")
++
++
++## 12-10, the Long Vigil's cheap falls: in a game of three the Candlewake computer keeps its garrison home against a rival army
++## AIWick.GUARD_REACH moves away that this turn's recruits alone would not hold; at that distance every other seat (and the
++## Candlewake in a two-seat game) looks no further than three moves.
++func test_in_a_game_of_three_the_candlewake_keeps_its_garrison_against_an_army_four_moves_out() -> void:
++	var errors := []
++	var s := GameState.create(SEED, [CROWN, CLANS, WAKE], {"sieges": true}, {}, errors, "noonfork")
++	assert_eq(errors, [], "a game of three builds")
++	for a in s.armies.duplicate():
++		if a.owner != IndependentData.FACTION_ID and a.ruler == null:
++			s.armies.erase(a)
++	var home := s.find_faction(WAKE).capital
++	var far := ""
++	var ids: Array = s.provinces.map(func(p): return p.id)
++	ids.sort()
++	for pid in ids:
++		if far.is_empty() and _d(s, String(pid), home) == AIWick.GUARD_REACH and not s.find_province(String(pid)).is_capital:
++			far = String(pid)
++	assert_true(not far.is_empty(), "a province %d moves from the Long Vigil" % AIWick.GUARD_REACH)
++	s.find_province(far).owner = CROWN
++	_army(s, CROWN, far, "knights", 12)
++	var guard := _army(s, WAKE, home, "wickwardens", 6)
++	s.find_faction(WAKE).gold = 0  # no recruits: only the garrison holds
++	var ai := AIPlayer.new()
++	ai.configure(SEED, 2)
++	var orders := ai.plan_orders(s, WAKE, SeededRNG.new(SEED), "normal")
++	var moved := orders.any(func(o): return o is MoveOrder and o.army_id == guard.id and o.to != home)
++	assert_false(moved, "the garrison stays home: %s" % [ai.last_plan_notes()])
++	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Keeping the garrison in") and String(n).contains("could not be back in time")),
++		"a note says why: %s" % [ai.last_plan_notes()])

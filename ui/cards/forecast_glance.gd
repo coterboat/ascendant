@@ -18,6 +18,9 @@ extends PanelContainer
 const ICON_PX := 20
 const MAX_LINES := 3
 
+## A new forecast shows (its lines may need another height: SelectionCards.fit_forecast_slot).
+signal shown
+
 var full_text := ""
 var glance := {}
 var stale := false
@@ -84,14 +87,11 @@ func show_glance(g: Dictionary, open_codex: Callable = Callable()) -> void:
 		l.name = "ForecastLine_%d" % i
 		l.text = String(lines[i])
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if not bool(g.get("ok", true)) and i == 1:
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # the rules' reason for a refused destination: two short lines
-			l.max_lines_visible = 2
-			l.custom_minimum_size.x = 60
-		else:
-			l.autowrap_mode = TextServer.AUTOWRAP_OFF
-			l.clip_text = true
-			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Newcomer round 13 (t27): a line never ends in "...". "if the Clans' ~30 come too: likely loss 0/..." was cut where its verdict
+		# was, and the player marched and lost 9 of 16. A line too long for the card wraps, whole, and the slot grows to hold it
+		# (SelectionCards.fit_forecast_slot).
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 60
 		l.add_theme_font_size_override("font_size", 15 if i == 0 else UiPalette.TYPE_SMALL)
 		l.add_theme_color_override("font_color", (UiPalette.NEGATIVE.lightened(0.25) if not bool(g.get("ok", true)) and i == 1
 			else (UiPalette.TEXT_PRIMARY if i == 0 else UiPalette.TEXT_SECONDARY)))
@@ -103,6 +103,26 @@ func show_glance(g: Dictionary, open_codex: Callable = Callable()) -> void:
 		CodexLink.attach(info_button, key, open_codex)
 	set_stale(false)
 	visible = true
+	shown.emit()
+
+
+## How tall the forecast is drawn `width` pixels wide, its lines wrapped whole (newcomer round 13: none is cut to "..."). Measured
+## from the lines' own fonts, so it holds before a layout pass gives the labels their width.
+func height_for(width: float) -> float:
+	var style := get_theme_stylebox("panel")
+	var sep := 8.0 * 2.0  # the row's separation, either side of the lines
+	var text_w := maxf(width - style.get_margin(SIDE_LEFT) - style.get_margin(SIDE_RIGHT) - icon_rect.get_combined_minimum_size().x
+		- info_button.get_combined_minimum_size().x - sep, 40.0)
+	var h := 0.0
+	for c in _lines_box.get_children():
+		if not (c is Label) or c.is_queued_for_deletion():
+			continue
+		var l := c as Label
+		var font := l.get_theme_font("font")
+		var fs := l.get_theme_font_size("font_size")
+		var rows := maxi(1, int(font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, text_w, fs).y / font.get_height(fs) + 0.5))
+		h += rows * (font.get_height(fs) + l.get_theme_constant("line_spacing"))
+	return ceilf(h + style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM) + 2.0)
 
 
 ## Nothing to show: no lines, no text, hidden.

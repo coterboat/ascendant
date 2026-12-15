@@ -665,7 +665,7 @@ func test_the_boards_legend_explains_magic_only_in_a_game_with_magic() -> void:
 	for word in ["gilt ring", "blue band", "Crimson veins", "eye", "pillar of light", "no direction", "thorns", "scaffolding", "Blood Moon", "Rituals phase", "Enchantments phase"]:
 		assert_true(lines.contains(word), "the magic legend says %s" % word)
 	var b := _board_for(s)
-	assert_true(b.overlay.legend_text().contains("Magic (the M5 preview)"), "the board's legend carries it in a game with magic")
+	assert_true(b.overlay.legend_text().contains("\n\nMagic:\n"), "the board's legend carries it in a game with magic")
 	assert_eq(b.overlay.LEGEND % [Models.block_rule_text(), lines], b.overlay.legend_text(), "and it is the old legend plus those lines")
 	_free_board(b)
 
@@ -822,6 +822,8 @@ func test_a_turns_ritual_and_enchantment_beats_all_play_on_the_board() -> void:
 		got[p["key"]] = true
 		assert_false(bool(p["skipped"]), "%s was not turned away by the pool" % p["key"])
 	for key in SpellPlan.BOARD_KEYS:
+		if key == "cast:flame":
+			continue  # CW-5: only the Candlewake cast Kindle, never in this Crown–Clans turn; tests/test_spell_plan_preview.gd plays it
 		assert_true(got.has(key), "the board played %s" % key)
 	# a caster the viewer can't see has no direction: the heralded moon and the fall start nowhere
 	for p in played:

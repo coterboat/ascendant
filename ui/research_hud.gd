@@ -6,7 +6,7 @@ extends RefCounted
 ## this" and "Swear the Oath" call GameSession.queue_research, so the order lands in the current player's
 ## order book like any other and is checked by the same rules.
 ##
-## The chip ("Research: Arbalests / 12/15 · this turn", or "Research: choose / 14 waiting" in the attention
+## The chip ("Research: Arbalests / 12/15 · this turn", or "Research: pick one / 14 points saved" in the attention
 ## colour) shows only in a game with paths, while a person gives orders; a click opens the panel. UX-1 (#194): the chips
 ## are the system row's Research and Magic buttons (TableHud.add_system_button), the progress badge being the chip's second line. The panel
 ## and the preview sit on the game's Overlays layer, so the codex opens above them. They follow the seat:
@@ -69,10 +69,12 @@ func refresh() -> void:
 		magic_chip.set_meta("breakdown", m.breakdown)
 		magic_chip.tooltip_text = "%s\n\n%s" % [TooltipText.from_breakdown(m.breakdown), TooltipText.wrap_text(String(m.tooltip))]
 		CodexLink.attach(magic_chip, String(m.codex), game.open_codex)
-	var c := PathView.chip(st, fid, game.session.current_orders())
+	var c := PathView.chip(st, fid, game.session.current_orders(), game.session.carried_research())
 	chip.text = String(c.text)
 	chip.add_theme_color_override("font_color", UiPalette.GILT if c.attention else UiPalette.TEXT_PRIMARY)
-	chip.tooltip_text = "%s\n\n%s" % [TooltipText.from_breakdown(c.breakdown), TooltipText.wrap_text("Click to open the research panel: your path, what each node does and when it would be done, and the enemy's path.")]
+	_set_attention(c.attention)
+	var lead := "" if String(c.tooltip).is_empty() else "%s\n\n" % TooltipText.wrap_text(String(c.tooltip))
+	chip.tooltip_text = "%s%s\n\n%s" % [lead, TooltipText.from_breakdown(c.breakdown), TooltipText.wrap_text("Click to open the research panel: your path, what each node does and when it would be done, and the enemy's path.")]
 	if MagicRules.has_magic(st):  # M5-8: a spell researched ahead of the road says what it does to your transformation
 		var target := String(Forecast.research(st, fid, game.session.current_orders()).get("target", ""))
 		var delay := Forecast.arcana_delay(st, fid, target, game.session.current_orders()) if not target.is_empty() else {}
@@ -86,6 +88,62 @@ func refresh() -> void:
 		else:
 			panel.state = st
 			panel.set_orders(game.session.current_orders(), panel.status_text)
+
+
+## Newcomer round 1 (picks piled up unseen behind a chip whose only signal was its text colour): while nothing is being
+## researched and nothing carries on by itself, the chip wears a gilt frame and a "!" pill on its corner, like the
+## Chronicle's unread badge, until something is chosen.
+var _attention_badge: PanelContainer = null
+
+
+func _set_attention(on: bool) -> void:
+	if on and _attention_badge == null:
+		_attention_badge = PanelContainer.new()
+		_attention_badge.name = "PickBadge"
+		_attention_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var style := StyleBoxFlat.new()
+		style.bg_color = UiPalette.GILT
+		style.set_corner_radius_all(9)
+		style.content_margin_left = 6
+		style.content_margin_right = 6
+		_attention_badge.add_theme_stylebox_override("panel", style)
+		var mark := Label.new()
+		mark.text = "!"
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.add_theme_font_size_override("font_size", 15)
+		mark.add_theme_color_override("font_color", UiPalette.KEYLINE_INK)
+		_attention_badge.add_child(mark)
+		chip.add_child(_attention_badge)
+		_attention_badge.anchor_left = 1.0
+		_attention_badge.anchor_right = 1.0
+		_attention_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_attention_badge.offset_left = 6.0
+		_attention_badge.offset_right = 6.0
+		_attention_badge.offset_top = -7.0
+		_attention_badge.offset_bottom = -7.0
+	if _attention_badge != null:
+		_attention_badge.visible = on
+	if on:
+		# The button's own box with a gilt border, so the chip keeps its size (nothing moves under the pointer).
+		var base = chip.get_theme_stylebox("normal")
+		if not base is StyleBoxFlat:
+			return
+		var frame: StyleBoxFlat = (base as StyleBoxFlat).duplicate()
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			if frame.get_content_margin(side) < 0.0:
+				frame.set_content_margin(side, base.get_margin(side))
+		frame.set_border_width_all(2)
+		frame.border_color = UiPalette.GILT
+		for st in ["normal", "hover"]:
+			chip.add_theme_stylebox_override(st, frame)
+	else:
+		for st in ["normal", "hover"]:
+			chip.remove_theme_stylebox_override(st)
+
+
+## True while the chip asks for a pick (the frame and the "!" pill are up).
+func asks_for_pick() -> bool:
+	return _attention_badge != null and _attention_badge.visible
 
 
 ## The chip: opens the research panel on your own path.

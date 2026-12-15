@@ -25,6 +25,9 @@ class_name TurnResolver
 ##   research     (games with paths, M4) each faction gains research and completes its target once it
 ##                is paid for (AscensionRules; _research_phase). Research orders set the target in orders.
 ##   rulers       (games with rulers, M2) Mending Light heals, rulers heal, due successors arrive.
+##   elimination  (games of three or more factions; EliminationRules) last of all, after "enchantments" too: a faction
+##                whose capital another faction owns now is out. Its armies leave the board, its provinces stand unowned
+##                and empty, and from the next turn its orders are dropped and every phase skips it.
 ##
 ## Musters (ARM-1, design/ARM1_SPLIT_MERGE.md §4; rules in MusterRules): there is no phase of their own. The orders phase
 ## begins with the muster pass: each faction in id order, its MusterOrders (split, merge, swap commanders) apply in the order
@@ -115,13 +118,20 @@ const MAGIC_PHASES := ["sacrifice", "orders", "rituals", "movement", "battles", 
 
 
 ## The phases of `state`'s game, in order: PHASES, PATH_PHASES with paths, MAGIC_PHASES with magic, and "sieges"
-## after "battles" when sieges are on (M3c, §6).
+## after "battles" when sieges are on (M3c, §6). CW-1 (#252, design/CANDLEWAKE.md §2.2): in a game where a faction marks its
+## land, "wake" after "recruitment", and where a faction keeps a flame, "wick" after it, both before "income".
 static func phases(state: GameState) -> Array:
 	var out: Array = (PATH_PHASES if state != null and state.paths else PHASES).duplicate()
 	if state != null and state.magic:
 		out = MAGIC_PHASES.duplicate()
 	if state != null and state.sieges:
 		out.insert(out.find("battles") + 1, SIEGES_PHASE)
+	if MarkRules.in_play(state):
+		out.insert(out.find("income"), MarkRules.PHASE)
+	if WickRules.in_play(state):
+		out.insert(out.find("income"), WickRules.PHASE)
+	if EliminationRules.in_play(state):
+		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	return out
 
 
@@ -133,6 +143,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var resolver: BattleResolver = battle_resolver if battle_resolver != null else AutoBattleResolver.new()
 	var rng := SeededRNG.new(turn_seed)
 	var events: Array = []
+	orders_by_faction = _without_out(s, orders_by_faction)  # three-seat games: a faction that is out gives no orders
 
 	_sacrifice_phase(s, orders_by_faction, events)  # M2-6: first, so every other order sees the new mandates
 	var tainted := _muster_phase(s, orders_by_faction, events)  # ARM-1: first in the orders phase, before any order is checked
@@ -156,10 +167,13 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
 	_capture(s, battle_sites, events)
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
+	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
+	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
 	_income(s, events)
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
-	_enchantments_phase(s, events)  # M5-6: games with magic only, last
+	_enchantments_phase(s, events)  # M5-6: games with magic only
+	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
 
 	s.current_turn += 1
 	return {"new_state": s, "events": events}
@@ -321,9 +335,44 @@ static func check_recruit(state: GameState, faction_id: String, order, gold_avai
 			var fort := SiegeRules.check_recruit_at(state, faction_id, faction.capital, ut, at_count, start_state)
 			if not fort.is_empty():
 				return fort
+	if MarkRules.is_poured(ut):  # CW-12 (design/CANDLEWAKE.md §4.5): poured only where its own mark runs deep enough
+		var place := faction.capital if at.is_empty() else at
+		if at == RecruitOrder.AT_RULER:
+			place = muster_province(start_state if start_state != null else state, faction_id)
+		var poured := MarkRules.pour_reason(state, faction_id, ut, place)
+		if not poured.is_empty():
+			return _reject("needs_mark_stage", poured)
 	var price := RulerRules.recruit_price(state, faction_id, ut)
 	if price > gold_available:
 		return _reject("not_enough_gold", "%s cost %d gold, but you only have %d gold left." % [ut.name, price, gold_available])
+	return {}
+
+
+## CW-2 (#253, design/CANDLEWAKE.md §2.1): whether a recruit's `into` may be given: NEW_PREFIX and a group (letters, digits or
+## "_"), or an army of yours at `place` (where the recruit is made) that is not a ruler's and, for a commander, has none.
+## {} when it may, otherwise {"code", "reason"}. Siege engines join the army that carries them and name none.
+static func check_into(state: GameState, faction_id: String, order: RecruitOrder, place: String) -> Dictionary:
+	var into := order.into
+	if into.is_empty():
+		return {}
+	var ut := recruitable_type(state.find_faction(faction_id), order.unit_type_id, state)
+	if ut != null and SiegeRules.is_engine(ut):
+		return _reject("engine_into", "A siege engine joins the army that carries it; it can't name an army to join.")
+	if order.is_new_army():
+		var group := into.trim_prefix(RecruitOrder.NEW_PREFIX)
+		if group.is_empty() or not group.is_valid_identifier():
+			return _reject("bad_into", "A recruit for a new army names its group in letters and digits, like \"new:a\".")
+		return {}
+	var army := state.find_army(into)
+	if army == null or army.owner != faction_id:
+		return _reject("unknown_into", "There is no army of yours by that name to join. Pick one of your armies at %s, or a new army." % _province_name(state, place))
+	if army.location != place:
+		return _reject("into_elsewhere", "%s is at %s, but these recruits are made at %s. Pick an army there, or a new army." % [
+			RulerRules._cap(TurnReportText.army_name(state, army.id, faction_id)), _province_name(state, army.location), _province_name(state, place)])
+	if army.ruler != null:
+		return _reject("into_ruler", "%s travels alone: recruits never join a ruler's army." % RulerRules._cap(TurnReportText.army_name(state, army.id, faction_id)))
+	if ut != null and ut.is_commander and army.commander != null:
+		return _reject("into_led", "%s already has a commander. Pick an army without one, or a new army." % RulerRules._cap(TurnReportText.army_name(state, army.id, faction_id)))
 	return {}
 
 
@@ -374,7 +423,7 @@ static func muster_province(start_state: GameState, fid: String) -> String:
 
 ## The first ruler id (in data order) whose ability is `ability_id`, for naming the ability.
 static func _first_ruler_with(ability_id: String) -> String:
-	for r in RulerData.RULERS:
+	for r in RulerRules.all_rulers():
 		if String(r.get("ability", "")) == ability_id:
 			return r.id
 	return ""
@@ -426,7 +475,12 @@ static func recruit_cost(state: GameState, faction_id: String, unit_type_id: Str
 ## are counted per fort against its limit (results add "fort", "count", "limit"); and a siege engine needs an
 ## army with a fighter at its fort to carry it, one standing there now or one a recruit earlier in the list
 ## forms, or it is refused at no cost.
-static func price_recruits(state: GameState, faction_id: String, orders: Array, start_state: GameState = null, reserved: int = 0) -> Dictionary:
+## Newcomer round 1 (a Siege Ram refused only after End turn): `marches` ({army id: province}, marches_of) are the faction's queued
+## marches, for a check made before the turn resolves. Movement runs before recruitment, so an army marching out of a fort can't
+## carry an engine recruited there, and one marching in can; the check made while ordering counts them the same way. The
+## recruitment phase passes none: its `state` is the board after movement.
+static func price_recruits(state: GameState, faction_id: String, orders: Array, start_state: GameState = null, reserved: int = 0,
+		marches: Dictionary = {}) -> Dictionary:
 	var start := start_state if start_state != null else state
 	var faction := state.find_faction(faction_id)
 	var gold_before := (faction.gold if faction else 0) - reserved  # M5-5: gold queued rituals reserve comes off first
@@ -453,9 +507,9 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 			check.reason = "%s Your queued rituals hold %d of your %d gold." % [String(check.reason), reserved, gold_before + reserved]
 		var ut: UnitType = recruitable_type(faction, order.unit_type_id, state) if check.is_empty() else null
 		var engine := SiegeRules.is_engine(ut)
-		if engine and _carrier_room(state, faction_id, place, carriers) <= 0:
-			check = _reject("engine_no_army", "%s need an army at %s to carry them: recruit troops there first, or march an army in. No gold is spent." % [
-				SiegeRules.engine_plural(faction_id), _province_name(state, place)])
+		if engine and _carrier_room(state, faction_id, place, carriers, marches) <= 0:
+			check = _reject("engine_no_army", "%s need an army at %s to carry them%s: recruit troops there first, or march an army in. No gold is spent." % [
+				SiegeRules.engine_plural(faction_id), _province_name(state, place), _no_carrier_why(state, faction_id, place, marches)])
 		if check.is_empty():
 			var price := RulerRules.recruit_price(state, faction_id, ut)
 			gold -= price
@@ -471,7 +525,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 				"province": province, "max_hp": max_hp, "hp": 0 if engine else AscensionRules.arrival_hp(state, faction_id, ut, max_hp)}
 			if not place.is_empty():
 				at_counts[place] = int(at_counts.get(place, 0)) + 1
-				_carrier_room(state, faction_id, place, carriers)
+				_carrier_room(state, faction_id, place, carriers, marches)
 				if engine:
 					carriers[place].room = int(carriers[place].room) - 1
 				elif not bool(carriers[place].army):
@@ -486,6 +540,41 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 		else:
 			results.append({"ok": false, "order": order, "at": at, "code": check.code, "reason": check.reason})
 	return {"gold_before": gold_before, "spent": gold_before - gold, "gold_after": gold, "results": results}
+
+
+## Why no army at `place` can carry an engine, for the refusal (newcomer round 1: "King Corvane I at Crownkeep" stood there, and the
+## old words didn't say why he wouldn't do): "" when no army of yours is there at all; otherwise " (the army there marches out
+## first: marches come before recruits)" or " (a ruler's army never carries siege engines)" or " (the armies there carry all they can)".
+static func _no_carrier_why(state: GameState, faction_id: String, place: String, marches: Dictionary) -> String:
+	var leaving := false
+	var ruler := false
+	var full := false
+	for a in state.armies:
+		if a.owner != faction_id or a.location != place:
+			continue
+		if String(marches.get(a.id, place)) != place:
+			leaving = true
+		elif a.ruler != null:
+			ruler = true
+		elif not a.units.is_empty() or a.commander != null:
+			full = true
+	if leaving:
+		return " (the army there marches out this turn, and marches come before recruits)"
+	if full:
+		return " (the armies there carry all they can)"
+	if ruler:
+		return " (a ruler's army never carries siege engines)"
+	return ""
+
+
+## The faction's queued marches as {army id: the province it marches to} (MoveOrders in `orders`), for checks made before the turn
+## resolves (price_recruits' `marches`).
+static func marches_of(orders: Array) -> Dictionary:
+	var out := {}
+	for o in orders:
+		if o is MoveOrder:
+			out[o.army_id] = o.to
+	return out
 
 
 ## A Fortify order's price (M3c, §2.4): its checks (SiegeRules.check_fortify, against the start of the turn and,
@@ -505,12 +594,12 @@ static func _price_fortify(state: GameState, faction_id: String, order: FortifyO
 
 ## How many more engines `faction_id`'s armies at `place` can carry (M3c, §5), worked out once from `state` and
 ## then kept in `carriers` as recruits are priced.
-static func _carrier_room(state: GameState, faction_id: String, place: String, carriers: Dictionary) -> int:
+static func _carrier_room(state: GameState, faction_id: String, place: String, carriers: Dictionary, marches: Dictionary = {}) -> int:
 	if not carriers.has(place):
 		var room := 0
 		var army := false
 		for a in state.armies:
-			if a.owner == faction_id and a.location == place and a.ruler == null:
+			if a.owner == faction_id and String(marches.get(a.id, a.location)) == place and a.ruler == null:
 				army = true
 				if SiegeRules.can_carry(a):
 					room += FortData.ARMY_ENGINES_MAX - a.engines
@@ -686,6 +775,8 @@ static func _muster_events(s: GameState, fid: String, info: Dictionary, events: 
 			numbers = {"from": info.from, "to": info.to, "units": info.units.duplicate(), "commander": info.commander, "engines": info.engines}
 	if not info.outside.is_empty():
 		numbers["outside"] = info.outside.duplicate(true)
+	if info.has("flame"):
+		numbers["flame"] = info.flame.duplicate()  # CW-2: the flame the army it joined fell to (a merge takes the lower)
 	var e := _event(type, "orders", province, [fid], armies, "order", numbers, "", MusterRules.CODEX)
 	e["text"] = MusterRules.event_sentence(s, e)
 	events.append(e)
@@ -1077,6 +1168,7 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
+	WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
 	return winner
 
 
@@ -1279,8 +1371,8 @@ static func _rulers_phase(s: GameState, events: Array) -> void:
 
 # --- the rituals and enchantments phases (M5-6, #117; design/M5_MAGIC_FOG.md §6.3, §9) ---------------------
 # Games with magic only. The rituals phase comes after orders and before movement: every cast order that passed its
-# checks is cast in MagicRules.ritual_queue's order (kinds: wards, curses, blessings, summons, raisings, global, sight;
-# then faction id; then the order given), each through MagicRules.ritual_effect, which re-checks it, pays it and applies
+# checks is cast in MagicRules.ritual_queue's order (kinds: wards, curses, blessings, CW-5's flame, summons, raisings, global,
+# sight; then faction id; then the order given), each through MagicRules.ritual_effect, which re-checks it, pays it and applies
 # it. Spells and rituals never draw from the RNG. Events (codex in brackets; FogData.AUDIENCE says who reads each under
 # fog, by default only its first faction):
 #   ritual_cast          the ritual was paid and took effect: who, from where, the price and what it does [spell_<id>]
@@ -1324,7 +1416,10 @@ static func _rituals_phase(s: GameState, casts: Dictionary, events: Array) -> vo
 					_blood_event(s, fid, fx, from, events)
 				continue
 		var where := [from] if target.is_empty() or target[0] == from else [from, target[0]]
-		events.append(_event("ritual_cast", "rituals", where, [fid], [order.army_id], "cast_order", numbers, MagicRules.cast_text(s, fx), codex))
+		var cast_by := [order.army_id]
+		if fx.has("kindled") and String(fx.kindled.army) != order.army_id:
+			cast_by.append(String(fx.kindled.army))  # CW-5: the army Kindle warmed
+		events.append(_event("ritual_cast", "rituals", where, [fid], cast_by, "cast_order", numbers, MagicRules.cast_text(s, fx), codex))
 		if int(fx.hp) > 0:
 			_blood_event(s, fid, fx, from, events)
 		if not String(fx.enchantment).is_empty():
@@ -1349,7 +1444,8 @@ static func _rituals_phase(s: GameState, casts: Dictionary, events: Array) -> vo
 				{"province": fx.target, "of": fx.read, "blocked": not String(fx.blocked).is_empty(), "blocked_by": fx.blocked,
 					"reading": Dictionary(fx.reading).duplicate(true)}, MagicRules.reading_text(s, fx), "spell_far_sight"))
 		var owner := s.find_province(order.target).owner if s.find_province(order.target) != null else ""
-		if not owner.is_empty() and owner != fid and s.find_faction(owner) != null:
+		# CW-5: Kindle lands on the caster's own army, not on the land, so the land's owner is told nothing new
+		if not owner.is_empty() and owner != fid and s.find_faction(owner) != null and String(fx.kind) != "flame":
 			events.append(_event("ritual_fell", "rituals", target, [owner, fid], [], String(fx.kind),
 				{"ritual": fx.ritual, "faction": fid, "province": fx.target, "until_turn": fx.until_turn,
 					"budget": int(MagicRules.spell_numbers(order.ritual, int(fx.bonus)).value), "read": fx.read == owner,
@@ -1515,7 +1611,9 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			_faction_name(s, fid), p.income]
 		if not previous.is_empty():
 			text += " %s lost it." % _faction_name(s, previous)
-		if not capital_of.is_empty():
+		if not capital_of.is_empty() and EliminationRules.in_play(s):
+			text += " This is the capital of %s: they are out of the game." % _faction_name(s, capital_of)  # three seats
+		elif not capital_of.is_empty():
 			text += " This is the capital of %s: they cannot recruit until they retake it." % _faction_name(s, capital_of)
 		var involved := [fid] if previous.is_empty() else [fid, previous]
 		var numbers := {"income": p.income, "is_capital": not capital_of.is_empty()}
@@ -1638,6 +1736,7 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 		var faction := s.find_faction(fid)
 		var priced := price_recruits(s, fid, list, start)
 		faction.gold = priced.gold_after
+		var groups := {}  # CW-2: "new:<group>" -> the army that group formed this turn
 		for r in priced.results:
 			if not r.ok:
 				events.append(_rejected_event(s, fid, r.order, r, "recruitment"))
@@ -1650,10 +1749,15 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 				_recruit_engine(s, faction, ut, r, events)  # M3c
 				continue
 			var with_ruler: bool = r.at == RecruitOrder.AT_RULER
-			var placed := _add_recruit(s, faction, ut, r.province)
+			var into: String = String(r.order.into) if r.get("order") is RecruitOrder else ""
+			var placed := _add_recruit(s, faction, ut, r.province, into, groups)
 			var army: Army = placed.army
 			var joined: String
-			if placed.created:
+			if not String(placed.fell_back).is_empty():
+				# CW-2 (§2.1): the army it named is no longer there, so the recruits form a new army, and the report says so.
+				joined = "%s was no longer there to join, so they form a new army: the %s." % [
+					RulerRules._cap(TurnReportText.army_name(s, String(placed.fell_back), fid)), army_label(s, army)]
+			elif placed.created:
 				joined = "They form a new army: the %s." % army_label(s, army)
 			elif ut.is_commander:
 				joined = "They now lead the %s." % army_label(s, army)
@@ -1679,6 +1783,10 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 				numbers["max_hp"] = placed.max_hp
 				numbers["blood_levy"] = AscensionRules.blood_levy_divisor(s, fid)
 				text += " " + AscensionRules.arrival_text(ut, int(placed.hp), int(placed.max_hp), int(numbers.blood_levy))
+			if not placed.cooled.is_empty():
+				# CW-2: only a recruit that cooled the army it joined carries this, so every other event is unchanged.
+				numbers["flame"] = placed.cooled.duplicate()
+				text += " It cools the army from flame %d to %d." % [int(placed.cooled.from), int(placed.cooled.to)]
 			if not placed.outside.is_empty():
 				# ARM-1 (§2.1): only a recruit that joined an army under a blessing carries these, so every other event is unchanged.
 				numbers["outside_blessing"] = String(placed.outside.id)
@@ -1730,21 +1838,41 @@ static func _recruit_engine(s: GameState, faction: Faction, ut: UnitType, r: Dic
 ## army: a ruler travels alone (RulesCodex "ruler_army").
 ## Returns {"army": the army it joined, "created": true if that army was formed by this recruit, "hp" (the hp
 ## it arrives with), "max_hp"}. M4-2: under Blood Levy a regular recruit arrives missing a quarter of its hp.
-static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location: String = "") -> Dictionary:
+static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location: String = "", into: String = "",
+		groups: Dictionary = {}) -> Dictionary:
 	var where := faction.capital if location.is_empty() else location
 	var army: Army = null
 	var created := false
-	for a in _sorted_armies(s):
-		if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
-			army = a
-			break
+	var fell_back := ""
+	if into.begins_with(RecruitOrder.NEW_PREFIX):
+		army = s.find_army(String(groups.get(into, "")))  # CW-2: the army an earlier order of its group formed this turn
+	elif not into.is_empty():
+		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
+		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
+				and (not ut.is_commander or named.commander == null):
+			army = named
+		else:
+			fell_back = into
+	else:
+		for a in _sorted_armies(s):
+			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
+				army = a
+				break
 	if army == null:
 		army = Army.new()
 		army.id = s.new_army_id(faction.id)
 		army.owner = faction.id
 		army.location = where
+		WickRules.light(s, army)  # CW-1: recruits forming a new army start it at its start flame (§2.1)
 		s.armies.append(army)
 		created = true
+		if into.begins_with(RecruitOrder.NEW_PREFIX):
+			groups[into] = army.id
+	var cooled := {}
+	if not created and not ut.is_commander and army.flame > WickRules.start_flame(s, faction.id):
+		# CW-2 (design/CANDLEWAKE.md §2.1): recruits cool what they join, to their own (start) flame. A commander doesn't.
+		cooled = {"from": army.flame, "to": WickRules.start_flame(s, faction.id)}
+		army.flame = int(cooled.to)
 	var unit := Unit.new(ut, faction.id)
 	var max_hp := unit.current_hp
 	if ut.is_commander:
@@ -1762,7 +1890,8 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 			unit.add_status(UnitStatus.OUTSIDE_BLESSING, String(outside.id))
 		else:
 			outside = {}
-	return {"army": army, "created": created, "hp": unit.current_hp, "max_hp": max_hp, "outside": outside}
+	return {"army": army, "created": created, "hp": unit.current_hp, "max_hp": max_hp, "outside": outside, "cooled": cooled,
+		"fell_back": fell_back}
 
 
 static func _income(s: GameState, events: Array) -> void:
@@ -2174,12 +2303,28 @@ static func _edge_key(a: String, b: String) -> String:
 	return "%s|%s" % [a, b] if a < b else "%s|%s" % [b, a]
 
 
+## The factions still in the game, in id order: every phase that goes faction by faction skips one that is out
+## (EliminationRules; nobody is ever out in a two-seat game, so it lists them all there).
 static func _faction_ids(s: GameState) -> Array:
 	var ids := []
 	for f in s.factions:
+		if f.out_turn > 0:
+			continue
 		ids.append(f.id)
 	ids.sort()
 	return ids
+
+
+## `orders_by_faction` without the orders of a faction that is out (the same Dictionary when nobody is).
+static func _without_out(s: GameState, orders_by_faction: Dictionary) -> Dictionary:
+	var out := {}
+	var dropped := false
+	for fid in orders_by_faction:
+		if EliminationRules.is_out(s, str(fid)):
+			dropped = true
+			continue
+		out[fid] = orders_by_faction[fid]
+	return out if dropped else orders_by_faction
 
 
 static func _sorted_factions(s: GameState) -> Array:

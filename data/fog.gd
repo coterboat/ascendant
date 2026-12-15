@@ -11,7 +11,7 @@ const SIGHT := {"owned": 1, "army": 1, "fort": 2, "commander": 2, "ruler": 2, "s
 
 ## Scouts (§2.3): unit types that see 2 provinces. Transformations keep the id, so Iron Knights and Thornthrowers
 ## are scouts too. Thornwolves arrive with magic (M5-6). New factions add rows.
-const SCOUTS := ["knights", "fangthrowers", "seraphs", "thornwolves"]
+const SCOUTS := ["knights", "fangthrowers", "seraphs", "thornwolves", "gleaners"]  # CW-2: the Gleaners are the Candlewake's scouts
 
 ## The sight levels (§2.3), best first: id -> the words players read.
 const LEVELS := ["clear", "glimpse", "veiled"]
@@ -99,6 +99,17 @@ const AUDIENCE := {
 	# ritual event (ritual_fell to the land's owner, the caster's own casts, payments, readings, heals) goes to its
 	# first faction alone, the default.
 	"curse_bit": {"whole": "actor", "others": "rebuilt_named"},
+	# CW-1 (#252, design/CANDLEWAKE.md §2.4, §3.1): flames are their owner's alone (a rival never learns which unseen army found
+	# harbour where), and so is a Harvest (a rival sees the risen through its sight); the marks on the land are public
+	"flame_changed": {"whole": "actor", "others": "none"},
+	"guttered": {"whole": "actor", "others": "none"},
+	"harvest": {"whole": "actor", "others": "none"},
+	"mark_stage": {"whole": "actor", "others": "rebuilt"},
+	"scar_formed": {"whole": "actor", "others": "rebuilt"},
+	"scar_consumed": {"whole": "actor", "others": "rebuilt"},
+	"risen": {"whole": "actor", "others": "none"},  # CW-3: the dead rise in their owner's report; a rival sees the army when it sees the land
+	# a faction going out of a three-seat game is told to everyone (EliminationRules): its capital, its captor, how much left
+	"faction_out": {"whole": "all", "others": "none"},
 	# the end of the game: the fog lifts (§2.1)
 	"game_over": {"whole": "all", "others": "none"},
 }
@@ -122,12 +133,17 @@ const SAFE_NUMBERS := {
 	"ritual_cast": ["ritual", "until_turn"],
 	"ritual_fell": ["ritual", "faction", "until_turn", "budget"],
 	"curse_bit": ["ritual", "until_turn", "budget", "province"],
+	"mark_stage": ["province", "stage"],  # CW-1
+	"scar_formed": ["province", "stage", "until_turn"],
+	"scar_consumed": ["province", "stage"],
 	"move": ["faction", "from", "to", "total", "types"],
 }
 
 ## The texts of rebuilt and synthetic events (§2.8). {placeholders} are filled from the event's safe numbers and
 ## the public names of the provinces, factions, nodes and unit types they name, never from the resolver's own text.
-## A template whose key ends in a suffix ("captured_capital") is a sentence added when its numbers say so.
+## A template whose key ends in a suffix ("captured_capital") is a sentence added when its numbers say so. A sentence
+## may open with a name written for running text ({faction} is "the Aurel Crown"): FogRules capitalises the first
+## letter of every sentence once a template is filled (#284).
 const TEXT := {
 	"captured": "{faction} captured {province}. It now pays them {income} gold per turn.",
 	"captured_lost": " {previous} lost it.",
@@ -149,8 +165,15 @@ const TEXT := {
 	"ritual_cast": "{faction} cast {ritual}, in effect through turn {until_turn}.",
 	"ritual_fell": "{ritual} fell on {province} ({faction}), through turn {until_turn}.",
 	"curse_bit": "Your {ritual} bit {faction}'s fighters at {province}: it takes up to {budget} hit points a turn from them, through turn {until_turn}.",
+	# CW-1: the same words MarkRules.event_sentence gives the marks' owner (they are public)
+	"mark_stage": "{Province} wakes: {stage_name}.",
+	"scar_formed": "A cold wake forms at {province}.",
+	"scar_consumed": "{Province} relights.",
 	"move": "An army of {faction} ({fighters}: {types}) marched from {from} to {to}.",
 	"move_away": "An army of {faction} ({fighters}: {types}) marched out of {from} toward {to}, out of your sight.",
+	# newcomer round 7 (SEEN_IN_SIGHT): what a rival that keeps a flame did where the viewer could see it
+	"ritual_seen": "You saw {faction} cast {ritual} at {province}. {what}",
+	"risen_seen": "The dead rose for {faction} at {province}, in your sight{count}. {how}",
 	# synthetic events (§2.8): what is left over between the view before the turn and the view after it
 	"sighting_changed": "You now see {fighters} of {faction} at {province} ({level}).",
 	"sighting_lost": "You no longer see that army of {faction} at {province}.",
@@ -158,6 +181,14 @@ const TEXT := {
 	"army_changed": "Your army at {province} now holds {fighters}.",
 	"army_gone": "Your army at {province} is gone.",
 }
+
+## Newcomer round 7 ("their rituals and the dead rising were never visible or announced"): the events of a rival that keeps a flame
+## (WickRules) that a viewer who is not their whole audience is shown anyway, rebuilt, when it saw where they happened: a ritual cast
+## from a province it could see as the turn began (the rituals come first), and the dead rising (the Wake's Risen, a Harvest) in a
+## province it can see as the turn ends. Only the safe numbers below go in. A global ritual is already heralded to everyone ("rebuilt_if_global").
+## {true event type: the type the viewer gets}. FogRules.filter_events; the intel (FogRules.learn) never reads these.
+const SEEN_IN_SIGHT := {"ritual_cast": "ritual_seen", "risen": "risen_seen", "harvest": "risen_seen"}
+const SEEN_NUMBERS := {"ritual_seen": ["ritual", "until_turn"], "risen_seen": ["unit", "count"]}
 
 ## The codex entry each synthetic event links (§11.4).
 const SYNTHETIC_CODEX := {"sighting_changed": "sight", "sighting_lost": "sight", "memory_added": "last_seen",

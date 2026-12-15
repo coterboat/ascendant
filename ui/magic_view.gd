@@ -175,8 +175,7 @@ static func who_casts_text(state: GameState, fid: String, spell_id: String) -> S
 	var casters := "your %s" % mage
 	if rm.get("schools", []).has(school):
 		casters += " or %s" % ruler
-	var cost := "%d gold a wolf" % int(MagicRules.spell_data(spell_id).cost) if String(MagicRules.spell_data(spell_id).get("summon", "")) == "thornwolves" \
-		else "%d gold" % int(price.gold)
+	var cost := MagicRules.price_words(spell_id) if MagicRules.is_pack(spell_id) else "%d gold" % int(price.gold)
 	return "Cast on the map with a cast order by %s, for %s. The casting army holds that turn." % [casters, cost]
 
 
@@ -287,11 +286,22 @@ static func casters_text(state: GameState, fid: String) -> String:
 	return "Your casters: %s." % "; ".join(parts)
 
 
+## #297: the Magic tab's line while no army of `fid` holds a caster: names this faction's own mage, and its ruler only when that
+## ruler casts in battle (never another faction's ruler).
+static func no_caster_hint(state: GameState, fid: String) -> String:
+	var mage := String(MagicRules.mage_data(fid).get("name", "a mage"))
+	var how := "recruit a %s" % mage if MagicRules.knows_a_spell(state, fid) else "learn a spell, then recruit a %s" % mage
+	var f := state.find_faction(fid) if state != null else null
+	if f != null and f.has_ruler() and MagicRules.ruler_magic(f.ruler_type).get("battle", false) == true:
+		how += ", or bring %s to an army" % RulerRules.current_name(state, fid)
+	return "No army of yours holds a caster yet: %s. Then each army's casts are previewed here." % how
+
+
 static func number_words(b: Dictionary) -> String:
 	var label := String(b.total_label)
 	var unit := label.get_slice("(", 1).trim_suffix(")") if label.contains("(") else ""
-	if unit == "most wolves":
-		return "up to %d wolves" % int(b.total)
+	if unit.begins_with("most "):  # CW-5: a pack's most bodies, wolves or Snuffed
+		return "up to %d %s" % [int(b.total), unit.trim_prefix("most ")]
 	return "%d %s" % [int(b.total), unit] if not unit.is_empty() else str(int(b.total))
 
 
@@ -497,7 +507,11 @@ static func chip(state: GameState, fid: String, orders: Array = []) -> Dictionar
 	if casts > 0:
 		parts.append("%s queued: each holds its army this turn. %s" % [TooltipText.count(casts, "ritual"), String(Forecast.cast_budget(state, fid, orders).text)])
 	for e in view.enchantments:
-		if String(e.kind) == "global":
+		if String(e.kind) == "global" and int(MagicRules.spell_data(String(e.ritual)).get("flame_bonus", 0)) > 0:  # CW-5: Bonfire Night
+			parts.append("%s (%s) is up through turn %d: in every battle %s regulars fight %d flame hotter." % [
+				MagicRules.spell_name(String(e.ritual)), MagicRules._faction_display(view, String(e.faction)), int(e.until_turn),
+				"your" if String(e.faction) == fid else "its", int(MagicRules.spell_data(String(e.ritual)).flame_bonus)])
+		elif String(e.kind) == "global":
 			parts.append("%s (%s) is up through turn %d: in every battle %s fighters heal back %s of the damage they deal." % [
 				MagicRules.spell_name(String(e.ritual)), MagicRules._faction_display(view, String(e.faction)), int(e.until_turn),
 				"your" if String(e.faction) == fid else "its", MagicRules.moon_share_word()])
@@ -617,5 +631,6 @@ static func _change_words(before: GameState, after: GameState, fid: String, spel
 		"ward":
 			return "%s lasts %d turns instead of %d." % [name, int(mage_now.duration) + 1, int(mage_was.duration) + 1]
 		"summon":
-			return "%s calls up to %d wolves instead of %d." % [name, int(mage_now.count), int(mage_was.count)]
+			return "%s calls up to %d %s instead of %d." % [name, int(mage_now.count), String(MagicRules.pack_words(spell_id).get("many", "wolves")),
+				int(mage_was.count)]  # CW-5
 	return ""

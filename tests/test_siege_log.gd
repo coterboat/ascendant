@@ -34,7 +34,7 @@ func _cases() -> Array:
 	return [
 		["a storm", -1, [], {CLANS: [storm]}, [["storm", "storm"]]],
 		["a sally", -1, [], {CROWN: [SiegeOrder.sally("kingdom-1")]}, [["open", "sally"]]],
-		["a relief", -1, [], {CROWN: [relief]}, [["open", "relief"]]],
+		["a relief (ticket 15: the garrison comes out beside it)", -1, [], {CROWN: [relief]}, [["open", "relief_sally"]]],
 		["a relief and a sally", -1, [], {CROWN: [relief, SiegeOrder.sally("kingdom-1", "kingdom-3")]}, [["open", "relief_sally"]]],
 		["a gate battle, then the storm", -1, ["beasts-4"], {CLANS: [storm], CROWN: [SiegeOrder.sally("kingdom-1")]},
 			[["open", "gate"], ["storm", "storm"]]],

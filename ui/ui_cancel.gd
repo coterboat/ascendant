@@ -24,6 +24,12 @@ extends RefCounted
 ##   topmost() -> String                             the layer cancel() would close now ("menu" for the menu step)
 ##   is_open(layer) -> bool
 ##   signal cancelled(layer)
+##   UiCancel.tooltip_up(viewport) / hide_tooltip(viewport)   whether Godot's hover tooltip shows, and hide it (see below)
+##
+## While a hover tooltip shows, Godot's GUI takes the Esc press to hide it, and nothing behind it sees the key, so a player who
+## had just hovered a province read "Esc to cancel" and pressed Esc, and the march pick went on (newcomer playtest, 12-09, turn 4).
+## The game screen asks tooltip_up() in its _input, before the GUI takes the key, and then runs cancel() and hides the tooltip
+## itself: one Esc closes what the screen says it closes, tooltip or not.
 
 signal cancelled(layer: String)
 
@@ -86,3 +92,24 @@ func _first_open(layer: String) -> Dictionary:
 		if (p.open as Callable).is_valid() and bool((p.open as Callable).call()):
 			return p
 	return {}
+
+
+## True while Godot's hover tooltip shows in `viewport` (an embedded PopupPanel of the "TooltipPanel" variation).
+static func tooltip_up(viewport: Viewport) -> bool:
+	return _tooltip(viewport) != null
+
+
+## Hides the hover tooltip, if one shows.
+static func hide_tooltip(viewport: Viewport) -> void:
+	var tip := _tooltip(viewport)
+	if tip != null:
+		tip.hide()
+
+
+static func _tooltip(viewport: Viewport) -> Window:
+	if viewport == null:
+		return null
+	for w in viewport.get_embedded_subwindows():
+		if w is PopupPanel and w.visible and (w as PopupPanel).theme_type_variation == &"TooltipPanel":
+			return w
+	return null

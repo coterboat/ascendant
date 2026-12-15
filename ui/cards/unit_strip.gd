@@ -49,7 +49,7 @@ func _unit_chip(state: GameState, army: Army, u: Unit, is_commander: bool, reque
 	chip.unit_ref = u
 	chip.army_id = army.id
 	chip.is_commander = is_commander
-	var card := Art.portrait_card(u.type.id, portrait_size, army.owner, Art.Crop.FACE)
+	var card := Art.portrait_card(u.type.id, portrait_size, army.owner, Art.Crop.FACE, Color(0, 0, 0, 0), u.type.name)  # newcomer round 6: its name now
 	card.texture = Art.unit_portrait(state, army.owner, u.type.id)
 	chip.setup(card, u.current_hp, u.type.hp, bars)
 	var who := ("%s, the commander" % u.type.name) if is_commander else u.type.name

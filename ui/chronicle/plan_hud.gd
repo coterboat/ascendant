@@ -31,7 +31,7 @@ func _init(p_game: GameScreen) -> void:
 	page.check_focus_requested.connect(func(pid: String, _id: String):
 		if not pid.is_empty():
 			game.map.focus_province(pid))
-	page.seal_requested.connect(func(): game.end_turn())
+	page.seal_requested.connect(seal_from_plan)
 	page.review_changed.connect(set_review)
 	page.codex_requested.connect(game.open_codex)
 	game.chronicle_hud.set_plan_page(page)  # GameScreen._update_hud (on every order change too) keeps it current
@@ -65,6 +65,19 @@ func seal() -> String:
 		open_plan()
 		return ""
 	return game.end_turn()
+
+
+## The Plan's own seal. Newcomer round 5: the Chronicle the seal had opened on the Plan stayed open through the next turn's playback, over a
+## third of the map, and Esc then closed it alone and left the turn's notice up. Sealing from the Plan closes the column first; the next
+## turn opens it again by itself when its news asks for it (Opens: Setbacks and choices), and its button and badge keep it one click away.
+func seal_from_plan() -> String:
+	var was_showing := is_showing()
+	if was_showing:
+		game.chronicle_hud.close()
+	var why := game.end_turn()
+	if not why.is_empty() and was_showing:
+		open_plan()
+	return why
 
 
 func open_plan() -> void:
@@ -136,4 +149,4 @@ func refresh() -> void:
 
 
 func seal_tip(n: int) -> String:
-	return TooltipText.plain("Seal the orders · End turn", "End your turn with %s queued. They resolve together with everyone else's once every player has ended the turn." % TooltipText.count(n, "order"))
+	return TooltipText.plain("Seal the orders · End turn", "End your turn with %s queued. They resolve together with everyone else's once every player has ended the turn. The Chronicle closes, so the turn plays out on the whole board; it opens again by itself when the next turn's news needs you." % TooltipText.count(n, "order"))

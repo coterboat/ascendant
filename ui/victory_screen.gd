@@ -25,7 +25,7 @@ extends Control
 ##
 ## API:
 ##   show_for(session) -> bool    shows session.victory(); false (and hidden) while the game runs
-##   show_victory(victory, state = null, players = [], computer_seats = {})
+##   show_victory(victory, state = null, players = [], computer_seats = {}, temperaments = {})
 ##       victory  GameSession.victory() / VictoryCheck.summary()
 ##       state    the final GameState: display names, and the provinces listed in the tooltips.
 ##                Without it, names come from the faction and map data.
@@ -34,6 +34,8 @@ extends Control
 ##       computer_seats  GameSession.computer_seats() ({faction id: level}): each computer faction's
 ##                row gets its "Computer (Normal)" tag (#35), and the seat line says who won in
 ##                human-vs-computer terms.
+##       temperaments  #184: GameSession.computer_temperaments() ({faction id: temperament}): the tag's tooltip names each
+##                computer's style ("normal" for a computer seat it doesn't list).
 ##   computer_tag(faction_name, level, open_codex) -> Label   the tag itself, shared with the game
 ##                               screen's top bar and the turn report header
 ##   signal new_game_requested   the "New game" button
@@ -41,6 +43,14 @@ extends Control
 ##   signal codex_requested(key) a linked number or line was right-clicked (or F1)
 ##   add_action(name, text, tooltip) -> Button   a smaller button in a row above New game, for the
 ##                               host's own actions (the game screen's "Final turn report", "View the map")
+##   settling() -> bool          newcomer round 2: true for the first moments the screen is up, while it takes no key or click
+##
+## Newcomer round 2 (turn 19): the player pressed Space twice to skip the last turn's replay, as every turn; the first press ended
+## the replay and opened this screen, the second pressed New game, which had the focus, and they landed on a rematch without ever
+## seeing they had lost. So the screen never puts the focus on a button by itself, and for its first KEY_SETTLE seconds (CLICK_SETTLE
+## for a click) it swallows every key and click: a key held over from skipping can't start a rematch, leave the results or skip past
+## "You won" / "You lost". After that a click on a button works; with the keys, Tab first lights a button (its focus ring and its
+## name), then Enter or Space presses it. The line under the buttons (KeysLabel) says so.
 
 signal new_game_requested
 signal title_requested
@@ -85,6 +95,12 @@ var _box: VBoxContainer
 ## between the panel's top and its buttons, which are pinned, so New game and Back to title are always on screen.
 const SCREEN_MARGIN := 20
 const PANEL_PADDING := 26
+## Newcomer round 2: how long the screen takes no key, and no click, once it is up (seconds).
+const KEY_SETTLE := 1.2
+const CLICK_SETTLE := 0.5
+const KEYS_HELP := "Click a button to go on. With the keys: Tab picks a button, then Enter."
+var keys_label: Label
+var _shown_at_ms := -1
 var _siege_labels: Array[Label] = []
 
 
@@ -101,18 +117,20 @@ func show_for(session: GameSession) -> bool:
 	if session == null or not session.is_over():
 		visible = false
 		return false
-	show_victory(session.victory(), session.state(), session.players(), session.computer_seats())
+	show_victory(session.victory(), session.state(), session.players(), session.computer_seats(), session.computer_temperaments())
 	return true
 
 
 ## Shows a victory summary dictionary (see GameSession.victory()).
-func show_victory(summary: Dictionary, state: GameState = null, players: Array = [], computer_seats: Dictionary = {}) -> void:
+func show_victory(summary: Dictionary, state: GameState = null, players: Array = [], computer_seats: Dictionary = {},
+		temperaments: Dictionary = {}) -> void:
 	victory = summary.duplicate(true)
 	var is_draw: bool = summary.get("draw", false)
 	var winner := String(summary.get("winner", ""))
 	var held: Dictionary = summary.get("provinces_held", {})
 	var seats: Array = players.duplicate() if not players.is_empty() else held.keys()
-	var entry_key := "simultaneous_capture" if is_draw else "victory"
+	var three_way := summary.has("fallen_order")  # three seats: the last one standing wins (VictoryCheck, EliminationRules)
+	var entry_key := "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
 	var rule := RulesCodex.entry(entry_key)
 	var rule_tip := TooltipText.plain(String(rule.get("title", "")), String(rule.get("text", "")))
 	var turn := int(summary.get("turn", 0))
@@ -131,7 +149,8 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	if is_draw:
 		headline_label.text = "It's a draw"
 		headline_label.add_theme_color_override("font_color", UiPalette.GILT)
-		seat_label.text = "Both capitals fell in the same turn, so nobody wins."
+		seat_label.text = "The last two capitals fell in the same turn, so nobody wins." if three_way \
+			else "Both capitals fell in the same turn, so nobody wins."
 	else:
 		headline_label.text = "%s wins" % _faction_name(winner, state)
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))
@@ -174,15 +193,30 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 		_link(l, "provinces_held")
 		row.add_child(l)
 		if computer_seats.has(fid):
-			row.add_child(computer_tag(_faction_name(fid, state), String(computer_seats[fid]), codex_requested.emit))
+			row.add_child(computer_tag(_faction_name(fid, state), String(computer_seats[fid]), codex_requested.emit,
+				String(temperaments.get(fid, GameSession.COMPUTER_TEMPERAMENTS[0]))))
 		provinces_box.add_child(row)
 		_province_labels.append(l)
 
 	_clear(captures_box, _capture_labels)
 	var capture_tip := TooltipText.plain(String(RulesCodex.entry("capture").get("title", "")), "%s %s" % [RulesCodex.text("capture"), rule.get("text", "")])
-	for c in summary.get("captures", []):
+	captures_heading.text = "The order they fell" if three_way else "Capitals captured"
+	if three_way:
+		var out_tip := TooltipText.plain(String(RulesCodex.entry("faction_out").get("title", "")), RulesCodex.text("faction_out"))
+		var order: Array = summary.get("fallen_order", [])
+		for k in order.size():
+			var o: Dictionary = order[k]
+			var l := _label(fallen_line(k + 1, o, state), 20, UiPalette.TEXT_PRIMARY)
+			l.name = "Fallen%d" % (k + 1)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.tooltip_text = out_tip
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+			CodexLink.attach(l, "faction_out", codex_requested.emit)
+			captures_box.add_child(l)
+			_capture_labels.append(l)
+	for c in ([] if three_way else summary.get("captures", [])):
 		var l := _label("%s captured %s, the %s capital." % [_faction_name(String(c.get("captor", "")), state),
-			_province_name(String(c.get("capital", "")), state), _faction_name(String(c.get("of", "")), state)], 20, UiPalette.TEXT_PRIMARY)
+			_capital_name(String(c.get("capital", "")), String(c.get("of", "")), state), _faction_name(String(c.get("of", "")), state)], 20, UiPalette.TEXT_PRIMARY)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.tooltip_text = capture_tip
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -207,9 +241,46 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	paths_heading.visible = paths_box.visible
 	_show_siege_stats(state, seats)  # M3c S-3
 	_show_fog_lift(state)  # M5-2
+	if not visible:
+		_shown_at_ms = Time.get_ticks_msec()
 	visible = true
+	# Newcomer round 2: no button takes the focus by itself (Space pressed New game), and whatever had it behind lets it go.
 	if is_inside_tree():
-		new_game_button.grab_focus.call_deferred()
+		var owner_now := get_viewport().gui_get_focus_owner()
+		if owner_now != null and not is_ancestor_of(owner_now):
+			owner_now.release_focus()
+
+
+## Newcomer round 2: true while the screen has just come up and takes no key (KEY_SETTLE) or click (`click`: CLICK_SETTLE).
+func settling(click: bool = false) -> bool:
+	if not visible or _shown_at_ms < 0:
+		return false
+	return Time.get_ticks_msec() - _shown_at_ms < int((CLICK_SETTLE if click else KEY_SETTLE) * 1000.0)
+
+
+## Newcomer round 2: while settling, every key and click is swallowed before the GUI sees it. After that, Tab with no button of
+## this screen focused lights the first one (Final turn report when the host added it), so a key never presses a button the player
+## has not seen lit.
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree():
+		return
+	var key := event is InputEventKey or event is InputEventJoypadButton
+	var click := event is InputEventMouseButton and (event as InputEventMouseButton).pressed
+	if (key and settling()) or (click and settling(true)):
+		get_viewport().set_input_as_handled()
+		return
+	if key and event.is_pressed() and (event.is_action("ui_focus_next") or event.is_action("ui_focus_prev")):
+		var f := get_viewport().gui_get_focus_owner()
+		if f == null or not is_ancestor_of(f):
+			_first_button().grab_focus()
+			get_viewport().set_input_as_handled()
+
+
+func _first_button() -> Button:
+	for c in actions_row.get_children():
+		if c is Button and (c as Button).visible and actions_row.visible:
+			return c
+	return new_game_button
 
 
 ## M3c S-3: each faction's forts built, sieges won and storms, in a game with sieges.
@@ -330,10 +401,20 @@ static func _faction_name(fid: String, state: GameState) -> String:
 		var f := state.find_faction(fid)
 		if f != null:
 			return f.faction_name
-	for f in FactionData.FACTIONS:
-		if f.id == fid:
-			return f.name
+	var r := FactionData.row(fid)  # CW-7: the preview factions too
+	if not r.is_empty():
+		return String(r.name)
 	return "An unknown faction"
+
+
+## CW-7 (#258): the name a captured capital goes by: the game's (the Long Vigil once the Candlewake hold it), or without a
+## game the faction's own `capital_name`, else the map's.
+static func _capital_name(pid: String, of_faction: String, state: GameState) -> String:
+	if state == null:
+		var named := String(FactionData.row(of_faction).get("capital_name", ""))
+		if not named.is_empty():
+			return named
+	return _province_name(pid, state)
 
 
 static func _province_name(pid: String, state: GameState) -> String:
@@ -341,14 +422,20 @@ static func _province_name(pid: String, state: GameState) -> String:
 		var p := state.find_province(pid)
 		if p != null:
 			return p.name
-	for p in MapData.PROVINCES:
-		if p.id == pid:
-			return p.name
+	var named := MapRegistry.province_name(state.map_id if state != null else "", pid)  # the game's own map
+	if not named.is_empty():
+		return named
 	return "a province"
 
 
 ## The seat line of a game with a computer seat: "You beat the computer (Normal)." when the only person
 ## won, "The computer (Normal) wins the game." when a computer seat did.
+## Three seats: one line of the order the factions fell in: "1. The Thornmane Clans, out on turn 9: the Candlewake took Fangridge."
+static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> String:
+	return "%d. The %s, out on turn %d: the %s took %s." % [n, _faction_name(String(o.get("faction", "")), state), int(o.get("turn", 0)),
+		_faction_name(String(o.get("by", "")), state), _capital_name(String(o.get("capital", "")), String(o.get("faction", "")), state)]
+
+
 static func _computer_game_line(winner: String, seat: int, seats: Array, computer_seats: Dictionary) -> String:
 	if computer_seats.has(winner):
 		return "Player %d, the computer (%s), wins the game." % [seat + 1, AISeat.level_name(String(computer_seats[winner]))]
@@ -363,9 +450,9 @@ static func _computer_game_line(winner: String, seat: int, seats: Array, compute
 
 
 ## The small "Computer (Normal)" tag shown next to a computer faction (#35): a chip in the panel style.
-## Its tooltip says who plays the seat and how, and links to the codex entry "computer_opponent";
-## `open_codex` gets the key on a right-click (or F1, through the host).
-static func computer_tag(faction_name: String, level: String, open_codex: Callable = Callable()) -> Label:
+## Its tooltip says who plays the seat and how (#184: with its `temperament`, its style too), and links to the codex entry
+## "computer_opponent"; `open_codex` gets the key on a right-click (or F1, through the host).
+static func computer_tag(faction_name: String, level: String, open_codex: Callable = Callable(), temperament: String = "") -> Label:
 	var tag := Label.new()
 	tag.name = "ComputerTag"
 	tag.text = AISeat.tag_text(level)
@@ -383,7 +470,7 @@ static func computer_tag(faction_name: String, level: String, open_codex: Callab
 	chip.content_margin_bottom = 3
 	tag.add_theme_stylebox_override("normal", chip)
 	tag.mouse_filter = Control.MOUSE_FILTER_PASS
-	tag.tooltip_text = TooltipText.plain(tag.text, AISeat.tag_help(faction_name, level))
+	tag.tooltip_text = TooltipText.plain(tag.text, AISeat.tag_help(faction_name, level, temperament))
 	if open_codex.is_valid():
 		CodexLink.attach(tag, "computer_opponent", open_codex)
 	else:
@@ -619,6 +706,13 @@ func _build() -> void:
 	title_button = _button("TitleButton", "Back to title", "Leave this game and go back to the title screen.")
 	title_button.pressed.connect(_on_title_pressed)
 	buttons.add_child(title_button)
+	keys_label = _label(KEYS_HELP, 15, UiPalette.TEXT_SECONDARY)
+	keys_label.name = "KeysLabel"
+	keys_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	keys_label.tooltip_text = TooltipText.plain("Keys on this page",
+		"For a moment after this page opens it takes no key or click, so a key still pressed from skipping the replay can't start a new game or leave it. Then click a button, or press Tab to light one and Enter to press it.")
+	frame.add_child(keys_label)
 
 
 func _button(node_name: String, text: String, tooltip: String) -> Button:

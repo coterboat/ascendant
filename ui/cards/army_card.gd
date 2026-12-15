@@ -24,10 +24,15 @@ const STRENGTH_GUIDE := "For your real chances, select one of your armies next t
 
 var army_id := ""
 var panel: PanelContainer = null
+var action_row: HBoxContainer = null  # the pinned row: the buttons (actions), then the Storm now slot at its right end
 var actions: HFlowContainer = null
+var storm_slot: VBoxContainer = null  # ticket 17: the right end of the action row: Storm now first, then Change route and the cancels
 var march_button: Button = null
+var recruit_button: Button = null
 var route_button: Button = null
 var siege_button: Button = null
+var storm_toggle: CheckBox = null  # newcomer round 3: a besieger's Storm now
+var storm_odds_line: Label = null
 var cast_button: Button = null
 var cancel_buttons: Array = []
 var siege_panel: FortPanel = null
@@ -52,6 +57,35 @@ func _init() -> void:
 ## An army's header as [the one-line header: its report name and where it is ("The Crown's 1st at Crownkeep"), the line under
 ## it: who is in it ("Spearmen, Crossbowmen and Knight Captain"; a ruler's army: "Ruler of the Aurel Crown")], from
 ## TurnReportText.army_title's own words (#125).
+## The most lines who is in an army takes under its name (the rest is in its hover), and the width they wrap in (the card's text
+## column).
+const MEMBERS_LINES := 2
+const MEMBERS_W := TableLayout.CARD_W - 50.0
+
+
+## Who is in army `a`, as its header says it (header_parts), when it fits MEMBERS_LINES lines of `width` in `font` at `size`;
+## otherwise its first entries and "and N more", shortened at a whole entry (the hover has them all). Newcomer round 2: one
+## clipped line cut it mid-word ("...and Thornmane Sha...").
+static func members_line(st: GameState, a: Army, font: Font, size: int, width: float) -> String:
+	var full := String(header_parts(st, a)[1])
+	if a.ruler != null or font == null or _fits(full, font, size, width):
+		return full
+	var parts := []
+	for role in ["unit", "commander", "ruler"]:
+		for en in TurnReportText._army_entries(a):
+			if en.role == role:
+				parts.append(String(en.name) if int(en.count) == 1 else "%d %s" % [int(en.count), TurnReportText._plural_name(String(en.name))])
+	for k in range(parts.size() - 1, 0, -1):
+		var text := RulerRules._cap("%s and %d more" % [", ".join(parts.slice(0, k)), parts.size() - k])
+		if _fits(text, font, size, width):
+			return text
+	return RulerRules._cap("%s and %d more" % [parts[0], parts.size() - 1])
+
+
+static func _fits(text: String, font: Font, size: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width * MEMBERS_LINES * 0.85  # wrapping wastes a little
+
+
 static func header_parts(st: GameState, a: Army) -> Array:
 	var name := TurnReportText.army_name(st, a.id, a.owner)
 	var bare := TurnReportText.army_title(st, a, false)
@@ -81,9 +115,9 @@ func order_indexes(a: Army) -> Array:
 func _build() -> void:
 	var a: Army = state.find_army(army_id) if state else null
 	if a == null:
-		add_text("This army is no longer on the map.", "", UiPalette.TEXT_SECONDARY)
+		_build_gone()
 		return
-	add_status()
+	add_status([MapScreen.about_army(a.id)], a.owner == viewing_faction_id and orders != null)
 	if FogView.is_stand_in(a):
 		_build_stand_in(a)
 		return
@@ -93,6 +127,35 @@ func _build() -> void:
 		_add_siege_section(a)
 		if a.ruler != null:
 			_add_other_armies(a, self)  # a ruler's card lists the others at its foot; an army's own has Armies here under its portraits
+
+
+## The army is not on the board the card reads. Newcomer playtest (12-09, turns 4 and 30): after a merge the card said only "This
+## army is no longer on the map", which read as if it had died. When a queued muster of yours takes it into another army, the card
+## says so, names that army and offers the way to it; the merge happens when the turn ends and its tray token cancels it.
+func _build_gone() -> void:
+	var into := merged_into(army_id)
+	if into.is_empty():
+		add_text("This army is no longer on the map: it was destroyed, or it left your sight. The turn report says what happened to it.",
+			"", UiPalette.TEXT_SECONDARY)
+		return
+	var target: String = into.army
+	var name := TurnReportText.army_name(state, target, viewing_faction_id)
+	var number := int(into.number)
+	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
+	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
+		name, number, name, RulerRules._cap(name), number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+		UiPalette.TEXT_PRIMARY)
+	line.name = "MergedLine"
+	link_key(line, "muster")
+	var go := action_button("ShowMergedInto", "Show %s" % name, "", "Select %s, the army this one merges into." % name)
+	go.pressed.connect(map.select_army.bind(target))
+	add_child(go)
+
+
+## Where army `id` goes when the turn ends, by your queued musters (OrdersController.merged_into).
+func merged_into(id: String) -> Dictionary:
+	return orders.merged_into(id) if orders != null else {}
 
 
 # --- your army or a rival's, seen exactly -------------------------------------------------------------
@@ -118,24 +181,32 @@ func _build_panel(a: Army, mine: bool) -> void:
 	else:
 		title.tooltip_text = TooltipText.from_breakdown(Breakdown.army_units(state, a.id))
 		link(title, "army_units")
+	if mine:
+		_add_danger(a, box)  # newcomer round 2: the danger is the first line under the name, never behind "More"
 	# Who is in it goes on the line under the name (#125: a big army's header wrapped to three lines), on one line here: the
 	# full list is its tooltip and the fighters are under it.
-	var who := add_text(String(parts[1]), title.tooltip_text, UiPalette.TEXT_SECONDARY, box)
+	# Newcomer round 2: one clipped line cut it mid-word ("...and Thornmane Sha..."). Now up to two lines, cut only at a word with an
+	# ellipsis when even that is too short, and the hover starts with the whole list.
+	var who := add_text(String(parts[1]), "%s\n\n%s" % [TooltipText.wrap_text(String(parts[1])), title.tooltip_text], UiPalette.TEXT_SECONDARY, box)
 	who.name = "ArmyMembers"
 	who.add_theme_font_size_override("font_size", 15)
-	who.autowrap_mode = TextServer.AUTOWRAP_OFF
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.max_lines_visible = MEMBERS_LINES
+	who.text = members_line(state, a, who.get_theme_font("font"), 15, MEMBERS_W)
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
+		if danger_line == null or not danger_line.text.begins_with("Danger"):
+			_add_sally_risk(a, box)  # a sally that is a likely win for you: the garrison's size, quietly, under the orders
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
 	box.add_child(strip)
+	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 
 	if a.ruler == null:
 		_add_stats(a, box)
+		_add_flame_line(a, box)  # newcomer round 6: the flame on the card, not only in a march forecast
 		if mine:
 			_add_other_armies(a, box)  # ARM-1: Armies here, right under the portraits, so a drag never has to scroll
 	elif FogView.active(state):
@@ -158,14 +229,25 @@ func _build_panel(a: Army, mine: bool) -> void:
 	_add_magic_lines(a, box)  # M5-6
 
 
+## Owner-approved polish (12-10): the ruler's face on its army's card says on hover what losing the army costs (RulerFace.loss_line),
+## ahead of what the face said before.
+func _face_hover(face: Control, a: Army) -> void:
+	var tip := RulerFace.tooltip(state, viewing_faction_id, a)
+	if face == null or tip.is_empty():
+		return
+	face.tooltip_text = tip + ("\n\n" + face.tooltip_text if not face.tooltip_text.is_empty() else "")
+	if face.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		face.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
 ## Units, strength and (under fog) sight: the numbers of the army, each explaining itself.
 func _add_stats(a: Army, box: Control) -> void:
 	var row := HFlowContainer.new()
 	row.name = "ArmyStats"
 	row.add_theme_constant_override("h_separation", 16)
 	box.add_child(row)
-	var unit_breakdown := Breakdown.army_units(state, a.id)
-	var units := add_text("Units: %d" % a.units.size(), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
+	var unit_breakdown := fighters_breakdown(state, a)
+	var units := add_text("Fighters: %d" % int(unit_breakdown.total), TooltipText.from_breakdown(unit_breakdown), UiPalette.TEXT_PRIMARY, row)
 	units.name = "UnitsLabel"
 	units.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(units, "army_units", unit_breakdown)
@@ -179,6 +261,73 @@ func _add_stats(a: Army, box: Control) -> void:
 	link(strength, "army_strength", sb)
 	if FogView.active(state):
 		_add_sight_line(a, box)  # M5-2: how far it sees
+
+
+## Newcomer round 8 (t3, t5): a forecast said "lose 3 of your 8 fighters" while this card said "Fighters: 7", and a lone Lamplighter read
+## "Fighters: 0". The card counts fighters as the forecasts, the plates and the battle report do (Forecast.fighters_of): every unit, the
+## commander and the ruler. Breakdown-shaped: one line per kind of unit, then the commander, summing to the shown count.
+static func fighters_breakdown(st: GameState, a: Army) -> Dictionary:
+	var b := Breakdown.army_units(st, a.id)
+	var lines: Array = (b.get("lines", []) as Array).duplicate()
+	for lead in [a.commander, a.ruler]:
+		if lead != null:
+			lines.append({"label": "%s (%s)" % [lead.type.name, "commander" if lead == a.commander else "ruler"], "value": 1, "note": ""})
+	b["lines"] = lines
+	b["title"] = "Fighters in %s" % TurnReportText.army_name(st, a.id, a.owner)
+	b["total_label"] = "Fighters"
+	b["total"] = Forecast.fighters_of(a)
+	b["description"] = "Fighters are everyone who fights: every unit, the commander and the ruler. Forecasts (\"about 1 of your 8 fighters falls\"), the plates on the map and the battle report count the same way. Each fighter can be lost in battle."
+	return b
+
+
+## Newcomer round 6 (design/CANDLEWAKE.md §2.5, "the army card: Flame 2: its regulars fight at +1 attack..."): an army that keeps a flame
+## says it on its card, in the rules' words (WickRules.flame_text), linked to Wick (Guttering at flame 0). The hover says what moves it
+## and what a harbour is. Nothing for an army with no flame.
+func _add_flame_line(a: Army, box: Control) -> void:
+	if a.owner != viewing_faction_id:
+		_add_foe_flame_line(a, box)  # newcomer round 7: a rival's flame, in its opponent's words
+		return
+	var text := WickRules.flame_text(state, a)
+	if text.is_empty():
+		return
+	var key := "guttering" if a.flame == 0 else "wick"
+	var start_note := kindling_note(state, a)
+	if not start_note.is_empty():
+		text += " " + start_note  # newcomer round 8 (t1): Kindling said 2, the starting army said Flame 1
+	var tip := "%s\n\nA win raises the flame by 1; a turn without a battle lowers it, unless the army ends the turn in a harbour (a fort of its own, or its own land on the Wake-Line or in Deep Wake). %s" % [
+		text, "Here is a harbour." if WickRules.harbour(state, a.owner, a.location) else "Here is not a harbour."]
+	var line := add_text(text, "", UiPalette.GILT if a.flame >= 2 else (UiPalette.NEGATIVE.lightened(0.25) if a.flame == 0 else UiPalette.TEXT_PRIMARY), box)
+	line.name = "FlameLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
+	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## Newcomer round 7 (facing the Candlewake: their flame was never visible to an opponent): a rival army that keeps a flame says it on its
+## card as its opponent reads it (FoePrimer.flame_words): "Flame 3 (hot: its regulars hit harder, +2 attack). Make it wait outside its
+## harbours: it cools 1 a turn." Under fog only an army in clear sight shows its flame (FogRules gives the stand-in its exact flame
+## there and nowhere else), so a glimpsed or remembered one says "Flame unknown" and why. Linked to "Fighting the Candlewake".
+func _add_foe_flame_line(a: Army, box: Control) -> void:
+	var text := FoePrimer.flame_words(state, a)
+	if text.is_empty():
+		return
+	var tip := "%s\n\nA hot army's regulars hit harder: they fight at the flame minus 1 attack. A win raises its flame by 1; a turn without a battle lowers it, unless it ends the turn in one of their harbours (their forts, and their land on the Wake-Line or in Deep Wake). At 0 it gutters. Under fog you see an army's flame only while it is in clear sight." % text
+	var colour := UiPalette.NEGATIVE.lightened(0.25) if a.flame >= 2 else (UiPalette.GILT if a.flame == 0 else UiPalette.TEXT_SECONDARY)
+	var line := add_text(text, "", colour, box)
+	line.name = "FlameLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = "Their flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
+	CodexLink.attach(line, FoePrimer.CODEX, map.request_codex)
+
+
+## Newcomer round 8 (t1): Kindling says new armies start at flame 2, and the army you begin with read "Flame 1". The rules light the
+## starting army before the build's mandates count (GameState: the start army burns at the faction's own start), and a mandate sacrificed
+## for mid-game lights only the armies raised after it; an army's flame then moves only by its own wins and idle turns. So an army below
+## the start flame says where new ones start: "New armies start at flame 2 (Kindling), from the next one raised." "" otherwise.
+static func kindling_note(st: GameState, a: Army) -> String:
+	if a == null or a.flame < 0 or a.flame >= WickRules.start_flame(st, a.owner):
+		return ""
+	return "New armies start at %s, from the next one raised." % WickRules.start_words(st, a.owner)
 
 
 ## The commander, then the fighters by kind, each with its portrait and count and the breakdown of the count.
@@ -216,7 +365,8 @@ func _add_composition(a: Army, box: Control) -> void:
 
 # --- the army's orders and actions --------------------------------------------------------------------
 
-## The army's own orders: each as the orders list words it, with its forecast, and the Storm now row of a move into a fort.
+## The army's own orders: each as the orders list words it, with its forecast. A move into a fort's Storm now is with the actions
+## (pinned, so it is in view right after the march is ordered: newcomer round 1 found it only on turn 21).
 func _add_orders(a: Army, box: Control) -> void:
 	var list := order_indexes(a)
 	if list.is_empty():
@@ -231,24 +381,57 @@ func _add_orders(a: Army, box: Control) -> void:
 		ordered.add_child(row)
 		var line := add_order_line(row, i)
 		line.add_theme_font_size_override("font_size", 16)
-		add_storm_now_row(ordered, i, row)
 
 
-## The order types the army owns, as buttons.
+## The order types the army owns, as buttons, and the fort's Storm now tick at the row's right end.
+## Ticket 17 (newcomer round 14, turns 22 and 26): Storm now followed the buttons, so it sat at about x 313 on a card with Recruit
+## and at about x 212 on any other, where a card with Recruit has March. The player gave the Crown's 13th its march to Ravenhold
+## (a walled keep), then made their usual click for March (250,179): it ticked the 13th's Storm now, and the tray read "3 Storm
+## Ravenhold". Storm now orders at once, so it is never in the first two spots, where another card's routine buttons sit (as
+## Fortify left the province card's first spot, 12-09, and Keep order came first on an order's card, ticket 16): it has its own
+## place at the right end of the action row, the same on every army card, and the buttons flow to its left.
 func _add_actions(a: Army, box: Control) -> void:
+	action_row = HBoxContainer.new()
+	action_row.name = "ArmyActions"
+	action_row.add_theme_constant_override("separation", 6)
+	box.add_child(action_row)
+	pinned_nodes.append(action_row)
 	actions = HFlowContainer.new()
-	actions.name = "ArmyActions"
+	actions.name = "ArmyButtons"
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
-	box.add_child(actions)
-	pinned_nodes.append(actions)
+	action_row.add_child(actions)
+	# Ticket 17, the director's ruling (12-12): with Storm now out of the flow, Cancel order became the second button of an army card
+	# without Recruit, where 250,179 (March on a card with Recruit, the player's routine click) lands. A take-back never sits where a
+	# routine click lands (as Keep order came first on an order's card, ticket 16): Change route and the cancels go in the right-hand
+	# slot too, under Storm now, each against the right edge, and the flow on the left holds only Recruit, March and buttons that open
+	# something (Siege details, Cast a ritual).
+	storm_slot = VBoxContainer.new()
+	storm_slot.name = "RightSlot"
+	storm_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	storm_slot.add_theme_constant_override("separation", 6)
 	wants_forecast = true  # an army of yours: hovering a province shows what a march there would do
 	var list := order_indexes(a)
 	var cards := map.cards
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.
 	var holds := _march_refusal(a, list)
+	# Newcomer round 3 (turn 16): the province card's first button is Recruit and this card's was March, in the same spot, so a click
+	# meant for Recruit (an army at the capital had been selected by a click on its figures) started a march pick, and the next click
+	# on the map would have ordered one. Where this army stands at a place you recruit in, the first button here is Recruit too, and
+	# does what the province card's does: the province's card with its recruit list. March comes second.
+	if RecruitSection.available(map, a.location):
+		recruit_button = action_button("RecruitButton", "Recruit", "recruit",
+			TooltipText.plain("Recruit", "Buy units at %s: this opens its province card with the recruit list, as the Recruit on that card does. They are paid, and join your armies there, when the turn ends. To move this army, use March next to it." % \
+				state.find_province(a.location).name), "recruit")
+		var here := a.location
+		var to_recruit := func():
+			map.select_province(here, false)
+			cards.open_section("recruit", true)
+		recruit_button.pressed.connect(to_recruit.call_deferred)  # this card is rebuilt by it: not inside its own button's signal
+		actions.add_child(recruit_button)
 	march_button = action_button("MarchButton", "March", "march", "", "move")
-	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends. %s" % RulesCodex.text("move")) \
+	march_button.tooltip_text = TooltipText.plain("March", "Order this army to move. Press March, then click a province next to it (or, with King's Roads, two away); the card folds into a slim strip while you choose, and Esc cancels. Nothing moves until the turn ends.") \
 		if holds.is_empty() else TooltipText.plain("March", holds)
 	CodexLink.attach(march_button, "move", map.request_codex)
 	march_button.disabled = not holds.is_empty()
@@ -261,19 +444,35 @@ func _add_actions(a: Army, box: Control) -> void:
 			continue
 		route_button = action_button("ViaButton", "Change route", "", tip, "road_move")
 		route_button.pressed.connect(map.change_via.bind(i))
-		actions.add_child(route_button)
+		_to_right_slot(route_button)
 	# Storm or lift a siege: at a fort it besieges (Storm now or wait), or inside a fort that is besieged (Sally): the fort panel.
+	# Newcomer round 3: "Storm the walls" on a besieger only opened the fort panel, its toggle under "More", and the player found no
+	# confirm. A besieger's card now has the march card's own "Storm now" tick in its action row, the storm's odds right under the row,
+	# and the order's tray token as soon as it is ticked; "Siege details" opens the whole fort panel.
 	var choice := FortPanel.siege_choice(map, a.location)
+	if choice == "storm":
+		storm_toggle = storm_now_toggle(a.location)
+		_to_right_slot(storm_toggle, 0)
 	if not choice.is_empty():
-		siege_button = action_button("SiegeButton", "Storm the walls" if choice == "storm" else "Sally: lift the siege", "siege", "")
-		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies at %s besiege its fort. Open the fort panel to storm it this turn or wait while the walls drop, with the odds of each. To lift a siege you are not part of, march away. %s" \
-			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out against the besiegers, which lifts the siege if the sally wins, or to stay inside. %s") % [
-				state.find_province(a.location).name, RulesCodex.text("storm" if choice == "storm" else "sally")])
+		siege_button = action_button("SiegeButton", "Siege details" if choice == "storm" else "Sally: lift the siege", "siege", "")
+		# Newcomer round 2: this hover ended with the whole storm rule. The answer, and the codex behind F1.
+		siege_button.tooltip_text = TooltipText.plain(siege_button.text, ("Your armies besiege %s. Opens the fort panel: the walls and when they fall, who is inside, and the odds of storming now or waiting. Storm now, at the right end of this row, orders the storm." \
+			if choice == "storm" else "Your fort at %s is besieged. Open the fort panel to sally out (a win lifts the siege) or to stay inside, with the odds.") % [
+				state.find_province(a.location).name])
 		CodexLink.attach(siege_button, "storm" if choice == "storm" else "sally", map.request_codex)
 		siege_button.toggle_mode = true
 		siege_button.button_pressed = cards.section_open("siege")
 		siege_button.toggled.connect(func(on: bool): cards.open_section("siege", on))
 		actions.add_child(siege_button)
+	if choice == "storm":
+		_add_storm_odds(a.location)
+	# Storm now: a move into an enemy fort besieges it (no battle this turn) unless the fort's storm is ticked. The toggle sits with
+	# the actions, so it is in view as soon as the march is ordered.
+	for i in list:
+		var target := orders.storm_target(i)
+		if target.is_empty():
+			continue
+		_to_right_slot(storm_now_toggle(target), 0)
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
@@ -284,9 +483,164 @@ func _add_actions(a: Army, box: Control) -> void:
 		if orders.orders()[i] is MusterOrder:  # ARM-1: say which: an army can have a muster and a move
 			cancel.text = "Cancel muster"
 			cancel.tooltip_text = TooltipText.plain("Cancel muster", "Cancel this split, merge or swap. Orders that rely on it, like a move for the army it formed, go with it, and the status line says which. Nothing happens until the turn ends.")
+			var warning := orders.cancel_warning(i)  # newcomer round 13 (t15): what cancelling it leaves behind, before the click
+			if not warning.is_empty():
+				cancel.tooltip_text += "\n\n" + TooltipText.wrap_text(warning)
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
-		actions.add_child(cancel)
+		_to_right_slot(cancel)
+	if storm_slot.get_child_count() > 0:
+		action_row.add_child(storm_slot)
+	else:
+		storm_slot.free()
+		storm_slot = null
+
+
+## Ticket 17: `c` against the right edge of the action row's right-hand slot; `at` 0 puts it first (Storm now: the same place on
+## every army card), else after what is there.
+func _to_right_slot(c: Control, at: int = -1) -> void:
+	c.size_flags_horizontal = Control.SIZE_SHRINK_END
+	storm_slot.add_child(c)
+	if at >= 0:
+		storm_slot.move_child(c, at)
+
+
+## Newcomer round 3: a besieger's storm odds, pinned under the action row beside its Storm now tick: what storming now gives, ticked
+## or not, in the one odds format (FortView.siege_forecast, as the fort panel's StormOdds line), and what ticking it does.
+func _add_storm_odds(pid: String) -> void:
+	var fc := FortView.siege_forecast(map.board_state(), viewing_faction_id, pid, orders.orders())
+	var odds := FortView.odds_text(fc.get("storm_odds", {}))
+	var on := orders.storm_index(pid) >= 0
+	var place := state.find_province(pid).name
+	var text := ""
+	if on:
+		text = "Storm ordered: your armies at %s attack its walls when the turn ends%s. Untick Storm now to wait instead." % [place,
+			(": " + odds) if not odds.is_empty() else ""]
+	elif not odds.is_empty():
+		text = "Storming %s now: %s. Tick Storm now to order it; unticked, you wait and the walls drop." % [place, odds]
+	else:
+		text = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+	storm_odds_line = add_text(text, TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds")) if not odds.is_empty() else "",
+		UiPalette.GILT if on else UiPalette.TEXT_SECONDARY)
+	storm_odds_line.name = "StormOddsLine"
+	storm_odds_line.add_theme_font_size_override("font_size", 15)
+	link_key(storm_odds_line, "storm")
+	pinned_nodes.append(storm_odds_line)
+
+
+## An army of yours besieging a fort: the garrison's size (as fog allows) and the odds if it sallies (FortView.sally_risk), at the top
+## of the card, so the risk of parking at the walls is in view without opening the fort panel.
+func _add_sally_risk(a: Army, box: Control) -> void:
+	var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
+	if not bool(risk.get("show", false)):
+		return
+	var line := add_text(String(risk.text), TooltipText.plain("Sally risk", String(risk.tip)),
+		UiPalette.NEGATIVE.lightened(0.25) if bool(risk.risky) else UiPalette.TEXT_SECONDARY, box)
+	line.name = "SallyRisk"
+	link_key(line, "sally")
+
+
+## Newcomer round 2 (t18): that the enemy at Greenglade could reach the besiegers of Deepwood was the sixth line behind "More", and the
+## ruler died in a fight the player didn't know it was in (t10). When an enemy army you can see could beat this army where it stands
+## (Forecast.dangers: next to it, or besieging it, with your odds in the one format), or a sally could (FortView.sally_risk, not a likely
+## win), that is the first line under the army's name, in the bad tone; a ruler there adds what losing it costs (the tooltip has the
+## succession). Nothing when there is no danger.
+var danger_line: Label = null
+## The coordinator's bound (round 1's turn 32: a 62-against-70 check took about a quarter of a second even screened): a card never waits
+## for big test battles. When the answer isn't known yet (Forecast.dangers_known), the line says it is checking and is filled in on the
+## next frame, in place, so nothing under it moves twice; the turn start has the capital's and the ruler's already.
+var _danger_army := ""
+
+
+func _add_danger(a: Army, box: Control) -> void:
+	var known = Forecast.dangers_known(state, viewing_faction_id, a.location)
+	if known == null:
+		_danger_army = a.id
+		danger_line = add_text("Checking whether an enemy army next to it could beat it here…", "", UiPalette.TEXT_SECONDARY, box)
+		danger_line.name = "DangerLine"
+		_fill_danger.call_deferred()
+		return
+	var words := _danger_words(a, known)
+	if words.is_empty():
+		return
+	danger_line = add_text("", "", UiPalette.NEGATIVE.lightened(0.25), box)
+	danger_line.name = "DangerLine"
+	_show_danger(words)
+
+
+## The deferred half of _add_danger: works the danger out and writes it into the line ("No enemy army next to it could beat it here." when
+## there is none, so the line stays where it is).
+func _fill_danger() -> void:
+	if danger_line == null or not is_instance_valid(danger_line) or state == null:
+		return
+	var a := state.find_army(_danger_army)
+	if a == null:
+		return
+	var words := _danger_words(a, Forecast.dangers(state, viewing_faction_id, a.location))
+	if words.is_empty():
+		danger_line.text = "No enemy army you can see next to it could beat it here this turn."
+		danger_line.tooltip_text = TooltipText.plain("Danger", RulesCodex.text("battle_odds"))
+		danger_line.mouse_filter = Control.MOUSE_FILTER_PASS
+		link_key(danger_line, "battle_odds")
+		return
+	danger_line.add_theme_color_override("font_color", UiPalette.NEGATIVE.lightened(0.25))
+	_show_danger(words)
+
+
+## {"text", "tip", "codex"} of the danger line for army `a` with `dangers` (Forecast.dangers' list), the sally risk when there is none and
+## it is not a likely win; {} for no danger.
+func _danger_words(a: Army, dangers: Array) -> Dictionary:
+	var text := ""
+	var tip := ""
+	var codex := "battle_odds"
+	if not dangers.is_empty():
+		text = String(dangers[0].text)
+		if dangers.size() > 1:
+			text += " And %d more %s next to it." % [dangers.size() - 1, "rival" if dangers.size() == 2 else "rivals"]
+		tip = "%s %s" % ["\n\n".join(dangers.map(func(d): return String(d.text))), RulesCodex.text("battle_odds")]
+		if FogView.active(state):
+			tip += " " + RulesCodex.text("view_odds")
+		# Newcomer round 5: the same eight-line warning stood on every army card in the province. It is said in full once, on the card of
+		# the province's lead army (danger_lead); the others say in one line that it is there, the whole of it on hover.
+		var lead := danger_lead(state, viewing_faction_id, a.location)
+		if lead != null and lead.id != a.id:
+			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.odds_short(dangers[0].odds),
+				TurnReportText.army_name(state, lead.id, lead.owner)]
+	else:
+		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
+		if not bool(risk.get("show", false)) or not bool(risk.risky):
+			return {}
+		text = "Danger: %s" % String(risk.text)
+		tip = String(risk.tip)
+		codex = "sally"
+	var ruler := state.armies.any(func(x): return x.owner == viewing_faction_id and x.location == a.location and x.ruler != null)
+	if ruler:
+		var cost := Forecast.ruler_loss_text(state, viewing_faction_id)
+		if not cost.is_empty():
+			text += " Your ruler is here: if the battle is lost, it is lost too."
+			tip = "%s\n\n%s" % [tip, cost]
+	return {"text": text, "tip": tip, "codex": codex}
+
+
+## The army whose card says a province's danger in full: `viewer`'s ruler's army there, else its first army there (board order). null for
+## none.
+static func danger_lead(st: GameState, viewer: String, pid: String) -> Army:
+	var first: Army = null
+	for x in st.armies:
+		if x.owner != viewer or x.location != pid:
+			continue
+		if x.ruler != null:
+			return x
+		if first == null:
+			first = x
+	return first
+
+
+func _show_danger(words: Dictionary) -> void:
+	danger_line.text = String(words.text)
+	danger_line.tooltip_text = TooltipText.plain("Danger", String(words.tip))
+	danger_line.mouse_filter = Control.MOUSE_FILTER_PASS
+	link_key(danger_line, String(words.codex))
 
 
 ## Why March is not offered, or "" when it is: an army that already has a move holds for it, one that casts holds still.
@@ -480,7 +834,9 @@ func _build_stand_in(a: Army) -> void:
 			TooltipText.plain("A rival ruler", RulesCodex.text("intel")), UiPalette.TEXT_SECONDARY, box)
 		note.name = "RulerFogNote"
 		link(note, "rival_known")
-		RulerPanel.fill(box, state, a, map.request_codex)
+		# The ruler's face only while it is seen: a remembered ghost keeps its name but not its face (RulerFace.shows_face).
+		RulerPanel.fill(box, state, a, map.request_codex, RulerFace.shows_face(state, viewing_faction_id, a))
+		_face_hover(box.find_child("RulerPortrait", true, false) as Control, a)
 		return
 	var total: Dictionary = a.seen.get("total", {})
 	var count_text := FogView.range_text(total)
@@ -489,6 +845,8 @@ func _build_stand_in(a: Army) -> void:
 	var count := add_text("Fighters: %s" % count_text, tip, UiPalette.TEXT_PRIMARY, box)
 	count.name = "FightersLabel"
 	link(count, kind, b)
+	if a.ruler == null:
+		_add_foe_flame_line(a, box)  # newcomer round 7: its flame in clear sight, "Flame unknown" and why otherwise
 	for line in b.lines:
 		var type_id := String(line.get("type", ""))
 		var row: Control = unit_row(box, type_id, a.owner, int(line.value)) if not type_id.is_empty() else box

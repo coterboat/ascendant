@@ -20,6 +20,7 @@ var fort_button: Button = null
 var recruit_section: RecruitSection = null
 var fort_panel: FortPanel = null
 var fortify: FortifyControls = null
+var fortify_button: Button = null  # the action row's Fortify toggle: opens the build button (FortifyControls) under the row
 var armies_box: VBoxContainer = null
 
 ## UI-FIT (#237): the header strip's height and its banner's: a squeezed card at 125% keeps its facts down to the fort in view.
@@ -48,7 +49,9 @@ func _build() -> void:
 			"", UiPalette.TEXT_SECONDARY)
 		return
 	_add_header(p)
-	add_status()
+	# The line keeps a fixed slot only while a section with order buttons is open under it (at rest the facts keep the room).
+	var cards := map.cards
+	add_status([MapScreen.about_province(p.id)], orders != null and cards != null and (cards.section_open("recruit") or cards.section_open("fort") or cards.section_open("fortify")))
 	_add_actions(p)
 	_add_facts(p)
 	_add_armies(p)
@@ -128,14 +131,28 @@ func _add_actions(p: Province) -> void:
 		fort_button.button_pressed = cards.section_open("fort")
 		fort_button.toggled.connect(func(on: bool): cards.open_section("fort", on))
 		actions.add_child(fort_button)
+	# Fortify spends gold in one click, so its button is not the card's first action. Newcomer playtest (12-09, turn 25): a click meant
+	# for an army's plate landed on its province, and the player's next click, where the army card's March sits, hit the province
+	# card's "Fortify: build a palisade" in the same spot and queued 30 gold of palisade. A Fortify toggle in the action row (like
+	# Recruit) now opens the build button under the row; once ordered, the order's line shows there without asking.
+	fortify = FortifyControls.make(map, province_id)
+	var fortify_ordered := fortify != null and orders.fortify_index(province_id) >= 0
+	if fortify != null and not fortify_ordered:
+		fortify_button = action_button("FortifyToggle", "Fortify", "fortify",
+			TooltipText.plain("Fortify", "Build or raise a fort at %s: a wall your armies hold, and a place to recruit once it stands. Opens the choice, with its price and the turns it takes; nothing is ordered until you press it there. %s" % [
+				p.name, RulesCodex.text("fortify")]), "fortify")
+		fortify_button.toggle_mode = true
+		fortify_button.button_pressed = cards.section_open("fortify")
+		fortify_button.toggled.connect(func(on: bool): cards.open_section("fortify", on))
+		actions.add_child(fortify_button)
 	if actions.get_child_count() > 0:
 		add_child(actions)
 		pinned_nodes.append(actions)
 	else:
 		actions.free()
 		actions = null
-	fortify = FortifyControls.make(map, province_id)
 	if fortify != null:
+		fortify.visible = fortify_ordered or cards.section_open("fortify")
 		add_child(fortify)
 		pinned_nodes.append(fortify)
 	if can_act and RecruitSection.available(map, province_id):
@@ -186,12 +203,23 @@ func _add_facts(p: Province) -> void:
 	income_label.name = "IncomeLabel"
 	link(income_label, "province_income", income)
 	var capital_text := "No"
+	var capital_tip := TooltipText.codex_text("capital")
 	if p.is_capital:
-		capital_text = "Yes"
+		# Maps: a map with more capitals than players (Noonfork in a two-player game) leaves one free: nobody's seat
+		capital_text = "Free: no player's"
+		capital_tip = "A free capital: this map has more capitals than the game has players, so nobody rules from here. Whoever holds it earns its %d gold a turn; taking it wins nothing more.\n\n%s" % [p.income, capital_tip]
 		for f in state.factions:
 			if f.capital == p.id:
 				capital_text = "Yes, the capital of %s" % f.faction_name
-	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", TooltipText.codex_text("capital")))
+				capital_tip = TooltipText.codex_text("capital")
+	var stake := Forecast.capital_stake_text(state, viewing_faction_id)
+	var vf := state.find_faction(viewing_faction_id)
+	if vf != null and vf.capital == p.id and not stake.is_empty():
+		# Newcomer round 5: what is at stake, on the capital's own fact line (as long as the line it replaces, so the card keeps its
+		# facts in view at 125%: tests/test_table_geometry.gd).
+		capital_text = "yours; losing it puts you out" if EliminationRules.in_play(state) else "yours; losing it loses the game"
+		capital_tip = "%s %s" % [stake, capital_tip]
+	var capital_label := add_text("Capital: %s" % capital_text, TooltipText.plain("Capital", capital_tip))
 	capital_label.name = "CapitalLabel"
 	link(capital_label, "capital")
 	if state.sieges:
@@ -211,6 +239,7 @@ func _add_facts(p: Province) -> void:
 	if FogView.active(state):
 		_add_vision_line(p)  # M5-2: in clear sight, glimpsed or out of sight, and why
 	_add_enchantment_lines(p)  # M5-6: wards, curses and Far Sight on it
+	_add_wake_lines(p)  # CW-3: the Wake on it
 
 
 ## M3c S-3: "Fort: Keep" (linked to the level's own entry), then the fort section (FortPanel) in a frame: its summary (the walls,
@@ -268,6 +297,16 @@ func _add_enchantment_lines(p: Province) -> void:
 			UiPalette.GILT)
 		line.name = "Enchantment_%s" % String(e.ritual).validate_node_name()
 		CodexLink.attach(line, MagicRules.spell_codex(String(e.ritual)), map.request_codex)
+
+
+## CW-3 (#254, design/CANDLEWAKE.md §3.4): the marks on a province, in MarkRules' words: its stage and what it does, when the
+## next one comes and when the dead rise, or a cold wake fading. Public, like owners and terrain; none on unmarked land.
+func _add_wake_lines(p: Province) -> void:
+	var lines := MarkRules.province_text(state, p.id)
+	for i in lines.size():
+		var line := add_text(String(lines[i]), TooltipText.plain("The Wake", RulesCodex.text(MarkRules.CODEX)), UiPalette.TEXT_SECONDARY)
+		line.name = "Wake_%d" % i
+		CodexLink.attach(line, MarkRules.CODEX, map.request_codex)
 
 
 # --- the armies here ---------------------------------------------------------------------------------

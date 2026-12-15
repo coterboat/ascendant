@@ -52,9 +52,15 @@ const SiegeBoard := preload("res://world3d/siege_board.gd")
 const SH_GHOST := preload("res://world3d/shaders/ghost.gdshader")
 const SH_SMOKE := preload("res://world3d/shaders/smoke.gdshader")
 const SH_MEMORY := preload("res://world3d/shaders/memory_ghost.gdshader")
+const SH_WICK := preload("res://world3d/shaders/wick_flame.gdshader") ## CW-8: an army's flame on its figures' wicks
+const CandleFigures := preload("res://world3d/candle_figures.gd")
 const Vision := preload("res://world3d/vision.gd")
 const MagicBeats := preload("res://world3d/magic_beats.gd")
 const SPEED := 21.0 ## march speed, world units a second at 1x
+## Newcomer round 5 (turn 23: "Movement · 6 armies march" still on screen after 40 s at 1x): the movement phase lasts at most this long
+## at 1x. A playback whose longest march would take longer (a long road, a big column filing out two abreast) marches faster, every
+## column alike, so they still arrive in the order they would have (move_pace, _quicken).
+const MOVE_CAP := 4.0
 const IN_SPEED := 24.0 ## recruits marching in
 const GAP := 4.4 ## between pairs in a column
 const LANE := 1.7 ## half the column's width
@@ -77,9 +83,13 @@ const RING_TENT := 4.5 ## its tent stands this far behind its last rank
 const GATE_APRON := 9.0 ## a besieged garrison's overflow packs this deep outside its gate
 const SIEGE_BEAT := 1.15 ## a fort beat of the sieges phase (seconds at 1x); a breach takes longer
 const BREACH_BEAT := 1.6
+const WICK_MIN_PX := 5.0 ## CW-8: far out the wick flames grow until a world unit spans this on screen (wick_flame.gdshader)
 
 ## #125: the musician in every colour party (off on the lower quality rungs: the board sets it, musicians_at).
 static var musicians := true
+## CW-8: the wick flames sway on the quality ladder's top rungs, never with reduced motion (the board sets it, set_flicker).
+static var flicker := true
+static var _wick_mat: ShaderMaterial = null
 
 ## The land changed hands: the board repaints the province's wash and its fortress.
 signal captured(province_id: String, owner_id: String)
@@ -283,6 +293,8 @@ func _desc_of(a: Army, st: GameState = null) -> Dictionary:
 		leaders.append({"type": ct, "role": "commander", "rank": 2, "sp": _spacing(ct)})
 	var d := {"id": a.id, "owner": a.owner, "location": a.location, "blocks": blocks, "leaders": leaders,
 		"units": a.units.size(), "ruler": a.ruler != null, "extras": extras()}
+	if a.flame >= 0:
+		d["flame"] = a.flame  # CW-8: its regulars' wicks burn at it (none in a view out of clear sight: -1)
 	if Vision.is_memory(a):
 		## M5-3: a remembered army (a grey ghost): no banner, no tent and no fire, fading a step for every 2 turns of age
 		d["memory"] = true
@@ -303,6 +315,28 @@ static func extras() -> Array:
 ## down it stands down. The bearer always stays: it carries the army's banner, its owner's colour and emblem.
 static func musicians_at(rung: int) -> bool:
 	return rung < MUSICIAN_OFF_RUNG
+
+
+## CW-8: whether the wick flames sway on board quality rung `rung` (the top two: 0 and 1), never with reduced motion.
+static func flicker_at(rung: int, reduced: bool) -> bool:
+	return rung <= 1 and not reduced
+
+
+## CW-8: sets the flames' sway for every army at once (one shared material).
+static func set_flicker(on: bool) -> void:
+	flicker = on
+	if _wick_mat != null:
+		_wick_mat.set_shader_parameter("flicker", 1.0 if on else 0.0)
+
+
+## CW-8: the wick flames' material (Kit.flame_mesh scaled to CandleFigures.flame_look's height and width per figure); shared by every army.
+static func wick_material() -> ShaderMaterial:
+	if _wick_mat == null:
+		_wick_mat = ShaderMaterial.new()
+		_wick_mat.shader = SH_WICK
+		_wick_mat.set_shader_parameter("flicker", 1.0 if flicker else 0.0)
+		_wick_mat.set_shader_parameter("min_px", WICK_MIN_PX)
+	return _wick_mat
 
 
 func _spacing(t: String) -> Vector2:
@@ -528,13 +562,14 @@ func _layout_stage(pid: String, list0: Array, ghosts: Array, out: Dictionary) ->
 	var depth := 0.0
 	var basis := Basis.looking_at(Vector3(facing.x, 0, facing.y), Vector3.UP)
 	for d in list:
-		var slots: Array = Kit.formation_blocks(d["blocks"], d["leaders"], 44.0, d.get("extras", ["bearer"]))
+		var slots: Array = _formation(d, 44.0)
 		var placed: Array = []
 		for sl in slots:
 			var lp: Vector2 = sl["pos"]
 			var w3: Vector3 = basis * Vector3(lp.x, 0, depth + lp.y)
 			var p: Vector2 = origin + Vector2(w3.x, w3.z)
-			placed.append({"type": sl["type"], "role": sl["role"], "pos": p, "yaw": atan2(-facing.x, -facing.y), "y": maxf(t.height_at(p), 0.0)})
+			placed.append({"type": sl["type"], "role": sl["role"], "pos": p, "yaw": atan2(-facing.x, -facing.y) + float(sl.get("yaw_off", 0.0)),
+				"y": maxf(t.height_at(p), 0.0)})  # CW-8: a slumped crowd's figures face a little askew
 		depth += Kit.formation_depth(slots) + 2.0
 		if d["id"] == "~ghost":
 			var gf: Array = placed.filter(func(sl): return sl["role"] != "bearer" and sl["role"] != "musician")
@@ -652,7 +687,7 @@ func _layout_ring(s: GameState, pid: String, y: Dictionary, others: Array, out: 
 	var fires: Array = []
 	var ids: Array = []
 	for d in list:
-		var slots: Array = Kit.formation_blocks(d["blocks"], d["leaders"], 26.0, d.get("extras", ["bearer"]))
+		var slots: Array = _formation(d, 26.0)
 		var depth: float = Kit.formation_depth(slots)
 		var pick := -1
 		for ci in cands.size():
@@ -679,7 +714,8 @@ func _layout_ring(s: GameState, pid: String, y: Dictionary, others: Array, out: 
 			var lp: Vector2 = sl["pos"]
 			var w3: Vector3 = basis * Vector3(lp.x, 0, lp.y)
 			var p: Vector2 = origin + Vector2(w3.x, w3.z)
-			placed.append({"type": sl["type"], "role": sl["role"], "pos": p, "yaw": atan2(-facing.x, -facing.y), "y": maxf(t.height_at(p), 0.0)})
+			placed.append({"type": sl["type"], "role": sl["role"], "pos": p, "yaw": atan2(-facing.x, -facing.y) + float(sl.get("yaw_off", 0.0)),
+				"y": maxf(t.height_at(p), 0.0)})  # CW-8: a slumped crowd's figures face a little askew
 		out["places"][d["id"]] = placed
 		ids.append(d["id"])
 		var tp: Vector2 = origin + dir * (depth + RING_TENT)
@@ -770,7 +806,14 @@ func _base_order(d: Dictionary, in_fort: bool) -> Array:
 		for i in slots.size():
 			centres.append(Vector2.ZERO)
 		return Muster.figures_at(slots, centres)
-	return Kit.formation_blocks(d["blocks"], d["leaders"], 44.0, d.get("extras", ["bearer"]))
+	return _formation(d, 44.0)
+
+
+## An army's field formation (Kit.formation_blocks), slumped into a crowd when its owner keeps a flame (CW-8: the Candlewake's massing,
+## Kit.slump); every other army's ranks as before.
+func _formation(d: Dictionary, max_w: float) -> Array:
+	var slots: Array = Kit.formation_blocks(d["blocks"], d["leaders"], max_w, d.get("extras", ["bearer"]))
+	return Kit.slump(slots, String(d["id"])) if WickRules.has_wick(String(d.get("owner", ""))) else slots
 
 
 # ------------------------------------------------------------------ entries: figures in MultiMeshes
@@ -786,6 +829,8 @@ func _make_entry(d: Dictionary, placed: Array, ghost: bool = false) -> Dictionar
 		e["step"] = int(d.get("step", 0))
 	if bool(d.get("stand_in", false)):
 		e["stand_in"] = true
+	if d.has("flame"):
+		e["flame"] = int(d["flame"])  # CW-8
 	_fill_entry(e, placed, ghost)
 	return e
 
@@ -863,6 +908,7 @@ func _fill_entry(e: Dictionary, placed: Array, ghost: bool = false) -> void:
 				f["keep_scale"] = true
 		e["figs"].append(f)
 		k += 1
+	_fill_wicks(e, ghost or memory)
 	if memory and e.get("banner") != null:
 		(e["banner"] as Node).queue_free() ## a memory carries no banner
 		e["banner"] = null
@@ -911,6 +957,42 @@ func _free_meshes(e: Dictionary) -> void:
 		for mi in e["types"][t]["mis"]:
 			(mi as Node).queue_free()
 	e["types"] = {}
+	if e.get("wick") != null:
+		(e["wick"] as Node).queue_free()
+	e["wick"] = null
+
+
+## CW-8 (design/CANDLEWAKE.md §10): an army that keeps a flame burns it on its regulars' wicks, one MultiMesh for the army: none for a
+## ghost or a memory, an army with no flame (-1: a rival's out of clear sight) or no figure that burns (CandleFigures.burns).
+func _fill_wicks(e: Dictionary, faded: bool) -> void:
+	e["wick"] = null
+	var look := CandleFigures.flame_look(int(e.get("flame", -1)))
+	if faded or look.is_empty():
+		return
+	var n := 0
+	var tops := {}
+	for f in e["figs"]:
+		if f["role"] == "unit" and CandleFigures.burns(String(f["type"])):
+			n += 1
+			tops[f["type"]] = Models.fx_top(String(f["type"]))  # where each type's wick ends (the row's "fx_anchor")
+	if n == 0:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = Kit.flame_mesh()
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_custom_data(i, look["col"])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "%s_wicks" % str(e["id"]).validate_node_name()
+	mi.multimesh = mm
+	mi.material_override = wick_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	e["wick"] = mi
+	e["wick_look"] = look
+	e["wick_tops"] = tops
 
 
 func _free_army(e: Dictionary) -> void:
@@ -924,6 +1006,7 @@ func _free_army(e: Dictionary) -> void:
 ## figures), and the banner onto the bearer.
 func _sync(e: Dictionary) -> void:
 	var counters := {}
+	var wick_i := 0
 	for t in e["types"].keys():
 		var z: Array = []
 		z.resize((e["types"][t]["mis"] as Array).size())
@@ -949,6 +1032,13 @@ func _sync(e: Dictionary) -> void:
 		var idx: int = arr[gi]
 		arr[gi] = idx + 1
 		((te["mis"][gi] as MultiMeshInstance3D).multimesh).set_instance_transform(idx, xf)
+		if e.get("wick") != null and f["role"] == "unit" and CandleFigures.burns(String(f["type"])):
+			## CW-8: its flame on its wick, out with the figure when it falls or fades
+			var look: Dictionary = e["wick_look"]
+			var lit := 0.0 if (sc < 0.05 or float(f["fall"]) > 0.5) else 1.0
+			var wsz := Vector3(float(look["w"]), float(look["h"]), float(look["w"])) * maxf(sc * fig_scale * blend * lit, 0.001)
+			(e["wick"] as MultiMeshInstance3D).multimesh.set_instance_transform(wick_i, Transform3D(basis.orthonormalized().scaled(wsz), xf * (e["wick_tops"][f["type"]] as Vector3)))
+			wick_i += 1
 		if f["role"] == "bearer" and e.get("banner") != null:
 			var bn: Node3D = e["banner"]
 			bn.transform = Transform3D(Basis(Vector3.UP, yaw + PI * 0.5).scaled(Vector3.ONE * maxf(fig_scale * blend, 0.001)), xf * Vector3(0.95, 1.2, 0.0))
@@ -960,6 +1050,8 @@ func _sync(e: Dictionary) -> void:
 			var mi: MultiMeshInstance3D = mis[gi]
 			mi.multimesh.visible_instance_count = n
 			mi.visible = n > 0 and blend > 0.01
+	if e.get("wick") != null:
+		(e["wick"] as MultiMeshInstance3D).visible = wick_i > 0 and blend > 0.01
 
 
 ## The middle of an army's standing figures and the height of its plate's foot (for its count plate),
@@ -1393,7 +1485,10 @@ func play(plan: Dictionary, before: GameState, after: GameState) -> void:
 	var geo: Array = []
 	for bi in battles.size():
 		geo.append(_battle_geometry(battles[bi], ways))
-	## Movement: every march to its first stop (its first battle's line, or its place in the state after)
+	## Movement: every march to its first stop (its first battle's line, or its place in the state after), then quickened alike to keep
+	## the phase within MOVE_CAP (_quicken)
+	_pace = 1.0
+	var move_legs: Array = []
 	var t_move_end := T0
 	var arrive := {} ## army id -> when its column stands at its current stop
 	var rest := {} ## army id -> the way left after its current stop
@@ -1420,9 +1515,16 @@ func play(plan: Dictionary, before: GameState, after: GameState) -> void:
 		var arr := T0
 		for s in sched:
 			_add_leg(s["fig"], s)
+			move_legs.append(s)
 			arr = maxf(arr, float(s["t_arrive"]))
 		arrive[aid] = arr
 		t_move_end = maxf(t_move_end, arr)
+	_pace = move_pace(t_move_end - T0)
+	if _pace > 1.0:
+		_quicken(move_legs, T0, _pace)
+		for aid in arrive:
+			arrive[aid] = T0 + (float(arrive[aid]) - T0) / _pace
+		t_move_end = T0 + (t_move_end - T0) / _pace
 	## Battles, in the report's order
 	var clashes: Array = []
 	var cursor: float = (t_move_end + PHASE_GAP) if not ways.is_empty() else T0
@@ -2137,9 +2239,29 @@ func _way(e: Dictionary, hops: Array, to_border: bool) -> PackedVector2Array:
 ## order, the banner at the head), two abreast, then to its place in `target` (same type, in order);
 ## `from_targets`: the march starts where the figures' last leg left them (a battle's winners marching on). Returns [{"fig", "kind": "column", "lane", "way", "lens", "t_dep", "t_enter",
 ## "t_exit", "t_arrive", "from", "from_y", "from_yaw", "to", "to_yaw", "to_y"}].
+## How many times faster than SPEED the columns march in this playback (move_pace).
+var _pace := 1.0
+
+
+## The pace for a playback whose movement takes `longest` seconds at SPEED: 1, or what brings it to MOVE_CAP. Later marches of the same
+## playback (on from a border battle, a sally out of the gate) keep it.
+static func move_pace(longest: float) -> float:
+	return maxf(1.0, longest / MOVE_CAP)
+
+
+## Plays the column legs `legs` (from _march, starting at `t0`) `pace` times faster: every time after `t0` comes `pace` times sooner, and
+## the columns walk `pace` times faster, so each still arrives where and in the order it did.
+static func _quicken(legs: Array, t0: float, pace: float) -> void:
+	for s in legs:
+		for k in ["t_dep", "t_enter", "t_exit", "t_arrive"]:
+			s[k] = t0 + (float(s[k]) - t0) / pace
+		s["speed"] = float(s.get("speed", SPEED)) * pace
+
+
 func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, from_targets: bool = false) -> Array:
 	var t = wv.terrain
 	var lens := _lens(way)
+	var sp: float = SPEED * _pace
 	var total: float = lens[lens.size() - 1]
 	var order: Array = range((e["figs"] as Array).size())
 	var start: Vector2 = way[0]
@@ -2149,8 +2271,8 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 	var shift := 0.0
 	for k in order.size():
 		var f: Dictionary = e["figs"][order[k]]
-		var lead: float = (pos_of.call(f) as Vector2).distance_to(start) / SPEED
-		shift = maxf(shift, lead - float(k / 2) * GAP / SPEED)
+		var lead: float = (pos_of.call(f) as Vector2).distance_to(start) / sp
+		shift = maxf(shift, lead - float(k / 2) * GAP / sp)
 	var free: Array = target.duplicate()
 	var end_c: Vector2 = way[way.size() - 1]
 	for k in order.size():
@@ -2158,9 +2280,9 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 		if f.has("die_at") and from_targets:
 			continue
 		var lane: float = LANE if k % 2 == 0 else -LANE
-		var t_enter: float = t0 + shift + float(k / 2) * GAP / SPEED
+		var t_enter: float = t0 + shift + float(k / 2) * GAP / sp
 		var p0: Vector2 = pos_of.call(f)
-		var lead2: float = p0.distance_to(start) / SPEED
+		var lead2: float = p0.distance_to(start) / sp
 		var di := -1
 		for q in free.size():
 			if free[q]["type"] == f["type"]:
@@ -2175,8 +2297,8 @@ func _march(e: Dictionary, way: PackedVector2Array, target: Array, t0: float, fr
 		var tail: float = way[way.size() - 1].distance_to(end_p)
 		var y0: float = float(f["to_y"]) if from_targets else float(f["y"])
 		sched.append({"fig": f, "kind": "column", "lane": lane, "way": way, "lens": lens, "total": total,
-			"t_dep": t_enter - lead2, "t_enter": t_enter, "t_exit": t_enter + total / SPEED,
-			"t_arrive": t_enter + total / SPEED + tail / SPEED, "from": p0, "from_y": y0, "from_yaw": f["yaw"],
+			"speed": sp, "t_dep": t_enter - lead2, "t_enter": t_enter, "t_exit": t_enter + total / sp,
+			"t_arrive": t_enter + total / sp + tail / sp, "from": p0, "from_y": y0, "from_yaw": f["yaw"],
 			"to": end_p, "to_yaw": goal["yaw"], "to_y": goal["y"]})
 		f["to_pos"] = end_p
 		f["to_y"] = goal["y"]
@@ -2296,8 +2418,27 @@ func _rest_way(pts: PackedVector2Array, d: float) -> PackedVector2Array:
 func _process(delta: float) -> void:
 	clock += delta
 	if _play.is_empty():
+		_wall_us = 0
+		frame_step = delta
 		return
-	step_playback(delta * speed)
+	frame_step = wall_step(delta)
+	step_playback(frame_step * speed)
+
+
+## Newcomer round 5 (turn 23's movement still playing after 40 s at 1x, on a machine drawing a few frames a second): Godot gives a frame
+## at most max_physics_steps_per_frame physics ticks of time (8 / 60 s), so below 7.5 frames a second the playback's clock fell behind
+## the wall's and 1x ran at half speed or less. The playback follows the wall clock instead: the real time since the last frame, at least
+## Godot's delta, at most MAX_STEP (a long hitch skips no more than that).
+const MAX_STEP := 0.5
+var frame_step := 0.0  ## the time the playback moved this frame (before speed): the board steps its sweeps and effects by it too
+var _wall_us := 0
+
+
+func wall_step(delta: float) -> float:
+	var now := Time.get_ticks_usec()
+	var real := delta if _wall_us == 0 else float(now - _wall_us) / 1000000.0
+	_wall_us = now
+	return clampf(maxf(real, delta), 0.0, maxf(MAX_STEP, delta))
 
 
 ## Advances the playback by `delta` seconds of playback time (tests and the shot script step it).
@@ -2474,7 +2615,7 @@ func _leg_at(s: Dictionary, now: float, f: Dictionary) -> Array:
 		var y2: float = lerpf(float(s["from_y"]), maxf(t.height_at(p2), 0.0), k2 * k2) if k2 > 0.85 else float(s["from_y"])
 		return [p2, y2, ((w0 + side) - (s["from"] as Vector2)).normalized(), true]
 	if now < float(s["t_exit"]):
-		var d: float = (now - float(s["t_enter"])) * SPEED
+		var d: float = (now - float(s["t_enter"])) * float(s.get("speed", SPEED))
 		var at: Array = _along(s["way"], s["lens"], d)
 		var dir: Vector2 = at[1]
 		var p3: Vector2 = (at[0] as Vector2) + Vector2(-dir.y, dir.x) * float(s["lane"])

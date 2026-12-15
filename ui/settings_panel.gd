@@ -207,6 +207,8 @@ func _save_battle(changes: Dictionary) -> void:
 ## MVP-1 (#141): the first-game guide shows on the first turn of the next game again.
 func show_guide_again() -> void:
 	var why := GameSettings.reset_hint(GameSettings.HINT_FIRST_GAME, settings.path if settings != null else "")
+	if why.is_empty():
+		why = GameSettings.reset_hint(WickPrimer.HINT, settings.path if settings != null else "")  # newcomer round 6: the Candlewake's card too
 	guide_note.text = why if not why.is_empty() else "The guide will show on the first turn of your next game."
 	guide_note.visible = true
 

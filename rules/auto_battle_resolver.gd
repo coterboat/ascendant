@@ -137,7 +137,9 @@ extends BattleResolver
 ##   hexes and shields  a part "spell_<id>" on the targets' attack or defense for the round: Briar Snare and Sunburst
 ##                -2 attack (credited, in the "why", to the side that cast it), Shield of Law +4 defense on units
 ##                without a terrain or fort bonus.
-##   Dawn Blessing  +morale for the whole battle to a side with at least half its fighters in blessed armies.
+##   Dawn Blessing  +morale for the whole battle to a side with at least half its fighters in blessed armies (CW-5: every
+##                blessing with a "morale", Candlemass too, by its own part "spell_<id>"; Bonfire Night is in the side's
+##                flame, WickRules.battle_flame, and its log entry names it).
 ##   Blood Moon   the moon's side heals back a quarter of the damage its attacks dealt each round (rounded down;
 ##                Lifedrinker's larger share instead), never above its maximum - 1; not in a province a rival warded.
 ##   curses       a side standing in a province a rival cursed heals from nothing: no Lifedrinker, moon or Feast.
@@ -184,6 +186,22 @@ const ROOTED_DEFENSE := 4
 const LIFEDRINK_DIVISOR := 2
 ## Red Harvest (§4.10): gold for every enemy fighter lost in a battle its side wins.
 const RED_HARVEST_GOLD := 1
+## CW-2 (#253, design/CANDLEWAKE.md §2.1, §4.1): Wick and the Candlewake's traits. A regular of an army that keeps a flame
+## fights with FLAME's attack part: its army's flame - 1 (WickRules.battle_flame, the flame the battle phase began with; -1 at
+## flame 0, +2 at flame 3). Pall takes PALL_HIT off an attack's hit chance before the chance is held between MIN_HIT and
+## MAX_HIT. A Gleaner that landed a hit in a round and still stands heals SIPHON_HEAL at its end (a curse that stops healing
+## stops it). A Hundred-Wick that falls flares: FLARE_DAMAGE sure damage (no roll; no defense or Iron Hide turns it) to up to
+## FLARE_TARGETS standing enemy fighters of the front rank, the healthiest first. While a Lamplighter stands, every enemy
+## fighter that has fallen in the battle (not summoned creatures) gives its side TOLL_MORALE morale, at most TOLL_MAX.
+## Each is a "why" factor with its codex entry (the four traits' "trait_*", and "wick"); a battle with one of them or a
+## flame on the field logs "wick": true and its additions (BattleLog), so every other battle logs as before.
+const FLAME := "flame"
+const PALL_HIT := 5
+const SIPHON_HEAL := 1
+const FLARE_DAMAGE := 2
+const FLARE_TARGETS := 6
+const TOLL_MORALE := 1
+const TOLL_MAX := 3
 ## M5-7: the Mage trait (MagicData's), the prefix of a spell's part and "why" factor ("spell_sunlance", also its
 ## RulesCodex entry), Dawn Blessing's morale part, and the Blood Moon's "why" factor (the hp it healed back).
 const MAGE := MagicData.MAGE_TRAIT
@@ -203,6 +221,11 @@ const WINGS := "Wings"
 const IRON_HIDE := "Iron Hide"
 const ROOTED := "Rooted"
 const LIFEDRINKER := "Lifedrinker"
+const PALL := "Pall"  # CW-2: the Candlewake's
+const SIPHON := "Siphon"
+const FLARE := "Flare"
+const TOLL := "Toll"
+const WICK_TRAITS := [PALL, SIPHON, FLARE, TOLL]
 ## M3c: the siege engines' trait (FortData.ENGINES). Engines never fight, so no fighter carries it in battle;
 ## its text is here so every trait the game shows has its rules' own words (codex trait_siege_engine).
 const SIEGE_ENGINE := FortData.ENGINE_TRAIT
@@ -226,10 +249,27 @@ const TRAIT_TEXT := {
 	IRON_HIDE: "Every hit on it deals %d less damage" % IRON_HIDE_DAMAGE + ", but always at least %d." % MIN_DAMAGE,
 	ROOTED: "Gets +%d defense in a battle in a forest province, whoever holds it. Not in a battle on a border." % ROOTED_DEFENSE,
 	LIFEDRINKER: "At the end of each round, if it still stands, it heals %s of the damage its hits dealt that round (rounded up), up to its maximum." % SHARE_WORDS[LIFEDRINK_DIVISOR],
+	PALL: "Harder to hit: every attack on it has %d%% less hit chance" % PALL_HIT + ", taken off before the chance is held between %d%%" % MIN_HIT
+		+ " and %d%%." % MAX_HIT,
+	SIPHON: "At the end of each round in which it landed a hit, if it still stands, it heals %d hit point, up to its maximum. A curse that stops healing stops it." % SIPHON_HEAL,
+	FLARE: "When it falls it flares: %d damage" % FLARE_DAMAGE + " to each of up to %d standing enemy fighters in the front rank, the healthiest first." % FLARE_TARGETS
+		+ " The fire is sure: no roll, and no defense or Iron Hide turns it.",
+	TOLL: "While it stands, every enemy fighter that has fallen in the battle gives its side +%d morale" % TOLL_MORALE
+		+ ", up to +%d (summoned creatures don't count)." % TOLL_MAX,
 	SIEGE_ENGINE: FortData.ENGINE_RULE,
 	MAGE: "Casts a spell from your spellbook every round instead of attacking, and attacks only when no spell is useful. Fights from the second rank: safe while your front rank is at least as big. Fangthrowers and Seraphs can always reach it.",
 }
 ## One-line summaries of TRAIT_TEXT, for odds reasons and compact lists.
+## CW-4: Siphon's and Flare's words with a path's number (Red Gleaners heal 2; Brighter Flare burns 3): the trait's own text,
+## TRAIT_TEXT, with `n` in place of SIPHON_HEAL or FLARE_DAMAGE. AscensionRules writes them on the roster when a node changes them.
+static func siphon_words(n: int) -> String:
+	return String(TRAIT_TEXT[SIPHON]).replace("heals %d hit point," % SIPHON_HEAL, "heals %d hit point%s," % [n, "" if n == 1 else "s"])
+
+
+static func flare_words(n: int) -> String:
+	return String(TRAIT_TEXT[FLARE]).replace("flares: %d damage" % FLARE_DAMAGE, "flares: %d damage" % n)
+
+
 const TRAIT_SHORT := {
 	SHIELD_WALL: "+%d defense in a group" % SHIELD_WALL_DEFENSE,
 	VOLLEY: "shoots from the second rank",
@@ -243,6 +283,10 @@ const TRAIT_SHORT := {
 	IRON_HIDE: "-%d damage from every hit" % IRON_HIDE_DAMAGE,
 	ROOTED: "+%d defense in a forest" % ROOTED_DEFENSE,
 	LIFEDRINKER: "heals %s of the damage it deals" % SHARE_WORDS[LIFEDRINK_DIVISOR],
+	PALL: "-%d%% to be hit" % PALL_HIT,
+	SIPHON: "heals %d after a round it hits" % SIPHON_HEAL,
+	FLARE: "%d damage" % FLARE_DAMAGE + " to %d front-rank enemies as it falls" % FLARE_TARGETS,
+	TOLL: "+%d morale for each fallen enemy" % TOLL_MORALE + ", up to +%d" % TOLL_MAX,
 	SIEGE_ENGINE: "+%d siege damage while besieging; never fights" % FortData.SIEGE.engine,
 	MAGE: "casts a spell every round, from the second rank",
 }
@@ -370,22 +414,79 @@ static func red_harvest(sides: Array, winner: String) -> Dictionary:
 ## Pre-battle odds for `perspective` (a faction id among the sides): the real battle fought on
 ## ODDS_SAMPLES fixed seeds. Armies are not changed. Returns {"win_rate", "wins", "samples",
 ## "label": "likely win" | "close" | "likely loss", "reasons": [plain-language strings], "text"}.
-static func estimate(sides: Array, ctx: Dictionary, perspective: String) -> Dictionary:
+## `samples` (newcomer round 2's danger screen, Forecast.DANGER_SAMPLES) fights only the first that many of the same fixed seeds.
+static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples: int = ODDS_SAMPLES) -> Dictionary:
 	var wins := 0
 	var scores := {}  # factor key -> summed impact from the perspective's point of view
 	var briefs := {}
 	var spells := {}  # M5-7: faction -> {spell: true}, every spell its casters cast in the test battles
-	for i in ODDS_SAMPLES:
+	var costs := []  # newcomer round 4: what each won test battle cost the perspective (win_cost)
+	var broke := 0  # newcomer round 9: the test battles in which the perspective's side broke (and every fighter there was lost)
+	for i in samples:
 		var r := fight(sides, ctx, SeededRNG.new(odds_seed(i)))
+		broke += 1 if side_broke(r.result.report, perspective) else 0
 		if r.result.winner == perspective:
 			wins += 1
+			_close_bleeds(r.sides, perspective)  # as a real battle ends: a winner's bled hp come back
+			costs.append(win_cost(r.sides, perspective))
 		add_odds_factors(r.result.report, perspective, scores, briefs)
 		for sr in r.result.report.sides:
 			for sid in sr.get("spells_cast", {}):
 				if not spells.has(sr.faction):
 					spells[sr.faction] = {}
 				spells[sr.faction][sid] = true
-	return odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells)
+	var out := odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
+	add_cost(out, costs)
+	out["broke"] = broke
+	return out
+
+
+## Newcomer round 9 (t6): whether `perspective`'s side broke on morale in a fought battle's `report` (its side's "routed"). A side that
+## breaks loses the battle, and every army of it there is destroyed (no retreats; Forecast.BREAK_RULE says it before a march).
+static func side_broke(report: Dictionary, perspective: String) -> bool:
+	for sr in report.get("sides", []):
+		if String(sr.get("faction", "")) == perspective and bool(sr.get("routed", false)):
+			return true
+	return false
+
+
+## Newcomer round 4: a storm at "likely win · won 24 of 24" cost about 40% of the army's hit points, and nothing had said so. What one
+## won test battle cost `perspective`, from the fought `sides` (fight's "sides") as the battle leaves them (_apply_losses' rules: the
+## fallen are gone, the wounded keep their wounds, Feast of Victory heals the standing winners unless cursed): {"hp0", "hp1" (its
+## fighters' hit points before and after), "fighters", "fell"}. Wounds stay after a battle (only rulers heal), so hp1 is what marches on.
+static func win_cost(sides: Array, perspective: String) -> Dictionary:
+	var out := {"hp0": 0, "hp1": 0, "fighters": 0, "fell": 0}
+	for s in sides:
+		if s.faction != perspective:
+			continue
+		for f in s.fighters:
+			out.hp0 += int(f.hp0)
+			out.fighters += 1
+			if not f.alive:
+				out.fell += 1
+				continue
+			var hp := int(f.hp)
+			if s.feast and not s.cursed:
+				hp = maxi(hp, int(f.max))
+			out.hp1 += mini(hp, int(f.hp0))  # a Feast that heals old wounds too is no gain counted here
+	return out
+
+
+## Adds the average cost of the won test battles (`costs`: win_cost results) to an odds summary `odds`: "cost": {"hp_pct" (the share of
+## its hit points the army loses, 0-100, rounded), "fell" (fighters that fall, rounded), "fighters" (it brings), "battles" (won test
+## battles it is the average of)}. Nothing when no test battle was won (a loss costs every army there: Forecast.LOSS_WARNING).
+static func add_cost(odds: Dictionary, costs: Array) -> void:
+	if costs.is_empty():
+		return
+	var lost := 0.0
+	var fell := 0.0
+	var fighters := 0
+	for c in costs:
+		lost += float(int(c.hp0) - int(c.hp1)) / maxf(1.0, float(c.hp0))
+		fell += float(c.fell)
+		fighters = maxi(fighters, int(c.fighters))
+	var n := float(costs.size())
+	odds["cost"] = {"hp_pct": clampi(roundi(100.0 * lost / n), 0, 100), "fell": roundi(fell / n), "fighters": fighters, "battles": costs.size()}
 
 
 ## Adds one test battle's "why" factors to `scores` (factor key -> summed impact from `perspective`'s point of view,
@@ -399,13 +500,18 @@ static func add_odds_factors(report: Dictionary, perspective: String, scores: Di
 		var signed: float = f.impact if f.faction == perspective else -f.impact
 		scores[key] = scores.get(key, 0.0) + signed
 		briefs[key] = f.brief
+	# Newcomer round 5: each side's fighters, for the one-line why of a likely loss ("they have 56 fighters to your 51"). Kept under
+	# keys no factor has ("@fighters|<faction>"), so the factor scores and briefs are as they were.
+	for sr in report.get("sides", []):
+		briefs["@fighters|%s" % String(sr.faction)] = int(sr.get("fighters_start", 0))
 
 
 ## The odds of `perspective` from `wins` of ODDS_SAMPLES test battles and the summed factors (add_odds_factors):
 ## {"win_rate", "wins", "samples", "label", "reasons", "text"}. M5-7: `spells` ({faction: {spell: true}}, the spells
 ## cast in the test battles) adds a sentence naming them and "spells" ({faction: [ids in spellbook order]}).
-static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, perspective: String, state, spells: Dictionary = {}) -> Dictionary:
-	var rate := float(wins) / ODDS_SAMPLES
+static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, perspective: String, state, spells: Dictionary = {},
+		samples: int = ODDS_SAMPLES) -> Dictionary:
+	var rate := float(wins) / samples
 	var label := "close"
 	if rate >= LIKELY_WIN:
 		label = "likely win"
@@ -431,7 +537,7 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 			reasons.append(briefs[neg[0]])
 	var name := _faction_name(perspective, state)
 	var text := "%s: %s won %d of %d test battles fought with these armies (%d%%)." % [
-		_cap(label), name, wins, ODDS_SAMPLES, roundi(rate * 100)]
+		_cap(label), name, wins, samples, roundi(rate * 100)]
 	if not reasons.is_empty():
 		text += " Main reasons: %s." % "; ".join(reasons)
 	var cast := {}
@@ -441,14 +547,46 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 		var parts := []
 		for fid in fids:
 			var ids := []
-			for sid in MagicData.SPELLBOOK.get(fid, []):
+			for sid in MagicRules.default_spellbook(fid):
 				if spells[fid].has(sid):
 					ids.append(String(sid))
 			cast[fid] = ids
 			parts.append("%s: %s" % [_faction_name(String(fid), state), " and ".join(ids.map(func(x): return MagicRules.spell_name(String(x))))])
 		text += " Spells cast in the test battles (they always land): %s." % "; ".join(parts)
 	text += " Each real battle still has its own rolls."
-	var out := {"win_rate": rate, "wins": wins, "samples": ODDS_SAMPLES, "label": label, "reasons": reasons, "text": text}
+	var out := {"win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": reasons, "text": text}
+	# Newcomer round 5: "likely loss" with no why. The biggest reason against the perspective ("why") and for it ("why_for", which is the
+	# other side's "why" when Forecast.flipped turns the odds round), with what Forecast.why_words needs to say it in a few words: the
+	# factor's id and brief, and for the bigger force each side's fighters ("theirs", "ours", from the side the reason is against).
+	var fighters := {}
+	for k in briefs:
+		if String(k).begins_with("@fighters|"):
+			fighters[String(k).get_slice("|", 1)] = int(briefs[k])
+	var others := 0
+	for fid in fighters:
+		if fid != perspective:
+			others += int(fighters[fid])
+	# The round cap's weight is a marker (a million: it settles the battle's "why"), not a measure: it is the main reason only when
+	# nothing else counted, so "they only have to hold for 8 rounds" never hides the bigger force or the walls that let them hold.
+	var main := func(keys: Array) -> String:
+		for k in keys:
+			if String(k).get_slice("|", 0) != "round_cap":
+				return String(k)
+		return String(keys[0])
+	if not neg.is_empty():
+		var top: String = main.call(neg)
+		var why := {"id": top.get_slice("|", 0), "faction": top.get_slice("|", 1), "brief": String(briefs[top])}
+		if why.id == "numbers":
+			why["theirs"] = int(fighters.get(why.faction, 0))
+			why["ours"] = int(fighters.get(perspective, 0))
+		out["why"] = why
+	if not pos.is_empty():
+		var best: String = main.call(pos)
+		var why_for := {"id": best.get_slice("|", 0), "faction": best.get_slice("|", 1), "brief": String(briefs[best])}
+		if why_for.id == "numbers":
+			why_for["theirs"] = int(fighters.get(perspective, 0))
+			why_for["ours"] = others
+		out["why_for"] = why_for
 	if not cast.is_empty():
 		out["spells"] = cast
 	return out
@@ -588,7 +726,14 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			for u in a.units:
 				var mods := _unit_mods(mods_by_type, sd.faction, u.type, state)
 				var max_hp: int = RulerRules.unit_max_hp(state, u) if state is GameState else u.type.hp
-				fighters.append(_fighter(i, a, u, false, false, mods, max_hp))
+				var fighter := _fighter(i, a, u, false, false, mods, max_hp)
+				if a.flame >= 0 and u.type.trait_id != MAGE and not u.type.summoned:
+					fighter["flame"] = WickRules.battle_flame(state if state is GameState else null, a)  # CW-2: regulars only
+				if state is GameState and u.type.trait_id == FLARE and WickRules.flare_damage(state, sd.faction) != FLARE_DAMAGE:
+					fighter["flare_damage"] = WickRules.flare_damage(state, sd.faction)  # CW-4: Brighter Flare
+				if state is GameState and u.type.trait_id == SIPHON and WickRules.siphon_heal(state, sd.faction, u.type.id) != SIPHON_HEAL:
+					fighter["siphon_heal"] = WickRules.siphon_heal(state, sd.faction, u.type.id)  # CW-4: Red Gleaners
+				fighters.append(fighter)
 				morale_sum += u.type.morale + _mods_total(mods.morale)
 				for m in mods.morale:
 					morale_by_key[m.key] = int(morale_by_key.get(m.key, 0)) + int(m.value)
@@ -647,10 +792,14 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			"wings_reach": 0.0, "wings_targets": {}, "wings_kills": [], "iron_hits": 0, "healed": 0,
 			# M5-7: magic. Only _setup_magic, in a game with magic, ever changes these.
 			"magic": false, "casters": [], "spellbook": [], "enchant_log": [], "blessed": 0, "blessed_fighters": 0, "moon": false,
+			"blessed_by": "dawn_blessing", "bonfire": "",  # CW-5: the blessing behind "blessed"; Bonfire Night's ritual when it warms the side
 			"cursed": false, "bled": 0, "moon_healed": 0, "spells_cast": {}, "spell_stats": {}, "cast_battle": {}, "type_rank": {}})
 		for f in fighters:
 			if not f.trait.is_empty():
 				sides[i].trait_units[f.trait] = f.name
+		if fighters.any(func(f): return f.has("flame") or WICK_TRAITS.has(f.trait)):
+			# CW-2: what Wick and the Candlewake's traits did, kept only on a side that has them.
+			sides[i].merge({"wick": true, "siphoned": 0, "flares": 0, "flared": 0, "toll": 0})
 	return sides
 
 
@@ -772,7 +921,7 @@ static func _roster_types(fid: String, state) -> Array:
 		var f: Faction = state.find_faction(fid)
 		if f != null:
 			return f.unit_types
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():
 		if f.id == fid:
 			return f.unit_types.map(func(u): return UnitType.from_dict(u))
 	return []
@@ -851,29 +1000,34 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 			if f.trait == CHARGE and round_no == 1:
 				bonus = CHARGE_DAMAGE_FOREST if env.terrain == "forest" else CHARGE_DAMAGE
 			var base: int = side.base_hit  # BASE_HIT, or Drilled Ranks'
-			var chance := hit_chance(atk.value, dfn.value, base)
+			var pall := -PALL_HIT if t.trait == PALL else 0  # CW-2: inside the clamp, so never folded into `base` (Drilled Ranks')
+			var chance := hit_chance(atk.value, dfn.value, base + pall)
 			var hide := _hide(t, damage(atk.value, dfn.value) + bonus)  # M4-3: Iron Hide (0 for anyone else)
 			var dmg := damage(atk.value, dfn.value) + bonus - hide
 			var expected := chance / 100.0 * dmg
 			# What each modifier was worth on this attack, in expected damage.
 			for p in atk.parts:
 				var a2: int = atk.value - atk.parts[p]
-				var gain: float = expected - hit_chance(a2, dfn.value, base) / 100.0 * _dealt(t, damage(a2, dfn.value) + bonus)
+				var gain: float = expected - hit_chance(a2, dfn.value, base + pall) / 100.0 * _dealt(t, damage(a2, dfn.value) + bonus)
 				if magic and String(p).begins_with(SPELL_PREFIX):
 					_add_impact(sides[int(f.hexed_by.get(p, si))], p, -gain)  # M5-7: a hex's worth is its caster's side's
 				else:
 					_add_impact(side, p, gain)
 			for p in dfn.parts:
 				var d2: int = dfn.value - dfn.parts[p]
-				var saved: float = hit_chance(atk.value, d2, base) / 100.0 * _dealt(t, damage(atk.value, d2) + bonus) - expected
+				var saved: float = hit_chance(atk.value, d2, base + pall) / 100.0 * _dealt(t, damage(atk.value, d2) + bonus) - expected
 				_add_impact(tside, p, saved)
+			if pall != 0:
+				# CW-2: Pall's worth is the hit chance it took off this attack, in expected damage, like a defense part.
+				_add_impact(tside, PALL, (hit_chance(atk.value, dfn.value, base) - chance) / 100.0 * dmg)
+				tside.triggers[PALL] = tside.triggers.get(PALL, 0) + 1
 			if hide > 0:
 				# Iron Hide: the damage it turned aside, in expected damage like every other defense part.
 				_add_impact(tside, IRON_HIDE, chance / 100.0 * hide)
 				tside.triggers[IRON_HIDE] = tside.triggers.get(IRON_HIDE, 0) + 1
 			if base != BASE_HIT:
 				# Drilled Ranks: what the side's higher base hit chance added to this attack.
-				var plain_chance := hit_chance(atk.value, dfn.value)
+				var plain_chance := hit_chance(atk.value, dfn.value, BASE_HIT + pall)
 				if plain_chance != chance:
 					_add_impact(side, side.base_hit_key, (chance - plain_chance) / 100.0 * dmg)
 					side.triggers[side.base_hit_key] = side.triggers.get(side.base_hit_key, 0) + 1
@@ -909,7 +1063,7 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 			var roll := rng.randi_range(1, 100)
 			var hit := roll <= chance
 			if rec != null:
-				_log_attack(rec, round_no, f, t, reach, pool.size(), pick, chance, roll, hit, dmg, bonus, base, atk, dfn, expected, hide)
+				_log_attack(rec, round_no, f, t, reach, pool.size(), pick, chance, roll, hit, dmg, bonus, base, atk, dfn, expected, hide, pall)
 				expected_by[si] = float(expected_by.get(si, 0.0)) + expected
 				if hit:
 					if not hit_by.has(t.id):
@@ -939,6 +1093,8 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 				# commander Wings struck (so the "why" can say it fell to the Seraphs).
 				if f.trait == LIFEDRINKER or side.moon:  # M5-7: under the Blood Moon every fighter of its side drinks
 					f["drink"] = int(f.get("drink", 0)) + dmg
+				if f.trait == SIPHON:
+					f["siphon"] = int(f.get("siphon", 0)) + dmg  # CW-2: it landed a hit this round (_siphon heals it at the end)
 				if hide > 0:
 					tside.iron_hits += 1
 				if f.trait == WINGS and t.cmd:
@@ -951,6 +1107,8 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 			highlights.append("%s %s charged home for %d extra damage." % [_poss(sides[si].name), sides[si].trait_units[CHARGE], charge[si]])
 		if berserk.has(si):
 			highlights.append("%s wounded %s went berserk (+%d attack)." % [_poss(sides[si].name), berserk[si], BERSERK_ATTACK])
+	var fell := []  # CW-2: the fighters that fell this round (Toll counts them), and the Hundred-Wicks among them (they flare)
+	var flaring := []
 	for si in standing:
 		for f in sides[si].fighters:
 			var bleed := int(f.get("bleed", 0))  # M5-7: Bloodbolt's bleeding lands with the wounds
@@ -977,6 +1135,9 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 				if f.hp == 0:
 					f.alive = false
 					sides[si].lost.append(f.name)
+					fell.append(f)
+					if f.trait == FLARE:
+						flaring.append(f)
 					for sid in f.get("bolted", {}):
 						# M5-7: a bolt helped fell it this round (the spell's "why" names it).
 						sides[int(f.bolted[sid])].spell_stats[sid].kills.append({"name": _target_ref(f), "round": round_no})
@@ -990,7 +1151,11 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 			f.pending = 0
 			if bleed > 0:
 				f.bleed = 0
+	if not flaring.is_empty():
+		_flare(sides, flaring, round_no, highlights, rec, fell)  # CW-2: after the round's deaths, before any heal
 	_drink(sides, standing, round_no, highlights, rec)
+	_siphon(sides, standing, round_no, highlights, rec)
+	_toll(sides, fell)
 
 	# Morale is checked for every side before any of them leaves, so the order of sides never matters.
 	var checks := {}
@@ -1184,6 +1349,8 @@ static func _attack(f: Dictionary, side: Dictionary, env: Dictionary) -> Diction
 		for o in side.fighters:
 			if o.alive and o.cmd and o.trait == PACK_LEADER:
 				parts[PACK_LEADER] = PACK_LEADER_ATTACK
+	if f.has("flame") and int(f.flame) != 1:
+		parts[FLAME] = int(f.flame) - 1  # CW-2 (§2.1): a regular fights at its army's flame - 1
 	for m in f.get("mods", {}).get("attack", []):
 		parts[m.key] = int(parts.get(m.key, 0)) + int(m.value)  # Royal Armories
 	var value: int = f.type.attack
@@ -1268,7 +1435,9 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 	if lands > 0:
 		parts[DREAD_LANDS] = -lands
 	if int(side.get("blessed", 0)) > 0:
-		parts[BLESSING] = int(side.blessed)  # M5-7: Dawn Blessing, counted at the battle's start
+		parts[_blessing_part(side)] = int(side.blessed)  # M5-7: Dawn Blessing (CW-5: or Candlemass), counted at the battle's start
+	if int(side.get("toll", 0)) > 0 and side.fighters.any(func(f): return f.alive and f.trait == TOLL):
+		parts[TOLL] = int(side.toll)  # CW-2: the enemies fallen so far, while a Lamplighter stands
 	var value: int = side.base_morale
 	for p in parts:
 		value += parts[p]
@@ -1324,7 +1493,7 @@ static func _dealt(t: Dictionary, raw: int) -> int:
 ## its attacks dealt that round, rounded down (spell damage never counts), and a Lifedrinker the larger of its two
 ## shares, not both; none of them above its maximum - 1. A cursed side (side.cursed) heals back nothing.
 static func _drink(sides: Array, standing: Array, round_no: int, highlights: Array, rec) -> void:
-	var share := int(MagicData.SPELLS.blood_moon.get("share", 4))
+	var share := int(MagicRules.spell_data("blood_moon").get("share", 4))
 	for si in standing:
 		var side: Dictionary = sides[si]
 		var healed := 0
@@ -1367,6 +1536,133 @@ static func _drink(sides: Array, standing: Array, round_no: int, highlights: Arr
 			side.moon_healed += moon_healed
 			_add_impact(side, MOON, float(moon_healed))
 			highlights.append("Under the Blood Moon, %s healed back %d hp." % [side.name, moon_healed])
+
+
+## CW-2 (design/CANDLEWAKE.md §4.1, the round's order): every Hundred-Wick that fell this round flares, one at a time in (side,
+## army, unit) order, which is the order of `flaring`: FLARE_DAMAGE sure damage (no roll; no defense or Iron Hide turns it) to
+## each of up to FLARE_TARGETS standing enemy fighters in the front rank, the healthiest first, ties by side, then army and
+## unit (their place in their side's list). A fighter an earlier Flare felled is gone before the next one picks. Every fighter
+## the Flares fell is added to `fell`. Logs a "flare" event, then the wounds and deaths it dealt, by the flaring fighter.
+static func _flare(sides: Array, flaring: Array, round_no: int, highlights: Array, rec, fell: Array) -> void:
+	for fw in flaring:
+		var si := int(fw.side)
+		var targets := []
+		for oi in sides.size():
+			if oi == si:
+				continue
+			for i in sides[oi].fighters.size():
+				var t: Dictionary = sides[oi].fighters[i]
+				if t.alive and int(t.tier) == 0:
+					targets.append([t, oi, i])
+		if targets.is_empty():
+			continue
+		targets.sort_custom(func(a, b):
+			if int(a[0].hp) != int(b[0].hp):
+				return int(a[0].hp) > int(b[0].hp)
+			if int(a[1]) != int(b[1]):
+				return int(a[1]) < int(b[1])
+			return int(a[2]) < int(b[2]))
+		targets = targets.slice(0, FLARE_TARGETS)
+		var side: Dictionary = sides[si]
+		side.flares = int(side.get("flares", 0)) + 1
+		side.triggers[FLARE] = side.triggers.get(FLARE, 0) + 1
+		var burn := int(fw.get("flare_damage", FLARE_DAMAGE))  # CW-4: Brighter Flare burns hotter
+		if rec != null:
+			_log_push(rec.log, rec.cap, {"t": "flare", "n": round_no, "f": fw.id, "targets": targets.map(func(x): return x[0].id),
+				"damage": burn})
+		var dealt := 0
+		var names := []
+		for x in targets:
+			var t: Dictionary = x[0]
+			var before: int = t.hp
+			t.hp = maxi(0, t.hp - burn)
+			t.taken += before - t.hp
+			dealt += before - t.hp
+			names.append(t.name)
+			if rec != null:
+				_log_push(rec.log, rec.cap, {"t": "wound", "n": round_no, "f": t.id, "from": before, "to": t.hp, "by": [fw.id]})
+				if t.hp == 0:
+					_log_push(rec.log, rec.cap, {"t": "death", "n": round_no, "f": t.id, "by": [fw.id]})
+			if t.hp == 0:
+				t.alive = false
+				sides[int(x[1])].lost.append(t.name)
+				fell.append(t)
+				highlights.append("%s %s fell." % [_poss(sides[int(x[1])].name), _bare(t.name)])
+				if t.ruler:
+					sides[int(x[1])].ruler_fell = round_no
+		side.flared = int(side.get("flared", 0)) + dealt
+		_add_impact(side, FLARE, float(dealt))
+		highlights.append("%s %s flared as it fell: %d damage to %s." % [_poss(side.name), _bare(fw.name), burn, _count_names(names)])
+
+
+## CW-2: the flame parts a side's regulars fought with, in words: "+1 attack (flame 2)", "+2 attack (flame 3) and +1 attack
+## (flame 2)", hottest first.
+static func _flame_words(s: Dictionary) -> String:
+	var flames := {}
+	for f in s.fighters:
+		if f.has("flame") and int(f.flame) != 1:
+			flames[int(f.flame)] = true
+	var keys := flames.keys()
+	keys.sort()
+	keys.reverse()
+	return RulerRules._and_list(keys.map(func(fl): return "%+d attack (flame %d)" % [int(fl) - 1, int(fl)]))
+
+
+## "6 Spearmen", "4 Spearmen and 2 Knights": how many of each name, in the order they first appear.
+static func _count_names(names: Array) -> String:
+	var order := []
+	var counts := {}
+	for n in names:
+		if not counts.has(n):
+			order.append(n)
+			counts[n] = 0
+		counts[n] += 1
+	var parts := []
+	for n in order:
+		parts.append("%d %s" % [counts[n], n] if int(counts[n]) > 1 or _plural(String(n)) else "1 " + String(n))
+	return RulerRules._and_list(parts)
+
+
+## CW-2: a Gleaner (Siphon) that landed a hit this round and still stands heals SIPHON_HEAL, up to its maximum; a curse that
+## stops healing (Bloodrot: side.cursed) stops it. Logs a "heal" with trait Siphon.
+static func _siphon(sides: Array, standing: Array, round_no: int, highlights: Array, rec) -> void:
+	for si in standing:
+		var side: Dictionary = sides[si]
+		var healed := 0
+		var who := ""
+		for f in side.fighters:
+			var drunk := int(f.get("siphon", 0))
+			if drunk <= 0:
+				continue
+			f.erase("siphon")
+			if not f.alive or f.hp >= f.max or side.cursed:
+				continue
+			var before: int = f.hp
+			f.hp = mini(f.max, f.hp + int(f.get("siphon_heal", SIPHON_HEAL)))  # CW-4: Red Gleaners drink 2
+			healed += f.hp - before
+			who = f.name
+			side.triggers[SIPHON] = side.triggers.get(SIPHON, 0) + 1
+			if rec != null:
+				_log_push(rec.log, rec.cap, {"t": "heal", "n": round_no, "f": f.id, "from": before, "to": f.hp, "dealt": drunk, "trait": SIPHON})
+		if healed > 0:
+			side.siphoned = int(side.get("siphoned", 0)) + healed
+			_add_impact(side, SIPHON, float(healed))
+			highlights.append("%s %s drank %d hp." % [_poss(side.name), who, healed])
+
+
+## CW-2: Toll. Every side that keeps a toll (a side with Wick) counts the enemy fighters in `fell` (not summoned creatures),
+## TOLL_MORALE each, up to TOLL_MAX for the battle; _morale adds it while one of its Lamplighters stands.
+static func _toll(sides: Array, fell: Array) -> void:
+	if fell.is_empty():
+		return
+	for si in sides.size():
+		if not sides[si].has("toll") or not sides[si].trait_units.has(TOLL):
+			continue
+		var n := 0
+		for f in fell:
+			if int(f.side) != si and not f.type.summoned:
+				n += 1
+		sides[si].toll = mini(TOLL_MAX, int(sides[si].toll) + TOLL_MORALE * n)
 
 
 ## Veteran Levies (§7.4): the damage each regular unit's extra maximum hp absorbed (up to the bonus, for
@@ -1514,17 +1810,19 @@ static func _setup_magic(sides: Array, ctx: Dictionary, env: Dictionary, state: 
 			for ut in faction.unit_types:
 				s.type_rank[ut.id] = rank
 				rank += 1
-		for sid in MagicData.SUMMONS:
-			if not s.type_rank.has(sid):
-				s.type_rank[sid] = rank
-				rank += 1
+		for table in [MagicData.SUMMONS, MagicData.PREVIEW_SUMMONS]:  # CW-5: the shipped summons, then the preview's
+			for sid in table:
+				if not s.type_rank.has(sid):
+					s.type_rank[sid] = rank
+					rank += 1
 		_setup_enchantments(s, state, pid)
 
 
 ## The enchantments in play for side `s` in a battle in province `pid` ("" on a border, where nobody is cursed and
 ## no ward lies): Dawn Blessing's morale, counted once at the start (at least half the side's fighters blessed), the
 ## Blood Moon (outside a province a rival has warded) and a rival's curse (the side heals from nothing). Each goes
-## into the log as {"id", "ritual", "effect"}.
+## into the log as {"id", "ritual", "effect"}. CW-5: a blessing's morale is its spell's "morale" (Candlemass's too), and
+## Bonfire Night (its flame is in the fighters' "flame") is logged with what it adds.
 static func _setup_enchantments(s: Dictionary, state: GameState, pid: String) -> void:
 	var fid: String = s.faction
 	var blessed := {}
@@ -1534,7 +1832,7 @@ static func _setup_enchantments(s: Dictionary, state: GameState, pid: String) ->
 		var ritual := String(e.ritual)
 		if String(e.faction) != fid:
 			continue
-		if ritual == "dawn_blessing":
+		if String(e.kind) == "blessing" and MagicRules.spell_data(ritual).has("morale"):  # Dawn Blessing; CW-5: Candlemass
 			var hit := false
 			for f in s.fighters:
 				if Array(e.armies).has(f.army):
@@ -1548,7 +1846,12 @@ static func _setup_enchantments(s: Dictionary, state: GameState, pid: String) ->
 		elif ritual == "blood_moon":
 			moon = e
 	if not blessings.is_empty():
-		var morale := int(MagicData.SPELLS.dawn_blessing.get("morale", 1))
+		# CW-5: one faction casts one kind of morale blessing (the Crown Dawn Blessing, the Candlewake Candlemass); the highest counts
+		var morale := 0
+		for e in blessings:
+			if int(MagicRules.spell_data(String(e.ritual)).get("morale", 1)) > morale:
+				morale = int(MagicRules.spell_data(String(e.ritual)).get("morale", 1))
+				s.blessed_by = String(e.ritual)
 		var count := blessed.size()
 		var enough := count * 2 >= int(s.count_start)
 		s.blessed = morale if enough else 0
@@ -1556,7 +1859,12 @@ static func _setup_enchantments(s: Dictionary, state: GameState, pid: String) ->
 		for e in blessings:
 			var effect := "+%d morale: %d of %d fighters blessed" % [morale, count, int(s.count_start)] if enough \
 				else "no morale: only %d of %d fighters blessed, under half" % [count, int(s.count_start)]
-			s.enchant_log.append({"id": String(e.id), "ritual": "dawn_blessing", "effect": effect})
+			s.enchant_log.append({"id": String(e.id), "ritual": String(e.ritual), "effect": effect})
+	var bonfire := MagicRules.flame_global(state, fid)
+	if not bonfire.is_empty() and s.fighters.any(func(f): return f.has("flame")):
+		s.bonfire = String(bonfire.ritual)  # CW-5: its regulars fight hotter (their "flame" has it, never above the cap)
+		s.enchant_log.append({"id": String(bonfire.id), "ritual": String(bonfire.ritual),
+			"effect": "its regulars fight %d flame hotter, never above the cap" % MagicRules.flame_bonus(state, fid)})
 	if not moon.is_empty():
 		s.moon = _rival_ward(state, fid, pid).is_empty()
 		s.enchant_log.append({"id": String(moon.id), "ritual": "blood_moon",
@@ -1566,6 +1874,11 @@ static func _setup_enchantments(s: Dictionary, state: GameState, pid: String) ->
 		for e in state.enchantments:
 			if String(e.kind) == "curse" and String(e.province) == pid and String(e.faction) != fid:
 				s.enchant_log.append({"id": String(e.id), "ritual": String(e.ritual), "effect": "cursed: it can't heal here"})
+
+
+## CW-5: the morale part (and its codex entry) of side `s`'s blessing: "spell_dawn_blessing" (BLESSING), or "spell_candlemass".
+static func _blessing_part(s: Dictionary) -> String:
+	return SPELL_PREFIX + String(s.get("blessed_by", "dawn_blessing"))
 
 
 ## A ward a faction other than `fid` holds on province `pid` (the Blood Moon stays out of it), or {}.
@@ -2010,6 +2323,8 @@ static func _log_header(sides: Array, sides_in: Array, ctx: Dictionary, env: Dic
 		out["paths"] = true  # M4-3: the path additions below are in this log (BattleLog: "paths")
 	if env.get("magic", false):
 		out["magic"] = true  # M5-7: the magic additions are in this log (BattleLog: "magic")
+	if sides.any(func(s): return s.get("wick", false)):
+		out["wick"] = true  # CW-2: a flame or a Candlewake trait is on the field (BattleLog: "wick")
 	if env.has("siege"):
 		out["siege"] = env.siege.duplicate(true)  # M3c (§4.4): what kind of battle at a fort, and what the walls did
 	return out
@@ -2042,6 +2357,9 @@ static func _log_fighter(f: Dictionary, s: Dictionary) -> Dictionary:
 		out["mastery"] = f.caster.mastery.duplicate()  # M5-7: a caster's bonus in each school it casts
 	if ut.summoned:
 		out["summoned"] = true  # M5-7: a summoned creature
+	for key in ["flare_damage", "siphon_heal"]:
+		if f.has(key):
+			out[key] = int(f[key])  # CW-4: a path's Flare or Siphon, where it differs from the trait's own
 	return out
 
 
@@ -2070,7 +2388,7 @@ static func _log_round(rec: Dictionary, sides: Array, standing: Array, round_no:
 
 static func _log_attack(rec: Dictionary, round_no: int, f: Dictionary, t: Dictionary, reach: Dictionary, pool: int, pick: int,
 		chance: int, roll: int, hit: bool, dmg: int, bonus: int, base: int, atk: Dictionary, dfn: Dictionary, expected: float,
-		hide: int = 0) -> void:
+		hide: int = 0, pall: int = 0) -> void:
 	var how: String = TIER_WORDS[t.tier]
 	if not reach[t.side].tiers.has(t.tier):
 		how = "wings" if f.trait == WINGS else "skirmish"  # only Skirmish (or Wings, M4-3) could reach it
@@ -2078,11 +2396,14 @@ static func _log_attack(rec: Dictionary, round_no: int, f: Dictionary, t: Dictio
 	var damage_parts := {CHARGE: bonus} if bonus > 0 else {}
 	if hide > 0:
 		damage_parts[IRON_HIDE] = -hide
-	_log_push(rec.log, rec.cap, {"t": "attack", "n": round_no, "by": f.id, "to": t.id, "pool": pool, "pick": pick,
+	var ev := {"t": "attack", "n": round_no, "by": f.id, "to": t.id, "pool": pool, "pick": pick,
 		"chance": chance, "roll": roll, "hit": hit, "damage": dmg, "bonus": damage_parts,
 		"base_hit": base, "attack": {"value": atk.value, "base": f.type.attack, "parts": atk.parts},
 		"defense": {"value": dfn.value, "base": t.type.defense, "parts": dfn.parts}, "reach": how,
-		"screened": not reach[f.side].tiers.has(f.tier), "expected": _dec(expected, 10.0)})
+		"screened": not reach[f.side].tiers.has(f.tier), "expected": _dec(expected, 10.0)}
+	if pall != 0:
+		ev["pall"] = pall  # CW-2: what Pall took off the hit chance, inside the clamp (only on an attack on Pall)
+	_log_push(rec.log, rec.cap, ev)
 
 
 ## The round's morale checks, routs and destructions, and its round_end totals.
@@ -2187,6 +2508,8 @@ static func _report(sides: Array, ctx: Dictionary, env: Dictionary, rounds: Arra
 	var where := _place(ctx, state)
 	var factors := _factors(sides, env, wi, end, rounds.size())
 	var chosen := _choose(factors, wi)
+	if sides.size() > 2:
+		chosen = _with_every_break(chosen, factors, wi)  # #322
 	var clauses := []
 	for c in chosen:
 		clauses.append(c.clause)
@@ -2275,6 +2598,8 @@ static func _report(sides: Array, ctx: Dictionary, env: Dictionary, rounds: Arra
 				how = "the attack was not decided after %d rounds, so the defender held" % ROUND_CAP
 			else:
 				how = "nothing was decided after %d rounds, and %s had more of its strength left" % [ROUND_CAP, winner.name]
+	if sides.size() > 2:
+		how = _how_sides_left(sides, wi, end, how)  # #322
 	var n := rounds.size()
 	lines.append("Result: %s won after %d %s: %s." % [winner.name, n, "round" if n == 1 else "rounds", how])
 	lines.append("Why: %s." % _cap(why))
@@ -2329,8 +2654,9 @@ static func siege_sentence(siege: Dictionary, place: String, names: Array, terra
 		"relief":
 			return "At %s, a relief army of the %s met the %s siege lines outside the walls, where nobody holds the ground." % [place, owner, theirs]
 		"relief_sally":
-			return "At %s, a relief army of the %s reached the walls and met the %s siege lines, and the garrison sallied to join it. Outside the walls nobody holds the ground." % [
-				place, owner, theirs]
+			# Ticket 15: every arrival at its own walled, garrisoned fort with an enemy there fights so, besieged or not.
+			return "At %s, the garrison of the %s came out to fight beside its army as it arrived, against the %s. Outside the walls nobody holds the ground." % [
+				place, owner, them if not them.is_empty() else "enemy"]
 		"rivals":
 			return "At %s, the %s met outside the walls, where nobody holds the ground." % [place, everyone]
 		"empty":
@@ -2542,6 +2868,28 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 					c = "%s %s drank back %d hp (Lifedrinker)" % [who, unit, s.healed] if won \
 						else "even though %s %s drank back %d hp (Lifedrinker)" % [who, unit, s.healed]
 					codex = codex_id_for_trait(k)
+				FLAME:
+					# CW-2 (§2.5): "Wick: +1 attack (flame 2)".
+					var lit := _flame_words(s)
+					if not String(s.get("bonfire", "")).is_empty():  # CW-5: "(with Bonfire Night's +1)"
+						lit += " (with %s's +%d)" % [MagicRules.spell_name(String(s.bonfire)), int(MagicRules.spell_data(String(s.bonfire)).get("flame_bonus", 0))]
+					c = "%s burned hot: Wick gave its regulars %s, worth about %d damage" % [s.name, lit, dmg] if won \
+						else "even though Wick gave %s regulars %s" % [who, lit]
+					brief = "Wick: %s" % lit
+					codex = "wick"
+				PALL:
+					c = "%s %s were harder to hit (Pall, %d%% less hit chance), turning aside about %d damage" % [who, unit, PALL_HIT, dmg] if won \
+						else "even though %s %s were harder to hit (Pall)" % [who, unit]
+					codex = codex_id_for_trait(k)
+				SIPHON:
+					c = "%s %s drank %d hp back after their hits (Siphon)" % [who, unit, int(s.get("siphoned", 0))] if won \
+						else "even though %s %s drank %d hp back (Siphon)" % [who, unit, int(s.get("siphoned", 0))]
+					codex = codex_id_for_trait(k)
+				FLARE:
+					var flares := int(s.get("flares", 0))
+					c = "%s %s flared as %s fell, burning %d damage into the enemy front rank" % [who, unit, "it" if flares == 1 else "they",
+						int(s.get("flared", 0))] if won else "even though %s %s flared as %s fell" % [who, unit, "it" if flares == 1 else "they"]
+					codex = codex_id_for_trait(k)
 				_:
 					var words := {}
 					if k.begins_with(MANDATE_PREFIX):
@@ -2674,10 +3022,27 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 		for e in s.morale_log:
 			if e.lost_pct < e.break_pct and e.lost_pct >= break_pct(e.morale - part):
 				held_by_it = true
-		var lifted := "Dawn Blessing raised %s morale by %d (%d of %d fighters blessed)" % [_poss(s.name), part, int(s.blessed_fighters), int(s.count_start)]
-		out.append({"id": "morale_" + BLESSING, "side": si, "faction": s.faction, "impact": float(_hp(s)) if held_by_it else float(part) * 0.5,
-			"clause": ("%s and kept the line from breaking" if held_by_it else "%s") % lifted if si == wi else "even though Dawn Blessing steadied %s line" % _poss(s.name),
-			"brief": "Dawn Blessing (+%d morale to %s)" % [part, s.name], "codex": BLESSING})
+		var spell := MagicRules.spell_name(String(s.blessed_by))  # CW-5: Dawn Blessing or Candlemass
+		var lifted := "%s raised %s morale by %d (%d of %d fighters blessed)" % [spell, _poss(s.name), part, int(s.blessed_fighters), int(s.count_start)]
+		out.append({"id": "morale_" + _blessing_part(s), "side": si, "faction": s.faction, "impact": float(_hp(s)) if held_by_it else float(part) * 0.5,
+			"clause": ("%s and kept the line from breaking" if held_by_it else "%s") % lifted if si == wi else "even though %s steadied %s line" % [spell, _poss(s.name)],
+			"brief": "%s (+%d morale to %s)" % [spell, part, s.name], "codex": _blessing_part(s)})
+	# CW-2: Toll's morale, measured like Dawn Blessing's: the most it gave in a check, and whether it kept the line.
+	for si in sides.size():
+		var s: Dictionary = sides[si]
+		var part := 0
+		var held_by_it := false
+		for e in s.morale_log:
+			var toll := int(e.parts.get(TOLL, 0))
+			part = maxi(part, toll)
+			if toll > 0 and e.lost_pct < e.break_pct and e.lost_pct >= break_pct(e.morale - toll):
+				held_by_it = true
+		if part <= 0:
+			continue
+		var tolled := "%s %s tolled for the fallen (+%d morale)" % [_poss(s.name), String(s.trait_units.get(TOLL, "commander")), part]
+		out.append({"id": "morale_" + TOLL, "side": si, "faction": s.faction, "impact": float(_hp(s)) if held_by_it else float(part) * 0.5,
+			"clause": ("%s and kept the line from breaking" if held_by_it else "%s") % tolled if si == wi else "even though %s" % tolled,
+			"brief": "%s %s (%s)" % [_poss(s.name), String(s.trait_units.get(TOLL, "commander")), TRAIT_SHORT[TOLL]], "codex": codex_id_for_trait(TOLL)})
 	# M2-2: the ruler's +morale kept the line, measured like the commander's (§7.4), and Iron Discipline
 	# held a side past its breaking point while a commander stood: the hp it kept from a rout.
 	for si in sides.size():
@@ -2856,12 +3221,53 @@ static func _choose(factors: Array, wi: int) -> Array:
 	return chosen
 
 
+## #322: in a battle of three sides or more, every side that broke is part of why the winner won (the result names
+## them all). A break _choose left out joins the winner's factors, after them and before any "even though".
+static func _with_every_break(chosen: Array, factors: Array, wi: int) -> Array:
+	var out := chosen.filter(func(c): return c.side == wi)
+	for f in factors:
+		if f.id == "rout" and not out.has(f):
+			out.append(f)
+	return out + chosen.filter(func(c): return c.side != wi)
+
+
+## #322: how a battle of three sides or more ended, from its own sides: each side that left the field and the round it
+## left, in the order they left ("Free Holds broke in round 3 and Thornmane Clans broke in round 4"), not "the enemy".
+## `how` is the two-sided wording, kept for an end that no side's leaving explains (the round cap with all still there).
+static func _how_sides_left(sides: Array, wi: int, end: String, how: String) -> String:
+	var gone := []
+	for si in sides.size():
+		var s: Dictionary = sides[si]
+		if si != wi and (s.routed or s.destroyed) and int(s.out_round) > 0:
+			gone.append(si)
+	gone.sort_custom(func(a, b): return int(sides[a].out_round) < int(sides[b].out_round) or (sides[a].out_round == sides[b].out_round and a < b))
+	var left := []
+	for si in gone:
+		var s: Dictionary = sides[si]
+		left.append("%s %s in round %d" % [s.name, "was destroyed" if s.destroyed else "broke", int(s.out_round)])
+	if left.is_empty():
+		return how
+	var winner: Dictionary = sides[wi]
+	match end:
+		"mutual":
+			return "%s; %s broke in round %d too, but had more of its strength left" % [_and_join(left), winner.name, int(winner.out_round)]
+		"round_cap":
+			return "%s; then %s" % [_and_join(left), how]
+	return _and_join(left)
+
+
+static func _and_join(parts: Array) -> String:
+	if parts.size() <= 1:
+		return "".join(parts)
+	return "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), parts.back()]
+
+
 # --- names ----------------------------------------------------------------------------------------
 
 static func _faction_name(fid: String, state) -> String:
 	if state is GameState:
 		return TurnResolver._faction_name(state, fid)
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():
 		if f.id == fid:
 			return f.name
 	return "an unknown faction"
@@ -2979,7 +3385,7 @@ static func _node_words(node_id: String) -> String:
 static func _type_name(s: Dictionary, type_id: String) -> String:
 	if s.type_names.has(type_id):
 		return String(s.type_names[type_id])
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():
 		for u in f.unit_types:
 			if u.id == type_id:
 				return String(u.name)

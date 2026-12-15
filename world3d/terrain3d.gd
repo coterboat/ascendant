@@ -1,4 +1,4 @@
-## The land of the M1 map in 3D (spike). Pure data: no nodes, no scene, seeded, so the same map
+## The land of a map in 3D (spike; any map of the registry, MapRegistry, the default the Twin Isle). Pure data: no nodes, no scene, seeded, so the same map
 ## always gives the same land and it can be built off the main thread and unit-tested.
 ##
 ## World units are MapLayout design units: x east (0..1000), z south (0..600), y up. The land is
@@ -6,7 +6,9 @@
 ##
 ## Build steps (build()):
 ##   1. territories  a jittered (domain-warped) Voronoi of the province centres. The warp's noise is
-##                   read mirrored across x = 500, so the land is as mirror-symmetric as the rules.
+##                   read through the map's symmetry (MapRegistry.symmetry): mirrored across x = 500 on the Twin
+##                   Isle, folded into one sixth of Noonfork's wheel (turned a third and mirrored on its axis), so
+##                   the land is as symmetric as the rules. The noise of the coast and the heights is read the same way.
 ##   2. coast        a smooth union of discs round the centres, warped, is the continent; its signed
 ##                   distance is the coast distance (+ inland, - out to sea).
 ##   3. borders      distance to the nearest other territory. A border between two provinces that are
@@ -24,7 +26,8 @@ extends RefCounted
 
 const ORIGIN := Vector2(-100, -100)
 const EXTENT := Vector2(1200, 800)
-const AXIS_X := 500.0 ## the mirror line
+const AXIS_X := 500.0 ## the mirror line (the Twin Isle's)
+const FOLD_EASE := 40.0 ## how far from a fold line (a mirror or a seam of the wheel) the warp eases off, so the borders stay whole
 const WARP := 40.0 ## how far the borders wander (units)
 const LAND_R := 112.0 ## continent disc radius round each centre
 const SEA := 255
@@ -64,11 +67,16 @@ var lo := 0.0
 var hi := 0.0
 var millis := 0
 var seed_value := 7
+var map_id: String = "" ## the map (MapRegistry id; "" the default)
+var sym := {} ## MapRegistry.symmetry(map_id)
+var canon_x := PackedFloat64Array() ## per cell on a turned map: where its noise is read (the folded point), x
+var canon_y := PackedFloat64Array()
 var plan := {} ## the world's pure placement (trees, cottages, grain), filled once by world_view.gd plan_of()
 
 
-static func build(p_cell: float = 2.5, p_seed: int = 7) -> RefCounted:
+static func build(p_cell: float = 2.5, p_seed: int = 7, p_map: String = "") -> RefCounted:
 	var t = load("res://world3d/terrain3d.gd").new()
+	t.map_id = MapRegistry.resolve(p_map)
 	t._build(p_cell, p_seed)
 	return t
 
@@ -185,10 +193,23 @@ func _build(p_cell: float, p_seed: int) -> void:
 		cx.append(centres[i].x)
 		cy.append(centres[i].y)
 		wgt.append(0.88 if is_capital[i] else 1.0) ## capitals hold a little more land
-	var is_nb := {} ## i*32+j -> true
+	var is_nb := {} ## i*256+j -> true
 	for i in pn:
 		for j in neighbours[i]:
-			is_nb[i * 32 + j] = true
+			is_nb[i * 256 + j] = true
+	var mirror: bool = sym.mode == "mirror"
+	var wheel: bool = sym.mode == "rotate3"
+	if wheel:
+		canon_x.resize(n)
+		canon_y.resize(n)
+	## on the wheel, distances to the centres (the territories, the continent) are measured in the wheel's round frame, so the
+	## territories turn with it: a Voronoi of an ellipse's points in plain distance would not
+	var metric_x := 1.0
+	var metric_y := 1.0
+	if wheel:
+		var unit: float = sqrt(sym.scale.x * sym.scale.y)
+		metric_x = unit / sym.scale.x
+		metric_y = unit / sym.scale.y
 	## 1-3: territories, the coast, borders (one pass)
 	var tw := PackedByteArray() ## terrain one-hot for the blur (r plains, g forest, b hills)
 	tw.resize(n * 4)
@@ -200,12 +221,28 @@ func _build(p_cell: float, p_seed: int) -> void:
 		for x in w:
 			var px: float = ORIGIN.x + (x + 0.5) * cell
 			var k: int = y * w + x
-			var sx: float = minf(px, 2.0 * AXIS_X - px)
-			var east: bool = px > AXIS_X
-			var wx: float = (warp_a.get_noise_2d(sx, py) * WARP + wig_a.get_noise_2d(sx, py) * 11.0) * clampf(absf(px - AXIS_X) / 40.0, 0.0, 1.0)
-			var wy: float = warp_b.get_noise_2d(sx, py) * WARP + wig_b.get_noise_2d(sx, py) * 11.0
-			if east:
-				wx = -wx
+			var sx: float = px
+			var sy: float = py
+			var wx := 0.0
+			var wy := 0.0
+			if mirror:
+				sx = minf(px, 2.0 * AXIS_X - px)
+				var east: bool = px > AXIS_X
+				wx = (warp_a.get_noise_2d(sx, py) * WARP + wig_a.get_noise_2d(sx, py) * 11.0) * clampf(absf(px - AXIS_X) / FOLD_EASE, 0.0, 1.0)
+				wy = warp_b.get_noise_2d(sx, py) * WARP + wig_b.get_noise_2d(sx, py) * 11.0
+				if east:
+					wx = -wx
+			elif wheel:
+				var fw := _wheel_warp(px, py, warp_a, warp_b, wig_a, wig_b)
+				sx = fw[0]
+				sy = fw[1]
+				wx = fw[2]
+				wy = fw[3]
+				canon_x[k] = sx
+				canon_y[k] = sy
+			else:
+				wx = warp_a.get_noise_2d(px, py) * WARP + wig_a.get_noise_2d(px, py) * 11.0
+				wy = warp_b.get_noise_2d(px, py) * WARP + wig_b.get_noise_2d(px, py) * 11.0
 			var qx: float = px + wx
 			var qy: float = py + wy
 			var d1 := 1.0e9
@@ -215,8 +252,8 @@ func _build(p_cell: float, p_seed: int) -> void:
 			var sdf := 0.0
 			var sdf_acc := 0.0
 			for i in pn:
-				var dx: float = qx - cx[i]
-				var dy: float = qy - cy[i]
+				var dx: float = (qx - cx[i]) * metric_x
+				var dy: float = (qy - cy[i]) * metric_y
 				var dr: float = sqrt(dx * dx + dy * dy)
 				var dw: float = dr * wgt[i]
 				if dw < d1:
@@ -230,13 +267,13 @@ func _build(p_cell: float, p_seed: int) -> void:
 				## smooth union of the continent discs (log-sum-exp smooth min, k = 34)
 				sdf_acc += exp(-(dr - LAND_R) / 34.0)
 			sdf = -34.0 * log(maxf(sdf_acc, 1.0e-12))
-			sdf += coast_n.get_noise_2d(sx, py) * 22.0
+			sdf += coast_n.get_noise_2d(sx, sy) * 22.0
 			var c: float = -sdf
 			coast[k] = c
 			var bd: float = (d2 - d1) * 0.5
 			border[k] = bd
 			second[k] = i2
-			var walled: bool = not is_nb.has(i1 * 32 + i2)
+			var walled: bool = not is_nb.has(i1 * 256 + i2)
 			wall[k] = 1 if walled else 0
 			if walled and c > -10.0:
 				wallf[k] = clampi(int((1.0 - smoothstep(0.0, 24.0, bd)) * 255.0), 0, 255)
@@ -286,8 +323,14 @@ func _build(p_cell: float, p_seed: int) -> void:
 		var py: float = ORIGIN.y + (y + 0.5) * cell
 		for x in w:
 			var px: float = ORIGIN.x + (x + 0.5) * cell
-			var sx: float = minf(px, 2.0 * AXIS_X - px)
 			var k: int = y * w + x
+			var sx: float = px
+			var sy: float = py
+			if mirror:
+				sx = minf(px, 2.0 * AXIS_X - px)
+			elif wheel:
+				sx = canon_x[k]
+				sy = canon_y[k]
 			var c: float = coast[k]
 			var tot: float = maxf(float(weights[k * 4]) + float(weights[k * 4 + 1]) + float(weights[k * 4 + 2]), 1.0)
 			var wp: float = float(weights[k * 4]) / tot
@@ -299,18 +342,18 @@ func _build(p_cell: float, p_seed: int) -> void:
 			else:
 				var shore: float = smoothstep(0.0, 26.0, c)
 				var inland: float = smoothstep(12.0, 90.0, c)
-				var fb: float = fbm.get_noise_2d(sx, py) * 0.5 + 0.5
-				var rg: float = ridged.get_noise_2d(sx, py) * 0.5 + 0.5
+				var fb: float = fbm.get_noise_2d(sx, sy) * 0.5 + 0.5
+				var rg: float = ridged.get_noise_2d(sx, sy) * 0.5 + 0.5
 				hv = 0.8 + 3.4 * shore + 3.5 * inland
 				hv += (wp * 2.6 + wf * 5.0 + wh * 13.0) * fb * shore
 				hv += wf * 2.0 * inland
 				hv += wh * (8.0 + 30.0 * pow(rg, 1.5)) * inland
-				hv += fine.get_noise_2d(sx, py) * (0.35 + 1.4 * wh)
+				hv += fine.get_noise_2d(sx, sy) * (0.35 + 1.4 * wh)
 				var bd: float = border[k]
 				## a wall between provinces that are not neighbours: a rocky ridge you can't cross
 				var wv: float = float(walls[k]) / 255.0
 				if wv > 0.004:
-					var cr: float = crag.get_noise_2d(sx, py) * 0.5 + 0.5
+					var cr: float = crag.get_noise_2d(sx, sy) * 0.5 + 0.5
 					hv += pow(wv, 2.0) * (20.0 + 38.0 * cr * cr + 10.0 * rg) * smoothstep(-6.0, 30.0, c)
 				if wall[k] == 0:
 					var bv: float = 1.0 - smoothstep(0.0, 9.0, bd)
@@ -324,7 +367,7 @@ func _build(p_cell: float, p_seed: int) -> void:
 			gimg[k * 4 + 2] = clampi(int((col.b + dv * 0.6) * 255.0), 0, 255)
 			var wd := 0.0
 			if c > 6.0:
-				var cl: float = clump.get_noise_2d(sx, py) * 0.5 + 0.5
+				var cl: float = clump.get_noise_2d(sx, sy) * 0.5 + 0.5
 				wd = wf * smoothstep(0.40, 0.62, cl + 0.04) + wp * 0.08 * smoothstep(0.62, 0.8, cl) + wh * 0.12 * smoothstep(0.55, 0.75, cl)
 			woods[k] = clampf(wd, 0.0, 1.0)
 			gimg[k * 4 + 3] = clampi(int(woods[k] * 255.0), 0, 255)
@@ -369,18 +412,59 @@ func _build(p_cell: float, p_seed: int) -> void:
 
 func _load_map() -> void:
 	ids.clear()
-	for p in MapData.PROVINCES:
+	sym = MapRegistry.symmetry(map_id)
+	var rows := MapRegistry.provinces(map_id)
+	var at := MapRegistry.positions(map_id)
+	for p in rows:
 		ids.append(p.id)
-	for p in MapData.PROVINCES:
+	for p in rows:
 		names.append(p.name)
 		terrain_of.append(p.terrain)
-		centres.append(MapLayout.position_of(p.id))
+		centres.append(at.get(p.id, Vector2.ZERO))
 		is_capital.append(p.is_capital)
 		has_fort.append(p.has_fort)
 		var nb: Array = []
 		for q in p.neighbors:
 			nb.append(ids.find(q))
 		neighbours.append(nb)
+
+
+## Noonfork's wheel (MapRegistry.symmetry "rotate3"): the cell at (px, py) folded into one sixth of the wheel, [its folded
+## point's x, y (where every noise of the land is read), the warp's x, y]. The wheel is an ellipse: points are taken to its round
+## frame (centre, scale), turned by thirds into the sixth that starts on the axis and mirrored on the axis, and the warp read
+## there goes back the same way. Near the axis and near the seams between thirds (the fold lines) the warp's part across the
+## line eases to nothing over FOLD_EASE, as across the Twin Isle's mirror, so a border that crosses a fold line is unbroken.
+func _wheel_warp(px: float, py: float, warp_a: FastNoiseLite, warp_b: FastNoiseLite, wig_a: FastNoiseLite, wig_b: FastNoiseLite) -> Array:
+	var c: Vector2 = sym.centre
+	var sc: Vector2 = sym.scale
+	var a0: float = deg_to_rad(float(sym.axis_deg))
+	var third := TAU / 3.0
+	var nx: float = (px - c.x) / sc.x
+	var ny: float = (py - c.y) / sc.y
+	var r: float = sqrt(nx * nx + ny * ny)
+	var rel: float = wrapf(atan2(ny, nx) - a0, -PI, PI)
+	var turn: int = int(round(rel / third))
+	var rel1: float = rel - turn * third
+	var flip: bool = rel1 < 0.0
+	var rel2: float = absf(rel1)
+	var mx: float = r * cos(a0 + rel2)
+	var my: float = r * sin(a0 + rel2)
+	var sx: float = c.x + sc.x * mx
+	var sy: float = c.y + sc.y * my
+	var w := Vector2(warp_a.get_noise_2d(sx, sy) * WARP + wig_a.get_noise_2d(sx, sy) * 11.0,
+		warp_b.get_noise_2d(sx, sy) * WARP + wig_b.get_noise_2d(sx, sy) * 11.0) / sc
+	var unit: float = (sc.x + sc.y) * 0.5
+	var across_axis := Vector2(cos(a0 + PI * 0.5), sin(a0 + PI * 0.5))
+	var across_seam := Vector2(cos(a0 + PI * 5.0 / 6.0), sin(a0 + PI * 5.0 / 6.0))
+	var ease_axis: float = clampf(r * sin(rel2) * unit / FOLD_EASE, 0.0, 1.0)
+	var ease_seam: float = clampf(r * sin(PI / 3.0 - rel2) * unit / FOLD_EASE, 0.0, 1.0)
+	w -= across_axis * w.dot(across_axis) * (1.0 - ease_axis)
+	w -= across_seam * w.dot(across_seam) * (1.0 - ease_seam)
+	if flip:
+		var along := Vector2(cos(a0), sin(a0))
+		w = along * (2.0 * w.dot(along)) - w
+	w = w.rotated(turn * third) * sc
+	return [sx, sy, w.x, w.y]
 
 
 func _stages() -> void:

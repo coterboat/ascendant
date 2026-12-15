@@ -33,6 +33,8 @@ extends Control
 ##   hud                        the TableHud: add_system_button, add_plaque_item, add_seal_item (it replaces the old
 ##                              add_top_bar_control), the notification and tray slots, the safe area
 ##   set_hint(text, tooltip)    the one line of "what to do now" in the tray (at most two lines; the tooltip can say more)
+##   add_over_table(piece)      #282: a piece of the host's over the board and the Table but under this screen's own panels (the ruler
+##                              panel, the sacrifice and cast dialogs, the preview's codex), which cover it when they open: the guide
 ##
 ## The host seams (UX-1, §1.1): later tickets plug into these instead of editing this file.
 ##   selection_host (SelectionHost)  "show this army or province" and "selection cleared"; the selection cards are its presenter
@@ -101,12 +103,24 @@ var state: GameState = null
 var viewing_faction_id := ""
 var selected_province_id := ""
 var selected_army_id := ""
+## Newcomer round 10 (t16): the two-click move (select your army, click another province: it marches there) is armed only by
+## selecting the army. Any other order (a merge, a split, a recruit, a ritual, a siege tick), Esc and selecting something else disarm
+## it, so the next click on a province selects that province and never orders a march nobody meant (a merge left the Highgate army
+## selected, and a click meant to select Crownkeep became a King's Roads march for the whole army). The March button arms it again.
+var _move_armed := false
+## True while queue_move runs: its own order change keeps the move armed.
+var _march_ordering := false
 var regions := {}  # province id -> ProvinceRegion
 var board_text_floor := 0  # UI-FIT (#237): the least font size of the 2D plates' text, in canvas pixels (_apply_board_text_floor)
 var orders: OrdersController = null  # issue #6: the viewing faction's orders this turn
 var session: GameSession = null  # game screen (#7): when set, orders live in the session's books
 var intercept_back := false  # game screen (#7): the host confirms before leaving
 var status_text := ""  # last order result: the rules' reason when an order was refused
+## #289: what status_text is about, as subject keys (about_army, about_province, about_order): the army or province the call was
+## for, and every order it added or removed, with that order's army and places. A card shows the result only when it is about
+## one of them (CardBase.add_status), so a card never reads another order's result as its own ("Order cancelled." on an order
+## that stands).
+var status_about: Array = []
 var arrow_layer: Control  # drawn above the regions: one arrow per queued move
 var order_marks_2d: OrderMarks2D = null  # UX-4: the numbers and tokens of the queued orders over the 2D map (the 3D board draws its own)
 var hover_panel: ForecastGlance  # the move forecast of the hovered province, compact; it lives in the selection card or the march strip (UX-3)
@@ -171,10 +185,12 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 			cast_dialog.close()  # M5-8: a new turn or another seat: the dialog's orders are stale
 		orders = OrdersController.new(new_state, faction_id, session)
 		status_text = ""
+		status_about = []
 	orders.fog_memory = fog_memory
 	orders.fog_intel = fog_intel
 	state = new_state
 	viewing_faction_id = faction_id
+	MapLayout.use_map(state.map_id)  # Maps: the regions stand where this game's map puts them
 	_bind()
 	for child in map_canvas.get_children():
 		map_canvas.remove_child(child)
@@ -187,8 +203,12 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 			continue
 		var region := ProvinceRegion.new()
 		region.setup(state, p, MapLayout.position_of(p.id), seats, faction_id)
-		region.pressed.connect(select_province)
-		region.army_pressed.connect(select_army)
+		region.pressed.connect(func(pid: String):
+			if not click_swallowed(get_viewport().get_mouse_position() if is_inside_tree() else Vector2(-1, -1)):
+				select_province(pid))
+		region.army_pressed.connect(func(aid: String):
+			if not click_swallowed(get_viewport().get_mouse_position() if is_inside_tree() else Vector2(-1, -1)):
+				select_army(aid))
 		region.codex_requested.connect(request_codex)
 		region.mouse_entered.connect(preview_move.bind(p.id))
 		region.mouse_exited.connect(leave_preview)
@@ -213,14 +233,16 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 	_refresh_order_marks()
 
 
-func select_province(province_id: String) -> void:
-	_select_province(province_id, false)
+## `frame`: the camera glides to keep it in view (UI-FIT). The start of a turn selects the capital for recruiting with `frame` false
+## (newcomer round 1: the camera jumped back to the capital every turn), so the view stays where the player left it.
+func select_province(province_id: String, frame: bool = true) -> void:
+	_select_province(province_id, false, frame)
 
 
 ## `keep_army`: the click was on an army (select_army), so the army stays selected. A click on the land is the province side
 ## (UX-3, design/UX_WAR_TABLE.md §3: a province and an army are two distinct sides), so the army that stands there is unselected
 ## and the province card opens; with one of your armies selected a click on ANOTHER province still orders its move.
-func _select_province(province_id: String, keep_army: bool) -> void:
+func _select_province(province_id: String, keep_army: bool, frame: bool = true) -> void:
 	if state == null or state.find_province(province_id) == null:
 		return
 	if casting():  # M5-8: with the cast dialog open, a lit province is the target; any other click changes nothing
@@ -231,6 +253,11 @@ func _select_province(province_id: String, keep_army: bool) -> void:
 		return
 	# Two-click move: with one of your armies selected, clicking another province orders it there.
 	var mover := board_army(selected_army_id)  # ARM-1: an army a queued muster forms can be given its move too
+	# An army that already has its move (or a ritual) is done for the turn: a click elsewhere just selects there. Newcomer playtest
+	# (12-09, turn 2): after ordering a march the player clicked Highcrag to look at it, and its card said "The Crown's 3rd already
+	# has a move order this turn", a refusal of a second march they never meant, which read as the last march's message left over.
+	if mover and orders and not cards.marching and (not _move_armed or _has_its_move(mover.id)):
+		mover = null
 	if mover and orders and mover.owner == viewing_faction_id and mover.location != province_id:
 		var refused := queue_move(mover.id, province_id)
 		if refused.is_empty():
@@ -241,6 +268,7 @@ func _select_province(province_id: String, keep_army: bool) -> void:
 		# Refused: the reason stays in the status line and the click selects the province as usual.
 	else:
 		status_text = ""
+		status_about = []
 	clear_preview()
 	selected_province_id = province_id
 	var army := board_army(selected_army_id)
@@ -251,9 +279,30 @@ func _select_province(province_id: String, keep_army: bool) -> void:
 	_update_road_targets()
 	_announce_selection(true)
 	_sync_board()
-	if board != null and board.has_method("keep_in_view") and hud.has_layout():
+	if frame and board != null and board.has_method("keep_in_view") and hud.has_layout():
 		board.call("keep_in_view", province_id, hud.framing_area())  # UI-FIT (#237): never left under the card it opens
 	province_selected.emit(province_id)
+
+
+## True when a click on another province would order the selected army's march: the March strip is up, or the army was just
+## picked and nothing else was ordered since (newcomer round 10, t16).
+func move_armed() -> bool:
+	return (cards != null and cards.marching) or (_move_armed and not selected_army_id.is_empty())
+
+
+## Ends the two-click move and the March strip: the next click on a province selects it (newcomer round 10, t16).
+func disarm_move() -> void:
+	_move_armed = false
+	if cards != null and cards.marching:
+		cards.end_march()
+
+
+## True when army `army_id` already has its order for the turn: a march or a ritual (the two the army card's March offers).
+func _has_its_move(army_id: String) -> bool:
+	for o in orders.orders():
+		if (o is MoveOrder or o is CastOrder) and o.army_id == army_id:
+			return true
+	return false
 
 
 ## The state the cards and the orders read (ARM-1, design/ARM1_SPLIT_MERGE.md §3): `state`, or, when a muster is queued, the board
@@ -275,8 +324,53 @@ func select_army(army_id: String) -> void:
 	if army == null:
 		return
 	selected_army_id = army_id
+	_move_armed = true  # a fresh pick of an army: the next click on another province is its march (until another order)
 	_select_province(army.location, true)
 	army_selected.emit(army_id)
+
+
+## Newcomer round 3 (turns 3, 4, 6, 13): a click on an army's plate on the 3D board selects that army, never its province, and never
+## orders a march by itself (the player's army was still selected, so the click went to "Thornvale is not next to Westwatch" and the
+## province card). Clicked again while it is selected, the plate picks the next army in the same province (plates pile up where armies
+## share one), round and round, so every army there can be reached by clicking the same spot; the plate's tooltip says so. Only while
+## picking a march destination (the strip is up) is a plate a destination: its province, when the march there can be ordered; if it
+## can't, the army is selected instead, as the player meant. Returns the army now selected ("" when none).
+## Newcomer round 5: the going round is only for the lead plate of a folded group (`cycle`, BoardOverlay.plate_cycles); where every army's
+## plate shows (an opened group, or two side by side) a click selects exactly the army under the pointer.
+func click_army_plate(army_id: String, cycle: bool = true) -> String:
+	var army := board_army(army_id)
+	if army == null or state == null:
+		return selected_army_id
+	if cards != null and cards.marching and orders != null:
+		var mover := board_army(selected_army_id)
+		if mover != null and mover.owner == viewing_faction_id and mover.location != army.location:
+			if queue_move(mover.id, army.location).is_empty():
+				return selected_army_id
+	select_army(next_army_on_plate(army_id) if cycle else army_id)
+	return selected_army_id
+
+
+## The army a click on `army_id`'s plate selects: that army, or, when it is the one already selected, the next army in its province
+## (in the board's order, wrapping round). See click_army_plate.
+func next_army_on_plate(army_id: String) -> String:
+	if army_id != selected_army_id:
+		return army_id
+	var here := armies_sharing(army_id)
+	if here.size() < 2:
+		return army_id
+	return String(here[(here.find(army_id) + 1) % here.size()])
+
+
+## The ids of the armies standing in `army_id`'s province (itself included), in the board's order: the ones a plate's clicks cycle through.
+func armies_sharing(army_id: String) -> Array:
+	var army := board_army(army_id)
+	if army == null:
+		return []
+	var out := []
+	for a in board_state().armies:
+		if a.location == army.location:
+			out.append(a.id)
+	return out
 
 
 ## Hover preview (#6): with one of your armies selected, shows what clicking `province_id` would order (arrival forecast and battle
@@ -285,7 +379,7 @@ func select_army(army_id: String) -> void:
 func preview_move(province_id: String) -> String:
 	_bind()
 	var text := ""
-	var army: Army = board_army(selected_army_id) if state else null
+	var army: Army = board_army(selected_army_id) if state and move_armed() else null
 	if orders and army and army.owner == viewing_faction_id and army.location != province_id \
 			and state.find_province(province_id) != null:
 		var glance := MoveGlance.build(orders, army.id, province_id)
@@ -320,6 +414,19 @@ func set_hint(text: String, tooltip: String = "") -> void:
 func table() -> TableHud:
 	_bind()
 	return hud
+
+
+## #282: puts `piece` (the game screen's first-game guide) right over the Table, so it draws over the board and the Table's pieces but
+## under every panel this screen opens later (each opens on top: the ruler panel, the sacrifice and cast dialogs, the preview's codex), as
+## it is under the game screen's overlays. It sat over the whole map screen, so the guide covered the Rulers panel's heading and portrait.
+## The piece's place is still the Table's to set (TableHud.hang): this screen covers the window as the game screen does.
+func add_over_table(piece: Control) -> void:
+	_bind()
+	if piece.get_parent() != self:
+		if piece.get_parent() != null:
+			piece.get_parent().remove_child(piece)
+		add_child(piece)
+	move_child(piece, hud.get_index() + 1)
 
 
 ## Faction ids in seat order, which pick the player colours: the session's players, or without a
@@ -409,7 +516,7 @@ func open_ruler_panel() -> void:
 	clear_preview()
 	ruler_panel.fog_intel = fog_intel  # M5-2: what you know of each rival
 	move_child(ruler_panel, get_child_count() - 1)
-	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null)
+	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null, seat_order())
 	_raise_own_codex()
 
 
@@ -441,14 +548,16 @@ func close_sacrifice_dialog() -> void:
 ## Queues a Sacrifice order for the viewing faction. Returns "" or the rules' reason (also shown in the
 ## panel). Orders the sacrifice made fail are removed and listed in the status line.
 func queue_sacrifice(mandate_id: String) -> String:
+	var before := _orders_about()
 	var reason := orders.queue_sacrifice(mandate_id)
 	if reason.is_empty():
 		GameAudio.sfx("sacrifice")
-		status_text = "Sacrifice ordered: %s. It resolves first when the turn ends, so your other orders already count on it; cancel it with the cross on its tray token." % \
+		status_text = "Sacrifice ordered: %s. It comes first; your other orders count on it." % \
 			RulerRules.mandate_name(mandate_id)
 		status_text += _removed_text(orders.last_removed())
 	else:
 		status_text = reason
+	_status_about(before, [])  # a realm order: its own card, and the cards of the orders it removed
 	_orders_changed()
 	return reason
 
@@ -480,21 +589,23 @@ func close_cast_dialog() -> void:
 
 ## M5-6: queues a cast order for the viewing faction. Returns "" or the rules' reason (also in the status line). A move
 ## given to the casting army is removed, and the status line says so.
-func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0) -> String:
-	var reason := orders.queue_cast(ritual, army_id, target, pay, size)
+func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0, target_army: String = "") -> String:
+	var before := _orders_about()
+	var reason := orders.queue_cast(ritual, army_id, target, pay, size, target_army)
 	if reason.is_empty():
 		GameAudio.sfx("sacrifice")
-		status_text = "Ritual ordered: %s. It is cast before anyone moves when the turn ends, and the army holds; Cancel order on its card, or the cross on its tray token, takes it back." % \
+		status_text = "Ritual ordered: %s, cast before anyone moves; the army holds this turn." % \
 			MagicRules.spell_name(ritual)
 		status_text += _removed_text(orders.last_removed())
 	else:
 		status_text = reason
+	_status_about(before, [about_army(army_id), about_province(target)])
 	_orders_changed()
 	return reason
 
 
-func _on_cast_confirmed(ritual: String, army_id: String, target: String, pay: String, size: int) -> void:
-	queue_cast(ritual, army_id, target, pay, size)
+func _on_cast_confirmed(ritual: String, army_id: String, target: String, pay: String, size: int, target_army: String = "") -> void:
+	queue_cast(ritual, army_id, target, pay, size, target_army)
 
 
 ## M5-8 (§11.2): the cast dialog lights every province in the ritual's range (a gilt wash and a dashed ring) and rings the
@@ -537,6 +648,70 @@ func _removed_text(lines: Array) -> String:
 	return " Also removed, because they relied on what changed: %s" % " ".join(lines)
 
 
+# --- what the last order result is about (#289) -----------------------------------------------------
+
+## The subject keys a card and the last order result share (status_about): an army, a province, one queued order.
+static func about_army(army_id: String) -> String:
+	return "army:" + army_id
+
+
+static func about_province(province_id: String) -> String:
+	return "province:" + province_id
+
+
+static func about_order(order) -> String:
+	return "order:%d" % (order as Object).get_instance_id() if order is Object else ""
+
+
+## Whether the last order result is about any of `about` (a card's own keys).
+func status_is_about(about: Array) -> bool:
+	for k in about:
+		if not String(k).is_empty() and status_about.has(k):
+			return true
+	return false
+
+
+## Every queued order, in orders() order, with the keys of what it is about: the order itself, its army, the province its mark
+## stands in and a march's destination (OrderMarks). [{"order", "about"}]; [] without orders.
+func _orders_about() -> Array:
+	var out := []
+	if orders == null:
+		return out
+	var marks := {}
+	for m in OrderMarks.marks(orders):
+		marks[int(m.index)] = m
+	var list := orders.orders()
+	for i in list.size():
+		var keys := [about_order(list[i])]
+		var m: Dictionary = marks.get(i, {})
+		if not String(m.get("army", "")).is_empty():
+			keys.append(about_army(String(m.army)))
+		if list[i] is MusterOrder:  # ARM-1: a muster is about its other army and the army it forms too (their cards cancel it)
+			for id in [String(list[i].to_army), orders.muster_forms(i)]:
+				if not id.is_empty() and not keys.has(about_army(id)):
+					keys.append(about_army(id))
+		for k in ["place", "to"]:
+			if not String(m.get(k, "")).is_empty():
+				keys.append(about_province(String(m[k])))
+		out.append({"order": list[i], "about": keys})
+	return out
+
+
+## Sets status_about after an order call: `named`, what the call was for (so a refusal shows where it was asked), and every order
+## the call added or removed (`before` is _orders_about() from before it), with what each is about.
+func _status_about(before: Array, named: Array) -> void:
+	var about := named.duplicate()
+	var now := _orders_about()
+	for pair in [[before, now], [now, before]]:
+		var others: Array = (pair[1] as Array).map(func(e): return e.order)
+		for e in pair[0]:
+			if not others.has(e.order):
+				for k in e.about:
+					if not about.has(k):
+						about.append(k)
+	status_about = about
+
+
 ## Keeps the ruler panel in step with set_state(): closed when the map changes player or turn, rebuilt
 ## otherwise.
 func _follow_ruler_panel() -> void:
@@ -546,7 +721,7 @@ func _follow_ruler_panel() -> void:
 			or ruler_panel.state.current_turn != state.current_turn or not RulerRules.has_rulers(state):
 		close_ruler_panel()
 		return
-	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null)
+	ruler_panel.show_for(state, viewing_faction_id, orders if state.find_faction(viewing_faction_id) != null else null, seat_order())
 
 
 ## In the map preview the map's own codex sits above the panels it opens from.
@@ -557,9 +732,11 @@ func _raise_own_codex() -> void:
 
 ## Selects a province and flashes its region so the eye finds it (e.g. from a turn report line).
 func focus_province(province_id: String) -> void:
-	select_province(province_id)
+	select_province(province_id, false)  # the framing below is the one that counts
 	if board != null:
-		board.focus_on(province_id)  # M3a.1: the camera glides there, and the land flashes
+		# M3a.1: the camera glides there, and the land flashes. Newcomer round 2: in the middle of the uncovered map (right of the card,
+		# left of the Chronicle), at the default zoom, wherever the camera was.
+		board.focus_on(province_id, false, board.framing_area() if board.has_method("framing_area") else Rect2())
 	var region: ProvinceRegion = regions.get(province_id)
 	if region and region.is_inside_tree():
 		region.modulate = Color(1.6, 1.6, 1.6)
@@ -704,7 +881,15 @@ func _register_cancel_layers() -> void:
 	ui_cancel.register("modal", func(): return sacrifice_dialog != null and sacrifice_dialog.visible, close_sacrifice_dialog, 30)
 	ui_cancel.register("modal", func(): return cast_dialog != null and cast_dialog.visible, close_cast_dialog, 30)
 	ui_cancel.register("modal", func(): return ruler_panel != null and ruler_panel.visible, close_ruler_panel, 20)
-	ui_cancel.register("march", func(): return cards.marching, cards.end_march)  # UX-3 (§3.3): the march strip's Esc
+	# UX-3 (§3.3): the march strip's Esc. Newcomer round 14 (ticket 17, t22): an army just picked (its march armed, the two-click move)
+	# with a march forecast in its card is a march being aimed too: Esc, pressed to drop the forecast, closed the whole card, and the next
+	# click, aimed at the card, fell through to the board and opened an enemy capital's card far away. Esc drops the forecast and the
+	# armed march; the card stays (a second Esc closes it).
+	ui_cancel.register("march", func(): return cards.marching or (move_armed() and hover_panel != null and hover_panel.visible), func():
+		if cards.marching:
+			cards.end_march()
+		disarm_move()
+		clear_preview())
 	ui_cancel.register("card", func(): return cards.visible, dismiss_selection_card)
 	ui_cancel.register("lens", func(): return not lens_host.active_id().is_empty(), lens_host.clear)
 	ui_cancel.register("closeup", func(): return board != null and String(board.closeup) != "", func(): board.exit_closeup())
@@ -843,6 +1028,9 @@ func _open_sea(at: Vector2, links: Array) -> bool:
 
 # --- the realm plaque -----------------------------------------------------------------------------
 
+## Newcomer round 2: the key back to your capital, in the realm plaque's tooltip (and the ? panel's list, ControlsHelp).
+const CAPITAL_KEY_HELP := "Press C (or Home) to bring the map back to your capital."
+
 ## The realm plaque (top left): the viewing faction's banner and name, its gold with the income, the turn and, in a game with
 ## rulers, the ruler and its kept power. Every number keeps its breakdown tooltip and its codex link.
 func _update_realm_plaque() -> void:
@@ -863,7 +1051,7 @@ func _update_realm_plaque() -> void:
 		var fog_line := " Fog of war is on: you see exactly only your own land and armies, the rest roughly or as you last saw it." \
 			if FogView.active(state) else ""
 		faction_label.tooltip_text = TooltipText.plain("You are playing %s" % faction_label.text,
-			"The map, gold and forecasts are shown from this faction's point of view.%s%s" % [colour, fog_line])
+			"The map, gold and forecasts are shown from this faction's point of view.%s%s %s" % [colour, fog_line, CAPITAL_KEY_HELP])
 		CodexLink.attach(faction_label, TooltipText.codex_for("faction"), request_codex)
 	# Without a faction (game over, spectator) the gold label is hidden, so the plaque has no empty gap.
 	gold_label.visible = f != null
@@ -905,28 +1093,52 @@ func _update_ruler_line(f: Faction) -> void:
 
 ## Queues a move for the viewing faction. Returns "" or the rules' reason (also shown in the panel).
 func queue_move(army_id: String, to_province: String) -> String:
+	var before := _orders_about()
 	var reason := orders.queue_move(army_id, to_province)
-	status_text = reason if not reason.is_empty() else "Move ordered. Armies move when the turn ends; Cancel order on the army's card, or the cross on its tray token, takes it back."
+	status_text = reason if not reason.is_empty() else "Move ordered: it marches when the turn ends. Its tray token's cross takes it back."
 	if reason.is_empty() and not orders.last_relief.is_empty():  # M3c: the garrison comes out to join the relief
 		var place := state.find_province(to_province).name
-		status_text = "Relief ordered: it marches into %s when the turn ends, and the garrison comes out to join it: %s. Untick them in %s's fort panel to keep them in." % [
-			place, RulerRules._and_list(orders.last_relief.map(func(id): return TurnReportText.army_name(state, id))), place]
+		status_text = "Relief ordered into %s; the whole garrison comes out to fight beside it: %s." % [
+			place, RulerRules._and_list(SiegeRules.garrison(state, to_province).map(func(a): return TurnReportText.army_name(state, a.id)))]
 	elif reason.is_empty() and orders.siege_kind(army_id, to_province) == "besiege":
-		status_text = "Move ordered: it besieges %s when the turn ends. Tick Storm now on the order to storm from the march instead." % state.find_province(to_province).name
+		# Short enough for the card's two status lines (newcomer round 1 found Storm only on turn 21): no battle, and where Storm is.
+		status_text = siege_status(to_province)
+	_status_about(before, [about_army(army_id), about_province(to_province)])  # a refusal shows on the province clicked too
 	_order_sound(reason, "march")
+	_march_ordering = true
 	_orders_changed()
+	_march_ordering = false
 	return reason
+
+
+## The card's status line after a march onto a rival's walls, as the fort's Storm now tick stands. Newcomer round 8 (t12): with Storm now
+## already ticked (the tray said "Storm Ashgate"), a second march there still read "Siege ordered ... tick Storm now above".
+func siege_status(province_id: String) -> String:
+	var place := state.find_province(province_id).name
+	if orders.storm_index(province_id) >= 0:
+		return "Storm ordered: this army joins the storm of %s when the turn ends. Untick Storm now to wait instead." % place
+	return "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % place
 
 
 ## ARM-1: queues a muster (a split, a transfer, a merge or a swap of commanders between your armies in one province). Returns ""
 ## or the rules' reason, which is the forecast's own (MusterForecast.refusal), also shown on the card.
 func queue_muster(order: MusterOrder) -> String:
+	var before := _orders_about()
 	var reason := orders.queue_muster(order)
-	if reason.is_empty():
-		status_text = "%s Armies muster first when the turn ends, before anything moves, so a new army can be given a move now. Cancel muster on the army's card, or the cross on its tray token, undoes it.%s" % [
+	if reason.is_empty() and order.kind == MusterOrder.MERGE:
+		# Newcomer round 2: the merged army couldn't march that turn, and nothing said so.
+		var into := TurnReportText.army_name(orders.view_state(), order.to_army, viewing_faction_id)
+		status_text = "Merge ordered. %s can't march on its own this turn; march %s.%s" % [
+			RulerRules._cap(TurnReportText.army_name(state, order.from_army, viewing_faction_id)), into, _removed_text(orders.last_removed())]
+	elif reason.is_empty():
+		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
 			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]
 	else:
 		status_text = reason
+	var armies := [order.from_army, order.to_army]
+	if reason.is_empty():
+		armies.append(orders.muster_forms(orders.orders().find(order)))  # the army a split forms
+	_status_about(before, armies.filter(func(id): return not String(id).is_empty()).map(func(id): return about_army(String(id))))
 	_order_sound(reason, "")
 	_orders_changed()
 	return reason
@@ -934,18 +1146,96 @@ func queue_muster(order: MusterOrder) -> String:
 
 ## Queues one recruit at the capital. Returns "" or the rules' reason (also shown in the panel).
 func queue_recruit(unit_type_id: String) -> String:
+	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, "")
 	var reason := orders.queue_recruit(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins at your capital when the turn ends."
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at your capital when the turn ends."
+	if reason.is_empty() and not forms.is_empty():
+		status_text = "Recruit ordered: it forms %s." % forms
+	var f := state.find_faction(viewing_faction_id)
+	_status_about(before, [about_province(f.capital)] if f != null else [])
 	_order_sound(reason, "recruit")
 	_orders_changed()
 	return reason
 
 
+## Newcomer round 10 (T2: "recruits became a separate army with no commander, and nothing said so"): when a recruit of `unit_type_id`
+## at `at` ("" the capital, or a fort) would stand alone there after this turn's marches (Forecast.recruit_at's "joins" is empty), the
+## new army it forms, in words: "a new army, the Crown's 13th, at Crownkeep", or "a new army at Crownkeep" when its number can't be told yet (a muster or
+## a new army elsewhere this turn takes numbers too). "" when it joins an army, for the ruler's recruits and a siege engine.
+func new_army_from_recruit(unit_type_id: String, at: String) -> String:
+	if orders == null or state == null or at == RecruitOrder.AT_RULER:
+		return ""
+	var view := orders.view_state()
+	var list := orders.orders()
+	var fc := Forecast.recruit_at(view, viewing_faction_id, unit_type_id, at, list)
+	if not bool(fc.ok) or not String(fc.joins).is_empty() or String(fc.fort).is_empty():
+		return ""
+	var ut: UnitType = TurnResolver.recruitable_type(view.find_faction(viewing_faction_id), unit_type_id, view)
+	if ut == null or SiegeRules.is_engine(ut):
+		return ""
+	var p := view.find_province(String(fc.fort))
+	if p == null:
+		return ""
+	var f := view.find_faction(viewing_faction_id)
+	var sure := not list.any(func(o): return o is MusterOrder)
+	for o in list:
+		if o is RecruitOrder and not o.is_with_ruler() and SiegeRules.recruit_place(view, f, TurnResolver.recruit_at(view, f, o)) != p.id:
+			sure = false  # recruits elsewhere may form an army first and take the next number
+	if not sure:
+		return "a new army at %s" % p.name
+	var n := int(view.next_army_ids.get(viewing_faction_id, 1))
+	while view.find_army("%s-%d" % [viewing_faction_id, n]) != null:
+		n += 1
+	return "a new army, %s, at %s" % [TurnReportText.army_name(view, "%s-%d" % [viewing_faction_id, n], viewing_faction_id), p.name]
+
+
+## Queues `n` recruits of `unit_type_id` at `at` (RecruitOrder.at: AT_CAPITAL, a fort's id, or AT_RULER), one RecruitOrder each, as
+## that many clicks would (the recruit row's "+5" and "Max": newcomer rounds 1 and 2 clicked once per unit). It stops at the first
+## the rules refuse. Returns how many were queued; status_text says how many and, when it stopped short, why.
+func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
+	if n <= 0:
+		return 0
+	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, at)
+	var done := 0
+	var reason := ""
+	for i in n:
+		reason = orders.queue_recruit_with_ruler(unit_type_id) if at == RecruitOrder.AT_RULER else orders.queue_recruit(unit_type_id, at)
+		if not reason.is_empty():
+			break
+		done += 1
+	var f := state.find_faction(viewing_faction_id)
+	var place: Province = state.find_province(at) if at != RecruitOrder.AT_RULER else null
+	var ruler := RulerRules.ruler_army(state, viewing_faction_id) if at == RecruitOrder.AT_RULER else null
+	var where := RulerRules.current_name(state, viewing_faction_id) if ruler != null else (place.name if place != null else (
+		state.find_province(f.capital).name if f != null and state.find_province(f.capital) != null else "your capital"))
+	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f != null else null
+	var what := "%d %s" % [done, ut.name if ut != null else unit_type_id]
+	if done == 0:
+		status_text = reason
+	else:
+		status_text = ("Recruits ordered: %s join %s when the turn ends." % [what, where]) if ruler != null \
+			else ("Recruits ordered: %s join you at %s when the turn ends." % [what, where])
+		if ruler == null and not forms.is_empty():
+			status_text = "Recruits ordered: %s form %s." % [what, forms]
+		if done < n and not reason.is_empty():
+			status_text += " The next: %s" % reason
+	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
+	_status_about(before, about)
+	_order_sound(reason if done == 0 else "", "recruit")
+	_orders_changed()
+	return done
+
+
 ## Queues one recruit with the ruler (Warband Muster). Returns "" or the rules' reason.
 func queue_recruit_with_ruler(unit_type_id: String) -> String:
+	var before := _orders_about()
 	var reason := orders.queue_recruit_with_ruler(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins %s where it ends the turn, if you own that province then." % \
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins %s at the turn's end, if you hold that province." % \
 		RulerRules.current_name(state, viewing_faction_id)
+	var ruler := RulerRules.ruler_army(state, viewing_faction_id)
+	_status_about(before, [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [])
 	_order_sound(reason, "recruit")
 	_orders_changed()
 	return reason
@@ -953,10 +1243,16 @@ func queue_recruit_with_ruler(unit_type_id: String) -> String:
 
 ## M3c S-3: queues one recruit at the fort `at` ("" for the capital). Returns "" or the rules' reason.
 func queue_recruit_at(unit_type_id: String, at: String) -> String:
+	var before := _orders_about()
+	var forms := new_army_from_recruit(unit_type_id, at)
 	var reason := orders.queue_recruit(unit_type_id, at)
 	var place := state.find_province(at)
-	status_text = reason if not reason.is_empty() else "Recruit ordered. It is paid and joins your armies at %s when the turn ends." % (
+	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at %s when the turn ends." % (
 		place.name if place != null else "your capital")
+	if reason.is_empty() and not forms.is_empty():
+		status_text = "Recruit ordered: it forms %s." % forms
+	var f := state.find_faction(viewing_faction_id)
+	_status_about(before, [about_province(place.id if place != null else (f.capital if f != null else ""))])
 	_order_sound(reason, "recruit")
 	_orders_changed()
 	return reason
@@ -964,13 +1260,15 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 
 ## M3c S-3: queues a Fortify order for `province_id` (the fort panel's Fortify or Upgrade). "" or the reason.
 func queue_fortify(province_id: String) -> String:
+	var before := _orders_about()
 	var reason := orders.queue_fortify(province_id)
 	if reason.is_empty():
 		var fc := orders.fortify_preview(province_id)
-		status_text = "Fortify ordered: %s at %s stands at the end of turn %d if no enemy army stands there, and takes recruits from turn %d. Cancel it with the cross on its tray token." % [
-			SiegeRules.fort_phrase(int(fc.level)), state.find_province(province_id).name, int(fc.stands), int(fc.recruit_from)]
+		status_text = "Fortify ordered: %s at %s, up at the end of turn %d if no enemy is there." % [
+			SiegeRules.fort_phrase(int(fc.level)), state.find_province(province_id).name, int(fc.stands)]
 	else:
 		status_text = reason
+	_status_about(before, [about_province(province_id)])
 	_order_sound(reason, "")
 	_orders_changed()
 	return reason
@@ -978,15 +1276,22 @@ func queue_fortify(province_id: String) -> String:
 
 ## M3c S-3: the Storm toggle (fort panel, or Storm now on a move): storm `province_id` this turn, or wait.
 func set_storm(province_id: String, on: bool) -> String:
+	var before := _orders_about()
 	var reason := orders.set_storm(province_id, on)
 	var place := state.find_province(province_id).name
 	if reason.is_empty():
-		status_text = ("Storm ordered: every army of yours at %s attacks its garrison when the turn ends. Untick it to wait instead." if on \
+		status_text = ("Storm ordered: your armies attack %s's garrison when the turn ends." if on \
 			else "Storm cancelled: your armies wait at %s, and the walls keep dropping.") % place
 		if not on:
 			status_text += _removed_text(orders.last_removed())
 	else:
 		status_text = reason
+	var about := [about_province(province_id)]
+	var list := orders.orders()
+	for i in list.size():  # the marches into the fort, whose Storm now toggle this is (on their card and their army's)
+		if orders.storm_target(i) == province_id:
+			about.append_array([about_order(list[i]), about_army(String(list[i].army_id))])
+	_status_about(before, about)
 	_order_sound(reason, "")
 	_orders_changed()
 	return reason
@@ -994,13 +1299,16 @@ func set_storm(province_id: String, on: bool) -> String:
 
 ## M3c S-3: a Sally tick: `army_id` comes out of its besieged fort this turn (on), or stays inside.
 func set_sally(army_id: String, on: bool) -> String:
+	var before := _orders_about()
 	var reason := orders.set_sally(army_id, on)
 	var name := TurnReportText.army_name(state, army_id)
 	if reason.is_empty():
-		status_text = ("Sally ordered: %s comes out when the turn ends and fights the siege lines in the open. Untick it to stay inside." if on \
+		status_text = ("Sally ordered: %s comes out to fight the siege lines when the turn ends." if on \
 			else "%s stays inside the walls.") % (name if on else RulerRules._cap(name))
 	else:
 		status_text = reason
+	var inside := board_army(army_id)
+	_status_about(before, [about_army(army_id)] + ([about_province(inside.location)] if inside != null else []))  # its fort's panel
 	_order_sound(reason, "")
 	_orders_changed()
 	return reason
@@ -1008,15 +1316,22 @@ func set_sally(army_id: String, on: bool) -> String:
 
 ## Sends the road move at `index` through its next legal province (King's Roads).
 func change_via(index: int) -> void:
+	var before := _orders_about()
+	var about: Array = before[index].about if index >= 0 and index < before.size() else []
 	var reason := orders.change_via(index)
-	status_text = reason if not reason.is_empty() else "Road move changed: it now goes the other way. It moved to the end of your orders."
+	status_text = reason if not reason.is_empty() else "Road move changed: it goes the other way now, last in your orders."
+	_status_about(before, about)  # the same order, at the end of the list now
 	_order_sound(reason, "")
 	_orders_changed()
 
 
 func cancel_order(index: int) -> void:
+	var before := _orders_about()
+	var about: Array = before[index].about if index >= 0 and index < before.size() else []  # the order's card, its army's, its places'
+	var meant := orders.cancel_warning(index, true)  # newcomer round 13 (t15): a merge cancelled says what that leaves behind
 	var reason := orders.cancel(index)
-	status_text = reason if not reason.is_empty() else "Order cancelled." + _removed_text(orders.last_removed())
+	status_text = reason if not reason.is_empty() else (meant if not meant.is_empty() else "Order cancelled.") + _removed_text(orders.last_removed())
+	_status_about(before, about)
 	if reason.is_empty():
 		GameAudio.sfx("order_cancelled")
 	_orders_changed()
@@ -1032,9 +1347,12 @@ func _order_sound(reason: String, follow: String) -> void:
 
 
 func _orders_changed() -> void:
+	if not _march_ordering:
+		disarm_move()  # newcomer round 10 (t16): an order that is not a march ends picking one
 	if arrow_layer:
 		arrow_layer.queue_redraw()
 	clear_preview()
+	_follow_vanished_army()
 	_update_map_marks()
 	_show_details()
 	if ruler_panel != null and ruler_panel.visible:
@@ -1042,6 +1360,40 @@ func _orders_changed() -> void:
 	_sync_board()
 	_refresh_order_marks()
 	orders_changed.emit()
+
+
+## Newcomer round 2 (turn 19): "Merge all" merged the selected army into its partner, the army was gone from the board those orders
+## leave, and its card closed under the pointer; the player's next click, where March had been, fell through to the board, which
+## glided to a far province and opened its card. Whenever an order makes the selected army vanish (Merge all, a transfer of all its
+## fighters, cancelling the muster that formed it), the selection moves to the army its fighters went to (its muster partner),
+## else your biggest army still in that province, else the province itself, so the card stays open where it was.
+## Returns the id the selection moved to ("" when nothing moved).
+## Newcomer round 2: true for a click at `global` (viewport coordinates) where the selection card stood a moment ago and has just
+## closed or shrunk (SelectionCards.swallows_click): the board and the 2D map ignore it, so it can't land there as a surprise.
+func click_swallowed(global: Vector2) -> bool:
+	return cards != null and cards.swallows_click(global)
+
+
+func _follow_vanished_army() -> String:
+	if selected_army_id.is_empty() or state == null or orders == null or board_army(selected_army_id) != null:
+		return ""
+	var gone := selected_army_id
+	var board := board_state()
+	var next := ""
+	var partner := String(orders.muster_partners.get(gone, ""))
+	var pa: Army = board.find_army(partner) if not partner.is_empty() else null
+	if pa != null and pa.owner == viewing_faction_id and pa.location == selected_province_id:
+		next = partner
+	else:
+		var best := -1
+		for a in board.armies:
+			if a.owner == viewing_faction_id and a.location == selected_province_id and a.units.size() > best:
+				best = a.units.size()
+				next = a.id
+	selected_army_id = next
+	if cards != null and cards.visible:  # a card the player closed stays closed
+		_announce_selection(false)
+	return next if not next.is_empty() else selected_province_id
 
 
 ## UX-4: the tray's tokens and the 2D map's order marks follow the orders (the 3D board's marks follow board.sync(), above). Their numbers
@@ -1249,6 +1601,8 @@ func dismiss_selection_card() -> void:
 
 func _on_back_pressed() -> void:
 	if intercept_back:
+		if table() != null and table().menu_slid_under():
+			return  # a click meant for the Chronicle's ×, which Menu has just slid under (TableHud.menu_slid_under)
 		back_requested.emit()
 		return
 	get_tree().change_scene_to_file(TITLE_SCENE)

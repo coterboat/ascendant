@@ -93,6 +93,32 @@ func show_plan(plan: Dictionary, review: String, seal_on: bool, seal_tip: String
 	review_option.select(ChronicleSettings.REVIEWS.find(review))
 	seal_button.disabled = not seal_on
 	seal_button.tooltip_text = seal_tip
+	_settle_wrapping()
+
+
+## Newcomer round 10 (T2, the Plan's first open): the page is built and filled while its tab is hidden, and a hidden container never sizes
+## its children, so the wrapped lines outside the scroll (the intro and the gold) were shaped at a width of one pixel: one word a line,
+## thousands of pixels tall. The first time the tab showed, that height pushed the gold and the seal off the bottom of the window, and the
+## page stayed half drawn. The wrapped lines get the page's width here, so their height is their real one before the page is ever shown.
+func _settle_wrapping() -> void:
+	var w := size.x
+	var parent := get_parent() as Control
+	if parent != null and parent.size.x > w:
+		w = parent.size.x
+	if w < WRAP_MIN_W:
+		w = WRAP_MIN_W
+	for l in [intro, gold_label]:
+		if (l as Label).size.x < w - 0.5:
+			(l as Label).size = Vector2(w, (l as Label).size.y)
+
+
+## The least width the page's wrapped lines are shaped at before the column has laid them out (the column's 360 px band less its margins).
+const WRAP_MIN_W := 330.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and intro != null:
+		_settle_wrapping()
 
 
 ## UX-9 (the director's call on Q UX-9, b): while the table's seal points here, this seal pulses gilt, slowly, as TableHud's does: one

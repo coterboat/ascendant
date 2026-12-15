@@ -17,7 +17,7 @@ class_name PathView
 ##   chip(state, fid, orders)              the top bar chip's text, tooltip breakdown and attention flag
 ##   preview(state, fid, nid, orders)      the lock-in preview of the side `nid` is on (§5)
 ##   victory_lines(state)                  each faction's path, in the order taken, for the victory screen
-##   needs_you(state, fid)                 "Choose what to research: 14 research is waiting." or ""
+##   needs_you(state, fid)                 "Pick what to research next: nothing is being researched. ..." or ""
 
 const COLUMNS := [
 	{"kind": PathData.TIER1, "title": "Tier I", "codex": "path_node"},
@@ -31,9 +31,11 @@ const STAT_HEADS := {"hp": "Hit points", "attack": "Attack", "defense": "Defense
 const STAT_CODEX := {"hp": "stat_hit_points", "attack": "stat_attack", "defense": "stat_defense", "morale": "stat_morale",
 	"cost": "stat_cost"}
 ## The fork colours of the placeholder frames (§12.3; PathData.BRANCHES "colour").
-const FORK_COLOURS := {"gilt": Color("#E6B84E"), "iron": Color("#8A96A3"), "moss": Color("#6FA04B"), "crimson": Color("#C0303A")}
+const FORK_COLOURS := {"gilt": Color("#E6B84E"), "iron": Color("#8A96A3"), "moss": Color("#6FA04B"), "crimson": Color("#C0303A"),
+	"honey": Color("#E0B65A"), "cherry": Color("#C93A5B")}  # CW-4: the Candlewake's Golden Wake and Red Wake
 ## What the glyph on a fork's frame is, in words (tooltips).
-const FORK_GLYPHS := {"gilt": "a gilt sun ring", "iron": "riveted iron", "moss": "a vine", "crimson": "a blood edge"}
+const FORK_GLYPHS := {"gilt": "a gilt sun ring", "iron": "riveted iron", "moss": "a vine", "crimson": "a blood edge",
+	"honey": "golden wax pooling", "cherry": "a wick flame"}
 
 
 # --- the state the orders are checked against -----------------------------------------------------------
@@ -219,16 +221,24 @@ static func their(text: String) -> String:
 ## Returns {"rate": breakdown, "rate_text", "pool", "pool_text", "progress": breakdown, "target", "target_name",
 ## "cost", "forecast" (Forecast.research), "target_text", "routes": [{"branch", "text", "breakdown", "eta"}],
 ## "people", "sworn_text", "complete"}.
-static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool = true) -> Dictionary:
+## `carried` (AscensionRules.carry_on, as the chip's "auto"): with nothing chosen, the node End turn will research by itself; the target
+## text then says so, and how to change it (newcomer round 3: "Nothing is being researched" sat beside the chip's "Sanctum Ward · auto").
+static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool = true, carried: String = "") -> Dictionary:
 	var rate := Breakdown.research_rate(state, fid)
 	var out := {"rate": rate, "rate_text": "Research per turn: %d" % int(rate.total), "pool": 0, "pool_text": "",
 		"progress": {}, "target": "", "target_name": "", "cost": 0, "forecast": {}, "target_text": "", "routes": [],
 		"people": AscensionRules.people_name(state, fid), "sworn_text": sworn_text(state, fid, own),
-		"complete": AscensionRules.all_complete(state, fid)}  # M5-5: the arcana too, in a magic game
+		"complete": AscensionRules.all_complete(state, fid), "carried": ""}  # M5-5: the arcana too, in a magic game
 	if not own:
 		return out
 	var view := view_state(state, fid, orders)
 	var fc := Forecast.research(state, fid, orders)
+	var auto := false
+	if String(fc.get("target", "")).is_empty() and not carried.is_empty():
+		var cfc := Forecast.research(state, fid, orders, carried)
+		if bool(cfc.get("ok", false)):
+			fc = cfc
+			auto = true
 	var pool := AscensionRules.research_points(view, fid)
 	out.pool = pool
 	out.pool_text = "Research saved: %d" % pool
@@ -238,9 +248,11 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.target_name = String(fc.get("name", ""))
 	out.cost = int(fc.get("cost", 0))
 	out.target_text = String(fc.get("text", ""))
-	for side in PathData.BRANCHES:
-		if String(PathData.BRANCHES[side].faction) != fid:
-			continue
+	out.carried = String(fc.target) if auto else ""
+	if auto:
+		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
+			String(fc.name), out.target_text]
+	for side in AscensionRules.branches_for(fid):  # CW-4: the preview's sides too (the Candlewake's Pouring)
 		var r := route(view, fid, side)
 		if not r.is_empty():
 			out.routes.append(r)
@@ -288,31 +300,54 @@ static func sworn_text(state: GameState, fid: String, own: bool) -> String:
 
 # --- the HUD chip -------------------------------------------------------------------------------------------
 
-## The top bar chip (§9.1): {"text" (two short lines), "breakdown", "attention" (nothing chosen while research
-## waits), "codex"}. "Research: Arbalests" / "12/15 · this turn"; "Research: choose a node" / "14 waiting".
-static func chip(state: GameState, fid: String, orders: Array = []) -> Dictionary:
+## The top bar chip (§9.1): {"text" (two short lines), "breakdown", "attention" (nothing chosen and nothing to carry on to:
+## the player must pick), "carried" (the node research carries on to, or ""), "tooltip" (what the chip means now, plain),
+## "codex"}. "Research: Arbalests" / "12/15 · this turn"; with nothing chosen, `carried` (GameSession.carried_research, the
+## node End turn queues) reads "Research: Arbalests" / "12/15 · this turn · auto"; with nothing to carry on to, "Research:
+## pick one" / "14 points saved" (newcomer round 1: "14 waiting" read as fourteen picks waiting, not saved points).
+static func chip(state: GameState, fid: String, orders: Array = [], carried: String = "") -> Dictionary:
 	var fc := Forecast.research(state, fid, orders)
 	var progress := Breakdown.research_progress(state, fid, orders)
 	var target := String(fc.get("target", ""))
 	var pool := AscensionRules.research_points(state, fid)
 	if AscensionRules.all_complete(state, fid):  # M5-5: in a magic game, the arcana too; research is then sold
 		var done := "nothing left" if MagicRules.has_magic(state) else "path complete"
-		return {"text": "Research\n%s" % done, "breakdown": progress, "attention": false, "codex": "research_sold" if MagicRules.has_magic(state) else "research"}
+		return {"text": "Research\n%s" % done, "breakdown": progress, "attention": false, "carried": "", "tooltip": "",
+			"codex": "research_sold" if MagicRules.has_magic(state) else "research"}
+	var auto := false
+	if target.is_empty() and not carried.is_empty():
+		var cfc := Forecast.research(state, fid, orders, carried)
+		if cfc.get("ok", false):
+			fc = cfc
+			target = carried
+			auto = true
 	if target.is_empty() or not fc.get("ok", false):
-		return {"text": "Research: choose\n%d waiting" % pool, "breakdown": progress, "attention": true, "codex": "research_order"}
+		return {"text": "Research: pick one\n%s saved" % _count(pool, "point"), "breakdown": progress, "attention": true, "carried": "",
+			"tooltip": "Nothing is being researched. Your research points are not lost: they are saved (%d now, %d more a turn), but nothing new is learned until you pick what to research next. Click to choose." % [
+				pool, int(AscensionRules.research_rate(state, fid).rate)], "codex": "research_order"}
 	var when := "never" if int(fc.eta) < 0 else ("this turn" if int(fc.eta) == 1 else "turn %d" % int(fc.done_turn))
-	return {"text": "Research: %s\n%d/%d · %s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when],
-		"breakdown": progress, "attention": false, "codex": "research"}
+	var tip := ""
+	if auto:
+		tip = "You have not picked anything, so when you end the turn your research carries on along the line you researched last: %s. Pick something else in the research panel to change it. An Oath or a transformation is never picked for you." % AscensionRules.node_name(carried)
+	return {"text": "Research: %s\n%d/%d · %s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else ""],
+		"breakdown": progress, "attention": false, "carried": carried if auto else "", "tooltip": tip, "codex": "research"}
 
 
-## The turn report's "needs you" line (§9.5): "Choose what to research: 14 research is waiting." when the
-## faction has no target and something is left to research; "" otherwise. Own faction only.
+static func _count(n: int, word: String) -> String:
+	return "%d %s" % [n, word if n == 1 else word + "s"]
+
+
+## The turn report's "needs you" line (§9.5): "Pick what to research next: nothing is being researched. ..." when the
+## faction has no target, something is left to research and nothing to carry on to (AscensionRules.carry_on: then End turn
+## keeps research going by itself, so it needs no one); "" otherwise. Own faction only.
 static func needs_you(state: GameState, fid: String) -> String:
 	if not AscensionRules.has_paths(state) or state.find_faction(fid) == null:
 		return ""
 	if not AscensionRules.research_target(state, fid).is_empty() or AscensionRules.all_complete(state, fid):
 		return ""
-	return "Choose what to research: %d research is waiting, and you gain %d a turn. Open the research panel from the system row, under your realm's name." % [
+	if not AscensionRules.carry_on(state, fid).is_empty():
+		return ""
+	return "Pick what to research next: nothing is being researched. Your %d research points are saved, not lost, and you gain %d a turn, but nothing new is learned until you pick. Click Research in the top bar." % [
 		AscensionRules.research_points(state, fid), int(AscensionRules.research_rate(state, fid).rate)]
 
 
@@ -402,12 +437,12 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 			bits.append("your %s never become %s" % [AscensionRules.base_unit_name(fid, String(type_id)), String(ofx.rename[type_id])])
 		var other_new := String(ofx.get("new_unit", ""))
 		if not other_new.is_empty():
-			var d: Dictionary = PathData.NEW_UNITS[other_new]
+			var d: Dictionary = AscensionRules.new_unit_data(other_new)
 			bits.append("no %s (%d hp, attack %d, defense %d, %d gold, %s)" % [String(d.name), int(d.hp), int(d.attack),
 				int(d.defense), int(d.cost), String(d.trait)])
 		var orule: Dictionary = ofx.get("province_rule", {})
 		if not orule.is_empty():
-			bits.append("no %s" % String(PathData.PROVINCE_RULES.get(String(orule.id), {}).get("name", "")).trim_prefix("the "))
+			bits.append("no %s" % String(AscensionRules.province_rule_data(String(orule.id)).get("name", "")).trim_prefix("the "))
 		lose.append({"text": "%s: %s." % [AscensionRules.node_name(other_trans), ", ".join(bits)], "breakdown": cost_breakdown(other_trans,
 			String(AscensionRules.node_data(other_trans).get("text", ""))), "tooltip": "",
 			"codex": String(AscensionRules.node_data(other_trans).get("codex", "transformation"))})
@@ -480,7 +515,7 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 		changed_id = String(type_id)
 	out.look = {"changed": changed_id, "changed_name": String(fx.get("rename", {}).get(changed_id, "")),
 		"changed_was": AscensionRules.base_unit_name(fid, changed_id), "new_unit": new_id,
-		"new_name": String(PathData.NEW_UNITS.get(new_id, {}).get("name", "")), "colour": colour,
+		"new_name": String(AscensionRules.new_unit_data(new_id).get("name", "")), "colour": colour,
 		"glyph": String(FORK_GLYPHS.get(colour, ""))}
 
 	# 7. The confirm step.
@@ -532,7 +567,7 @@ static func _when_trans(state: GameState, trans: String, fc: Dictionary) -> Stri
 static func _economy_line(before: GameState, after: GameState, fid: String, oath: String, gain: bool) -> Dictionary:
 	var rule := AscensionRules.economy_rule_name(oath)
 	var effect := AscensionRules.effect_preview(before, fid, oath)
-	var codex_key := String(PathData.ECONOMY_RULES.get(oath, {}).get("codex", "oath"))
+	var codex_key := String(AscensionRules.economy_rule_data(oath).get("codex", "oath"))
 	var bd := Breakdown.income(after, fid)
 	var fx := AscensionRules.node_effects(oath)
 	if fx.has("blood_levy"):
@@ -589,6 +624,10 @@ static func _province_rule_line(after: GameState, fid: String, trans: String, fi
 
 # --- the victory screen ------------------------------------------------------------------------------------
 
+## How many nodes a victory line lists in full; past it the line is the outcome and a count, the list in its hover.
+const VICTORY_NODES := 4
+
+
 ## Each faction's path for the victory screen (§9.1): [{"faction", "name", "text", "tooltip"}], "Aurel Crown:
 ## Drillyard (turn 2), Market Charters (turn 3), the Oath of the Dawn (turn 5), Celestial Host (turn 8).
 ## Became the Celestial Host." [] without paths.
@@ -604,10 +643,13 @@ static func victory_lines(state: GameState) -> Array:
 		var side := AscensionRules.branch(state, f.id)
 		var outcome := "Became %s." % AscensionRules.branch_ref(side) if not people.is_empty() \
 			else ("Sworn to %s, not yet transformed." % AscensionRules.branch_ref(side) if not side.is_empty() else "Swore no Oath.")
-		var text := "%s: %s. %s" % [f.faction_name, ", ".join(taken) if not taken.is_empty() else "nothing researched", outcome]
-		out.append({"faction": f.id, "name": f.faction_name, "text": text,
-			"tooltip": TooltipText.plain("The path of the %s" % f.faction_name, "%s %s" % [AscensionRules.path_name(f.id).capitalize(),
-				RulesCodex.text("path")])})
+		var full := "%s: %s. %s" % [f.faction_name, ", ".join(taken) if not taken.is_empty() else "nothing researched", outcome]
+		# Newcomer round 2: a long game's list ran past the results page's edge. Past VICTORY_NODES nodes the line is the outcome and
+		# how many, deliberately; the whole list, in order with its turns, is the hover.
+		var text := full if taken.size() <= VICTORY_NODES else "%s: %s %d researched, the last %s. Hover for the list." % [
+			f.faction_name, outcome, taken.size(), String(taken.back())]
+		out.append({"faction": f.id, "name": f.faction_name, "text": text, "full": full,
+			"tooltip": TooltipText.plain("The path of the %s" % f.faction_name, "%s\n\n%s" % [full, AscensionRules.path_name(f.id).capitalize()])})
 	return out
 
 
@@ -620,3 +662,8 @@ static func _the(state: GameState, fid: String) -> String:
 
 static func _cap(text: String) -> String:
 	return RulerRules._cap(text)
+
+
+## Newcomer round 2: the plain words of the first carried-on research (the turn-start notice and the turn report say it once): what was picked and why, and how to choose.
+static func auto_research_text(node_id: String) -> String:
+	return "You hadn't picked anything, so your research carried on by itself: %s, next along the line you researched last. It never picks an Oath or a transformation for you. To choose, click Research at the top left; the chip says \"auto\" while it chooses." % AscensionRules.node_name(node_id)

@@ -10,6 +10,13 @@ extends SceneTree
 ##   --out=DIR          where the PNGs and walk.md go (default user://shots)
 ##   --seed=N           the game seed (default 4242)
 ##   --human=ID         the faction the bot plays for the person (default kingdom); the other seat is the computer
+##   --foe=ID           the computer's faction (default: the first other playable faction, the Clans for the Crown); with
+##                      --human or --foe set to candlewake the walk seats the Candlewake, as the preview box does
+##   --map=ID           Maps: play on map ID (MapRegistry: isle, the default, or noonfork); the new game screen's shot picks it too
+##   --three            three seats (needs a map for three, e.g. --map=noonfork): the third faction is a second computer at Normal
+##   --stage-outs       with --three, STAGED for the shots (never the game's rules): before turn 1 ends, the foe's capital is handed
+##                      to the person's faction with nobody in it, and before turn 2 ends the third faction's, so turn 2 opens on a
+##                      rival-out notice and turn 2's end on the victory screen with the order they fell
 ##   --turns=N          stop after N turns (default 40) or when the game ends
 ##   --every=K          a map shot every K turns, plus every turn with a battle the person fought (default 5)
 ##   --battles=N        watch up to N of the person's battles in the battle host, one shot each (default 3)
@@ -40,10 +47,12 @@ extends SceneTree
 ##   --plan             UX-5: after each orders shot, press the End turn seal with review before sealing on (the Chronicle opens at
 ##                      the Plan: the orders as sentences with their forecasts, the checks, the seal) and shoot it as tNN_plan; on a build
 ##                      without the Plan, the Chronicle as it is (its Plan tab). Then the column closes and the walk ends the turn as ever.
-##   --chronicle=MODE   UX-6: when the Chronicle opens by itself, whatever the player's settings say: important (the default), needs_you, always,
+##   --chronicle=MODE   UX-6: when the Chronicle opens by itself, whatever the player's settings say: setbacks (the default), important, needs_you, always,
 ##                      never (the medallions only, to see them lit and unread) or report (today's modal report)
 ##   --fullmap          UX-2: after each orders shot, frame the whole map (the F key) and shoot it again as tNN_fullmap, then put the
 ##                      camera back, so the four veil looks and the three fort levels can be named without hovering
+##   --army-card        CRASH-1 (#249): on turn 1, after its orders shot, the person's first army's card scrolled to Armies here, with Split's
+##                      forecast up as a hover shows it, shot as t01_army_card (the actions above the forecast, which grows under them)
 ##   --lenses           UX-7: on the last turn, after its orders shot, turn each map lens on in turn (as keys 1 to 6 do) and shoot it as
 ##                      tNN_lens_N_<id> (and framed whole with --fullmap), its legend's totals in walk.md; then the lens goes off again
 ## Windowed only: headless has no renderer, so the shots would be blank. walk.md lists every shot with the
@@ -55,6 +64,10 @@ const H := 900
 var out := "user://shots"
 var game_seed := 4242
 var human := "kingdom"
+var foe_id := ""  ## --foe: the computer's faction ("" for _opponent's default)
+var map_id := ""  ## --map: the map ("" the default)
+var three := false  ## --three: a third seat, the computer
+var stage_outs := false  ## --stage-outs: staged eliminations for the shots
 var max_turns := 40
 var every := 5
 var max_battles := 3
@@ -63,6 +76,7 @@ var menus := true
 var fast := false
 var fullmap := false
 var lenses := false
+var army_card := false
 var stage := false
 var board_kind := "3d"
 var battle_view := ""
@@ -88,6 +102,10 @@ func _initialize() -> void:
 			"out": out = kv[1]
 			"seed": game_seed = int(kv[1])
 			"human": human = kv[1]
+			"foe": foe_id = kv[1]
+			"map": map_id = kv[1]
+			"three": three = true
+			"stage-outs": stage_outs = true
 			"turns": max_turns = int(kv[1])
 			"every": every = maxi(1, int(kv[1]))
 			"battles": max_battles = int(kv[1])
@@ -95,6 +113,7 @@ func _initialize() -> void:
 			"fast": fast = true
 			"fullmap": fullmap = true
 			"lenses": lenses = true
+			"army-card": army_card = true
 			"stage": stage = true
 			"board": board_kind = kv[1]
 			"battle-view": battle_view = kv[1]
@@ -161,23 +180,47 @@ func _shot(name: String, note: String = "") -> void:
 	print("shot ", file)
 
 
+## The computer's faction: --foe's, else the first playable faction (the preview's included, so a Candlewake person faces the
+## Crown) that isn't the person's: the Clans for the Crown, as before.
 func _opponent() -> String:
-	for f in FactionData.FACTIONS:
-		if f.id != human:
-			return f.id
+	if not foe_id.is_empty():
+		return foe_id
+	for fid in FactionData.playable(true):
+		if fid != human:
+			return String(fid)
 	return ""
+
+
+## Three seats: the faction neither the person nor the foe plays ("" without --three).
+func _third() -> String:
+	if not three:
+		return ""
+	for fid in FactionData.playable(true):
+		if fid != human and fid != _opponent():
+			return String(fid)
+	return ""
+
+
+func _seats() -> Array:
+	return [human, _opponent()] + ([_third()] if three else [])
 
 
 func _config() -> Dictionary:
 	var foe := _opponent()
-	var cfg := {"players": [human, foe], "seed": game_seed, "ai": {foe: "normal"}}
+	var cfg := {"players": _seats(), "seed": game_seed, "ai": {foe: "normal"}}
+	if three:
+		cfg.ai[_third()] = "normal"
 	if flags.rulers:
 		cfg.rulers = true
 		cfg.builds = {human: RulerRules.preset_build(RulerRules.balanced_preset(human)),
 			foe: BuildScreen.computer_build(foe, game_seed, 1)}
+		if three:
+			cfg.builds[_third()] = BuildScreen.computer_build(_third(), game_seed, 2)
 	for k in ["paths", "sieges", "fog", "magic", "independents"]:
 		if flags[k]:
 			cfg[k] = true
+	if not map_id.is_empty() and map_id != MapRegistry.DEFAULT:
+		cfg["map"] = map_id
 	return cfg
 
 
@@ -233,13 +276,19 @@ func _run() -> void:
 					await _fullmap_shot(game, "t%02d_fullmap_staged" % turn, "Turn %d, the whole map framed, the view staged: %s" % [turn, staged])
 			if plan:
 				await _plan_shot(game, turn)
+			if army_card and turn == 1:
+				await _army_card_shot(game, turn)
 		if lenses and turn == max_turns:
 			await _lens_shots(game, turn)
+		if stage_outs and three and turn <= 2:
+			_stage_out(game, _opponent() if turn == 1 else _third())
 		print("turn %d: end turn" % turn)
 		game.end_turn()
 		await _settle(game, fast and not (turn % every == 0 or turn + 1 == max_turns))
 		print("turn %d: settled" % turn)
 		await _chronicle_shot(game, turn)
+		if game.notice_panel.visible and game.notice_title.text.contains("out"):
+			await _shot("t%02d_rival_out" % (turn + 1), "Turn %d starts with: %s — %s" % [turn + 1, game.notice_title.text, game.notice_label.text])
 		var report := game.session.turn_report_for(human)
 		var mine := BattleHost.battles_of(game.session.battle_events(), human)
 		var lines := _headlines(report)
@@ -397,6 +446,30 @@ func _stage_view(game: GameScreen) -> String:
 	return "; ".join(notes)
 
 
+## --army-card: the person's first army with fighters to split, its card scrolled so Armies here shows, and Split's forecast up as the
+## pointer over Split shows it (its mouse_entered: the walk takes no input). Then the army is unselected again.
+func _army_card_shot(game: GameScreen, turn: int) -> void:
+	var map = game.map
+	for a in map.state.armies:
+		if a.owner == human and a.ruler == null and a.units.size() >= 2:
+			map.select_army(a.id)
+			break
+	await _frames(4)
+	var found: Array = map.details.find_children("ArmiesHere", "", true, false)
+	var board := found[0] as MusterBoard if not found.is_empty() else null
+	if board == null:
+		walk.append("- turn %d: no army card with Armies here to shoot" % turn)
+		return
+	board.split_button.mouse_entered.emit()
+	await _frames(4)
+	map.cards.scroll.scroll_vertical += int(board.global_position.y - map.cards.scroll.global_position.y)
+	await _shot("t%02d_army_card" % turn, "Turn %d: %s's card at Armies here, with Split's forecast up as a hover shows it: %s" % [turn, board.army_id,
+		" | ".join(board.forecast_lines.get_children().map(func(l): return String(l.text)))])
+	board.split_button.mouse_exited.emit()
+	map.dismiss_selection_card()
+	await _frames(2)
+
+
 ## UX-7 (--lenses): each map lens on in turn, as its key does (the board's texture, the plates' values, the legend card), shot, and
 ## framed whole with --fullmap; then off. walk.md gets each legend's question and totals.
 func _lens_shots(game: GameScreen, turn: int) -> void:
@@ -440,6 +513,29 @@ func _fullmap_shot(game: GameScreen, name: String, note: String) -> void:
 	await _wait(1.0)
 
 
+## STAGED for the shots: `victim`'s capital goes to the person's faction with nobody in it (its ruler, if there, falls with its army),
+## on the session's own board before the turn resolves, so the turn's end puts `victim` out by the real rules.
+func _stage_out(game: GameScreen, victim: String) -> void:
+	var s: GameState = game.session._state
+	var f := s.find_faction(victim)
+	var kept: Array[Army] = []
+	for a in s.armies:
+		if a.location == f.capital and a.owner == victim:
+			if a.ruler != null:
+				f.ruler_status = RulerRules.DEAD
+				f.successor_turn = 0
+			continue
+		kept.append(a)
+	s.armies = kept
+	s.find_province(f.capital).owner = human
+	var entry = s.marks.get(f.capital)
+	if entry is Dictionary:  # the land's mark lifts with it, as a real capture turns it to a cold wake
+		entry.erase("mark")
+		if entry.is_empty():
+			s.marks.erase(f.capital)
+	walk.append("- STAGED before turn %d resolved: %s handed to %s, empty" % [game.session.turn_number(), f.capital, human])
+
+
 func _menus() -> void:
 	var title: Node = load("res://ui/title_screen.tscn").instantiate()
 	root.add_child(title)
@@ -458,6 +554,13 @@ func _menus() -> void:
 		ng.set_fog(flags.fog)
 		ng.set_magic(flags.magic)
 		ng.set_independents(flags.independents)
+	if not map_id.is_empty():
+		ng.set_map(map_id)
+		if _seats().any(func(fid): return FactionData.is_preview(String(fid))):
+			ng.set_preview(true)
+		if three:
+			ng.set_seat_kind(3, "computer")
+		ng.set_seats(_seats())
 	await _shot("new_game", "Config: %s" % JSON.stringify(ng.config()))
 	if flags.rulers:
 		ng.start()

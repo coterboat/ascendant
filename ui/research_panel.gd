@@ -20,6 +20,8 @@ extends Control
 ## school columns of four cards (the same cards, ETAs and "Research this" as the path, from the same pool), each
 ## school's mastery for your casters, and the battle spellbook: tick a spell on or off and move it up or down, which
 ## asks the host to queue a SpellbookOrder (spellbook_requested). All words come from MagicView.
+## #287: a tree taller than the panel's body (the Magic tab's cards, with a status line under them) scrolls there, under the fade and
+## "More" (ScrollMore) while more of it is below; each tab opens at its top.
 
 signal research_requested(node_id: String)
 signal preview_requested(node_id: String)
@@ -29,6 +31,9 @@ signal spellbook_requested(order: Array, off: Array)  # M5-5: the battle spellbo
 
 const PANEL_SIZE := Vector2(1560, 850)
 const SIDEBAR_WIDTH := 390.0
+## The order line under the tree keeps this many lines whether or not it has anything to say (a longer one ends in "...", all of it
+## on hover), so a pick never changes the panel's height.
+const STATUS_LINES := 3
 const STATE_COLOURS := {
 	"researched": UiPalette.POSITIVE,
 	"researching": UiPalette.GILT,
@@ -56,9 +61,12 @@ var spellbook_checks := {}  # M5-5: spell id -> its on/off CheckBox (for tests)
 var enemy_tabs: HBoxContainer
 var close_button: Button
 var tree_box: HBoxContainer
+var tree_scroll: ScrollContainer  # #287: the tree scrolls in the body when it is taller
+var tree_more: ScrollMore  # #287: the fade and "More" over the tree's bottom edge while more of it is below
 var links: Control
 var sidebar: VBoxContainer
 var status_label: Label
+var sidebar_scroll: ScrollContainer
 var footer_label: Label
 var cards := {}  # node id -> the card's PanelContainer (for tests and the links layer)
 var buttons := {}  # node id -> its action button
@@ -74,6 +82,14 @@ func _init() -> void:
 
 ## Shows the viewer's own path. `p_orders` are its queued orders; `p_can_order` is whether it can give
 ## orders now (its own turn).
+## What End turn will research by itself (the chip's "auto"): nothing is queued and the viewer is giving orders, as
+## GameSession.carried_research. "" otherwise.
+func carried_research() -> String:
+	if state == null or not can_order or AscensionRules.queued_research(orders) != null:
+		return ""
+	return AscensionRules.carry_on(state, viewer_fid)
+
+
 func show_for(p_state: GameState, p_viewer: String, p_orders: Array = [], p_can_order: bool = true) -> void:
 	state = p_state
 	viewer_fid = p_viewer
@@ -83,6 +99,7 @@ func show_for(p_state: GameState, p_viewer: String, p_orders: Array = [], p_can_
 	showing_magic = false
 	status_text = ""
 	refresh()
+	tree_scroll.scroll_vertical = 0
 	visible = true
 
 
@@ -91,12 +108,14 @@ func show_enemy(fid: String) -> void:
 	showing_fid = fid
 	showing_magic = false
 	refresh()
+	tree_scroll.scroll_vertical = 0  # #287: a new tab opens at its top (an order on the same tab keeps the place)
 
 
 func show_own() -> void:
 	showing_fid = viewer_fid
 	showing_magic = false
 	refresh()
+	tree_scroll.scroll_vertical = 0
 
 
 ## M5-5: your arcana and battle spellbook (a game with magic only).
@@ -106,6 +125,7 @@ func show_magic() -> void:
 	showing_fid = viewer_fid
 	showing_magic = true
 	refresh()
+	tree_scroll.scroll_vertical = 0
 
 
 ## New orders (after one was queued or cancelled) without leaving the tab.
@@ -181,8 +201,7 @@ func refresh() -> void:
 		enemy_tabs.add_child(tab)
 	for col in PathView.columns(state, showing_fid, orders if own else [], own):
 		tree_box.add_child(_column(col, own))
-	status_label.text = status_text
-	status_label.visible = own and not status_text.is_empty()
+	_set_status(status_text if own else "")
 	_fill_sidebar(own)
 	footer_label.text = "Your research target is yours alone: the enemy sees what you have researched and the Oath you swore, never what you are researching. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
 		else "Read-only. Everything here is public: what they researched and when, the Oath they swore and their research per turn. What they are researching now is their secret, as yours is to them."
@@ -190,6 +209,13 @@ func refresh() -> void:
 		footer_label.text = "Under fog of war the enemy learns of your path only what they see: your Oath and transformation, and the nodes at work in battles they fight. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
 			else "Read-only, and only what you know: the Oath they swore and their transformation, which everyone hears of, and the nodes you saw at work in battles you fought. They may have more. Their research per turn counts only those, from the land they hold."
 	links.queue_redraw()
+
+
+## The order line: its slot stays whether or not it has text (see STATUS_LINES), and the whole line shows on hover.
+func _set_status(text: String) -> void:
+	status_label.text = text
+	status_label.visible = true
+	status_label.tooltip_text = TooltipText.plain("Your research order", text) if not text.is_empty() else ""
 
 
 ## M5-5: the Magic tab: the two school columns, and the sidebar's research lines and battle spellbook.
@@ -221,8 +247,7 @@ func _refresh_magic() -> void:
 		enemy_tabs.add_child(tab)
 	for col in MagicView.columns(state, viewer_fid, orders):
 		tree_box.add_child(_magic_column(col))
-	status_label.text = status_text
-	status_label.visible = not status_text.is_empty()
+	_set_status(status_text)
 	_fill_magic_sidebar()
 	footer_label.text = "Spells use the same research pool as your path, one target at a time; only your Oath opens a greater working. Hover a card for its numbers; F1 for its codex entry."
 	links.queue_redraw()
@@ -252,7 +277,7 @@ func _magic_column(col: Dictionary) -> VBoxContainer:
 
 
 func _fill_magic_sidebar() -> void:
-	var s := PathView.sidebar(state, viewer_fid, orders, true)
+	var s := PathView.sidebar(state, viewer_fid, orders, true, carried_research())
 	_heading(sidebar, "Research per turn", "research_points")
 	var rate := _label(sidebar, String(s.rate_text), 17, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
@@ -298,7 +323,7 @@ func _fill_spellbook_preview() -> void:
 	box.add_theme_constant_override("separation", 1)
 	sidebar.add_child(box)
 	if previews.is_empty():
-		var none := _label(box, "No army of yours holds a caster yet: recruit a mage, or bring the Ever-Regent to your army. Then each army's casts are previewed here.", 15, UiPalette.TEXT_DISABLED)
+		var none := _label(box, MagicView.no_caster_hint(state, viewer_fid), 15, UiPalette.TEXT_DISABLED)
 		none.name = "PreviewNone"
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.set_meta("rule_text", true)
@@ -551,12 +576,13 @@ func _card_button(c: Dictionary) -> Button:
 
 
 func _fill_sidebar(own: bool) -> void:
-	var s := PathView.sidebar(state, showing_fid, orders if own else [], own)
+	var s := PathView.sidebar(state, showing_fid, orders if own else [], own, carried_research() if own else "")
 	_heading(sidebar, "Research per turn", "research_points")
 	var rate := _label(sidebar, String(s.rate_text), 18, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
 	_bd(rate, s.rate)
-	var short := _label(sidebar, String(AscensionRules.research_rate(state, showing_fid).short), 14, UiPalette.TEXT_SECONDARY)
+	# "Crownkeep 5, 4 other provinces 4", or "Crownkeep 5" alone (#281); a line of its own, so a capital named "the ..." starts with a capital
+	var short := _label(sidebar, RulerRules._cap(String(AscensionRules.research_rate(state, showing_fid).short)), 14, UiPalette.TEXT_SECONDARY)
 	short.name = "RateParts"
 	_bd(short, s.rate)
 	if not own:
@@ -589,7 +615,8 @@ func _fill_sidebar(own: bool) -> void:
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bd(none, s.progress)
 	else:
-		var t := _label(sidebar, "%s: %d of %d" % [String(s.target_name), mini(int(s.pool), int(s.cost)), int(s.cost)], 17, UiPalette.GILT)
+		var t := _label(sidebar, "%s: %d of %d%s" % [String(s.target_name), mini(int(s.pool), int(s.cost)), int(s.cost),
+			" · auto" if not String(s.carried).is_empty() else ""], 17, UiPalette.GILT)
 		t.name = "TargetLabel"
 		_bd(t, s.progress)
 		var bar := ProgressBar.new()
@@ -618,8 +645,10 @@ func _fill_sidebar(own: bool) -> void:
 	sw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip(sw, "Your Oath", RulesCodex.text("fork"), "fork")
 	sw.set_meta("rule_text", true)
-	if status_label.visible:
+	if not status_label.text.is_empty():
+		var whole := status_label.tooltip_text  # the whole order line (it may end in "..."), then where its numbers come from
 		_bd(status_label, s.progress)
+		status_label.tooltip_text = "%s\n\n%s" % [whole, status_label.tooltip_text]
 
 
 func _bd(l: Label, b: Dictionary) -> void:
@@ -722,20 +751,30 @@ func _build() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 24)
 	box.add_child(body)
-	var tree_holder := Control.new()
+	# #287: the tree scrolls inside the body, under UI-FIT's fade and "More" while more of it is below (ScrollMore), so its cards end at the
+	# body's edge, above the status and footer lines, at every window size. Its holder was a plain Control that took none of the tree's
+	# height and clipped nothing: the Clans' Magic tab ran its last row of spell cards over both lines. The panel keeps its size on every tab.
+	tree_scroll = ScrollContainer.new()
+	tree_scroll.name = "TreeScroll"
+	tree_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tree_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var frame := ScrollMore.frame(tree_scroll, UiPalette.PANEL_BG)
+	tree_more = frame.get_node("MoreCue") as ScrollMore
+	body.add_child(frame)
+	var tree_holder := MarginContainer.new()  # the tree and its links, as tall as the tree: what the scroll scrolls
 	tree_holder.name = "TreeHolder"
 	tree_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tree_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(tree_holder)
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		tree_holder.add_theme_constant_override(side, 0)
+	tree_scroll.add_child(tree_holder)
 	tree_box = HBoxContainer.new()
 	tree_box.name = "Tree"
-	tree_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tree_box.add_theme_constant_override("separation", 30)
 	tree_holder.add_child(tree_box)
 	links = Links.new()
 	links.name = "Links"
 	links.panel = self
-	links.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tree_holder.add_child(links)
 	tree_holder.move_child(links, 0)  # under the cards
 	tree_box.resized.connect(links.queue_redraw)
@@ -746,14 +785,30 @@ func _build() -> void:
 	side_style.bg_color = UiPalette.PANEL_RAISED.darkened(0.2)
 	side_panel.add_theme_stylebox_override("panel", side_style)
 	body.add_child(side_panel)
+	# Newcomer playtest (12-09, turns 13 and 16): a pick made the sidebar and the order line taller, the panel grew past the window
+	# and PanelFit shrank it, so Close moved from under the pointer and the click missed. The sidebar scrolls (under the same fade
+	# and "More" as the tree) and the order line keeps a fixed slot, so no pick or tab changes the panel's size.
+	sidebar_scroll = ScrollContainer.new()
+	sidebar_scroll.name = "SidebarScroll"
+	sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var side_frame := ScrollMore.frame(sidebar_scroll, side_style.bg_color)
+	side_panel.add_child(side_frame)
 	sidebar = VBoxContainer.new()
 	sidebar.name = "SidebarLines"
+	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sidebar.add_theme_constant_override("separation", 6)
-	side_panel.add_child(sidebar)
+	sidebar_scroll.add_child(sidebar)
 	status_label = _label(box, "", 15, UiPalette.GILT)
 	status_label.name = "StatusLabel"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_label.visible = false
+	status_label.max_lines_visible = STATUS_LINES
+	status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	status_label.clip_text = true
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var font := status_label.get_theme_font("font")
+	var font_px := status_label.get_theme_font_size("font_size")
+	status_label.custom_minimum_size.y = ceilf(((font.get_height(font_px) if font != null else 22.0) + float(status_label.get_theme_constant("line_spacing"))) * STATUS_LINES)
+	status_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	footer_label = _label(box, "", 15, UiPalette.TEXT_SECONDARY)
 	footer_label.name = "Footer"
 	footer_label.set_meta("rule_text", true)  # help text ("F1"), not a number

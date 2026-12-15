@@ -13,9 +13,9 @@ extends "res://tests/test_case.gd"
 const PROBE := "res://tests/screen_fit_probe.gd"
 const SCRATCH := "user://screen_fit_probe"  # the probe's own settings and saves (tests/screen_fit_probe.gd)
 const SIZES := {"1600x900": Vector2(1600, 900), "1280x720": Vector2(1280, 720)}
-const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "victory", "victory_actions", "victory_everything",
-	"victory_draw", "build", "codex", "settings", "load", "guide", "game", "game_research", "game_report", "game_cast"]
-const NEW_GAMES := ["new_game", "new_game_full", "new_game_error"]
+const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three", "title_candlewake", "build_candlewake", "victory", "victory_actions", "victory_everything",
+	"victory_draw", "build", "codex", "settings", "load", "guide", "game", "game_research", "game_research_clans", "game_report", "game_over_report", "game_cast"]
+const NEW_GAMES := ["new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three"]
 const VICTORIES := ["victory", "victory_actions", "victory_everything", "victory_draw"]
 ## A scroll container smaller than this is not a visible way to the content in it.
 const MIN_SCROLL_HEIGHT := 200.0
@@ -180,6 +180,21 @@ func test_the_title_fits_with_a_save_and_hides_the_dev_link() -> void:
 	_remove_tree(SCRATCH)
 
 
+## CW-7 (#258): with the Candlewake's preview box ticked their banner hangs under the Clans' caption, inside the window, clear of
+## the menu; their build screen fits like the others.
+func test_the_candlewake_banner_and_build_fit_at_both_sizes() -> void:
+	_each_size(func(key: String, viewport: Vector2):
+		var s := _screen(key, "title_candlewake")
+		var banner := _rect(s, "preview_banner")
+		assert_true(_shown(s, "preview_banner") and _inside(banner, viewport), "the Candlewake banner is on screen at %s (%s)" % [key, banner])
+		assert_true(banner.position.y >= _rect(s, "beasts_caption").end.y, "it hangs below the Clans' caption at %s" % key)
+		assert_false(banner.intersects(_rect(s, "box")), "clear of the menu at %s" % key)
+		assert_true(banner.size.y >= 90.0, "big enough to read at %s (%s)" % [key, banner])
+		var b := _screen(key, "build_candlewake")
+		assert_true(_inside(_rect(b, "lock_in"), viewport) and _inside(_rect(b, "back"), viewport), "their Lock in build and Back are on screen at %s" % key)
+		assert_true(_inside(_rect(b, "columns"), viewport), "their columns sit in a visible scroll at %s" % key))
+
+
 func test_the_title_shows_the_dev_link_with_dev() -> void:
 	_each_size(func(key: String, viewport: Vector2):
 		var s := _screen(key, "title", ["--dev"])
@@ -241,6 +256,9 @@ func test_the_table_shows_every_button_at_both_sizes() -> void:
 		assert_true(_shown(g, "menu") and _inside(_rect(g, "menu"), viewport), "%s: Menu is on screen (%s)" % [where, _rect(g, "menu")])
 		assert_true(_shown(g, "hint") and _inside(_rect(g, "hint"), viewport), "%s: the tray's hint is on screen (%s)" % [where, _rect(g, "hint")])
 		assert_true(_rect(g, "hint").size.x >= 300.0, "%s: the hint has room (%d px)" % [where, _rect(g, "hint").size.x])
+		# #277: and its whole text shows: it stopped mid-sentence ("Recruit: click your capital, then"), three lines needed and two shown.
+		var lines: Array = g.rects.get("hint_lines", [0, 0])
+		assert_true(int(lines[0]) >= 1 and int(lines[0]) <= int(lines[1]), "%s: the tray's hint wraps to %d lines and shows %d" % [where, lines[0], lines[1]])
 		for button in ["research", "magic", "ruler", "chronicle", "report", "lenses", "codex", "help"]:
 			assert_true(_shown(g, button) and _inside(_rect(g, button), viewport), "%s: %s is on screen (%s)" % [where, button, _rect(g, button)])
 		# The board fills the window: no bar over it, no panel beside it.
@@ -300,6 +318,8 @@ func test_the_big_panels_fit_the_window_at_both_sizes() -> void:
 		assert_true(_shown(research, "research_panel"), "the research panel is open at %s" % key)
 		assert_true(_inside(_rect(research, "research_panel"), viewport), "the research panel's Magic tab fits the window at %s (%s)" % [key, _rect(research, "research_panel")])
 		assert_true(_shown(research, "research_close") and _inside(_rect(research, "research_close"), viewport), "its Close is on screen at %s" % key)
+		var clans := _screen(key, "game_research_clans")  # #287: the Clans' Magic tab, with a spellbook change's status line
+		assert_true(_inside(_rect(clans, "research_panel"), viewport), "the Clans' Magic tab fits the window at %s (%s)" % [key, _rect(clans, "research_panel")])
 		var report := _screen(key, "game_report")
 		assert_true(_shown(report, "report_box"), "the turn report is open at %s" % key)
 		assert_true(_inside(_rect(report, "report_box"), viewport), "the turn report fits the window at %s (%s)" % [key, _rect(report, "report_box")])
@@ -314,3 +334,51 @@ func test_the_big_panels_fit_the_window_at_both_sizes() -> void:
 		for name in ["seal", "end_turn", "menu"]:
 			if _shown(cast, name):
 				assert_false(panel.intersects(_rect(cast, name)), "clear of %s at %s (%s, %s)" % [name, key, panel, _rect(cast, name)]))
+
+
+## #287: the research panel's Magic tab ran its last row of spell cards over the status and footer lines (the Clans' Wild and Blood schools,
+## at 1600x900; at 125% a spellbook change's status line sat on the same pixels as the cards' last line). The tree scrolls in the panel's
+## body now: as drawn, its cards end above both lines at both sizes, as the Crown and as the Clans, and while more of the tree is below the
+## edge the fade and "More" (UI-FIT's ScrollMore) say so, inside the tree's area. The panel itself still fits the window
+## (test_the_big_panels_fit_the_window_at_both_sizes).
+func test_the_research_trees_cards_end_above_its_status_and_footer_lines() -> void:
+	_each_size(func(key: String, _viewport: Vector2):
+		for name in ["game_research", "game_research_clans"]:
+			var s := _screen(key, name)
+			var where := "%s at %s" % [name, key]
+			var tree := _rect(s, "research_tree")
+			var whole := _rect(s, "research_tree_whole")
+			var footer := _rect(s, "research_footer")
+			assert_true(tree.end.y <= footer.position.y + 0.5, "%s: the cards end above the footer (%d, the footer at %d)" % [where, tree.end.y, footer.position.y])
+			if _shown(s, "research_status"):
+				var status := _rect(s, "research_status")
+				assert_true(tree.end.y <= status.position.y + 0.5, "%s: and above the status line (%d, the line at %d)" % [where, tree.end.y, status.position.y])
+			var cut := whole.size.y > tree.size.y + 2.0
+			assert_eq(_shown(s, "research_more"), cut, "%s: the tree is %d tall in %d: the More cue %s" % [where, whole.size.y, tree.size.y, "shows" if cut else "hides"])
+			if cut:
+				var more := _rect(s, "research_more")
+				assert_true(absf(more.end.y - tree.end.y) <= 1.0 and more.position.y <= tree.position.y + 0.5,
+					"%s: over the tree's area, down to its edge (%s for %s)" % [where, more, tree])
+		assert_true(_shown(_screen(key, "game_research_clans"), "research_status"), "the Clans' tab shows its status line at %s" % key))
+
+
+## #286: the report that ends a game left its rows (what happened and why) a sliver half a line tall: the five-line game-over banner took
+## what it needed, the computer's notes 190 px, and the rows were the only thing that gave way. The rows keep ROWS_MIN_HEIGHT now (scaled as
+## PanelFit scales the box), the notes give way first but still show at least two lines, the three never overlap, and the box fits the
+## window at both sizes.
+func test_the_last_reports_rows_keep_their_room_under_the_banner_and_the_notes() -> void:
+	_each_size(func(key: String, viewport: Vector2):
+		var s := _screen(key, "game_over_report")
+		var where := "the last report at %s" % key
+		var box := _rect(s, "report_box")
+		var rows := _rect(s, "report_rows")
+		var banner := _rect(s, "report_banner")
+		var notes := _rect(s, "report_notes")
+		var scale: float = float(s.rects.report_scale[0])  # PanelFit's scale on the box (and all in it) to fit the window
+		assert_true(_shown(s, "report_banner") and _shown(s, "report_notes"), "%s: the banner and the notes are up" % where)
+		assert_true(rows.size.y >= TurnReportPanel.ROWS_MIN_HEIGHT * scale - 1.0, "%s: the rows keep %d px (%d at this scale), they have %d" % [
+			where, TurnReportPanel.ROWS_MIN_HEIGHT, TurnReportPanel.ROWS_MIN_HEIGHT * scale, rows.size.y])
+		assert_true(notes.size.y >= TurnReportPanel.NOTES_MIN_HEIGHT * scale - 1.0, "%s: the notes still show two lines (%d px)" % [where, notes.size.y])
+		assert_true(banner.end.y <= rows.position.y + 0.5 and rows.end.y <= notes.position.y + 0.5, "%s: banner, rows and notes in that order, apart (%s, %s, %s)" % [
+			where, banner, rows, notes])
+		assert_true(_inside(box, viewport), "%s: and the box fits the window (%s)" % [where, box]))

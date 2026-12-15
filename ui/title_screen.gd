@@ -17,6 +17,10 @@ extends Control
 ##   Quit         closes the game.
 ##   Map preview  a developer preview of the map screen, kept small and grey at the bottom. MVP-1 (#141): it is hidden
 ##                unless the game is launched with `-- --dev` (dev_mode()), so a player never sees it.
+## CW-7 (#258): the banners are the factions a new game can seat (banner_factions): the Crown and the Clans hang in the
+## scene's two places, and while the new game screen's "Candlewake (preview)" box is ticked the Candlewake's banner hangs
+## too (PREVIEW_BANNER, under the Clans' place, smaller), the title's codex lists their entries and Quick start may seat
+## them. The box is never saved, so a fresh title is the Crown and the Clans.
 ## Builds its overlays lazily, so the whole flow also runs before the screen is in the tree (tests):
 ## then nothing switches, and next_scene holds the screen it would have switched to. `store` (the
 ## saves) can be set before the screen is used; tests give it a temporary folder.
@@ -28,6 +32,10 @@ const CODEX_SCENE := "res://ui/codex_panel.tscn"
 ## From design/GAME_BRIEF.md's one line.
 const TAGLINE := "Simultaneous-turn fantasy strategy where every rule is visible."
 const BANNERS := {"KingdomBanner": "kingdom", "BeastsBanner": "beasts"}
+## CW-7: the node of the preview faction's banner (built on first use), and how tall it hangs.
+const PREVIEW_BANNER := "PreviewBanner"
+const PREVIEW_BANNER_HEIGHT := 150.0
+const PREVIEW_BANNER_GAP := 52.0  # below the Clans' banner rect: clear of its caption (8 to 40 below it)
 
 var continue_button: Button
 var new_game_button: Button
@@ -82,11 +90,10 @@ func _bind() -> void:
 	for b in [continue_button, new_game_button, load_button, quick_start_button, codex_button, settings_button, quit_button]:
 		_style_menu_button(b, b == continue_button)
 	_use_backdrop_art()
-	var model := GameState.new()
 	for node_name in BANNERS:
-		var f := model.find_faction(BANNERS[node_name])
 		var caption := get_node("%s/%s" % [node_name, node_name.replace("Banner", "Caption")]) as Label
-		caption.text = f.faction_name if f else ""
+		caption.text = String(FactionData.row(BANNERS[node_name]).get("name", ""))
+	refresh_banners()
 	continue_button.pressed.connect(func(): continue_game())
 	new_game_button.pressed.connect(open_new_game)
 	load_button.pressed.connect(open_load_screen)
@@ -159,6 +166,7 @@ func open_new_game(last_game: Dictionary = {}) -> void:
 		new_game_screen.start_requested.connect(start_game)
 		new_game_screen.back_requested.connect(close_new_game)
 		new_game_screen.codex_requested.connect(open_codex)  # MVP-3 (#177): the computer's paragraph links its entry
+		new_game_screen.preview_changed.connect(func(_on: bool): _on_preview_changed())  # CW-7
 		add_child(new_game_screen)
 	if not last_game.is_empty():
 		new_game_screen.prefill(last_game)
@@ -212,7 +220,94 @@ func start_game(config: Dictionary) -> GameScreen:
 
 ## Straight into a game: you against the computer at Normal, a random faction, every system on, a random seed.
 func quick_start() -> GameScreen:
-	return start_game(NewGameScreen.quick_start_config())
+	return start_game(quick_start_config())
+
+
+## Quick start's config: NewGameScreen.quick_start_config, with the Candlewake among the dice while the preview box is ticked.
+func quick_start_config(rng: RandomNumberGenerator = null) -> Dictionary:
+	return NewGameScreen.quick_start_config(rng, preview_on())
+
+
+## CW-7 (#258): whether the new game screen's "Candlewake (preview)" box is ticked (off until that screen exists).
+func preview_on() -> bool:
+	return new_game_screen != null and new_game_screen.preview_on()
+
+
+## The factions whose banners hang on the title: those a new game can seat now.
+func banner_factions() -> Array:
+	return FactionData.playable(preview_on())
+
+
+## The factions whose own entries the title's codex lists (#285): the same.
+func codex_factions() -> Array:
+	return banner_factions()
+
+
+## Hangs a banner for each faction a new game can seat: the scene's two, and the preview faction's while its box is ticked.
+func refresh_banners() -> void:
+	var previews := banner_factions().filter(func(fid): return FactionData.is_preview(String(fid)))
+	var holder := get_node_or_null(PREVIEW_BANNER) as Control
+	if previews.is_empty():
+		if holder != null:
+			holder.visible = false
+		return
+	if holder == null:
+		holder = _preview_banner(String(previews[0]))
+	holder.visible = true
+
+
+## The preview faction's banner, smaller, under the Clans' banner and its caption on the right, with its name and
+## "(preview)". It hangs as tall as the window leaves room for (_fit_preview_banner).
+func _preview_banner(fid: String) -> Control:
+	var right := get_node("BeastsBanner") as Control
+	var holder := VBoxContainer.new()
+	holder.name = PREVIEW_BANNER
+	holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.add_theme_constant_override("separation", 4)
+	holder.anchor_left = right.anchor_left
+	holder.anchor_right = right.anchor_right
+	holder.anchor_top = 0.5
+	holder.anchor_bottom = 0.5
+	holder.offset_top = right.offset_bottom + PREVIEW_BANNER_GAP
+	var card := Art.banner_card(fid, PREVIEW_BANNER_HEIGHT)
+	card.name = "Banner"
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	holder.add_child(card)
+	var caption := Label.new()
+	caption.name = "Caption"
+	caption.text = String(FactionData.row(fid).get("name", fid)) + " (preview)"
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 18)
+	caption.add_theme_color_override("font_color", (get_node("BeastsBanner/BeastsCaption") as Label).get_theme_color("font_color"))
+	caption.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.add_child(caption)
+	holder.tooltip_text = TooltipText.plain(NewGameScreen.PREVIEW_NAME, NewGameScreen.preview_tooltip())
+	caption.tooltip_text = holder.tooltip_text
+	add_child(holder)
+	move_child(holder, right.get_index() + 1)
+	if not resized.is_connected(_fit_preview_banner):
+		resized.connect(_fit_preview_banner)
+	_fit_preview_banner()
+	return holder
+
+
+## The preview banner's height: up to PREVIEW_BANNER_HEIGHT, as much as fits between the Clans' caption and the window's
+## bottom edge (1280x720 leaves about 120).
+func _fit_preview_banner() -> void:
+	var holder := get_node_or_null(PREVIEW_BANNER) as Control
+	if holder == null:
+		return
+	var card := holder.get_node("Banner") as Control
+	var room := size.y * 0.5 - holder.offset_top - 28.0 - 16.0
+	var h := clampf(room, 64.0, PREVIEW_BANNER_HEIGHT)
+	card.custom_minimum_size = Vector2(roundf(h * Art.BANNER_ASPECT), h)
+	holder.offset_bottom = holder.offset_top + h + 32.0
+
+
+func _on_preview_changed() -> void:
+	refresh_banners()
+	if codex != null:
+		codex.set_factions(codex_factions())
 
 
 ## Opens the codex over the title, at `key` when given.
@@ -225,6 +320,7 @@ func open_codex(key: String = "") -> void:
 		if bg:
 			bg.add_theme_stylebox_override("panel", UiPalette.panel_style())
 		add_child(codex)
+	codex.set_factions(codex_factions())  # CW-7: the Candlewake's entries while their preview box is ticked
 	_raise(codex)
 	codex.open(key)
 

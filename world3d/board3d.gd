@@ -37,7 +37,7 @@ extends Control
 ## ghost scaffolds, never another seat's and never while the board is hidden behind a handoff.
 ##
 ## Fog of war (M5-3, #114; design/M5_MAGIC_FOG.md §12.1): in a fog game the map screen holds the viewer's view, never the
-## truth (M5-2), and the board draws only that: the ground's veil from the 16 x 1 vision texture beside the owner wash
+## truth (M5-2), and the board draws only that: the ground's veil from the Vision.WIDTH x 1 vision texture beside the owner wash
 ## (clear, glimpsed, out of sight and never seen: world3d/vision.gd, the ground shader), a rival's armies as the view's
 ## stand-ins (blocks from the rounded counts, under a "≈20" plate), remembered armies as grey ghosts in their own material
 ## (a step fainter every 2 turns), a rival's yard with only what the view shows in it, the playback from the viewer's own
@@ -74,6 +74,7 @@ const SiegeBoard := preload("res://world3d/siege_board.gd")
 const Vision := preload("res://world3d/vision.gd")
 const EnchantDecals := preload("res://world3d/enchant_decals.gd")
 const SpellPlan := preload("res://world3d/spell_plan.gd")
+const WakeLook := preload("res://world3d/wake_look.gd") ## CW-8: the Wake on the land
 
 const SPAN_NEAR := 70.0
 const PITCH_FAR := 60.0
@@ -82,6 +83,9 @@ const FOV := 30.0
 const DRAG_START := 6.0 ## pixels before a press becomes a pan
 const LAND := Rect2(-6, -6, 1012, 618) ## what "the whole map" frames (design units)
 const FOCUS_ZOOM := 0.55
+## Newcomer round 2: a province focused from a list, the Chronicle or C is framed with its neighbours round it, a step further out
+## than a double-click's FOCUS_ZOOM (at that one, from the Chronicle, the player felt "zoomed in and off to the side").
+const FRAME_ZOOM := 0.4
 const PINCH_ZOOM := 1.5 ## zoom per unit of a pinch's factor (a 1.05 spread is about one wheel click)
 const SCROLL_ZOOM := 0.02 ## zoom per unit of a two-finger scroll's delta (macOS sends a few units an event)
 const MAX_PX := 2.0 ## the 3D renders at most at 2 physical pixels per screen pixel
@@ -96,8 +100,13 @@ const ACTION_ZOOM_MAX := 0.45
 const MIN_FIG_PX := 26.0 ## a man-sized figure never stands shorter than this on the board (design 6.1: 24 px at 1080p)
 const MAX_PIECE_SCALE := 3.2 ## past this the blocks pile into each other: the far-zoom stand's job (design 6.1)
 
-static var _terrain: RefCounted = null
+static var _terrain: RefCounted = null ## the active map's baked land (null while it bakes)
 static var _task := -1
+## Maps: the land is baked once per map and kept ({map id: land}); the board draws the active map's (use_map, set by GameScreen to
+## the shown game's map; the default, the Twin Isle, until then). The battle stage reads the same land (terrain_now).
+static var _lands := {}
+static var active_map: String = MapRegistry.DEFAULT
+static var _task_map: String = ""
 static var look := "cel" ## Look A by default (PR #81); L switches for the session
 ## #125: where the board's camera stood last (its rig), so a battle opened from it dives from there onto the
 ## province (BattleStage3D); {} before the board has shown.
@@ -118,6 +127,7 @@ var zoom := 0.0 ## 0 the whole map, 1 all the way in
 var goal := {} ## the rig the camera eases to
 var hover_id := "" ## the province under the mouse
 var hover_army := "" ## the army formation under the mouse
+var _hover_plate := "" ## the army whose plate is under the mouse (no march forecast there)
 var auto_quality := true
 var fps_samples: Array = [] ## (perf probes) recent frame times
 var _vp: SubViewport
@@ -125,7 +135,13 @@ var _px := 1.0
 var _span_fit := 600.0
 var _action_goal := {}  ## the frame of this turn's action (_frame_action): where the camera settles when the playback ends
 var _action_zoom := 0.0
+## Newcomer round 1 ("the camera resets on the new turn", zoomed in on the capital, and the player zoomed out the same way every
+## turn): the camera as the player left it when the playback began, where it returns when the playback ends, unless
+## `stay_on_action` (set by the game screen for a turn that needs the player there: a province of theirs lost) keeps it on the action.
+var _pre_play := {}
+var stay_on_action := false
 var _fit_rect := Rect2() ## UX-1: where the whole-map framing goes, in this board's pixels (empty: the whole board)
+var _fit_rect_board := Vector2.ZERO ## the board's size when _fit_rect was set (a new window size always refits: set_fit_rect)
 var _fit_target := Vector2.ZERO ## the ground point the whole-map camera looks at (the land's centre, slid so it lands in _fit_rect)
 var _fit_size := Vector2.ZERO
 var _press := false
@@ -165,20 +181,37 @@ func _ready() -> void:
 	set_process(true)
 
 
-## Starts baking the land on a worker thread (once a run; the land is the same every game). The title
+## Starts baking the active map's land on a worker thread (once a run per map; a map's land is the same every game). The title
 ## screen's autoload calls it at start-up, so a game's board is ready at once.
 static func prebake() -> void:
 	if _terrain != null or _task >= 0:
 		return
+	_task_map = active_map
 	_task = WorkerThreadPool.add_task(_bake, false, "the 3D board's land")
+
+
+## Maps: the board draws map `map_id` from now on ("" the default). Its land is the one baked before, or it starts baking. A board
+## already built for another map keeps it: GameScreen replaces the board.
+static func use_map(map_id: String) -> void:
+	var id := MapRegistry.resolve(map_id)
+	if id == active_map:
+		return
+	active_map = id
+	_terrain = _lands.get(id)
+	if _terrain == null:
+		prebake()
 
 
 ## The land, its placement (trees, cottages, grain) and the model table's meshes, all pure: done off
 ## the main thread so the window stays live (design/3D_DIRECTION.md 3.3).
 static func _bake() -> void:
-	var t: RefCounted = Terrain3D.build()
+	_bake_map(_task_map)
+
+
+static func _bake_map(map_id: String) -> void:
+	var t: RefCounted = Terrain3D.build(2.5, 7, map_id)
 	WorldView.plan_of(t)
-	for f in FactionData.FACTIONS:
+	for f in FactionData.rows():  # CW gaps: the Candlewake's colour party too (their kits fall back to the shared rows)
 		for kind in ["fortress", "fort", "camp"]:
 			Models.building_model(kind, String(f.id))
 		for extra in ["bearer", "musician"]:
@@ -190,16 +223,20 @@ static func _bake() -> void:
 	for kind in (Models.table().get("buildings", {}) as Dictionary).keys():
 		for path in Models.building_variants(String(kind)):
 			Models.model_at(String(path))
-	_terrain = t
+	_lands[map_id] = t
+	if map_id == active_map:
+		_terrain = t
 
 
-## The baked land, waiting for the bake if it is under way (tests, and build_now()).
+## The active map's baked land, waiting for the bake if it is under way (tests, and build_now()).
 static func terrain_now() -> RefCounted:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 	if _terrain == null:
-		_bake()
+		_terrain = _lands.get(active_map)
+	if _terrain == null:
+		_bake_map(active_map)
 	return _terrain
 
 
@@ -207,6 +244,7 @@ static func terrain_now() -> RefCounted:
 func build_now() -> void:
 	_ensure_viewport()
 	terrain_now()
+	_land_shown = true  ## tests and tools draw (or read) the board at once: no loading veil
 	if not prepared:
 		_build_world()
 
@@ -259,6 +297,7 @@ func _build_world() -> void:
 	wv.add_child(trays)
 	overlay = BoardOverlay.new()
 	overlay.board = self
+	overlay.modulate.a = 1.0 if _land_shown else 0.0  ## newcomer round 2: the plates wait for the land (over the veil they read as broken)
 	add_child(overlay)
 	prepared = true
 	_fit_viewport(true)
@@ -352,6 +391,7 @@ func _paint_owners(st: GameState) -> void:
 	for id in wv.forts.keys():
 		var p2 := st.find_province(id)
 		wv.set_fort_colour(id, UiPalette.owner_color(st, p2.owner, seats) if p2 != null and not p2.owner.is_empty() else UiPalette.NEUTRAL)
+	wv.set_wake(WakeLook.of(st)) ## CW-8: the Wake on the land (marks are public), over the forts as they now stand
 
 
 func _sync_marks() -> void:
@@ -488,6 +528,7 @@ func play_turn(before: GameState, events: Array, after: GameState) -> bool:
 	_playing = true
 	armies.play(plan, start, after)
 	decals.begin_play() ## M5-9
+	_pre_play = {"goal": goal.duplicate(), "zoom": zoom}
 	_frame_action(plan)
 	_sync_marks()
 	if overlay != null:
@@ -559,15 +600,23 @@ func action_neighbours(pts: Array) -> Array:
 	return out
 
 
-## UI-POLISH-1: when the playback ends, the camera eases back from its last battle to the turn's action and its neighbours, unless the
-## player moved it meanwhile (a pan or a zoom drops the frame) or a close-up is open.
+## UI-POLISH-1: when the playback ends, the camera eases back from its last battle, unless the player moved it meanwhile (a pan or a
+## zoom drops the frame) or a close-up is open. Newcomer round 1: it eases back to where the player had it before the playback, so
+## the view they set up is theirs every turn; only with `stay_on_action` (a province of theirs lost) does it settle on the turn's
+## action and its neighbours.
 func settle_on_action() -> void:
 	if _action_goal.is_empty() or not closeup.is_empty():
 		_action_goal = {}
+		_pre_play = {}
 		return
-	zoom = _action_zoom
-	goal = _action_goal.duplicate()
+	if stay_on_action or _pre_play.is_empty():
+		zoom = _action_zoom
+		goal = _action_goal.duplicate()
+	else:
+		zoom = float(_pre_play.zoom)
+		goal = (_pre_play.goal as Dictionary).duplicate()
 	_action_goal = {}
+	_pre_play = {}
 
 
 func is_playing() -> bool:
@@ -681,6 +730,8 @@ func _on_captured(province_id: String, owner_id: String) -> void:
 	if wv.fortresses.has(province_id):
 		wv.set_fortress_colour(province_id, c)
 	wv.set_fort_colour(province_id, c)
+	if overlay != null:
+		overlay.plate_owner(province_id, owner_id)  # newcomer round 2: the plate's emblem changes with the capture, not before
 
 
 func _on_playback_finished() -> void:
@@ -740,6 +791,22 @@ func province_at(local: Vector2) -> String:
 	if not Rect2(Terrain3D.ORIGIN, Terrain3D.EXTENT).has_point(g):
 		return ""
 	return wv.terrain.province_at(g)
+
+
+## Newcomer round 13 (ticket 16): the province the pointer means at a local pixel, the one hover, tooltip and click all take: the
+## province whose name plate is under it (the plate is drawn over the land and its tooltip names its own province), else the land's.
+## Before, the plate's tooltip named the plate's province while the hover, the march preview and the click took the land under the
+## plate: a neighbour's, where a plate overhangs its border.
+func pick_province(local: Vector2) -> String:
+	var on_plate := plate_province_at(local)
+	return on_plate if not on_plate.is_empty() else province_at(local)
+
+
+## The province whose name plate is under a local pixel ("" for none).
+func plate_province_at(local: Vector2) -> String:
+	if not prepared or overlay == null or not overlay.has_method("province_plate_at"):
+		return ""
+	return String(overlay.province_plate_at(get_global_transform() * local))
 
 
 ## The army formation under a local pixel ("" for none): the formation whose figures' screen box holds
@@ -813,16 +880,54 @@ func fit_whole(instant: bool = false) -> void:
 
 
 ## Glides the camera to a province (a double-click, a turn report line), at least at the default zoom.
-func focus_on(province_id: String, instant: bool = false) -> void:
+## Newcomer round 2 (turn 11): focusing from a list or the Chronicle left the province zoomed in and off to the side, centred on the
+## window behind the card and the Chronicle. With `area` (the Table's framing area, in this board's local pixels: right of the card
+## column, left of the Chronicle, between the plaques and the tray) the province is put in the middle of that area, at FRAME_ZOOM
+## exactly (the province with its neighbours round it), wherever the camera was. Without it (a double-click), as before.
+func focus_on(province_id: String, instant: bool = false, area: Rect2 = Rect2()) -> void:
 	if not prepared or wv.terrain.index_of(province_id) < 0:
 		return
 	if not closeup.is_empty():
 		exit_closeup(true)
-	zoom = maxf(zoom, FOCUS_ZOOM)
-	goal = rig_for(wv.terrain.centre_of(province_id) + Vector2(0, 6), zoom)
+	zoom = FRAME_ZOOM if area.has_area() else maxf(zoom, FOCUS_ZOOM)
+	var at: Vector2 = wv.terrain.centre_of(province_id) + Vector2(0, 6)
+	goal = rig_for(at, zoom)
+	if area.has_area():
+		goal = _framed_in(at, zoom, area)
 	_flash[province_id] = 1.0
 	if instant:
 		_snap_rig()
+
+
+## The rig at zoom `z` under which the map point `at` is seen in the middle of `area` (local pixels): the camera's ground point is
+## moved by what the area's middle shows instead of `at`, twice (the hills under the camera shift it a little the first time).
+func _framed_in(at: Vector2, z: float, area: Rect2) -> Dictionary:
+	var rig := rig_for(at, z)
+	if size.x < 1.0 or size.y < 1.0:
+		return rig
+	var keep: Dictionary = wv.rig.duplicate()
+	var look := at
+	for i in 2:
+		wv.rig = rig.duplicate()
+		wv.apply_rig()
+		var seen: Vector2 = wv.unproject(area.get_center() * _scale())
+		look += at - seen
+		rig = rig_for(look, z)
+	wv.rig = keep
+	wv.apply_rig()
+	return rig
+
+
+## The Table's framing area (where the board shows the map uncovered) in this board's local pixels, or an empty rect.
+func framing_area() -> Rect2:
+	if map == null or not map.has_method("table") or not is_inside_tree():
+		return Rect2()
+	var hud: Control = map.table()
+	if hud == null or not hud.has_method("framing_area") or not (hud.has_method("has_layout") and hud.has_layout()):
+		return Rect2()
+	var r: Rect2 = hud.framing_area()
+	var inv := get_global_transform().affine_inverse()
+	return Rect2(inv * r.position, r.size).intersection(Rect2(Vector2.ZERO, size))
 
 
 ## UI-FIT (#237): a selected province whose centre is outside `area` (the Table's framing area: under the card it opens, a plaque, the
@@ -842,11 +947,19 @@ func focus_capital() -> void:
 		return
 	var f: Faction = map.state.find_faction(map.viewing_faction_id)
 	if f != null:
-		focus_on(f.capital)
+		focus_on(f.capital, false, framing_area())  ## newcomer round 2: framed in the uncovered map, at FRAME_ZOOM
 
 
 func _snap_rig() -> void:
 	wv.rig = goal.duplicate()
+	wv.apply_rig()
+
+
+## A press on the board (a click, the start of a drag) stops a glide where the camera stands. Newcomer round 14 (ticket 17): the press
+## snapped the camera to the glide's end (a double-click's, or a selection framed in view), so the click picked whatever was under the
+## pointer after the jump, not what the player pressed on.
+func _stop_glide() -> void:
+	goal = wv.rig.duplicate()
 	wv.apply_rig()
 
 
@@ -869,7 +982,7 @@ func enter_closeup(province_id: String, instant: bool = false) -> bool:
 	if not can_closeup(province_id) or _playing:
 		return false
 	if closeup.is_empty():
-		_pre_closeup = {"goal": goal.duplicate(), "zoom": zoom}
+		_pre_closeup = {"goal": goal.duplicate(), "zoom": zoom, "board": size, "fit_rect": _fit_rect}
 	if not closeup.is_empty() and closeup != province_id:
 		wv.set_cutaway(closeup, false)
 	closeup = province_id
@@ -898,6 +1011,15 @@ func exit_closeup(instant: bool = false) -> void:
 	goal = back.duplicate()
 	goal["yaw"] = 0.0
 	zoom = float(_pre_closeup.get("zoom", 0.0))
+	## Ticket 16 (the Table's geometry at 125%): the whole-map view kept from before the close-up was framed for the window and the
+	## framing area of then. Where the window changed size meanwhile, or the area is no longer a superset of the old one (a panel
+	## opened), that view can leave land under the card: the whole map is framed afresh for now. Where nothing changed, or the area
+	## only grew (the Chronicle closed: set_fit_rect keeps the camera then), the camera goes back exactly where it was.
+	if zoom <= 0.001:
+		var was_board: Vector2 = _pre_closeup.get("board", size)
+		var was_fit: Rect2 = _pre_closeup.get("fit_rect", _fit_rect)
+		if was_board != size or not _fit_rect.encloses(was_fit):
+			goal = rig_for(_fit_target, 0.0)
 	if instant:
 		_snap_rig()
 	if overlay != null:
@@ -923,10 +1045,18 @@ func closeup_rig(province_id: String) -> Dictionary:
 func set_fit_rect(r: Rect2) -> void:
 	if r == _fit_rect:
 		return
+	## Newcomer round 13 (t29, ticket 16): closing the Chronicle widened the area and the whole-map camera refitted to it at once, so the
+	## land jumped under the pointer and the next click (aimed at an army) hit Ashgate. Where the area only grew (a panel closed, the
+	## board the same size) the land framed for the old area is still all in view: the camera stays put, and F (or zooming out) fits
+	## the wider area. A narrower area (the Chronicle opening) or a new window size still refits, so no land is left under a panel.
+	var grew := _fit_rect.size.x >= 64.0 and _fit_rect.size.y >= 64.0 and r.encloses(_fit_rect) and size == _fit_rect_board
 	_fit_rect = r
+	_fit_rect_board = size
 	if not prepared:
 		return
 	_compute_fit()
+	if grew:
+		return
 	if zoom <= 0.001 and closeup.is_empty() and not _playing:
 		fit_whole(true)
 
@@ -1114,7 +1244,13 @@ func _covered() -> bool:
 
 func _process(delta: float) -> void:
 	if not prepared:
-		if (_task >= 0 and WorkerThreadPool.is_task_completed(_task)) or (_task < 0 and _terrain != null):
+		if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_terrain = _lands.get(active_map)
+			if _terrain == null:
+				prebake()  ## Maps: the bake that finished was another map's: bake this one, the window staying live
+		if _task < 0 and _terrain != null:
 			terrain_now()
 			_build_world()
 		queue_redraw()
@@ -1127,13 +1263,14 @@ func _process(delta: float) -> void:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
 	if not live:
 		return
+	_watch_land()
 	_fit_viewport()
 	if overlay != null and (hover_id != "" or _playing):
 		overlay.queue_redraw()
 	_camera(delta)
 	if not wv.sweeps.is_empty():
-		wv.step_sweeps(delta * (armies.speed if _playing else 1.0))
-	wv.step_fx(delta * (armies.speed if _playing else 1.0))
+		wv.step_sweeps(armies.frame_step * armies.speed if _playing else delta)  # the playback's clock: the wall's (Armies.wall_step)
+	wv.step_fx(armies.frame_step * armies.speed if _playing else delta)
 	if not _flash.is_empty():
 		for id in _flash.keys():
 			_flash[id] = float(_flash[id]) - delta * 1.6
@@ -1184,6 +1321,7 @@ func set_quality_rung(q: int) -> void:
 	wv.set_quality(q)
 	if decals != null:
 		decals.set_rung(SpellPlan.rung_of(wv.quality, RenderingServer.get_current_rendering_method() == "gl_compatibility")) ## M5-9: the effects thin with the ladder
+	Armies.set_flicker(Armies.flicker_at(wv.quality, bool(BattleFx.settings().get("reduced_motion", false))))  # CW-8: the wick flames
 	var keep := Armies.musicians_at(wv.quality)
 	if keep == Armies.musicians:
 		return
@@ -1194,15 +1332,45 @@ func set_quality_rung(q: int) -> void:
 			overlay.refresh()
 
 
+## Newcomer round 2 (turn 1): the map was black for its first seconds. Once the world was built the board drew its viewport's
+## texture at once, before the viewport had rendered a frame (it renders from the next frame on, and the first one, compiling the
+## shaders, can take seconds on a slow or software renderer), so the player saw black and took it for broken. The sea veil and the
+## loading line stay until the viewport has rendered LAND_FRAMES frames while shown (land_shown()).
+const LAND_FRAMES := 2
+const LOADING_TEXT := "Raising the land..."
+const LOADING_NOTE := "The map appears in a moment."
+var _land_from := -1  ## Engine.get_frames_drawn() when the viewport first rendered live (-1: not yet)
+var _land_shown := false
+
+
+## True once the board's viewport has drawn the land (until then the board shows the sea veil and "Raising the land...").
+func land_shown() -> bool:
+	return _land_shown
+
+
+func _watch_land(frames: int = -1) -> void:
+	if _land_shown:
+		return
+	var now := frames if frames >= 0 else Engine.get_frames_drawn()
+	if _land_from < 0:
+		_land_from = now
+	elif now - _land_from >= LAND_FRAMES:
+		_land_shown = true
+		if overlay != null:
+			overlay.modulate.a = 1.0
+		queue_redraw()
+
+
 func _draw() -> void:
-	if prepared:
+	if prepared and _land_shown:
 		draw_texture_rect(_vp.get_texture(), Rect2(Vector2.ZERO, size), false)
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), SEA_VEIL)
 	var f := get_theme_default_font()
-	var text := "Raising the land..."
-	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiPalette.TEXT_SECONDARY)
+	var w: float = f.get_string_size(LOADING_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5), LOADING_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiPalette.TEXT_PRIMARY)
+	var w2: float = f.get_string_size(LOADING_NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string(f, Vector2((size.x - w2) * 0.5, size.y * 0.5 + 34.0), LOADING_NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiPalette.TEXT_SECONDARY)
 
 
 # ------------------------------------------------------------------ input
@@ -1224,14 +1392,19 @@ func _gui_input(event: InputEvent) -> void:
 			zoom_at(mb.position, 0.07 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.07)
 			accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and map != null and map.has_method("click_swallowed") and map.click_swallowed(get_global_transform() * mb.position):
+				_press = false  ## newcomer round 2: where a card just closed or shrank, a click does nothing on the board
+				_drag = false
+				accept_event()
+				return
 			if mb.pressed:
 				_press = true
 				_drag = false
 				_press_pos = mb.position
-				_snap_rig()
+				_stop_glide()
 				_drag_ground = unproject(mb.position)
 				if mb.double_click and not _playing:
-					var pid := province_at(mb.position)
+					var pid := pick_province(mb.position)
 					if can_closeup(pid):
 						if map != null and map.selected_province_id != pid:
 							map.select_province(pid)
@@ -1248,7 +1421,7 @@ func _gui_input(event: InputEvent) -> void:
 			_press = mb.pressed
 			_drag = mb.pressed
 			if mb.pressed:
-				_snap_rig()
+				_stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
 		elif CodexLink.is_open_click(mb):
@@ -1281,17 +1454,20 @@ func click(local: Vector2) -> void:
 		return
 	if map == null:
 		return
-	var aid := army_at(local)
+	var on_plate := plate_province_at(local)  ## a province's name plate is over the figures and the land: it is what was clicked
+	var aid := army_at(local) if on_plate.is_empty() else ""
 	if not aid.is_empty():
 		click_army(aid)
 		return
-	var pid := province_at(local)
+	var pid := on_plate if not on_plate.is_empty() else province_at(local)
 	if not pid.is_empty():
 		map.select_province(pid)
 
 
-## An army formation (or its count plate) was clicked.
-func click_army(aid: String) -> void:
+## An army formation or its count plate was clicked. Its plate (`plate`) is the army's own handle: it selects that army, and clicked
+## again the next army in its province (MapScreen.click_army_plate, newcomer round 3). Its figures stand on its land: with one of your
+## armies selected elsewhere, a click on them orders the march there, as a click on the land does.
+func click_army(aid: String, plate: bool = false, cycle: bool = true) -> void:
 	if map == null or map.state == null:
 		return
 	var army: Army = map.state.find_army(aid)  # the formation clicked stands on the real board
@@ -1299,24 +1475,38 @@ func click_army(aid: String) -> void:
 		army = map.board_army(aid)
 	if army == null:
 		return
+	if plate and map.has_method("click_army_plate"):
+		map.click_army_plate(aid, cycle)  ## `cycle`: BoardOverlay.plate_cycles (a folded group's lead only)
+		return
 	var mover: Army = map.board_army(map.selected_army_id)  # ARM-1: the selected army may be one a queued muster forms
 	if mover != null and mover.owner == map.viewing_faction_id and mover.location != army.location:
 		map.select_province(army.location) ## your army is selected: this orders the move there
+	elif map.has_method("click_army_plate"):
+		map.click_army_plate(aid)
 	else:
 		map.select_army(aid)
 
 
 ## The mouse is over `local`: the province and army under it, the ground's hover band, the move preview.
 func hover(local: Vector2) -> void:
-	var pid := province_at(local)
-	var aid := army_at(local)
+	var on_plate := plate_province_at(local)  ## ticket 16: the plate's province, as its tooltip and a click there say
+	var pid := on_plate if not on_plate.is_empty() else province_at(local)
+	var aid := army_at(local) if on_plate.is_empty() else ""
 	hover_army = aid
 	set_meta(CodexLink.META, TooltipText.codex_for("army_units") if not aid.is_empty() else TooltipText.codex_for("province"))
-	if pid == hover_id:
+	## newcomer round 3: an army's plate selects its army (click_army), so over a plate no march is forecast, unless a destination is
+	## being picked (then the plate's province is one)
+	var plate := ""
+	if overlay != null and map != null and not (map.get("cards") != null and map.cards.marching):
+		plate = overlay.army_plate_at(get_global_transform() * local)
+	if pid == hover_id and plate == _hover_plate:
 		return
 	hover_id = pid
+	_hover_plate = plate
 	if map != null:
-		if pid.is_empty():
+		if not plate.is_empty():
+			map.clear_preview()
+		elif pid.is_empty():
 			map.leave_preview()  ## UX-3: the forecast stays (dimmer) in the card, so the pointer can travel to its "i"
 		else:
 			map.preview_move(pid)
@@ -1326,9 +1516,9 @@ func hover(local: Vector2) -> void:
 
 
 func codex_key_at(local: Vector2) -> String:
-	if not army_at(local).is_empty():
+	if plate_province_at(local).is_empty() and not army_at(local).is_empty():
 		return TooltipText.codex_for("army_units")
-	if not province_at(local).is_empty():
+	if not pick_province(local).is_empty():
 		return TooltipText.codex_for("province")
 	return ""
 
@@ -1338,6 +1528,7 @@ func _notification(what: int) -> void:
 		hover_army = ""
 		if not hover_id.is_empty():
 			hover_id = ""
+			_hover_plate = ""
 			if map != null:
 				map.leave_preview()
 			_sync_marks()
@@ -1348,10 +1539,11 @@ func _notification(what: int) -> void:
 func _get_tooltip(at_position: Vector2) -> String:
 	if not prepared or map == null or map.state == null:
 		return ""
-	var aid := army_at(at_position)
+	var on_plate := plate_province_at(at_position)
+	var aid := army_at(at_position) if on_plate.is_empty() else ""
 	if not aid.is_empty():
 		return overlay.army_tooltip(aid)
-	var pid := province_at(at_position)
+	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
 	return overlay.province_tooltip(pid)

@@ -36,6 +36,8 @@ signal codex_requested(key: String)
 const RING_EMBLEM_RADIUS := 9.0
 ## Army badge emblem box, in design space.
 const BADGE_EMBLEM_SIZE := 16.0
+## The ruler's face at the right of its army's badge (RulerFace).
+const BADGE_FACE_SIZE := 18.0
 ## The ruler's gilt ring: how far outside the badge it sits, and its width (design space).
 const RULER_RING_GAP := 3.0
 const RULER_RING_WIDTH := 3.0
@@ -76,6 +78,14 @@ var _is_capital := false
 var _has_fort := false
 var _east := false
 var _base_tooltip := ""
+## The tooltip's parts (_compose_tooltip): the title and its answer line, the fog paragraph, how the map draws it.
+var _head_tooltip := ""
+var _fog_tooltip := ""
+var _marks_text := ""
+var _wake_text := ""  # newcomer round 7: the Wake on this province as the viewer reads it (FoePrimer.wake_words)
+var _viewer := ""  # newcomer round 7: whose map this is (a rival's flame is said in its opponent's words)
+var _answer := ""
+const CLICK_HINT := "Click to see its terrain, income and armies."
 
 var name_label: Label
 var income_label: Label
@@ -142,10 +152,16 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var owner_name := "nobody (neutral)" if p.owner.is_empty() else state.find_faction(p.owner).faction_name
-	var grown := AscensionRules.terrain_note(p)  # M4-2: "grown by the Wild Spreads; it was hills"
-	tooltip_text = TooltipText.plain("%s: %s%s, owned by %s" % [p.name, p.terrain.capitalize(), " (%s)" % grown if not grown.is_empty() else "",
-		owner_name], "%s Click to see its terrain, income and armies." % marks_text(p, state.sieges))
-	_base_tooltip = tooltip_text
+	var grown := AscensionRules.terrain_note(p, state.map_id)  # M4-2: "grown by the Wild Spreads; it was hills"
+	# Newcomer rounds 1 and 2: the province tooltip was a wall (the Ironspike one filled half the screen). The answer first: what it
+	# earns and what a click does; then the fog paragraph; how the map draws it last (the legend's words), the codex behind F1.
+	_answer = "Income %d gold a turn. %s" % [int(Breakdown.province_income(state, p.id).total), CLICK_HINT]
+	_head_tooltip = TooltipText.plain("%s: %s%s, owned by %s" % [p.name, p.terrain.capitalize(), " (%s)" % grown if not grown.is_empty() else "",
+		owner_name], _answer)
+	_marks_text = marks_text(p, state.sieges)
+	_viewer = viewer
+	_wake_text = FoePrimer.wake_words(state, p.id, viewer)  # newcomer round 7: marks are public, like owners and terrain
+	_compose_tooltip()
 	CodexLink.attach(self, TooltipText.codex_for("province"), codex_requested.emit)
 
 	var box := VBoxContainer.new()
@@ -197,7 +213,7 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	box.add_child(army_box)
 	for a in state.armies:
 		if a.location == p.id:
-			army_box.add_child(_army_badge(state, a, seats))
+			army_box.add_child(_army_badge(state, a, seats, viewer))
 	for f in state.factions:
 		if f.capital == p.id and not RulerRules.countdown_text(state, f.id).is_empty():
 			countdown_badge = _countdown_badge(state, f.id)
@@ -301,9 +317,8 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 	vision_level = FogView.vision_level(state, viewer, province_id, memory)
 	if vision_level.is_empty():
 		return
-	var text := FogView.province_text(state, viewer, province_id, memory)
-	_base_tooltip += "\n\n" + TooltipText.wrap_text(text)
-	tooltip_text = _base_tooltip
+	_fog_tooltip = FogView.province_text(state, viewer, province_id, memory)
+	_compose_tooltip()
 	for a in state.armies:
 		if a.location != province_id:
 			continue
@@ -311,7 +326,9 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 		if b == null:
 			continue
 		if a.owner == viewer:
-			b.tooltip_text += "\n\n" + TooltipText.wrap_text(FogView.army_sight_line(a))
+			var sight := "\n\n" + TooltipText.wrap_text(FogView.army_sight_line(a))
+			var codex_at := String(b.tooltip_text).rfind("\n\nCodex: ")
+			b.tooltip_text = b.tooltip_text + sight if codex_at < 0 else b.tooltip_text.insert(codex_at, sight)  # the codex line stays last
 			continue
 		if not FogView.is_stand_in(a):
 			continue
@@ -321,7 +338,7 @@ func setup_fog(state: GameState, viewer: String, memory: Dictionary, before: Gam
 				+ "\n\n" + b.tooltip_text
 		else:
 			b.text = FogView.badge_text(state, a)
-			b.tooltip_text = TooltipText.from_breakdown(FogView.army_breakdown(state, viewer, a, before)) + "\n\n" + TooltipText.wrap_text("Click to see it on the card.")
+			b.tooltip_text = TooltipText.from_breakdown(FogView.army_breakdown(state, viewer, a, before)) + _flame_paragraph(state, a) + "\n\n" + TooltipText.wrap_text("Click to see it on the card.")
 			CodexLink.attach(b, "last_seen" if level == FogData.MEMORY else "estimates", codex_requested.emit)
 		if level == FogData.MEMORY:
 			b.modulate = Color(0.78, 0.78, 0.82, 0.7)  # a grey ghost: remembered, not seen
@@ -498,6 +515,29 @@ func _draw_sprout() -> void:
 ## What the ring and markers say, in words: "Player 1's province: Vermilion ring, circle emblem.
 ## Capital (the crown). Fort (the tower)." Neutral provinces get the slate ring and shield. With sieges (M3c) the
 ## fort is the chip under the income.
+## The tooltip from its parts: the answer first, the fog paragraph, then how the map draws it (the board's tooltip swaps that last
+## paragraph for its own words: marks_paragraph()).
+func _compose_tooltip() -> void:
+	var parts := [_head_tooltip]
+	if not _wake_text.is_empty():
+		parts.append(TooltipText.wrap_text(_wake_text))  # newcomer round 7: right under the answer, so a foe's harbour reads at a glance
+	if not _fog_tooltip.is_empty():
+		parts.append(TooltipText.wrap_text(_fog_tooltip))
+	parts.append(TooltipText.wrap_text(_marks_text))
+	_base_tooltip = "\n\n".join(parts)
+	tooltip_text = _base_tooltip
+
+
+## The answer line as it stands in the tooltip (wrapped): its income and what a click does.
+func click_hint_line() -> String:
+	return TooltipText.wrap_text(_answer)
+
+
+## The tooltip's last paragraph as it stands in it: how the map draws this province.
+func marks_paragraph() -> String:
+	return TooltipText.wrap_text(_marks_text)
+
+
 func marks_text(p: Province, sieges: bool = false) -> String:
 	var text := "Neutral: slate ring, shield emblem." if owner_seat < 0 else "Player %d's province: %s ring, %s emblem." % [
 		owner_seat + 1, UiPalette.seat_color_name(owner_seat), SeatEmblem.shape_of(owner_seat)]
@@ -546,7 +586,7 @@ func _draw_ghost() -> void:
 		ghost_marker.draw_dashed_line(c + Vector2(-8, y), c + Vector2(8, y), UiPalette.GILT, 2.0, 3.0)
 
 
-func _army_badge(state: GameState, a: Army, seats: Array) -> Button:
+func _army_badge(state: GameState, a: Army, seats: Array, viewer: String = "") -> Button:
 	var b := Button.new()
 	b.name = "Army_%s" % a.id.validate_node_name()
 	b.text = TooltipText.count(a.units.size(), "unit")
@@ -581,15 +621,39 @@ func _army_badge(state: GameState, a: Army, seats: Array) -> Button:
 		b.tooltip_text = RulerPanel.summary(state, a) + "\n\n" + TooltipText.wrap_text(whose + "The gilt ring outside the badge marks the ruler. Click to select this army.")
 		CodexLink.attach(b, "ruler_army", codex_requested.emit)
 		b.add_child(_ruler_ring())
+		# Owner-approved polish (12-10): the ruler's face beside "Ruler", and what losing this army costs first on hover (RulerFace).
+		var face := RulerFace.make(state, viewer, a, BADGE_FACE_SIZE)
+		if face != null:
+			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			face.anchor_left = 1.0
+			face.anchor_right = 1.0
+			face.anchor_top = 0.5
+			face.anchor_bottom = 0.5
+			face.offset_left = -BADGE_FACE_SIZE - 2
+			face.offset_right = -2
+			face.offset_top = -BADGE_FACE_SIZE / 2.0
+			face.offset_bottom = BADGE_FACE_SIZE / 2.0
+			b.add_child(face)
+			style.content_margin_right = 6 + BADGE_FACE_SIZE
+			b.tooltip_text = RulerFace.tooltip(state, viewer, a) + "\n\n" + b.tooltip_text
 	else:
 		var units := Breakdown.army_units(state, a.id)
-		b.tooltip_text = TooltipText.from_breakdown(units) + "\n\n" + TooltipText.wrap_text(whose + "Click to select this army.")
+		b.tooltip_text = TooltipText.from_breakdown(units) + _flame_paragraph(state, a) + "\n\n" + TooltipText.wrap_text(whose + "Click to select this army.")
 		if state.sieges and a.engines > 0:  # M3c S-3 (§9.1): the siege engines it carries
 			b.tooltip_text += "\n\n" + TooltipText.wrap_text("It carries %s: they don't fight; +%d siege damage each while besieging, for every %d troops with them." % [
 				SiegeRules.engines_text(a.owner, a.engines), int(FortData.SIEGE.engine), int(FortData.SIEGE.troops_per_engine)])
 		CodexLink.attach(b, TooltipText.codex_for("army_units", units), codex_requested.emit)
 	b.pressed.connect(func(): army_pressed.emit(a.id))
 	return b
+
+
+## Newcomer round 7: a rival army's flame on its badge's (and its 3D plate's) hover, as its opponent reads it (FoePrimer.flame_words): exact in
+## clear sight, "Flame unknown" and why otherwise. "" for the viewer's own army, or one that keeps no flame.
+func _flame_paragraph(state: GameState, a: Army) -> String:
+	if a.owner == _viewer:
+		return ""
+	var words := FoePrimer.flame_words(state, a)
+	return "" if words.is_empty() else "\n\n" + TooltipText.wrap_text(words)
 
 
 ## The ruler's second ring (STYLE_BIBLE.md 2.4, "ruler present"): gilt, outside the badge's player colour,

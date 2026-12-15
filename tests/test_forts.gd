@@ -427,6 +427,51 @@ func test_an_engine_joins_the_first_army_with_a_fighter_or_is_refused_at_no_cost
 	assert_eq(String(_check(GameState.new(3), CROWN, RecruitOrder.new(ram)).get("code", "")), "unknown_unit_type")
 
 
+## Newcomer round 1 (t15: a Siege Ram refused only after End turn): movement runs before recruitment, so the check made while
+## ordering counts the queued marches the way the turn will: a carrier marching out can't carry it, one marching in can. Forecast
+## equals result, and a march given after the ram drops it at once, with the reason.
+func test_an_engine_check_counts_the_marches_queued_this_turn() -> void:
+	var ram := String(FortData.engine_for(CROWN).id)
+	var s := F.state([["kingdom-1", CROWN, "stonegate", F.units("spearmen", 6)], ["beasts-3", CLANS, "fangridge", ["tuskers"]]],
+		{"stonegate": CROWN, "westwatch": CROWN})
+	F.rich(s, CROWN)
+	var away := MoveOrder.new("kingdom-1", "westwatch")
+	assert_eq(_check(s, CROWN, RecruitOrder.new(ram, "stonegate")), {}, "with the army staying, it carries the ram")
+	var refused := _check(s, CROWN, RecruitOrder.new(ram, "stonegate"), [away])
+	assert_eq(String(refused.get("code", "")), "engine_no_army", "its carrier marches out first: refused while ordering")
+	assert_true(String(refused.reason).contains("the army there marches out this turn, and marches come before recruits"), refused.reason)
+	_plain(String(refused.reason), "Stonegate", "the carrier marches out")
+	var fc := Forecast.recruit_at(s, CROWN, ram, "stonegate", [away])
+	assert_false(fc.ok, "the recruit button's forecast says the same")
+	assert_eq(String(fc.reason), String(refused.reason))
+	var r := F.resolve(s, {CROWN: [away, RecruitOrder.new(ram, "stonegate")]})
+	assert_eq(F.events_of(r.events, "order_rejected").filter(func(e): return e.cause == "engine_no_army").size(), 1, "and the turn refuses it the same way")
+	# Given in the other order: the march drops the queued ram at once, and says why.
+	var book := OrderBook.new()
+	assert_eq(book.submit(s, CROWN, RecruitOrder.new(ram, "stonegate")), "")
+	assert_eq(book.submit(s, CROWN, away), "")
+	assert_eq(book.orders_for(CROWN).size(), 1, "only the march is left")
+	var dropped := book.last_dropped()
+	assert_eq(dropped.size(), 1)
+	assert_true(String(dropped[0].text).begins_with("Recruit Siege Ram"), dropped[0].text)
+	# A carrier marching in counts, as it will when recruits arrive.
+	var bare := F.state([["kingdom-1", CROWN, "westwatch", F.units("spearmen", 6)], ["beasts-3", CLANS, "fangridge", ["tuskers"]]],
+		{"stonegate": CROWN, "westwatch": CROWN})
+	F.rich(bare, CROWN)
+	var inbound := MoveOrder.new("kingdom-1", "stonegate")
+	assert_eq(String(_check(bare, CROWN, RecruitOrder.new(ram, "stonegate")).get("code", "")), "engine_no_army")
+	assert_eq(_check(bare, CROWN, RecruitOrder.new(ram, "stonegate"), [inbound]), {}, "an army marching in will carry it")
+	r = F.resolve(bare, {CROWN: [inbound, RecruitOrder.new(ram, "stonegate")]})
+	assert_eq((r.new_state as GameState).find_army("kingdom-1").engines, 1, "and it does")
+	# Cancelling the march that brought its carrier drops the ram at once, with the reason.
+	var inbook := OrderBook.new()
+	assert_eq(inbook.submit(bare, CROWN, inbound), "")
+	assert_eq(inbook.submit(bare, CROWN, RecruitOrder.new(ram, "stonegate")), "")
+	var gone := inbook.cancel(bare, CROWN, 0)
+	assert_eq(inbook.orders_for(CROWN), [], "the ram goes with its carrier's march")
+	assert_true(gone.size() == 1 and String(gone[0].code) == "engine_no_army", "%s" % [gone])
+
+
 func test_an_engine_is_lost_with_its_army() -> void:
 	var s := F.state([
 		["kingdom-1", CROWN, "westwatch", ["spearmen"], 2],

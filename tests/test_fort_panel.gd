@@ -203,6 +203,36 @@ func test_a_game_without_sieges_has_no_fort_section() -> void:
 
 # --- Fortify ---------------------------------------------------------------------------------------
 
+## Newcomer playtest (12-09, turn 25): the province card's first action was "Fortify: build a palisade (30 gold)", in the spot where
+## an army card's March sits, so a click meant for March, after a click that had landed on the land instead of the army, queued a
+## palisade. The action row has a Fortify toggle; the button that spends the gold is under it, shown once the toggle is on.
+func test_fortify_spends_nothing_from_the_cards_first_click() -> void:
+	var s := GameState.with_sieges(5)
+	s.armies.clear()
+	s.find_province("rivermarch").owner = CROWN
+	var map := _map(s, CROWN)
+	map.select_province("rivermarch")
+	var toggle := _node(map.cards.pinned, "FortifyToggle") as Button
+	assert_true(toggle != null and toggle.toggle_mode and toggle.text == "Fortify", "a Fortify toggle in the action row")
+	assert_true(toggle.tooltip_text.contains("nothing is ordered until"), toggle.tooltip_text)
+	var build := _node(map.cards.pinned, "FortifyButton") as Button
+	assert_false(build.is_visible_in_tree(), "the build button waits under the toggle")
+	toggle.button_pressed = true  # toggled -> the section opens and the card is rebuilt
+	assert_true(map.orders.orders().is_empty(), "opening it orders nothing")
+	build = _node(map.cards.pinned, "FortifyButton") as Button
+	assert_true(build.visible and build.get_parent().visible, "now the build button shows")
+	assert_true(build.get_parent().get_index() > _node(map.cards.pinned, "ProvinceActions").get_index(), "under the action row, not in the first action's spot")
+	build.pressed.emit()
+	assert_eq(map.orders.orders().filter(func(o): return o is FortifyOrder).size(), 1, "its press orders the palisade")
+	# Ordered, the card shows the order's line without asking, and no toggle.
+	map.select_province("greenglade")
+	map.select_province("rivermarch")
+	assert_true(map.cards.pinned.find_child("FortifyToggle", true, false) == null, "no toggle once ordered")
+	var line := _node(map.cards.pinned, "FortifyQueued") as Label
+	assert_true(line.get_parent().visible and line.text.begins_with("Fortify ordered"), line.text)
+	map.free()
+
+
 func test_fortify_queues_the_order_with_its_preview() -> void:
 	var s := GameState.with_sieges(5)
 	s.armies.clear()
@@ -282,6 +312,23 @@ func test_storm_toggle_queues_and_cancels_the_storm() -> void:
 	map.free()
 
 
+## Newcomer round 2: the Storm toggle's hover ran the whole siege forecast into its first lines. Now the title, On and Off in two lines,
+## and the forecast after a blank line; the rules behind F1 (its codex line ends it).
+func test_the_storm_toggles_hover_answers_on_and_off_first() -> void:
+	var s := besieged_keep()
+	var map := _map(s, CLANS)
+	map.select_province("stonegate")
+	var toggle := _node(_fort(map), "StormToggle") as BaseButton
+	var paras := String(toggle.tooltip_text).split("\n\n")
+	assert_eq(paras[0], "Storm", "its title")
+	var answer := paras[1].replace("\n", " ")
+	assert_true(answer.begins_with("On: every army of yours at Stonegate attacks the garrison this turn"), "On first: %s" % answer)
+	assert_true(answer.contains("Off: you wait, and the walls drop."), "then Off: %s" % answer)
+	assert_true(paras[1].split("\n").size() <= 4, "in a few lines: %s" % paras[1])
+	assert_true(String(toggle.tooltip_text).contains("Codex: "), "the rules one F1 away")
+	map.free()
+
+
 func test_storm_refused_at_breached_walls_with_the_reason() -> void:
 	var s := besieged_keep()
 	s.find_province("stonegate").walls = 0
@@ -300,8 +347,8 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var map := _map(s, CLANS)
 	map.select_army("beasts-9")
 	var preview := map.preview_move("stonegate")
-	assert_true(preview.begins_with("Click to join the siege of Stonegate."), "the Clans already besiege it: %s" % preview)
-	assert_true(preview.contains("Storm now"), "and offers Storm now: %s" % preview)
+	assert_true(preview.begins_with("Click to join the siege of Stonegate: no battle at the walls this turn."), "the Clans already besiege it: %s" % preview)
+	assert_true(preview.contains("tick Storm now on the army's card"), "and says where Storm now is: %s" % preview)
 	assert_false(preview.contains("+2 fort") or preview.contains("its fort gives"), "no promise of the old fort bonus: %s" % preview)
 	var fc := Forecast.siege(s, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
 	assert_true(preview.contains("reach 0"), "with the siege forecast: %s" % preview)
@@ -309,7 +356,13 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	assert_true(preview.contains(str(int(fc.breach_turn))), "the breach turn from Forecast.siege: %s" % preview)
 	assert_eq(map.queue_move("beasts-9", "stonegate"), "")
 	assert_true(map.orders.order_texts()[0].begins_with("Join the siege of Stonegate: the Clans' 9th"), map.orders.order_texts()[0])
-	var row_toggle := _node(map.details, "StormNowToggle") as BaseButton
+	# Newcomer round 1: the status says plainly there is no battle, and Storm now is with the army card's pinned actions, in view
+	# right after the march (not under its order line, below the fold).
+	assert_eq(map.status_text, "Siege ordered: no battle at Stonegate this turn. To fight now, tick Storm now above.")
+	var actions := _node(map.details, "ArmyActions")
+	var row_toggle := _node(actions, "StormNowToggle") as BaseButton
+	assert_true(map.cards.pinned.is_ancestor_of(row_toggle), "the toggle is pinned above the scrolling card")
+	assert_true(row_toggle.tooltip_text.contains("no battle at the walls this"), row_toggle.tooltip_text)
 	assert_false(row_toggle.button_pressed)
 	row_toggle.button_pressed = true
 	assert_eq(_siege_orders(map).size(), 1, "Storm now on the move queues the fort's storm")
@@ -321,10 +374,43 @@ func test_storm_now_on_a_move_into_an_enemy_fort() -> void:
 	var m2 := _map(fresh, CLANS)
 	m2.select_army("beasts-9")
 	var p2 := m2.preview_move("stonegate")
-	assert_true(p2.begins_with("Click to besiege Stonegate."), p2)
+	assert_true(p2.begins_with("Click to besiege Stonegate: no battle at the walls this turn."), p2)
 	assert_true(p2.contains("Storm now"), p2)
 	assert_true(p2.contains("From next turn (2) Stonegate is cut off"), "the cut-off from Forecast.siege: %s" % p2)
 	m2.free()
+
+
+# --- Sally risk (newcomer round 1) ------------------------------------------------------------------
+
+## Round 1: 22 units parked at Fangridge's walls were destroyed by a sally from a garrison of about 210 the player first saw counted
+## on turn 32. An army besieging a fort shows the garrison's size and the odds if it sallies on its own card.
+func test_a_besieging_army_shows_the_garrison_and_the_sally_risk() -> void:
+	var s := besieged_keep()
+	var risk := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(risk.show), "the Clans besiege Stonegate")
+	assert_true(String(risk.text).begins_with("Besieging Stonegate: its garrison is 9 fighters; yours there: 14."),
+		"8 Spearmen and their Knight Captain against 14 Tuskers: %s" % risk.text)
+	var odds := FortView.siege_odds("breach", s, CLANS, "stonegate", [])
+	assert_true(String(risk.text).contains("If it sallies out (it may, any turn): %s." % FortView.odds_text(odds)), "the sally's odds: %s" % risk.text)
+	assert_eq(bool(risk.risky), String(odds.label) != "likely win")
+	assert_true(String(risk.tip).contains("no retreats"), "the hover says what a loss costs")
+	assert_false(bool(FortView.sally_risk(s, CROWN, "stonegate", []).show), "the garrison's own side is not besieging")
+	# A garrison far bigger than the siege lines: the risk says a loss destroys the army. (A fresh state: the odds are kept per state.)
+	s = besieged_keep()
+	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "stonegate", Fx.units("knights", 20)]))
+	var big := FortView.sally_risk(s, CLANS, "stonegate", [])
+	assert_true(bool(big.risky), "20 Knights more inside: %s" % big.text)
+	assert_true(String(big.text).contains("its garrison is 29 fighters"), big.text)
+	assert_true(String(big.text).ends_with("A lost battle destroys every army of yours there."), big.text)
+	# On the besieging army's card, above its portraits, without opening the fort panel.
+	var map := _map(s, CLANS)
+	map.select_army("beasts-5")
+	# Newcomer round 2: a risky siege is the danger line, first under the army's name; Kingdom-7 at Westwatch could relieve the keep, so
+	# that danger leads, and the sally's own words are one fort panel away.
+	var line := _node(map.details, "DangerLine") as Label
+	assert_true(line.text.begins_with("Danger: "), line.text)
+	assert_eq(String(line.get_parent().get_child(line.get_index() - 1).name), "ArmyTitle", "first under the name")
+	map.free()
 
 
 # --- Sally and relief ------------------------------------------------------------------------------
@@ -372,9 +458,11 @@ func test_relief_queues_sallies_for_every_garrison_army_but_the_rulers() -> void
 	map.select_army("kingdom-7")
 	var preview := map.preview_move("stonegate")
 	assert_true(preview.contains("relief"), "a relief: %s" % preview)
-	assert_true(preview.contains("The garrison comes out to join you"), preview)
+	# Ticket 15: the whole garrison comes out beside the relief, the ruler's army too, whatever the ticks say.
+	assert_true(preview.contains("Your garrison comes out with you"), preview)
 	assert_true(preview.contains(TurnReportText.army_name(s, "kingdom-3")) and preview.contains(TurnReportText.army_name(s, "kingdom-4")), preview)
-	assert_true(preview.contains("%s stays inside" % ruler.ruler.type.name), "the ruler stays inside: %s" % preview)
+	assert_true(preview.contains(TurnReportText.army_name(s, ruler.id)), "the ruler's army comes out too: %s" % preview)
+	assert_false(preview.contains("Untick") or preview.contains("stay inside)") or preview.contains("stays inside)"), "nothing says it can stay in: %s" % preview)
 	assert_eq(map.queue_move("kingdom-7", "stonegate"), "")
 	var sallies := _siege_orders(map)
 	var by_army := {}
@@ -385,7 +473,7 @@ func test_relief_queues_sallies_for_every_garrison_army_but_the_rulers() -> void
 	assert_eq(by_army.keys().size(), 2, "every garrison army but the ruler's")
 	assert_true(by_army.has("kingdom-3") and by_army.has("kingdom-4"))
 	assert_false(by_army.has(ruler.id), "the ruler stays inside")
-	assert_true(map.status_text.contains("join"), map.status_text)
+	assert_true(map.status_text.contains("the whole garrison comes out to fight beside it"), map.status_text)
 	map.select_province("stonegate")
 	assert_true(_node(_fort(map), "ReliefNote").text.contains("Westwatch"), "the fort panel shows the relief: %s" % _node(_fort(map), "ReliefNote").text)
 	# Cancelling the relief move removes the tied sallies (the rules' re-check).
@@ -408,7 +496,7 @@ func test_a_sally_ticked_before_the_relief_goes_out_with_it() -> void:
 	assert_eq(sallies.size(), 1, "still one sally for the army")
 	assert_eq(sallies[0].with_army, "kingdom-7", "now tied to the relief, so it stays in if the relief never comes")
 	var line: String = Array(map.orders.order_texts()).filter(func(t): return t.begins_with("Relief for Stonegate"))[0]
-	assert_true(line.contains("The garrison comes out to join you: the Crown's 3rd"), line)
+	assert_true(line.contains("Your garrison comes out with you, keeping +%d cover: the Crown's 3rd" % FortData.COVER_DEFENSE), line)
 	map.free()
 
 
@@ -443,8 +531,28 @@ func test_the_recruit_picker_greys_a_besieged_a_full_and_a_just_captured_fort() 
 		assert_true(b.disabled, "%s is greyed" % pid)
 		assert_true(b.tooltip_text.replace("\n", " ").contains(TooltipText.wrap_text(String(want[pid].reason)).replace("\n", " ")),
 			"%s says why: %s" % [pid, b.tooltip_text])
-		assert_eq(_node(picker, "RecruitAtReason_%s" % pid).text, String(want[pid].reason), "%s's reason is on screen" % pid)
-	assert_true((_node(picker, "RecruitAt_blackwood") as Button).text.contains("%d of %d" % [limit, limit]), "the count: %s" % (_node(picker, "RecruitAt_blackwood") as Button).text)
+		assert_eq(_node(map.details, "RecruitAtReason_%s" % pid).text, String(want[pid].reason), "%s's reason is on screen" % pid)
+		# Newcomer round 4 (t03): a reason that appeared in the picker pushed every recruit row down. It sits under the rows now, and
+		# the picker row says why in a word, on one line that never wraps.
+		assert_false(_has(picker, "RecruitAtReason_%s" % pid), "%s's reason is not in the picker, above the rows" % pid)
+		var reason := _node(map.details, "RecruitAtReason_%s" % pid) as Control
+		for row in map.details.find_children("RecruitRow_*", "", true, false):
+			assert_true(reason.get_index() > (row as Control).get_index(), "%s's reason is under %s" % [pid, row.name])
+		assert_eq(b.autowrap_mode, TextServer.AUTOWRAP_OFF, "%s's picker row never wraps" % pid)
+		assert_true(b.clip_text, "nor widens the card")
+	var blackwood := (_node(picker, "RecruitAt_blackwood") as Button).text
+	assert_true(blackwood.contains("%d of %d · full" % [limit, limit]), "the count and a word for why: %s" % blackwood)
+	assert_true((_node(picker, "RecruitAt_highcrag") as Button).text.ends_with("· from turn %d" % (s.current_turn + FortData.CAPTURE_WAIT + 1)),
+		(_node(picker, "RecruitAt_highcrag") as Button).text)
+	assert_true((_node(picker, "RecruitAt_stonegate") as Button).text.ends_with("· cut off"), (_node(picker, "RecruitAt_stonegate") as Button).text)
+	# The fort picked that fills up keeps its rows, greyed, with the fort's reason once under them: nothing below the picker comes or goes.
+	map.select_province("blackwood")
+	map.cards.open_section("recruit")
+	var rows := map.details.find_children("Recruit_*", "Button", true, false)
+	assert_false(rows.is_empty(), "a full fort still shows its rows")
+	assert_true(rows.all(func(r): return (r as Button).disabled), "greyed")
+	assert_true(String((rows[0] as Button).tooltip_text).contains("has taken"), "each says why in its hover: %s" % (rows[0] as Button).tooltip_text)
+	assert_true(map.details.find_children("RecruitReason_*", "", true, false).is_empty(), "and the reason is said once, not per row")
 	# Picking a fort selects it; its recruit buttons recruit there.
 	s.find_province("stonegate").siege_since = 0
 	map.free()
@@ -687,7 +795,7 @@ func test_battle_viewer_chips_for_storm_open_and_breach() -> void:
 	assert_eq(String(relief.text), "Outside the walls: nobody holds the ground", "no cover line in a relief-only battle")
 	# The report line's "where they met" for each kind of battle at a fort (TurnReportText).
 	var where := {"sally": "outside the walls, as the garrison sallied", "relief": "outside the walls, as a relief arrived",
-		"relief_sally": "outside the walls, as a relief arrived and the garrison sallied to join it", "rivals": "outside the walls"}
+		"relief_sally": "outside the walls, as an army arrived and the garrison came out to fight beside it", "rivals": "outside the walls"}
 	for why in where:
 		assert_eq(TurnReportText.siege_where(_siege_battle("open", why)), where[why], why)
 	assert_eq(TurnReportText.siege_where(_siege_battle("storm", "storm")), "", "a storm keeps its held / attacked line")
@@ -830,7 +938,8 @@ func test_the_odds_come_from_s2s_forecast_through_the_seam() -> void:
 	var storm := FortView.siege_odds("storm", s, CLANS, "stonegate", [])
 	assert_eq(storm, Forecast.storm_odds(s, CLANS, "stonegate", []), "the storm odds are Forecast.storm_odds")
 	assert_true(bool(storm.ok) and not FortView.odds_text(storm).is_empty(), "with a verdict: %s" % FortView.odds_text(storm))
-	assert_eq(FortView.odds_text(storm), "%s (%d of %d test battles)" % [storm.label, int(storm.wins), int(storm.samples)])
+	assert_eq(FortView.odds_text(storm), Forecast.odds_text(storm))  # newcomer round 2: the one format
+	assert_true(FortView.odds_text(storm).begins_with("%s · won %d of %d test battles" % [storm.label, int(storm.wins), int(storm.samples)]), FortView.odds_text(storm))
 	var sally_orders := [SiegeOrder.sally("kingdom-3")]
 	assert_eq(FortView.siege_odds("sally", s, CROWN, "stonegate", sally_orders), Forecast.sally_odds(s, CROWN, ["kingdom-3"], sally_orders),
 		"the sally odds are Forecast.sally_odds for the armies ticked")

@@ -122,6 +122,23 @@ func test_a_new_turn_opens_the_chronicle_on_read() -> void:
 	_clean()
 
 
+## Newcomer round 5: the Chronicle the seal opened on the Plan stayed open through the next turn's playback and over its notice. Sealing from
+## the Plan closes it (the seal's tooltip says so); a turn that could not end keeps it open.
+func test_sealing_from_the_plan_closes_the_chronicle() -> void:
+	var game := _game({}, true, "always")
+	_give_orders(game)
+	var turn := game.session.turn_number()
+	game.end_turn_button.pressed.emit()
+	assert_true(game.plan_hud.is_showing(), "the seal opened the Plan")
+	var tip := String(_page(game).seal_button.tooltip_text).replace("\n", " ")
+	assert_true(tip.contains("The Chronicle closes"), "the Plan's seal says it closes the Chronicle: %s" % tip)
+	_page(game).seal_button.pressed.emit()
+	assert_eq(game.session.turn_number(), turn + 1, "the Plan's seal ended the turn")
+	assert_false(game.chronicle_hud.is_open(), "and closed the Chronicle")
+	game.free()
+	_clean()
+
+
 func test_review_off_ends_the_turn_at_once() -> void:
 	var game := _game({}, true, "never")
 	_give_orders(game)

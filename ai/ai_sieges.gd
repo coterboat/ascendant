@@ -8,7 +8,9 @@ extends RefCounted
 ## sieges, so M1, M2 and M4 games play out exactly as before.
 ##
 ## Everything is read from the state at the start of the turn. There is no memory between turns (#94's rule),
-## and another faction's orders are never read. Every decision that risks an army uses Forecast's siege odds
+## and another faction's orders are never read. #184: an aggressive computer (AIPlayer's temperament) storms, besieges,
+## stays, fights through a breach, sallies and relieves at AIPlayer.RISK_DISCOUNT worse odds (ai._risk); a steady one at
+## the numbers below, exactly as before. Every decision that risks an army uses Forecast's siege odds
 ## (storm_odds, sally_odds, relief_odds and breach_odds), which fight the real battle rules through
 ## SiegeRules.next_battle. The rough strength guess stands in only when a fight is lopsided or the plan's
 ## forecast budget is spent.
@@ -146,7 +148,7 @@ func feasible(pid: String, armies: Array) -> bool:
 	if _rough_rate(ai._ratio(armies, held, 1.0, _walls_factor(p.walls))) >= _storm_need(pid, []):
 		return true
 	var extra: Array = ai._foes.filter(func(e): return e.location != pid and int(ai._d(e.location, pid)) <= REACH and not _pinned(e))
-	return _rough_rate(ai._ratio(armies, ai._foes_at(pid) + extra, 1.0, _cover_factor())) >= _start_win()
+	return _rough_rate(ai._ratio(armies, ai._foes_at(pid) + extra, 1.0, _cover_factor())) >= _start_win(pid)
 
 
 ## AIPlayer._advance in a game with sieges, 3 or more moves from the objective: a step along the shortest route
@@ -218,10 +220,12 @@ func _under_siege(p: Province, inside: Array, foes: Array) -> void:
 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
 	var falls: bool = p.walls <= dmg
 	# Relief with a sally: every free army next to the fort marches in and every garrison army but the ruler's
-	# sallies with it. Through a breach there is no sally: the relief fights beside the garrison there.
+	# sallies with it. Through a breach there is no sally: the relief fights beside the garrison there. Since ticket 15
+	# the whole garrison (the ruler's army too) comes out beside a relief anyway; the sallies stay, harmless, and the
+	# odds (Forecast.relief_odds, the rules' own plan) count everyone who comes out.
 	var relief: Array = ai._free_next_to(p.id)
 	if not relief.is_empty():
-		var need := CAPITAL_RELIEF_WIN if cap else RELIEF_WIN
+		var need: float = ai._risk(CAPITAL_RELIEF_WIN if cap else RELIEF_WIN)  # #184: less for the aggressive temperament
 		var sally: Array = inside if p.walls > 0 else []
 		var odds := _relief_odds(p.id, relief, sally)
 		if float(odds.rate) >= need:
@@ -281,18 +285,19 @@ func _under_siege(p: Province, inside: Array, foes: Array) -> void:
 	_march_relief(p)
 
 
-## The garrison armies that sally, strongest first, up to the first set whose sally odds reach SIEGE_SALLY_WIN,
-## with those odds last. [] when even the whole garrison doesn't reach them.
+## The garrison armies that sally, strongest first, up to the first set whose sally odds reach SIEGE_SALLY_WIN (#184: less
+## AIPlayer.RISK_DISCOUNT for the aggressive temperament), with those odds last. [] when even the whole garrison doesn't reach them.
 func _sally_set(inside: Array, foes: Array) -> Array:
 	var by_power := inside.duplicate()
 	by_power.sort_custom(func(x, y): return ai._army_power(x) > ai._army_power(y) or (ai._army_power(x) == ai._army_power(y) and x.id < y.id))
 	var all := _sally_odds(by_power, foes)
-	if float(all.rate) < SIEGE_SALLY_WIN:
+	var need: float = ai._risk(SIEGE_SALLY_WIN)
+	if float(all.rate) < need:
 		return []
 	for n in range(1, by_power.size()):
 		var some := by_power.slice(0, n)
 		var odds := _sally_odds(some, foes)
-		if float(odds.rate) >= SIEGE_SALLY_WIN:
+		if float(odds.rate) >= need:
 			return some + [odds]
 	return by_power + [all]
 
@@ -400,15 +405,20 @@ func attack_forts() -> void:
 ## One turn of a siege of ours: storm at the threshold; otherwise stay while the stay rule allows; otherwise leave.
 func _siege_turn(p: Province, ours: Array) -> void:
 	var relief := _relief_for(p.id)
+	# cwhost: while the Candlewake press the win, our free armies next to a rival capital we besiege march in with the storm
+	# and count in the siege (AIWick.press_joiners); [] for everyone else, so every other siege is judged as before.
+	var joining: Array = ai._wick.press_joiners(p.id)
 	if p.walls > 0:
-		var storm := _storm_odds(p.id, ours, [], relief)
-		if float(storm.rate) >= _storm_need(p.id, relief):
-			_storm(p, ours, [], storm, relief)
+		var storm := _storm_odds(p.id, ours, joining, relief)
+		if float(storm.rate) >= _storm_need(p.id, relief, ours + joining):
+			_storm(p, ours, joining, storm, relief)
 			return
 	var dmg := int(SiegeRules.siege_damage_at(state, p.id).total)
 	var last: bool = p.walls <= dmg
-	var need := _start_win() if last else SIEGE_STAY_WIN
-	var open := _open_odds(p.id, ours, true)
+	# cwhost: pressing the win at a rival capital, the host stays through the breach at the stay odds: our reserves keep coming.
+	var pressed: bool = ai._wick.pressing() and ai._is_enemy_capital(p.id)
+	var need := _start_win(p.id) if last and not pressed else float(ai._risk(SIEGE_STAY_WIN))
+	var open := _open_odds(p.id, ours + joining, true)
 	if float(open.rate) >= need:
 		for a in ours:
 			ai._hold(a)
@@ -453,7 +463,7 @@ func _fort_next_door(p: Province) -> void:
 	var relief := _relief_for(p.id)
 	if p.walls <= 0:
 		var odds := _breach_odds_with(p.id, att)
-		var need: float = AIPlayer.LIKELY_WIN if ai._standoff.is_empty() else AIPlayer.STANDOFF_WIN
+		var need: float = ai._risk(AIPlayer.LIKELY_WIN if ai._standoff.is_empty() else AIPlayer.STANDOFF_WIN)
 		if float(odds.rate) >= need:
 			for a in att:
 				ai._move(a, p.id)
@@ -464,16 +474,21 @@ func _fort_next_door(p: Province) -> void:
 			ai._note("Not attacking through the breach at %s yet (odds: %s)." % [p.name, _odds_text(odds)])
 		return
 	var storm := _storm_odds(p.id, [], att, relief)
-	if float(storm.rate) >= _storm_need(p.id, relief):
+	if float(storm.rate) >= _storm_need(p.id, relief, att):
 		_storm(p, [], att, storm, relief)
 		return
 	var open := _open_odds(p.id, att, true)
-	if float(open.rate) >= _start_win():
+	if float(open.rate) >= _start_win(p.id):
 		for a in att:
 			ai._move(a, p.id)
 		var dmg := int(SiegeRules.siege_damage(SiegeRules.troops(att), SiegeRules.engines_of(att)).total)
 		_bump("fort_sieges")
-		var tail := "" if ai._standoff.is_empty() or float(open.rate) >= SIEGE_START_WIN else " After a long stand-off, even odds are worth a siege."
+		var tail := ""  # #184: below the usual odds, either a long stand-off's rule or the aggressive temperament's risk
+		if float(open.rate) < SIEGE_START_WIN and ai._wick.pressing() and capital:
+			tail = " We press the win: %s." % ai._wick.press_words()  # cwhost
+		elif float(open.rate) < SIEGE_START_WIN:
+			tail = " After a long stand-off, even odds are worth a siege." if ai._standoff_fight(float(open.rate), STANDOFF_START_WIN) \
+				else " It plays aggressively and takes the risk."
 		ai._note("Besieging %s: its walls (%d) drop to 0 %s, and in the open %s.%s" % [p.name, p.walls,
 			_in_turns(SiegeRules.turns_to_breach(p.walls, dmg)), _open_words(open), tail])
 		return
@@ -505,19 +520,34 @@ func _storm(p: Province, staying: Array, moving: Array, odds: Dictionary, relief
 	ai._stats.attacks += 1
 	var why := "its relief army at %s could reach it this turn" % ai._places_text(relief) if not relief.is_empty() \
 		else "over walls of %d" % p.walls
+	if relief.is_empty() and ai._wick.burns_waiting(staying + moving, p.id):
+		why += ": a siege camp is no harbour, and every turn of waiting burns the flame down"  # CW-6
+	if ai._wick.pressing() and ai._is_enemy_capital(p.id):
+		why += "; we press the win: %s" % ai._wick.press_words()  # cwhost
 	ai._note("Storming %s now: %s (odds: %s)." % [p.name, why, _odds_text(odds)])
 
 
 ## The storm odds a storm of `pid` needs: CAPITAL_STORM_WIN at an enemy capital, RACE_STORM_WIN when a relief
 ## army can reach the fort this turn, and STORM_WIN otherwise.
-func _storm_need(pid: String, relief: Array) -> float:
-	if not relief.is_empty():
-		return RACE_STORM_WIN
-	return CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN
+## #184: less AIPlayer.RISK_DISCOUNT for the aggressive temperament (AIPlayer._risk), as are _start_win, the stay odds, the
+## breach, the sallies and the relief.
+## CW-6 (design/CANDLEWAKE.md §2.2: "siege camps are not harbours: they want the storm, not the wait"): when `armies` keep a
+## flame that waiting at `pid` burns down (AIWick.burns_waiting), a storm is a race against their own flame, and needs only
+## RACE_STORM_WIN. Only the Candlewake's armies keep a flame, so every other storm needs what it did.
+## cwhost: while the Candlewake press the win (AIWick.pressing), a rival capital needs only AIWick.PRESS_STORM_WIN.
+func _storm_need(pid: String, relief: Array, armies: Array = []) -> float:
+	var need: float = ai._risk(RACE_STORM_WIN) if not relief.is_empty() or ai._wick.burns_waiting(armies, pid) \
+		else ai._risk(CAPITAL_STORM_WIN if ai._is_enemy_capital(pid) else STORM_WIN)
+	if ai._wick.pressing() and ai._is_enemy_capital(pid):
+		need = minf(need, ai._risk(AIWick.PRESS_STORM_WIN))
+	return need
 
 
-func _start_win() -> float:
-	return SIEGE_START_WIN if ai._standoff.is_empty() else STANDOFF_START_WIN
+## cwhost: while the Candlewake press the win (AIWick.pressing), a siege of a rival capital `pid` starts at the stand-off's odds.
+func _start_win(pid: String = "") -> float:
+	if not pid.is_empty() and ai._wick.pressing() and ai._is_enemy_capital(pid):
+		return ai._risk(STANDOFF_START_WIN)
+	return ai._risk(SIEGE_START_WIN if ai._standoff.is_empty() else STANDOFF_START_WIN)
 
 
 ## The fort owner's armies, other than its garrison, that could reach `pid` this turn.
@@ -584,7 +614,7 @@ func approach_step(here: String, objective: String, armies: Array) -> String:
 	if options.is_empty():
 		return ""
 	var open := _open_odds(objective, armies, false)
-	if float(open.rate) < _start_win():
+	if float(open.rate) < _start_win(objective):
 		return ""
 	var step: String = ai._pick_step(options)
 	_bump("approaches")
@@ -784,7 +814,7 @@ func muster_value(p: Province) -> float:
 		return 0.0
 	var cheapest := 0
 	for ut in me.unit_types:
-		if ut.cost <= 0:
+		if ut.cost <= 0 or MarkRules.is_poured(ut):  # CW-12: a candlebeast is poured only in Deep Wake, not at any fort
 			continue
 		var price: int = ai._price(ut)
 		if cheapest == 0 or price < cheapest:
@@ -832,6 +862,8 @@ func checked_recruits() -> Array:
 			var r: Dictionary = TurnResolver.price_recruits(state, fid, trial, null, ai._ritual_gold).results.back()
 			if not r.ok:
 				continue
+			if ai._wick.on:
+				ai._wick.name_army(order, String(r.province), ut)  # CW-6 (§8.3): never cool a hot army, never join a guttering one
 			out.append(order)
 			placed = at
 			counts[at] = int(counts.get(at, 0)) + 1
@@ -875,6 +907,10 @@ func checked_recruits() -> Array:
 				RulerRules.current_name(state, fid), tally.spent, AIPlayer._tally_text(tally), ai._province_name(dest)])
 		else:
 			ai._note("Recruiting at %s for %d gold: %s." % [ai._province_name(at), tally.spent, AIPlayer._tally_text(tally)])
+			if ai._wick.on:
+				var kept: String = ai._wick.recruit_note(out, String(at))  # CW-6 (§8.3)
+				if not kept.is_empty():
+					ai._note(kept)
 	return out
 
 
@@ -885,7 +921,7 @@ func checked_recruits() -> Array:
 func _places() -> Array:
 	var probe: UnitType = null
 	for ut in me.unit_types:
-		if ut.cost > 0 and (probe == null or ut.cost < probe.cost):
+		if ut.cost > 0 and not MarkRules.is_poured(ut) and (probe == null or ut.cost < probe.cost):  # CW-12: a troop any fort takes
 			probe = ut
 	var forts := []
 	for p in ai._sorted_provinces():
@@ -950,11 +986,24 @@ func walls_stand(pid: String) -> bool:
 	return p != null and p.fort_level > 0 and p.walls > 0 and p.owner == fid
 
 
-func defense_rate(pid: String, defenders: Array, threats: Array) -> float:
+## Newcomer round 4 (turn 12: 27 Crown units in Crownkeep's citadel against the Clans' 35, "close, 37%" by the rough guess, and
+## the storm's own forecast said the Clans won 24 of 24): the rough guess (WALLS_ROUGH) is far off either way of the walls'
+## cliff (with full citadel walls, 27 defenders hold 88% against 27 and 4% against 35; the guess says 66% and 41%). So the
+## defence of our capital at Normal is always judged by the storm's own forecast (Forecast.storm_odds, the odds a person
+## storming it sees), whatever the plan's budget; the rough guess stays for other forts, at Easy, and where the walls are down.
+##
+## `relief` (newcomer round 4's computer games: "Recalling 2 armies to Crownkeep ... likely win, 88%", and the 11 recalled met the
+## Clans' 16 outside the walls and lost, then the 8 inside lost the storm): armies of ours that march in this turn as the enemy
+## does. They don't stand behind the walls: they meet the attackers outside, as a relief with the whole garrison beside them
+## (SiegeRules.next_battle, ticket 15), and the storm odds fight them so (Forecast.storm_odds' relief).
+func defense_rate(pid: String, defenders: Array, threats: Array, relief: Array = []) -> float:
 	if defenders.is_empty():
 		return 0.0
 	var p := state.find_province(pid)
+	var always: bool = pid == String(me.capital) and ai._level != "easy"
 	var ratio: float = ai._ratio(defenders, threats, _walls_factor(p.walls), 1.0)
+	if not relief.is_empty():
+		ratio = maxf(ratio, ai._ratio(relief + defenders, threats, 1.0, 1.0))  # the relief and a sally together, in the open
 	if ratio >= AIPlayer.SURE_RATIO:
 		return 0.95
 	if ratio <= AIPlayer.HOPELESS_RATIO:
@@ -969,14 +1018,14 @@ func defense_rate(pid: String, defenders: Array, threats: Array) -> float:
 	var worst := 1.0
 	for f in fids:
 		var attackers: Array = by_faction[f]
-		var key := "hold|%s|%s|%s" % [pid, _ids(defenders), _ids(attackers)]
+		var key := "hold|%s|%s|%s|%s" % [pid, _ids(defenders), _ids(attackers), _ids(relief)]
 		var r := _call(key, _fighters(defenders + attackers), true, func():
 			var st: GameState = ai._scratch_with(defenders, pid, true)  # M5-4: a defence is judged at the top of each sighting
 			if st == null:
 				return {}
 			var moves := attackers.map(func(a): return MoveOrder.new(a.id, pid))
-			return Forecast.storm_odds(st, String(f), pid, moves, [], fid))
-		var ours: float = float(r.win_rate) if r.has("win_rate") else _rough_rate(ai._ratio(defenders, attackers, _walls_factor(p.walls), 1.0))
+			return Forecast.storm_odds(st, String(f), pid, moves, relief.map(func(a): return a.id), fid), always)
+		var ours: float = float(r.win_rate) if r.has("win_rate") else _rough_rate(ratio)
 		worst = minf(worst, ours)
 	return worst
 
@@ -1049,7 +1098,7 @@ func _storm_odds(pid: String, staying: Array, moving: Array, relief: Array) -> D
 ## whole garrison fights beside the relief anyway.
 func _relief_odds(pid: String, relief: Array, sally: Array) -> Dictionary:
 	var foes: Array = ai._foes_at(pid)
-	var with: Array = sally if state.find_province(pid).walls > 0 else ai._mine_at(pid)
+	var with: Array = ai._mine_at(pid)  # ticket 15: the whole garrison fights beside a relief, walls up or down
 	var ratio: float = ai._ratio(relief + with, foes, 1.0, 1.0)
 	if ratio <= AIPlayer.HOPELESS_RATIO:
 		return _rough(0.05)
@@ -1098,13 +1147,14 @@ func _breach_odds_with(pid: String, att: Array) -> Dictionary:
 
 ## One siege forecast within this plan's budget (ODDS_BUDGET and ODDS_CALLS), cached by `key`. Returns {} when
 ## the budget doesn't allow it or the forecast has no battle.
-func _call(key: String, fighters: int, essential: bool, run: Callable) -> Dictionary:
+## Newcomer round 4: `always` runs it whatever the budget (the defence of our capital at Normal, see defense_rate).
+func _call(key: String, fighters: int, essential: bool, run: Callable, always: bool = false) -> Dictionary:
 	if _cache.has(key):
 		ai._stats.odds_cached += 1
 		return _cache[key]
 	var cost: float = AIPlayer.ODDS_BASE + AIPlayer.ODDS_PER_FIGHTER * fighters + AIPlayer.ODDS_PER_FIGHTER_SQ * fighters * fighters
 	var room: bool = calls < int(ODDS_CALLS[ai._level])
-	var allowed: bool = room and budget >= cost
+	var allowed: bool = always or (room and budget >= cost)
 	if essential and room and budget + AIPlayer.ESSENTIAL_OVERDRAFT >= cost:
 		allowed = true
 	if not allowed:

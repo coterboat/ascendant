@@ -4,7 +4,7 @@ extends SceneTree
 ## event is routed (the same reason as tests/table_probe.gd). This is a real (headless) main loop with the real root window and a whole
 ## game screen on the 3D board, and it drives the selection cards with real events pushed through the viewport:
 ##   * a click on the Recruit button opens its section, and a click on a recruit button queues the order;
-##   * a click on March folds the card into a slim strip; Esc ends the pick and brings the card back;
+##   * a click on March folds the card into a slim strip; Esc ends the pick and brings the card back, with a hover tooltip up too;
 ##   * March again, then a click on a neighbouring province on the board orders the march (the board's own picking);
 ##   * a click on Cancel order withdraws it; a click on an order's tray token (UX-4) opens its card and Esc goes back to the card under it
 ##     (tests/tray_probe.gd drives the tray itself: cancelling from its tokens, the numbers on the board).
@@ -114,6 +114,31 @@ func _run() -> void:
 	_check(cards.strip.is_visible_in_tree() and cards.get_global_rect().size.y < 170.0, "the strip is slim: %s" % [cards.get_global_rect()])
 	await _key(KEY_ESCAPE)
 	_check(not cards.marching and cards.visible, "Esc ends the pick and keeps the card")
+	# Newcomer playtest (12-09, turn 4): with a province's hover tooltip up, Godot's GUI took the Esc to hide the tooltip and
+	# the pick went on, so the player's next click on an army was read as a march there. One Esc ends the pick, tooltip or not.
+	await _frames(4)
+	await _click(_centre(cards.pinned.find_child("MarchButton", true, false)))
+	await _frames(6)
+	var far := Vector2.ZERO
+	var from: Province = map.state.find_province(map.state.find_army("kingdom-1").location)
+	var fy := 130.0
+	while fy < 780.0 and far == Vector2.ZERO:
+		var fx := 520.0
+		while fx < 1500.0 and far == Vector2.ZERO:
+			var id := String(board.province_at(Vector2(fx, fy) - board.global_position))
+			if id != "" and id != from.id and not from.neighbors.has(id):
+				far = Vector2(fx, fy)
+			fx += 20.0
+		fy += 20.0
+	_motion(far)
+	var waited := 0.0
+	while not UiCancel.tooltip_up(root) and waited < 5.0:
+		await create_timer(0.1).timeout
+		waited += 0.1
+	_check(cards.marching and UiCancel.tooltip_up(root), "picking, with a province's tooltip up")
+	await _key(KEY_ESCAPE)
+	_check(not cards.marching and cards.visible, "Esc with a tooltip up still ends the pick (topmost now %s)" % map.ui_cancel.topmost())
+	_check(not UiCancel.tooltip_up(root), "and the tooltip is gone")
 	# March, then a real click on Westwatch on the board
 	await _frames(4)
 	march = cards.pinned.find_child("MarchButton", true, false)
@@ -153,8 +178,31 @@ func _run() -> void:
 	_check(cards.mode == "order", "a real click on a tray token opens its order's card")
 	await _key(KEY_ESCAPE)
 	_check(cards.mode == "army" or cards.mode == "province", "Esc goes back to the card under it: %s" % cards.mode)
+	await _recruit_never_under_march(map, cards)
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("CLICK_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	game.queue_free()
 	await process_frame
 	quit()
+
+
+## Newcomer round 3 (turn 16): Recruit on the province card and March on the army card sat in the same spot, so a click meant for
+## Recruit with an army at the capital selected started a march pick. The army card at a place you recruit in has Recruit there too.
+func _recruit_never_under_march(map, cards) -> void:
+	var capital := String(map.state.find_faction("kingdom").capital)
+	map.select_province(capital)
+	await _frames(8)
+	var on_province: Button = cards.pinned.find_child("RecruitButton", true, false)
+	var spot := on_province.get_global_rect() if on_province != null else Rect2()
+	map.select_army("kingdom-1")
+	await _frames(8)
+	var march: Button = cards.pinned.find_child("MarchButton", true, false)
+	var recruit: Button = cards.pinned.find_child("RecruitButton", true, false)
+	_check(march != null and not march.get_global_rect().has_point(spot.get_center()), "March is not where the province card's Recruit is (%s vs %s)" % [
+		march.get_global_rect() if march != null else Rect2(), spot])
+	_check(recruit != null and recruit.get_global_rect().has_point(spot.get_center()), "the army card at the capital has Recruit in that spot")
+	_check(recruit != null and String(recruit.tooltip_text).replace("\n", " ").contains("province card with the recruit list"), "its tooltip says what it opens")
+	await _click(spot.get_center())
+	await _frames(6)
+	_check(not cards.marching and cards.mode == "province" and map.selected_province_id == capital and cards.section_open("recruit"),
+		"a click there opens the capital's recruit list, never a march pick (%s, marching %s)" % [cards.mode, cards.marching])

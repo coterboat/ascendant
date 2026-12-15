@@ -13,12 +13,13 @@ const Kit := preload("res://tests/muster_test_kit.gd")
 const CROWN := "kingdom"
 const CLANS := "beasts"
 ## The placeholders the model fills (fields_of): a template naming anything else is a typo.
-const FIELDS := ["row", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
+const FIELDS := ["row", "flame", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
 	"armies", "capital", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
 	"kept_before", "kept_after", "ritual", "caster", "from_terrain",
 	# an event's own numbers (the fog's safe ones and the resolver's)
 	"income", "gold", "gold_before", "gold_after", "cost", "gained", "walls", "walls_before", "walls_max", "turn_of_siege", "battle_turn",
-	"recruit_from", "successor_turn", "successor_power", "kept_power", "until_turn", "budget", "mandate_name", "ruler_name"]
+	"recruit_from", "successor_turn", "successor_power", "kept_power", "until_turn", "budget", "mandate_name", "ruler_name",
+	"battle_when"]  # #279: a breach's battle turn in the reader's words
 
 
 # --- the table ------------------------------------------------------------------------------------------
@@ -231,6 +232,21 @@ func _check_item(it: Dictionary, where: String) -> void:
 	assert_eq(JSON.stringify(ChronicleModel.pin_payload(it)).length() > 10, true, "%s: a pin payload serialises" % where)
 
 
+## #279: a breach card counts turns as its report line does. The report of turn 3 is read on turn 4, so the battle the record says comes
+## "next turn (4)" is due this turn: the card says "this turn (4)", the same words as the row beside it.
+func test_a_breach_card_speaks_in_the_readers_turns() -> void:
+	var s := _state()
+	s.current_turn = 3  # the state after turn 3, as the report of turn 3 is shown with
+	var e := _event("walls_breached", ["blackwood"], [CLANS, CROWN], ["beasts-1"], {"besieger": CLANS, "owner": CROWN, "walls_max": 6, "battle_turn": 4},
+		"The walls of Blackwood are down (breached). If both sides are still there next turn (4), they fight there in the open, with no order.")
+	var items := ChronicleModel.build({"turn": 3, "events": [e]}, s, CROWN)
+	assert_eq(items.size(), 1, "one card")
+	if items.size() == 1:
+		assert_eq(String(items[0].detail), "If both sides are still there %s, they fight in the open." % TurnReportText.reader_turn(4, 4))
+		assert_true(String(items[0].detail).contains("this turn (4)"), items[0].detail)
+		assert_true(String(items[0].source_rows[0]).contains("still there this turn (4),"), "the row says the same: %s" % items[0].source_rows[0])
+
+
 func test_a_future_event_type_falls_back_to_a_generic_announcement() -> void:
 	var s := _state()
 	var e := _event("a_future_event", ["blackwood"], [CROWN], [], {}, "Something the resolver will say one day.", {"phase": "rituals"})
@@ -323,6 +339,17 @@ func test_a_battle_and_the_capture_of_its_province_are_one_card_and_nothing_else
 	var blackwood := _by_place(items, "Blackwood")
 	assert_eq(blackwood.size(), 1, "a battle without a capture stands alone")
 	assert_eq(blackwood[0].image, "army_lost", "and says an army was lost")
+	# Newcomer round 1: "8 of your 22 fell" hid that the rest went with the army. The card says where the others went.
+	# (t11 at Wildmoor: 13 fighters, 5 fell, the rest broke and fled.)
+	var e := {"type": "battle", "factions": [CLANS, CROWN], "numbers": {"winner": CLANS, "report": {"sides": [
+		{"faction": CLANS, "fighters_start": 19, "fighters_lost": 3}, {"faction": CROWN, "fighters_start": 13, "fighters_lost": 5, "routed": true}]}}}
+	var f := {}
+	ChronicleModel._battle_fields(e, t.state, CROWN, f)
+	assert_eq(String(f.toll), "5 of your 13 fell in the fight and the other 8 fled and were cut down; 3 of theirs fell")
+	var won := {}
+	e.numbers.winner = CROWN
+	ChronicleModel._battle_fields(e, t.state, CROWN, won)
+	assert_eq(String(won.toll), "5 of your 13 fell, 3 of theirs", "a win's toll is as it was")
 	assert_eq(blackwood[0].source_rows.size(), 1)
 	var deepwood := _by_place(items, "Deepwood")
 	assert_eq(deepwood.size(), 1, "a capture without a battle stands alone")
@@ -477,7 +504,16 @@ func test_the_summary_line_counts_what_happened() -> void:
 	assert_eq(sum.gold.text, "Gold %d → %d, +%d a turn" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 a turn")
 	var rival := ChronicleModel.summary(ChronicleModel.build(t.report, t.state, CLANS), t.report, t.state, CLANS)
 	var rt: Variant = rival.chips.map(func(c): return String(c.text))
-	assert_true(rt.has("1 battle won") and rt.has("-2 provinces"), "the Clans: %s" % [rt])
+	assert_true(rt.has("1 battle won"), "the Clans: %s" % [rt])
+	# Newcomer round 1: a loss names the provinces, and is never netted against a gain.
+	var lost_chip: Array = rival.chips.filter(func(c): return String(c.text).begins_with("Lost "))
+	assert_eq(lost_chip.size(), 1, "one chip for the losses: %s" % [rt])
+	assert_true(String(lost_chip[0].text).contains("Wildmoor") and String(lost_chip[0].text).contains("Deepwood"), lost_chip[0].text)
+	assert_eq(String(lost_chip[0].tone), "bad")
+	assert_false(rt.has("-2 provinces"), "no net count")
+	var mixed := ChronicleModel.summary([{"facts": {"province": 1}}, {"facts": {"province": -1, "lost_place": "Stonegate"}}], {"events": []}, t.state, CROWN)
+	var mt: Variant = mixed.chips.map(func(c): return String(c.text))
+	assert_eq(mt, ["Lost Stonegate", "+1 province"], "one taken and one lost: both said, not 0")
 	var quiet := ChronicleModel.summary([], {"events": []}, t.state, CROWN)
 	assert_true(quiet.empty, "a quiet turn has no chips")
 
@@ -495,6 +531,21 @@ func test_the_summary_names_the_units_a_turn_raised_and_a_rivals_gains() -> void
 	var seen := [{"facts": {"seen_capture": CLANS}}, {"facts": {"seen_capture": CLANS}}]
 	var abroad: Variant = ChronicleModel.summary(seen, {"events": []}, t.state, CROWN).chips.map(func(c): return String(c.text))
 	assert_true(abroad.has("Clans +2 provinces"), "Clans +2 provinces: %s" % [abroad])
+
+
+func test_the_provinces_you_lost_are_named_for_the_report_and_the_notice() -> void:
+	var t := _grouping_turn()
+	var lost := ChronicleModel.lost_provinces(t.report.events, CLANS, t.state)
+	var names: Variant = lost.map(func(l): return String(l.name))
+	assert_true(names.has("Wildmoor") and names.has("Deepwood"), "%s" % [names])
+	for l in lost:
+		assert_eq(String(l.by), CROWN)
+		assert_eq(String(l.text), "%s was taken by the Crown." % l.name)
+	assert_eq(ChronicleModel.lost_provinces(t.report.events, CROWN, t.state), [], "the taker lost nothing")
+	assert_eq(ChronicleModel.lost_provinces(t.report.events, "", t.state), [], "nobody at the controls")
+	var capital := [_event("captured", ["crownkeep"], [CLANS, CROWN], [], {"is_capital": true})]
+	assert_eq(String(ChronicleModel.lost_provinces(capital, CROWN, t.state)[0].text),
+		"Crownkeep, your capital, was taken by the Clans: you cannot recruit until you retake it.")
 
 
 # --- opening, needs, pins ------------------------------------------------------------------------------------------
@@ -515,6 +566,17 @@ func test_the_start_of_a_turn_opens_on_important_news_at_the_battle() -> void:
 	assert_true(ChronicleModel.auto_open([], "always").open, "except by the player's own choice: every turn")
 	var land_only := items.filter(func(it): return it.type == "captured")
 	assert_true(ChronicleModel.auto_open(land_only, "important").open, "land won opens it with no battle")
+	# Newcomer round 1: the fresh-install default opens only for setbacks and choices, never for good news alone.
+	assert_eq(ChronicleSettings.new().auto_open, ChronicleSettings.default_auto_open)
+	assert_eq(ChronicleModel.AUTO_OPEN[0], "setbacks", "listed first, the default for a new player")
+	var good := items.filter(func(it): return bool(it.important) and ChronicleModel.is_good_news(it))
+	assert_false(good.is_empty(), "the fixture has good news: %s" % [items.map(func(it): return it.image)])
+	assert_false(ChronicleModel.auto_open(good, "setbacks").open, "a battle won and land taken only light the medallions")
+	var setbacks := ChronicleModel.auto_open(items, "setbacks")
+	assert_true(setbacks.open, "the fixture's army lost and the need open it")
+	var first: Dictionary = items.filter(func(it): return it.id == setbacks.at)[0]
+	assert_false(ChronicleModel.is_good_news(first), "at a setback or a need: %s" % first.image)
+	assert_true(ChronicleModel.AUTO_OPEN_HELP.has("setbacks") and ChronicleModel.AUTO_OPEN_NAMES.has("setbacks"), "it explains itself in the column's foot")
 
 
 func test_the_needs_are_one_pure_function_for_both_screens() -> void:
@@ -535,6 +597,30 @@ func test_the_needs_are_one_pure_function_for_both_screens() -> void:
 	assert_eq(items[0].image, "needs_you")
 
 
+## #280 (QA): a need is dated the turn the player is on and answers it in, the turn after the report's ("Needs you · turn 1" on turn 1,
+## never "turn 0"), on its card too; its id keeps the report's turn (so a dismissed or pinned need stays so), and news keeps the turn
+## it happened on.
+func test_a_need_is_dated_the_turn_you_are_on() -> void:
+	var s := GameState.with_paths(8)
+	for on_turn in [1, 6]:
+		var report_turn: int = on_turn - 1  # the turn that just resolved (none yet on turn 1)
+		var research := ChronicleModel.needs(s, CROWN, report_turn).filter(func(n): return n.kind == "research")
+		assert_eq(research.size(), 1, "the research need")
+		var need: Dictionary = ChronicleModel.need_items(research, s, report_turn)[0]
+		assert_eq(int(need.turn), on_turn, "on turn %d the need is dated turn %d" % [on_turn, on_turn])
+		assert_eq(String(need.id), "need.research.t%d" % report_turn, "its id keeps the report's turn")
+		var card := NoticeCard.new()
+		card.setup(need)
+		var meta := card.find_child("Meta", true, false) as Label
+		assert_eq(meta.text, "%s · turn %d" % [ChronicleModel.KIND_NAMES.needs_you, on_turn], "and its card says so")
+		card.free()
+	var t := _grouping_turn()
+	var news := ChronicleModel.build(t.report, t.state, CROWN)
+	assert_false(news.is_empty(), "the turn has news")
+	for it in news:
+		assert_eq(int(it.turn), int(t.report.turn), "news keeps the turn it happened on: %s" % it.headline)
+
+
 func test_a_pin_keeps_a_json_safe_payload_without_the_battle_log() -> void:
 	var t := _grouping_turn()
 	var items := ChronicleModel.build(t.report, t.state, CROWN)
@@ -551,3 +637,15 @@ func test_a_pin_keeps_a_json_safe_payload_without_the_battle_log() -> void:
 	assert_true(restored.turn is int, "whole numbers come back as ints")
 	assert_eq(restored.battle.numbers.report.sides.size(), battle.battle.numbers.report.sides.size(), "the report stays, so Battle report still opens")
 	assert_eq(restored.source_rows, battle.source_rows)
+
+
+## CW-7's play-through: a Wick card read "Flame Highcrag at Highcrag": the event's "to" is the new flame, but {to} is a province name
+## for marches. Its headline names the flame.
+func test_a_flame_card_names_the_flame_not_the_province() -> void:
+	var s := _state()
+	var e := _event("flame_changed", ["highcrag"], [CROWN], ["kingdom-1"], {"army": "kingdom-1", "from": 1, "to": 2, "why": "win"},
+		"The army's flame rose from 1 to 2.")
+	var items := ChronicleModel.build({"turn": 3, "events": [e]}, s, CROWN)
+	assert_eq(items.size(), 1, "one card")
+	if items.size() == 1:
+		assert_eq(String(items[0].headline), "Flame 2 at Highcrag", "the new flame, then the place")

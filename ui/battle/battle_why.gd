@@ -15,7 +15,15 @@ extends RefCounted
 ##                     sum to the log's numbers, the attack and defense, the roll
 ##     "morale"        [BattleExplain.explain_morale] for this round's morale checks so far
 ##     "caption"       the caption on screen (BattleCaptions lines of the last caption beat fired)
-##     "totals"        [{side, name, attacks, hits, dealt, expected}] this round so far; "totals_text"
+##     "totals"        [{side, name, attacks, hits, dealt, expected}] this round so far
+##     "totals_round"  the round "totals_text" speaks of: this round once an attack of it has landed, before that the
+##                     round before (whose caption is the one on screen), so the caption and the numbers under it are
+##                     always the same round's (newcomer round 4: "Round 3: the walls..." over round 4's empty "0 of 0")
+##     "totals_text"   "Round 3: Thornmane Clans dealt 80 (19 of 33 hits, about 79 expected) · ..." ("Round 4 so far: ..."
+##                     while its attacks are still landing); "" before any attack has landed
+##     "so_far"        the whole battle so far in the strength bars' own numbers (BattleExplain.side_strength), so
+##                     the panel never reads as if nothing happened while the bars have fallen: "Battle so far:
+##                     Thornmane Clans 438 of 710 hp (lost 272) · Aurel Crown 214 of 439 hp (lost 225)."; "" before round 1
 ##     "feed"          this round's notable events so far, newest last, at most FEED_MAX:
 ##                     [{beat, event, kind, text, codex}]; "feed_more" counts the older ones left out
 ##     "selected"      BattleExplain.explain_fighter of the selected fighter now ({} when none)
@@ -40,6 +48,7 @@ var _round_at := PackedInt32Array()  # per position p (beats fired): the round o
 var _attack_at := PackedInt32Array()  # per p: the event of the last attack landed in that round, -1
 var _caption_at := PackedInt32Array()  # per p: the beat of the last caption fired, -1
 var _totals_at: Array = []  # per p: [[attacks, hits, dealt, expected] per side] this round so far (shared arrays)
+var _round_totals := {}  # round -> its final totals (the same shape), for every round that another round followed
 var _rounds := {}  # round -> {"attacks": A, "morale": [[beat, event]], "feed": [entries], "end": round_end event,
                    #           "rout": {side: beat}, "last_attack_beat": beat}
 
@@ -83,6 +92,8 @@ func _build() -> void:
 		var ev := int(b.event)
 		match String(b.kind):
 			"round_start":
+				if rnd >= 1:
+					_round_totals[rnd] = tot
 				rnd = int(b.round)
 				atk = -1
 				tot = _zero_totals()
@@ -113,6 +124,9 @@ func _build() -> void:
 				if String(_log.events[ev].get("spell", "")) == "blood_moon":
 					_feed(rnd, k, ev, "heal", "%s healed back %d hp under the Blood Moon." % [_cap(BattleExplain.label(_log, int(b.fighter))),
 						int(b.data.healed)], "spell_blood_moon")
+				elif String(_log.events[ev].get("trait", "")) == AutoBattleResolver.SIPHON:  # CW-2: a Gleaner's heal
+					_feed(rnd, k, ev, "heal", "%s drank %d hp (Siphon)." % [_cap(BattleExplain.label(_log, int(b.fighter))),
+						int(b.data.healed)], AutoBattleResolver.codex_id_for_trait(AutoBattleResolver.SIPHON))
 				else:
 					_feed(rnd, k, ev, "heal", "%s drank back %d hp (Lifedrinker)." % [_cap(BattleExplain.label(_log, int(b.fighter))),
 						int(b.data.healed)], "trait_lifedrinker")
@@ -195,11 +209,22 @@ func at(p: int, state: Dictionary, selected: int = -1) -> Dictionary:
 	var out := {"position": p, "round": n}
 	var totals := []
 	var tot: Array = _totals_at[p]
-	for si in _log.sides.size():
-		totals.append({"side": si, "name": _side_name(si), "attacks": int(tot[si][0]), "hits": int(tot[si][1]), "dealt": int(tot[si][2]),
-			"expected": float(tot[si][3])})
+	totals = _totals_of(tot)
 	out.totals = totals
-	out.totals_text = _totals_text(totals) if n >= 1 else ""
+	var landed := 0
+	for t in totals:
+		landed += int(t.attacks)
+	var shown_round := n
+	var shown := totals
+	if landed == 0 and _round_totals.has(n - 1):
+		shown_round = n - 1
+		shown = _totals_of(_round_totals[n - 1])
+	out.totals_round = shown_round
+	out.totals_text = ""
+	if shown_round >= 1 and shown.any(func(t): return int(t.attacks) > 0):
+		var still := shown_round == n and landed < int(info.attacks)
+		out.totals_text = "Round %d%s: %s" % [shown_round, " so far" if still else "", _totals_text(shown)]
+	out.so_far = _so_far(state) if n >= 1 else ""
 	var feed := []
 	for f in info.feed:
 		if int(f.beat) < p:
@@ -221,6 +246,23 @@ func at(p: int, state: Dictionary, selected: int = -1) -> Dictionary:
 	return out
 
 
+func _totals_of(tot: Array) -> Array:
+	var out := []
+	for si in _log.sides.size():
+		out.append({"side": si, "name": _side_name(si), "attacks": int(tot[si][0]), "hits": int(tot[si][1]), "dealt": int(tot[si][2]),
+			"expected": float(tot[si][3])})
+	return out
+
+
+## The whole battle so far, in the numbers under the strength bars.
+func _so_far(state: Dictionary) -> String:
+	var parts := []
+	for si in _log.sides.size():
+		var st := BattleExplain.side_strength(_log, state, si)
+		parts.append("%s %d of %d hp (lost %d)" % [_side_name(si), int(st.hp), int(st.hp_start), int(st.hp_start) - int(st.hp)])
+	return "Battle so far: %s." % " · ".join(parts)
+
+
 func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, feed: Array) -> String:
 	if p >= _n or int(state.winner) >= 0:
 		var end_i := BattleLog.find_event(_log, "end")
@@ -228,6 +270,9 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 			return "The playback stops here: this battle's log was cut short."
 		var e: Dictionary = _log.events[end_i]
 		var rounds := int(e.rounds)
+		if _log.sides.size() > 2:
+			# #265: with more than two sides, who left the field, and when.
+			return "Battle over after %d %s: %s won (%s)." % [rounds, "round" if rounds == 1 else "rounds", _side_name(int(e.winner)), how_it_ended(_log)]
 		var how: String = {"rout": "the enemy broke", "destroyed": "no enemy was left standing",
 			"round_cap": "the last round ended with both sides standing", "mutual": "both sides broke, and it kept the field"}.get(String(e.how), "")
 		return "Battle over after %d %s: %s won (%s)." % [rounds, "round" if rounds == 1 else "rounds", _side_name(int(e.winner)), how]
@@ -235,6 +280,8 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 		var parts := []
 		for si in _log.sides.size():
 			parts.append("%s with %d fighters" % [_side_name(si), _log.sides[si].fighters.size()])
+		if parts.size() > 2:
+			return "Before round 1: the armies deploy, each side against every other: %s." % RulerRules._and_list(parts)
 		return "Before round 1: the armies deploy, %s." % " against ".join(parts)
 	match String(state.beat):
 		"casts":
@@ -246,6 +293,9 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 			for t in totals:
 				landed += int(t.attacks)
 				hits += int(t.hits)
+			if landed == 0:
+				# Newcomer round 4: "0 of 55 have landed" over bars that had fallen read as a broken count.
+				return "Round %d begins: %d attacks to come, none landed yet." % [n, int(info.attacks)]
 			return "Round %d · attacks: %d of %d have landed, %d %s." % [n, landed, int(info.attacks), hits, "hit" if hits == 1 else "hits"]
 		"wounds":
 			var fell := feed.filter(func(f): return f.kind == "death").size()
@@ -260,6 +310,59 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 						"held": "is held by Iron Discipline"}.get(String(me.result), "")])
 			return "Round %d · morale: %s." % [n, ", ".join(checks) if not checks.is_empty() else "each side checks"]
 	return "Round %d." % n
+
+
+## #265: how a battle of more than two sides ended, naming each side: every side but the winner as it left the field, in
+## the order they left it ("Free Holds broke in round 3", "Thornmane Clans had no one left in round 4"; last, any "still
+## stood when the rounds ran out"), then, when the winner was not simply the last side standing, why it kept the field (a
+## mutual rout, the round cap). "" without an end event. Every word is the log's.
+static func how_it_ended(battle_log: Dictionary) -> String:
+	var end_i := BattleLog.find_event(battle_log, "end")
+	if end_i < 0:
+		return ""
+	var e: Dictionary = battle_log.events[end_i]
+	var sides: Array = battle_log.sides
+	var w := int(e.winner)
+	var left_at := {}  # side -> [event kind, round]
+	for ev in battle_log.events:
+		if (ev.t == "rout" or ev.t == "destroyed") and not left_at.has(int(ev.side)):
+			left_at[int(ev.side)] = [String(ev.t), int(ev.n)]
+	var losers := []
+	for si in sides.size():
+		if si != w:
+			losers.append(si)
+	losers.sort_custom(func(a, b):
+		var ra := int(left_at[a][1]) if left_at.has(a) else 1 << 20
+		var rb := int(left_at[b][1]) if left_at.has(b) else 1 << 20
+		return ra < rb or (ra == rb and a < b))
+	var parts := []
+	for si in losers:
+		var name := String(sides[si].name)
+		if left_at.has(si):
+			parts.append("%s %s in round %d" % [name, "broke" if left_at[si][0] == "rout" else "had no one left", int(left_at[si][1])])
+		else:
+			parts.append("%s still stood when the rounds ran out" % name)
+	var text := RulerRules._and_list(parts)
+	if w < 0 or w >= sides.size():
+		return text
+	var wname := String(sides[w].name)
+	match String(e.how):
+		"mutual":
+			text += "; %s broke in round %d too, but had lost the least, so it kept the field" % [wname, int(e.rounds)]
+		"round_cap":
+			text += "; the defender held" if sides[w].get("defender", false) else "; %s had the most of its strength left" % wname
+	return text
+
+
+## #265: the result of a battle of more than two sides in one sentence, naming each side: "Aurel Crown won after 4 rounds:
+## Free Holds broke in round 3 and Thornmane Clans broke in round 4." (how_it_ended). "" without an end event.
+static func result_sentence(battle_log: Dictionary) -> String:
+	var end_i := BattleLog.find_event(battle_log, "end")
+	if end_i < 0:
+		return ""
+	var e: Dictionary = battle_log.events[end_i]
+	var n := int(e.rounds)
+	return "%s won after %d %s: %s." % [String(battle_log.sides[int(e.winner)].name), n, "round" if n == 1 else "rounds", how_it_ended(battle_log)]
 
 
 func _totals_text(totals: Array) -> String:

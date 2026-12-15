@@ -85,11 +85,58 @@ static func _sallies_at(state: GameState, province_id: String, orders: Array, re
 	return out
 
 
-## "likely win (21 of 24 test battles)" for siege_odds' result; "" when there are no odds.
+## "likely win · won 21 of 24 test battles" for siege_odds' result (Forecast.odds_text: the one odds format, newcomer round 2); ""
+## when there are no odds.
 static func odds_text(odds: Dictionary) -> String:
 	if odds.is_empty() or not odds.has("label"):
 		return ""
-	return "%s (%d of %d test battles)" % [String(odds.label), int(odds.get("wins", 0)), int(odds.get("samples", 0))]
+	return Forecast.odds_text(odds)
+
+
+## The garrison of the fort `province_id` as `viewer` may state it (FogView.garrison_of at the viewer's sight level there: exact in
+## clear sight, "≈" glimpsed, "?" out of sight), and the viewer's own fighters standing there. {"garrison" (garrison_of's), "yours"}.
+## Newcomer round 1 first saw Fangridge's ≈210 on turn 32, after a sally had destroyed an army parked at its walls.
+static func garrison_facts(state: GameState, viewer: String, province_id: String) -> Dictionary:
+	var level := ""
+	if Forecast.is_fog_view(state):
+		level = String(FogRules.sight(state, viewer).get(province_id, FogRules.VEILED))
+	var yours := 0
+	for a in state.armies:
+		if a.location == province_id and a.owner == viewer:
+			yours += a.units.size() + (1 if a.commander != null else 0) + (1 if a.ruler != null else 0)
+	return {"garrison": FogView.garrison_of(state, province_id, level), "yours": yours}
+
+
+## The sally risk of `viewer`'s armies besieging `province_id` (newcomer round 1: 22 units parked at Fangridge's walls were destroyed
+## by a sally from a garrison they never saw counted): how big the garrison is (as fog allows), and the odds if it comes out, which
+## are breach_odds' (the battle in the open where the garrison keeps its cover: a sally, or the breach), with `orders` queued. A lost
+## battle destroys every army of yours there. {"show": false} where no siege of yours stands. Otherwise {"show", "text", "tip",
+## "odds" (siege_odds'), "risky" (the odds are not a likely win), "walls_down"}.
+static func sally_risk(state: GameState, viewer: String, province_id: String, orders: Array) -> Dictionary:
+	var p := state.find_province(province_id) if state != null else null
+	if p == null or not state.sieges or p.fort_level <= 0 or p.owner == viewer:
+		return {"show": false}
+	if not SiegeRules.besiegers(state, province_id).any(func(a): return a.owner == viewer) or SiegeRules.garrison(state, province_id).is_empty():
+		return {"show": false}
+	var facts := garrison_facts(state, viewer, province_id)
+	var g: Dictionary = facts.garrison
+	var odds := siege_odds("breach", state, viewer, province_id, orders)
+	var words := odds_text(odds)
+	var risky := not odds.is_empty() and String(odds.get("label", "")) != "likely win"
+	var size := "%s %s" % [String(g.text), "fighter" if int(g.count) == 1 and not bool(g.approx) else "fighters"] if bool(g.known) else "not known"
+	var text := ""
+	if p.walls <= 0:
+		text = "%s's walls are down: the battle through the breach comes this turn on its own. Its garrison: %s; yours there: %d." % [p.name, size, int(facts.yours)]
+		if not words.is_empty():
+			text += " Odds: %s." % words
+	else:
+		text = "Besieging %s: its garrison is %s; yours there: %d. If it sallies out (it may, any turn)%s" % [p.name, size, int(facts.yours),
+			": %s." % words if not words.is_empty() else "."]
+	if risky:
+		text += " A lost battle destroys every army of yours there."
+	var tip := "%s %s" % [FogView.garrison_words(p.name, g),
+		"A besieged garrison can come out of its gate and fight your siege lines in the open, keeping +%d cover from its walls. The odds fight that battle with the real rules, against the garrison as you see it, with your queued orders. There are no retreats: the side that loses a battle loses every army it had there. To avoid it, storm while you are stronger, bring more armies, or march away." % FortData.COVER_DEFENSE]
+	return {"show": true, "text": text, "tip": tip, "odds": odds, "risky": risky, "walls_down": p.walls <= 0}
 
 
 ## siege_odds' result as a breakdown whose total is the test battles won (the number odds_text shows), with the
@@ -118,6 +165,29 @@ static func state_of(state: GameState, province_id: String) -> String:
 	if not p.works.is_empty():
 		return "building"
 	return "quiet" if p.fort_level > 0 else ""
+
+
+## Armies as one phrase: "the Crown's 3rd and King Corvane I". Newcomer round 6 (t39: "an army of Thornmane Clans" seven times in one
+## sentence): armies that go by the same words (a rival's armies the viewer can't number) are counted once, "7 Thornmane Clans armies",
+## in the order the first of each came.
+static func army_list(state: GameState, armies: Array) -> String:
+	var order := []
+	var counts := {}
+	var owners := {}
+	for a in armies:
+		var n := TurnReportText.army_name(state, a.id, a.owner)
+		if not counts.has(n):
+			order.append(n)
+			counts[n] = 0
+			owners[n] = a.owner
+		counts[n] = int(counts[n]) + 1
+	var parts := []
+	for n in order:
+		if int(counts[n]) == 1:
+			parts.append(n)
+		else:
+			parts.append("%d %s armies" % [int(counts[n]), TurnResolver._faction_name(state, String(owners[n]))])
+	return RulerRules._and_list(parts)
 
 
 ## The besieging faction's name ("" when there is none).
@@ -215,16 +285,20 @@ static func needs_you(state: GameState, viewer: String, report_turn: int) -> Arr
 		var outside := SiegeRules.besiegers(state, p.id).filter(func(a): return a.owner == viewer)
 		if not mine and outside.is_empty():
 			continue
+		# Newcomer round 5: at your own capital, what is at stake.
+		var stake := ""
+		if mine and state.find_faction(viewer) != null and state.find_faction(viewer).capital == p.id:
+			stake = " " + Forecast.capital_stake_text(state, viewer)
 		if p.walls <= 0:
 			var odds := odds_text(siege_odds("breach", state, viewer, p.id, []))
-			out.append({"text": "%s's walls are down. %s you fight there in the open, unless you leave%s." % [p.name,
-				RulerRules._cap(TurnReportText.reader_turn(turn, turn)), ": odds %s" % odds if not odds.is_empty() else ""], "province": p.id, "codex": "breach"})
+			out.append({"text": "%s's walls are down. %s you fight there in the open, unless you leave%s.%s" % [RulerRules._cap(p.name),  # #284: the Long Vigil
+				RulerRules._cap(TurnReportText.reader_turn(turn, turn)), ": odds %s" % odds if not odds.is_empty() else "", stake], "province": p.id, "codex": "breach"})
 			continue
 		var dmg := SiegeRules.siege_damage_at(state, p.id)
 		var end := SiegeRules.breach_turn(p.walls, int(dmg.total), turn)
 		var when := TurnReportText.reader_end(end, turn)
 		if mine:
-			out.append({"text": "Your fort at %s is besieged: its walls reach 0 %s, %s. Sally, send relief, or hold." % [p.name, when, IF_THEY_STAY],
+			out.append({"text": "Your fort at %s is besieged: its walls reach 0 %s, %s. Sally, send relief, or hold.%s" % [p.name, when, IF_THEY_STAY, stake],
 				"province": p.id, "codex": "siege"})
 		else:
 			out.append({"text": "Your armies besiege %s: storm, wait for the walls to reach 0 %s, or leave." % [p.name, when],

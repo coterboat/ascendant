@@ -61,6 +61,7 @@ const Scenery := preload("res://world3d/battle_scenery.gd")
 const SiegeBoard := preload("res://world3d/siege_board.gd")
 const SpellFx := preload("res://world3d/spell_fx.gd")
 const SpellPlan := preload("res://world3d/spell_plan.gd")
+const Staging := preload("res://world3d/battle_staging.gd")
 
 ## The field's band the camera frames the battle in (field pixels kept clear at the top for the round banner,
 ## the moment toast and the morale tags, and at the sides and bottom).
@@ -107,6 +108,7 @@ var stage_fort: Node3D
 var scenery: Node3D ## M3c S-5: a battle at walls' ladders, trunk, camp and engines (world3d/battle_scenery.gd)
 var _walls_plate := Rect2() ## where the walls' plate is drawn now (field coordinates), or an empty rect
 var plan := {}
+var approach := {} ## "Lines that meet" (BattleStaging.approach): the sides march into contact in round 1; {"on": false} at walls
 var groups := {} ## M3 3.4's files (BattleFormation.groups_of): {} while every fighter is its own figure
 var game_state: GameState = null ## the state play() was given (the factions' transformations), or null
 var dive_from_board := true ## #125: opened by the host (play()), dive from the board's camera (Board3D.view_rig)
@@ -457,7 +459,11 @@ func _world_info() -> Dictionary:
 	for i in terrain.ids.size():
 		if terrain.has_fort[i] and not terrain.is_capital[i]:
 			forts[terrain.ids[i]] = WorldView.fort_spot(terrain, i)
-	return {"fortresses": fz, "forts": forts, "walls": _walls_info(), "engines": _besieging_engines()}
+	var caps := {}  # CW gaps: the game's capitals, so a Candlewake side stands toward its own (BattleFormation.capitals_of)
+	if game_state != null:
+		for f in game_state.factions:
+			caps[String(f.id)] = String(f.capital)
+	return {"fortresses": fz, "forts": forts, "walls": _walls_info(), "engines": _besieging_engines(), "capitals": caps}
 
 
 # --- battles at walls (M3c S-5, #103; world3d/battle_walls.gd) --------------------------------------------------
@@ -571,8 +577,6 @@ func show_battle(battle_log: Dictionary, report: Dictionary = {}, seats: Array =
 	_hint_seen = bool(st.first_hint_seen)
 	visible = true
 	var problem := BattlePlayer.playback_problem(battle_log)
-	if problem.is_empty() and battle_log.get("sides", []).size() != 2:
-		problem = "Battles with more than two sides can't be watched yet."
 	if not problem.is_empty():
 		_show_message(problem)
 		return problem
@@ -587,7 +591,8 @@ func show_battle(battle_log: Dictionary, report: Dictionary = {}, seats: Array =
 	for s in _log.sides:
 		_side_seat.append(order.find(String(s.faction)))
 		_massed.append(s.fighters.size() > MASSED)
-	_held_by = [-1, -1]
+	_held_by = _per_side(-1)
+	_ensure_plates(_log.sides.size())
 	if player != null:
 		_disconnect_player()
 	player = BattlePlayer.new(_log, _report)
@@ -638,6 +643,7 @@ func _build_field() -> void:
 	_glyph_cards = []
 	effects.clear()
 	plan = {}
+	approach = {}
 	if not built and not land_ready():
 		_field_pending = true
 		_show_message("Preparing the land for this battle...")
@@ -673,6 +679,10 @@ func _build_field() -> void:
 	for si in _log.sides.size():
 		transformations.append(transformation_of(si))
 	figures.build(_log, plan, _side_colours, _side_lin, emblems, factions, groups, transformations)
+	approach = Staging.approach(plan, _log.sides.size())
+	figures.set_approach(approach)  ## the places move into contact; each figure keeps where its march starts
+	if player.time() < float(approach.get("dur", 0.0)):
+		figures.start_approach(0.0, float(approach["dur"]))
 	var wl: Dictionary = plan.get("walls", {})
 	if wl.is_empty():
 		scenery.clear()
@@ -706,6 +716,52 @@ func _build_field() -> void:
 	var near: int = plan["near"]
 	var far: int = plan["far"]
 	layout = {"left": near if left_near else far, "right": far if left_near else near, "scale": 1.0, "slots": plan["slots"]}
+	if _log.sides.size() > 2:
+		_screen_groups(left_near)
+		## #265: the sides stand round the middle, so a cloth that follows its bearer could show the camera its edge: every
+		## banner's cloth turns to the framing instead (as one wind would blow them)
+		var cloth := []
+		for si in _log.sides.size():
+			cloth.append(deg_to_rad(float(goal.get("yaw", 0.0))))
+		figures.banner_yaw = cloth
+
+
+## #265: with more than two sides, which sides the framing shows on the screen's left half and which on its right, each half
+## top to bottom (the side plates over the land follow it: layout "groups" and "order"), and whether the near side is on the
+## left (what F keeps on its half when it frames the battle again: layout "near_left"). Each side counts where the middle of
+## its figures lands on screen.
+func _screen_groups(left_near: bool) -> void:
+	var at := []
+	var mid := 0.0
+	for si in _log.sides.size():
+		var sum := Vector2.ZERO
+		var n := 0
+		for fid in _log.sides[si].fighters:
+			var sl = plan["slots"][int(fid)]
+			if sl == null:
+				continue
+			var p: Vector2 = sl["pos"]
+			sum += Cam.project(goal, _view, Vector3(p.x, float(sl["y"]), p.y))
+			n += 1
+		at.append(sum / maxf(1.0, float(n)))
+		mid += (at[-1] as Vector2).x
+	mid /= float(at.size())
+	var order := range(_log.sides.size())
+	order.sort_custom(func(a, b): return (at[a] as Vector2).x < (at[b] as Vector2).x or ((at[a] as Vector2).x == (at[b] as Vector2).x and a < b))
+	## at least one side on each half: the leftmost sides up to the middle of the screen's spread
+	var on_left := 0
+	for si in order:
+		if (at[si] as Vector2).x < mid:
+			on_left += 1
+	on_left = clampi(on_left, 1, order.size() - 1)
+	var groups := [order.slice(0, on_left), order.slice(on_left)]
+	for g in groups:
+		(g as Array).sort_custom(func(a, b): return (at[a] as Vector2).y < (at[b] as Vector2).y or ((at[a] as Vector2).y == (at[b] as Vector2).y and a < b))
+	layout["groups"] = groups
+	layout["order"] = groups[0] + groups[1]
+	layout["left"] = int(groups[0][0])
+	layout["right"] = int(groups[1][0])
+	layout["near_left"] = left_near
 
 
 ## Side `si`'s faction's transformation (#125): from the game state play() was given, as the rules read it
@@ -824,12 +880,15 @@ static func place_fort(world: Node3D, faction: String, at: Vector2, yaw: float, 
 ## The field band the camera fills, in view pixels (the view is the field).
 func _band() -> Rect2:
 	var b := stage_band()
-	var r := Rect2(b.position.x + BAND_SIDE, b.position.y + BAND_TOP, b.size.x - BAND_SIDE * 2.0, maxf(40.0, b.size.y - BAND_TOP - BAND_BOTTOM))
+	var top := BAND_TOP + hud_drop() ## #265: with more plates the banner stands lower (hud_drop)
+	var r := Rect2(b.position.x + BAND_SIDE, b.position.y + top, b.size.x - BAND_SIDE * 2.0, maxf(40.0, b.size.y - top - BAND_BOTTOM))
 	return Rect2(r.position * _px, r.size * _px)
 
 
-## The points that must stay in view: every fighter's feet and head. With `los`, each one's upper body
-## instead (what the camera must see past hills and walls).
+## The points that must stay in view: every fighter's feet and head, and its flanks at half height. With `los`, each one's upper
+## body instead (what the camera must see past hills and walls). Newcomer round 4 (t01_battle_framing): the sizes are the figure's
+## own as drawn (BattleFigures: its model, the transformed variant included), not the type's plain model, and a figure's width
+## counts, so a big ruler or beast at the edge of the battle is framed whole, not cut by the screen's edge.
 func _points(ids: Array = [], los: bool = false) -> Array:
 	var pts := []
 	var slots: Array = plan.get("slots", [])
@@ -840,11 +899,44 @@ func _points(ids: Array = [], los: bool = false) -> Array:
 			continue
 		var p: Vector2 = s["pos"]
 		var h: float = Formation.height_of(String(_log.fighters[int(fid)].type))
+		var half := 0.0
+		var fi: int = figures.index_of(int(fid)) if figures != null and figures.figs.size() > 0 else -1
+		if fi >= 0:
+			h = float(figures.figs[fi]["h"])
+			half = maxf(float(figures.figs[fi]["w"]), float(figures.figs[fi]["len"])) * 0.5
+		var y := float(s["y"])
 		if los:
-			pts.append(Vector3(p.x, float(s["y"]) + h * 0.7, p.y))
+			pts.append(Vector3(p.x, y + h * 0.7, p.y))
 		else:
-			pts.append(Vector3(p.x, float(s["y"]), p.y))
-			pts.append(Vector3(p.x, float(s["y"]) + h, p.y))
+			var at := [[p, y]]
+			if fi >= 0 and figures.figs[fi].has("from"):
+				## "Lines that meet": the battle opens with everyone a step behind, where their march into contact starts
+				var fp: Vector2 = figures.figs[fi]["from"]
+				at.append([fp, maxf(terrain.height_at(fp), 0.0) if terrain != null else y])
+			for a in at:
+				var q: Vector2 = a[0]
+				var qy: float = a[1]
+				pts.append(Vector3(q.x, qy, q.y))
+				pts.append(Vector3(q.x, qy + h, q.y))
+				if half > 0.0:
+					for d in [Vector2(half, 0.0), Vector2(-half, 0.0), Vector2(0.0, half), Vector2(0.0, -half)]:
+						pts.append(Vector3(q.x + d.x, qy + h * 0.5, q.y + d.y))
+	## newcomer round 4 (t01_battle_framing): the whole battle keeps its standard bearers and musicians in view too (a side's
+	## musician stood at the screen's edge, half cut, until F)
+	if ids.is_empty() and not los and figures != null:
+		for i in range(figures.n_fighters, figures.figs.size()):
+			var f: Dictionary = figures.figs[i]
+			var fh := float(f["h"])
+			var r := maxf(float(f["w"]), float(f["len"])) * 0.5
+			var places := [f["home"]]
+			if f.has("from"):
+				places.append(f["from"])  ## "Lines that meet": where its march starts
+			for hp: Vector2 in places:
+				var fy := float(f["y"]) if hp == (f["home"] as Vector2) else (maxf(terrain.height_at(hp), 0.0) if terrain != null else float(f["y"]))
+				pts.append(Vector3(hp.x, fy, hp.y))
+				pts.append(Vector3(hp.x, fy + fh, hp.y))
+				for d in [Vector2(r, 0.0), Vector2(-r, 0.0), Vector2(0.0, r), Vector2(0.0, -r)]:
+					pts.append(Vector3(hp.x + d.x, fy + fh * 0.5, hp.y + d.y))
 	## M3c S-5: the whole battle also keeps the walls it stands at (their gate-side corners and tops) and the besiegers' camp in view
 	if ids.is_empty() and not los:
 		pts.append_array(plan.get("walls", {}).get("frame_extra", []))
@@ -882,7 +974,7 @@ func _frame_all() -> Dictionary:
 	var opts := {"obstacles": _obstacles(), "defender_right": dr, "los": _points([], true)}
 	if layout.has("left") and layout.get("slots") == plan.get("slots"):
 		## the battle is on screen already: keep its sides where their strength bars are
-		opts["near_left"] = int(layout["left"]) == int(plan["near"])
+		opts["near_left"] = bool(layout["near_left"]) if layout.has("near_left") else int(layout["left"]) == int(plan["near"])
 	return Cam.frame(terrain, _points(), _band(), _view, plan["axis"], opts)
 
 
@@ -1053,6 +1145,11 @@ func tick(delta: float) -> void:
 
 
 
+## #265: a side plate added for a battle of more sides: its morale tag sits on the dark backing too.
+func _plate_added(k: int) -> void:
+	back_label(tag_labels[k])
+
+
 ## A label over the land on a dark backing (PANEL_BG at LABEL_BACKING, rounded), its outline off.
 static func back_label(l: Label) -> void:
 	var sb := StyleBoxFlat.new()
@@ -1069,7 +1166,8 @@ static func back_label(l: Label) -> void:
 
 
 ## Shrinks each label over the land to its words, so its backing is only as wide as they are: the banner and
-## the moment's line centred over the field, the morale tags at their side's edge.
+## the moment's line centred over the field, the morale tags at their side's edge (#265: with more than two sides, each
+## under its own plate, at most as wide as the plate, wrapping to a second line past that).
 func _fit_land_labels() -> void:
 	var fw := field_width()
 	for l in [banner_label, toast_label]:
@@ -1080,10 +1178,19 @@ func _fit_land_labels() -> void:
 		if absf(lab.size.x - w) > 0.5:
 			lab.size.x = w
 		lab.position.x = roundf((fw - w) / 2.0)
-	for k in 2:
+	var many := plates_used() > 2
+	for k in (plates_used() if many else 2):
 		var tag: Label = tag_labels[k]
 		tag.visible = not tag.text.is_empty()
 		if tag.text.is_empty():
+			continue
+		if many:
+			var pr := _tag_rect(k, fw)
+			var font := tag.get_theme_font("font")
+			var words: float = font.get_string_size(tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tag.get_theme_font_size("font_size")).x + 22.0
+			var w3 := minf(words, pr.size.x)
+			tag.size.x = w3
+			tag.position.x = pr.position.x if not plate_on_right(k) else pr.end.x - w3
 			continue
 		var w2: float = tag.get_minimum_size().x
 		tag.size.x = w2
@@ -1178,7 +1285,9 @@ func _on_beat(b: Dictionary, st: Dictionary) -> void:
 	var now := float(b.t)
 	match String(b.kind):
 		"deploy":
-			if not reduced_motion:
+			if bool(approach.get("on", false)):
+				figures.start_approach(now, float(approach["dur"]))  ## "Lines that meet": everyone marches into contact
+			elif not reduced_motion:
 				var wl: Dictionary = plan.get("walls", {})
 				var march: Dictionary = wl.get("march", {})
 				for i in figures.figs.size():
@@ -1334,20 +1443,19 @@ func _on_beat(b: Dictionary, st: Dictionary) -> void:
 			_bars_dirty = true
 			_glyphs_dirty_3d = true
 		"aftermath":
+			## "Lines that meet" (BattleStaging): the losers still standing when the battle ends turn and run (it fires with the end),
+			## as a side that breaks does; their armies are lost with them
 			for fid3 in b.data.lost:
 				var i6: int = figures.index_of(int(fid3))
 				if i6 >= 0 and String(figures.figs[i6]["hold"]) == "stand" and Figures.hold_of(figures.members_of(i6), st) != "stand":
-					figures.set_hold(i6, "gone")
-					figures.add_motion(i6, {"kind": "fade", "t0": now, "dur": Figures.FADE})
+					_rout_figure(i6, now, BattlePlayer.ROUT)
 			var loser_out := []
 			for si2 in _log.sides.size():
 				loser_out.append(int(st.winner) >= 0 and si2 != int(st.winner))
 			for si3 in _log.sides.size():
 				if loser_out[si3]:
 					for i8 in figures.extras_of(si3):
-						if String(figures.figs[i8]["hold"]) == "stand":
-							figures.set_hold(i8, "gone")
-							figures.add_motion(i8, {"kind": "fade", "t0": now, "dur": Figures.FADE})
+						_rout_figure(i8, now, BattlePlayer.ROUT)
 			_glyphs_dirty_3d = true
 		"result":
 			_show_end_card()
@@ -1365,6 +1473,9 @@ func _rout_figure(i: int, now: float, dur: float) -> void:
 		var back: Vector2 = f["back"]
 		var away: Vector2 = (back - home)
 		var axis: Vector2 = plan["axis"]
+		var dirs: Array = plan.get("dirs", [])
+		if int(f["side"]) < dirs.size():
+			axis = dirs[int(f["side"])] ## #265: a side of a battle of more sides runs out its own way, away from the middle
 		## straight back along the battle's axis, from where it stands
 		var depth: float = absf(away.dot(axis))
 		var to: Vector2 = home + axis * signf(away.dot(axis)) * depth
@@ -1477,6 +1588,8 @@ func _on_seeked(st: Dictionary) -> void:
 		var so: Dictionary = st.sides[si]
 		out_sides.append(String(so.out) != "" or (int(st.winner) >= 0 and si != int(st.winner) and _aftermath_done(st)))
 	figures.snap(st, out_sides)
+	if player.time() < float(approach.get("dur", 0.0)):
+		figures.start_approach(0.0, float(approach["dur"]))  ## sought into the approach: the march goes on from where it is
 	figures.sync(player.time(), true)
 	_step_projectiles(player.time())
 	_glyphs_dirty_3d = true
@@ -1815,8 +1928,8 @@ func _refresh_glyph_cache() -> void:
 
 # --- tab order, hover, selection -------------------------------------------------------------------------
 
-## Tab order (M3 5.3): the screen's left side first, then the right; each side front rank to back line,
-## each line file by file.
+## Tab order (M3 5.3): the screen's left side first, then the right (#265: with more sides, plate by plate); each side
+## front rank to back line, each line file by file.
 func _tab_order() -> Array:
 	var ids := []
 	for f in _log.fighters:
@@ -1829,8 +1942,8 @@ func _tab_order() -> Array:
 	ids.sort_custom(func(a, b):
 		var sa: Dictionary = slots[a]
 		var sb: Dictionary = slots[b]
-		var ka := [0 if int(sa.side) == left else 1, int(sa.tier), int(sa.line), int(sa.file), a]
-		var kb := [0 if int(sb.side) == left else 1, int(sb.tier), int(sb.line), int(sb.file), b]
+		var ka := [_slot_of_side(int(sa.side)), int(sa.tier), int(sa.line), int(sa.file), a]
+		var kb := [_slot_of_side(int(sb.side)), int(sb.tier), int(sb.line), int(sb.file), b]
 		for k in ka.size():
 			if ka[k] != kb[k]:
 				return ka[k] < kb[k]
@@ -2228,7 +2341,8 @@ func _draw_overlay(ci: CanvasItem) -> void:
 		var rect := _words_rect(font, String(n["text"]), int(n["size"]), shown)
 		if bool(n.get("tag", false)):
 			var band := stage_band()
-			rect = place_words(rect, placed, Rect2(Vector2(0.0, band.position.y + WORDS_TOP), Vector2(field_width(), band.size.y - WORDS_TOP)))
+			var top := WORDS_TOP + hud_drop() ## #265: under the banner and the moment's line, lower with more plates
+			rect = place_words(rect, placed, Rect2(Vector2(0.0, band.position.y + top), Vector2(field_width(), band.size.y - top)))
 			shown = Vector2(rect.position.x + rect.size.x * 0.5, rect.end.y - 4.0)
 			pos = shown + Vector2(0, rise)
 		placed.append(rect)
@@ -2477,7 +2591,7 @@ static func stage_rows(seat: int = 0) -> Array:
 			"BattleStage3D.draw_streak", func(ci: CanvasItem, r: Rect2):
 				draw_streak(ci, PackedVector2Array([r.position + Vector2(10, r.size.y - 6), r.get_center() + Vector2(-6, -12), r.end - Vector2(14, 10)]), UiPalette.GILT),
 			"Wings: with reduced motion the fighter stays put and a gilt bolt carries the attack."),
-		BattleLegend._row("rout3d", "Fleeing", "A side that broke: its fighters turn and run for the back of the field and are gone.", "battle_morale", "BattleStage3D.figure_colour",
+		BattleLegend._row("rout3d", "Fleeing", "A side that broke, or the losers still standing when the battle ends: its fighters turn and run for the back of the field and are gone.", "battle_morale", "BattleStage3D.figure_colour",
 			func(ci: CanvasItem, r: Rect2):
 				fig.call(ci, r.get_center() + Vector2(14, 14), 24.0, Color(col, 0.6), false)
 				_arrow(ci, r.get_center() + Vector2(-2, 0), r.get_center() + Vector2(-32, 0)),
@@ -2529,7 +2643,7 @@ static func stage_rows(seat: int = 0) -> Array:
 				var top := SiegeRules.walls_max(2)
 				var sample := FortView.siege_chip({"kind": "storm", "walls": top, "walls_max": top, "walls_defense": SiegeRules.walls_defense(top)})
 				draw_walls_plate(ci, BattleLegend._font(ci), r.get_center() + Vector2(0, 14), String(sample.text).get_slice(" (", 0).replace("Walls: ", ""), top, top, r, 11)),
-		BattleLegend._row("file3d", "\"×3\" beside a plate", "In a battle of more than 280 fighters one figure stands for a file of a few fighters of the same army and type (M3's files). Once a file loses someone, the badge counts those still standing; hover it to see each one.",
+		BattleLegend._row("file3d", "\"×3\" beside a plate", "In a battle of more than 280 fighters one figure stands for a file of a few fighters of the same army and type. Once a file loses someone, the badge counts those still standing; hover it to see each one.",
 			"battle_formation", "BattleStage3D.draw_file_badge", func(ci: CanvasItem, r: Rect2):
 				BattleCard.draw_hp_bar(ci, Rect2(r.get_center() + Vector2(-8, -3), Vector2(30, 6)), 14, 24, 0)
 				draw_file_badge(ci, BattleLegend._font(ci), r.get_center() + Vector2(-11, 0), 3)),

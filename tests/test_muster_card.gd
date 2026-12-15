@@ -7,6 +7,7 @@ extends "res://tests/test_case.gd"
 
 const Kit := preload("res://tests/muster_test_kit.gd")
 const FortTest := preload("res://tests/test_fort_panel.gd")
+const InputProbe := preload("res://tests/muster_input_probe.gd")
 const MAP_SCENE := "res://ui/map_screen.tscn"
 const CROWN := "kingdom"
 const CLANS := "beasts"
@@ -468,4 +469,131 @@ func test_cards_read_the_board_the_plan_leaves() -> void:
 	# The province card lists the new army too.
 	map.select_province("crownkeep")
 	assert_true(map.details.find_children("ArmyRow_kingdom-3", "", true, false).size() >= 1, "the province card shows it")
+	map.free()
+
+
+# --- real input (CRASH-1, #249) ----------------------------------------------------------------------------------------------------------
+
+## Splitting an army crashed Alex's game (signal 11 in Viewport::_drop_mouse_over): the pointer moved from Split onto a line of its
+## forecast, Split's mouse_exited rebuilt the forecast and freed that line, and Godot kept it as the hovered control. The runner's tests
+## run before the scene tree is live, so no mouse event is routed in them: tests/muster_input_probe.gd is a real main loop in a child
+## process that sends mouse events through Input at the default game, checks after each one that Godot's hovered control is in the
+## tree, and clicks and drags every muster action, Cancel muster, Recruit and the fort panel in a siege (the same arrangement as the
+## card click probe). Errors count while its input runs, between its INPUT_BEGIN and INPUT_END lines (the probe also fails a check for
+## each one). What its setup or its exit prints is noted, not counted: on a loaded machine its land bake once printed renderer errors
+## there, before any input (the probe now bakes the land on the main thread).
+func test_real_input_on_armies_here_never_leaves_godot_hovering_a_freed_control() -> void:
+	var scratch := "user://muster_input_probe"
+	var cmd := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/muster_input_probe.gd"]
+	var output := []
+	var code := OS.execute(OS.get_executable_path(), cmd, output, true)
+	var text := "\n".join(output)
+	var passed := 0
+	var failed := []
+	var errors := []  # printed while the probe's input ran
+	var outside := []  # printed by its setup or its exit
+	var counting := not text.contains(InputProbe.INPUT_BEGIN)  # a probe that never got to its input: every line counts
+	for line in text.split("\n"):
+		if line.begins_with(InputProbe.INPUT_BEGIN):
+			counting = true
+		elif line.begins_with(InputProbe.INPUT_END):
+			counting = false
+		elif line.begins_with("PASS "):
+			passed += 1
+		elif line.begins_with("FAIL "):
+			failed.append(line)
+		elif line.contains("ERROR"):
+			if counting:
+				errors.append(line)
+			else:
+				outside.append(line)
+	assert_true(passed >= 40, "the probe ran its checks (exit code %d, %d passed): %s" % [code, passed, text.right(600)])
+	assert_eq(failed, [], "no real-input check of Armies here failed")
+	assert_eq(errors, [], "and no error was printed while its input ran")
+	assert_true(text.contains("MUSTER_PROBE OK"), "and it said so (exit code %d)" % code)
+	if not outside.is_empty():
+		_notes.append("the probe's setup or exit printed %d error lines, not counted (not its input's): %s" % [outside.size(), outside.slice(0, 3)])
+	_remove_tree(scratch)
+
+
+static func _remove_tree(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for sub in DirAccess.get_directories_at(path):
+		_remove_tree(path.path_join(sub))
+	for file in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	DirAccess.remove_absolute(path)
+
+
+## Newcomer playtest (12-09, turns 4 and 30): after a merge the card of the army merged away said only "This army is no longer on
+## the map", which read as if it had died. It says where the army goes and when, and offers the way to the army it joins.
+func test_a_merged_armys_card_says_where_it_goes_and_shows_the_way() -> void:
+	var t := _two_armies()
+	var map: MapScreen = t.map
+	var b: Army = t.b
+	var a: Army = t.a
+	map.select_army(b.id)
+	assert_eq(map.queue_muster(MusterOrder.merge(b.id, a.id)), "", "the merge is queued")
+	# Newcomer round 2: the card stays open, on the army the fighters went to (MapScreen._follow_vanished_army).
+	assert_eq(map.selected_army_id, a.id, "the selection follows the fighters to the army they join")
+	assert_true(map.cards.visible and map.cards.mode == "army", "the card stays open")
+	# The merged army's own card, shown on purpose, still says where it goes.
+	map.cards.show_army(b.id, b.location)
+	var card := _card(map)
+	var text := " ".join(_texts(card))
+	assert_false(text.contains("no longer on the map"), "never reads as if the army died: %s" % text)
+	var into := TurnReportText.army_name(map.board_state(), a.id, CROWN)
+	assert_true(text.contains("merges into %s when the turn ends" % into), text)
+	assert_true(text.contains("order 1"), "names its order in the tray: %s" % text)
+	var line := card.find_child("MergedLine", true, false) as Label
+	assert_true(line != null and not line.tooltip_text.is_empty(), "the line explains itself on hover")
+	var go := card.find_child("ShowMergedInto", true, false) as Button
+	assert_true(go != null and go.text == "Show %s" % into, "a button to the army it joins")
+	go.pressed.emit()
+	assert_eq(map.selected_army_id, a.id, "and it selects that army")
+	map.free()
+
+
+func test_a_merge_is_never_dropped_by_a_click_meant_for_another_card() -> void:
+	# Newcomer round 13 (t15): "Merge all into the Crown's 6th", then March: both orders stood. The player's next routine click, on the
+	# capital's plates, landed on the merge's mark and opened its order card; the click after it, where the province card's Recruit sits,
+	# was that card's Cancel muster. The bar went from "1 Merge, 2 → Goldmead" to "1 → Goldmead" and the 6th marched alone, leaving 22
+	# behind. The order card's first action is Keep order, and before any click the card says what cancelling the merge would do.
+	var t := _two_armies("sieges")
+	var map: MapScreen = t.map
+	var a: Army = t.a
+	var b: Army = t.b
+	var s: GameState = t.state
+	map.select_army(b.id)
+	assert_eq(map.queue_muster(MusterOrder.merge(b.id, a.id)), "", "Merge all is ordered")
+	var to := String(s.find_province(a.location).neighbors[0])
+	assert_eq(map.queue_move(a.id, to), "", "and the army it joins marches")
+	assert_eq(map.orders.orders().size(), 2, "both orders stand")
+	map.show_order(0)
+	assert_eq(map.cards.mode, "order", "the merge's card")
+	var actions := _node(map.details, "OrderActions") as Control
+	var first := actions.get_child(0) as Button
+	assert_eq(String(first.name), "KeepButton", "the first action, where other cards put Recruit or March, takes nothing back")
+	var cancel := _node(actions, "CancelButton") as Button
+	assert_true(cancel.get_index() > first.get_index(), "Cancel muster is not first")
+	var from := TurnReportText.army_name(s, b.id, CROWN)
+	var into := TurnReportText.army_name(s, a.id, CROWN)
+	var dest := s.find_province(to).name
+	var warn := _node(map.details, "CancelWarning") as Label
+	assert_true(warn != null and warn.visible, "the card says, before any click, what cancelling the merge does")
+	if warn == null:
+		map.free()
+		return
+	assert_true(warn.text.contains(from) and warn.text.contains("stays") and warn.text.contains(into) and warn.text.contains(dest),
+		"plainly: %s" % warn.text)
+	assert_true(cancel.tooltip_text.replace("\n", " ").contains(dest), "its hover too: %s" % cancel.tooltip_text)
+	first.pressed.emit()
+	assert_eq(map.orders.orders().size(), 2, "Keep order keeps both")
+	assert_true(map.cards.mode != "order", "and leaves the order's card")
+	# A real Cancel still cancels, and the status line says what it meant.
+	map.show_order(0)
+	(_node(map.details, "CancelButton") as Button).pressed.emit()
+	assert_eq(map.orders.orders().size(), 1, "cancelled on purpose: the merge goes")
+	assert_true(map.status_text.contains("stays") and map.status_text.contains(dest), "and the line says so: %s" % map.status_text)
 	map.free()

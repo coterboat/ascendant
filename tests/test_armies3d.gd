@@ -471,6 +471,10 @@ func test_the_playback_plays_the_reports_phases_with_captions_and_beats() -> voi
 		assert_eq(keys.has("movement"), not plan["marches"].is_empty(), "Movement plays when armies march")
 		assert_eq(keys.has("battles"), not plan["battles"].is_empty(), "Battles when battles were fought")
 		assert_eq(keys.has("capture"), not plan["captures"].is_empty(), "Captures when land changed hands")
+		for p in phases:  # newcomer round 5: "Movement · 6 armies march" for 40 s at 1x
+			if p["key"] == "movement" and p == phases.filter(func(x): return x["key"] == "movement")[0]:
+				assert_true(float(p["t1"]) - float(p["t0"]) <= b.armies.MOVE_CAP + 0.01, "turn %d: the movement lasts at most %.1f s (%.2f)" % [
+					after.current_turn, b.armies.MOVE_CAP, float(p["t1"]) - float(p["t0"])])
 		var beats: Array = b.armies.beats()
 		var clash := beats.filter(func(x): return x["kind"] == "clash")
 		var caps := beats.filter(func(x): return x["kind"] == "capture")
@@ -491,6 +495,29 @@ func test_the_playback_plays_the_reports_phases_with_captions_and_beats() -> voi
 		checked += 1
 	assert_true(checked >= 6, "checked over many turns (%d)" % checked)
 	_free_board(b)
+
+
+## Newcomer round 5: a playback whose longest march would take longer than MOVE_CAP at 1x marches every column faster alike; a short one
+## keeps its pace.
+func test_a_long_march_speeds_every_column_up_to_keep_movement_short() -> void:
+	var Armies := load("res://world3d/armies.gd")
+	assert_eq(Armies.move_pace(Armies.MOVE_CAP * 0.5), 1.0, "a short movement keeps its pace")
+	assert_eq(Armies.move_pace(Armies.MOVE_CAP), 1.0)
+	assert_eq(Armies.move_pace(Armies.MOVE_CAP * 10.0), 10.0, "a ten-times-too-long one marches ten times faster")
+
+
+## Newcomer round 5: on a machine drawing a few frames a second Godot hands a frame at most 8 physics ticks of time, and 1x ran at half
+## speed or less. The playback's step is the wall's time since the last frame (at least Godot's delta, at most MAX_STEP).
+func test_the_playback_follows_the_wall_clock() -> void:
+	var a = load("res://world3d/armies.gd").new()
+	assert_eq(a.wall_step(0.016), 0.016, "the first frame takes Godot's delta")
+	OS.delay_msec(300)
+	var s: float = a.wall_step(0.133)  # what Godot gives a frame that took 0.3 s at 60 ticks a second, 8 at most
+	assert_true(s >= 0.29 and s <= a.MAX_STEP, "a frame that took 0.3 s moves the playback 0.3 s: %.3f" % s)
+	OS.delay_msec(900)
+	assert_eq(a.wall_step(0.133), a.MAX_STEP, "a long hitch moves it MAX_STEP at most")
+	assert_true(a.wall_step(0.05) >= 0.05, "never less than Godot's delta")
+	a.free()
 
 
 func test_battles_play_a_strike_and_fall_exchange_and_the_fallen_lie_in_their_pose() -> void:

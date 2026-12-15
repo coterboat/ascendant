@@ -88,6 +88,45 @@ var _want_queued := false
 var _scroll_to := ""
 
 
+## Newcomer round 2 (turn 19): a card that closes or shrinks under the pointer after its own action (Merge all, Cancel, its close
+## button, Esc) left the player's next click to land on the board where its buttons had been, and the board glided to a far province
+## and opened its card. For VACATED_MS after the card gives up part of its rect (but not when it folds into the march strip: a click
+## on the board is then the pick it asks for), a click there does nothing on the board (MapScreen.click_swallowed).
+const VACATED_MS := 700
+var _last_rect := Rect2()
+var _vacated := Rect2()
+var _vacated_ms := -1
+
+
+func _process(_delta: float) -> void:
+	_track_rect()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_RESIZED:
+		_track_rect()
+
+
+## Notes the rect the card covers now; when it gave up part of the last one, outside a march pick, that part is vacated.
+func _track_rect() -> void:
+	var r := get_global_rect() if is_inside_tree() and is_visible_in_tree() else Rect2()
+	if r == _last_rect:
+		return
+	if _last_rect.has_area() and not r.encloses(_last_rect) and not marching:
+		_vacated = _last_rect
+		_vacated_ms = Time.get_ticks_msec()
+	_last_rect = r
+
+
+## True for a click at `global` (viewport coordinates) on the board where this card stood a moment ago (VACATED_MS), and no longer
+## stands: the board ignores it.
+func swallows_click(global: Vector2) -> bool:
+	_track_rect()
+	if _vacated_ms < 0 or Time.get_ticks_msec() - _vacated_ms >= VACATED_MS:
+		return false
+	return _vacated.has_point(global) and not _last_rect.has_point(global)
+
+
 func _init() -> void:
 	name = "SelectionCards"
 	visible = false
@@ -254,7 +293,28 @@ func adopt_forecast(panel: Control) -> void:
 	panel.offset_bottom = 0
 	if not panel.visibility_changed.is_connected(_set_forecast_hint):
 		panel.visibility_changed.connect(_set_forecast_hint)
+	if panel is ForecastGlance and not (panel as ForecastGlance).shown.is_connected(fit_forecast_slot):
+		(panel as ForecastGlance).shown.connect(fit_forecast_slot)
+		panel.visibility_changed.connect(fit_forecast_slot)
+		forecast_slot.resized.connect(fit_forecast_slot)
 	_set_forecast_hint()
+
+
+## Newcomer round 13 (t27): the forecast's lines wrap rather than end in "...", so the slot is as tall as the forecast needs, FORECAST_H
+## at least (the hint's height while nothing is hovered). It changes only while the pointer is on the board, hovering a province.
+func fit_forecast_slot() -> void:
+	var want := FORECAST_H
+	var width := forecast_slot.size.x if forecast_slot.size.x > 1.0 else details.size.x
+	if forecast_glance is ForecastGlance and forecast_glance.visible and width > 1.0:
+		want = maxf(want, (forecast_glance as ForecastGlance).height_for(width))
+	if not is_equal_approx(forecast_slot.custom_minimum_size.y, want):
+		forecast_slot.custom_minimum_size.y = want
+		_want_layout()
+
+
+## The forecast slot's height now (FORECAST_H, or more for a forecast whose lines wrap).
+func forecast_h() -> float:
+	return forecast_slot.custom_minimum_size.y
 
 
 ## What the slot says while nothing is hovered (and nothing at all while a forecast shows).
@@ -337,6 +397,7 @@ func dismiss() -> void:
 
 func is_showing() -> bool:
 	return visible
+
 
 
 ## An order's card closes (its order is gone, or Back): the card under it comes back, or nothing shows.
@@ -433,7 +494,7 @@ func section_open(section: String) -> bool:
 	return bool(_sections.get(section, false))
 
 
-## Opens or closes a section of the open card ("recruit", "fort" on a province, "siege" on an army) and rebuilds the card with it.
+## Opens or closes a section of the open card ("recruit", "fort", "fortify" on a province, "siege" on an army) and rebuilds the card with it.
 func open_section(section: String, on: bool = true) -> void:
 	if section_open(section) == on:
 		return
@@ -462,7 +523,7 @@ func fit(max_height: float) -> void:
 		# The forecast slot shows when the scroll keeps a useful height beside it; in a squeezed card the pinned actions win.
 		var sep := float(details.get_theme_constant("separation"))
 		var pinned_h := (pinned.get_combined_minimum_size().y + sep) if pinned.visible else 0.0
-		_update_forecast_slot(max_height - header_h - padding - pinned_h - FORECAST_H - sep >= FORECAST_SCROLL_MIN)
+		_update_forecast_slot(max_height - header_h - padding - pinned_h - forecast_h() - sep >= FORECAST_SCROLL_MIN)
 	var room := maxf(max_height - header_h - padding - _pinned_height(), SCROLL_MIN)
 	var want := clampf(holder.get_combined_minimum_size().y, SCROLL_MIN, room)
 	if not is_equal_approx(scroll.custom_minimum_size.y, want):
@@ -471,13 +532,34 @@ func fit(max_height: float) -> void:
 
 
 ## The height the card asks for now (its content, its header and its padding), before the cap. The strip is as tall as it is.
+## What a card with action buttons asks for: more than any column, so the Table gives it the column's whole height (finite, so the
+## probes' JSON can carry it).
+const FULL_COLUMN := 100000.0
+
+
 func desired_height() -> float:
 	var style := get_theme_stylebox("panel")
 	var padding := style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM)
 	if marching:
 		return strip.get_combined_minimum_size().y + padding
+	if has_actions():
+		return FULL_COLUMN  # the column's whole height (TableHud caps it): see has_actions
 	var header_h := _header.get_combined_minimum_size().y + 4.0
 	return holder.get_combined_minimum_size().y + _pinned_height() + header_h + padding
+
+
+## True when the card shows action buttons (your army's March, your province's Recruit and Fortify, an order's Cancel). Such a card
+## takes the left column's whole height, so its top, and the buttons pinned under its header, stay put however its content grows or
+## shrinks. Docked bottom left and as tall as its content, it grew upward when one of its own buttons opened a section (Recruit,
+## Fortify), and the row slid up under the pointer (newcomer playtest, 12-09). The column is the card's anyway: the board frames the
+## map to its right (TableLayout.framing_area).
+func has_actions() -> bool:
+	if marching or pinned == null or not pinned.visible:
+		return false
+	for c in pinned.get_children():
+		if c is Control and (c as Control).visible:
+			return true
+	return false
 
 
 # --- internals ------------------------------------------------------------------------------------
@@ -507,7 +589,7 @@ func _pinned_height() -> float:
 	if pinned.visible:
 		h += pinned.get_combined_minimum_size().y + sep
 	if forecast_slot.visible and forecast_slot.get_parent() == details:
-		h += FORECAST_H + sep
+		h += forecast_h() + sep
 	return h
 
 

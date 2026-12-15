@@ -47,8 +47,21 @@ func _build() -> void:
 	button = Button.new()
 	button.name = "MoreButton"
 	button.text = "▾ More"
-	button.flat = true
+	button.flat = false  # it draws the tab below
 	button.focus_mode = Control.FOCUS_NONE
+	# Newcomer round 13 (t27): a flat "▾ More" sat over the card's last line, its letters mixed with the line's. It is a small solid
+	# tab in the colour behind the scroll now: the line under it is hidden there, never overprinted (the fade says it goes on).
+	for state_name in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(bg, 1.0)
+		sb.border_color = UiPalette.PANEL_BORDER
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 1
+		sb.content_margin_bottom = 1
+		button.add_theme_stylebox_override(state_name, sb)
 	button.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
 	button.add_theme_color_override("font_color", UiPalette.GILT)
 	button.add_theme_color_override("font_hover_color", UiPalette.TEXT_PRIMARY)

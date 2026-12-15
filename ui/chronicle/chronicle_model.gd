@@ -38,7 +38,7 @@ extends RefCounted
 ##                                                          of the turn, for "what you didn't see"; "needs" a needs() list)
 ##   needs(state, viewer, report_turn, orders = []) -> Array   the current-state "needs you" lines (research, sieges): [{"key", "kind",
 ##                                                          "text", "province", "codex", "variant"}], both screens use it
-##   need_items(needs, state, turn) -> Array                the needs as announcements
+##   need_items(needs, state, report_turn) -> Array         the needs as announcements, dated the turn the player is on
 ##   sorted(items, mode) / filtered(items, hidden_kinds) / counts(items)   the list the column and the stack show
 ##   summary(items, report, state, viewer) -> Dictionary    the line that heads the column
 ##   auto_open(items, mode) -> Dictionary                   {"open": bool, "at": id} for the start of a turn
@@ -67,10 +67,14 @@ const RANKS := {"needs_you": 0, "fought": 10, "army_lost": 11, "fought_minor": 1
 const SORTS := ["importance", "place", "kind"]
 const SORT_NAMES := {"importance": "Importance", "place": "Place", "kind": "Kind"}
 ## When the Chronicle opens by itself at the start of a turn (a setting). "report" is the old way: today's full report, as a modal.
-const AUTO_OPEN := ["important", "needs_you", "always", "never", "report"]
-const AUTO_OPEN_NAMES := {"important": "Important turns", "needs_you": "Needs you only", "always": "Every turn", "never": "Never",
-	"report": "Full report"}
+## Newcomer round 1 ("the chronicle pops open every turn and covers the right third of the map"): "setbacks" is what a fresh install
+## does. At war a player fights or takes something nearly every turn, so "important" opened the column nearly every turn; "setbacks"
+## opens it only for what went against the player or waits on them, and wins and gains light the medallions and the badge.
+const AUTO_OPEN := ["setbacks", "important", "needs_you", "always", "never", "report"]
+const AUTO_OPEN_NAMES := {"setbacks": "Setbacks and choices", "important": "Important turns", "needs_you": "Needs you only",
+	"always": "Every turn", "never": "Never", "report": "Full report"}
 const AUTO_OPEN_HELP := {
+	"setbacks": "Opens at the start of a turn only when something went against you or waits on you: a battle lost, an army, a province or your ruler lost, a refused order, or a new choice to make. Battles won and land taken only light the medallions and the badge on the Chronicle button.",
 	"important": "Opens at the start of a turn when something important happened: a battle you fought (at its card, its report a click away), an army lost, land won or lost, or anything that needs you. Quiet turns only light the medallions.",
 	"needs_you": "Opens at the start of a turn only when something needs you: a refused order, research waiting for a choice, a fort under siege.",
 	"always": "Opens at the start of every turn.",
@@ -150,7 +154,7 @@ const TABLE := {
 		"besieged": ["battles", "siege_begun", "fought", "Walls at {place}: {walls} of {walls_max}", "Siege turn {turn_of_siege}: the walls dropped from {walls_before} to {walls}.", "o"],
 		"besieging": ["battles", "siege_begun", "fought", "Walls at {place}: {walls} of {walls_max}", "Siege turn {turn_of_siege}: the walls dropped from {walls_before} to {walls}.", "o"],
 	},
-	"walls_breached": {"default": ["battles", "walls_breached", "fought", "Walls of {place} are down", "If both sides are still there next turn ({battle_turn}), they fight in the open.", "o"]},
+	"walls_breached": {"default": ["battles", "walls_breached", "fought", "Walls of {place} are down", "If both sides are still there {battle_when}, they fight in the open.", "o"]},
 	"siege_lifted": {"default": ["battles", "siege_ended", "fought_minor", "Siege of {place} lifted", "{row}", "o"]},
 	"siege_ended": {"default": ["battles", "siege_ended", "fought", "{place} fell", "{row}", "o"]},
 	"storm_called_off": {"default": ["battles", "order_void", "fought_minor", "Storm called off at {place}", "{row}", "o"]},
@@ -232,6 +236,34 @@ const TABLE := {
 	"sighting_changed": {"default": ["abroad", "sighting", "abroad", "Sighted at {place}", "{row}", "r"]},
 	"sighting_lost": {"default": ["abroad", "sighting", "abroad", "Lost sight at {place}", "{row}", "r"]},
 	"memory_added": {"default": ["abroad", "sighting", "abroad", "Out of sight at {place}", "{row}", "r"]},
+	# CW-1 (#252, design/CANDLEWAKE.md §2.5, §3.4): Wick's lines are their army's owner's alone; the marks on the land are public.
+	"flame_changed": {"default": ["realm", "muster", "realm_minor", "Flame {flame} at {place}", "{row}", "or"]},
+	"guttered": {"default": ["realm", "healing", "realm", "Guttering at {place}", "{row}", "o"]},
+	"harvest": {"default": ["battles", "recruits_raised", "fought_minor", "The Harvest at {place}", "{row}", "o"]},
+	"mark_stage": {
+		"you": ["land", "terrain_changed", "your_land_minor", "{place} wakes", "{row}", "o"],
+		"rival": ["abroad", "terrain_changed", "abroad", "{place} wakes", "{row}", ""],
+	},
+	"scar_formed": {
+		"you": ["land", "terrain_changed", "your_land_minor", "A cold wake at {place}", "{row}", "o"],
+		"rival": ["abroad", "terrain_changed", "abroad", "A cold wake at {place}", "{row}", ""],
+	},
+	"scar_consumed": {
+		"you": ["land", "terrain_changed", "your_land_minor", "{place} relights", "{row}", "o"],
+		"rival": ["abroad", "terrain_changed", "abroad", "{place} relights", "{row}", ""],
+	},
+	# CW-3 (#254, §3.6): the dead rising from Deep Wake are their owner's news alone.
+	"risen": {"default": ["realm", "recruits_raised", "realm_minor", "The dead rose at {place}", "{row}", "o"]},
+	# Newcomer round 7 (FogData.SEEN_IN_SIGHT): a flame-keeper's ritual cast, or its dead rising, where you could see it
+	"ritual_seen": {"default": ["magic", "ritual_cast", "magic", "{Who} cast {ritual} at {place}", "{row}", ""]},
+	"risen_seen": {"default": ["abroad", "recruits_raised", "abroad", "The dead rose for {who} at {place}", "{row}", ""]},
+	# Three seats (EliminationRules): a faction going out is everyone's news, and the first card of the turn.
+	"faction_out": {
+		# No medallion of its own yet (new art would go through a review batch): the nearest each faction already ships.
+		"you": ["land", "province_lost", "needs_you", "You are out of the game", "{row}", "io"],
+		"captor": ["land", "province_taken", "fought", "{Who} are out: you took {place}", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "fought", "{Who} are out of the game", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -244,11 +276,13 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"oath_sworn", "mending", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
-	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed"]
+	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
+	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out",
+	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
-	"enchantments": "magic", "view": "abroad", "victory": "realm"}
+	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
 	"realm": "realm", "abroad": "abroad"}
@@ -318,7 +352,8 @@ static func _describe(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 	if type == "army_moved" and _first_faction(e) == viewer:
 		return {}  # your own march: the board shows it
 	var involved := bool(e.get("synthetic", false)) or _involves(e, viewer)  # a fog fold event is the viewer's own sight
-	if not involved and String(FogData.AUDIENCE.get(type, {"others": "none"}).get("others", "none")) == "none":
+	var seen_in_sight := FogData.SEEN_IN_SIGHT.values().has(type)  # newcomer round 7: rebuilt for you because you saw it
+	if not involved and not seen_in_sight and String(FogData.AUDIENCE.get(type, {"others": "none"}).get("others", "none")) == "none":
 		return {}  # a rival's private business (its recruits, its gold): not announced, fog or not
 	var variant_key := variant(e, ctx)
 	if variant_key.is_empty():
@@ -429,10 +464,15 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "raider" if mine else ""
 		"siege_started", "walls_damaged":
 			return "besieged" if String(numbers.get("owner", "")) == viewer else "besieging"
-		"fort_built", "fort_raised", "wild_spread", "ruler_died", "ruler_arrived", "succession_waiting", "ritual_cast", "transformed", "oath_sworn":
+		"fort_built", "fort_raised", "wild_spread", "ruler_died", "ruler_arrived", "succession_waiting", "ritual_cast", "transformed", "oath_sworn", \
+				"mark_stage", "scar_formed", "scar_consumed":  # CW-1: the marks on the land are public
 			return "you" if mine else "rival"
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
+		"faction_out":
+			if mine:
+				return "you"
+			return "captor" if factions.size() > 1 and String(factions[1]) == viewer else "rival"
 		"research_done":
 			return "spell" if AscensionRules.is_arcana(String(numbers.get("node", ""))) else "node"
 		"curse_bit":
@@ -455,7 +495,8 @@ static func _own_destroyed(numbers: Dictionary, viewer: String) -> Array:
 
 # --- fields and templates -------------------------------------------------------------------------
 
-## `{name}` placeholders of `template` filled from `fields`; "" when any has no value (the caller falls back).
+## `{name}` placeholders of `template` filled from `fields`; "" when any has no value (the caller falls back). Every sentence
+## starts with a capital (#284): "{place} is yours now." reads "The Long Vigil is yours now."
 static func _fill(template: String, fields: Dictionary) -> String:
 	var out := ""
 	var i := 0
@@ -474,7 +515,7 @@ static func _fill(template: String, fields: Dictionary) -> String:
 			return ""
 		out += str(fields[key])
 		i = close + 1
-	return _cap(out)
+	return RulerRules.cap_sentences(out)
 
 
 ## Placeholders that may be empty (an optional sentence tail).
@@ -519,8 +560,12 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 				f["place"] = "the %s-%s border" % [_province_name(state, String(provinces[0])), _province_name(state, String(provinces[1]))]
 		"captured":
 			var gone := factions.size() > 1 and String(factions[1]) == viewer
+			if gone and bool(numbers.get("is_capital", false)) and not provinces.is_empty():
+				gone = capital_owner(state, String(provinces[0])) == viewer  # newcomer round 9 (t41): a rival's capital you held is not yours
 			var note := ""
-			if bool(numbers.get("is_capital", false)):
+			if bool(numbers.get("is_capital", false)) and EliminationRules.in_play(state):
+				note = " It was your capital: you are out of the game." if gone else " It is a capital: its owner is out of the game."
+			elif bool(numbers.get("is_capital", false)):
 				note = " It was your capital: you cannot recruit until you retake it." if gone \
 					else " It is a capital: its owner cannot recruit until they retake it."
 			f["capital"] = note
@@ -533,8 +578,13 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 			f["provinces"] = TooltipText.count(n, "province") if n > 0 else "your land"
 		"siege_started", "walls_damaged":
 			f["Besieger"] = _cap(_short(state, String(numbers.get("besieger", ""))))
+		"walls_breached":
+			if numbers.has("battle_turn"):  # the reader's words, as the report's line says them (#279): "this turn (9)", not the record's "next turn (9)"
+				f["battle_when"] = TurnReportText.reader_turn(int(numbers.battle_turn), int(ctx.turn) + 1)
 		"fort_built", "construction_started":
 			f["fort"] = SiegeRules.level_word(int(numbers.get("level", numbers.get("to", 1))))
+		"flame_changed":  # CW-1: the event's "to" is the new flame, but the province names fill {to} for marches ("Flame Highcrag at Highcrag")
+			f["flame"] = int(numbers.get("to", 0))
 		"walls_repaired":
 			f["from_walls"] = int(numbers.get("from", 0))
 			f["to_walls"] = int(numbers.get("to", 0))
@@ -553,7 +603,7 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		"sacrificed":
 			f["kept_before"] = int(numbers.get("kept_before", 0))
 			f["kept_after"] = int(numbers.get("kept_after", 0))
-		"ritual_cast", "ritual_fell", "curse_bit", "enchantment_began", "enchantment_ended":
+		"ritual_cast", "ritual_fell", "curse_bit", "enchantment_began", "enchantment_ended", "ritual_seen":
 			var rid := String(numbers.get("ritual", ""))
 			if not rid.is_empty():
 				f["ritual"] = MagicRules.spell_name(rid)
@@ -580,17 +630,25 @@ static func _battle_fields(e: Dictionary, state: GameState, viewer: String, f: D
 	var mine_lost := 0
 	var their_lost := 0
 	var counted := false
+	var mine_routed := false
 	for s in numbers.get("report", {}).get("sides", []):
 		counted = true
 		if String(s.get("faction", "")) == viewer:
 			mine_start += int(s.get("fighters_start", 0))
 			mine_lost += int(s.get("fighters_lost", 0))
+			mine_routed = mine_routed or bool(s.get("routed", false))
 		else:
 			their_lost += int(s.get("fighters_lost", 0))
 	if counted:
 		var mine := "none of yours fell" if mine_lost == 0 else "%d of your %d fell" % [mine_lost, mine_start]
 		var theirs := "none of theirs" if their_lost == 0 else "%d of theirs" % their_lost
 		f["toll"] = "%s, %s" % [mine, theirs]
+		var rest := mine_start - mine_lost
+		if not winner.is_empty() and winner != viewer and mine_start > 0 and rest > 0:
+			# Newcomer round 1: "8 of your 22 fell" read as 14 coming home. The rest went with the army: there are no retreats.
+			f["toll"] = "%d of your %d fell in the fight and the other %d %s; %s fell" % [mine_lost, mine_start, rest,
+				("fled and %s cut down" % ("was" if rest == 1 else "were")) if mine_routed else ("%s lost with the army" % ("was" if rest == 1 else "were")),
+				"none of theirs" if their_lost == 0 else "%d of theirs" % their_lost]
 	var lost := _own_destroyed(numbers, viewer)
 	if not lost.is_empty():
 		f["armies"] = RulerRules._and_list(TurnReportText.sort_ids(lost).map(func(id): return TurnReportText.army_name(state, String(id), viewer)))
@@ -628,6 +686,7 @@ static func facts_of(e: Dictionary, variant_key: String, f: Dictionary, ctx: Dic
 				out["province"] = 1
 			elif variant_key == "lost":
 				out["province"] = -1
+				out["lost_place"] = String(f.get("place", ""))
 			else:
 				out["seen_capture"] = _first_faction(e)
 		"vassal_joined":
@@ -650,7 +709,7 @@ static func _join_capture(card: Dictionary, e: Dictionary, row_text: String, ctx
 	var lost := variant_key == "lost"
 	var tail := "province taken" if taken else ("province lost" if lost else "province taken by %s" % fields.get("who", "a rival"))
 	card.headline = "%s · %s" % [card.headline, tail]
-	var sentence := "%s is yours now." % place if taken else ("%s passes to %s." % [place, fields.get("who", "a rival")])
+	var sentence := _cap("%s is yours now." % place if taken else ("%s passes to %s." % [place, fields.get("who", "a rival")]))  # #284: the Long Vigil
 	card.detail = "%s %s%s" % [card.detail, sentence, String(fields.get("capital", ""))]
 	card.source_rows.append(row_text)
 	if taken:
@@ -664,6 +723,50 @@ static func _join_capture(card: Dictionary, e: Dictionary, row_text: String, ctx
 	for key in captured_facts:
 		facts[key] = captured_facts[key]
 	card["grouped"] = true
+
+
+# --- provinces lost (newcomer round 1) ---------------------------------------------------------------
+
+## The provinces `viewer` lost in the turn whose `events` these are (the viewer's own report): [{"province", "name", "by", "text"}], in
+## report order. "Stonegate was taken by the Thornmane Clans." plus ", your capital: you cannot recruit until you retake it" for a
+## capital. The turn report's top lines and the game screen's lost-province notice read it, so a loss is never only a map colour.
+static func lost_provinces(events: Array, viewer: String, state: GameState) -> Array:
+	var out := []
+	if viewer.is_empty():
+		return out
+	for e in events:
+		if String(e.get("type", "")) != "captured":
+			continue
+		var factions: Array = e.get("factions", [])
+		var provinces: Array = e.get("provinces", [])
+		if factions.size() < 2 or String(factions[1]) != viewer or provinces.is_empty():
+			continue
+		var pid := String(provinces[0])
+		var by := String(factions[0])
+		var name := _province_name(state, pid)
+		var who := TurnReportText.faction_short(state, by, "a rival") if not by.is_empty() else "a rival"
+		var text := "%s was taken by %s." % [name, who]
+		if bool((e.get("numbers", {}) as Dictionary).get("is_capital", false)):
+			# Newcomer round 9 (t41): the Crown lost the Long Vigil, the Candlewake's capital it had taken, and read "the Long Vigil, your
+			# capital, was taken ... you cannot recruit". Whose capital it is decides the words.
+			var whose := capital_owner(state, pid)
+			if whose == viewer or whose.is_empty():
+				text = "%s, your capital, was taken by %s: you cannot recruit until you retake it." % [name, who]
+			else:
+				text = "%s (%s capital, which you held) was taken by %s." % [name,
+					RulerRules._possessive(TurnReportText.faction_short(state, whose, "a rival")), who]
+		out.append({"province": pid, "name": name, "by": by, "text": text})
+	return out
+
+
+## The faction whose capital `pid` is, "" for none.
+static func capital_owner(state: GameState, pid: String) -> String:
+	if state == null:
+		return ""
+	for f in state.factions:
+		if f.capital == pid:
+			return f.id
+	return ""
 
 
 # --- needs (the current state, not events) --------------------------------------------------------
@@ -684,6 +787,39 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			continue  # UX-5: an order this turn answers it
 		out.append({"key": "siege.%s" % String(line.province), "kind": "siege", "text": String(line.text), "province": String(line.province),
 			"codex": codex, "variant": codex})
+	for d in danger_needs(state, viewer):
+		# A fort of yours already besieged has its own need: the danger (their storm, with your odds) joins it rather than doubling it.
+		var siege := out.filter(func(n): return String(n.kind) == "siege" and String(n.province) == String(d.province))
+		if siege.is_empty():
+			out.append(d)
+		else:
+			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	return out
+
+
+## Newcomer round 2 (t19: the capital, 22 units and the ruler in a 9/9 citadel, fell in one turn to an army the plates showed only as
+## "≈20"; t10: the ruler died in a fight the player didn't know it was in): an enemy army you can see that could take your capital, or
+## beat the armies holding it or your ruler's army, is a "needs you" line, with your odds in the one format (Forecast.dangers, on the
+## viewer's own view: fog-safe). A ruler in it adds what losing it costs. [{"key" "danger.<province>.<rival>", "kind" "danger", ...}].
+static func danger_needs(state: GameState, viewer: String) -> Array:
+	var out := []
+	var f := state.find_faction(viewer) if state != null else null
+	if f == null:
+		return out
+	var places := []
+	var cap := state.find_province(f.capital)
+	if cap != null and cap.owner == viewer:
+		places.append(cap.id)
+	for a in state.armies:
+		if a.owner == viewer and a.ruler != null and not places.has(a.location):
+			places.append(a.location)
+	for pid in places:
+		for d in Forecast.dangers(state, viewer, String(pid)):
+			var text := String(d.text)
+			if bool(d.ruler):
+				text += " " + Forecast.ruler_loss_short(state, viewer)
+			out.append({"key": "danger.%s.%s" % [String(pid), String(d.faction)], "kind": "danger", "text": text, "province": String(pid),
+				"codex": "battle_odds", "variant": "danger"})
 	return out
 
 
@@ -717,8 +853,10 @@ static func spell_of(e: Dictionary) -> String:
 	return ""
 
 
-## The needs as announcements, ids "need.<key>.t<turn>".
-static func need_items(list: Array, state: GameState, turn: int) -> Array:
+## The needs as announcements, ids "need.<key>.t<report_turn>". `report_turn` is the turn that just resolved (0 before the first);
+## a need is dated the turn after it, the one the player is on and answers it in (#280: "Needs you · turn 1" on turn 1, never
+## "turn 0"), while news keeps the turn it happened on. The id keeps the report's turn, so a need dismissed or pinned stays so.
+static func need_items(list: Array, state: GameState, report_turn: int) -> Array:
 	var out := []
 	for n in list:
 		var pid := String(n.province)
@@ -731,8 +869,10 @@ static func need_items(list: Array, state: GameState, turn: int) -> Array:
 				headline = "%s is besieged" % place
 			"storm":
 				headline = "You besiege %s" % place
-		out.append({"id": "need.%s.t%d" % [String(n.key), turn], "turn": turn, "kind": "needs_you", "image": "needs_you",
-			"rank": int(RANKS["needs_you"]), "headline": headline, "detail": String(n.text), "province": pid, "place": place,
+			"danger":
+				headline = "Danger at %s" % place
+		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
+			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],
 			"important": true, "routine": false, "own": true, "type": "need", "index": -1, "facts": {}, "variant": String(n.variant),
 			"need": String(n.key)})
@@ -800,6 +940,7 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 	var lost := 0
 	var armies := 0
 	var provinces := 0
+	var lost_places := []
 	var units := []
 	var abroad := {}
 	for it in items:
@@ -811,6 +952,9 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 				lost += 1
 		armies += int(facts.get("army_lost", 0))
 		provinces += int(facts.get("province", 0))
+		if not String(facts.get("lost_place", "")).is_empty():
+			lost_places.append(String(facts.lost_place))
+			provinces += 1  # a loss is its own chip, which names it; the gain chip counts only what was gained
 		units.append_array(facts.get("units", []))
 		var rival := String(facts.get("seen_capture", ""))
 		if not rival.is_empty():
@@ -822,9 +966,13 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 		chips.append({"text": "%d %s lost" % [lost, "battle" if lost == 1 else "battles"], "tone": "bad", "tip": "Battles you fought and lost this turn."})
 	if armies > 0:
 		chips.append({"text": "%d %s lost" % [armies, "army" if armies == 1 else "armies"], "tone": "bad", "tip": "Armies of yours that were destroyed."})
-	if provinces != 0:
-		chips.append({"text": "%s%d %s" % ["+" if provinces > 0 else "-", absi(provinces), "province" if absi(provinces) == 1 else "provinces"],
-			"tone": "good" if provinces > 0 else "bad", "tip": "Provinces you took or lost this turn, net."})
+	# Newcomer round 1 (Stonegate lost on turn 20 and only noticed from the map's colour): a loss is never netted against a gain, and it
+	# names the province.
+	if not lost_places.is_empty():
+		chips.append({"text": "Lost %s" % ", ".join(lost_places), "tone": "bad", "tip": "Provinces of yours a rival took this turn."})
+	if provinces > 0:
+		chips.append({"text": "+%d %s" % [provinces, "province" if provinces == 1 else "provinces"], "tone": "good",
+			"tip": "Provinces you took or that swore fealty to you this turn."})
 	if not units.is_empty():
 		chips.append({"text": "+%s" % _counted(units), "tone": "", "tip": "Troops you raised this turn."})
 	var factions := abroad.keys()
@@ -863,6 +1011,10 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			for it in order:
 				if String(it.kind) == "needs_you":
 					return {"open": true, "at": String(it.id)}
+		"setbacks":
+			for it in order:
+				if bool(it.important) and not is_good_news(it):
+					return {"open": true, "at": String(it.id)}
 		"important":
 			var first := ""
 			for it in order:
@@ -875,6 +1027,12 @@ static func auto_open(items: Array, mode: String) -> Dictionary:
 			if not first.is_empty():
 				return {"open": true, "at": first}
 	return {"open": false, "at": ""}
+
+
+## True for an announcement that is only good news for the viewer (its medallion's outcome ring is "good": a battle won, a province
+## taken, fealty sworn to you): "setbacks" doesn't open the Chronicle for it.
+static func is_good_news(item: Dictionary) -> bool:
+	return String(IMAGES.get(String(item.get("image", "")), {}).get("tone", "")) == "good"
 
 
 # --- what a pin keeps -----------------------------------------------------------------------------
@@ -933,9 +1091,9 @@ static func _province_name(state: GameState, pid: String) -> String:
 	var p: Province = state.find_province(pid) if state != null else null
 	if p != null:
 		return p.name
-	for d in MapData.PROVINCES:
-		if String(d.id) == pid:
-			return String(d.name)
+	var named := MapRegistry.province_name(state.map_id if state != null else "", pid)  # the game's own map
+	if not named.is_empty():
+		return named
 	return "a place not on the map"
 
 

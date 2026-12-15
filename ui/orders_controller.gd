@@ -59,10 +59,14 @@ func _init(p_state: GameState = null, p_faction_id: String = "", p_session: Game
 ## the first legal province by id (move_order_for). Returns "" when accepted, otherwise the rules' reason
 ## it was refused.
 ## M3c: a move into your own besieged fort is a relief, and the garrison comes out to join it (§3.6, §9.2):
-## a sally tied to the relief is queued for every garrison army but the ruler's (last_relief names them; untick
-## them in the fort panel), and a sally ticked before the relief is tied to it.
+## a sally tied to the relief is queued for every garrison army but the ruler's (last_relief names them), and a
+## sally ticked before the relief is tied to it. Since ticket 15 the whole garrison comes out beside a relief
+## anyway (SiegeRules.next_battle), so these sallies are kept but change nothing.
 func queue_move(army_id: String, to_province: String) -> String:
 	last_relief = []
+	var merged := merge_refusal(army_id)
+	if not merged.is_empty():
+		return merged
 	var garrison := relief_garrison(army_id, to_province)
 	var why := _queue(move_order_for(army_id, to_province))
 	if not why.is_empty() or garrison.is_empty():
@@ -101,10 +105,11 @@ func queue_sacrifice(mandate_id: String) -> String:
 
 
 ## Queues a cast order (M5-6, design/M5_MAGIC_FOG.md §6.1): `army_id`'s caster casts `ritual` on `target`, paid in
-## `pay` (gold, or blood under Tithe of Blood), with Call the Pack's `size`. Returns "" when accepted, otherwise the
-## rules' reason. A move given to that army is removed (the army holds): see last_removed().
-func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0) -> String:
-	return _queue(CastOrder.new(ritual, army_id, target, pay, size))
+## `pay` (gold, or blood under Tithe of Blood), with Call the Pack's `size`; CW-5: `target_army` the army of yours a one-army
+## ritual lands on ("" for the rules' pick). Returns "" when accepted, otherwise the rules' reason. A move given to that army is
+## removed (the army holds): see last_removed().
+func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0, target_army: String = "") -> String:
+	return _queue(CastOrder.new(ritual, army_id, target, pay, size, target_army))
 
 
 ## What the cast dialog offers `army_id` (M5-6): one row per ritual of the faction's schools it knows, and Far Sight in a fog
@@ -128,7 +133,7 @@ func cast_options(army_id: String) -> Array:
 	for rid in rituals:
 		var sp := MagicRules.spell_data(rid)
 		var targets := MagicRules.ritual_targets(view, faction_id, rid, army_id)
-		var sizes: Array = MagicRules.pack_sizes(view, faction_id, army) if String(sp.get("summon", "")) == "thornwolves" else []
+		var sizes: Array = MagicRules.pack_sizes(view, faction_id, army, rid) if MagicRules.is_pack(rid) else []
 		var probe := String(targets[0]) if not targets.is_empty() else ("" if String(sp.target) == "none" else army.location)
 		var caster := MagicRules.caster_for(view, faction_id, army, rid)
 		var blood: bool = RulerRules.has_mandate(view, faction_id, MagicRules.TITHE_OF_BLOOD) and String(caster.get("kind", "")) == MagicRules.MAGE
@@ -143,15 +148,16 @@ func cast_options(army_id: String) -> Array:
 		var line := "Covers every battle." if String(sp.target) == "none" else "Can be cast on %s." % RulerRules._and_list(names)
 		if names.size() > 4:
 			line = "Can be cast on %d provinces in reach." % names.size()
-		var price := "%d gold a wolf" % int(sp.cost) if not sizes.is_empty() else "%d gold" % int(sp.cost)
+		var price := MagicRules.price_words(rid)
 		out.append({"ritual": rid, "name": MagicRules.spell_name(rid), "price": price, "ok": check.is_empty(),
 			"reason": String(check.get("reason", "")), "line": line, "targets": targets, "sizes": sizes, "blood": blood})
 	return out
 
 
 ## The cast dialog's forecast (MagicRules.forecast_ritual) for one choice, with this faction's queued orders.
-func cast_preview(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0) -> Dictionary:
-	var order := CastOrder.new(ritual, army_id, target, pay, size)
+func cast_preview(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0,
+		target_army: String = "") -> Dictionary:
+	var order := CastOrder.new(ritual, army_id, target, pay, size, target_army)
 	var list := orders()
 	list.append(order)
 	return MagicRules.forecast_ritual(state, faction_id, order, list, Forecast.veiled_provinces(view_state(), faction_id))
@@ -376,9 +382,83 @@ func paid_orders() -> Array:
 	return orders().filter(func(o): return o is RecruitOrder or o is FortifyOrder)
 
 
+## Where army `id` goes when the turn ends, by your queued musters: {"army": the army it ends up in, on the board the card reads,
+## "number": the tray number of the order that takes it there}, or {} when no muster of yours empties it. (The rules refuse a muster
+## into an army a muster already emptied, so one hop is the whole story; the loop just stops on anything stranger.)
+func merged_into(id: String) -> Dictionary:
+	var marks := OrderMarks.marks(self)
+	var list := orders()
+	var at := id
+	var number := 0
+	for _hop in list.size():
+		var next := ""
+		for i in list.size():
+			var o = list[i]
+			if o is MusterOrder and o.from_army == at and o.kind != MusterOrder.SWAP and not String(o.to_army).is_empty():
+				next = o.to_army
+				for m: Dictionary in marks:
+					if int(m.index) == i:
+						number = int(m.number)
+				break
+		if next.is_empty() or next == id:
+			break
+		at = next
+		if view_state().find_army(at) != null:
+			return {"army": at, "number": number}
+	return {}
+
+
+## Newcomer round 13 (t15): what cancelling the order at `index` undoes beyond itself, in plain words, so the order's card can say it before
+## the click and the status line after it; "" when nothing. A merge: the army merged in stays apart, and a march of the army it joins
+## goes without it ("If you cancel this merge, the Crown's 3rd (22 fighters) stays at Crownkeep: the Crown's 6th marches to Goldmead
+## without them (order 2)."). Any order the cancel would also take back (OrderBook.recheck, as cancel() runs it) is named too. `done`:
+## the words for after the cancel ("Merge cancelled: ...").
+func cancel_warning(index: int, done: bool = false) -> String:
+	var list := orders()
+	if index < 0 or index >= list.size():
+		return ""
+	var o = list[index]
+	var parts := []
+	if o is MusterOrder and o.kind == MusterOrder.MERGE:
+		var from := state.find_army(o.from_army)
+		var from_name := TurnReportText.army_name(state, o.from_army, faction_id)
+		var into := TurnReportText.army_name(state, o.to_army, faction_id)
+		var where := state.find_province(from.location).name if from != null and state.find_province(from.location) != null else "where it stands"
+		var who := "%s (%d fighters)" % [from_name, Forecast.fighters_of(from)] if from != null else from_name
+		var march := ""
+		for i in list.size():
+			if list[i] is MoveOrder and list[i].army_id == o.to_army:
+				var dest := state.find_province(list[i].to)
+				march = "%s marches to %s without them%s" % [into, dest.name if dest != null else list[i].to, "" if done else " (order %d)" % number_of(i)]
+		var what := "%s stays at %s: %s" % [who, where, march] if not march.is_empty() else "%s stays a separate army at %s, beside %s" % [who, where, into]
+		parts.append(("Merge cancelled: %s." if done else "If you cancel this merge, %s.") % what)
+	var rest := list.duplicate()
+	rest.remove_at(index)
+	var dropped: Array = OrderBook.recheck(state, faction_id, rest).dropped
+	if not dropped.is_empty() and not done:  # after the cancel, the status line names them already (_removed_text)
+		parts.append("It would also take back: %s" % " ".join(dropped.map(func(d): return String(d.text))))
+	return " ".join(parts)
+
+
+## Newcomer round 2: a merge is an order, and the army it empties can't march that turn; nothing said so (the rules' own refusal reads
+## "There is no such army on the map"). The refusal of a march for an army a queued merge of yours empties, or "" for any other army.
+func merge_refusal(army_id: String) -> String:
+	if view_state() == null or view_state().find_army(army_id) != null:
+		return ""
+	var into := merged_into(army_id)
+	if into.is_empty():
+		return ""
+	var name := TurnReportText.army_name(view_state(), String(into.army), faction_id)
+	return "%s merges into %s when the turn ends (order %d), so it can't march on its own this turn: a merge is an order, carried out first when the turn ends. March %s instead, which takes everyone with it, or cancel order %d." % [
+		RulerRules._cap(TurnReportText.army_name(state, army_id, faction_id)), name, int(into.number), name, int(into.number)]
+
+
 ## Forecast for a move that is not queued yet (catches a second move for the same army). A province
 ## two steps away is forecast as the road move a click would order.
 func move_forecast(army_id: String, to: String) -> Dictionary:
+	var merged := merge_refusal(army_id)
+	if not merged.is_empty():
+		return {"ok": false, "code": "merged", "reason": merged, "text": merged}
 	return Forecast.move(view_state(), faction_id, move_order_for(army_id, to), orders())
 
 
@@ -403,9 +483,8 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 	var odds := Forecast.battle_odds(view, faction_id, ids, to)
 	var out := {"enemy_present": false, "odds": {}, "line": NO_ENEMY_TEXT, "text": NO_ENEMY_TEXT}
 	if odds.get("ok", false):
-		var line := "Battle odds: %s (you won %d of %d test battles)." % [odds.label, odds.wins, odds.samples]
-		if not odds.reasons.is_empty():
-			line += " Main reasons: %s." % "; ".join(odds.reasons)
+		var line := "Odds: %s." % Forecast.odds_text(odds)  # newcomer round 2: the one odds format
+		line += Forecast.more_reasons(odds)  # newcomer round 5: the main reason of a likely loss is in odds_text, said once
 		var text := String(odds.text)
 		var spells := Forecast.spells_forecast(view, faction_id, ids, to)  # M5-8 (§11.2): the spells each side will cast, and what is skipped
 		if bool(spells.ok):
@@ -435,6 +514,157 @@ func _fog_odds(view: GameState, ids: Array, to: String) -> Dictionary:
 	return {"enemy_present": true, "odds": vo, "line": line, "text": text, "fog": true, "spells": spells}
 
 
+## Newcomer round 2 (t15): the march glance for a relief of the besieged capital said "likely loss" while the paragraph on the same
+## destination said "close": the paragraph fought the relief with the garrison that a click sends out to join it, the glance without
+## it. THE battle forecast of a march of `army_id` to `to`, before the click, as the click would order it: every place that forecasts
+## that march (the glance, the paragraph, the order line once queued) reads its odds here. {"kind": "fight" | "storm" (a march onto
+## walls besieges; this is Storm now's battle) | "breach" | "relief" | "" (no battle), "odds" (battle_odds' shape, {} for none),
+## "ruler" (a ruler of yours fights in it)}.
+func march_odds(army_id: String, to: String) -> Dictionary:
+	var kind := siege_kind(army_id, to)
+	var view := view_state()
+	var with_move: Array = orders() + [move_order_for(army_id, to)]
+	var odds := {}
+	var out_kind := kind
+	match kind:
+		"besiege":
+			out_kind = "storm"
+			odds = FortView.siege_odds("storm", view, faction_id, to, with_move)
+		"breach":
+			odds = FortView.siege_odds("breach", view, faction_id, to, with_move)
+		"relief":
+			odds = FortView.siege_odds("relief", view, faction_id, to, relief_click_orders(army_id, to))
+		"empty", "own":
+			out_kind = ""
+		_:
+			var info := move_odds(army_id, to)
+			odds = info.get("odds", {}) if bool(info.get("enemy_present", false)) else {}
+			out_kind = "fight" if not odds.is_empty() else ""
+	if not bool(odds.get("ok", false)) or not odds.has("label"):
+		odds = {}
+	var out := {"kind": out_kind if not odds.is_empty() else "", "odds": odds, "ruler": ruler_fights(army_id, to, out_kind), "border": {}, "border_ruler": false}
+	if kind == "besiege":
+		# Newcomer round 3 (t13, t14): no battle at the walls, but the army inside may march out toward you, and you meet on the border.
+		out.border = border_odds(army_id, to)
+		out.border_ruler = not out.border.is_empty() and border_armies(army_id, to).any(func(a): return a.ruler != null)
+	return out
+
+
+## Newcomer round 3 (t13, t14): "Blackwood: besiege, no battle this turn", and the army inside marched out toward the player; the two met
+## on the border and the player lost two armies and the ruler. The odds of that border battle (Forecast.border_odds: nobody defends, no
+## terrain, no walls) for a march of `army_id` to `to`, with your other one-step marches from the same province to the same place, against
+## every army there you can see that could march toward you. {} for a road move (it never meets anyone on a border) or when nobody there
+## could march out. march_odds carries it for a siege; the glance, the paragraph and the order line all read it there.
+func border_odds(army_id: String, to: String) -> Dictionary:
+	var view := view_state()
+	var ours := border_armies(army_id, to)
+	if ours.is_empty() or Forecast.border_rivals(view, faction_id, to).is_empty():
+		return {}
+	var ids: Array = ours.map(func(a): return a.id)
+	ids.sort()
+	var key := "border|%s>%s|%s" % [",".join(ids), to, _view_key if view != state else ""]
+	if _odds_cache.has(key):
+		return _odds_cache[key]
+	var odds := Forecast.border_odds(view, faction_id, ids, ours[0].location, to)
+	if not bool(odds.get("ok", false)) or not odds.has("label"):
+		odds = {}
+	_odds_cache[key] = odds
+	return odds
+
+
+## Newcomer round 6 (t29, t23): the rival armies next door to `to` that could march in this turn too, fought as if they all came, beside
+## `army_id` and your other marches there (Forecast.arrival_odds, on your view: only what you see or remember). {} when nobody could come.
+## Cached per board like the other odds. The glance and the paragraph read it; resolution never does.
+func arrival_odds(army_id: String, to: String) -> Dictionary:
+	var view := view_state()
+	if view == null or Forecast.arrivals(view, faction_id, to).is_empty():
+		return {}
+	var ids := [army_id]
+	for o in orders():
+		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
+			ids.append(o.army_id)
+	ids.sort()
+	var key := "arrive|%s>%s|%s" % [",".join(ids), to, _view_key if view != state else ""]
+	if _odds_cache.has(key):
+		return _odds_cache[key]
+	var odds := Forecast.arrival_odds(view, faction_id, ids, to)
+	if not bool(odds.get("ok", false)) or (not bool(odds.get("safe", false)) and not odds.has("label")):
+		odds = {}
+	_odds_cache[key] = odds
+	return odds
+
+
+## The paragraph's sentence for arrival_odds ("Next door, ... could march into Redfallow this turn too. If they all came ..."), or "".
+func arrival_text(army_id: String, to: String) -> String:
+	var odds := arrival_odds(army_id, to)
+	return "" if odds.is_empty() else Forecast.arrivals_text(view_state(), faction_id, to, odds)
+
+
+## Your armies that would meet the rivals of `to` on the border if they marched out: `army_id` and every other army of yours queued to march
+## from the same province into `to` in one step. [] for a road move.
+func border_armies(army_id: String, to: String) -> Array:
+	var view := view_state()
+	var army: Army = view.find_army(army_id) if view != null else null
+	if army == null or not move_order_for(army_id, to).via.is_empty():
+		return []
+	var out := [army]
+	for o in orders():
+		if o is MoveOrder and o.to == to and o.via.is_empty() and o.army_id != army_id:
+			var a := view.find_army(o.army_id)
+			if a != null and a.location == army.location and not out.has(a):
+				out.append(a)
+	return out
+
+
+## The paragraph's and the order line's sentence for the border battle of a siege march (border_odds, march_odds' "border"): "If the Clans' 7th marches out toward you
+## instead, you meet on the border, where nobody gets walls or ground: likely loss · won 0 of 24 test battles." and what a loss costs.
+## "" when nobody there could march toward you.
+func border_text(army_id: String, to: String) -> String:
+	var odds := border_odds(army_id, to)  # march_odds' own "border" (cached), read directly so a queued order line doesn't count its move twice
+	if odds.is_empty():
+		return ""
+	var view := view_state()
+	var rivals := Forecast.border_rivals(view, faction_id, to)
+	var names := RulerRules._and_list(rivals.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))
+	var text := "If %s %s out toward you instead, you meet on the border, where nobody gets walls or ground: %s." % [
+		names, "marches" if rivals.size() == 1 else "march", Forecast.odds_text(odds)]
+	if Forecast.loss_risky(odds):
+		text += " " + Forecast.LOSS_WARNING
+		if border_armies(army_id, to).any(func(a): return a.ruler != null):
+			text += " " + Forecast.ruler_loss_text(view, faction_id)
+	return text
+
+
+## The orders a click relieving `to` with `army_id` would leave queued (queue_move's): the move, and a sally tied to it for every garrison
+## army with no move but the ruler's, a sally ticked before the relief among them.
+func relief_click_orders(army_id: String, to: String) -> Array:
+	var list: Array = orders() + [move_order_for(army_id, to)]
+	for a in relief_garrison(army_id, to):
+		var i := sally_index(a.id)
+		if (i >= 0 and String(orders()[i].with_army).is_empty()) or (i < 0 and a.ruler == null):
+			list.append(SiegeOrder.sally(a.id, army_id))
+	return list
+
+
+## Whether a ruler of yours fights in the battle a march of `army_id` to `to` brings (`kind` as march_odds'): the marching army, another
+## march there, or, at a fort you storm or attack through the breach, your armies already there.
+func ruler_fights(army_id: String, to: String, kind: String) -> bool:
+	var view := view_state()
+	var ids := [army_id]
+	for o in orders():
+		if o is MoveOrder and o.to == to:
+			ids.append(o.army_id)
+	if kind in ["storm", "breach"]:
+		for a in view.armies:
+			if a.owner == faction_id and a.location == to:
+				ids.append(a.id)
+	for id in ids:
+		var a := view.find_army(String(id))
+		if a != null and a.ruler != null:
+			return true
+	return false
+
+
 ## What clicking `to` with `army_id` selected would do, before the click (the map's hover preview):
 ## {"ok", "text"}. When the move is allowed, the text has the arrival forecast and the battle odds.
 func move_preview(army_id: String, to: String) -> Dictionary:
@@ -442,9 +672,21 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 	if not f.ok:
 		return {"ok": false, "text": "This move can't be ordered: %s" % f.reason}
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
+	var others := arrival_text(army_id, to)  # newcomer round 6: who else could get there this turn
 	if not siege.is_empty():
-		return {"ok": true, "text": siege}
-	return {"ok": true, "text": "Click to order this move. %s %s" % [f.text, move_odds(army_id, to).line]}
+		return {"ok": true, "text": siege if others.is_empty() else "%s %s" % [siege, others]}
+	var odds := move_odds(army_id, to)
+	var line := String(odds.line)
+	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
+		line += " " + Forecast.LOSS_WARNING  # newcomer round 1: say what a loss costs before the march, not after
+		if ruler_fights(army_id, to, "fight"):
+			line += " " + Forecast.ruler_loss_text(view_state(), faction_id)  # newcomer round 2: the ruler is in it
+	var said := String(f.text)
+	if not others.is_empty():
+		var p := view_state().find_province(to)
+		said = said.replace("%s is undefended:" % p.name, "Nobody holds %s now:" % p.name)  # newcomer round 6: empty now is not safe
+	var text := "Click to order this move. %s %s" % [said, line]
+	return {"ok": true, "text": text if others.is_empty() else "%s %s" % [text, others]}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,
@@ -721,19 +963,27 @@ func gold_breakdown() -> Dictionary:
 
 ## Tooltip numbers for a recruit button: what one more of this unit would leave you with. `at` is
 ## RecruitOrder.AT_RULER for the "Recruit with the Ninth Fang" buttons (Warband Muster).
-func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITAL) -> Dictionary:
+## `refused`: the hover's head already says why it can't be recruited (RecruitSection.refused_tip), so the mage gate and a refused fort
+## line are not said again in it (newcomer round 7, t10: "can be recruited once the Aurel Crown knows a spell" three times).
+func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITAL, refused: bool = false) -> Dictionary:
 	var g := gold_after_recruits()
 	var cost := recruit_cost(unit_type_id)
 	var f := state.find_faction(faction_id)
 	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f else null
-	var rules := RulesCodex.text("recruit")
+	# Newcomer rounds 1 and 2: this hover was half a screen (every stat explained, the recruiting rules for every faction). Now: the
+	# breakdown, where it goes and whom it joins, the unit in one line, and what is special to this recruit; the rules are the codex's
+	# (the hover's F1).
+	var rules := ""
 	var title := "Recruit %s" % _unit_name(unit_type_id)
 	if at == RecruitOrder.AT_RULER:
 		var info := ruler_recruit_info()
 		rules = String(info.get("text", RulesCodex.text("field_recruit")))
 		title = "Recruit %s with %s" % [_unit_name(unit_type_id), RulerRules.current_name(state, faction_id)]
-	var desc := "%s %s" % [Breakdown.unit_type_description(ut, price_text(unit_type_id)) if ut else "", rules]
-	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(view_state(), faction_id):  # M5-5: the mage gate
+	var unit_line := Breakdown.unit_type_short(ut) if ut != null and not SiegeRules.is_engine(ut) else ""
+	if ut != null and not state.sieges and SiegeRules.is_engine(ut):
+		unit_line = "%s: %s" % [ut.trait_id, ut.get_trait_desc()]
+	var desc := "%s %s" % [unit_line, rules]
+	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(view_state(), faction_id) and not refused:  # M5-5: the mage gate
 		desc = "%s %s" % [MagicRules.mage_gate_reason(view_state(), faction_id, ut), desc]
 	if MagicRules.is_mage(ut):  # M5-8 (§11.2): the mage's card lists the spellbook in order, one line each
 		desc = "%s\n\n%s" % [desc, MagicView.mage_card(view_state(), faction_id)]
@@ -745,7 +995,8 @@ func recruit_breakdown(unit_type_id: String, at: String = RecruitOrder.AT_CAPITA
 		desc = "%s %s" % [fc.text, desc]
 	if state.sieges and at != RecruitOrder.AT_RULER:  # M3c: the fort, its count, and the army it joins
 		var at_fort := Forecast.recruit_at(state, faction_id, unit_type_id, at, orders())
-		desc = "%s %s %s" % [String(at_fort.text), desc, RulesCodex.text("recruit_at_forts")]
+		if not (refused and not bool(at_fort.ok)):
+			desc = "%s %s" % [String(at_fort.text), desc]
 	return _bd(title, desc.strip_edges(), [_line("Gold left after queued recruits", g.gold_after, ""),
 		_line("Cost of one %s" % _unit_name(unit_type_id), -cost, _price_note(unit_type_id))],
 		"Gold left if you recruit it", g.gold_after - cost)
@@ -806,7 +1057,12 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 	match kind:
 		"besiege":
 			var fc := FortView.siege_forecast(view, faction_id, to, with_move)  # with S-2's odds lines: they are on screen
-			var storm_odds := FortView.odds_text(FortView.siege_odds("storm", view, faction_id, to, with_move))
+			var storm_raw := FortView.siege_odds("storm", view, faction_id, to, with_move)
+			var storm_odds := FortView.odds_text(storm_raw)
+			if not storm_odds.is_empty() and Forecast.loss_risky(storm_raw):
+				storm_odds += ". A lost storm destroys every army of yours there"  # newcomer round 1: the cost of a loss, before it
+				if ruler_fights(army_id, to, "storm"):
+					storm_odds += ". " + Forecast.ruler_loss_text(view, faction_id).trim_suffix(".")  # newcomer round 2
 			var odds := ""  # the forecast's own lines carry the storm, the breach and a relief's odds
 			if queued and storm_index(to) >= 0:
 				var ruler := storm_armies(to).any(func(a): return a.ruler != null)
@@ -815,10 +1071,13 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 					", your ruler's included" if ruler else "", " Odds: %s." % storm_odds if not storm_odds.is_empty() else ""]
 			var joins := SiegeRules.besiegers(view, to).any(func(a): return a.owner == faction_id)
 			var verb := "Join the siege of %s" % p.name if joins else "Besiege %s" % p.name
+			var border := border_text(army_id, to)  # newcomer round 3: the army inside may march out and meet you on the border
+			if not border.is_empty():
+				odds = " " + border
 			if queued:
 				return "%s: %s %s To storm instead, tick Storm now under this order.%s" % [verb, _decap(arrive), String(fc.text), odds]
-			return "Click to %s. %s %s Storm now instead: after the click, tick Storm now under this move in your orders.%s" % [
-				verb.left(1).to_lower() + verb.substr(1), arrive, String(fc.text), odds]
+			return "Click to %s: no battle %sthis turn. %s %s To attack the walls this turn instead, click, then tick Storm now on the army's card.%s" % [
+				verb.left(1).to_lower() + verb.substr(1), "at the walls " if not border.is_empty() else "", arrive, String(fc.text), odds]
 		"breach":
 			var fc2 := Forecast.siege(view, faction_id, to, with_move)
 			var breach_odds := FortView.odds_text(FortView.siege_odds("breach", view, faction_id, to, with_move))
@@ -830,8 +1089,11 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 				_decap(arrive) if queued else arrive, String(fc3.text)]
 		"relief":
 			return _relief_text(army_id, to, arrive, with_move, queued)
-	return "%s %s %s is your own fort: the army goes inside its walls. If an enemy army arrives there this turn too, you meet outside the walls, where nobody gets walls or ground." % [
+	var own := "%s %s %s is your own fort: the army goes inside its walls. If an enemy army arrives there this turn too, you meet outside the walls, where nobody gets walls or ground." % [
 		"Move to %s:" % p.name if queued else "Click to order this move.", _decap(arrive) if queued else arrive, p.name]
+	if p.walls > 0 and not SiegeRules.garrison(view, to).is_empty():  # ticket 15: the garrison comes out beside you then
+		own += " Your garrison comes out to fight beside you, keeping +%d cover; if you lose, the garrison that came out falls too." % FortData.COVER_DEFENSE
+	return own
 
 
 func _relief_text(army_id: String, to: String, arrive: String, with_move: Array, queued: bool) -> String:
@@ -844,25 +1106,14 @@ func _relief_text(army_id: String, to: String, arrive: String, with_move: Array,
 		return "%s %s The walls are down, so the battle there comes this turn on its own, in the open: your army fights beside the garrison, whose fighters keep +%d cover; yours get none." % [
 			lead, arrive, FortData.COVER_DEFENSE]
 	var text := "%s %s It meets the siege lines outside the walls, in the open, where nobody gets walls or ground and the relief gets no cover." % [lead, arrive]
-	var out := []
-	var stay := []
-	if queued:
-		for a in SiegeRules.garrison(view, to):
-			(out if sally_index(a.id) >= 0 else stay).append(a)
-	else:
-		for a in relief_garrison(army_id, to):
-			(stay if a.ruler != null else out).append(a)
-	var names := func(list: Array) -> String: return RulerRules._and_list(list.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))
+	# Ticket 15 (the owner's ruling, 2026-12-11): the whole garrison comes out to fight beside the relief, the ruler's army too,
+	# whatever the Sally ticks say (SiegeRules.next_battle).
+	var out := SiegeRules.garrison(view, to).filter(func(a): return a.id != army_id)
 	if not out.is_empty():
-		text += " The garrison comes out to join you: %s" % names.call(out)
-		text += " (%s %s inside)" % [names.call(stay), "stays" if stay.size() == 1 else "stay"] if not stay.is_empty() else ""
-		var them := "them" if out.size() > 1 else "it"
-		text += ". " + ("Untick %s in %s's fort panel to keep %s in." % [them, p.name, them] if not queued else "If the relief doesn't arrive, %s inside." % ("they stay" if out.size() > 1 else "it stays"))
-	elif not stay.is_empty():
-		text += " The garrison stays inside: %s. Tick a sally in %s's fort panel to bring an army out with you." % [names.call(stay), p.name]
-	# A preview's odds count the sallies the click will tie to the relief.
-	var odds_orders: Array = with_move if queued else with_move + out.map(func(a): return SiegeOrder.sally(a.id, army_id))
-	var odds := FortView.odds_text(FortView.siege_odds("relief", view, faction_id, to, odds_orders))
+		text += " Your garrison comes out with you, keeping +%d cover: %s. If you lose, the garrison that came out falls too; if the relief doesn't arrive, it stays inside." % [
+			FortData.COVER_DEFENSE, RulerRules._and_list(out.map(func(a): return TurnReportText.army_name(view, a.id, a.owner)))]
+	# A preview's odds count the sallies the click will tie to the relief: march_odds', the glance's own (newcomer round 2, t15).
+	var odds := FortView.odds_text(FortView.siege_odds("relief", view, faction_id, to, with_move) if queued else march_odds(army_id, to).odds)
 	if not odds.is_empty():
 		text += " Odds: %s." % odds
 	return text
@@ -960,7 +1211,7 @@ func storm_armies(province_id: String) -> Array:
 	for o in orders():
 		if o is MoveOrder and o.to == province_id:
 			coming[o.army_id] = true
-	for a in TurnResolver._sorted_armies(state):
+	for a in TurnResolver._sorted_armies(view_state()):  # the armies your queued musters leave
 		if a.owner == faction_id and (a.location == province_id or coming.has(a.id)):
 			out.append(a)
 	return out
@@ -1019,8 +1270,13 @@ func siege_order_text(o: SiegeOrder) -> String:
 		var p := state.find_province(o.province)
 		if p == null:
 			return "Storm a place that is not on the map."
-		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(state, a.id, a.owner))
-		var odds := FortView.odds_text(FortView.siege_odds("storm", state, faction_id, o.province, orders()))
+		# The odds are fought on the board your queued musters leave (view_state), as the march glance's are: newcomer round 1 merged
+		# an army into the one that marched, and a storm line on the bare state would not have counted the merge.
+		var who := storm_armies(o.province).map(func(a): return TurnReportText.army_name(view_state(), a.id, a.owner))
+		var storm_raw := FortView.siege_odds("storm", view_state(), faction_id, o.province, orders())
+		var odds := FortView.odds_text(storm_raw)
+		if not odds.is_empty() and Forecast.loss_risky(storm_raw):
+			odds += ". A lost storm destroys every army of yours there"
 		return "Storm the walls of %s with %s: the garrison defends behind %d of %d walls (+%d defense) and its %s. To keep an army out, move it away.%s" % [
 			p.name, RulerRules._and_list(who) if not who.is_empty() else "every army of yours there", p.walls, SiegeRules.walls_max(p.fort_level),
 			SiegeRules.walls_defense(p.walls), p.terrain, " Odds: %s." % odds if not odds.is_empty() else ""]
@@ -1033,7 +1289,7 @@ func siege_order_text(o: SiegeOrder) -> String:
 	if not o.with_army.is_empty():
 		var relief := view_state().find_army(o.with_army)
 		text += " It goes out together with the relief from %s, and stays inside if that relief doesn't arrive." % (_province_name(relief.location) if relief else "an army that is not on the map")
-	var odds2 := FortView.odds_text(FortView.siege_odds("sally", state, faction_id, a.location, orders()))
+	var odds2 := FortView.odds_text(FortView.siege_odds("sally", view_state(), faction_id, a.location, orders()))
 	return text + (" Odds: %s." % odds2 if not odds2.is_empty() else "")
 
 
@@ -1073,7 +1329,8 @@ func recruit_places() -> Array:
 	return out
 
 
-## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel.
+## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel, in the recruit rows' stable
+## order (recruit_row_order).
 func recruitable_types_at(province_id: String) -> Array:
 	var out := recruitable_types()
 	var view := view_state()
@@ -1081,7 +1338,24 @@ func recruitable_types_at(province_id: String) -> Array:
 	var engine := SiegeRules.engine_type(faction_id)
 	if p != null and view.sieges and engine != null and SiegeRules.may_recruit(p.fort_level, engine):
 		out.append(engine)
-	return out
+	return recruit_row_order(out)
+
+
+## The recruit rows' order (newcomer round 2, t09_recruit_list_shifted.png: after the Oath a new unit took a row in the middle and
+## the same spots bought other units): the starting roster as it was, then the siege engine, then the units a transformation added,
+## in the order they joined. A unit that joins never pushes an old row down.
+static func recruit_row_order(types: Array) -> Array:
+	var old := []
+	var engines := []
+	var joined := []
+	for ut in types:
+		if SiegeRules.is_engine(ut):
+			engines.append(ut)
+		elif not AscensionRules.new_unit_data(String(ut.id)).is_empty():
+			joined.append(ut)
+		else:
+			old.append(ut)
+	return old + engines + joined
 
 
 ## "Spearmen", "a Siege Ram", "an Iron Colossus", "Wallbreakers" for a recruit order line (UX-9: a unit named in the plural is

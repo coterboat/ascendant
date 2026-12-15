@@ -24,6 +24,19 @@ extends RefCounted
 ##      crushes it (SALLY_WIN); that army can then only get in by beating the garrison on the
 ##      border. Enemy armies two or three moves away keep the garrison home when this turn's
 ##      recruits alone would not hold the capital against them.
+##      Newcomer round 3 (_cover_capital, after the field moves, in games with forts and sieges): an enemy
+##      army two moves away could stand next to the capital after this turn and walk in next turn, when
+##      only the armies already next to it can be recalled. Unless every road it has to a province next
+##      to the capital is barred by an army of ours that ends the turn there or meets it on the border,
+##      the recruits and the armies ending the turn in or next to the capital must hold it at HOLD_TARGET
+##      by the rough guess. If they don't, the recruits stay at the capital, and the armies two moves
+##      away or closer that would end the turn farther off hold or step next to the capital instead,
+##      nearest first, then the strongest, until they do (an attack whose armies are called back is
+##      called off whole). Its note says so ("Covering Fangridge: ...").
+##      Newcomer round 4: behind standing walls at Normal (games with sieges), the capital's defence is judged by the storm's
+##      own forecast (AISieges.defense_rate): a garrison is thinned only when the rest hold at SALLY_WIN, and armies recalled
+##      next to an attacker are counted as the relief they are, meeting it outside the walls before the storm (_recall_rate),
+##      so the recall goes on past a count that held only on paper ("Gathering against the Thornmane Clans' 14 units at ...").
 ##   2. Enemy capital. An undefended enemy capital next to a free army is walked into (it wins the
 ##      game). A defended one is attacked once the odds are at least even.
 ##   3. Battles. Free armies next to an enemy army attack it together when the odds are a likely win,
@@ -127,6 +140,20 @@ extends RefCounted
 ##   * Its notes say what it did and why in the same plain words ("Scouting: ..."); the screen keeps them back until
 ##     the game is over (AISeat.report_notes).
 ##
+## Temperament (#184), shown as the computer's style ("Steady" or "Aggressive"). set_temperament("normal" or "aggressive")
+## before the first plan; without a call it plays "normal". The new game screen and Quick start roll one per computer seat
+## (choose_temperament: a pure function of the game seed and the seat, on a stream of its own, TEMPERAMENT_SALT, so the
+## seat's dice and its side of the fork are untouched) and put it in the game's config; GameSession keeps it and AISeat
+## sets it. A game started without one, every game from before #184 included, plays "normal" in every seat, and with
+## "normal" nothing below changes, so those games are the same as before, byte for byte. The aggressive computer:
+##   * takes fights at RISK_DISCOUNT worse odds (_risk): it storms, starts and stays in a siege, attacks through a breach,
+##     sallies, sends relief, and attacks an army, a capital or a Free Holds garrison at odds that much lower;
+##   * reads a stand-off (#94) at AGGRESSIVE_STANDOFF of the pile, so it hunts, raids and accepts the stand-off odds sooner
+##     (its notes then say it presses on, _standoff_head, rather than that a long stand-off is broken);
+##   * when a fort or capital it won't attack, or a guarded road, stops its main army, goes around it (_go_around) to take
+##     a province from the Free Holds or raid the foe's, instead of massing at the walls.
+## Its first notes of the game say so in plain words (TEMPERAMENT_HELP, which the new game screen and the codex show too).
+##
 ## Games with magic (M5-10, #121; design/M5_MAGIC_FOG.md §10.2; ai/ai_magic.gd). Every rule is a rule with ties by id and no
 ## draw from the seat's RNG; with magic off none of it runs and games are the same as before:
 ##   * Research: AIPaths.sequence puts the arcana in the plan (the aligned school's tier I after the first ordinary node, then
@@ -134,6 +161,8 @@ extends RefCounted
 ##   * Mages: _side_summary counts a mage in the second rank and AIMagic.mage_pressure values its spells with the battle
 ##     rules' numbers (a bolt, or what a hex or a shield moves), so _recruit_value buys mages for what they add; _plan_recruits
 ##     keeps at most one mage for every AIMagic.MAGE_PER regular units and never more second-rank fighters than front-rank ones.
+##     #182: a mage is valued for the fight its army will join, not the fort it is recruited in: Shield of Law counts in full
+##     unless an enemy army is within RECRUIT_THREAT moves of the capital (the recruits then defend it, behind its fort).
 ##   * Rituals: AIMagic.plan, after the moves, casts at most one ritual from each army that holds anyway (never one with a move
 ##     order, so never one ordered to attack), in the order of §10.2's table; they take at most AIMagic.RITUAL_SHARE of the gold
 ##     the troops leave and none in a turn the capital needs its recruits. The gold is set aside first (_ritual_gold) and the
@@ -172,6 +201,7 @@ const MASS_REACH := 3  # ...counting the armies at most this many moves from it
 const STRAGGLER_SHARE := 0.15  # enemy armies this small are not worth a step away from the objective
 const GARRISON_RATIO := 1.3  # recruits alone must be this strong for the garrison to leave
 const SURPLUS_RATIO := 2.5  # extra armies in a threatened capital may leave if the rest are this strong
+const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
 const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
@@ -222,6 +252,8 @@ const FIELD_RECRUIT_SAFE := 3
 ## Lifedrinker heals a share of its hits' damage (AutoBattleResolver.LIFEDRINK_DIVISOR) at the end of each
 ## round it still stands: counted for ROUNDS_GUESS rounds, this share of the time (like BERSERK_SHARE).
 const LIFEDRINK_SHARE := 0.5
+## Moves: an enemy army this close to our capital keeps this turn's recruits at home (_capital_threatened).
+const RECRUIT_THREAT := 2
 ## Raiding Parties: a capture's one-off gold counts this much against gold per turn.
 const RAID_WEIGHT := 0.5
 
@@ -250,6 +282,24 @@ const SIEGE_STANDOFF_TURNS := 12.0
 const STANDOFF_WIN := 0.5
 const STANDOFF_SAFE := 1.0
 const STANDOFF_SALLY_WIN := LIKELY_WIN
+## Temperament (#184): the computer's style, rolled per seat from the seed (choose_temperament). "normal" plays as before.
+const TEMPERAMENTS := ["normal", "aggressive"]
+const TEMPERAMENT_NAMES := {"normal": "Steady", "aggressive": "Aggressive"}
+## The roll's own stream: SeededRNG(AISeat.seat_seed(game_seed, seat) + TEMPERAMENT_SALT), so the seat's RNG and the
+## side of the fork (AIPaths.BRANCH_SALT) are untouched.
+const TEMPERAMENT_SALT := 13
+## The share of seats that roll aggressive.
+const AGGRESSIVE_SHARE := 0.5
+## Aggressive: every storm, siege, breach, sally, relief and attack (on an army, a capital or a Free Holds garrison) needs
+## odds this many points lower (RISK_DISCOUNT).
+const RISK_DISCOUNT_POINTS := 10
+const RISK_DISCOUNT := RISK_DISCOUNT_POINTS / 100.0
+## Aggressive: a stand-off is read at this share of the pile (STANDOFF_TURNS, SIEGE_STANDOFF_TURNS).
+const AGGRESSIVE_STANDOFF := 0.5
+## What each temperament means, in plain words (temperament_help; the codex reads the two lines too).
+const STEADY_HELP := "It fights only at good odds and masses its armies before it pushes on."
+const AGGRESSIVE_HELP := "It takes fights at worse odds (%d points less on every storm, siege, sally and attack), loses patience in a stand-off twice as fast, and goes around a fort it won't attack to take land from the Free Holds or raid." % RISK_DISCOUNT_POINTS
+const TEMPERAMENT_HELP := {"normal": STEADY_HELP, "aggressive": AGGRESSIVE_HELP}
 ## A note names at most this many armies, then says how many more (a Warband Muster host is many small armies).
 const NAMED_ARMIES := 2
 
@@ -301,6 +351,8 @@ var _scratch_top: GameState = null  # M5-4: _scratch for the top of the view (th
 var _gold_reserved := 0  # M3c: gold set aside for Fortify and engines before the troops are planned (0 without sieges)
 var _magic := AIMagic.new()  # M5-10: the research plan's mages, rituals and Tithe of Blood (ai/ai_magic.gd); nothing runs without magic
 var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the troops (0 without magic)
+var _temperament := "normal"  # #184: set_temperament(); kept for the whole game
+var _wick := AIWick.new()  # CW-6: Wick and the Wake, ours and a rival's (ai/ai_wick.gd); nothing runs where no seated faction keeps a flame
 
 
 ## Orders for `faction_id` this turn. See the class comment. Unknown difficulties play as "normal".
@@ -312,6 +364,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		return []
 	var out := []
 	_note_build()
+	_note_temperament()
 	_sacrifice = _choose_sacrifice()
 	if not _sacrifice.is_empty():
 		# The sacrifice phase resolves first, so every other order is planned (and checked by
@@ -319,6 +372,13 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_rebase(RulerRules.with_sacrifice(state, faction_id, _sacrifice))
 		out.append(SacrificeOrder.new(_sacrifice))
 		_stats.sacrifices = 1
+	if _wick.on:
+		# cwhost: our bands in one province become one host first (the musters resolve before every other order), so the rest
+		# is planned on the board with the merges done, the one OrderBook checks it against. Nothing for a faction without a flame.
+		var musters := _wick.merges()
+		if not musters.is_empty():
+			_rebase(MusterRules.project(_state, faction_id, musters))
+			out.append_array(musters)
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -333,8 +393,11 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
+	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_field_moves()
+	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
+	_cover_capital()  # newcomer round 3: an enemy army two moves off can't find the capital without a guard next turn
 	_ruler_moves()
 	if _state.sieges:
 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
@@ -368,6 +431,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_sieges.end()
 	_fog.end()
 	_magic.end()
+	_wick.end()
 	return out
 
 
@@ -379,6 +443,38 @@ func configure(game_seed: int, seat: int, forced_branch: String = "") -> void:
 	_game_seed = game_seed
 	_seat = seat
 	_forced_branch = forced_branch
+
+
+## Sets the brain's temperament (#184) for every plan after it: "normal" or "aggressive" (anything else plays "normal").
+func set_temperament(temperament: String) -> void:
+	_temperament = temperament if TEMPERAMENTS.has(temperament) else "normal"
+
+
+func temperament() -> String:
+	return _temperament
+
+
+## The temperament of the computer in 0-based `seat` (#184): "aggressive" for AGGRESSIVE_SHARE of the rolls, else
+## "normal". The first draw of SeededRNG(AISeat.seat_seed(game_seed, seat) + TEMPERAMENT_SALT), a stream of its own, so
+## the seat's RNG and its side of the fork are untouched. A pure function of the seed and the seat.
+static func choose_temperament(game_seed: int, seat: int) -> String:
+	var roll := SeededRNG.new(AISeat.seat_seed(game_seed, seat) + TEMPERAMENT_SALT).randf()
+	return "aggressive" if roll < AGGRESSIVE_SHARE else "normal"
+
+
+## "Steady", "Aggressive": the temperament's name on screen.
+static func temperament_name(temperament: String) -> String:
+	return String(TEMPERAMENT_NAMES.get(temperament, TEMPERAMENT_NAMES.normal))
+
+
+## What the temperament means, in plain words, for a tooltip or the new game screen (TEMPERAMENT_HELP).
+static func temperament_help(temperament: String) -> String:
+	return String(TEMPERAMENT_HELP.get(temperament, TEMPERAMENT_HELP.normal))
+
+
+## "Style: Aggressive. It takes fights ...": the temperament's tooltip line (the new game screen, the computer's tag).
+static func temperament_line(temperament: String) -> String:
+	return "Style: %s. %s" % [temperament_name(temperament), temperament_help(temperament)]
 
 
 ## The side of the fork the computer in 0-based `seat` swears to in a game with paths (design/M4_ASCENSION.md
@@ -498,6 +594,7 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 		_sieges.attach(self)  # M3c: forts and sieges (ai/ai_sieges.gd) for this plan
 	_fog.attach(self)  # M5-4: fog of war (ai/ai_fog.gd) for this plan; _collect_armies finds the top of the view
 	_magic.attach(self)  # M5-10: magic (ai/ai_magic.gd) for this plan; it reads what last turn's Far Sight came to
+	_wick.attach(self)  # CW-6: Wick (ai/ai_wick.gd) for this plan; _collect_armies reads the flames and the harbours
 	_nbrs = {}
 	for p in state.provinces:
 		var n: Array = p.neighbors.duplicate()
@@ -539,6 +636,7 @@ func _collect_armies() -> void:
 	_foes.sort_custom(func(x, y): return x.id < y.id)
 	_scratch_top = null
 	_fog.refresh()  # M5-4: the top of the view's sightings (null in a game without fog)
+	_wick.refresh()  # CW-6: every known flame for the rough guess, and our harbours (nothing where no seated faction keeps a flame)
 
 
 ## Plans the rest of the turn on `state` instead (the state with this turn's sacrifice applied). The map
@@ -633,7 +731,7 @@ func _defend_capital() -> void:
 		var a: Army = recallable.pop_front()
 		recalled.append(a)
 		defenders.append(a)
-		rate = _defense_rate(cap.id, defenders + guard, threats)
+		rate = _recall_rate(cap.id, keep + guard, recalled, threats)
 	for a in recalled:
 		_move(a, cap.id, str(road.get(a.id, "")))
 		_stats.recalls += 1
@@ -643,8 +741,13 @@ func _defend_capital() -> void:
 	if recalled.is_empty():
 		_note("Holding %s: an enemy army at %s could attack next turn (odds as defender: %s)." % [cap.name, where, _odds_words(rate)])
 	else:
-		_note("Recalling %s to %s: an enemy army at %s could attack next turn (odds as defender with them: %s)." % [
-			_count_text(recalled), cap.name, where, _odds_words(rate)])
+		if _state.sieges and _level != "easy" and _sieges.walls_stand(cap.id) and not keep.is_empty():
+			# Newcomer round 4: a recall is fought outside the walls first, and the note says so in plain words.
+			_note("Gathering against %s at %s: %s %s back to %s, meeting them outside the walls if they attack, with the garrison inside behind them (odds as defender: %s)." % [
+				_units_of(threats), where, _army_names(recalled), "comes" if recalled.size() == 1 else "come", cap.name, _odds_words(rate)])
+		else:
+			_note("Recalling %s to %s: an enemy army at %s could attack next turn (odds as defender with them: %s)." % [
+				_count_text(recalled), cap.name, where, _odds_words(rate)])
 	if keep.size() < home.size():
 		_note("%s is safe without %s, so %s free to act." % [cap.name, _count_text(home.size() - keep.size()),
 			"it is" if home.size() - keep.size() == 1 else "they are"])
@@ -664,7 +767,7 @@ func _sally(cap: Province, home: Array, threats: Array) -> bool:
 	# Judged with the garrison alone: on the border it meets that army without the armies joining
 	# from elsewhere (and without terrain, which only makes this estimate safer).
 	var odds := _attack_rate(home, at)
-	var need := SALLY_WIN if _standoff.is_empty() else STANDOFF_SALLY_WIN  # #94: a stand-off accepts a likely win
+	var need := _risk(SALLY_WIN if _standoff.is_empty() else STANDOFF_SALLY_WIN)  # #94: a stand-off accepts a likely win
 	if odds.rate < need:
 		return false
 	var attackers: Array = home.duplicate()
@@ -676,7 +779,10 @@ func _sally(cap: Province, home: Array, threats: Array) -> bool:
 	_sally_to = at
 	_stats.attacks += 1
 	_home_rate = odds.rate
-	var tail := "" if odds.rate >= SALLY_WIN else " After a long stand-off, a likely win is worth the risk."
+	var tail := ""  # #184: below SALLY_WIN, either a long stand-off's rule or the aggressive temperament's risk
+	if odds.rate < SALLY_WIN:
+		tail = " After a long stand-off, a likely win is worth the risk." if _standoff_fight(odds.rate, STANDOFF_SALLY_WIN) \
+			else " It plays aggressively and takes the risk."
 	_note("Sallying out of %s to destroy the enemy army at %s (odds: %s): it cannot slip into %s without fighting us on the way.%s" % [
 		cap.name, _province_name(at), _odds_words(odds.rate, odds.label), cap.name, tail])
 	return true
@@ -693,6 +799,11 @@ func _keepers(pid: String, home: Array, threats: Array) -> Array:
 		keep.append(a)
 		if _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
 			break
+	# Newcomer round 4: behind standing walls the rough guess counts the walls at up to 2.9 times the garrison, where a storm
+	# is a cliff (AISieges.defense_rate). At Normal the smaller garrison must hold the storm by its own forecast at SALLY_WIN.
+	if keep.size() < home.size() and _state.sieges and _level != "easy" and _sieges.walls_stand(pid) \
+			and _defense_rate(pid, keep + _home_guard(), threats) < SALLY_WIN:
+		return home.duplicate()
 	return keep
 
 
@@ -726,6 +837,16 @@ func _defense_rate(pid: String, defenders: Array, threats: Array) -> float:
 	return worst
 
 
+## The odds of holding `pid` with `inside` there and `recalled` marching in this turn. Newcomer round 4: at Normal, behind standing
+## walls, the recalled armies arrive as the attackers do and meet them outside the walls first (AISieges.defense_rate's relief),
+## so the recall goes on until that fight and the storm after it hold, instead of stopping at a count that held only on paper
+## (every army inside). Otherwise (no walls, Easy, a game without sieges) they are counted inside as before.
+func _recall_rate(pid: String, inside: Array, recalled: Array, threats: Array) -> float:
+	if _state.sieges and _level != "easy" and _sieges.walls_stand(pid) and not inside.is_empty() and not recalled.is_empty():
+		return _sieges.defense_rate(pid, inside, _fog.top(threats), recalled)
+	return _defense_rate(pid, inside + recalled, threats)
+
+
 ## With no enemy next door, enemy armies two or three moves away may still need a garrison: the home
 ## armies stay unless this turn's recruits alone would hold the capital against them.
 func _size_garrison(cap: Province, home: Array) -> void:
@@ -744,8 +865,10 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		# #94: a stand-off, and the army that keeps the garrison home is one we can beat: the garrison
 		# marches out against it (_field_moves) instead. Nobody can reach the capital this turn.
 		_stats.hunts = 1
-		_note_top("Breaking the stand-off: what we have built up while both sides waited is worth %d turns of our income, so %s (%s) %s out of %s against %s at %s (rough odds: %s) instead of guarding it." % [
-			floori(float(_standoff.turns)), _army_names(home), _units_text(home), "marches" if home.size() == 1 else "march", cap.name,
+		var why := "what we have built up while both sides waited is worth %d turns of our income, so" % floori(float(_standoff.turns)) \
+			if not _impatient() else "what we field is worth %d turns of our income, so" % floori(float(_standoff.turns))  # #184
+		_note_top("%s: %s %s (%s) %s out of %s against %s at %s (rough odds: %s) instead of guarding it." % [_standoff_head(), why,
+			_army_names(home), _units_text(home), "marches" if home.size() == 1 else "march", cap.name,
 			_army_names(_foes_at(_hunt.pid)), _province_name(_hunt.pid), _odds_words(float(_hunt.rate))])
 		return
 	var recruits := _recruit_units()
@@ -764,6 +887,159 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		_capital_short = true
 	var where := _places_text(near if not near.is_empty() else far)
 	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
+
+
+## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
+## every army has its job and before the ruler picks its place. Enemy armies two moves away (at the top of each sighting) could
+## stand next to the capital after this turn's moves and attack it next turn, when only the armies next to it can be recalled
+## (_defend_capital). Such an army is stopped on its way when an army of ours ends the turn on its road (in the province next
+## to the capital it would step into) or meets it on the border (marching from there into its province) and beats it by the
+## rough guess. Otherwise what can hold the capital next turn (this turn's recruits, and our armies ending the turn in the
+## capital or next to it) must hold it at HOLD_TARGET by the rough guess (_cover_ratio, _rate_from_ratio). When it falls
+## short, the recruits stay at the capital (_capital_short) and our armies two moves away or closer that would end the turn farther off are called back, nearest first, then the
+## strongest, then by id: one already next to the capital (or in it) holds, one two moves away steps next to the capital
+## (onto the enemy's road when it can), until it is enough. An army called back from an attack calls the whole attack off; an
+## army standing with an enemy army (a besieged garrison, a siege) or marching to a storm is left to AISieges.
+## Nothing here draws from the RNG. It runs in games with forts and sieges (every game the new game screen and Quick start make):
+## a game without them plays as before, so its recorded games (main_records, m5_base_records) stay byte for byte.
+func _cover_capital() -> void:
+	if not _state.sieges:
+		return  # the games people play have forts and sieges; the older configurations keep their recorded games (tests/fixtures)
+	var cap := _state.find_province(_me.capital)
+	if cap == null or cap.owner != _fid or not _threats_to(cap.id).is_empty():
+		return  # an enemy army that can reach it this turn is _defend_capital's business
+	if _sieges.capital_besieged():
+		return  # AISieges.defend_forts' business
+	var near := []
+	for e in _foes:
+		if _d(e.location, cap.id) == 2:
+			near.append(e)
+	if near.is_empty():
+		return
+	near = _fog.top(near)
+	var nbrs: Array = _nbrs.get(cap.id, [])
+	var open := []  # the provinces next to the capital an enemy army two moves away can step into without meeting us
+	for e in near:
+		for m in nbrs:
+			if not _nbrs.get(e.location, []).has(m) or open.has(m):
+				continue
+			var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
+			if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
+				open.append(m)
+	if open.is_empty():
+		return
+	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= 1)
+	var recruits := _recruit_units()
+	var need: float = HOLD_TARGET[_level]
+	var ratio := _cover_ratio(cap.id, recruits, ready, near)
+	if _rate_from_ratio(ratio) >= need:
+		return
+	_capital_short = true  # this turn's recruits stay at the capital (AISieges._places), and no Fortify takes their gold
+	# An army standing with enemy armies (a besieged garrison, a siege of ours) is AISieges' business, and stays out of it.
+	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
+	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
+	# Two-seat games keep the old rule (byte gate).
+	var over_sieges := EliminationRules.in_play(_state)
+	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 \
+		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
+	cands.sort_custom(func(x, y):
+		var dx := _d(x.location, cap.id)
+		var dy := _d(y.location, cap.id)
+		if dx != dy:
+			return dx < dy
+		return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
+	var called := []
+	var spots := []
+	var off := []  # attacks called off
+	var left := []  # where the armies called back were going
+	for a in cands:
+		if _rate_from_ratio(ratio) >= need:
+			break
+		if called.has(a):
+			continue
+		var target := _end_of(a)
+		if _sieges._storms.has(target) and not over_sieges:
+			continue  # a storm is AISieges' business (in a game of three, covering the capital comes first)
+		var group := [a]
+		if not _foes_at(target).is_empty() or _holds.has(target):
+			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
+			if not off.has(target):
+				off.append(target)
+			_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
+		for b in group:
+			if called.has(b):
+				continue
+			if not left.has(_end_of(b)):
+				left.append(_end_of(b))
+			var spot := _cover_spot(b, cap.id, open)
+			if _wick.on and not spot.is_empty() and _wick.keep_in_time([b], b.location, spot) != spot:
+				spot = ""  # CW-6: never out of time to keep its flame
+			if spot.is_empty():
+				_hold(b)
+			else:
+				_move(b, spot)
+			called.append(b)
+			if not spots.has(_end_of(b)):
+				spots.append(_end_of(b))
+			if _d(_end_of(b), cap.id) <= 1:
+				ready.append(b)
+		ratio = _cover_ratio(cap.id, recruits, ready, near)
+	_stats["covers"] = 1
+	_stats.attacks = maxi(0, int(_stats.attacks) - off.size())
+	for target in left:
+		if not _armies_ending_at(String(target)).is_empty():
+			continue
+		var name := _province_name(String(target))  # what they were about to do there no longer happens: its note goes
+		_notes = _notes.filter(func(t): return not (String(t).begins_with("Attacking the enemy at %s " % name) or String(t).begins_with("Taking %s for " % name)))
+	var where := _places_text(near)
+	if called.is_empty():
+		_note("Guarding %s: %s at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
+			cap.name, _units_of(near), where, _odds_words(_rate_from_ratio(ratio))])
+		return
+	var names := spots.map(func(pid): return _province_name(String(pid)))
+	var who := _army_names(called)
+	who = who.substr(0, 1).to_upper() + who.substr(1)
+	var called_off := "" if off.is_empty() else ", calling off the attack on %s" % ", ".join(off.map(func(pid): return _province_name(String(pid))))
+	_note("Covering %s: %s at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
+		cap.name, _units_of(near), where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
+
+
+## _cover_capital's rough guess of next turn's defence of `cap_id` against the armies `near`. It is fought in two pieces
+## (newcomer round 3's game: 4 Clans units recalled from next door lost a relief battle to 17, then 3 recruits inside lost the
+## storm): the armies of `ready` that end the turn next door can only be recalled, and meet the attacker in the open outside the
+## walls; this turn's `recruits` and the armies that end the turn inside hold the fort against a storm, counted at HOLD_BONUS and
+## FORT_BONUS as in a game without sieges (the walls' own factor, AISieges.ground_bonus, called those 3 recruits a match for
+## the 17). The stronger piece is the guess.
+func _cover_ratio(cap_id: String, recruits: Array, ready: Array, near: Array) -> float:
+	var inside: Array = recruits + _units(ready.filter(func(a): return _end_of(a) == cap_id))
+	var outside := _units(ready.filter(func(a): return _end_of(a) != cap_id))
+	var theirs := _units(near)
+	var them := _power_units(theirs, inside + outside)
+	if them <= 0.0:
+		return 99.0
+	var p := _state.find_province(cap_id)
+	var walls := HOLD_BONUS * (FORT_BONUS if p != null and (p.has_fort or p.fort_level > 0) else 1.0)
+	return maxf(_power_units(inside, theirs) * walls, _power_units(outside, theirs)) / them
+
+
+## Where army `a` ends this turn as planned so far.
+func _end_of(a: Army) -> String:
+	return str(_moves.get(a.id, a.location))
+
+
+## _cover_capital's place for `a`: where it stands when that is in or next to the capital, else a province next to the capital
+## it can step into this turn with no enemy army or Free Holds garrison in it, one of `open` (an enemy army's road) first, then
+## by id; "" when there is none.
+func _cover_spot(a: Army, cap_id: String, open: Array) -> String:
+	if _d(a.location, cap_id) <= 1:
+		return a.location
+	var best := ""
+	for n in _nbrs.get(a.location, []):
+		if not _nbrs.get(cap_id, []).has(n) or not _foes_at(n).is_empty() or _holds.has(n):
+			continue
+		if best.is_empty() or (open.has(n) and not open.has(best)) or (open.has(n) == open.has(best) and n < best):
+			best = n
+	return best
 
 
 # --- 2. the enemy capital -------------------------------------------------------------------------
@@ -785,12 +1061,13 @@ func _strike_capitals() -> void:
 				for a in attackers:
 					_move(a, ec.id)
 				_stats.attacks += 1
-				_note("Marching into %s: the %s capital is undefended, and taking it wins the game." % [ec.name, f.faction_name])
+				_note("Marching into %s: the %s capital is undefended, and taking it %s." % [ec.name, f.faction_name,
+					"puts them out of the game" if EliminationRules.in_play(_state) else "wins the game"])
 			else:
 				_note("Not walking into %s yet: the %s armies next to it could rush back and win." % [ec.name, f.faction_name])
 			continue
 		var odds := _attack_rate(attackers, ec.id)
-		if odds.rate >= CAPITAL_WIN:
+		if odds.rate >= _risk(CAPITAL_WIN):
 			for a in attackers:
 				_move(a, ec.id)
 			_stats.attacks += 1
@@ -820,6 +1097,8 @@ func _attack_armies() -> void:
 		# Worth: the enemy strength we expect to destroy, more next to our capital.
 		var ratio := _ratio(att, held, 1.0, _ground_bonus(p.id))
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
+		if _wick.against:
+			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -833,14 +1112,19 @@ func _attack_armies() -> void:
 			continue
 		var p := _state.find_province(c.pid)
 		var odds := _attack_rate(att, c.pid)
-		var need := URGENT_WIN if c.urgent else LIKELY_WIN
+		var need := URGENT_WIN if c.urgent else _risk(LIKELY_WIN)
 		if not c.urgent and not _standoff.is_empty():
-			need = STANDOFF_WIN  # #94: after a long stand-off an even fight is worth taking
+			need = _risk(STANDOFF_WIN)  # #94: after a long stand-off an even fight is worth taking
 		if odds.rate < need:
 			_stats.held_back += 1
 			if odds.rate > HOPELESS_RATIO or c.urgent:
 				_note("Not attacking the enemy at %s (odds: %s%s)." % [p.name, _odds_words(odds.rate, odds.label), _joiners_text(odds)])
 			continue
+		if not c.urgent and _wick.against:
+			var wait := _wick.wait_out(c.pid, _foes_at(c.pid), odds.rate)  # CW-6 (§8.8): a hot army outside its harbours cools if left
+			if not wait.is_empty():
+				_note(wait)
+				continue
 		if _skips():
 			_note("Letting a chance to attack %s pass." % p.name)
 			continue
@@ -850,7 +1134,8 @@ func _attack_armies() -> void:
 		var why := " before it reaches %s" % _province_name(_me.capital) if c.urgent else ""
 		var tail := ""
 		if not c.urgent and odds.rate < LIKELY_WIN:
-			tail = ": after a long stand-off, even odds are worth taking"
+			tail = ": after a long stand-off, even odds are worth taking" if _standoff_fight(odds.rate, STANDOFF_WIN) \
+				else ": it plays aggressively and takes the risk"  # #184
 		_note("Attacking the enemy at %s with %s%s (odds: %s%s)%s." % [p.name, _count_text(att), why, _odds_words(odds.rate, odds.label), _joiners_text(odds), tail])
 
 
@@ -865,7 +1150,8 @@ func _attackers_for(pid: String, urgent: bool) -> Array:
 		return att
 	return att.filter(func(a):
 		var obj := _objective_for(a.location)
-		return obj.is_empty() or _d(pid, obj) <= _d(a.location, obj))
+		# CW-6 (§8.1): a straggler is fuel for an army of ours that burns low (AIWick.COLD), worth the step away
+		return obj.is_empty() or _d(pid, obj) <= _d(a.location, obj) or (a.flame >= 0 and a.flame <= AIWick.COLD))
 
 
 ## {"rate", "label", "helpers"} for our `attackers` attacking `pid` now. Enemy armies next to `pid`
@@ -919,8 +1205,15 @@ func _field_moves() -> void:
 		var g: Dictionary = groups[i]
 		_last_via = ""
 		var dest := _field_move(g, i == 0, objective, main_dest, claimed)
+		if _wick.on:
+			var kept := _wick.keep_in_time(g.armies, g.loc, dest)  # CW-6 (§8.2): never out of time to keep the flame
+			if kept != dest:
+				dest = kept
+				_last_via = ""
 		if i == 0:
 			main_dest = dest
+			if _wick.on:
+				_wick.host_dest = dest  # cwhost: the host's place, which a cold band and a pressed march head for
 		for a in g.armies:
 			if dest == g.loc:
 				_hold(a)
@@ -932,6 +1225,15 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 	var here: String = g.loc
 	var armies: Array = g.armies
 	var here_name := _province_name(here)
+	if _wick.against:
+		var deny := _wick.deny_step(g)  # CW-6 (§8.8): a hot rival army we'd likely lose to as defender gets no battle
+		if not deny.is_empty():
+			_stats.retreats += 1
+			return deny
+	if _wick.on:
+		var press := _wick.press_step(g, _objective_for(here), is_main)  # cwhost: pressing the win, the march on the rival capital
+		if not press.is_empty():
+			return press
 	# A clearly stronger enemy next door: pull back.
 	var danger := _foes_next_to(here)
 	if not danger.is_empty() and _ratio(armies, danger, _ground_bonus(here), 1.0) < RETREAT_RATIO:
@@ -955,6 +1257,10 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		claimed[capture] = true
 		_stats.captures += 1
 		var p := _state.find_province(capture)
+		if _wick.on:
+			var relit := _wick.relight_note(p)  # CW-6 (§8.6): our cold wake there relights at once
+			if not relit.is_empty():
+				_note(relit)
 		if _paths:
 			_note(_capture_note(p))
 		else:
@@ -1003,8 +1309,10 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if not _safe_at(g.armies, n):
 			continue
 		var hold_rate := _hold_rate(g.armies, n)  # IND-1: 1.0 where no garrison stands
-		if hold_rate < float(HOLD_ATTACK_RATE[_level]):
+		if hold_rate < _risk(float(HOLD_ATTACK_RATE[_level])):
 			continue
+		if _wick.on and not _wick.worth_ending(g.armies, n):
+			continue  # CW-6 (§8.2): from there our flame could no longer reach a harbour, and no fight is in reach
 		var score: float
 		if _paths:
 			score = _capture_worth(p) + _rng.randf() * float(JITTER[_level])
@@ -1014,6 +1322,8 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score -= 0.01 * _d(n, objective)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
+		if _wick.on:
+			score += _wick.capture_bonus(p)  # CW-6 (§8.1, §8.6): a fight feeds the flame; our cold wake relights at once
 		score *= hold_rate  # IND-1: a garrison's fight discounts the prize
 		if score > best_score:
 			best = n
@@ -1028,6 +1338,10 @@ func _advance(g: Dictionary, objective: String) -> String:
 		return here
 	var d_here := _d(here, objective)
 	if d_here <= 1:
+		if _temperament == "aggressive":
+			var around := _go_around(here, objective, g.armies, true)  # #184: not massing at walls it won't attack
+			if not around.is_empty():
+				return around
 		return here  # next to the enemy capital: _strike_capitals decides when to go in
 	if not g.get("massed", true):
 		_note("Massing at %s: waiting for %s to join before pushing on to %s." % [_province_name(here),
@@ -1050,12 +1364,55 @@ func _advance(g: Dictionary, objective: String) -> String:
 		var other := _sieges.approach_step(here, objective, g.armies) if _state.sieges else _siege_step(here, objective, g.armies)
 		if other.is_empty():
 			other = _raid_step(here, g.armies)
+		if other.is_empty() and _temperament == "aggressive":
+			other = _go_around(here, objective, g.armies, false)  # #184: not massing before a guarded road
 		if not other.is_empty():
 			return other
 		_note("Massing at %s before pushing on to %s: the road ahead is guarded by stronger armies." % [_province_name(here), _province_name(objective)])
 		return here
 	var step := _pick_step(options)
 	return step
+
+
+## #184, the aggressive temperament: the main army at `here` would otherwise wait (`at_walls`: next to the fort or capital
+## `objective`, which it doesn't attack this turn; otherwise before a guarded road), so it goes around: one step toward the
+## nearest province within MASS_REACH that isn't ours and isn't `objective`, with no enemy army in it, where `armies` are
+## safe and beat its Free Holds garrison, if any, at _risk(HOLD_ATTACK_RATE). Land to take from the Free Holds, or the foe's
+## to raid. Ties: what it is worth to us, then id. "" when there is none.
+func _go_around(here: String, objective: String, armies: Array, at_walls: bool) -> String:
+	var best := ""
+	var best_step := ""
+	var best_d := MASS_REACH
+	var best_worth := -1.0
+	for p in _sorted_provinces():
+		if p.owner == _fid or p.id == objective or not _foes_at(p.id).is_empty():
+			continue
+		var d := _d(here, p.id)
+		if d < 1 or d > best_d:
+			continue
+		var worth: float = _capture_worth(p) if _paths else float(p.income) * (1.0 if p.owner.is_empty() else 2.0)
+		if d == best_d and worth <= best_worth + 0.0001:
+			continue
+		if not _safe_at(armies, p.id) or _hold_rate(armies, p.id) < _risk(float(HOLD_ATTACK_RATE[_level])):
+			continue
+		var step: String = p.id if d == 1 else _step_toward(here, p.id, armies)
+		if step.is_empty():
+			continue
+		best = p.id
+		best_step = step
+		best_d = d
+		best_worth = worth
+	if best.is_empty():
+		return ""
+	_stats.go_arounds = 1
+	var target := _state.find_province(best)
+	var what := "%s, to raid the %s" % [target.name, _faction_name(target.owner)]
+	if target.owner.is_empty():
+		what = "%s, held by the Free Holds" % target.name if _holds.has(best) else "%s, which nobody holds" % target.name
+	var instead := "wait at its walls" if at_walls else "wait for the guarded road to clear"
+	_note("Going around %s: %s %s for %s rather than %s (it plays aggressively)." % [_province_name(objective),
+		_army_names(armies), "heads" if armies.size() == 1 else "head", what, instead])
+	return best_step
 
 
 ## Every other free army: one safe step toward where the main army will be.
@@ -1162,20 +1519,60 @@ func _safe_at(armies: Array, pid: String) -> bool:
 
 
 ## The nearest enemy capital from `from_id` (ties: faction id order), or "".
+## Three seats: of two rival capitals as near, the one whose faction holds more land (_land_of: who owns a province is public), then the one
+## we see fewer fighters of (_seen_fighters; then by id). Newcomer round 6: going by fewer fighters alone, both computers piled onto the
+## weakest (usually the person: "it felt like 2 against 1") while the leader grew. And a rival that pulls ahead, LEAD_MARGIN or more
+## provinces past the other, counts as one step nearer, so it is never ignored. With one rival it is just the nearest (byte gate).
 func _objective_for(from_id: String) -> String:
 	var best := ""
 	var best_d := 1 << 30
-	for f in _sorted_factions():
-		if f.id == _fid:
-			continue
+	var best_land := 0
+	var best_seen := 0
+	var rivals := _sorted_factions().filter(func(f): return f.id != _fid)
+	for f in rivals:
 		var p := _state.find_province(f.capital)
 		if p == null or p.owner == _fid:
 			continue
 		var d := _d(from_id, p.id)
-		if d < best_d:
+		var land := _land_of(f.id) if rivals.size() > 1 else 0
+		if rivals.size() > 1:
+			for o in rivals:
+				if o.id != f.id and land >= _land_of(o.id) + LEAD_MARGIN:
+					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
+					break
+		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
+		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
 			best = p.id
 			best_d = d
+			best_land = land
+			best_seen = seen
 	return best
+
+
+## Three seats: how many provinces `faction_id` holds (public knowledge, fog or not), cached for the plan.
+func _land_of(faction_id: String) -> int:
+	var key := "land|" + faction_id
+	if _threat_cache.has(key):
+		return int(_threat_cache[key])
+	var n := 0
+	for p in _state.provinces:
+		if p.owner == faction_id:
+			n += 1
+	_threat_cache[key] = n
+	return n
+
+
+## The fighters of `faction_id` we can see (its armies in our view), cached for the plan.
+func _seen_fighters(faction_id: String) -> int:
+	var key := "seen|" + faction_id
+	if _threat_cache.has(key):
+		return int(_threat_cache[key])
+	var n := 0
+	for a in _foes:
+		if a.owner == faction_id:
+			n += _members(a).size()
+	_threat_cache[key] = n
+	return n
 
 
 # --- 5. recruits ----------------------------------------------------------------------------------
@@ -1189,6 +1586,8 @@ func _plan_recruits(base: Array) -> Array:
 	var roster: Array = []
 	for ut in _me.unit_types:
 		if ut.cost > 0 and not (MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(_state, _fid)):  # M5-5: the mage gate
+			if MarkRules.is_poured(ut) and not MarkRules.pour_reason(_state, _fid, ut, cap.id).is_empty():
+				continue  # CW-12: a candlebeast only where its Deep Wake runs (the capital's, from the start)
 			roster.append(ut)
 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
 	var gold := _me.gold - _gold_reserved - _ritual_gold  # M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
@@ -1217,10 +1616,7 @@ func _plan_recruits(base: Array) -> Array:
 	for a in base:
 		if a.commander != null:
 			has_cmd = true
-	var threatened := false
-	for e in _foes:
-		if _d(e.location, cap.id) <= 2:
-			threatened = true
+	var threatened := _capital_threatened()
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)
@@ -1270,6 +1666,15 @@ func _plan_recruits(base: Array) -> Array:
 		gold -= _price(best)
 		value = best_value
 	return out
+
+
+## Whether an enemy army stands within RECRUIT_THREAT moves of our capital: this turn's recruits then stay to defend it
+## (a commander first, _plan_recruits; #182: the mages' Shield of Law judged behind its fort, _build_ctx).
+func _capital_threatened() -> bool:
+	for e in _foes:
+		if _d(e.location, _me.capital) <= RECRUIT_THREAT:
+			return true
+	return false
 
 
 ## What one `ut` costs us now: RulerRules.recruit_price, the recruitment phase's price.
@@ -1345,7 +1750,8 @@ static func _side_summary(units: Array, ctx: Dictionary = {}) -> Dictionary:
 		"bears": 0, "front": 0, "volley": 0, "skirmish": 0, "fighters": 0, "def_hp": 0.0, "shield_hp": 0.0, "kinds": {},
 		"commanders": 0, "cmd_hp": 0.0, "cmd_def_hp": 0.0, "wings": 0, "iron_hide_hp": 0.0, "rooted": 0,
 		"iron_discipline": false, "frenzy": 0, "wounded_aware": false,
-		"mages": {}, "mages_n": 0, "casts": ctx.get("casts", {}), "shield_ok": ctx.get("shield_ok", true)}  # M5-10: mages cast, from the second rank
+		"mages": {}, "mages_n": 0, "casts": ctx.get("casts", {}), "shield_ok": ctx.get("shield_ok", true),  # M5-10: mages cast, from the second rank
+		"ruler_with": ctx.get("ruler_with", {})}  # #182: {faction id: true} when its ruler casts first beside these mages
 	var stats: Dictionary = ctx.get("stats", {})
 	var disciplined: Dictionary = ctx.get("iron_discipline", {})
 	var frenzy: Dictionary = ctx.get("frenzy", {})
@@ -1632,6 +2038,8 @@ func _checked_recruits() -> Array:
 		if not r.ok:
 			_stats.dropped_invalid += 1
 			continue
+		if _wick.on:
+			_wick.name_army(order, String(r.province), ut)  # CW-6 (§8.3): never cool a hot army, never join a guttering one
 		out.append(order)
 		var tally: Dictionary = away if order.is_with_ruler() else home
 		if order.is_with_ruler():
@@ -1645,6 +2053,10 @@ func _checked_recruits() -> Array:
 	_stats.recruits = out.size()
 	if not home.names.is_empty():
 		_note("Recruiting at %s for %d gold: %s." % [_province_name(_me.capital), home.spent, _tally_text(home)])
+		if _wick.on:
+			var kept := _wick.recruit_note(out, _me.capital)
+			if not kept.is_empty():
+				_note(kept)
 	if _paths:
 		# M4: why a unit with a path trait (Seraphs, the Iron Colossus, Briarwardens, Bloodsworn) is in the plan.
 		var counts := {}
@@ -1761,7 +2173,7 @@ func _guard_holds() -> void:
 	pids.sort()
 	for pid in pids:
 		var rate := _hold_rate(into[pid], pid)
-		if rate >= float(HOLD_ATTACK_RATE[_level]):
+		if rate >= _risk(float(HOLD_ATTACK_RATE[_level])):
 			_note("Attacking the %s: %d%% to win." % [TurnReportText.army_name(_state, _holds[pid].id).trim_prefix("the "), roundi(rate * 100.0)])
 			continue
 		for a in into[pid]:
@@ -1769,11 +2181,41 @@ func _guard_holds() -> void:
 		_note("Holding back from %s: its garrison is too strong for now (%d%% to win)." % [_province_name(pid), roundi(rate * 100.0)])
 
 
+## #184: the odds a fight needs, `base` less RISK_DISCOUNT for the aggressive temperament (and `base` itself otherwise).
+func _risk(base: float) -> float:
+	return base - RISK_DISCOUNT if _temperament == "aggressive" else base
+
+
+## #184: true when this plan's stand-off is one only the aggressive temperament reads (its pile is worth fewer turns than
+## a steady computer's stand-off needs), so its notes say it presses on, not that a long stand-off is being broken.
+func _impatient() -> bool:
+	return not _standoff.is_empty() and float(_standoff.turns) < (SIEGE_STANDOFF_TURNS if _state.sieges else STANDOFF_TURNS)
+
+
+## #184: how a stand-off note begins.
+func _standoff_head() -> String:
+	return "Pressing on, as an aggressive computer does" if _impatient() else "Breaking the stand-off"
+
+
+## #184: whether a fight taken at `rate`, below its usual odds, is one the steady stand-off rule takes too (a long stand-off,
+## and at least the `standoff` odds); otherwise it is the aggressive temperament's risk. For a steady computer that took the
+## fight it always holds, so its notes read as before.
+func _standoff_fight(rate: float, standoff: float) -> bool:
+	return not _standoff.is_empty() and not _impatient() and rate >= standoff
+
+
 func _skips() -> bool:
 	return _level == "easy" and _rng.randf() < EASY_SKIP
 
 
 # --- M2: the build, sacrifices and the ruler (design/M2_RULER.md §6.1, §6.3) ---------------------
+
+## #184: on the first turn, the aggressive computer says how it plays (a steady one says nothing, as before).
+func _note_temperament() -> void:
+	if _temperament != "aggressive" or _state.current_turn != 0:
+		return
+	_note_top("%s plays aggressively. %s" % [_me.faction_name, temperament_help("aggressive")])
+
 
 ## Turn 1 of a game with rulers: which build we play and what it means for the ruler, in a note.
 func _note_build() -> void:
@@ -1820,6 +2262,8 @@ func _choose_sacrifice() -> String:
 	var picks: Array = _preset.get("ai_sacrifices", []).duplicate()
 	picks = AIMagic.sacrifice_picks(_state, String(_preset.get("id", "")), picks)  # M5-10: Blood of the Fang puts Tithe of Blood first (a game with magic)
 	if _paths:
+		picks = AIPaths.side_sacrifices(String(_preset.get("id", "")), _fid, _branch, picks)  # CW-6: a Candlewake plan's mandates first
+	if _paths:
 		# M4: once transformed, the mandate it opened goes last; a forsworn pick fails sacrifice_check.
 		for mid in AscensionRules.opened_mandates(_state, _fid):
 			if not picks.has(mid):
@@ -1840,6 +2284,9 @@ func _choose_sacrifice() -> String:
 	var opened := ""
 	if _paths and AscensionRules.opened_mandates(_state, _fid).has(pick):
 		opened = "; %s opened it" % AscensionRules.branch_ref(AscensionRules.branch(_state, _fid))
+	if _paths and AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, _branch).get("sacrifices", []).has(pick):
+		opened = "; our %s plan wants %s" % [AscensionRules.branch_data(_branch).get("name", ""),
+			String(AIPaths.SIDE_PLANS[_branch].aim)]  # CW-6: the side's plan picked it
 	_note_top("Sacrificing %d of %s's power for %s (%d, +%d for a mid-game sacrifice%s), kept power %d to %d: %s." % [
 		cost, RulerRules.current_name(_state, _fid), RulerRules.mandate_name(pick), RulerRules.mandate_cost(pick),
 		MandateData.SACRIFICE_PREMIUM, opened, kept, kept - cost, why])
@@ -1943,6 +2390,9 @@ func _ruler_moves() -> void:
 			options.append_array(_ruler_steps(cap, "to head back to %s: %s" % [_province_name(cap), reason]))
 			options.append({"to": here, "via": "", "why": "holding: the way back to %s isn't safe this turn" % _province_name(cap)})
 	else:
+		var harvest := _wick.harvest_fight() if _wick.on else ""  # CW-6 (§8.4): a Harvest ruler fights where our armies fight
+		if not harvest.is_empty():
+			options.append({"to": harvest, "via": "", "why": "to fight beside our armies there: %s" % _wick.harvest_words()})
 		var lead := _lead_army()
 		if lead == null:
 			if here != cap:
@@ -2142,9 +2592,15 @@ func _build_ctx() -> void:
 		"forest_share": float(forest) / float(front.size()) if not front.is_empty() else 0.0}
 	if _state.magic:
 		# M5-10: every faction's battle spells, for the worth of a mage (AIMagic.mage_pressure), and whether Shield of Law has
-		# anything to cover where our garrison stands.
+		# anything to cover. #182: in the fight our recruits will join, not where they are recruited: while no enemy army is
+		# within RECRUIT_THREAT moves of the capital they march out to the field army, whose fights are attacks, and an
+		# attacker never has a terrain or fort bonus (AutoBattleResolver._ground), so the shield always covers; otherwise
+		# they stay to defend the capital, behind its fort.
 		_ctx["casts"] = AIMagic.cast_profiles(_state)
-		_ctx["shield_ok"] = AIMagic.shield_ok(_state, _me.capital)
+		var field := not _capital_threatened()
+		_ctx["shield_ok"] = AIMagic.shield_ok(_state, _me.capital) or field
+		# ...and a ruler that marches with the field army casts first there, so the mages take the spells it leaves.
+		_ctx["ruler_with"] = {_fid: true} if field and _ruler != null and _ruler_role() == "field" else {}
 
 
 ## A unit's attack, defense and morale for this plan: unit_stats' totals (mandates and path parts), or its type's
@@ -2291,6 +2747,9 @@ func _research_done_note(nid: String) -> String:
 		var roll := "we picked our side of the fork by a roll"
 		if pct > 0:
 			roll += " (%s)" % ("even odds" if pct == 50 else "%d%% for this side" % pct)
+		var plan := AIPaths.side_plan_for(String(_preset.get("id", "")), _fid, side)  # CW-6: a Candlewake plan says why
+		if not plan.is_empty():
+			roll = "our plan is %s, %s (our build leans this way: %d%% for this side)" % [String(plan.aim), String(plan.why), pct]
 		return "We swore %s last turn: we will become %s%s, and %s is closed to us; %s." % [
 			AscensionRules.node_ref(nid), AscensionRules.branch_ref(side), when, AscensionRules.branch_ref(other), roll]
 	if kind == PathData.TRANSFORMATION:
@@ -2352,7 +2811,7 @@ func _path_recruit_reason(ut: UnitType, n: int) -> String:
 ##   _attack_armies     attacks at STANDOFF_WIN instead of LIKELY_WIN
 ##   _sally             the garrison sallies at STANDOFF_SALLY_WIN instead of SALLY_WIN
 func _plan_standoff() -> void:
-	_standoff = standoff_info(_state, _fid)
+	_standoff = standoff_info(_state, _fid, _temperament)
 	_hunt = {}
 	if _state.sieges:
 		_sieges.begin()  # M3c: the main army's fort target; a stand-off's "siege" is a real one
@@ -2365,8 +2824,9 @@ func _plan_standoff() -> void:
 ## Whether `faction_id` has reached a stand-off in `state`, read from the state alone (no battle history,
 ## no saved AI state): every unit it fields (rulers left out) at today's recruit price, plus its treasury,
 ## worth STANDOFF_TURNS turns of its income or more. {"turns" (the pile in turns of income), "value" (its
-## units' worth), "gold", "income", "units"}, or {} when it isn't one (or the faction is unknown).
-static func standoff_info(state: GameState, faction_id: String) -> Dictionary:
+## units' worth), "gold", "income", "units"}, or {} when it isn't one (or the faction is unknown). #184: the aggressive
+## `temperament` reads it at AGGRESSIVE_STANDOFF of the pile.
+static func standoff_info(state: GameState, faction_id: String, temperament: String = "normal") -> Dictionary:
 	var f: Faction = state.find_faction(faction_id) if state != null else null
 	if f == null:
 		return {}
@@ -2386,7 +2846,10 @@ static func standoff_info(state: GameState, faction_id: String) -> Dictionary:
 			value += int(prices[u.type.id])
 			units += 1
 	var turns := float(value + maxi(0, f.gold)) / float(maxi(1, income))
-	if turns < (SIEGE_STANDOFF_TURNS if state.sieges else STANDOFF_TURNS):
+	var need := SIEGE_STANDOFF_TURNS if state.sieges else STANDOFF_TURNS
+	if temperament == "aggressive":
+		need *= AGGRESSIVE_STANDOFF
+	if turns < need:
 		return {}
 	return {"turns": turns, "value": value, "gold": f.gold, "income": income, "units": units}
 
@@ -2459,6 +2922,14 @@ func _army_names(armies: Array) -> String:
 	return RulerRules._and_list(names) if not names.is_empty() else "nobody"
 
 
+## "the Thornmane Clans' 35 units": whose `armies` are (the first owner by id) and how many units and commanders they hold.
+func _units_of(armies: Array) -> String:
+	var owners := armies.map(func(a): return String(a.owner))
+	owners.sort()
+	var who := "the " + _faction_name(owners[0]) if not owners.is_empty() else "the enemy"
+	return "%s' %s" % [who, _units_text(armies)] if who.ends_with("s") else "%s's %s" % [who, _units_text(armies)]
+
+
 ## "52 units": the units and commanders of `armies`.
 func _units_text(armies: Array) -> String:
 	var n := _units(armies).size()
@@ -2483,8 +2954,8 @@ func _siege_step(here: String, objective: String, armies: Array) -> String:
 		return ""
 	var step := _pick_step(options)
 	_stats.sieges = 1
-	_note_top("Breaking the stand-off: %s %s on to %s past stronger armies on the road, to camp next to %s until the odds of taking it are even." % [
-		_army_names(armies), "pushes" if armies.size() == 1 else "push", _province_name(step), _province_name(objective)])
+	_note_top("%s: %s %s on to %s past stronger armies on the road, to camp next to %s until the odds of taking it are even." % [
+		_standoff_head(), _army_names(armies), "pushes" if armies.size() == 1 else "push", _province_name(step), _province_name(objective)])
 	return step
 
 
@@ -2518,8 +2989,8 @@ func _raid_step(here: String, armies: Array) -> String:
 		return ""
 	_stats.raids = 1
 	var target := _state.find_province(best)
-	_note_top("Breaking the stand-off: %s %s for %s, which the %s left unguarded, to cut their income and draw their army out." % [
-		_army_names(armies), "heads" if armies.size() == 1 else "head", target.name, _faction_name(target.owner)])
+	_note_top("%s: %s %s for %s, which the %s left unguarded, to cut their income and draw their army out." % [
+		_standoff_head(), _army_names(armies), "heads" if armies.size() == 1 else "head", target.name, _faction_name(target.owner)])
 	return best_step
 
 
@@ -2638,7 +3109,7 @@ func _power_units(units: Array, foe_units: Array) -> float:
 	for u in units:
 		var st := _eff(u)
 		hp += u.current_hp
-		dmg += _pressure(int(st.attack) + _wounded_attack(u), foe_def, base_hit)
+		dmg += _pressure(int(st.attack) + _wounded_attack(u) + _wick.attack_part(u), foe_def, base_hit)  # CW-6: a known flame's flame - 1
 		if u.type.is_ruler:
 			ruler = true
 			best = maxi(best, int(st.morale))
@@ -2813,15 +3284,18 @@ func _free_groups() -> Array:
 	return groups
 
 
+## Three seats: the capital of a faction that is out is only a province now (EliminationRules), never a capital to strike.
 func _is_enemy_capital(pid: String) -> bool:
 	for f in _state.factions:
-		if f.id != _fid and f.capital == pid:
+		if f.id != _fid and f.capital == pid and f.out_turn == 0:
 			return true
 	return false
 
 
+## The factions still in the game, by id. Three seats: one that is out has no armies, land or capital to fight for, so no plan
+## spends an order on it (EliminationRules); in a two-seat game nobody is ever out, so this is every faction.
 func _sorted_factions() -> Array:
-	var out: Array = _state.factions.duplicate()
+	var out: Array = _state.factions.filter(func(f): return f.out_turn == 0)
 	out.sort_custom(func(a, b): return a.id < b.id)
 	return out
 

@@ -33,7 +33,10 @@ const TITHE_KEEP := 2.0 / 3.0
 ## A Far Sight that came to nothing is not tried on the same province again for this many turns (§10.2).
 const SIGHT_MEMORY := 3
 ## The rituals, most important first (§10.2). The first rule that applies takes the best caster it can.
-const PRIORITY := ["sanctum_ward", "dawn_blessing", "wake_the_greenwrath", "call_the_pack", "bloodrot", "blood_moon", "bastion", "far_sight"]
+## CW-6 (design/CANDLEWAKE.md §8.7): the Candlewake's four rituals come after the others. No other faction knows them, so
+## MagicRules.knows keeps them out of every Crown and Clans plan, and those plans are as they were.
+const PRIORITY := ["sanctum_ward", "dawn_blessing", "wake_the_greenwrath", "call_the_pack", "bloodrot", "blood_moon", "bastion", "far_sight",
+	"bonfire_night", "kindle", "candlemass", "raise_the_snuffed"]
 ## The presets whose sacrifice picks start with Tithe of Blood in a game with magic (§10.2): no preset holds Feast.
 const TITHE_FIRST := ["blood_of_the_fang"]
 ## The deepest a ward-ahead reaches: the capital with a rival province this many moves from it (§10.2).
@@ -95,7 +98,8 @@ static func sacrifice_picks(state: GameState, preset_id: String, picks: Array) -
 # --- mages as recruits (§10.2) ----------------------------------------------------------------------------
 
 ## Every faction's battle spells for the plan's rough guesses: {faction id: {"book": [spell ids, in the order its
-## casters try them], "bonus": {school: mastery bonus of a mage}}} for each faction with a mage. The book is the
+## casters try them], "bonus": {school: mastery bonus of a mage}, "ruler_book": [the spells its ruler casts in battle, in
+## the same order; #182]}} for each faction with a mage. The book is the
 ## spellbook with its switched-off spells and the spells not yet researched left out; a faction whose research is
 ## hidden (a rival in a fog view) casts the first tier I spell of its default spellbook, as the forecasts assume (§2.6).
 static func cast_profiles(state: GameState) -> Dictionary:
@@ -112,14 +116,24 @@ static func cast_profiles(state: GameState) -> Dictionary:
 			if known.has(sid) and not pages.off.has(sid):
 				book.append(String(sid))
 		if known.is_empty():
-			for sid in MagicData.SPELLBOOK.get(f.id, []):
+			for sid in MagicRules.default_spellbook(f.id):
 				if String(MagicRules.spell_data(String(sid)).get("tier", "")) == "I":
 					book = [String(sid)]
 					break
 		var bonus := {}
 		for school in MagicRules.schools(f.id):
 			bonus[String(school)] = int(MagicRules.mastery_bonus(state, f.id, String(school), MagicRules.MAGE).value)
-		out[f.id] = {"book": book, "bonus": bonus}
+		# #182: the ruler's battle spells (the Ever-Regent's Sunlance and its schools' researched ones), its own spell first
+		# as the spellbook's locked row, then the book's order without the switched-off ones.
+		var ruler_spells := MagicRules.battle_spells(state, f.id, MagicRules.RULER)
+		var ruler_book := []
+		var own := String(MagicRules.ruler_magic(f.ruler_type).get("own_spell", "")) if f.has_ruler() else ""
+		if ruler_spells.has(own):
+			ruler_book.append(own)
+		for sid in book:
+			if ruler_spells.has(sid) and not ruler_book.has(sid):
+				ruler_book.append(String(sid))
+		out[f.id] = {"book": book, "bonus": bonus, "ruler_book": ruler_book}
 	return out
 
 
@@ -155,7 +169,9 @@ static func room_for_mage(units: Array) -> bool:
 ## once a battle, is worth its first round over `rounds` (AIPlayer.ROUNDS_GUESS). A mage in a shielded second rank lasts
 ## longer, as Volley's does: `lasts` multiplies the whole (AIPlayer gives 1 + VOLLEY_SHIELD_VALUE x the share of the second
 ## rank the enemy cannot reach while the front rank is as big, otherwise 1). The two classes refer to each other, so the
-## numbers come in as arguments rather than as AIPlayer's constants.
+## numbers come in as arguments rather than as AIPlayer's constants. #182: when side `s` fights with its ruler beside its mages
+## (s.ruler_with[owner]), the ruler casts first each round (§5.1: "the Regent casts Sunlance, and the Adept casts Shield of Law"),
+## so the mages' spread starts after its spell; the ruler's own cast is not counted (it is never recruited).
 static func mage_pressure(s: Dictionary, foe: Dictionary, lasts: float, rounds: float) -> float:
 	var total := 0.0
 	var casts_by: Dictionary = s.get("casts", {})
@@ -165,16 +181,25 @@ static func mage_pressure(s: Dictionary, foe: Dictionary, lasts: float, rounds: 
 		var book: Array = profile.get("book", [])
 		if book.is_empty():
 			continue
-		total += _round_value(int(mages[owner]), book, profile.get("bonus", {}), s, foe, rounds)
+		var lead: Array = profile.get("ruler_book", []) if bool(s.get("ruler_with", {}).get(owner, false)) else []
+		total += _round_value(int(mages[owner]), book, profile.get("bonus", {}), s, foe, rounds, lead)
 	return total * lasts
 
 
 ## What `n` mages casting `book` are worth a round (mage_pressure). The spread rule is the resolver's: each mage casts the
 ## first useful spell nobody has cast this round, and once every useful spell has been cast, the first useful one again.
-static func _round_value(n: int, book: Array, bonus: Dictionary, s: Dictionary, foe: Dictionary, rounds: float) -> float:
+static func _round_value(n: int, book: Array, bonus: Dictionary, s: Dictionary, foe: Dictionary, rounds: float,
+		lead: Array = []) -> float:
 	var total := 0.0
 	var done := {}
 	var left := {}  # "<spell>|<type id>" -> units of that type still without the spell's part this round
+	for sid in lead:  # #182: the ruler's cast this round, first: its first useful spell, which the mages then pass over
+		var sp := MagicRules.spell_data(String(sid))
+		if sp.has("round") or _cast_value(String(sid), sp, _bonus(bonus, sp), s, foe, left, false) <= 0.0:
+			continue
+		_cast_value(String(sid), sp, _bonus(bonus, sp), s, foe, left, true)
+		done[sid] = true
+		break
 	for j in n:
 		var pick := ""
 		var again := ""
@@ -416,6 +441,14 @@ func _proposals(ritual: String) -> Array:
 			return _bastion_proposals()
 		"far_sight":
 			return _sight_proposals()
+		"bonfire_night":
+			return _bonfire_proposals()
+		"kindle":
+			return _kindle_proposals()
+		"candlemass":
+			return _candlemass_proposals()
+		"raise_the_snuffed":
+			return _snuffed_proposals()
 	return []
 
 
@@ -653,6 +686,127 @@ func _sight_proposals() -> Array:
 	return out
 
 
+# --- the Candlewake's rituals (CW-6, design/CANDLEWAKE.md §7, §8.7) ---------------------------------------
+
+## 9. Bonfire Night: before a planned big battle. The main army (the strongest group of ours) attacks this turn, holds armies
+## that keep a flame, and no Bonfire Night of ours is up through this turn's battles already.
+func _bonfire_proposals() -> Array:
+	if not ai._wick.on:
+		return []
+	var g := _main_group()
+	if g.is_empty() or _attacks(g) != "this turn":
+		return []
+	var burning: Array = g.armies.filter(func(a): return WickRules.carries_flame(a))
+	if burning.is_empty():
+		return []
+	if MagicRules.flame_bonus(ai._state, ai._fid) > 0:
+		return []  # our Bonfire Night is up through this turn's battles already
+	var flames := []
+	for a in burning:
+		flames.append(a.flame)
+	var top: int = flames.max()
+	var hotter := mini(top + 1, WickRules.cap(ai._state, String(ai._fid)))
+	return [{"target": "", "why": "the main army at %s attacks this turn, and for three turns its regulars fight as if 1 flame hotter (flame %d fights as %d, %+d attack)" % [
+		ai._province_name(String(g.loc)), top, hotter, hotter - 1]}]
+
+
+## 10. Kindle: the hottest army of ours that it helps, within reach of a caster (MagicRules.check_cast keeps the range). First
+## an army that attacks this turn (Kindle lands before the battles, so it fights a flame hotter), then one that would drop a
+## flame this turn (it ends the turn outside a harbour with no battle: Kindle pays the idle loss), then one at flame 0 in a
+## harbour (its regulars would gutter). Hottest first in each, then by id.
+func _kindle_proposals() -> Array:
+	if not ai._wick.on:
+		return []
+	var cands := []
+	for a in ai._mine:  # sorted by id
+		if not MagicRules.unfit_reason(ai._state, "kindle", a).is_empty():
+			continue
+		var dest := String(ai._moves.get(a.id, a.location))
+		var to := MagicRules.kindled_flame("kindle", a)
+		var name: String = ai._army_names([a])
+		if dest != a.location and ai._wick.fights(dest):
+			cands.append({"rank": 0, "flame": a.flame, "i": cands.size(), "target": a.location, "army": a.id,
+				"why": "%s attacks %s this turn: Kindle lifts it from flame %d to %d before the battle, so its regulars fight at %+d attack" % [
+					name, ai._province_name(dest), a.flame, to, to - 1]})
+			continue
+		var after: int = ai._wick.flame_after(dest, a.flame)
+		if after < a.flame:
+			cands.append({"rank": 1, "flame": a.flame, "i": cands.size(), "target": a.location, "army": a.id,
+				"why": "%s would drop from flame %d to %d at %s with no battle; Kindle keeps it at %d" % [name, a.flame, after,
+					ai._province_name(dest), ai._wick.flame_after(dest, to)]})
+		elif a.flame == 0 and ai._wick.keeps_flame(dest):
+			cands.append({"rank": 2, "flame": a.flame, "i": cands.size(), "target": a.location, "army": a.id,
+				"why": "%s burns at flame 0 and its regulars would gutter (lose 2 hit points each); Kindle relights it to %d" % [name, to]})
+	cands.sort_custom(func(x, y):
+		if x.rank != y.rank:
+			return x.rank < y.rank
+		if x.flame != y.flame:
+			return x.flame > y.flame
+		return x.i < y.i)
+	return cands
+
+
+## 11. Candlemass: one army of ours, on a province of ours, that gets the most of it and has no blessing over half its fighters. First the main army's
+## strongest one when the main army attacks this turn or next (+1 morale in the battle, healing after it), then a wounded army
+## missing at least a turn's healing, the most hurt first, then by id.
+func _candlemass_proposals() -> Array:
+	var st: GameState = ai._state
+	var heal := int(MagicRules.spell_data("candlemass").get("value", 12))
+	var out := []
+	var seen := {}
+	var g := _main_group()
+	var when := _attacks(g) if not g.is_empty() else ""
+	if not when.is_empty():
+		var best: Army = null
+		for a in g.armies:
+			if _blessed(a) or not _own(a.location):
+				continue
+			if best == null or ai._army_power(a) > ai._army_power(best) + 0.000001:
+				best = a
+		if best != null:
+			seen[best.id] = true
+			out.append({"target": best.location, "army": best.id,
+				"why": "%s, our main army's strongest, will attack %s: +1 morale in the battle, and it heals %d hit points a turn after" % [
+					ai._army_names([best]), when, heal]})
+	var hurt := []
+	for a in ai._mine:
+		if seen.has(a.id) or _blessed(a) or not _own(a.location):
+			continue
+		var missing := 0
+		for u in a.units:
+			missing += maxi(0, RulerRules.unit_max_hp(st, u) - u.current_hp)
+		if missing >= heal:
+			hurt.append({"a": a, "missing": missing})
+	hurt.sort_custom(func(x, y): return x.missing > y.missing or (x.missing == y.missing and x.a.id < y.a.id))
+	for h in hurt:
+		out.append({"target": h.a.location, "army": h.a.id,
+			"why": "%s is %d hit points short, and Candlemass heals it %d a turn for five turns" % [ai._army_names([h.a]), h.missing, heal]})
+	return out
+
+
+## Whether `pid` is ours (a blessing is cast on a province of ours).
+func _own(pid: String) -> bool:
+	var p: Province = ai._state.find_province(pid)
+	return p != null and p.owner == ai._fid
+
+
+## Whether a blessing of ours covers at least half of `a`'s fighters already.
+func _blessed(a: Army) -> bool:
+	var cov := MagicRules.blessing_coverage(ai._state, a)
+	return int(cov.total) == 0 or int(cov.covered) * 2 >= int(cov.total)
+
+
+## 12. Raise the Snuffed: as Call the Pack, a band of Snuffed rises beside a caster with an enemy army within PACK_REACH (the
+## ritual itself refuses while a band is out).
+func _snuffed_proposals() -> Array:
+	var out := []
+	for p in _pack_proposals():
+		var q: Dictionary = p.duplicate()
+		q["why"] = "%s, so a band of Snuffed rises beside the caster to meet it, for five turns" % String(p.why)
+		out.append(q)
+	return out
+
+
 # --- the main army ----------------------------------------------------------------------------------------
 
 ## The strongest group of our armies standing in one province: {"loc", "armies"}, or {}. Ties go to the lower province id.
@@ -717,7 +871,7 @@ func _cast(ritual: String, p: Dictionary) -> bool:
 		var pay := _pay(ritual, a, caster, bool(p.get("size", false)))
 		if pay.is_empty():
 			continue
-		var order := CastOrder.new(ritual, a.id, String(p.target), String(pay.pay), int(pay.size))
+		var order := CastOrder.new(ritual, a.id, String(p.target), String(pay.pay), int(pay.size), String(p.get("army", "")))  # CW-6: a one-army ritual names its army
 		if not MagicRules.check_cast(st, fid, order, casts).is_empty():
 			continue
 		var school := String(MagicRules.spell_data(ritual).get("school", ""))
@@ -749,7 +903,7 @@ func _pay(ritual: String, army: Army, caster: Dictionary, sized: bool) -> Dictio
 	var most := 0
 	var each := int(MagicRules.spell_data(ritual).get("cost", 0))
 	if sized:
-		var sizes := MagicRules.pack_sizes(st, fid, army)
+		var sizes := MagicRules.pack_sizes(st, fid, army, ritual)  # CW-5: the pack's own ritual (Raise the Snuffed too)
 		least = int(sizes[0])
 		most = int(sizes[1])
 	var tithe: bool = String(caster.kind) == MagicRules.MAGE and RulerRules.has_mandate(st, fid, MagicRules.TITHE_OF_BLOOD)
@@ -821,7 +975,7 @@ func _report(ritual: String, order: CastOrder, best: Dictionary, why: String) ->
 		price = "paid in blood (%d hit points from the army)" % hp
 	else:
 		price = "%d gold" % int(best.pay.gold)
-	var size := ", %d wolves" % order.size if order.size > 0 else ""
+	var size := ", %d %s" % [order.size, String(MagicRules.pack_words(ritual).get("many", "wolves"))] if order.size > 0 else ""  # CW-5
 	ai._note_top("Casting %s%s%s, from %s, %s: %s." % [name, where, size, from, price, why])
 	ai._stats["rituals"] = int(ai._stats.get("rituals", 0)) + 1
 	var key := "cast_" + ritual

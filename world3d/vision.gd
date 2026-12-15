@@ -6,7 +6,7 @@
 ##   active(state)                    true for a fog view (FogView.active); false for a plain game and for the observer
 ##   levels(state, viewer, memory)    {province id: "clear" | "glimpse" | "veiled" | "never"}: the sight level of every
 ##                                    province ("never": out of sight and never seen)
-##   texels(levels, ids)              the 16 x 1 R8 vision texture's bytes (WIDTH texels, one per province index):
+##   texels(levels, ids)              the WIDTH x 1 R8 vision texture's bytes (WIDTH texels, one per province index):
 ##                                    0 never seen, 85 remembered, 170 glimpsed, 255 in clear sight
 ##   age_of(state, army)              how many turns ago a remembered army was last seen (0 for any other army)
 ##   ghost_step(age), ghost_alpha(step)   a memory ghost fades a step for every 2 turns of age, down to the last step
@@ -22,8 +22,9 @@
 ## armies draw stand-ins from the view's own armies and memory ghosts in their own material (armies.gd).
 extends RefCounted
 
-## The vision texture's width: one texel per province index, beside the owner and mark textures.
-const WIDTH := 16
+## The vision texture's width: one texel per province index, beside the owner and mark textures. Maps: 32, room for a map of up to
+## 32 provinces (Noonfork has 18; the Twin Isle 14); the shaders read a texel by index over textureSize, so the width never shows.
+const WIDTH := 32
 ## The texel of each level (§12.1): 0 never seen, 85 remembered, 170 glimpsed, 255 in clear sight.
 const TEXEL := {"never": 0, "veiled": 85, "glimpse": 170, "clear": 255}
 ## A memory ghost's opacity by step (§12.1: "they fade a step every 2 turns"); the last step stays.

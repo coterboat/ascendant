@@ -29,7 +29,19 @@ class_name GameState
 ## puts a Free Holds garrison army in every neutral province, and `independents` turns true (saved only when set, so
 ## every other game saves byte-identically). The Free Holds are never in `factions`: find_faction() hands out their
 ## faction object for names and unit types, and every loop over the players never sees them.
+##
+## Three factions, two seats (CW-0, #251; design/CANDLEWAKE.md §1.1): GameState.create(seed, faction_ids, flags, builds) is a
+## game of the factions its players chose, the one door every config goes through (GameScreen.starting_state). The Crown and
+## the Clans are still built by the frozen legacy constructors above, byte for byte (tests/test_cw0_byte_gate.gd); any other
+## pair is seated by create_seated, which gives the legacy bytes on the Crown and the Clans too. Capitals are derived from the
+## seated factions (FactionData.capitals_for) before armies, rulers, paths, forts and independents exist, and nothing new is
+## saved: a Crown–Candlewake game saves the Candlewake's capital as their `capital` and the Long Vigil as that province's name.
 
+## Maps (the owner's 12-09 ask for a three-faction map): the map the game is on (MapRegistry). Saved as "map" only when it isn't
+## the default, the Twin Isle, so every game, record and save from before keeps its bytes; a save of another map loads it (from_dict
+## refuses a map this build doesn't have). The provinces themselves are saved whole, as always: the id is for the screens, which
+## draw the map's layout and land, and for seating a new game (create's `map_id`).
+var map_id: String = MapRegistry.DEFAULT
 var provinces: Array[Province] = []
 var factions: Array[Faction] = []
 var armies: Array[Army] = []
@@ -54,6 +66,9 @@ var is_view: bool = false  # one player's view of the game (FogRules, §2.7), ne
 ## checks for the other factions of a view, its rivals (view_relaxes); "" in a true state.
 var view_of: String = ""
 var independents: bool = false  # IND-1: neutral provinces hold Free Holds garrisons (IndependentData); saved only when true
+## CW-1 (#252, design/CANDLEWAKE.md §3.1): the marks on the land, {province id: {"mark", "scar"}} (MarkRules), only non-empty
+## entries; saved only in a game where a seated faction marks its land (MarkRules.in_play), so every other game saves as before.
+var marks: Dictionary = {}
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -69,6 +84,7 @@ func _load_data() -> void:
 
 ## Gives each faction the province named by its `capital` field (never map order) and one starting
 ## army there with one of each unit type and its commander. Returns false if a capital is missing.
+## CW-0: a faction whose row names a `start_army` (FactionData) starts with those units instead, in that order.
 func place_starting_armies(errors = null) -> bool:
 	armies.clear()
 	next_army_ids = {}
@@ -84,12 +100,219 @@ func place_starting_armies(errors = null) -> bool:
 		army.id = new_army_id(f.id)
 		army.owner = f.id
 		army.location = capital.id
-		for ut in f.unit_types:
+		var start: Array = FactionData.row(f.id).get("start_army", [])
+		if start.is_empty():
+			for ut in f.unit_types:
+				army.units.append(Unit.new(ut, f.id))
+		for type_id in start:
+			var ut := TurnResolver.recruitable_type(f, String(type_id))
+			if ut == null or ut.is_commander:
+				_report(errors, "The starting army of %s names '%s', which is not one of its unit types." % [f.faction_name, type_id])
+				ok = false
+				continue
 			army.units.append(Unit.new(ut, f.id))
 		if f.commander_type:
 			army.commander = Unit.new(f.commander_type, f.id)
+		WickRules.light(self, army)  # CW-1: a Wick faction's start army burns at its start flame
 		armies.append(army)
 	return ok
+
+
+## CW-0 (#251, design/CANDLEWAKE.md §1.1): a game of the factions its players chose. `faction_ids` are the two seated
+## factions in seat order (the state lists them in FactionData.rows() order whatever the seat order); `flags` the systems,
+## {"rulers", "paths", "magic", "sieges", "independents", "fog"}, each true when on (magic brings paths, paths bring rulers,
+## and any build brings rulers: systems()); `builds` as with_rulers takes them. Every config that names its players goes
+## through here (GameScreen.starting_state). The Crown and the Clans, in either seat order, are built by the frozen legacy
+## constructors in the order GameScreen.starting_state used them before CW-0, so their games stay byte-identical; any other
+## pair goes through create_seated. Returns null, with plain reasons in `errors`, when the factions can't be seated together
+## (seating_problems) or one of them can't play a system yet (system_problems).
+## Maps: `map_id` is the map (MapRegistry; "" the default, the Twin Isle). A game on any other map is seated by create_seated, whatever
+## the factions, since the legacy constructors build the default map only.
+static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null,
+		map_id: String = "") -> GameState:
+	var problems := seating_problems(faction_ids, flags, builds, map_id)
+	for msg in problems:
+		_report(errors, msg)
+	if not problems.is_empty():
+		return null
+	if not _is_legacy_pair(faction_ids) or MapRegistry.resolve(map_id) != MapRegistry.DEFAULT:
+		return create_seated(map_seed, faction_ids, flags, builds, errors, map_id)
+	var on := systems(flags, builds)
+	var state: GameState
+	if on.magic:
+		state = with_magic(map_seed, builds, errors)
+		if state != null and on.sieges and not state.setup_sieges(errors):
+			return null
+	elif on.sieges:
+		state = with_sieges(map_seed, builds, {"rulers": on.rulers, "paths": on.paths}, errors)
+	elif on.paths:
+		state = with_paths(map_seed, builds, errors)
+	elif on.rulers:
+		state = with_rulers(map_seed, builds, errors)
+	else:
+		state = GameState.new(map_seed)
+	return _finish(state, on, errors)
+
+
+## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
+## the legacy constructors set them up: rulers (holding back mandates of magic, as with_magic does), paths, magic and the
+## held-back builds, forts and sieges, independents, fog. create takes it for every pair but the Crown and the Clans; on those
+## two it gives the legacy constructors' bytes for every old combination (tests/test_cw0_byte_gate.gd), which is what makes it
+## the path to trust for the Candlewake.
+static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, errors = null,
+		map_id: String = "") -> GameState:
+	var problems := seating_problems(faction_ids, flags, builds, map_id)
+	for msg in problems:
+		_report(errors, msg)
+	if not problems.is_empty():
+		return null
+	var on := systems(flags, builds)
+	var state := GameState.new(map_seed)
+	state.map_id = MapRegistry.resolve(map_id)
+	if not state._seat(faction_ids, errors):
+		return null
+	if on.rulers:
+		var split := _magic_split(builds) if on.magic else [builds, {}]
+		if not state.setup_rulers(split[0], errors):
+			return null
+		if on.paths and not state.setup_paths(errors):
+			return null
+		if on.magic:
+			if not state.setup_magic(errors):
+				return null
+			var later: Dictionary = split[1]
+			var build_problems := []
+			for fid in later:
+				build_problems.append_array(RulerRules.apply_build(state, String(fid), later[fid]))
+			for msg in build_problems:
+				_report(errors, msg)
+			if not build_problems.is_empty() or not state.validate(errors):
+				return null
+	if on.sieges and not state.setup_sieges(errors):
+		return null
+	return _finish(state, on, errors)
+
+
+## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0.
+static func _finish(state: GameState, on: Dictionary, errors) -> GameState:
+	if state == null:
+		return null
+	if on.independents and not state.setup_independents(errors):
+		return null
+	if on.fog and not state.setup_fog(errors):
+		return null
+	return state
+
+
+## The systems `flags` asks for, with what each needs (create): {"rulers", "paths", "magic", "sieges", "independents",
+## "fog"}, each a bool. Magic brings paths, paths bring rulers, and a build brings rulers.
+static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
+	var magic := true if flags.get("magic", false) else false
+	var paths := magic or (true if flags.get("paths", false) else false)
+	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
+	var out := {"rulers": rulers, "paths": paths, "magic": magic}
+	for key in ["sieges", "independents", "fog"]:
+		out[key] = true if flags.get(key, false) else false
+	return out
+
+
+## Why `faction_ids` (in seat order) can't be seated together with `flags`, in plain words, or []: a game has two players
+## (FactionData.SEATS; up to FactionData.max_seats on a map with more capitals), each a faction this game has, no faction twice, and every faction able to play the systems
+## (system_problems).
+static func seating_problems(faction_ids: Array, flags: Dictionary = {}, builds: Dictionary = {}, map_id: String = "") -> Array:
+	var problems := []
+	if not MapRegistry.has(map_id):
+		return ["There is no map called '%s' in this version of the game." % map_id]
+	var most := FactionData.max_seats(map_id)
+	if faction_ids.size() < FactionData.MIN_SEATS or faction_ids.size() > most:
+		if most == FactionData.SEATS:
+			problems.append("A game has two players, one for each of two factions, but %d %s chosen." % [faction_ids.size(),
+				"was" if faction_ids.size() == 1 else "were"])
+		else:
+			problems.append("A game on %s has two to %d players, one for each faction, but %d %s chosen." % [
+				MapRegistry.display_name(map_id), most, faction_ids.size(), "was" if faction_ids.size() == 1 else "were"])
+	var seen := {}
+	for i in faction_ids.size():
+		var fid := str(faction_ids[i])
+		var row := FactionData.row(fid)
+		if row.is_empty():
+			problems.append("Player %d is set to '%s', which is not a faction in this game." % [i + 1, fid])
+		elif seen.has(fid):
+			problems.append("%s is chosen twice: each faction can have only one player." % String(row.name))
+		seen[fid] = true
+	if not problems.is_empty():
+		return problems
+	if FactionData.capitals_for(faction_ids, map_id).size() != faction_ids.size():
+		problems.append("This map has no free capital for every faction chosen.")
+	for fid in faction_ids:
+		problems.append_array(system_problems(str(fid), flags, builds))
+	return problems
+
+
+## Why faction `faction_id` can't play with the systems `flags` asks for yet, in plain words, or []: a faction plays with
+## rulers once it has a ruler (RulerData), with paths once it has a path too (PathData), and with magic once it has a mage
+## too (MagicData); forts and sieges, independents and fog of war are for every faction. In CW-0 the Candlewake have none of
+## the three: their rulers come in CW-2, their path in CW-4 and their magic in CW-5.
+static func system_problems(faction_id: String, flags: Dictionary, builds: Dictionary = {}) -> Array:
+	var on := systems(flags, builds)
+	var name := "The %s" % String(FactionData.row(faction_id).get("name", faction_id))
+	var rulers := not RulerRules.rulers_for(faction_id).is_empty()
+	var paths := rulers and not AscensionRules.path_data(faction_id).is_empty()
+	var magic := paths and MagicRules.mage_type(faction_id) != null  # CW-5: the Candlewake's mage is in MagicData.PREVIEW_MAGES
+	if on.magic and not magic:
+		return ["%s can't play with magic yet: their magic isn't ready. Play them without Magic." % name]
+	if on.paths and not paths:
+		return ["%s can't play with paths yet: their path isn't ready. Play them without Paths and Magic." % name]
+	if on.rulers and not rulers:
+		return ["%s can't play with rulers yet: their rulers aren't ready. Play them without Rulers, Paths and Magic." % name]
+	return []
+
+
+## Whether `faction_ids` are the Crown and the Clans, in either order: the pair the legacy constructors build.
+static func _is_legacy_pair(faction_ids: Array) -> bool:
+	var ids := faction_ids.map(func(fid): return str(fid))
+	ids.sort()
+	var legacy := FactionData.LEGACY_PAIR.duplicate()
+	legacy.sort()
+	return ids == legacy
+
+
+## `builds` split as with_magic splits them: [each build without its mandates of magic, the builds that hold one (applied
+## whole once magic is on)]. with_magic keeps its own copy: it is frozen.
+static func _magic_split(builds: Dictionary) -> Array:
+	var plain := {}
+	var later := {}
+	for fid in builds:
+		var b := RulerRules.normalize_build(builds[fid])
+		var kept: Array = b.mandates.filter(func(m): return RulerRules.mandate_data(String(m)).get("magic", false) != true)
+		if kept.size() == b.mandates.size():
+			plain[fid] = builds[fid]
+		else:
+			plain[fid] = {"ruler": b.ruler, "mandates": kept}
+			later[fid] = builds[fid]
+	return [plain, later]
+
+
+## CW-0: seats `faction_ids` in this fresh game instead of the Crown and the Clans, before turn 1 and before any system: the
+## map's provinces afresh, those factions with their derived capitals (FactionData.capitals_for), each capital shown by its
+## faction's `capital_name` when the row has one ("the Long Vigil"; ids never change), and their starting armies. Returns
+## false, with plain reasons in `errors`, when a capital is missing or the state doesn't validate.
+func _seat(faction_ids: Array, errors = null) -> bool:
+	if current_turn != 0:
+		_report(errors, "Factions are seated before the game starts.")
+		return false
+	provinces = MapData.create_provinces(map_id)
+	factions = FactionData.create_factions(faction_ids, map_id)
+	_free_holds = null
+	for f in factions:
+		var shown := String(FactionData.row(f.id).get("capital_name", ""))
+		var cap := find_province(f.capital)
+		if cap != null and not shown.is_empty():
+			cap.name = shown
+	if not place_starting_armies(errors):
+		return false
+	MarkRules.seed_capitals(self)  # CW-3: a marking faction's capital stands at its last stage from the start
+	return validate(errors)
 
 ## The M1 starting state plus a ruler for every faction (design/M2_RULER.md §1.5). `builds` maps a
 ## faction id to its build, {"ruler": ruler id, "mandates": [mandate ids]}, or to a preset id
@@ -270,8 +493,19 @@ func setup_fog(errors = null) -> bool:
 	return validate(errors)
 
 
+## The seated faction whose capital `province_id` is, or null (a free capital, or not a capital).
+func _capital_of(province_id: String) -> Faction:
+	for f in factions:
+		if f.capital == province_id:
+			return f
+	return null
+
+
 ## Independents for any game (IND-1, #142): before turn 1, every neutral province that no army stands in gets its
 ## Free Holds garrison (IndependentData.garrison_units for its terrain and income), army id "free-<province id>".
+## Maps: a free capital (a map with more capitals than players, Noonfork in a two-seat game) is a neutral province like any other:
+## the Free Holds garrison it too (its income of 12 gives the biggest garrison, with a Hold Captain). A seated faction's capital is
+## never neutral, so on the Twin Isle, where both capitals are always seated, nothing changes.
 ## Returns false, with a plain reason in `errors`, when it is too late.
 func setup_independents(errors = null) -> bool:
 	if current_turn != 0:
@@ -283,7 +517,7 @@ func setup_independents(errors = null) -> bool:
 	for ut in holds.unit_types:
 		types[ut.id] = ut
 	for p in provinces:
-		if not p.owner.is_empty() or p.is_capital:
+		if not p.owner.is_empty() or (p.is_capital and _capital_of(p.id) != null):
 			continue
 		var taken := false
 		for a in armies:
@@ -467,6 +701,11 @@ func validate(errors = null) -> bool:
 	# Per-unit statuses (ARM-1): UnitStatus owns those rules; a game with none costs one pass over its units.
 	if not UnitStatus.validate(self, errors):
 		ok = false
+	# Flames and the marks on the land (CW-1): WickRules and MarkRules own those rules; a game without them carries none.
+	if not WickRules.validate(self, errors):
+		ok = false
+	if not MarkRules.validate(self, errors):
+		ok = false
 	if not _validate_views(errors):
 		ok = false
 	return ok
@@ -501,6 +740,8 @@ func _living_rulers_on_map(errors) -> bool:
 			continue
 		if view_relaxes(f.id):
 			continue  # M5-1 (§2.7): a view may know a rival's ruler lives without knowing where (RulerRules.ruler_alive)
+		if f.out_turn > 0:
+			continue  # three-seat games: a faction that is out has left the board, its ruler with it (EliminationRules)
 		if RulerRules.ruler_army(self, f.id) == null:
 			_report(errors, "%s (%s) is alive but has no ruler's army on the map. A living ruler always travels as its own army, and a ruler whose army is gone is dead." % [
 				Serial.cap(RulerRules.current_name(self, f.id)), f.faction_name if not f.faction_name.is_empty() else f.id])
@@ -533,6 +774,8 @@ func to_dict() -> Dictionary:
 		"next_army_ids": next_ids,
 		"rng": rng.to_dict(),
 	}
+	if map_id != MapRegistry.DEFAULT:
+		d["map"] = map_id  # only a game on another map than the Twin Isle carries the key
 	if paths:
 		d["paths"] = true  # only a game with paths carries the key, so M1 and M2 save exactly as before
 	if sieges:
@@ -547,6 +790,8 @@ func to_dict() -> Dictionary:
 		d["enchantments"] = enchantment_dicts
 	if independents:
 		d["independents"] = true  # IND-1: only a game with independents carries the key
+	if MarkRules.in_play(self):
+		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -583,6 +828,13 @@ static func from_dict(data, errors = null) -> GameState:
 	if viewer == null:
 		return null
 	state.view_of = String(viewer)
+	var map_name = Serial.expect(data, "map", TYPE_STRING, errors, WHO, MapRegistry.DEFAULT)  # only a game on another map
+	if map_name == null:
+		return null
+	if not MapRegistry.has(String(map_name)):
+		_report(errors, "The saved game is on a map called '%s', which this version of the game doesn't have." % String(map_name))
+		return null
+	state.map_id = MapRegistry.resolve(String(map_name))
 	var enchantment_list = Serial.expect_dicts(data, "enchantments", errors, WHO, "enchantment")  # M5: magic games only
 	if enchantment_list == null:
 		return null
@@ -664,6 +916,10 @@ static func from_dict(data, errors = null) -> GameState:
 			return null
 		state.armies.append(army)
 
+	var mark_data = Serial.expect(data, "marks", TYPE_DICTIONARY, errors, WHO, {})  # CW-1: games where a faction marks its land
+	if mark_data == null:
+		return null
+	state.marks = MarkRules.marks_copy(mark_data)
 	# #94: each faction's army count; a save from before it goes on from the faction's highest army id.
 	state.next_army_ids = state._next_ids_from_armies()
 	for fid in next_ids:

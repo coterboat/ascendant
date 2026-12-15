@@ -230,6 +230,12 @@ func test_a_quiet_turn_only_lights_the_medallions_and_the_badge() -> void:
 func test_the_players_setting_decides_when_it_opens() -> void:
 	for mode in ["never", "needs_you"]:
 		var game := _battle_turn(mode)
+		var seat := game.session.current_player()
+		if mode == "needs_you" and not ChronicleModel.danger_needs(game.session.state_for(seat), seat).is_empty():
+			# Newcomer round 2: this battle left an enemy army that could beat yours next door: that is a need, and it opens.
+			assert_true(game.chronicle_hud.is_open(), "needs_you: a danger needs you")
+			game.free()
+			continue
 		assert_false(game.chronicle_hud.is_open(), "%s: not for a battle" % mode)
 		assert_false(game.report_overlay.visible, "%s: and not the modal" % mode)
 		assert_true(game.chronicle_hud.unread_count() > 0, "%s: but the badge counts the news" % mode)

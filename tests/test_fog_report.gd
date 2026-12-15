@@ -27,6 +27,9 @@ func _samples(s: GameState) -> Array:
 	with.call("captured", ["blackwood"], [CLANS, CROWN], ["beasts-1"], {"income": 8, "is_capital": false, "fort_level": 2, "walls": 4, "recruit_from": 5})
 	with.call("captured", ["crownkeep"], [CLANS, CROWN], ["beasts-1"], {"income": 12, "is_capital": true})
 	with.call("vassal_joined", ["ebonpeak"], [CLANS], [], {"income": 6})
+	# three seats (EliminationRules): a faction going out is told to everyone, whole
+	with.call("faction_out", ["fangridge"], [CLANS, CROWN], [], {"capital": "fangridge", "by": CROWN, "armies": 2, "provinces": 3, "turn": 4},
+		"faction_out")
 	with.call("vassal_contested", ["thornvale"], [CLANS, CROWN], [], {"income": 6})
 	with.call("ruler_died", ["thornvale"], [CLANS], ["beasts-2"], {"ruler": "thornmane_avatar", "kind": "god", "name": "the Great Thornmane",
 		"generation": 1, "kept_power": 7, "successor_turn": 9, "successor_power": 5, "won": true})
@@ -58,6 +61,16 @@ func _samples(s: GameState) -> Array:
 	for t in ["ritual_turned_aside", "blood_paid", "enchantment_began", "summoned", "far_sight_reading", "ritual_fell",
 			"blessing_healed", "enchantment_ended", "summon_faded"]:
 		with.call(t, ["fangridge"], [CLANS, CROWN], ["beasts-1"], {"ritual": "bloodrot"})
+	# CW-1 (#252): the Candlewake's events, with the Clans standing in as the actor (the audience is the event type's): flames
+	# and a Harvest are their owner's alone; the marks on the land are public, rebuilt from their numbers.
+	for t in ["flame_changed", "guttered", "harvest"]:
+		with.call(t, ["fangridge"], [CLANS], ["beasts-1"], {"army": "beasts-1", "from": 1, "to": 2})
+	# CW-3 (#254): the dead rising from Deep Wake are their owner's news alone, as a Harvest is.
+	with.call("risen", ["fangridge"], [CLANS], ["beasts-1"], {"province": "fangridge", "army": "beasts-1", "unit": "tuskers", "count": 1,
+		"joined": true})
+	with.call("mark_stage", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2})
+	with.call("scar_formed", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2, "until_turn": 9})
+	with.call("scar_consumed", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2})
 	return out
 
 

@@ -15,8 +15,12 @@ extends RefCounted
 ##   HANDOFF    after end_turn(): the UI hides the map and orders and shows handoff_text()
 ##              ("Pass the computer to player 2, who plays Thornmane Clans."). acknowledge_handoff()
 ##              (alias begin_turn()) starts that player's ORDERS phase.
-##   GAME_OVER  a capital fell (VictoryCheck). victory() has the summary; every action is rejected.
+##   GAME_OVER  a capital fell and at most one faction stands (VictoryCheck). victory() has the summary; every action is
+##              rejected.
 ##   INVALID    the session could not start; setup_errors() says why; every action is rejected.
+##
+## Three seats (the owner's 12-09 ask, on a map with three capitals): a seat whose faction is out (EliminationRules) is skipped
+## from the turn after it went out: it never gives orders again, the game goes on until one faction stands (VictoryCheck).
 ##
 ## Turn cycle: seat 1 ORDERS -> end_turn -> HANDOFF -> seat 2 ORDERS -> ... -> the last seat's
 ## end_turn resolves the turn (TurnResolver.resolve with every seat's orders, the turn seed and the
@@ -39,6 +43,10 @@ extends RefCounted
 ## Handoffs happen only where a cover is needed: before a human seat, and only when the game has more
 ## than one human seat. Otherwise end_turn() (and the resolution) go straight to the next seat's ORDERS
 ## phase. With no computer seats every seat is human, so a hotseat game flows exactly as before.
+## Temperaments (#184): the optional `computer_temperaments` ({faction id: "normal" or "aggressive"}) gives a computer
+## seat its style; AISeat hands it to the seat's AIPlayer. Only seats that play one other than "normal" are kept (and
+## recorded, as "temperaments"), so a game whose computers all play "normal" is the same game, record and all, as one
+## started without them.
 ##
 ## Saved games (SaveGame): a save holds record(); from_record() turns it back into a playable session at
 ## the start of the saved turn (a game with two people behind the handoff cover). Orders queued during a
@@ -70,6 +78,12 @@ const BATTLE_TYPES := ["battle", "border_battle"]
 const CODEX_KEYS := ["hotseat", "handoff", "victory", "simultaneous_capture", "computer_opponent"]
 ## The levels a computer seat can play at: AIPlayer.DIFFICULTIES (tests/test_ai_seat.gd checks they match).
 const COMPUTER_LEVELS := ["easy", "normal"]
+## The temperaments a computer seat can play with (#184): AIPlayer.TEMPERAMENTS (tests/test_ai_temperament.gd checks they
+## match). The first is every computer's unless the game says otherwise.
+const COMPUTER_TEMPERAMENTS := ["normal", "aggressive"]
+## Players in a game on the default map: always two, any two of the three factions (CW-0, #251; design/CANDLEWAKE.md §1.1, §13).
+## A map with more capitals seats more (FactionData.max_seats: Noonfork seats three, the owner's 12-09 ask over §13).
+const SEATS := FactionData.SEATS
 ## How from_record() names a missing part of a saved game.
 const LOAD_PARTS := {"start_state": "starting map", "players": "list of players", "game_seed": "game seed"}
 
@@ -89,6 +103,7 @@ var _victory := {}
 var _setup_errors: Array = []
 var _start_builds := {}  # faction id -> RulerRules.build_of at the start; {} in a game without rulers
 var _computer := {}  # faction id -> level, for the seats the computer plays
+var _temperaments := {}  # #184: faction id -> temperament, for the computer seats that play one other than "normal"
 var _removed: Array = []  # M2-6: texts of the orders the last queue_order / cancel_order removed
 # --- fog of war (M5-1): kept only in a game with fog -------------------------------------------------
 var _before: GameState = null  # the true state at the start of the last resolved turn (null before turn 1)
@@ -98,10 +113,13 @@ var _fog_memory_before := {}  # faction id -> its memory at the start of the las
 var _fog_intel_before := {}  # faction id -> its intel at the start of the last resolved turn
 var _fog_cache := {}  # "state|<viewer>", "before|<viewer>", "report|<viewer>" -> built views and reports
 var _fog_sight := {}  # faction id -> its sight of the current state (FogRules.sight), kept for the next turn
+# --- three seats (newcomer round 6): rival-against-rival battles each seat saw or heard of ---------------------------------
+var _rival_battles := {}  # faction id -> {"a|b" (ids sorted): {"turn", "province", "winner", "count"}}; never saved, rebuilt by from_record's replay
+var _rival_captures := {}  # faction id -> {"taker|loser": {"turn", "province", "count"}}; never saved, rebuilt by from_record's replay
 
 
 func _init(state: GameState = null, players: Array = [], game_seed: int = 0, battle_resolver: BattleResolver = null,
-		computer_seats: Dictionary = {}) -> void:
+		computer_seats: Dictionary = {}, computer_temperaments: Dictionary = {}) -> void:
 	_game_seed = game_seed
 	_battle_resolver = battle_resolver
 	if state == null:
@@ -114,12 +132,16 @@ func _init(state: GameState = null, players: Array = [], game_seed: int = 0, bat
 	if _state != null:
 		_check_players(players)
 		_check_computer_seats(players, computer_seats)
+		_check_temperaments(players, computer_seats, computer_temperaments)
 	if not _setup_errors.is_empty():
 		_phase = Phase.INVALID
 		return
 	_players = players.duplicate()
 	for fid in computer_seats:
 		_computer[String(fid)] = String(computer_seats[fid])
+	for fid in computer_temperaments:
+		if String(computer_temperaments[fid]) != COMPUTER_TEMPERAMENTS[0]:
+			_temperaments[String(fid)] = String(computer_temperaments[fid])
 	_start_dict = _state.to_dict()
 	for f in _state.factions:
 		if f.has_ruler():
@@ -186,9 +208,41 @@ func computer_level(faction_id: String) -> String:
 	return String(_computer.get(faction_id, ""))
 
 
-## How many seats people play.
+## #184: the temperament the computer plays `faction_id` with ("normal" or "aggressive"), or "" for a human seat.
+func computer_temperament(faction_id: String) -> String:
+	if not _computer.has(faction_id):
+		return ""
+	return String(_temperaments.get(faction_id, COMPUTER_TEMPERAMENTS[0]))
+
+
+## #184: {faction id: temperament} for the computer seats that play one other than "normal" ({} when none does).
+func computer_temperaments() -> Dictionary:
+	return _temperaments.duplicate()
+
+
+## How many seats people play that are still in the game (three-seat games: a seat that is out plays no more; EliminationRules).
+## With nobody left at the table but the computer, the game plays on as watch mode does.
 func human_seats() -> int:
-	return _players.size() - _computer.size()
+	var n := 0
+	for fid in _players:
+		if not _computer.has(fid) and not is_out(fid):
+			n += 1
+	return n
+
+
+## Whether `faction_id` is out of the game (EliminationRules): its seat is skipped and it gives no more orders.
+func is_out(faction_id: String) -> bool:
+	return EliminationRules.is_out(_state, faction_id)
+
+
+## The seats still in the game, in seat order (every seat in a two-seat game).
+func standing_players() -> Array:
+	return _players.filter(func(fid): return not is_out(String(fid)))
+
+
+## The factions that are out, in the order they went out: EliminationRules.fallen_order ([] while nobody is).
+func fallen_order() -> Array:
+	return EliminationRules.fallen_order(_state) if _state != null else []
 
 
 ## True while a computer seat is giving orders (AISeat plays it).
@@ -235,8 +289,8 @@ func state() -> GameState:
 func state_for(viewer: String) -> GameState:
 	if _state == null:
 		return null
-	if not _state.fog or viewer == FogRules.OBSERVER:
-		return state()
+	if not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
+		return state()  # three seats: for a faction that is out the fog lifts, as it does for everyone at the end
 	if _state.find_faction(viewer) == null:
 		return null
 	var key := "state|" + viewer
@@ -256,7 +310,7 @@ func view_state(viewer: String) -> GameState:
 func view_before(viewer: String) -> GameState:
 	if _before == null:
 		return null
-	if not _before.fog or viewer == FogRules.OBSERVER:
+	if not _before.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return _before.deep_copy()
 	if _before.find_faction(viewer) == null:
 		return null
@@ -271,7 +325,7 @@ func view_before(viewer: String) -> GameState:
 ## observer; otherwise {"turn", "header", "events": FogRules.report_for(...), "fog": true, "viewer"}, with the
 ## game_over event whole for everyone (the fog lifts).
 func turn_report_for(viewer: String) -> Dictionary:
-	if _state == null or not _state.fog or viewer == FogRules.OBSERVER:
+	if _state == null or not _state.fog or viewer == FogRules.OBSERVER or is_out(viewer):
 		return turn_report()
 	var plain := turn_report()
 	plain["fog"] = true
@@ -464,8 +518,8 @@ func builds() -> Dictionary:
 
 ## Everything replay() needs to rebuild this game: JSON-safe. A game with rulers also carries
 ## "builds" (see builds()) for reports; replay() doesn't need it, since builds live in "start_state".
-## A game with computer seats adds "ai": {faction id: level}. replay() never runs the AI: its orders
-## are in history() like anyone's.
+## A game with computer seats adds "ai": {faction id: level}, and #184 "temperaments" (computer_temperaments) when a
+## computer plays one other than "normal". replay() never runs the AI: its orders are in history() like anyone's.
 func record() -> Dictionary:
 	var rec := {"start_state": _start_dict.duplicate(true), "players": _players.duplicate(),
 		"game_seed": Serial.int64_to_str(_game_seed), "history": history()}
@@ -473,6 +527,8 @@ func record() -> Dictionary:
 		rec["builds"] = builds()
 	if not _computer.is_empty():
 		rec["ai"] = _computer.duplicate()
+	if not _temperaments.is_empty():
+		rec["temperaments"] = _temperaments.duplicate()
 	return rec
 
 
@@ -533,10 +589,11 @@ func queue_sally(army_id: String, relief_id: String = "") -> String:
 
 
 ## M5-5 (games with magic): queue a cast of `ritual` by the army `army_id` on `target` ("" for the Blood Moon), paid
-## in gold or, under Tithe of Blood, in blood; `size` is Call the Pack's wolves. Or set the battle spellbook: every
+## in gold or, under Tithe of Blood, in blood; `size` is Call the Pack's wolves; CW-5: `target_army` the army of yours a
+## one-army ritual lands on (Kindle, Candlemass; "" for the lowest-numbered it fits). Or set the battle spellbook: every
 ## battle spell in `order`, with `off` switched off. "" when accepted.
-func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0) -> String:
-	return queue_order(CastOrder.new(ritual, army_id, target, pay, size))
+func queue_cast(ritual: String, army_id: String, target: String, pay: String = CastOrder.GOLD, size: int = 0, target_army: String = "") -> String:
+	return queue_order(CastOrder.new(ritual, army_id, target, pay, size, target_army))
 
 
 func queue_spellbook(order: Array, off: Array = []) -> String:
@@ -560,16 +617,51 @@ func cancel_order(index: int) -> String:
 	return ""
 
 
-## Ends the current player's turn: hands off to the next seat, or resolves the turn after the last.
+## Ends the current player's turn: hands off to the next seat, or resolves the turn after the last. A person who ends the
+## turn with nothing being researched and no research order queued gets carry_on_research()'s order first.
 func end_turn() -> String:
 	var why := _not_ordering("end the turn")
 	if not why.is_empty():
 		return why
-	if _seat < _players.size() - 1:
-		_seat += 1
+	carry_on_research()
+	var next := _next_seat(_seat + 1)
+	if next < _players.size():
+		_seat = next
 		_phase = Phase.HANDOFF if _needs_handoff(_seat) else Phase.ORDERS
 		return ""
 	return _resolve_turn()
+
+
+## Newcomer round 1 (research picks piled up unseen): the node a person's research carries on to when they end this turn
+## with nothing chosen (AscensionRules.carry_on: the next along the line they researched last, never a lock-in), or "" when
+## nothing would be queued (a research order is queued, a target is set, the line is finished, or a computer seat, which
+## plans its own research). Read only: the research chip says it before the turn ends.
+func carried_research() -> String:
+	if _phase != Phase.ORDERS or is_computer(current_player()):
+		return ""
+	var fid := current_player()
+	if AscensionRules.queued_research(_books[fid].orders_for(fid)) != null:
+		return ""
+	return AscensionRules.carry_on(_state, fid)
+
+
+## Queues carried_research() as an ordinary ResearchOrder, so it is checked, recorded and replayed like any order the
+## player gives. Returns the node queued, or "". end_turn calls it.
+func carry_on_research() -> String:
+	var nid := carried_research()
+	if nid.is_empty() or not queue_order(ResearchOrder.new(nid, true)).is_empty():
+		return ""
+	return nid
+
+
+## Newcomer round 2 (research went on by itself for ten turns unnoticed): the first time `faction_id`'s research was carried on by
+## itself (carry_on_research), from the history: {"turn" (the turn it was carried on in), "node"}, or {} when it never was.
+func first_auto_research(faction_id: String) -> Dictionary:
+	for entry in _history:
+		for o in (entry.get("orders", {}) as Dictionary).get(faction_id, []):
+			if o is Dictionary and String(o.get("type", "")) == ResearchOrder.TYPE and bool(o.get("auto", false)):
+				return {"turn": int(entry.get("turn", 0)), "node": String(o.get("node", ""))}
+	return {}
 
 
 ## The next player confirms they have the computer: their ORDERS phase starts.
@@ -658,8 +750,9 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 	var state := GameState.from_dict(game_record.start_state, errors)
 	var players = Serial.expect(game_record, "players", TYPE_ARRAY, errors, "the saved game", [])
 	var ai = Serial.expect(game_record, "ai", TYPE_DICTIONARY, errors, "the saved game", {})
+	var temperaments = Serial.expect(game_record, "temperaments", TYPE_DICTIONARY, errors, "the saved game", {})  # #184
 	var history = Serial.expect_dicts(game_record, "history", errors, "the saved game", "turn")
-	if state == null or players == null or ai == null or history == null:
+	if state == null or players == null or ai == null or temperaments == null or history == null:
 		return {"session": null, "errors": errors}
 	var seats := []
 	for fid in players:
@@ -667,8 +760,11 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 	var computer := {}
 	for fid in ai:
 		computer[str(fid)] = str(ai[fid])
+	var styles := {}
+	for fid in temperaments:
+		styles[str(fid)] = str(temperaments[fid])
 	var game_seed := Serial.to_int(game_record.game_seed)
-	var session := GameSession.new(state, seats, game_seed, battle_resolver, computer)
+	var session := GameSession.new(state, seats, game_seed, battle_resolver, computer, styles)
 	if session.phase() == Phase.INVALID:
 		return {"session": null, "errors": session.setup_errors()}
 	for i in history.size():
@@ -698,7 +794,7 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 		if not why.is_empty():
 			return {"session": null, "errors": ["Turn %d: %s" % [i + 1, why]]}
 	# A new game opens on seat 1's orders; a loaded one with two people at the computer opens on the cover.
-	if session._phase == Phase.ORDERS and session._seat == 0 and session._needs_handoff(0):
+	if session._phase == Phase.ORDERS and session._seat == session._next_seat(0) and session._needs_handoff(session._seat):
 		session._phase = Phase.HANDOFF
 	return {"session": session, "errors": []}
 
@@ -706,8 +802,15 @@ static func from_record(game_record, battle_resolver: BattleResolver = null) -> 
 # --- internals ------------------------------------------------------------------------------------
 
 func _check_players(players: Array) -> void:
+	var most := FactionData.max_seats(_state.map_id)
 	if players.size() < 2:
 		_setup_errors.append("A hotseat game needs at least two players.")
+	elif players.size() > most:
+		if most == SEATS:
+			_setup_errors.append("A game has two players, one for each of two factions, but this one has %d." % players.size())
+		else:
+			_setup_errors.append("A game on %s has two to %d players, one for each faction, but this one has %d." % [
+				MapRegistry.display_name(_state.map_id), most, players.size()])
 	var seen := {}
 	for i in players.size():
 		var fid := str(players[i])
@@ -742,6 +845,12 @@ func _resolve_orders(orders: Dictionary, recorded: Dictionary) -> String:
 	var events: Array = result.events
 	if _state.fog:
 		_fog_turn(events)
+	elif _players.size() >= 3:
+		for fid in _players:
+			_note_rival_battles(fid, events, turn + 1)
+	if _players.size() >= 3:
+		for fid in _players:
+			_note_rival_captures(fid, _before, _state, turn + 1)
 	for e in events:
 		if BATTLE_TYPES.has(e.type):
 			_battles += 1
@@ -754,8 +863,8 @@ func _resolve_orders(orders: Dictionary, recorded: Dictionary) -> String:
 		events.append(_victory.event.duplicate(true))
 		_phase = Phase.GAME_OVER
 	else:
-		_seat = 0
-		_phase = Phase.HANDOFF if _needs_handoff(0) else Phase.ORDERS
+		_seat = _next_seat(0)  # three-seat games: the first seat still in the game
+		_phase = Phase.HANDOFF if _needs_handoff(_seat) else Phase.ORDERS
 	_report = events
 	return ""
 
@@ -775,6 +884,72 @@ func _fog_turn(events: Array) -> void:
 		_fog_memory[fid] = FogRules.remember(memory, fid, _before, _state, events, sights)
 		var shown := FogRules.filter_events(events, fid, _before, _state, null, sights)
 		_fog_intel[fid] = FogRules.learn(_fog_intel_before.get(fid, {}), fid, shown, _state, sights.after)
+		if _players.size() >= 3:
+			_note_rival_battles(fid, shown, _before.current_turn + 1)
+
+
+## Three seats (newcomer round 6: "it felt like 2 against 1"): the battles between two other factions that `viewer` was shown this turn
+## (`events`: its own report's, fog-filtered in a game with fog), kept per pair: the latest one and how many. Bookkeeping for the screens
+## only: never in a state, a record or a digest.
+func _note_rival_battles(viewer: String, events: Array, turn: int) -> void:
+	for e in events:
+		if not BATTLE_TYPES.has(String(e.get("type", ""))):
+			continue
+		var sides := []
+		for fid in e.get("factions", []):
+			if String(fid) != viewer and not IndependentData.is_independent(String(fid)) and not sides.has(String(fid)):
+				sides.append(String(fid))
+		if sides.size() < 2 or Array(e.get("factions", [])).has(viewer):
+			continue
+		sides.sort()
+		if not _rival_battles.has(viewer):
+			_rival_battles[viewer] = {}
+		var key := "%s|%s" % [sides[0], sides[1]]
+		var was: Dictionary = _rival_battles[viewer].get(key, {})
+		var provinces: Array = e.get("provinces", [])
+		_rival_battles[viewer][key] = {"turn": turn, "province": String(provinces[0]) if not provinces.is_empty() else "",
+			"winner": String(e.get("numbers", {}).get("winner", "")), "count": int(was.get("count", 0)) + 1}
+
+
+## Newcomer round 10 (t18: the Clans took three Candlewake provinces in one turn, and the Standings said no fight between them had been
+## seen): the provinces one rival of `viewer` took from the other this turn, kept per pair (taker first) with how many and the latest.
+## Province owners are public (FogRules: every seat sees who owns a province, fog or not), so every seat sees the same land change hands;
+## only pairs without `viewer` are kept. Bookkeeping for the screens only: never in a state, a record or a digest.
+func _note_rival_captures(viewer: String, before: GameState, after: GameState, turn: int) -> void:
+	if before == null or after == null:
+		return
+	for p in after.provinces:
+		var was := before.find_province(p.id)
+		if was == null or was.owner == p.owner or was.owner.is_empty() or p.owner.is_empty():
+			continue
+		if was.owner == viewer or p.owner == viewer or IndependentData.is_independent(was.owner) or IndependentData.is_independent(p.owner):
+			continue
+		if not _rival_captures.has(viewer):
+			_rival_captures[viewer] = {}
+		var key := "%s|%s" % [p.owner, was.owner]
+		var old: Dictionary = _rival_captures[viewer].get(key, {})
+		_rival_captures[viewer][key] = {"turn": turn, "province": p.id, "count": int(old.get("count", 0)) + 1}
+
+
+## The provinces one rival of `viewer` took from the other (a game of three): {"taker|loser": {"turn", "province" (the latest),
+## "count"}}. A copy; {} in a game of two or before any.
+func rival_captures(viewer: String) -> Dictionary:
+	return _rival_captures.get(viewer, {}).duplicate(true)
+
+
+## The battles between two rivals of `viewer` it saw or heard of (a game of three): {"a|b": {"turn", "province", "winner", "count"}}, the
+## latest per pair. A copy; {} in a game of two or before any.
+func rival_battles(viewer: String) -> Dictionary:
+	return _rival_battles.get(viewer, {}).duplicate(true)
+
+
+## The first seat from `from` (0-based) that is still in the game, or the seat count when none is (three-seat games skip a
+## seat that is out; in a two-seat game this is always `from`).
+func _next_seat(from: int) -> int:
+	var i := from
+	while i < _players.size() and is_out(String(_players[i])):
+		i += 1
+	return i
 
 
 ## Whether the seat at `seat_index` starts its turn behind a handoff cover: only a human seat, and only
@@ -791,6 +966,18 @@ func _check_computer_seats(players: Array, computer_seats: Dictionary) -> void:
 			continue
 		if not COMPUTER_LEVELS.has(String(computer_seats[fid])):
 			_setup_errors.append("Player %d is set to be played by the computer at a level this game does not have. The levels are Easy and Normal." % (seat + 1))
+
+
+## #184: a temperament is for a seat the computer plays, and one AIPlayer knows.
+func _check_temperaments(players: Array, computer_seats: Dictionary, temperaments: Dictionary) -> void:
+	var computers := computer_seats.keys().map(func(k): return String(k))
+	for fid in temperaments:
+		var seat := players.find(String(fid))
+		if seat < 0 or not computers.has(String(fid)):
+			_setup_errors.append("A computer style is set for a faction the computer does not play in this game.")
+			continue
+		if not COMPUTER_TEMPERAMENTS.has(String(temperaments[fid])):
+			_setup_errors.append("Player %d is set to a computer style this game does not have. The styles are Steady and Aggressive." % (seat + 1))
 
 
 ## "" in the ORDERS phase, otherwise why `action` isn't possible now.

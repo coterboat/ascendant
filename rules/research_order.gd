@@ -6,17 +6,21 @@ class_name ResearchOrder
 ## the research phase, after income, then gains research and completes the target once it is paid for.
 ## Changing the target moves nothing: the pool simply saves toward the new node. The target is private.
 ## The issuing faction is the key it is filed under in orders_by_faction (see TurnResolver).
-## Saved as {"type": "research", "node": node id}.
+## Saved as {"type": "research", "node": node id}, plus "auto": true for one End turn carried on by itself.
 
 const TYPE := "research"
 
 var node_id: String  # the PathData node id to research
+## Newcomer round 2: true when nobody chose it, End turn carried research on along its line (GameSession.carry_on_research). It changes
+## nothing in the rules; it is recorded ("auto": true, only when set) so the report can say, once, that research went on by itself.
+var auto := false
 
-func _init(p_node_id: String = "") -> void:
+func _init(p_node_id: String = "", p_auto: bool = false) -> void:
 	node_id = p_node_id
+	auto = p_auto
 
 func to_dict() -> Dictionary:
-	return {"type": TYPE, "node": node_id}
+	return {"type": TYPE, "node": node_id, "auto": true} if auto else {"type": TYPE, "node": node_id}
 
 func describe() -> String:
 	return "research %s" % node_id

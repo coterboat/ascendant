@@ -22,10 +22,10 @@ static func sections(lens_keys: Array = []) -> Array:
 		{"keys": "Drag, middle-drag, W A S D, arrow keys", "text": "Pan the map."},
 		{"keys": "Mouse wheel, + and -", "text": "Zoom in and out, toward the cursor."},
 		{"keys": "Double-click a province", "text": "Glide the camera to it. A double-click on a fortress shows its muster yard close up."},
-		{"keys": "C or Home", "text": "Back to your capital."},
+		{"keys": "C or Home", "text": "Back to your capital: the map glides there, framed beside the card. Lost after following the Chronicle or a list? This brings you home."},
 		{"keys": "F", "text": "Frame the whole map."},
 		{"keys": "L", "text": "Switch the board's look between A and B."},
-		{"keys": "Space", "text": "Skip the turn playing out on the board (a click on the land does too)."},
+		{"keys": "Space", "text": "Skip the turn playing out on the board (a click on the land does too). At the end of a game, the results wait a moment for a click, so a Space still pressed from skipping can't leave them."},
 	]})
 	out.append({"title": "Numbers, plates and the codex", "rows": [
 		{"keys": "Hover a number", "text": "See where it comes from: every number has a breakdown."},
