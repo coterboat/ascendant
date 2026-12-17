@@ -229,7 +229,7 @@ func test_the_whole_map_is_framed_in_the_tables_framing_area() -> void:
 		var s := b.project(t.centre_of(id))
 		assert_true(area.has_point(s), "%s's centre (%s) is inside the framing area (%s): clear of the card, the plaques and the tray" % [id, s, area])
 	# The land's own corners fit it too: the whole map, not just the centres.
-	for c in [Board3D.LAND.position, Vector2(Board3D.LAND.end.x, Board3D.LAND.position.y), Vector2(Board3D.LAND.position.x, Board3D.LAND.end.y), Board3D.LAND.end]:
+	for c in [Board3D.land().position, Vector2(Board3D.land().end.x, Board3D.land().position.y), Vector2(Board3D.land().position.x, Board3D.land().end.y), Board3D.land().end]:
 		var s2 := b.project(c)
 		assert_true(area.grow(1.0).has_point(s2), "the land's corner %s (%s) is inside the framing area" % [c, s2])
 	# And the map is centred in it, not in the window.
