@@ -12,17 +12,32 @@ three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
-**Next steps, ranked:** (1) patch 02
+**Next steps, ranked:** (0) the switches and ticket 11 are measured and with Alex (For Alex); (1) patch 02
 (own gates) with 01 under it, measured; (3) the guard switch (06) both sides, the choice to Alex; (4) Harvest switch (07); (5) ticket
 04/05; (6) ticket 11 read again after the above. Patch 03 (rough odds to the 6th power) is not needed for ticket 03 any more (the
 capital's estimates are forecast-based) and is the riskiest; last.
 
 ## For Alex
 
-Kept in the game so far (computer only, each its own commit you can drop): ticket 03's besieged-capital odds, and the third-faction
-fix for sieges in games of three. Nothing for you to decide yet. The two open cards (the capital guard, Harvest) are built behind
-switches as patches 06 and 07 and still need both sides measured before the choice is put to you.
+Kept in the game (computer only, each its own commit you can drop): ticket 03's besieged-capital odds, and the third-faction fix for
+sieges in games of three. Everything else tonight was measured and not kept, or is behind a switch that is off. Your calls, each with
+the numbers in the section named:
 
+1. **The capital guard (card ASC-GUARD-1212; "The two open cards").** The most conservative reading was built: the 12-12 guard
+   behind a switch, off. On: cheap capital falls 36 to 18 in 60 games of three, but seat 3 wins 18%, games of three run 7 turns longer
+   (a quarter past 40), and the Crown falls to 33% against the Candlewake. **My pick: leave it off** until something ends stand-offs
+   (call 3); the guard and a game-ender together are the pair worth measuring. Or: turn `guard` on and accept the seat-3 and
+   Crown-vs-Candlewake misses; or `guard_even` (fewer walk-ins closed for much the same cost: not recommended).
+2. **Harvest (card ASC-HARVEST-1212).** Built behind a switch, off. On: W3 14% (in band, Harvest-ruler games), the two Candlewake pairs
+   40% and 39%, but the Clans fall to 18% in games of three. **My pick: on, as a state field, only if you also accept W3 read over the
+   Harvest presets** (the Vigil's ruler has no Harvest) and a Clans counterweight in games of three comes next; otherwise leave W3 at
+   today's 4% and restate it. It pulls against CANDLEWAKE.md section 4.2 (Harvest 1-2 a battle), so it is a design change only you can make.
+3. **A land-share win for games of three (ticket 11; its section).** Read offline against 60 games as played: holding 12 of 18
+   provinces for 2 turns would end games at a median 22 instead of 31 with 51 of 60 winners unchanged; half the land for 3 turns ends
+   them at 15 but changes 27 winners and gives the Candlewake 48%. **My pick: 12 of 18 for 2 turns, built as a rule with the computer
+   playing for it, then measured with the guard on**, because every change that closes walk-ins tonight (the guard, the gates) traded
+   them for stand-offs, and a land win is the one lever that ends stand-offs without touching two-seat games. A new way to win is a
+   rule and needs your yes.
 
 ## The harness
 
@@ -128,6 +143,52 @@ upper bound of what the rule would do to games as they are today, not a measurem
 (the 12-11 suggestion) hands 27 of 60 games to someone other than the eventual winner and the Candlewake 48%. Two thirds for 2 turns
 (12/18, 2) is the gentlest that still cuts the median by 9 turns: 51 of 60 winners unchanged, Crown 40 / Clans 20 / CW 38. It is a new
 rule (a new way to win, shown in the Standings and the codex), so it is Alex's call; not built.
+
+## The two open cards, both sides measured (patches 05+06 and 07, switches off; nothing in the game changed)
+
+Each from a frozen tree of 0ae7ecf with the patches applied (05 is inert in these games: every bench game has sieges), the switch set
+through `ASCENDANT_AI`; "off" is 0ae7ecf itself (with the switches applied and unset, seeds 1-3 replayed it exactly). Same seeds:
+60 games of three, seeds 1-60; pairs seeds 1-30, both seat orders.
+
+### The capital guard (tickets 13, 14, 18; card ASC-GUARD-1212)
+
+`guard`: `_cover_capital` also looks three moves out, for every computer seat in every game (two-seat games too, ticket 13), asking
+the far ring for HOLD_TARGET (65%). `guard_even`: the same, the far ring asking only for an even chance (ticket 14's try 2).
+
+| | off (today) | guard | guard_even |
+|---|---|---|---|
+| three-way wins Crown / Clans / CW (25-42%) | 41.7 / **23.3** / 33.3 | 41.7 / **20.0** / 33.3 | 40.0 / 25.0 / 30.0 |
+| three-way seats 1 / 2 / 3 (25-42%) | 36.7 / 30.0 / 31.7 | 40.0 / 36.7 / **18.3** | **43.3** / 31.7 / **20.0** |
+| draws / unfinished (of 60) | 1 / 0 | 0 / 3 | 0 / 3 |
+| median length; mean; games over 40 turns | 31; 31.8; 11 | 38; 39.0; 25 | 36; 37.1; 25 |
+| games with a cheap capital fall (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | **18** (7 / 4 / 10) | 26 (6 / 12 / 14) |
+| first out by seat 1 / 2 / 3 | 19 / 23 / 18 | 15 / 19 / 24 | 18 / 19 / 23 |
+| pairs Crown-Clans (pooled; median) | Crown 53%; 20 | Crown 49%; 23 | Crown 52%; 21 |
+| pairs Crown-CW (C3 40-60%) | Crown 42%; 22 | Crown **33%**; 24 (5 unfinished) | Crown **36%**; 24 |
+| pairs Clans-CW | Clans **37%**; 20 | Clans 41%; 23 | Clans **31%**; 21.5 (6 unfinished) |
+
+**Read:** the guard does what it is for (cheap falls halve with `guard`), and it costs what the 12-11/12-12 runs found: seat 3 out
+first more often (18 to 24 of 60, so it wins 18-20%), games of three 5-7 turns longer with a quarter of them past 40 turns, and the
+Crown under the floor against the Candlewake. `guard_even` is the weaker guard and closes fewer walk-ins (26) for most of the same cost.
+Why seat 3 suffers was not found (rules resolve simultaneously; seat order reaches the computer only through its dice and tie-breaks).
+
+### Harvest at W3 (ticket 12; card ASC-HARVEST-1212)
+
+`harvest`: Harvest 8,8,9,9 and 3 from a Free Hold, the Candlewake computer's recruiting capped at 45% of income when its ruler has
+Harvest (the 12-11 try 3 without its dearer Tallow Levy). It is a rule and data change behind a static switch (`RulerData.harvest_trial`);
+if taken up it must become a field of the game's state so saves replay through the numbers they were played with.
+
+| | off (today) | harvest |
+|---|---|---|
+| W3: Harvest's share of the force, Harvest-ruler games (10-20%) | 4% | **14%** (all games, the Vigil's included: 8%) |
+| pairs Crown-CW (C3 40-60%) | Crown 42%; median 22 | Crown 40%; 25 (3 unfinished) |
+| pairs Clans-CW | Clans **37%**; 20 | Clans **39%**; 20 (3 unfinished) |
+| three-way wins Crown / Clans / CW | 41.7 / **23.3** / 33.3 | 40.0 / **18.3** / 38.3 |
+| three-way seats; unfinished; median | 36.7 / 30.0 / 31.7; 0; 31 | 30.0 / 31.7 / 35.0; 1; 29 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | 35 (13 / 11 / 18) |
+
+**Read:** W3 lands in band on the Harvest-ruler reading with both two-seat pairs at or near the floor (Crown 40%, Clans 39%: one
+game short), but in games of three the stronger Candlewake take five points from the Clans, already the weakest.
 
 ## Changes, one at a time
 
