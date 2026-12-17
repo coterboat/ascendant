@@ -10,6 +10,8 @@ branch (dd2e507) in when it appeared (~05:55Z); everything of both is here. Game
 **ticket 03** (a besieged capital judged by the storm's forecast; neutral in balance) and **the third-faction fix** (habit 6, games of
 three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the threat (habit 3), see Misses. Full suite green on the ticket 03 commit (2,521 passed, 0 failed); on the merge f6fb224, 2,521 passed and 1 failed in a worktree (`test_plates_steady::test_a_click_during_a_glide_lands_where_it_was_pressed`, a camera glide under load), which passes 6 of 6 on the same commit in the main checkout and touches nothing this lane changed.
 
+**Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
+
 **Next steps, ranked:** (1) patch 02
 (own gates) with 01 under it, measured; (3) the guard switch (06) both sides, the choice to Alex; (4) Harvest switch (07); (5) ticket
 04/05; (6) ticket 11 read again after the above. Patch 03 (rough odds to the 6th power) is not needed for ticket 03 any more (the
@@ -104,6 +106,28 @@ would never do. Ranked by cost and frequency (its counts, spot-checked where not
 It agrees with the first hunt on habits 3 (its 1), 4 (its 2) and 6 (its 3, the third faction counted as the garrison's ally, which
 the first hunt saw as "odds that ignore the stack next door" from the other side). Its stories were written by
 `tools/autoplay/game_story.gd` (the successor's twin of `watch.gd`, kept because the review was read from it).
+
+## Ticket 11: a land-share win for games of three, read against the games as played (analysis for Alex; no game change)
+
+`tools/autoplay/land_trace.gd` plays three_way.gd's 60 games (on 0ae7ecf; its seed-1 game matched, Crown on turn 24) and writes each
+faction's province count at every turn end (`docs/bench-1217/land/`); `tools/autoplay/land_share.py` reads where each "hold SHARE of
+Noonfork's 18 provinces at T turn ends running" win would have ended them. The computer does not play for such a win, so this is the
+upper bound of what the rule would do to games as they are today, not a measurement of the rule.
+
+| share, turns held | games it ends | median length | q75 | at 16 or fewer | same winner as played | wins Crown / Clans / CW % | seats 1/2/3 % |
+|---|---|---|---|---|---|---|---|
+| as played (no land win) | - | 31 | - | 2 | 60 | 42 / 23 / 33 | 37 / 30 / 32 |
+| 9/18, 3 | 58 | 15 | 20 | 35 | 33 | 38 / 13 / 48 | 32 / 37 / 32 |
+| 10/18, 3 | 53 | 20 | 22 | 18 | 40 | 32 / 15 / 52 | 30 / 33 / 35 |
+| 11/18, 3 | 49 | 21 | 25 | 12 | 46 | 35 / 18 / 45 | 30 / 30 / 38 |
+| 12/18, 2 | 46 | 22 | 26 | 8 | 51 | 40 / 20 / 38 | 32 / 28 / 38 |
+| 12/18, 3 | 42 | 23 | 27 | 6 | 52 | 38 / 20 / 40 | 30 / 30 / 38 |
+
+(the full grid, shares 9-12 and holds 2-5, is the script's output.) **Read:** a land win shortens games of three a lot (median 31 to
+15-23) but every threshold favours the Candlewake, who spread wide, and none lifts the Clans into the band. Half the land for 3 turns
+(the 12-11 suggestion) hands 27 of 60 games to someone other than the eventual winner and the Candlewake 48%. Two thirds for 2 turns
+(12/18, 2) is the gentlest that still cuts the median by 9 turns: 51 of 60 winners unchanged, Crown 40 / Clans 20 / CW 38. It is a new
+rule (a new way to win, shown in the Standings and the codex), so it is Alex's call; not built.
 
 ## Changes, one at a time
 
