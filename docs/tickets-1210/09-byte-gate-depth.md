@@ -25,3 +25,5 @@ or, through the runner: `godot --headless --path . -s tests/runner.gd -- --only=
 was read off the 3-turn replay. The fixture was left as it is: a re-record is the owner's call (the change was meant; the line would be
 `FIXTURE_COMMIT=a40d43e godot --headless --path . -s tools/cw0_gate.gd -- --record --note "for ticket 15 (32ed9d9): ..."`). Until
 then the default 8 turns pass and the full 12 fail on those two games. After a re-record, `PLAYED_TURNS` could go to 12 for about 30 s.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** done (3e9a281): the fixture is re-recorded (2 of 72 games moved with the 12-11 relief rule) and the suite replays all 12 recorded turns. The paragraph above that says the fixture was left as it is, and that 8 turns pass, is out of date.

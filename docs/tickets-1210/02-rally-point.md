@@ -10,3 +10,5 @@ own and merge on arrival, shown as a dashed line from fort to army with its arri
 yes (it touches M2). A smaller first step: "Repeat last turn's recruits" on the recruit panel.
 
 playtest: set a rally army, recruit three turns running; the recruits reach that army and merge, and the line says when.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** the ticket's small first step is built ("Repeat last turn's recruits" on the recruit panel, ab2fe20, f6915c0). The full rally point is not: it is a new order type that touches the M2 recruit design and the record; the sketch and the reason are in docs/cloud-run-1217-tickets.md (For Alex 6).

@@ -27,3 +27,5 @@ and (b) change resolution and move every record that has such a march (re-record
 
 playtest: march an army into your own walled capital while an enemy army can reach it the same turn; read what the forecast says before
 End turn and what happens.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** already ruled and built on 12-11 (an arriving stack fights beside the garrison; run log 12-11). The options and their measured numbers are in docs/tickets-1210/15-options.md; recommendation: keep the 12-11 rule.

@@ -10,3 +10,5 @@ anchors).
 map keeps its size and bytes.
 
 playtest: start a Noonfork game; the three capitals look equally far from the centre.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** built (6451b1b, b16deb9): MapRegistry.board_size per map; Noonfork is a near-round wheel on its own 790 x 625 board; the Twin Isle is untouched.
