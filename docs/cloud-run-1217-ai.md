@@ -243,6 +243,18 @@ Redfallow; 95% with it after).
 | cheap capital falls (by loser Crown / Clans / CW) | 34 (14 / 7 / 20) | 36 (13 / 8 / 22) |
 | games changed | | 18 of 60 (winner in 6) |
 
+**Checked again on fresh seeds 61-120** (fdfaea9 against the guard tree with its switch off, which replays 0ae7ecf):
+
+| 60 games of three, seeds 61-120 | before (fdfaea9) | after |
+|---|---|---|
+| wins Crown / Clans / CW | 41.7 / **18.3** / 33.3 | 36.7 / 23.3 / 36.7 |
+| seats 1 / 2 / 3 | 28.3 / 30.0 / 35.0 | 30.0 / 31.7 / 35.0 |
+| draws / unfinished / median; mean; over 40 | 2 / 2 / 26.5; 29.1; 8 | 2 / 0 / 27; 27.6; 7 |
+| cheap capital falls | 36 | 38 |
+| games changed (winner) | | 14 (7) |
+
+On new seeds it helps the Clans (5 points, still under the band's floor by 1.7) and ends the two stalled games: the keep stands.
+
 Faction and seat shares move by one or two games: noise at 60 games. The long tail is what it was meant to touch and it shortens
 (over 40 turns 15 -> 11; q75 42 -> 37); the median does not move. Cheap falls +2 is noise. Kept as a bug fix that clears its bar (no
 faction or seat further out of band than before; the Clans' 23.3% is the standing miss). Gates (`test_cw0_byte_gate`,
