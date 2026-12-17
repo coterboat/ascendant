@@ -1496,6 +1496,9 @@ func show_notice(title: String, text: String) -> void:
 	notice_ok.text = "OK · Esc"
 	notice_ok.tooltip_text = TooltipText.plain("OK", "Hide this notice. Esc does the same.")
 	notice_watch.visible = false
+	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
+	_notice_offer = ""
 	_notice_battle = {}
 
 
@@ -1533,6 +1536,12 @@ func offer_first_watch() -> Dictionary:
 
 
 func _on_notice_watch() -> void:
+	if _notice_offer == "skip_playback":  # ticket 06: "Skip them"
+		var gs := GameSettings.load_from()
+		gs.skip_playback = true
+		gs.save()
+		_on_notice_ok()
+		return
 	var battle := _notice_battle
 	_on_notice_ok()
 	if not battle.is_empty():
@@ -1587,6 +1596,9 @@ func _on_notice_ok() -> void:
 	notice_panel.visible = false
 	_turn_notice = false
 	notice_watch.visible = false
+	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
+	_notice_offer = ""
 	_notice_battle = {}
 	var fog_was_up := _fog_hint_up
 	if _fog_hint_up:
@@ -2635,6 +2647,7 @@ func _build_notice() -> void:
 	notice_watch = Button.new()
 	notice_watch.name = "NoticeWatchButton"
 	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
 	notice_watch.custom_minimum_size = Vector2(96, 32)
 	notice_watch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	notice_watch.add_theme_font_size_override("font_size", 16)
@@ -2838,10 +2851,39 @@ func _play_on_board(faction_id: String) -> bool:
 	if int(_played_for.get(faction_id, 0)) == int(report.turn):
 		return false
 	_played_for[faction_id] = int(report.turn)
-	return _play_turn(report)
+	return _play_turn(report, true)
 
 
-func _play_turn(report: Dictionary) -> bool:
+## Ticket 06 (12-17): round 6's player skipped the playback every turn and the game never learned it. After three skips running, one
+## notice offers to skip them from now on ("Skip it from now on"; asked once, remembered; Settings has "Skip the turn playback" to undo it,
+## and Watch this turn again still plays a turn). With it on, a resolved turn goes straight to its report.
+const SKIP_OFFER_AFTER := 3
+const SKIP_OFFER_HINT := "skip_playback_offer"
+const SKIP_OFFER_TEXT := "You have skipped the last three turn playbacks. Skip them from now on? Each turn then goes straight to its report. Settings, under Turn playback, has \"Skip it\" to change your mind, and Watch this turn again, on the report, still plays a turn."
+var _skip_streak := 0
+var _notice_offer := ""
+
+
+## One turn's playback has ended, `skipped` or watched to the end: counts the skips running, and on the third offers (once, ever) to skip
+## them from now on. True when the offer was made.
+func note_playback(skipped: bool) -> bool:
+	if not skipped:
+		_skip_streak = 0
+		return false
+	_skip_streak += 1
+	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
+		return false
+	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
+	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)
+	_notice_offer = "skip_playback"
+	notice_watch.text = "Skip them"
+	notice_watch.custom_minimum_size.x = 110
+	notice_watch.visible = true
+	notice_watch.tooltip_text = TooltipText.plain("Skip the turn playback", "From now on each turn goes straight to its report and the map. Settings, under Turn playback, has \"Skip it\" to turn it off again.")
+	return true
+
+
+func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
 	var before := session.view_before(viewer())
 	if before == null:
 		return false
@@ -2853,6 +2895,13 @@ func _play_turn(report: Dictionary) -> bool:
 		# goes back every turn now. The loss is in the notice, and the Chronicle's card for it shows the place on the map.
 		map.board.set("stay_on_action", false)
 	var played: bool = map.board.play_turn(before, report.events, map.state)
+	if played and count_skips:
+		if GameSettings.load_from().skip_playback:
+			map.board.skip_playback.call_deferred()  # ticket 06: the player asked for the report at once
+		else:
+			var tally := {"skipped": false}
+			map.board.playback_skipped.connect(func(): tally.skipped = true, CONNECT_ONE_SHOT)
+			map.board.playback_finished.connect(func(): note_playback(bool(tally.skipped)), CONNECT_ONE_SHOT)
 	if hush and played:
 		map.board.playback_finished.connect(func(): GameAudio.hush(false), CONNECT_ONE_SHOT)
 	elif hush:

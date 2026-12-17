@@ -297,3 +297,18 @@ func _scene_16() -> void:
 	game.map.select_army(mine.id)
 	await create_timer(6.0).timeout
 	await _shot("odds")
+
+
+## Ticket 06: the offer after three skipped playbacks (a notice with "Skip it from now on"), then Settings' Turn playback row.
+func _scene_06() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 5, "ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	GameSettings.reset_hint(GameScreen.SKIP_OFFER_HINT)
+	for i in 3:
+		game.note_playback(true)
+	await _frames(30)
+	await _shot("offer")
+	game._on_notice_ok()
+	game.open_settings()
+	await _frames(30)
+	await _shot("settings")

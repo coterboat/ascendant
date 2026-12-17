@@ -57,6 +57,7 @@ extends Control
 signal ready_to_show
 signal playback_started
 signal playback_finished
+signal playback_skipped ## ticket 06: the player skipped the playback (a click or Space), so the game can count them
 ## The fortress close-up opened on a province, or closed ("").
 signal closeup_changed(province_id: String)
 
@@ -627,6 +628,7 @@ func is_playing() -> bool:
 
 func skip_playback() -> void:
 	if _playing:
+		playback_skipped.emit()
 		armies.skip()
 
 

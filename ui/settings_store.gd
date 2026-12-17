@@ -10,6 +10,9 @@ extends RefCounted
 ##   board                "3d" (default) or "2d": the map as the 3D world (M3a.1, world3d/board3d.gd) or as
 ##                        the 2D map. The 2D map stays a setting until M3a.1 is accepted.
 ##   playback_speed       1, 2 or 4: how fast a resolved turn plays out on the 3D board (remembered).
+##   skip_playback        false by default. Ticket 06: "Skip the turn playback": a resolved turn goes straight to its report, with no
+##                        playing out on the board (Watch this turn again still plays it). The game offers it once, after the
+##                        player has skipped three turns running (GameScreen.note_playback).
 ##   master_volume, music_volume, sfx_volume, ambiance_volume
 ##                        0 to 100 (percent, 100 by default): the Master, Music, SFX and Ambiance buses
 ##                        (GameAudio). The mix itself lives in assets/audio/audio.json.
@@ -49,6 +52,7 @@ var ui_scale := 100
 var auto_watch_battles := false
 var board := "3d"
 var playback_speed := 1
+var skip_playback := false
 var master_volume := 100
 var music_volume := 100
 var sfx_volume := 100
@@ -81,6 +85,9 @@ static func load_from(file_path: String = "") -> GameSettings:
 	var speed_value = cfg.get_value(SECTION, "playback_speed", 1)
 	if (speed_value is int or speed_value is float) and PLAYBACK_SPEEDS.has(int(speed_value)):
 		settings.playback_speed = int(speed_value)
+	var skip_value = cfg.get_value(SECTION, "skip_playback", false)
+	if skip_value is bool:
+		settings.skip_playback = skip_value
 	for key in VOLUME_BUSES:
 		var v = cfg.get_value(SECTION, key, 100)
 		if (v is int or v is float) and v >= 0 and v <= 100:
@@ -104,6 +111,7 @@ func save() -> String:
 	cfg.set_value(SECTION, "auto_watch_battles", auto_watch_battles)
 	cfg.set_value(SECTION, "board", board)
 	cfg.set_value(SECTION, "playback_speed", playback_speed)
+	cfg.set_value(SECTION, "skip_playback", skip_playback)
 	for key in VOLUME_BUSES:
 		cfg.set_value(SECTION, key, int(get(key)))
 	cfg.set_value(SECTION, "muted", muted)
