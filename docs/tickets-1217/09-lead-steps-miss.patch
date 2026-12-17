@@ -1,0 +1,15 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index 95a4f22..282bc3a 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -1538,7 +1538,9 @@ func _objective_for(from_id: String) -> String:
+ 		if rivals.size() > 1:
+ 			for o in rivals:
+ 				if o.id != f.id and land >= _land_of(o.id) + LEAD_MARGIN:
+-					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
++					# pulling ahead of the other rival: one step nearer in our plans; 12-17, a step more for every LEAD_MARGIN
++					# provinces further ahead, so a runaway leader is the one both rivals turn on (not the weakest seat)
++					d -= 1 + (land - _land_of(o.id) - LEAD_MARGIN) / LEAD_MARGIN
+ 					break
+ 		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
+ 		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):

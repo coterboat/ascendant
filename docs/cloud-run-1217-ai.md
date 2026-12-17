@@ -262,6 +262,23 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 ## Misses
 
+### A Clans counterweight: both rivals turn harder on a runaway leader (`09-lead-steps-miss.patch`): not kept
+
+Games of three only (`_objective_for`): a rival LEAD_MARGIN (2) provinces past the other counted one step nearer; now one step more
+for every further 2 provinces, so the leader, not the weakest seat (the Clans, first out 26 of 60), draws both rivals.
+
+| 60 games of three | before (0ae7ecf) | lead steps |
+|---|---|---|
+| wins Crown / Clans / CW | 41.7 / **23.3** / 33.3 | 40.0 / **20.0** / 36.7 |
+| seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 33.3 / 30.0 / 33.3 |
+| first out Crown / Clans / CW | 14 / 26 / 20 | 16 / 20 / 23 |
+| draws / unfinished / median; games over 40 | 1 / 0 / 31; 11 | 1 / 1 / 29; 14 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | 41 (17 / 10 / 22) |
+
+The Clans survive the opening more often (first out 26 to 20) but do not convert it: they win two fewer games. Within noise on the
+win shares, the wrong way on the one that matters. Not kept.
+
+
 ### Story finding 8, the ruler sits out a fight its army wins without it (`08-ruler-spare-miss.patch`): not kept
 
 `AIPlayer._spare_ruler`: when the main army attacks (an enemy army or a Free Holds garrison) and wins by the forecast at 90% or more
