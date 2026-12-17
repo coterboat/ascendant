@@ -12,10 +12,10 @@ three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
-**Measured and not kept:** patches 01, 01+02, 04 (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
+**Measured and not kept:** patches 01, 01+02, 03, 04 (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
 and ticket 11's land-share readout (For Alex).
 
-**Next steps, ranked:** (1) patch 03 (measuring); (2) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
+**Next steps, ranked:** (1) the ruler kept out of fights its army wins without it (story finding 8; measuring); (2) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
 playing for it and measure it with the guard on.
 
 ## For Alex
@@ -261,6 +261,25 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 
 ## Misses
+
+### Patch 03, the rough odds recalibrated (ratio to the 6th power, WALLS_ROUGH 0.15): not kept
+
+From a frozen tree of dc958a6 + patch 03; before is 0ae7ecf (identical in these games). Same seeds.
+
+| | before | patch 03 |
+|---|---|---|
+| three-way wins Crown / Clans / CW | 41.7 / **23.3** / 33.3 | 38.3 / **20.0** / 33.3 |
+| three-way seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 38.3 / 30.0 / **23.3** |
+| draws / unfinished / median | 1 / 0 / 31 | 3 / 2 / 29 |
+| cheap capital falls | 36 | 36 |
+| pairs Crown-Clans | Crown 53%; 20; 1 unf | Crown 60%; 20; 3 unf |
+| pairs Crown-CW | Crown 42%; 22; 0 unf | Crown 55%; 25.5; 4 unf |
+| pairs Clans-CW | Clans **37%**; 20; 3 unf | Clans **36%**; 23; 5 unf |
+
+A truer rough guess changes who wins (24 of 60 three-way games) mostly toward the Crown, whose army composition the calibration was
+fitted on; seat 3 leaves the band and unfinished games rise in every cell. The calibration itself (fitted on Crown and Clans units
+only, no rulers or magic) is the likely reason; ticket 03's own case is already fixed by the forecast (kept commit). Not kept.
+
 
 ### Patches 01 (the breach turn's slack) and 01+02 (keep the gates shut): measured, not kept
 
