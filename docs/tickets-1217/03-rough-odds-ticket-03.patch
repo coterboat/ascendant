@@ -1,0 +1,120 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index ca1eac1..e572a8d 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -3241,10 +3241,15 @@ func _ground_bonus(pid: String) -> float:
+ 	return HOLD_BONUS * (FORT_BONUS if p.has_fort else 1.0)
+ 
+ 
+-## Win chance from a power ratio, for when the forecast budget is spent.
++## Win chance from a power ratio, for when the forecast budget is spent. Ticket 03 (12-17): a battle is a cliff, not a slope.
++## Measured against the forecast over 220 Crown-Clans battles of 2 to 50 fighters a side (open ground and storms at walls 3, 6
++## and 9; docs/cloud-run-1217-ai.md): the side with 1.5 times the strength wins about 9 times in 10 and at 2 times it does not
++## lose, where the old curve (the ratio squared) said 69% and 80%, and so called a garrison at two thirds of its besieger's
++## strength "close" (31%) when it loses nearly every time. ROUGH_STEEP is the fitted power (5.5 to 7 by case).
++const ROUGH_STEEP := 6.0
+ static func _rate_from_ratio(r: float) -> float:
+-	var r2 := r * r
+-	return r2 / (1.0 + r2)
++	var rk := pow(maxf(r, 0.0), ROUGH_STEEP)
++	return rk / (1.0 + rk)
+ 
+ 
+ static func _label_for(rate: float) -> String:
+diff --git a/ai/ai_sieges.gd b/ai/ai_sieges.gd
+index 59a881a..fa4a876 100644
+--- a/ai/ai_sieges.gd
++++ b/ai/ai_sieges.gd
+@@ -42,7 +42,10 @@ const REACH := 1  # moves: the horizon of the start, stay and abandon rules ("wi
+ ## cover (only when the forecast is skipped). Taken from §4.2's measurements: walls +4 take about 1.25-1.5 times
+ ## the gold to storm and +6 about 1.5 times (about 2 and 2.5 times the strength), while +2 cover counts only near
+ ## parity.
+-const WALLS_ROUGH := 0.25
++## Ticket 03 (12-17): 0.25 overrated walls. Against the storm's own forecast (146 storms at walls 3, 6 and 9, AIPlayer.ROUGH_STEEP's
++## measurement) an even storm sat at 0.74 to 0.84 of the strength 0.25 asked for: full citadel walls are worth about 1.9 times
++## the garrison's strength, not 2.5. 0.15 gives 1.9, 1.6 and 1.3 at walls 9, 6 and 3.
++const WALLS_ROUGH := 0.15
+ const COVER_ROUGH := 0.05
+ ## The siege forecasts' own budget per plan, in AIPlayer's rough milliseconds (ODDS_BASE...), on top of
+ ## AIPlayer.ODDS_BUDGET. Storms, sieges and sallies risk whole armies, so a decision may overdraw it by
+diff --git a/tests/test_ai_rough_odds.gd b/tests/test_ai_rough_odds.gd
+new file mode 100644
+index 0000000..ad4d1d9
+--- /dev/null
++++ b/tests/test_ai_rough_odds.gd
+@@ -0,0 +1,75 @@
++extends "res://tests/test_case.gd"
++## Ticket 03 (docs/tickets-1210/03-fort-defence-odds.md): the computer's rough guess of a battle (AIPlayer._rate_from_ratio, used
++## whenever the forecast budget is spent, and AISieges' walls factor) against the forecast it stands in for. The old guess was a
++## gentle slope that called a small garrison behind walls far safer than it was.
++
++const F := preload("res://tests/siege_fixtures.gd")
++const CROWN := "kingdom"
++const CLANS := "beasts"
++const MIX := {"kingdom": ["spearmen", "crossbowmen", "knights"], "beasts": ["tuskers", "fangthrowers", "war_bear"]}
++
++
++func _mix(fid: String, n: int) -> Array:
++	var out := []
++	for i in n:
++		out.append(MIX[fid][i % 3])
++	return out
++
++
++## The Crown's `n` in Crownkeep behind `walls`, the Clans' `m` next door at Westwatch. {"state", "ai" (begun as the Crown)}.
++func _siege(n: int, m: int, walls: int) -> Dictionary:
++	var s := F.state([["kingdom-1", CROWN, "crownkeep", _mix(CROWN, n)], ["beasts-5", CLANS, "westwatch", _mix(CLANS, m)]],
++		{"westwatch": CLANS})
++	s.find_province("crownkeep").walls = walls
++	s.current_turn = 11
++	var ai := AIPlayer.new()
++	ai._begin(s, CROWN, SeededRNG.new(7), "normal")
++	return {"state": s, "ai": ai}
++
++
++func _rough_hold(c: Dictionary, walls: int) -> float:
++	var ai: AIPlayer = c.ai
++	return AIPlayer._rate_from_ratio(ai._ratio(ai._mine_at("crownkeep"), ai._foes, ai._sieges._walls_factor(walls), 1.0))
++
++
++func _forecast_hold(c: Dictionary) -> float:
++	var r := Forecast.storm_odds(c.state.deep_copy([]), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
++	return float(r.win_rate)
++
++
++func test_six_behind_full_walls_against_forty_is_called_lost() -> void:
++	var c := _siege(6, 40, 9)
++	assert_true(_rough_hold(c, 9) < 0.5, "the rough guess: %s" % _rough_hold(c, 9))
++	assert_true(_rough_hold(c, 9) < 0.1, "and not close either: %s" % _rough_hold(c, 9))
++	assert_true(c.ai._sieges.defense_rate("crownkeep", c.ai._mine_at("crownkeep"), c.ai._foes) < 0.5, "the defence estimate")
++
++
++func test_a_garrison_at_two_thirds_of_its_besieger_is_not_called_close() -> void:
++	# 12 behind walls of 9 against 18: the forecast gives the garrison next to nothing; the old slope said 37%.
++	var c := _siege(12, 18, 9)
++	var truth := _forecast_hold(c)
++	assert_true(truth < 0.15, "the forecast: %s" % truth)
++	assert_true(_rough_hold(c, 9) < 0.25, "the rough guess follows it: %s" % _rough_hold(c, 9))
++
++
++func test_the_rough_guess_stays_near_the_forecast_across_sizes_and_walls() -> void:
++	var worst := 0.0
++	var total := 0.0
++	var n := 0
++	for walls in [9, 6, 3]:
++		for size in [6, 12]:
++			for mult in [0.75, 1.0, 1.5, 2.0]:
++				var c := _siege(size, roundi(size * mult), walls)
++				var gap := absf(_rough_hold(c, walls) - _forecast_hold(c))
++				worst = maxf(worst, gap)
++				total += gap
++				n += 1
++	# The old curve and walls factor: mean gap 0.21 on this grid. A battle is a cliff, so one cell can still sit on its edge.
++	assert_true(total / n < 0.14, "mean gap from the forecast %.3f over %d cases (worst %.2f)" % [total / n, n, worst])
++
++
++func test_the_curve_is_even_at_even_strength_and_steep_either_side() -> void:
++	assert_true(absf(AIPlayer._rate_from_ratio(1.0) - 0.5) < 0.0001)
++	assert_true(AIPlayer._rate_from_ratio(1.5) > 0.9 and AIPlayer._rate_from_ratio(1.0 / 1.5) < 0.1)
++	assert_true(AIPlayer._rate_from_ratio(0.0) < 0.0001)
++	assert_true(AIPlayer._rate_from_ratio(0.8) < AIPlayer._rate_from_ratio(0.9), "it still rises with the ratio")

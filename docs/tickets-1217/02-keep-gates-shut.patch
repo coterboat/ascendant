@@ -1,0 +1,169 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index d38d8a9..ca1eac1 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -324,6 +324,7 @@ var _home_rate := 1.0  # our win rate as defender of the capital this turn (1.0:
+ var _recruit_plan: Array = []  # UnitType, in recruit order
+ var _vias := {}  # army id -> the province a road move (King's Roads) goes through
+ var _last_via := ""  # the way through of the road move a field-move helper just chose ("" for one step)
++var gates_pass := true  # tests/test_ai_gates.gd turns _keep_gates_shut off to show the plan it corrects; the game never does
+ var _ruler: Army = null  # our living ruler's army: planned on its own, never part of _mine
+ var _preset := {}  # the build preset we play (preset_for), {} without rulers
+ var _sacrifice := ""  # the mandate this turn's Sacrifice order is for, or ""
+@@ -399,6 +400,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
+ 	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
+ 	_cover_capital()  # newcomer round 3: an enemy army two moves off can't find the capital without a guard next turn
+ 	_ruler_moves()
++	_keep_gates_shut()  # 12-17: no army of ours marches into our own walled fort when that pulls its garrison out to a worse fight
+ 	if _state.sieges:
+ 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
+ 	_magic.plan()  # M5-10: rituals from the armies that hold anyway, their gold set aside before the troops are planned (nothing without magic)
+@@ -1004,6 +1006,56 @@ func _cover_capital() -> void:
+ 		cap.name, _units_of(near), where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
+ 
+ 
++## The habit hunt of 12-17 (docs/cloud-run-1217-ai.md; nine of the twelve capital falls read in twenty computer games): an army
++## of ours that marches into our own walled, garrisoned fort on the turn an enemy army arrives does not go inside. It meets the
++## enemy outside the walls and the whole garrison comes out to fight beside it (ticket 15's rule, SiegeRules.next_battle), so one
++## straggler of two fighters coming home threw away walls of 9 for a garrison of 130. Runs last, when every army and the ruler
++## have their places: for each fort of ours with standing walls, armies staying inside, armies of ours marching in and an enemy
++## army that can reach it this turn (no enemy stands there yet: a besieged fort's relief is AISieges' own choice), the defence
++## is judged twice by the storm's own forecast (AISieges.defense_rate): the garrison alone behind its walls, and the garrison
++## out beside the arrivals. When coming out is no better, the arrivals stay where they are and the gates stay shut. At Normal,
++## in a game with sieges; Easy keeps its old count. Nothing here draws from the RNG.
++func _keep_gates_shut() -> void:
++	if not gates_pass or not _state.sieges or _level == "easy":
++		return
++	var forts := {}
++	var movers: Array = _mine.duplicate()
++	if _ruler != null:
++		movers.append(_ruler)
++	for a in movers:
++		var to := _end_of(a)
++		if to != a.location and _sieges.walls_stand(to):
++			if not forts.has(to):
++				forts[to] = []
++			forts[to].append(a)
++	var pids: Array = forts.keys()
++	pids.sort()
++	for pid in pids:
++		if not _foes_at(pid).is_empty():
++			continue
++		var threats := _fog.top(_threats_to(pid))
++		if threats.is_empty():
++			continue
++		var inside := movers.filter(func(a): return a.location == pid and _end_of(a) == pid)
++		if inside.is_empty():
++			continue  # nobody is behind the walls to be pulled out
++		var arriving: Array = forts[pid]
++		var alone: float = _sieges.defense_rate(pid, inside, threats)
++		var out: float = _sieges.defense_rate(pid, inside, threats, arriving)
++		if out > alone:
++			continue
++		for a in arriving:
++			_hold(a)
++		_stats["gates_shut"] = int(_stats.get("gates_shut", 0)) + 1
++		var name := _province_name(pid)
++		if pid == _me.capital:
++			_home_rate = alone
++			# what was written about the march home no longer happens: its note goes, and this one says what does
++			_notes = _notes.filter(func(t): return not (String(t).begins_with("Gathering against ") or String(t).begins_with("Recalling ")))
++		_note("Keeping the gates of %s shut: %s %s outside rather than march in. An army that arrives as the enemy at %s attacks fights outside the walls and brings the garrison out beside it (odds so: %s); behind the walls the garrison holds better (odds as defender: %s)." % [
++			name, _army_names(arriving), "stays" if arriving.size() == 1 else "stay", _places_text(threats), _odds_words(out), _odds_words(alone)])
++
++
+ ## _cover_capital's rough guess of next turn's defence of `cap_id` against the armies `near`. It is fought in two pieces
+ ## (newcomer round 3's game: 4 Clans units recalled from next door lost a relief battle to 17, then 3 recruits inside lost the
+ ## storm): the armies of `ready` that end the turn next door can only be recalled, and meet the attacker in the open outside the
+diff --git a/tests/test_ai_gates.gd b/tests/test_ai_gates.gd
+new file mode 100644
+index 0000000..fa713e0
+--- /dev/null
++++ b/tests/test_ai_gates.gd
+@@ -0,0 +1,86 @@
++extends "res://tests/test_case.gd"
++## The habit hunt of 12-17 (docs/cloud-run-1217-ai.md): the computer no longer opens its own gates. An army that marches into its
++## own walled, garrisoned fort as an enemy army arrives fights outside the walls and brings the whole garrison out beside it
++## (ticket 15's rule). In twenty computer games read back, nine of twelve capitals fell in exactly that battle, most often to a
++## straggler of one to eight fighters coming home (AIPlayer._keep_gates_shut).
++
++const F := preload("res://tests/siege_fixtures.gd")
++const CROWN := "kingdom"
++const CLANS := "beasts"
++
++
++func _clans(n: int) -> Array:
++	var mix := ["war_bear", "tuskers", "fangthrowers"]
++	var out := []
++	for i in n:
++		out.append(mix[i % mix.size()])
++	return out
++
++
++## A garrison of `inside` in Crownkeep (walls 9), `outside` Crown units at Highcrag next door, the Clans' `clans` at Westwatch next
++## door on another side.
++func _turn(inside: int, outside: Array, clans: int) -> GameState:
++	var crown := F.units("knights", inside / 2) + F.units("crossbowmen", inside - inside / 2)
++	var s := F.state([["kingdom-1", CROWN, "crownkeep", crown], ["kingdom-4", CROWN, "highcrag", outside],
++		["beasts-5", CLANS, "westwatch", _clans(clans)]], {"westwatch": CLANS, "highcrag": CROWN})
++	s.current_turn = 11
++	return s
++
++
++func _into_crownkeep(orders: Array) -> Array:
++	return orders.filter(func(o): return o is MoveOrder and o.to == "crownkeep")
++
++
++func test_a_straggler_does_not_march_home_and_pull_the_garrison_out() -> void:
++	# 16 hold walls of 9 against 22 six times in ten by the storm's forecast, and lose every time in the open beside two Spearmen.
++	var s := _turn(16, F.units("spearmen", 2), 22)
++	var alone := Forecast.storm_odds(s.deep_copy([]), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], [], CROWN)
++	var out := Forecast.storm_odds(s.deep_copy([]), CLANS, "crownkeep", [MoveOrder.new("beasts-5", "crownkeep")], ["kingdom-4"], CROWN)
++	assert_true(float(alone.win_rate) > float(out.win_rate), "the position: behind the walls %s, out beside the straggler %s" % [
++		alone.win_rate, out.win_rate])
++	var ai := AIPlayer.new()
++	var orders := ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
++	assert_eq(_into_crownkeep(orders).size(), 0, "nobody marches in: %s" % [orders.map(func(o): return o.describe())])
++	assert_true(orders.all(func(o): return not (o is MoveOrder) or o.army_id != "kingdom-1"), "and the garrison stays")
++	var notes := ai.last_plan_notes().filter(func(n): return String(n).begins_with("Keeping the gates of Crownkeep shut"))
++	assert_eq(notes.size(), 1, "the note says why, in plain words: %s" % [ai.last_plan_notes()])
++	if notes.size() == 1:
++		assert_true(String(notes[0]).contains("outside the walls") and String(notes[0]).contains("Westwatch"), String(notes[0]))
++	assert_false(ai.last_plan_notes().any(func(n): return String(n).begins_with("Gathering against") or String(n).begins_with("Recalling")),
++		"and no note still says they come home: %s" % [ai.last_plan_notes()])
++
++
++func _was_called(ai: AIPlayer) -> bool:
++	return int(ai.last_plan_stats().get("gates_shut", 0)) > 0
++
++
++func test_the_gates_were_what_kept_them_out() -> void:
++	# The same position planned without the pass: the straggler is recalled ("Gathering against ..."), as the computer did before.
++	var ai := AIPlayer.new()
++	ai.plan_orders(_turn(16, F.units("spearmen", 2), 22), CROWN, SeededRNG.new(7), "normal")
++	assert_true(_was_called(ai), "the pass acted: %s" % [ai.last_plan_notes()])
++	var old := AIPlayer.new()
++	old.gates_pass = false
++	var orders := old.plan_orders(_turn(16, F.units("spearmen", 2), 22), CROWN, SeededRNG.new(7), "normal")
++	assert_eq(_into_crownkeep(orders).size(), 1, "without it the straggler marches home: %s" % [old.last_plan_notes()])
++	# Easy keeps its old count.
++	var easy := AIPlayer.new()
++	easy.plan_orders(_turn(16, F.units("spearmen", 2), 22), CROWN, SeededRNG.new(7), "easy")
++	assert_false(_was_called(easy), "Easy is left as it was")
++
++
++func test_a_relief_that_wins_outside_still_marches_in() -> void:
++	# 5 inside and 20 Knights next door against 14: together outside they win; the 5 alone behind the walls do not.
++	var s := _turn(5, F.units("knights", 20), 14)
++	var ai := AIPlayer.new()
++	var orders := ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
++	assert_eq(_into_crownkeep(orders).size(), 1, "the relief comes: %s / %s" % [orders.map(func(o): return o.describe()), ai.last_plan_notes()])
++	assert_false(_was_called(ai), "and the gates pass leaves it alone")
++
++
++func test_with_no_enemy_in_reach_an_army_walks_home_as_before() -> void:
++	var s := _turn(6, F.units("spearmen", 2), 20)
++	s.armies = s.armies.filter(func(a): return a.owner != CLANS)
++	var ai := AIPlayer.new()
++	ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
++	assert_false(_was_called(ai), "nothing to keep out: %s" % [ai.last_plan_notes()])

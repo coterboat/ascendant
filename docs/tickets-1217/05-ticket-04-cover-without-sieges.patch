@@ -1,0 +1,88 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index 2dbda67..0bcb20d 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -922,15 +922,14 @@ func _size_garrison(cap: Province, home: Array) -> void:
+ ## strongest, then by id: one already next to the capital (or in it) holds, one two moves away steps next to the capital
+ ## (onto the enemy's road when it can), until it is enough. An army called back from an attack calls the whole attack off; an
+ ## army standing with an enemy army (a besieged garrison, a siege) or marching to a storm is left to AISieges.
+-## Nothing here draws from the RNG. It runs in games with forts and sieges (every game the new game screen and Quick start make):
+-## a game without them plays as before, so its recorded games (main_records, m5_base_records) stay byte for byte.
++## Nothing here draws from the RNG. Ticket 04 (12-17): it runs in every game. Until then a game without forts and sieges (tests and
++## custom setups; no game the screens make) left it out to keep its recorded games, and the computer could still leave its capital
++## empty with an enemy two moves off; main_records and m5_base_records were re-recorded with the change.
+ func _cover_capital() -> void:
+-	if not _state.sieges:
+-		return  # the games people play have forts and sieges; the older configurations keep their recorded games (tests/fixtures)
+ 	var cap := _state.find_province(_me.capital)
+ 	if cap == null or cap.owner != _fid or not _threats_to(cap.id).is_empty():
+ 		return  # an enemy army that can reach it this turn is _defend_capital's business
+-	if _sieges.capital_besieged():
++	if _state.sieges and _sieges.capital_besieged():
+ 		return  # AISieges.defend_forts' business
+ 	var near := []
+ 	for e in _foes:
+@@ -980,14 +979,15 @@ func _cover_capital() -> void:
+ 		if called.has(a):
+ 			continue
+ 		var target := _end_of(a)
+-		if _sieges._storms.has(target) and not over_sieges:
++		if _state.sieges and _sieges._storms.has(target) and not over_sieges:
+ 			continue  # a storm is AISieges' business (in a game of three, covering the capital comes first)
+ 		var group := [a]
+ 		if not _foes_at(target).is_empty() or _holds.has(target):
+ 			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
+ 			if not off.has(target):
+ 				off.append(target)
+-			_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
++			if _state.sieges:
++				_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
+ 		for b in group:
+ 			if called.has(b):
+ 				continue
+diff --git a/tests/test_ai_capital_cover.gd b/tests/test_ai_capital_cover.gd
+index f599bc2..49465dd 100644
+--- a/tests/test_ai_capital_cover.gd
++++ b/tests/test_ai_capital_cover.gd
+@@ -89,3 +89,41 @@ func test_in_a_game_of_three_the_siege_comes_home_to_cover_the_capital() -> void
+ 		"a note says why: %s" % [plan.notes])
+ 	assert_false(plan.orders.any(func(o): return o is SiegeOrder and o.action == SiegeOrder.STORM and o.province == st.fort),
+ 		"and no storm is ordered there")
++
++
++# --- ticket 04: the cover runs without forts and sieges too -----------------------------------------
++
++const F := preload("res://tests/siege_fixtures.gd")
++
++
++## Newcomer round 3's turn 15 (tests/test_ai_sieges.gd's _turn_15) in a game without forts and sieges: the Clans' main army at
++## Blackwood, two moves from Fangridge, a small garrison at home, and the Crown's army at Wildmoor, two moves from Fangridge too.
++func _turn_15_without_sieges() -> GameState:
++	var s := GameState.create(99, [CROWN, CLANS], {})
++	assert_false(s.sieges, "a game without sieges")
++	s.armies.clear()
++	for spec in [["beasts-1", CLANS, "blackwood", F.units("war_bear", 8) + F.units("tuskers", 8) + ["warchief"]],
++			["beasts-2", CLANS, "fangridge", F.units("fangthrowers", 2)],
++			["kingdom-1", CROWN, "wildmoor", F.units("knights", 6) + F.units("spearmen", 6) + ["knight_captain"]],
++			["kingdom-2", CROWN, "crownkeep", F.units("spearmen", 3)]]:
++		s.armies.append(F.army(s, spec))
++	for pid in ["blackwood", "ebonpeak", "ironspike", "bloodfen"]:
++		s.find_province(pid).owner = CLANS
++	s.find_province("wildmoor").owner = CROWN
++	s.current_turn = 14
++	return s
++
++
++func test_without_sieges_the_main_army_still_comes_back_within_reach_of_an_open_capital() -> void:
++	var s := _turn_15_without_sieges()
++	assert_eq(_d(s, "wildmoor", "fangridge"), 2, "the Crown is two moves from Fangridge")
++	assert_eq(_d(s, "blackwood", "fangridge"), 2, "and so is the main army")
++	var ai := AIPlayer.new()
++	var orders := ai.plan_orders(s, CLANS, SeededRNG.new(7), "normal")
++	var main := orders.filter(func(o): return o is MoveOrder and o.army_id == "beasts-1")
++	assert_eq(main.size(), 1, "the main army moves: %s" % [orders.map(func(o): return o.describe())])
++	if main.size() == 1:
++		assert_eq(_d(s, String(main[0].to), "fangridge"), 1, "it ends the turn next to Fangridge: %s" % main[0].describe())
++	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Covering Fangridge:")), "the note says why: %s" % [ai.last_plan_notes()])
++	for o in orders:
++		assert_eq(TurnResolver.check_move(s, CLANS, o).size() if o is MoveOrder else 0, 0, "a legal order: %s" % o.describe())

@@ -1,0 +1,70 @@
+diff --git a/ai/ai_sieges.gd b/ai/ai_sieges.gd
+index e854e1e..59a881a 100644
+--- a/ai/ai_sieges.gd
++++ b/ai/ai_sieges.gd
+@@ -24,7 +24,11 @@ const CAPITAL_STORM_WIN := 0.6  # ...the enemy capital (taking it wins the game)
+ const RACE_STORM_WIN := 0.55  # ...when an enemy relief army can reach the fort this turn
+ const SIEGE_START_WIN := 0.45  # start a siege at these odds in the open, counting every enemy army within REACH
+ const STANDOFF_START_WIN := 0.4  # ...in a #94 stand-off
+-const SIEGE_STAY_WIN := 0.35  # stay at these odds; on the turn before the breach, only at the start odds
++const SIEGE_STAY_WIN := 0.35  # stay at these odds; on the turn before the breach, only at the start odds less BREACH_SLACK
++## 12-17 (the habit hunt: 21 sieges begun at "close" and left the turn the walls fell, then begun again, in 20 computer games):
++## the breach turn asked for the very odds the siege began at, and a forecast of 24 test battles moves about 10 points by chance,
++## so a siege begun at 43% was left at 39% with the walls down. The breach turn now asks for this much less than the start.
++const BREACH_SLACK := 0.08
+ const SIEGE_SALLY_WIN := 0.55  # our garrison armies sally at these odds
+ const RELIEF_WIN := 0.55  # send relief, with a sally, at these combined odds
+ const CAPITAL_RELIEF_WIN := 0.4  # ...for the capital
+@@ -417,7 +421,8 @@ func _siege_turn(p: Province, ours: Array) -> void:
+ 	var last: bool = p.walls <= dmg
+ 	# cwhost: pressing the win at a rival capital, the host stays through the breach at the stay odds: our reserves keep coming.
+ 	var pressed: bool = ai._wick.pressing() and ai._is_enemy_capital(p.id)
+-	var need := _start_win(p.id) if last and not pressed else float(ai._risk(SIEGE_STAY_WIN))
++	var stay := float(ai._risk(SIEGE_STAY_WIN))
++	var need := maxf(stay, _start_win(p.id) - BREACH_SLACK) if last and not pressed else stay
+ 	var open := _open_odds(p.id, ours + joining, true)
+ 	if float(open.rate) >= need:
+ 		for a in ours:
+diff --git a/tests/test_ai_sieges.gd b/tests/test_ai_sieges.gd
+index ca59d51..0f5f84a 100644
+--- a/tests/test_ai_sieges.gd
++++ b/tests/test_ai_sieges.gd
+@@ -105,6 +105,38 @@ func test_a_storm_at_the_threshold_and_not_below() -> void:
+ 	assert_true(seen.storm > 0 and seen.wait > 0, "both sides of the threshold were tried: %s" % str(seen))
+ 
+ 
++## The Clans' `n` (Tuskers and Fangthrowers) on the last turn of a siege of Stonegate (walls 1), the Crown's `m` inside.
++func _breach_turn(n: int, m: int) -> GameState:
++	var s := F.state([
++		["kingdom-1", CROWN, "stonegate", F.units("spearmen", m / 3) + F.units("crossbowmen", m / 3) + F.units("knights", m - 2 * (m / 3))],
++		["beasts-1", CLANS, "stonegate", F.units("tuskers", n / 2) + F.units("fangthrowers", n - n / 2)],
++		["beasts-2", CLANS, "fangridge", F.units("tuskers", 3)],
++	], {"stonegate": CROWN, "blackwood": CLANS, "ebonpeak": CLANS})
++	s.current_turn = 5
++	s.find_province("stonegate").siege_since = 4
++	s.find_province("stonegate").walls = 1
++	return s
++
++
++func test_a_siege_begun_at_even_odds_is_not_left_at_the_breach_for_a_few_points() -> void:
++	# 12-17, the habit hunt: sieges begun at "close" were left the turn the walls fell, because the breach turn asked for the very
++	# odds the siege began at (SIEGE_START_WIN) and a forecast of 24 test battles moves a few points by chance. 12 against 8 wins
++	# the breach 10 times in 24 (42%): under the start odds, within BREACH_SLACK of them, so the siege goes through the breach.
++	var s := _breach_turn(12, 8)
++	var odds := float(Forecast.breach_odds(s, CLANS, "stonegate").win_rate)
++	assert_true(odds < AISieges.SIEGE_START_WIN and odds >= AISieges.SIEGE_START_WIN - AISieges.BREACH_SLACK, "the position: %s" % odds)
++	var ai := AIPlayer.new()
++	var orders := ai.plan_orders(s, CLANS, SeededRNG.new(7), "normal")
++	assert_true(_moves_of(orders, "beasts-1").is_empty(), "the besiegers stay: %s" % [orders.map(func(o): return o.describe())])
++	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Besieging Stonegate")), "%s" % [ai.last_plan_notes()])
++	# Clearly worse odds still send it home: 15 against 11 wins 8 in 24 (33%).
++	var worse := _breach_turn(15, 11)
++	assert_true(float(Forecast.breach_odds(worse, CLANS, "stonegate").win_rate) < AISieges.SIEGE_STAY_WIN)
++	var left := _plan(worse, CLANS)
++	assert_eq(_moves_of(left, "beasts-1").size(), 1, "and a losing breach is still left: %s" % [left.map(func(o): return o.describe())])
++	_assert_legal(s, CLANS, orders, "the breach turn")
++
++
+ func test_a_relief_stepping_back_does_not_draw_the_computer_into_a_losing_siege() -> void:
+ 	# The Clans' army at Blackwood could besiege Stonegate: it would lose a storm, but it beats the garrison in the
+ 	# open. A strong Crown army stands 1, 2 or 3 moves away; it is a reason not to besiege while it is within REACH moves.

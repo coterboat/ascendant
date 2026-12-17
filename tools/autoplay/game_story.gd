@@ -83,7 +83,7 @@ func _on_plan(turn: int, fid: String, _view: GameState, truth: GameState, orders
 			_say("  note: %s" % n)
 
 
-func _on_turn(turn: int, state: GameState, events: Array) -> void:
+func _on_turn(turn: int, _turn_start: GameState, state: GameState, events: Array) -> void:
 	for e in events:
 		if QUIET_EVENTS.has(String(e.get("type", ""))):
 			continue
