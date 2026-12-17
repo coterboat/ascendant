@@ -15,15 +15,16 @@ passed, 0 failed) and on fdfaea9 (2,521); on the merge f6fb224 one camera-glide 
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
-**Measured and not kept:** patches 01, 01+02, 03, 04 and the ruler spare (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
+**Measured and not kept:** patches 01, 01+02, 03, 04, the ruler spare, lead steps and the leader go-around (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
 and ticket 11's land-share readout (For Alex).
 
 **Next steps, ranked:** (1) Alex's three calls (For Alex) decide what is built next: if the land win is a yes, build it as a rule
 in the game's state with the computer playing for it, measure it with the guard on and off (`land_trace.gd` and `land_share.py` give
 the offline bound). (2) The standing miss is the Clans in games of three (23.3% on seeds 1-60 and 61-120, first out 20-26 of 60): four
 levers tried tonight moved them the wrong way (garrison trim, ruler spare, lead steps, Harvest); the guard_even variant was the only
-setting that put them in band (25.0%). (3) Habits not yet tried: "Massing ... the road ahead is guarded" stalls of the leader, token
-garrisons left in a stack's path.
+setting that put them in band (25.0%). (3) Habits not yet tried: token garrisons left in a stack's path. **Every lever tried tonight that makes the strong seats act
+more takes it out of the Clans in games of three;** the Clans need a lever of their own (data or their own computer), which is a
+balance call for Alex if it touches Crown-Clans games.
 
 ## For Alex
 
@@ -310,6 +311,23 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 
 ## Misses
+
+### Story finding 5, a land leader goes around a guarded road (`10-leader-go-around-miss.patch`): not kept
+
+When the main army would mass before a road guarded by stronger armies and we hold LEAD_MARGIN (2) more provinces than every rival
+still in the game, it takes land around the road (`_go_around`, the aggressive temperament's move) instead of waiting.
+
+| 60 games of three | before (0ae7ecf) | go around |
+|---|---|---|
+| wins Crown / Clans / CW | 41.7 / **23.3** / 33.3 | 43.3 / **15.0** / 36.7 |
+| seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 36.7 / 31.7 / 26.7 |
+| draws / unfinished / median; mean; over 40 | 1 / 0 / 31; 31.8; 11 | 1 / 2 / 30; 31.8; 11 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | 34 (10 / 11 / 18) |
+| games changed (winner) | | 37 (14) |
+
+It does not shorten games (mean and long tail unchanged) and the leader's land grab comes out of the weakest seat: the Clans lose a
+third of their wins. Pair cells stopped once the three-way result decided it.
+
 
 ### A Clans counterweight: both rivals turn harder on a runaway leader (`09-lead-steps-miss.patch`): not kept
 

@@ -1,0 +1,43 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index 95a4f22..e6f7c69 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -201,6 +201,7 @@ const MASS_REACH := 3  # ...counting the armies at most this many moves from it
+ const STRAGGLER_SHARE := 0.15  # enemy armies this small are not worth a step away from the objective
+ const GARRISON_RATIO := 1.3  # recruits alone must be this strong for the garrison to leave
+ const SURPLUS_RATIO := 2.5  # extra armies in a threatened capital may leave if the rest are this strong
++const MASS_GO_AROUND := true  # 12-17: a land leader goes around a guarded road (_land_leader)
+ const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
+ const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
+ ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
+@@ -1364,7 +1365,7 @@ func _advance(g: Dictionary, objective: String) -> String:
+ 		var other := _sieges.approach_step(here, objective, g.armies) if _state.sieges else _siege_step(here, objective, g.armies)
+ 		if other.is_empty():
+ 			other = _raid_step(here, g.armies)
+-		if other.is_empty() and _temperament == "aggressive":
++		if other.is_empty() and (_temperament == "aggressive" or _land_leader()):
+ 			other = _go_around(here, objective, g.armies, false)  # #184: not massing before a guarded road
+ 		if not other.is_empty():
+ 			return other
+@@ -1549,6 +1550,21 @@ func _objective_for(from_id: String) -> String:
+ 	return best
+ 
+ 
++## 12-17 (the story review's finding 5: the leader sat "Massing ... the road ahead is guarded by stronger armies" for 6-10 turns
++## while far ahead): we hold LEAD_MARGIN more provinces than every rival still in the game, so the main army takes land around a
++## guarded road (_go_around) as the aggressive temperament does, instead of waiting in front of it.
++func _land_leader() -> bool:
++	if not MASS_GO_AROUND:
++		return false
++	var mine := _land_of(_fid)
++	for f in _sorted_factions():
++		if f.id == _fid or EliminationRules.is_out(_state, f.id):
++			continue
++		if mine < _land_of(f.id) + LEAD_MARGIN:
++			return false
++	return true
++
++
+ ## Three seats: how many provinces `faction_id` holds (public knowledge, fog or not), cached for the plan.
+ func _land_of(faction_id: String) -> int:
+ 	var key := "land|" + faction_id
