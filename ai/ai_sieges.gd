@@ -276,13 +276,39 @@ func _under_siege(p: Province, inside: Array, foes: Array) -> void:
 	for a in inside:
 		ai._hold(a)
 	if cap:
-		ai._home_rate = _rough_rate(ai._ratio(inside + ai._home_guard(), foes, _walls_factor(p.walls), 1.0))
+		ai._home_rate = _besieged_rate(p, inside + ai._home_guard(), foes)
 	if p.walls > 0:
-		ai._note("Holding %s against the siege: its walls (%d) drop to 0 %s." % [p.name, p.walls,
-			_in_turns(SiegeRules.turns_to_breach(p.walls, dmg))])
+		ai._note("Holding %s against the siege: its walls (%d) drop to 0 %s.%s" % [p.name, p.walls,
+			_in_turns(SiegeRules.turns_to_breach(p.walls, dmg)),
+			" If they storm it now, our odds as defender: %s." % ai._odds_words(float(ai._home_rate)) if cap else ""])
 	else:
 		ai._note("Holding the breach at %s: the battle there comes this turn, and the garrison keeps its cover inside." % p.name)
 	_march_relief(p)
+
+
+## Ticket 03 (the computer overrated walls with a small garrison: "likely win, 92%", then lost the storm): our odds of holding
+## besieged fort `p` with `inside` against the besiegers `foes` storming it this turn, at the walls as they stand (the battles
+## phase comes before the sieges phase, so a storm this turn meets today's walls). At Normal the capital is judged by the storm's
+## own forecast (Forecast.storm_odds, the odds a person storming it sees), as defense_rate judges an attack from next door; the
+## walls-only rough guess (WALLS_ROUGH) stays for Easy and other forts. Worst case over the besieging factions.
+func _besieged_rate(p: Province, inside: Array, foes: Array) -> float:
+	var ratio: float = ai._ratio(inside, foes, _walls_factor(p.walls), 1.0)
+	if inside.is_empty() or p.walls <= 0 or ai._level == "easy" or p.id != String(me.capital):
+		return _rough_rate(ratio)
+	var by_faction := {}
+	for e in foes:
+		if not by_faction.has(e.owner):
+			by_faction[e.owner] = []
+		by_faction[e.owner].append(e)
+	var fids: Array = by_faction.keys()
+	fids.sort()
+	var worst := 1.0
+	for f in fids:
+		var key := "besieged|%s|%s|%s" % [p.id, _ids(inside), _ids(by_faction[f])]
+		var r := _call(key, _fighters(inside + by_faction[f]), true, func():
+			return Forecast.storm_odds(state, String(f), p.id, [], [], fid), true)
+		worst = minf(worst, float(r.win_rate) if r.has("win_rate") else _rough_rate(ratio))
+	return worst
 
 
 ## The garrison armies that sally, strongest first, up to the first set whose sally odds reach SIEGE_SALLY_WIN (#184: less

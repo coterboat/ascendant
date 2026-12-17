@@ -497,3 +497,43 @@ func test_the_same_seed_gives_the_same_orders_and_a_rivals_orders_are_never_read
 		computer.play(session)
 		plans.append(session.history().back().orders.get(CLANS, []))
 	assert_eq(plans[0], plans[1], "the computer's orders don't depend on the human's queued orders")
+
+
+## Ticket 03 (the computer overrated walls with a small garrison: "likely win, 92%", then lost the storm): a besieged capital's
+## defence is judged by the storm's own forecast at the walls as they stand, not the walls-only rough guess, and the note says it.
+func _capital_besieged(garrison: int, clans: int) -> GameState:
+	var crown := F.units("crossbowmen", 11) + F.units("knights", 10) + F.units("spearmen", 6)
+	var mix := ["war_bear", "tuskers", "tuskers"]
+	var theirs := []
+	for i in clans:
+		theirs.append(mix[i % mix.size()])
+	var s := F.state([["kingdom-1", CROWN, "crownkeep", crown.slice(0, garrison)], ["beasts-5", CLANS, "crownkeep", theirs],
+		["beasts-2", CLANS, "fangridge", F.units("tuskers", 3)]], {"westwatch": CLANS})
+	s.current_turn = 11
+	s.find_province("crownkeep").siege_since = 10
+	return s
+
+
+func test_a_besieged_capital_is_judged_by_the_storm_s_forecast_not_the_walls_alone() -> void:
+	for spec in [[6, 40], [20, 30], [27, 35], [27, 20]]:
+		var s := _capital_besieged(spec[0], spec[1])
+		var storm := Forecast.storm_odds(s.deep_copy([]), CLANS, "crownkeep", [], [], CROWN)
+		assert_true(storm.get("ok", false), "%s: the storm has a forecast: %s" % [spec, storm])
+		var ai := AIPlayer.new()
+		ai.plan_orders(s, CROWN, SeededRNG.new(7), "normal")
+		var sallied := ai.last_plan_notes().any(func(n): return String(n).begins_with("Sallying out of Crownkeep"))
+		if sallied:
+			continue  # a garrison strong enough to sally is judged by its sally's odds
+		assert_true(absf(float(ai._home_rate) - float(storm.win_rate)) < 0.001, "%s: the defence is the storm's own odds" % [spec])
+		var holding := ai.last_plan_notes().filter(func(n): return String(n).begins_with("Holding Crownkeep against the siege"))
+		assert_eq(holding.size(), 1, "%s: %s" % [spec, ai.last_plan_notes()])
+		assert_true(String(holding[0]).contains("If they storm it now, our odds as defender: %s" % AIPlayer._odds_words(float(storm.win_rate))),
+			String(holding[0]))
+	# The ticket's case: 6 behind full citadel walls against a 40-strong siege is not a likely win.
+	var small := AIPlayer.new()
+	small.plan_orders(_capital_besieged(6, 40), CROWN, SeededRNG.new(7), "normal")
+	assert_true(float(small._home_rate) < 0.5, "6 against 40: %s" % small._home_rate)
+	# 20 against 30: the walls-only guess said close to even; the storm's forecast says a likely loss.
+	var mid := AIPlayer.new()
+	mid.plan_orders(_capital_besieged(20, 30), CROWN, SeededRNG.new(7), "normal")
+	assert_true(float(mid._home_rate) < 0.25, "20 against 30: %s" % mid._home_rate)
