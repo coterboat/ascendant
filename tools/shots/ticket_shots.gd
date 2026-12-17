@@ -279,3 +279,21 @@ func _scene_07() -> void:
 	game.map.select_army(mine.id)
 	await _frames(40)
 	await _shot("danger")
+
+
+## Ticket 16: one of your armies selected with three rival stacks of different kinds in view; which can you beat, without hovering?
+func _scene_16() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 5, "sieges": true, "ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var mine: Army = st.find_army("kingdom-1")
+	var near: Array = st.find_province(mine.location).neighbors
+	var other: Array = st.find_province(String(near[0])).neighbors
+	_enemy_stack(String(near[0]), 30, 0)
+	_enemy_stack(String(near[1]) if near.size() > 1 else String(other[0]), 5, 1)
+	_enemy_stack(String(other[other.size() - 1]), 1, 2)
+	game.map.set_state(st, _me())
+	await _frames(20)
+	game.map.select_army(mine.id)
+	await create_timer(6.0).timeout
+	await _shot("odds")

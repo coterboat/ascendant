@@ -62,6 +62,9 @@ var _lens_open := Callable()
 var _focus_tip: PanelContainer = null
 var _focus_label: Label = null
 var _army_plates := {} ## army id -> PanelContainer
+var _odds_marks := {} ## ticket 16: "turn|your army|rival army|where|sizes" -> the quick odds' label ("likely win", "close", "likely loss")
+var _odds_queue: Array = [] ## [[your army id, rival army id, key]], worked off one a frame so selecting an army never stalls the window
+var _odds_busy := false
 var _army_group := {} ## army id -> "province|owner": a province's armies of one owner make one group of plates (_place_stack)
 var _stack_chips := {} ## group -> its "+N" chip, for a group of STACK_FOLD or more armies (the others' plates fold behind it)
 var _stack_open := "" ## the group whose folded plates show, while the mouse is on its chip or its plates
@@ -1019,12 +1022,98 @@ func _build_army_plates() -> void:
 		add_child(pc)
 		_army_plates[a.id] = pc
 		_army_group[a.id] = "%s|%s" % [a.location, a.owner]
+		pc.tooltip_text = plate_facts(a) + pc.tooltip_text
+		_want_odds_mark(st, a)
 	var count := {}
 	for id in _army_group:
 		count[_army_group[id]] = int(count.get(_army_group[id], 0)) + 1
 	for key in count:
 		if int(count[key]) >= STACK_FOLD:
 			_stack_chips[key] = _make_stack_chip(String(key), int(count[key]), st, seats)
+
+
+## Ticket 16 (12-17): "Fighters: 37 · rough strength 598" on the hover of every army plate, the same two numbers as the army card, so your army
+## and a rival's can be compared without opening a card. "≈" in front for a glimpse or a memory (the figures stand in for what is there).
+## Nothing for a ruler's army (its card has the ruler's numbers).
+func plate_facts(a: Army) -> String:
+	if a.ruler != null:
+		return ""
+	var approx := Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR
+	var mark := "≈" if approx else ""
+	return "%sFighters: %s%d · rough strength %s%d\n\n" % ["", mark, Forecast.fighters_of(a), mark, StubBattleResolver.army_strength(a)]
+
+
+## Ticket 16: with one of your armies selected, every rival army you see in clear sight wears a mark of the quick odds, "✓" likely win, "=" close,
+## "✕" likely loss, from the same test battles as the march forecast (Forecast.battle_odds, 24 of them) against that army's stack, worked off one a
+## frame and kept for the turn. The hover says it in words and whose odds they are. Not for a glimpse, a ghost or a ruler's stand-in: no honest odds.
+func _want_odds_mark(st: GameState, a: Army) -> void:
+	var map: Control = board.map
+	var mine: Army = st.find_army(map.selected_army_id)
+	if mine == null or mine.owner != map.viewing_faction_id or a.owner == map.viewing_faction_id or mine.id == a.id:
+		return
+	if Vision.is_memory(a) or (Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR):
+		return
+	var key := odds_key(st, mine, a)
+	if _odds_marks.has(key):
+		_apply_odds_mark(a.id, String(_odds_marks[key]), mine)
+		return
+	if not _odds_queue.any(func(j): return j[2] == key):
+		_odds_queue.append([mine.id, a.id, key])
+	_drain_odds.call_deferred()
+
+
+static func odds_key(st: GameState, mine: Army, a: Army) -> String:
+	var sizes := []
+	for x in st.armies:
+		if x.location == a.location and x.owner != mine.owner:
+			sizes.append("%s:%d" % [x.id, Forecast.fighters_of(x)])
+	return "%d|%s:%d@%s|%s|%s" % [st.current_turn, mine.id, Forecast.fighters_of(mine), mine.location, a.location, ",".join(sizes)]
+
+
+func _drain_odds() -> void:
+	if _odds_busy:
+		return
+	_odds_busy = true
+	while not _odds_queue.is_empty() and is_inside_tree():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			break
+		_work_one_odds()
+	_odds_busy = false
+
+
+## One queued rival's quick odds, worked out and marked. False when nothing was queued.
+func _work_one_odds() -> bool:
+	if _odds_queue.is_empty():
+		return false
+	var job: Array = _odds_queue.pop_front()
+	var st: GameState = board.map.state
+	var mine: Army = st.find_army(String(job[0])) if st != null else null
+	var rival: Army = st.find_army(String(job[1])) if st != null else null
+	if mine == null or rival == null or board.map.selected_army_id != mine.id:
+		return true
+	var odds := Forecast.battle_odds(st, mine.owner, [mine.id], rival.location)
+	if bool(odds.get("ok", false)) and odds.has("label"):
+		_odds_marks[String(job[2])] = String(odds.label)
+		_apply_odds_mark(rival.id, String(odds.label), mine)
+	return true
+
+
+func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
+	var pc: PanelContainer = _army_plates.get(rival_id)
+	if pc == null or not is_instance_valid(pc) or pc.find_child("OddsMark", true, false) != null:
+		return
+	var glyph := "✓" if label == "likely win" else ("✕" if label == "likely loss" else "=")
+	var col := UiPalette.POSITIVE if label == "likely win" else (UiPalette.NEGATIVE.lightened(0.1) if label == "likely loss" else UiPalette.GILT)
+	var mark := Label.new()
+	mark.name = "OddsMark"
+	mark.text = glyph
+	mark.add_theme_font_size_override("font_size", 15)
+	mark.add_theme_color_override("font_color", col)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(pc.get_child(0) as Control).add_child(mark)
+	var who := TurnReportText.army_name(board.map.state, mine.id, mine.owner)
+	pc.tooltip_text = "%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text]
 
 
 ## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
@@ -1107,7 +1196,7 @@ func plate_text(st: GameState, a: Army) -> String:
 			return a.commander.type.name ## a further commander's stand-in: the commander alone
 		if String(a.seen.get("level", "")) != FogRules.CLEAR:
 			return FogView.badge_text(st, a)
-	return str(a.units.size())
+	return str(Forecast.fighters_of(a))  # ticket 16: the card's count (units and commander), not the units alone
 
 
 ## M5-3: what the board says of a rival army by its figures: a glimpse's blocks come from a rounded number, a memory is a ghost.
