@@ -139,7 +139,23 @@ upper bound of what the rule would do to games as they are today, not a measurem
 | 12/18, 2 | 46 | 22 | 26 | 8 | 51 | 40 / 20 / 38 | 32 / 28 / 38 |
 | 12/18, 3 | 42 | 23 | 27 | 6 | 52 | 38 / 20 / 40 | 30 / 30 / 38 |
 
-(the full grid, shares 9-12 and holds 2-5, is the script's output.) **Read:** a land win shortens games of three a lot (median 31 to
+(the full grid, shares 9-12 and holds 2-5, is the script's output.)
+
+**With the guard on** (the same 60 seeds, `ASCENDANT_AI=guard`; its rows matched the guard bench's 60 of 60;
+`docs/bench-1217/land/land_guard_seeds_1-60.jsonl`): the guard's games run a median 38, and a land win would end nearly all of them,
+the three turn-cap stalls included:
+
+| guard on; share, turns held | games it ends | median | q75 | same winner as played | wins Crown / Clans / CW % | seats 1/2/3 % |
+|---|---|---|---|---|---|---|
+| as played (guard, no land win) | - | 38 | - | 60 | 42 / 20 / 33 (3 unfinished) | 40 / 37 / 18 |
+| 11/18, 3 | 60 | 21.5 | 28 | 42 | 38 / 15 / 47 | 27 / 42 / 32 |
+| 12/18, 2 | 57 | 23 | 31 | 47 | 38 / 22 / 40 | 35 / 45 / 20 |
+| 12/18, 3 | 54 | 24 | 34 | 50 | 38 / 23 / 38 | 37 / 43 / 20 |
+
+So the pair (guard + 12 of 18 for 2 turns) would end games of three at a median 23 with no stalls left, but it does not fix the seat
+that the guard pushes out (seat 3 here at 20%), and the Clans stay at 22%.
+
+ **Read:** a land win shortens games of three a lot (median 31 to
 15-23) but every threshold favours the Candlewake, who spread wide, and none lifts the Clans into the band. Half the land for 3 turns
 (the 12-11 suggestion) hands 27 of 60 games to someone other than the eventual winner and the Candlewake 48%. Two thirds for 2 turns
 (12/18, 2) is the gentlest that still cuts the median by 9 turns: 51 of 60 winners unchanged, Crown 40 / Clans 20 / CW 38. It is a new
