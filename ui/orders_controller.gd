@@ -1343,7 +1343,7 @@ func last_turn_recruits(at: String) -> Array:
 	var f := view.find_faction(faction_id) if view != null else null
 	if session == null or f == null:
 		return []
-	return RecruitRepeat.last_turn(session.history(), faction_id, f.capital, at)
+	return RecruitRepeat.last_turn(session.last_orders_of(faction_id), f.capital, at)
 
 
 ## Whether any recruit (not the ruler's) is already queued at `at` this turn: the repeat button is for an empty list, and stays put after.

@@ -510,6 +510,15 @@ func history() -> Array:
 	return _history.duplicate(true)
 
 
+## Ticket 02: what `faction_id` itself ordered in the last resolved turn, as recorded: its own orders only (a per-viewer accessor: the screens
+## read this and never history(), which holds every faction's orders, so a fog game's screen can't read a rival's). [] before any turn.
+func last_orders_of(faction_id: String) -> Array:
+	if _history.is_empty():
+		return []
+	var orders: Dictionary = _history[_history.size() - 1].get("orders", {})
+	return (orders.get(faction_id, []) as Array).duplicate(true)
+
+
 ## Each faction's ruler build at the start of the game (M2): {faction id: {"ruler", "ruler_name",
 ## "kept_power", "mandates", "mandate_names", "status", "generation"}}. {} in a game without rulers.
 func builds() -> Dictionary:

@@ -10,20 +10,30 @@ const VS_COMPUTER := {"players": [CROWN, CLANS], "seed": 4242, "sieges": true, "
 
 
 func test_the_last_turns_recruits_by_place() -> void:
-	var history := [
-		{"turn": 1, "orders": {CROWN: [{"type": "recruit", "unit_type": "spearmen"}, {"type": "recruit", "unit_type": "spearmen"}]}},
-		{"turn": 2, "orders": {CROWN: [
-			{"type": "recruit", "unit_type": "spearmen"}, {"type": "recruit", "unit_type": "knights", "at": "crownkeep"},
-			{"type": "recruit", "unit_type": "spearmen", "at": "stonegate"}, {"type": "recruit", "unit_type": "spearmen", "at": "ruler"},
-			{"type": "move", "army": "kingdom-1", "to": "westwatch"}, {"type": "recruit", "unit_type": "spearmen"}],
-			CLANS: [{"type": "recruit", "unit_type": "tuskers"}]}}]
-	assert_eq(RecruitRepeat.last_turn(history, CROWN, "crownkeep", ""), [{"unit_type": "spearmen", "n": 2}, {"unit_type": "knights", "n": 1}],
-		"the capital: '' and its own id are the same place, the ruler's recruits and other places don't count, only the last turn does")
-	assert_eq(RecruitRepeat.last_turn(history, CROWN, "crownkeep", "stonegate"), [{"unit_type": "spearmen", "n": 1}], "a fort")
-	assert_eq(RecruitRepeat.last_turn(history, CROWN, "crownkeep", "rivermarch"), [], "a place that recruited nothing")
-	assert_eq(RecruitRepeat.last_turn([], CROWN, "crownkeep", ""), [], "no turn yet")
-	assert_eq(RecruitRepeat.last_turn(history, CLANS, "fangridge", ""), [{"unit_type": "tuskers", "n": 1}], "each faction its own")
+	var mine := [{"type": "recruit", "unit_type": "spearmen"}, {"type": "recruit", "unit_type": "knights", "at": "crownkeep"},
+		{"type": "recruit", "unit_type": "spearmen", "at": "stonegate"}, {"type": "recruit", "unit_type": "spearmen", "at": "ruler"},
+		{"type": "move", "army": "kingdom-1", "to": "westwatch"}, {"type": "recruit", "unit_type": "spearmen"}]
+	assert_eq(RecruitRepeat.last_turn(mine, "crownkeep", ""), [{"unit_type": "spearmen", "n": 2}, {"unit_type": "knights", "n": 1}],
+		"the capital: '' and its own id are the same place, the ruler's recruits and other places don't count")
+	assert_eq(RecruitRepeat.last_turn(mine, "crownkeep", "stonegate"), [{"unit_type": "spearmen", "n": 1}], "a fort")
+	assert_eq(RecruitRepeat.last_turn(mine, "crownkeep", "rivermarch"), [], "a place that recruited nothing")
+	assert_eq(RecruitRepeat.last_turn([], "crownkeep", ""), [], "no turn yet")
 	assert_eq(RecruitRepeat.words([{"unit_type": "spearmen", "n": 6}, {"unit_type": "knights", "n": 2}], {"spearmen": "Spearmen", "knights": "Knights"}), "6 Spearmen and 2 Knights")
+
+
+func test_a_session_gives_a_faction_its_own_last_orders_only() -> void:
+	var game := load(GAME_SCENE).instantiate() as GameScreen
+	game.autosave_enabled = false
+	game.start_game(VS_COMPUTER)
+	assert_eq(game.session.last_orders_of(CROWN), [], "before any turn")
+	game.map.queue_recruits(String(game.map.state.find_faction(CROWN).unit_types[0].id), "", 2)
+	game.end_turn()
+	var mine := game.session.last_orders_of(CROWN)
+	assert_eq(mine.filter(func(o): return o.type == "recruit").size(), 2, "its own two recruits")
+	var theirs := game.session.last_orders_of(CLANS)
+	assert_true(theirs.size() == 0 or theirs != mine, "and the Clans' own orders are their own")
+	assert_eq(game.session.last_orders_of("nobody"), [])
+	game.free()
 
 
 func test_the_button_repeats_last_turn_and_greys_once_recruits_are_ordered() -> void:

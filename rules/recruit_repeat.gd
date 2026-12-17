@@ -3,17 +3,15 @@ class_name RecruitRepeat
 ## resolved turn) and says what `faction_id` recruited at one place last turn, so the recruit panel can queue the same again in one click.
 ## It is not a rule and changes nothing in a turn's resolution: the orders it queues are ordinary RecruitOrders, checked as any are.
 ##
-##   last_turn(history, faction_id, capital, place)   [{"unit_type": id, "n": count}] in the order the unit types first appeared, for the
-##                                                    recruits of the last recorded turn whose place is `place` ("" and the capital's own
-##                                                    id both mean the capital). The ruler's own recruits ("at": "ruler") never count.
+##   last_turn(orders, capital, place)   [{"unit_type": id, "n": count}] in the order the unit types first appeared, for the recruits among
+##                                       `orders` (GameSession.last_orders_of: one faction's own orders of the last recorded turn) whose
+##                                       place is `place` ("" and the capital's own id both mean the capital). The ruler's own recruits
+##                                       ("at": "ruler") never count.
 ##   words(rows, names)                               "6 Spearmen and 2 Knights"
 
 
-static func last_turn(history: Array, faction_id: String, capital: String, place: String) -> Array:
-	if history.is_empty():
-		return []
+static func last_turn(orders: Array, capital: String, place: String) -> Array:
 	var want := capital if place.is_empty() else place
-	var orders: Array = (history[history.size() - 1].get("orders", {}) as Dictionary).get(faction_id, [])
 	var rows := []
 	for o in orders:
 		if String(o.get("type", "")) != "recruit":
