@@ -59,6 +59,7 @@ func _build() -> void:
 	elif province_id == f.capital:
 		var capital := state.find_province(f.capital)
 		add_heading("Recruit at %s" % capital.name, 18)
+		_add_repeat_button(RecruitOrder.AT_CAPITAL)
 		var notes := []
 		for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
 			var b := Button.new()
@@ -74,7 +75,6 @@ func _build() -> void:
 			elif not _grey_if_unpoured(b, ut, f.capital, notes):  # CW-12: a candlebeast greys where it can't be poured
 				notes.append(_add_rank_warning.bind(ut, ""))  # M5-8
 			_add_row(b, ut, RecruitOrder.AT_CAPITAL)
-		_add_repeat_button(RecruitOrder.AT_CAPITAL)
 		_add_fortress_view_button(f.capital)  # under the recruit buttons: it shows once the board is ready, and must never push them
 		for note in notes:
 			(note as Callable).call()
@@ -84,8 +84,9 @@ func _build() -> void:
 
 ## M5-8 (§3.2, §11.2): under the recruit rows, "Crossbowmen: this army will have 8 second-rank and 6 front-rank fighters: its second rank is
 ## exposed", when recruiting it would leave the army's second rank exposed (MagicView.recruit_warning). Nothing otherwise.
-## Ticket 02 (12-17): "Repeat last turn's recruits" under the rows (never above them: a row must not move under the pointer), when the
-## last resolved turn recruited here. It queues the same units again, each checked as a click on its row would be. It is there for the whole
+## Ticket 02 (12-17): "Repeat last turn's recruits" above the rows when the last resolved turn recruited here. Round 16's newcomer, with it
+## under the rows (below the card's fold), wrote that no such thing existed. It is above them now: it is there for the whole turn, so no row moves
+## under the pointer within it. It queues the same units again, each checked as a click on its row would be. It is there for the whole
 ## turn and greys once recruits are ordered here, so it never comes or goes under the pointer.
 func _add_repeat_button(at: String) -> void:
 	var rows: Array = orders.last_turn_recruits(at)
@@ -348,6 +349,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 	# in one turn pushed every recruit row two rows down and the usual "Max" click recruited ×8 Crossbowmen in place of the knights.
 	# Above the rows is now only this fort's count, on one line that never wraps, whatever forts you own; the picker is under them.
 	_add_here_line(self, place)
+	_add_repeat_button("" if place.province == f.capital else String(place.province))
 	# Every fort's reason is a line under the recruit rows, never in the picker above them: a fort that fills up mid-turn says so
 	# without pushing a row down under the pointer (newcomer round 4, t03). The fort picked that can't take recruits keeps its rows,
 	# greyed, so nothing below the picker comes or goes either.
@@ -384,7 +386,6 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		_add_row(b, ut, at)
 		if place.ok:
 			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
-	_add_repeat_button(at)
 	if every.size() > 1:
 		_add_picker(every)
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under

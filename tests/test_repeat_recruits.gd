@@ -58,10 +58,10 @@ func test_the_button_repeats_last_turn_and_greys_once_recruits_are_ordered() -> 
 	var b: Button = found[0]
 	assert_true(b.text.begins_with("Repeat last turn: 3 "), b.text)
 	assert_false(b.disabled)
-	# its place is under the recruit rows, never above them
+	# its place is above the recruit rows, from the first frame of the turn (round 16: under them it was below the fold and unseen)
 	var section := map.details.find_children("RecruitSection", "", true, false)[0] as Control
 	var rows := section.get_children().filter(func(c): return String(c.name).begins_with("RecruitRow_"))
-	assert_true(not rows.is_empty() and b.get_index() > rows[rows.size() - 1].get_index(), "under the rows")
+	assert_true(not rows.is_empty() and b.get_index() < rows[0].get_index(), "above the rows")
 	var before := map.orders.orders().size()
 	b.pressed.emit()
 	var queued := map.orders.orders().filter(func(o): return o is RecruitOrder)
