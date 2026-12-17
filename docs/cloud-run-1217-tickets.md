@@ -4,6 +4,50 @@ Branch `claude/ascendant-tickets-1217`, from `main` b96837c. Newest entry last. 
 4.5.1. The tickets are `docs/tickets-1210/`; one commit a ticket so any can be dropped. Pictures: `docs/cloud-run-1217-shots/`
 (`<ticket>_<scene>_<before|after>_<100|125>.jpg`, made by `tools/shots/ticket_shots.gd`).
 
+## HANDOFF (12-17, about 05:50Z: this session was told to stop; a successor session owns the branch)
+
+**State of each ticket on this branch**
+
+| ticket | state | commits |
+|---|---|---|
+| 01 stable order numbers | done, pushed, pictures looked at (100%, 125%) | 06d762f, follow-up test abaebe4 |
+| 10 tray at 125% | done, pushed, pictures looked at (100%, 125%) | 1c09501 |
+| 09 byte gate depth | done twice: the successor's 3e9a281 (12 turns, fixture re-recorded) is what the test file holds after the merge; my helper's 9807fad (8 turns, slow-probe switch) is in history and superseded. Its documentation lines in `docs/tickets-1210/09-byte-gate-depth.md` may still say 8: check | 3e9a281 (kept), 9807fad (superseded) |
+| 15 rule question | options page written and measured, nothing built | 400ba25 |
+| 02, 05, 06, 07, 08, 16 | NOT started | none |
+| newcomer round 16 | NOT started | none |
+
+**In flight:** nothing. No uncommitted work. No agents running.
+
+**Next steps, in the order I would take them**
+1. 05 ("More" over a card's last line): the "before" is already visible in `01_hover_after_125.jpg` (More over "Vision: In clear
+   sight"). Small.
+2. 07 (the ruler card's danger line), 16 (strength comparison): both on the army card; do them together, commit apart.
+3. 06 (Movement playback cap of 8 s, and "remember skip" after three skips).
+4. 02 (rally point): the big one, a new order type (M2). The ticket's smaller step, "Repeat last turn's recruits", is a fair first commit.
+5. 08 (a board size per map, Noonfork square-ish).
+6. The full suite, then newcomer round 16 (`tools/qa/play/`), `docs/newcomer/round16.md`.
+
+**Box gotchas**
+- Do not edit files while a full suite runs: the runner loads each test file when it reaches it. My baseline printed 10 false failures
+  that way (see Baseline).
+- `tools/shots/ticket_shots.gd` makes the before/after pictures (`--scene=01|10 --scale=1.0|1.25 --out=DIR --tag=after`), under
+  `xvfb-run -a -s "-screen 0 1600x900x24" godot451 --rendering-driver opengl3`. For "before", run the same script in a worktree of main.
+  Add a `_scene_NN` function per ticket. A pushed mouse motion is in logical coordinates (do not multiply by the scale).
+- A token tooltip opens 0.5 s after the pointer rests: anything else that opens on hover must silence it (ticket 10 does).
+- Changing a sentence players read usually breaks a `contains("...")` in a test file you did not think of: grep tests/ for the old words
+  (ticket 01 missed `test_table_hud.gd`).
+- About one minute per windowed shot run, 2 minutes for compile_check, 24 minutes for the suite, on 4 cores.
+
+**Not verified on the merged head (04498e7 and after)**
+- The full suite has not been run since the baseline. Focused runs only (listed under each ticket; the merged head's focused run is the
+  last line of this section).
+- Ticket 10: the camera's end position after a click on a line (only "the order's card opened").
+- Ticket 01 at 125%: the gap's tooltip was not captured in a picture (it shows at 100%).
+- Ticket 15's numbers were produced by the helper agent; I read its page and commit, I did not re-run its 51,840 games.
+
+- Focused run on the merged head (test_stable_order, test_tray_words, test_order_tray, test_table_hud, test_plan_page, test_cw0_byte_gate): 95 passed, 0 failed. compile_check: 640 scripts, 0 failed.
+
 ## For Alex (calls made for you tonight; change any)
 
 1. **Ticket 01 changes the approved spec.** UX_WAR_TABLE §3.4 says order numbers "re-flow when a placed order is cancelled". They now
@@ -11,7 +55,8 @@ Branch `claude/ascendant-tickets-1217`, from `main` b96837c. Newest entry last. 
 2. **Ticket 01, two small calls.** (a) A cancelled LAST order leaves no gap: the next order takes its number (a slip put right reads as
    the same order). A number cancelled in the middle is never handed out again that turn. (b) A road move sent another way ("Change
    route") keeps its number; it used to go to the end and take a new one.
-3. **The byte-gate fixture is stale on main at full depth, and I left it.** `tests/fixtures/cw0_legacy_digests.json`: 2 of 72 games
+3. **(Overtaken: the successor session re-recorded the fixture in 3e9a281 and set the depth to 12. What follows is what I had found.)
+   The byte-gate fixture is stale on main at full depth, and I left it.** `tests/fixtures/cw0_legacy_digests.json`: 2 of 72 games
    differ (turn 10 and turn 12), moved by your 12-11 relief rule (32ed9d9), unseen because the suite replayed 3 turns. It is a meant
    change, so the fix is a re-record (`tools/cw0_gate.gd`, the ticket 09 file has the line), after which the test's depth can go from
    8 to 12 for about 30 s more. I did not re-record: the AI lane is changing play tonight on another branch, and a gate should be
