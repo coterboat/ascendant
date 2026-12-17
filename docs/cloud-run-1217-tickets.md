@@ -37,3 +37,23 @@ new rule (`test_order_tray.gd`, `tray_probe.gd` at all three sizes on both board
 run: 97 passed, 0 failed. Pictures: before `01_cancelled_before_100` (three orders renumbered 1-2-3), after `01_hover_after_100` and
 `01_hover_after_125` (1, gap, 3, 4).
 **Not verified.** The 125% picture's hover did not show its tooltip (my script's pointer, not the game: the same hover shows at 100%).
+
+## Ticket 10: the tray's orders in words (125%, nine or more orders)
+
+**What changed.** Where the tray has cut its tokens' words (short words, number and icon, or "+N more"), resting the pointer on the tray
+opens a list just above it: every order, one line each, its number and its own sentence ("The Clans' 5th (8 War Bears, ...) moves from
+..."), the same words as the Chronicle's Plan. A click on a line does what a click on its token does: the map goes to the order's place
+and its card opens. A long sentence ends in "…" and the line's hover has the whole of it with the forecast (the token's tooltip). A run
+of the same recruit is one line, as it is one token; a cancelled number (ticket 01) is a quiet line. The list closes 0.3 s after the
+pointer leaves the tray and the list. With room for every token's words the tray is as before (each token's own hover). In-game
+explanation: the list's own first line, and the tray's tooltip now says the list exists.
+**A call.** While the list is on offer the tokens' own tooltips are off (at first both opened and the tooltip covered the list:
+picture history in the scratch folder). The forecast is still one hover away, on the list's line.
+**Proof.** New `tests/test_tray_words_list.gd` (6 tests). `tests/tray_probe.gd` gained the live half at the three sizes on both boards:
+real pointer rest opens it exactly when words are cut, it is inside the window and above the tray, a line for every order, the pointer
+can cross onto a line, a real click opens that order's card, leaving closes it. Focused run (`test_tray_words,test_order_tray,
+test_table_hud`): 69 passed, 0 failed. Pictures: `10_hover_before_125` (one token's tooltip), `10_hover_after_125`, `10_hover_after_100`
+(12 orders, the list).
+**Not verified.** "The map frames it" is checked as "the order's card opens in order mode" (the existing show_order path, which focuses
+the place); I did not measure the camera's end position. Also noted, not fixed: ticket 01 follow-up abaebe4 (a test I missed that still
+read the old numbering sentence).

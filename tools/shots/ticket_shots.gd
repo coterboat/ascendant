@@ -174,3 +174,38 @@ func _scene_01() -> void:
 		_motion((tray.tokens()[1] as Control).get_global_rect().get_center())
 		await create_timer(1.5).timeout
 		await _shot("hover")
+
+
+## Up to `n` marches for the viewer's armies, each to a different neighbour where it can. Returns how many were given.
+func _marches(n: int) -> int:
+	var st: GameState = game.map.state
+	var given := 0
+	for a in st.armies:
+		if a.owner != _me() or given >= n:
+			continue
+		var ns: Array = st.find_province(a.location).neighbors
+		for k in ns.size():
+			if String(game.map.queue_move(a.id, String(ns[(k + given) % ns.size()]))).is_empty():
+				given += 1
+				break
+	return given
+
+
+## Ticket 10: ten orders at 125% (four marches, six recruits of two units in turn), the pointer resting on the tray. Before: one
+## token's tooltip. After: the list of every order in words.
+func _scene_10() -> void:
+	await _load(save_path if not save_path.is_empty() else SAVE_11)
+	await _key(KEY_ESCAPE)
+	var marches := await _marches(4)
+	var types: Array = game.map.orders.recruitable_types()
+	var recruits := 0
+	for i in 8:
+		if String(game.map.queue_recruit(String(types[i % mini(2, types.size())].id))).is_empty():
+			recruits += 1
+	print("INFO marches ", marches, " recruits ", recruits)
+	await _frames(30)
+	await _shot("tray")
+	var tray = game.map.table().tray_slot()
+	_motion((tray.tokens()[2] as Control).get_global_rect().get_center())
+	await create_timer(1.6).timeout
+	await _shot("hover")
