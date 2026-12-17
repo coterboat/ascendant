@@ -8,21 +8,13 @@ extends "res://tests/test_case.gd"
 ## Every starting state is rebuilt four ways and must give the recorded bytes: GameScreen.starting_state (which now goes
 ## through GameState.create), GameState.create itself, the frozen legacy constructors, and GameState.create_seated, the
 ## generic path a game with the Candlewake takes, here seating the Crown and the Clans. Every game is played again from
-## GameScreen.starting_state for played_turns() turns and each turn's state, events and computer's dice must match the
-## fixture's.
-##
-## How deep (ticket 09, docs/tickets-1210/09-byte-gate-depth.md): the suite replayed 3 turns, and 12 magic games went stale from
-## turns 4-7 with nobody seeing it. It now replays PLAYED_TURNS (8) of the fixture's 12 by default, about 8 s a turn for the 72
-## games on the build box (so about 40 s more than 3 turns did). All 12, about 30 s more again, with the slow probes on
-## (`-- --slow-probes` or ASCENDANT_SLOW_PROBES=1), or with the tool, which exits 1 on any mismatch and names the first turn that
-## differs (the line for a nightly job):
-##   godot --headless --path . -s tools/cw0_gate.gd
-##   godot --headless --path . -s tests/runner.gd -- --only=test_cw0_byte_gate --slow-probes
+## GameScreen.starting_state for PLAYED_TURNS turns and each turn's state, events and computer's dice must match the
+## fixture's; the tool (`godot --headless --path . -s tools/cw0_gate.gd`) plays the same 12 turns and names the first one that differs.
 
 const Gate := preload("res://tools/cw0_gate.gd")
-## Turns of each game the suite plays again by default (the fixture holds 12; the slow probes and the tool check them all).
-const PLAYED_TURNS := 8
-const SLOW_FLAG := "--slow-probes"
+## Turns of each game the suite plays again: all the fixture holds (12). It was 3, and the games with sieges moved on turns 10 and 12
+## (ticket 15's relief rule) with nobody seeing it (ticket 09). test_the_suite_replays_every_recorded_turn keeps the two equal.
+const PLAYED_TURNS := 12
 
 var _fixture := {}
 
@@ -84,34 +76,24 @@ func test_odd_configs_build_what_they_built_before() -> void:
 		assert_eq(Gate.state_digest(got), Gate.state_digest(Gate.legacy_state(c)), "%s: the same bytes as before" % [c])
 
 
-## The turns of each game the suite plays again: PLAYED_TURNS, or every turn the fixture holds with the slow probes on.
-func played_turns() -> int:
-	_games()
-	var all := int(_fixture.get("turns", Gate.TURNS))
-	var slow := OS.get_cmdline_user_args().has(SLOW_FLAG) or OS.get_environment("ASCENDANT_SLOW_PROBES") == "1"
-	return all if slow else mini(PLAYED_TURNS, all)
-
-
-func test_the_replay_is_deep_enough_to_see_a_stale_fixture() -> void:
-	# Ticket 09: the magic games that went stale unseen differed from turns 4-7. The default depth stays past them.
-	assert_true(PLAYED_TURNS >= 8, "the default replay covers turn 8")
-	for c in Gate.configs():
-		var held: int = _games().get(String(c.name), {}).get("turns", []).size()
-		assert_true(held >= PLAYED_TURNS, "%s: the fixture holds %d turns, at least the %d replayed" % [c.name, held, PLAYED_TURNS])
-
-
 func test_every_played_game_is_the_recorded_game_turn_by_turn() -> void:
 	var games := _games()
-	var turns := played_turns()
 	for c in Gate.configs():
 		var want: Array = games.get(String(c.name), {}).get("turns", [])
-		var got: Dictionary = Gate.play(GameScreen.starting_state(c), c, turns)
+		var got: Dictionary = Gate.play(GameScreen.starting_state(c), c, PLAYED_TURNS)
 		assert_eq(int(got.refused), 0, "%s: no order refused" % c.name)
 		assert_eq(String(got.dice), String(games.get(String(c.name), {}).get("dice", "")), "%s: the computer's dice before turn 1 (the build draws)" % c.name)
-		var n := mini(turns, want.size())
+		var n := mini(PLAYED_TURNS, want.size())
 		assert_eq(got.turns.size(), n, "%s: %d turns played" % [c.name, n])
 		for t in mini(n, got.turns.size()):
 			assert_eq(JSON.stringify(got.turns[t]), JSON.stringify(want[t]), "%s: turn %d's state, events and dice" % [c.name, t + 1])
+
+
+func test_the_suite_replays_every_recorded_turn() -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(Gate.OUT))
+	assert_eq(PLAYED_TURNS, int(data.get("turns", 0)), "the suite plays as many turns as the fixture records, so a game that moves late is seen")
+	for name in _games():
+		assert_true(_games()[name].turns.size() <= PLAYED_TURNS, "%s: no recorded turn is left unplayed" % name)
 
 
 func test_a_re_record_names_the_entries_it_moved() -> void:
