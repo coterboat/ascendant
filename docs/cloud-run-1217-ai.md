@@ -5,18 +5,25 @@ Linux container, 4 cores, Godot 4.5.1. A sister lane (`claude/ascendant-tickets-
 
 ## HANDOFF (successor session, kept current)
 
-**State:** the successor started from `main` at ~05:00Z when the first session's branch was not yet on GitHub, then merged that
-branch (dd2e507) in when it appeared (~05:55Z); everything of both is here. Game changes kept so far, each its own commit:
-**ticket 03** (a besieged capital judged by the storm's forecast; neutral in balance) and **the third-faction fix** (habit 6, games of
-three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the threat (habit 3), see Misses. Full suite green on the ticket 04 commit 7b4196c (2,523 passed, 0 failed) and on the ticket 03 commit (2,521); on the merge f6fb224, 2,521 passed and 1 failed in a worktree (`test_plates_steady::test_a_click_during_a_glide_lands_where_it_was_pressed`, a camera glide under load), which passes 6 of 6 on the same commit in the main checkout and touches nothing this lane changed.
+**State (12:35Z):** the successor started from `main` at ~05:00Z when the first session's branch was not yet on GitHub, then merged
+that branch (dd2e507) in when it appeared (~05:55Z); everything of both is here. **Game changes kept, each its own commit:** ticket 03
+(fdfaea9: a besieged capital judged by the storm's forecast; balance-neutral), the third-faction fix (fa4b2c1: sieges in games of
+three; confirmed on fresh seeds 61-120) and ticket 04 (7b4196c: the capital cover in games without sieges; `main_records` and
+`m5_base_records` re-recorded with proof). Every later commit is run log, tools or analysis only. **Suite:** green on 7b4196c (2,523
+passed, 0 failed) and on fdfaea9 (2,521); on the merge f6fb224 one camera-glide UI test failed in a worktree under load and passed
+6 of 6 on the same commit in the main checkout (nothing this lane touches).
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
 **Measured and not kept:** patches 01, 01+02, 03, 04 and the ruler spare (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
 and ticket 11's land-share readout (For Alex).
 
-**Next steps, ranked:** (1) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
-playing for it and measure it with the guard on.
+**Next steps, ranked:** (1) Alex's three calls (For Alex) decide what is built next: if the land win is a yes, build it as a rule
+in the game's state with the computer playing for it, measure it with the guard on and off (`land_trace.gd` and `land_share.py` give
+the offline bound). (2) The standing miss is the Clans in games of three (23.3% on seeds 1-60 and 61-120, first out 20-26 of 60): four
+levers tried tonight moved them the wrong way (garrison trim, ruler spare, lead steps, Harvest); the guard_even variant was the only
+setting that put them in band (25.0%). (3) Habits not yet tried: "Massing ... the road ahead is guarded" stalls of the leader, token
+garrisons left in a stack's path.
 
 ## For Alex
 
