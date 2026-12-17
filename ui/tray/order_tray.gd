@@ -23,8 +23,9 @@ extends HBoxContainer
 ## leave: only the newest go behind "+N more".
 ##
 ## It holds no rules: it reads the viewing faction's OrdersController (OrderMarks) and tells its host what was clicked (order_pressed,
-## order_cancelled), which goes back through the map screen's order API. It is rebuilt by refresh() whenever the orders change, so the
-## numbers always re-flow from the list.
+## order_cancelled), which goes back through the map screen's order API. It is rebuilt by refresh() whenever the orders change. Ticket
+## 01: an order's number stays for the turn, so a cancelled order leaves an empty slot with its number (OrderToken.is_gap), and no
+## other token changes its number.
 
 ## A token was clicked (its index in orders()): the host focuses its place and opens its card.
 signal order_pressed(index: int)
@@ -134,6 +135,8 @@ func refresh(c: OrdersController) -> void:
 		_divider.queue_free()
 		_divider = null
 	var all := OrderMarks.tray_marks(OrderMarks.marks(c))
+	if c != null and c.state != null:
+		all = OrderMarks.with_gaps(all, c.number_gaps())  # ticket 01: a cancelled number's empty slot
 	var placed := all.filter(func(m): return not bool(m.realm))
 	var realm := all.filter(func(m): return bool(m.realm))
 	for m in placed:
@@ -148,7 +151,7 @@ func refresh(c: OrdersController) -> void:
 	strip.visible = not _tokens.is_empty()
 	_placed_key = []
 	_fit()
-	var count := _tokens.size()
+	var count := _tokens.filter(func(t): return not (t as OrderToken).is_gap()).size()
 	_last_count = count
 	changed.emit(count)
 

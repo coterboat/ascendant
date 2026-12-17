@@ -3,7 +3,7 @@ extends PanelContainer
 ## UX-4 (design/UX_WAR_TABLE.md §3.4, issue #213): one queued order as a small token, in the tray along the bottom or on the board where the
 ## order happens. A placed order wears its number in a gilt chip, then its icon (UiIcons) and, when there is room, its short words; a
 ## realm order (research, spellbook, mandate) has no number, just the icon and its words. The tooltip is the order's own sentence and
-## breakdown (OrderMarks.tip) and ends with why the numbers move.
+## breakdown (OrderMarks.tip) and ends with how the numbers work (they stay for the turn: ticket 01).
 ##
 ## A left click asks to focus the order's place and open its card (`pressed`); a right-click, or the tray token's cross, asks to cancel
 ## it (`cancel_requested`). The token only asks: the map screen does it, through its own order API, so the rules' checks are the
@@ -49,6 +49,9 @@ static func make(m: Dictionary, c: OrdersController, p_look: Look, compact: bool
 	t.look = p_look
 	t.index = int(m.get("index", -1))
 	t.indices = (m.get("indices", [t.index]) as Array).duplicate()
+	if bool(m.get("gap", false)):
+		t._build_gap()
+		return t
 	t._build(c)
 	t.set_compact(compact)
 	return t
@@ -59,6 +62,56 @@ func _init() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_NONE
 	gui_input.connect(_on_gui_input)  # (the signal, so a test can drive a token without a window)
+
+
+## Ticket 01: the empty slot of a cancelled order's number in the tray: the number, dimmed, in a dashed-looking hollow chip. It does
+## nothing on a click; its hover says why it is there (OrderMarks.GAP_NOTE).
+func _build_gap() -> void:
+	var number := int(mark.get("number", 0))
+	name = "OrderGap_%d" % number
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var s := StyleBoxFlat.new()
+	s.set_corner_radius_all(8)
+	s.bg_color = Color(UiPalette.PANEL_RAISED, 0.35)
+	s.border_color = Color(UiPalette.PANEL_BORDER, 0.8)
+	s.set_border_width_all(1)
+	s.content_margin_left = 5
+	s.content_margin_right = 5
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	add_theme_stylebox_override("panel", s)
+	_row = HBoxContainer.new()
+	_row.name = "Row"
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(_row)
+	chip = Label.new()
+	chip.name = "Number"
+	chip.text = str(number)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chip.custom_minimum_size = Vector2(CHIP_H, CHIP_H)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.add_theme_font_override("font", UiFonts.number())
+	chip.add_theme_font_size_override("font_size", 15)
+	chip.add_theme_color_override("font_color", Color(UiPalette.TEXT_SECONDARY, 0.75))
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color(0, 0, 0, 0)
+	ring.border_color = Color(UiPalette.TEXT_SECONDARY, 0.6)
+	ring.set_border_width_all(1)
+	ring.set_corner_radius_all(int(CHIP_H / 2.0))
+	ring.content_margin_left = 5
+	ring.content_margin_right = 5
+	chip.add_theme_stylebox_override("normal", ring)
+	_row.add_child(chip)
+	custom_minimum_size.y = TRAY_H if look == Look.TRAY else 0.0
+	tooltip_text = TooltipText.plain("%d · cancelled" % number, OrderMarks.GAP_NOTE)
+
+
+## Whether this is the empty slot of a cancelled number (ticket 01), not an order.
+func is_gap() -> bool:
+	return bool(mark.get("gap", false))
 
 
 func _build(c: OrdersController) -> void:
@@ -134,7 +187,7 @@ func _build(c: OrdersController) -> void:
 		cross.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 		cross.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 		cross.tooltip_text = TooltipText.plain("Cancel this order",
-			"Takes the order back. Nothing happens until the turn ends, so you can change your mind. The orders after it move up one number.") \
+			"Takes the order back. Nothing happens until the turn ends, so you can change your mind. Your other orders keep their numbers.") \
 			if indices.size() <= 1 else TooltipText.plain("Cancel one", "Takes back the last of these %d recruits; press again for the next." % indices.size())
 		cross.pressed.connect(func(): cancel_requested.emit(cancel_index()))
 		_row.add_child(cross)
@@ -147,6 +200,8 @@ func _build(c: OrdersController) -> void:
 ## The tooltip: one order's, or every recruit a board token folds together. It has no codex line: a right-click here is the cancel,
 ## and the order's card (a click) links its codex entry. Built when the hover asks, from the orders as they are then.
 func _get_tooltip(_at_position: Vector2) -> String:
+	if is_gap():
+		return tooltip_text
 	if _controller == null:
 		return ""
 	return OrderMarks.tip(_controller, index) if indices.size() <= 1 else OrderMarks.group_tip(_controller, mark)
@@ -250,7 +305,7 @@ func is_tight() -> bool:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
-	if mb == null or not mb.pressed:
+	if mb == null or not mb.pressed or is_gap():
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()  # first: the order's change rebuilds the tokens, and this one goes with them

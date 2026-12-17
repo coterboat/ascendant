@@ -279,17 +279,25 @@ func road_vias_at(index: int) -> Array:
 
 
 ## Sends the queued road move at `index` through the next legal province instead (the player's other
-## choice, §2.3). The order is given again, so it moves to the end of the list. "" or the reason.
+## choice, §2.3). The order is given again, so it moves to the end of the list, but it keeps its number (ticket 01). "" or the reason.
 func change_via(index: int) -> String:
 	var vias := road_vias_at(index)
 	if vias.size() < 2:
 		return "This road move has only one way through."
 	var o: MoveOrder = orders()[index]
 	var next: String = vias[(vias.find(o.via) + 1) % vias.size()]
+	var number := number_of(index)
 	var why := cancel(index)
 	if not why.is_empty():
 		return why
-	return _queue(MoveOrder.new(o.army_id, o.to, next))
+	why = _queue(MoveOrder.new(o.army_id, o.to, next))
+	if why.is_empty():  # ticket 01: the same order to the player, so it keeps its number
+		var last := orders().size() - 1
+		if session != null:
+			session.keep_order_number(last, number)
+		else:
+			book.keep_number(faction_id, last, number)
+	return why
 
 
 ## Withdraws the order at `index` (as listed by orders()). Returns "" or why it could not. The other
@@ -321,19 +329,19 @@ func recruit_orders() -> Array:
 	return out
 
 
-# --- numbering (UX-4, design/UX_WAR_TABLE.md §3.4) --------------------------------------------------------------
+# --- numbering (UX-4, design/UX_WAR_TABLE.md §3.4; ticket 01) ---------------------------------------------------
 # The placed orders (march, recruit, fortify, storm or siege, ritual, and ARM-1's musters) are numbered on the board and in the
-# tray; the realm orders (research, spellbook, mandate) are not. A number is no id: it is the order's place among the placed
-# orders as orders() lists them, plus one, so it re-flows when an order is cancelled and when change_via sends a road move to the
-# end of the list. Nothing here is saved, and nothing here changes an order.
+# tray; the realm orders (research, spellbook, mandate) are not. Ticket 01: a number is given when the order is (one more than the
+# highest number then held) and STAYS for the turn (OrderBook.number_of): cancelling an order leaves its number as a gap
+# (number_gaps) and every other order keeps its own; a road move sent another way (change_via) keeps its number too. Nothing here
+# is saved, and nothing here changes an order. (§3.4 as approved says numbers re-flow: the owner's amendment is pending.)
 
 ## Whether `order` is a placed order: it has a place on the board and a number. The realm orders (one per turn, no place) are not.
 static func is_placed(order) -> bool:
-	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is SiegeOrder \
-		or order is CastOrder or order is MusterOrder
+	return OrderBook.is_placed(order)
 
 
-## The indexes (into `list`) of the placed orders, in list order: the number of the order at placed_in(list)[k] is k + 1.
+## The indexes (into `list`) of the placed orders, in list order.
 static func placed_in(list: Array) -> Array:
 	var out := []
 	for i in list.size():
@@ -351,9 +359,14 @@ static func realm_in(list: Array) -> Array:
 	return out
 
 
-## The indexes (into orders()) of the placed orders, in order: number k + 1 is at placed_indices()[k].
+## The indexes (into orders()) of the placed orders, by their numbers (lowest first).
 func placed_indices() -> Array:
-	return placed_in(orders())
+	var out := placed_in(orders())
+	var numbers := {}
+	for i in out:
+		numbers[i] = number_of(int(i))
+	out.sort_custom(func(a, b): return int(numbers[a]) < int(numbers[b]) if int(numbers[a]) != int(numbers[b]) else int(a) < int(b))
+	return out
 
 
 ## The indexes (into orders()) of the realm orders.
@@ -361,20 +374,35 @@ func realm_indices() -> Array:
 	return realm_in(orders())
 
 
-## How many placed orders are queued (the highest number on the board).
+## How many placed orders are queued.
 func placed_count() -> int:
-	return placed_indices().size()
+	return placed_in(orders()).size()
 
 
-## The number of the order at `index` (1 for the first placed order), or 0 for a realm order or an index that is no order.
+## The number of the order at `index`: the one it was given, kept for the turn. 0 for a realm order or an index that is no order.
 func number_of(index: int) -> int:
-	return placed_indices().find(index) + 1
+	if session != null:
+		return session.order_number(index) if session.current_player() == faction_id else 0
+	var list := book.orders_for(faction_id)
+	return book.number_of(faction_id, list[index]) if index >= 0 and index < list.size() else 0
 
 
-## The index (into orders()) of the order numbered `number`, or -1 when there is none.
+## The index (into orders()) of the order numbered `number`, or -1 when there is none (a gap, or past the highest).
 func index_of_number(number: int) -> int:
-	var placed := placed_indices()
-	return int(placed[number - 1]) if number >= 1 and number <= placed.size() else -1
+	if number < 1:
+		return -1
+	var list := orders()
+	for i in list.size():
+		if number_of(i) == number:
+			return i
+	return -1
+
+
+## The numbers of orders given this turn and cancelled since, below the highest number still held: the gaps the tray shows.
+func number_gaps() -> Array:
+	if session != null:
+		return session.order_number_gaps() if session.current_player() == faction_id else []
+	return book.number_gaps(faction_id)
 
 
 ## The orders paid from gold in the recruitment phase, in the order given: recruits and (M3c) Fortify orders.

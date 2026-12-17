@@ -331,21 +331,21 @@ func _real_clicks() -> void:
 	await _click(_centre(bt))
 	_check(cards.mode == "order", "a real click on a board token opens its card")
 	await _key(KEY_ESCAPE)
-	# a right-click on token 2 cancels its order; the rest renumber
+	# a right-click on token 2 cancels its order; ticket 01: the rest keep their numbers
 	var before: int = game.session.current_orders().size()
 	await _right_click(_body(tray.tokens()[1]))
 	_check(game.session.current_orders().size() == before - 1, "a real right-click on token 2 cancels its order")
 	var chips := tray.tokens().map(func(t): return (t as OrderToken).chip.text if (t as OrderToken).chip != null else "")
-	_check(chips == ["1", "2", "3", "4", ""], "and the numbers re-flow in the tray: %s" % [chips])
+	_check(chips == ["1", "2", "3", "4", "5", ""] and (tray.tokens()[1] as OrderToken).is_gap(), "and (ticket 01) every other number stays in the tray, with number 2's empty slot: %s" % [chips])
 	var board_chips := _board_tokens().filter(func(t): return (t as Control).visible).map(func(t): return (t as OrderToken).chip.text)
-	_check(board_chips.size() >= 3 and board_chips[0] == "1" and board_chips[1] == "2", "and on the board: %s" % [board_chips])
+	_check(board_chips.size() >= 3 and board_chips[0] == "1" and board_chips[1] == "3", "and on the board, where no number moved: %s" % [board_chips])
 	# a click on the cross of token 1
 	var first: OrderToken = tray.tokens()[0]
 	before = game.session.current_orders().size()
 	await _click(_centre(first.cross))
 	_check(game.session.current_orders().size() == before - 1, "a real click on token 1's cross cancels its order")
 	chips = tray.tokens().map(func(t): return (t as OrderToken).chip.text if (t as OrderToken).chip != null else "")
-	_check(chips == ["1", "2", "3", ""], "and the rest move up: %s" % [chips])
+	_check(chips == ["1", "2", "3", "4", "5", ""] and (tray.tokens()[0] as OrderToken).is_gap(), "and the rest keep their numbers: %s" % [chips])
 	# a right-click on a board token cancels it
 	board_tokens = _board_tokens().filter(func(t): return (t as Control).visible)
 	before = game.session.current_orders().size()

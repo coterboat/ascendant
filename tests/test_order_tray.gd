@@ -2,7 +2,8 @@ extends "res://tests/test_case.gd"
 ## UX-4 (#213; design/UX_WAR_TABLE.md §3.4): orders on the board, numbered, and the tray. What each test pins:
 ##   the numbering: the placed orders (march, recruit, fortify, storm or siege, ritual, and ARM-1's musters) are numbered by their place
 ##     among the placed orders as orders() lists them; the realm orders (research, spellbook, mandate) are not, and show as icon tokens
-##     after them; a number is no id, so it re-flows when an order is cancelled and when change_via sends a road move to the end;
+##     after them; ticket 01: a number stays with its order for the turn: a cancelled order leaves a gap (an empty slot in the tray), and a road move
+##     sent another way keeps its number;
 ##   for every class of order: add, replace (the realm orders, in place), cancel and change-via, with the numbers and the tray's tokens
 ##     checked after each (the pure marks, the tray, the 2D map's and the 3D board's tokens);
 ##   the tray: hover shows the order's sentence and breakdown and explains the numbering, gold after ends it, a run of the same recruit is one
@@ -122,7 +123,7 @@ func test_the_placed_orders_are_numbered_and_the_realm_orders_are_not() -> void:
 	assert_eq(OrderMarks.CLASS_ICON["siege"], "siege")
 
 
-func test_a_number_is_a_place_in_the_list_and_reflows() -> void:
+func test_a_number_stays_with_its_order_when_another_is_cancelled() -> void:
 	var s := _world()
 	var c := OrdersController.new(s, CLANS)
 	var add := _adders(s)
@@ -135,8 +136,10 @@ func test_a_number_is_a_place_in_the_list_and_reflows() -> void:
 	assert_eq(c.placed_count(), 3)
 	assert_eq(c.placed_indices(), [0, 1, 3])
 	assert_eq(c.realm_indices(), [2])
-	assert_eq(c.cancel(0), "")  # the first recruit: everything after it moves up
-	assert_eq([c.number_of(0), c.number_of(1), c.number_of(2)], [1, 0, 2], "cancelling renumbers: the march is 1, the other recruit 2")
+	assert_eq(c.cancel(0), "")  # the first recruit: ticket 01, nothing after it changes its number
+	assert_eq([c.number_of(0), c.number_of(1), c.number_of(2)], [2, 0, 3], "cancelling leaves the others alone: the march is still 2, the other recruit 3")
+	assert_eq(c.number_gaps(), [1], "and number 1 is a gap")
+	assert_eq([c.index_of_number(1), c.index_of_number(2), c.index_of_number(3)], [-1, 0, 2])
 	assert_eq(c.number_of(9), 0, "an index that is no order has no number")
 
 
@@ -206,11 +209,11 @@ func test_every_placed_class_adds_numbers_and_cancels_with_its_token() -> void:
 		assert_eq(_shape(tray).map(func(x): return x[0]), ["1", "2"] if cls != "recruit" else ["1, 2"], "%s: the recruit is number 2 (a run of the same recruit is one tray token)" % cls)
 		assert_eq(OrderMarks.board_marks(OrderMarks.marks(c)).map(func(m): return m.numbers), [[1], [2]] if cls != "recruit" else [[1, 2]],
 			"%s: on the board the numbers are the same (a recruit folds with a recruit)" % cls)
-		# cancel the first: the recruit moves up
+		# cancel the first: ticket 01, the recruit keeps its number and the tray shows the gap
 		assert_eq(c.cancel(0), "", "%s: cancel" % cls)
 		tray.refresh(c)
-		assert_eq(_shape(tray), [["1", "recruit"]], "%s: cancel: the recruit is number 1 now" % cls)
-		assert_eq(c.number_of(0), 1)
+		assert_eq(_shape(tray), [["1", "gap"], ["2", "recruit"]], "%s: cancel: the recruit is still number 2, after number 1's empty slot" % cls)
+		assert_eq(c.number_of(0), 2)
 		tray.free()
 
 
@@ -284,7 +287,7 @@ func test_a_storm_and_a_sally_are_numbered_siege_orders_with_their_tokens() -> v
 	tray2.free()
 
 
-func test_change_via_sends_a_road_move_to_the_end_and_the_numbers_follow() -> void:
+func test_change_via_sends_a_road_move_to_the_end_and_it_keeps_its_number() -> void:
 	var s := GameState.with_rulers(7, {CROWN: "regents_court"})
 	s.find_army("kingdom-1").location = "thornvale"
 	for pid in ["thornvale", "stonegate", "wildmoor", "blackwood"]:
@@ -300,11 +303,12 @@ func test_change_via_sends_a_road_move_to_the_end_and_the_numbers_follow() -> vo
 	assert_eq(c.change_via(0), "", "send it the other way")
 	tray.refresh(c)
 	assert_ne(c.orders()[2].via, via, "the other way through")
-	assert_eq(_shape(tray), [["1", "recruit"], ["2", "recruit"], ["3", "march"]], "it went to the end: the recruits move up and the march is number 3")
-	assert_eq(c.number_of(2), 3)
+	assert_eq(_shape(tray), [["1", "march"], ["2", "recruit"], ["3", "recruit"]], "ticket 01: it went to the end of the list but kept its number, and so did the recruits")
+	assert_eq(c.number_of(2), 1)
+	assert_eq(c.number_gaps(), [], "no gap: the same order, another way")
 	assert_eq(OrderMarks.mark_at(c, 2).via, c.orders()[2].via, "and its mark follows the new way")
-	assert_true(tray.tokens()[2].get_tooltip(Vector2.ZERO).contains("3 · March"), "its tooltip carries the new number")
-	assert_true(tray.tokens()[2].get_tooltip(Vector2.ZERO).replace("\n", " ").contains(OrderMarks.RENUMBER_NOTE.left(60)), "and the note that says why numbers move")
+	assert_true(tray.tokens()[0].get_tooltip(Vector2.ZERO).contains("1 · March"), "its tooltip carries its number")
+	assert_true(tray.tokens()[0].get_tooltip(Vector2.ZERO).replace("\n", " ").contains(OrderMarks.RENUMBER_NOTE.left(60)), "and the note that says the numbers stay")
 	tray.free()
 
 
@@ -329,8 +333,9 @@ func test_every_class_has_a_board_mark_on_the_2d_map_with_its_number_and_the_tra
 	assert_eq(marks.map(func(t): return t.mark["class"]), ["march", "recruit", "fortify", "ritual", "muster"])
 	assert_eq(map.table().tray_slot().tokens().size(), 6, "the tray holds those and the realm token")
 	map.cancel_order(1)  # the recruit
-	assert_eq(map.order_marks_2d.tokens().map(func(t): return t.chip.text), ["1", "2", "3", "4"], "the board's numbers re-flow with the tray's")
-	assert_eq(map.table().tray_slot().tokens().map(func(t): return t.chip.text if t.chip != null else ""), ["1", "2", "3", "4", ""])
+	assert_eq(map.order_marks_2d.tokens().map(func(t): return t.chip.text), ["1", "3", "4", "5"], "ticket 01: the board's numbers stay when one is cancelled")
+	assert_eq(map.table().tray_slot().tokens().map(func(t): return t.chip.text if t.chip != null else ""), ["1", "2", "3", "4", "5", ""], "and the tray's, with number 2's empty slot")
+	assert_true((map.table().tray_slot().tokens()[1] as OrderToken).is_gap())
 	map.free()
 
 
@@ -347,9 +352,9 @@ func test_hover_shows_the_sentence_and_the_breakdown_and_the_tray_explains_the_n
 		var tip: String = tray.tokens()[i].get_tooltip(Vector2.ZERO)
 		assert_true(tip.replace("\n", " ").contains(TooltipText.wrap_text(c.order_text(i)).replace("\n", " ")), "token %d's tooltip has order_text: %s" % [i + 1, tip])
 		assert_true(tip.contains(TooltipText.from_breakdown(c.order_breakdown(i)).split("\n")[0]), "and the breakdown's title")
-		assert_true(tip.replace("\n", " ").contains("numbers are places in this list"), "and why the numbers move")
+		assert_true(tip.replace("\n", " ").contains("An order keeps its number all turn"), "and how the numbers work")
 	var hud := TableHud.new()
-	assert_true(hud.tray.tooltip_text.replace("\n", " ").contains("numbers are places in this list"), "the tray's own tooltip explains the re-numbering")
+	assert_true(hud.tray.tooltip_text.replace("\n", " ").contains("An order keeps its number all turn"), "the tray's own tooltip explains the numbering")
 	hud.free()
 	tray.free()
 
@@ -597,7 +602,7 @@ func _has_label(root: Node, text: String) -> bool:
 	return root.find_children("*", "Label", true, false).any(func(l): return (l as Label).text == text)
 
 
-func test_the_cross_and_a_right_click_cancel_and_the_numbers_reflow() -> void:
+func test_the_cross_and_a_right_click_cancel_and_the_other_numbers_stay() -> void:
 	var game := _game()
 	var map := game.map
 	map.select_army("kingdom-1")
@@ -612,17 +617,19 @@ func test_the_cross_and_a_right_click_cancel_and_the_numbers_reflow() -> void:
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true
 	tray.tokens()[1].gui_input.emit(right)
-	assert_eq(_shape(tray), [["1", "march"], ["2", "recruit"]], "a right-click cancelled #2; the next recruit is #2 now")
+	assert_eq(_shape(tray), [["1", "march"], ["2", "gap"], ["3", "recruit"]], "a right-click cancelled #2; ticket 01: the next recruit is still #3")
 	assert_eq(game.session.current_orders().size(), 2)
 	# a left click on the cross of the first
 	tray.tokens()[0].cross.pressed.emit()
-	assert_eq(_shape(tray), [["1", "recruit"]], "the cross cancelled the march; the recruit is #1")
+	assert_eq(_shape(tray), [["1", "gap"], ["2", "gap"], ["3", "recruit"]], "the cross cancelled the march; the recruit is still #3")
 	assert_eq(game.map.status_text.begins_with("Order cancelled"), true)
 	# a left click anywhere else on a token is not a cancel
 	var left := InputEventMouseButton.new()
 	left.button_index = MOUSE_BUTTON_LEFT
 	left.pressed = true
 	tray.tokens()[0].gui_input.emit(left)
+	assert_ne(map.cards.mode, "order", "a click on a cancelled number's empty slot does nothing")
+	tray.tokens()[2].gui_input.emit(left)
 	assert_eq(game.session.current_orders().size(), 1, "a left click opens the card and cancels nothing")
 	assert_eq(map.cards.mode, "order")
 	game.free()
@@ -644,9 +651,9 @@ func test_the_order_card_follows_its_order_and_its_change_buttons_are_the_ones_t
 	assert_true(via != null and via.text == "Change route", "a road move offers Change route")
 	via.pressed.emit()
 	assert_eq(map.cards.mode, "order", "the card follows the order it changed")
-	assert_true(_has_label(map.details, "Order 2 · March"), "which is number 2 now, the recruit having moved up")
+	assert_true(_has_label(map.details, "Order 1 · March"), "ticket 01: which keeps number 1, though it is last in the list now")
 	map.show_order(0)
-	assert_true(_has_label(map.details, "Order 1 · Recruit"))
+	assert_true(_has_label(map.details, "Order 2 · Recruit"))
 	assert_false(_has_button(map.details, "ViaButton"), "a recruit has no route to change")
 	(map.details.find_child("CancelButton", true, false) as Button).pressed.emit()
 	assert_eq(map.orders.orders().size(), 1)
@@ -721,10 +728,10 @@ func test_the_3d_board_marks_every_placed_order_with_its_number_and_a_split_with
 	for t in marks:
 		assert_false(String(t.get_tooltip(Vector2.ZERO)).is_empty(), "every board token has a tooltip")
 		assert_eq(t.get_parent(), b.overlay)
-	# cancel the split: its march goes with it, and the numbers re-flow on the board
+	# cancel the split: its march goes with it, and (ticket 01) the others keep their numbers on the board
 	map.cancel_order(0)
 	marks = b.overlay.order_marks()
-	assert_eq(marks.map(func(t): return t.chip.text), ["1", "2, 3"], "the old army's march is 1 and the recruits 2 and 3: %s" % [marks.map(func(t): return t.mark["class"])])
+	assert_eq(marks.map(func(t): return t.chip.text), ["3", "4, 5"], "the old army's march is still 3 and the recruits 4 and 5: %s" % [marks.map(func(t): return t.mark["class"])])
 	_free_board(b)
 
 
@@ -752,7 +759,7 @@ func test_a_click_on_a_board_token_opens_its_card_and_a_right_click_cancels() ->
 	right.pressed = true
 	b.overlay.order_marks()[0].gui_input.emit(right)
 	assert_eq(map.orders.orders().size(), 1, "a right-click cancels it from the board too")
-	assert_eq(b.overlay.order_marks().map(func(t): return t.chip.text), ["1"], "and the recruit is number 1")
+	assert_eq(b.overlay.order_marks().map(func(t): return t.chip.text), ["2"], "and (ticket 01) the recruit is still number 2")
 	_free_board(b)
 
 

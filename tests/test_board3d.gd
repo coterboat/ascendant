@@ -461,7 +461,7 @@ func test_each_queued_arrow_has_its_number_and_a_recruit_its_token_in_place_of_t
 	map.clear_preview()
 	map.cancel_order(0)
 	assert_eq(b.overlay.arrow_plan().filter(func(a): return not a.preview), [], "cancelling the march takes its arrow")
-	assert_eq(b.overlay.order_marks().map(func(t): return t.chip.text), ["1"], "and its token, and the recruit is number 1")
+	assert_eq(b.overlay.order_marks().map(func(t): return t.chip.text), ["2"], "and its token; ticket 01: the recruit is still number 2")
 	game.free()
 
 

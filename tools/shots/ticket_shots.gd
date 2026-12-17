@@ -1,0 +1,176 @@
+extends SceneTree
+## Before/after pictures for the 12-17 ticket run (docs/cloud-run-1217-tickets.md). A real window (not --headless: it needs pixels), a whole
+## game screen on the 3D board, staged through the map screen's own order API, one scene a ticket. It uses nothing a ticket added, so the
+## same script runs on the commit before a ticket for the "before" picture.
+##
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . --script res://tools/shots/ticket_shots.gd -- \
+##       --scene=01 --scale=1.25 --out=/abs/dir --tag=after
+##
+## --scale: the interface size (1.0, or 1.25 for "125%"). --save=res://...json loads that save instead of the scene's default.
+## Never touches the player's settings or saves (a scratch folder under user://).
+
+const SCRATCH := "user://ticket_shots"
+const SAVE_22 := "res://tests/fixtures/saves/newcomer5_turn22.json"
+const SAVE_11 := "res://tests/fixtures/saves/newcomer4_turn11.json"
+
+var game: GameScreen
+var out := ""
+var tag := "shot"
+var scene := "01"
+var scale := 1.0
+var save_path := ""
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(SCRATCH)
+	GameSettings.default_path = SCRATCH.path_join("settings.cfg")
+	_run()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await _frames(8)
+	var img := root.get_texture().get_image()
+	var path := out.path_join("%s_%s_%s_%d.png" % [scene, name, tag, int(round(scale * 100.0))])
+	img.save_png(path)
+	print("SHOT ", path)
+
+
+func _motion(p: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = p
+	m.global_position = p
+	root.push_input(m, true)
+
+
+func _click(p: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	_motion(p)
+	await _frames(3)
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		root.push_input(e, true)
+		await _frames(2)
+	await _frames(4)
+
+
+func _load(path: String) -> void:
+	var gs := GameSettings.new(SCRATCH.path_join("settings.cfg"))
+	gs.set_board("3d")
+	gs.save()
+	game = load("res://ui/game_screen.tscn").instantiate()
+	game.autosave_enabled = false
+	game.save_store = SaveStore.new(SCRATCH.path_join("saves"))
+	root.size = Vector2i(1600, 900)
+	root.content_scale_factor = scale
+	root.add_child(game)
+	await process_frame
+	var save: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var why: String = game.load_game(save)
+	if not why.is_empty():
+		print("LOAD FAILED ", why)
+	await _frames(2)
+	await _ready_board()
+
+
+func _start(config: Dictionary) -> void:
+	var gs := GameSettings.new(SCRATCH.path_join("settings.cfg"))
+	gs.set_board("3d")
+	gs.save()
+	game = load("res://ui/game_screen.tscn").instantiate()
+	game.autosave_enabled = false
+	game.save_store = SaveStore.new(SCRATCH.path_join("saves"))
+	game.start_game(config)
+	root.size = Vector2i(1600, 900)
+	root.content_scale_factor = scale
+	root.add_child(game)
+	await _ready_board()
+
+
+func _ready_board() -> void:
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	var board: Board3D = game.map.board
+	var t0 := Time.get_ticks_msec()
+	while board != null and not board.prepared and float(Time.get_ticks_msec() - t0) / 1000.0 < 240.0:
+		await create_timer(0.1).timeout
+	await _frames(10)
+	if game.chronicle_hud.is_open():
+		game.chronicle_hud.close()
+	if game.map.cards != null and game.map.cards.marching:
+		game.map.disarm_move()
+	await _frames(20)
+
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = code
+		k.physical_keycode = code
+		k.pressed = down
+		Input.parse_input_event(k)
+		await _frames(2)
+
+
+func _me() -> String:
+	return String(game.map.viewing_faction_id)
+
+
+func _run() -> void:
+	await process_frame
+	for a in OS.get_cmdline_user_args():
+		var s := String(a)
+		if s.begins_with("--scene="):
+			scene = s.trim_prefix("--scene=")
+		elif s.begins_with("--scale="):
+			scale = float(s.trim_prefix("--scale="))
+		elif s.begins_with("--out="):
+			out = s.trim_prefix("--out=")
+		elif s.begins_with("--tag="):
+			tag = s.trim_prefix("--tag=")
+		elif s.begins_with("--save="):
+			save_path = s.trim_prefix("--save=")
+	DirAccess.make_dir_recursive_absolute(out)
+	if has_method("_scene_" + scene):
+		await call("_scene_" + scene)
+	else:
+		print("NO SCENE ", scene)
+	game.queue_free()
+	await process_frame
+	quit()
+
+
+# --- scenes ---------------------------------------------------------------------------------------------------------
+
+## Ticket 01: four marches, then the second cancelled. Before: the numbers move up. After: they stay, and the tray shows the gap.
+func _scene_01() -> void:
+	await _load(save_path if not save_path.is_empty() else SAVE_11)
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var given := 0
+	for a in st.armies:
+		if a.owner != _me() or given >= 4:
+			continue
+		var ns: Array = st.find_province(a.location).neighbors
+		for k in ns.size():
+			if String(game.map.queue_move(a.id, String(ns[(k + given) % ns.size()]))).is_empty():
+				given += 1
+				break
+	print("INFO marches given: ", given)
+	await _frames(30)
+	await _shot("four")
+	game.map.cancel_order(1)
+	await _frames(30)
+	await _shot("cancelled")
+	var tray = game.map.table().tray_slot()
+	if tray.tokens().size() > 1:
+		_motion((tray.tokens()[1] as Control).get_global_rect().get_center())
+		await create_timer(1.5).timeout
+		await _shot("hover")
