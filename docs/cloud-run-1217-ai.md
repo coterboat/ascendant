@@ -32,21 +32,21 @@ Kept in the game (computer only, each its own commit you can drop): ticket 03's 
 sieges in games of three, and ticket 04 (the capital cover in games without sieges too). Everything else tonight was measured and not kept, or is behind a switch that is off. Your calls, each with
 the numbers in the section named:
 
-1. **The capital guard (card ASC-GUARD-1212; "The two open cards").** The most conservative reading was built: the 12-12 guard
-   behind a switch, off. On: cheap capital falls 36 to 18 in 60 games of three, but seat 3 wins 18%, games of three run 7 turns longer
-   (a quarter past 40), and the Crown falls to 33% against the Candlewake. On fresh seeds 61-120 the same: walk-ins 38 to 25, 8 games stall to the turn cap, median 27 to 36, one seat (seat 1 there) at 16.7%. **My pick: leave it off** until something ends stand-offs
-   (call 3); the guard and a game-ender together are the pair worth measuring. Or: turn `guard` on and accept the seat-3 and
-   Crown-vs-Candlewake misses; or `guard_even` (fewer walk-ins closed for much the same cost: not recommended).
-2. **Harvest (card ASC-HARVEST-1212).** Built behind a switch, off. On: W3 14% (in band, Harvest-ruler games), the two Candlewake pairs
+1. **Harvest (card ASC-HARVEST-1212).** Built behind a switch, off. On: W3 14% (in band, Harvest-ruler games), the two Candlewake pairs
    40% and 39%, but the Clans fall to 18% in games of three. **My pick: on, as a state field, only if you also accept W3 read over the
    Harvest presets** (the Vigil's ruler has no Harvest) and a Clans counterweight in games of three comes next; otherwise leave W3 at
    today's 4% and restate it. It pulls against CANDLEWAKE.md section 4.2 (Harvest 1-2 a battle), so it is a design change only you can make.
-3. **A land-share win for games of three (ticket 11; its section).** Read offline against 60 games as played: holding 12 of 18
+2. **A land-share win for games of three (ticket 11; its section).** Read offline against 60 games as played: holding 12 of 18
    provinces for 2 turns would end games at a median 22 instead of 31 with 51 of 60 winners unchanged; half the land for 3 turns ends
    them at 15 but changes 27 winners and gives the Candlewake 48%. **My pick: 12 of 18 for 2 turns, built as a rule with the computer
    playing for it, then measured with the guard on**, because every change that closes walk-ins tonight (the guard, the gates) traded
    them for stand-offs, and a land win is the one lever that ends stand-offs without touching two-seat games. A new way to win is a
    rule and needs your yes.
+3. **The capital guard (card ASC-GUARD-1212; "The two open cards").** The most conservative reading was built: the 12-12 guard
+   behind a switch, off. On: cheap capital falls 36 to 18 in 60 games of three, but seat 3 wins 18%, games of three run 7 turns longer
+   (a quarter past 40), and the Crown falls to 33% against the Candlewake. On fresh seeds 61-120 the same: walk-ins 38 to 25, 8 games stall to the turn cap, median 27 to 36, one seat (seat 1 there) at 16.7%. **My pick: leave it off** until something ends stand-offs
+   (the land-win call); the guard and a game-ender together are the pair worth measuring. Or: turn `guard` on and accept the seat-3 and
+   Crown-vs-Candlewake misses; or `guard_even` (fewer walk-ins closed for much the same cost: not recommended).
 
 ## The harness
 
