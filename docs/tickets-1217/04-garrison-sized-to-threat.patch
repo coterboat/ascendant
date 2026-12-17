@@ -1,0 +1,108 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index e572a8d..2dbda67 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -882,13 +882,33 @@ func _size_garrison(cap: Province, home: Array) -> void:
+ 		if not near.is_empty():
+ 			_capital_short = _ratio_units(recruits, _units(threat), bonus, 1.0) < 1.0
+ 		return
+-	for a in home:
++	# 12-17, the habit hunt (a seat sat in its capital with the biggest army on the board in 13 of 20 computer games, "Keeping the
++	# garrison ... an enemy army is three moves away" whatever that army's size, and lost most of them): the garrison is sized to
++	# the threat. The strongest home armies stay, one by one, until they and this turn's recruits would hold at the ratio the
++	# recruits alone were asked for; the rest are free to act. At Easy every home army stays, as before.
++	var keep: Array = home.duplicate()
++	if _level != "easy" and home.size() > 1:
++		var by_power := home.duplicate()
++		by_power.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
++		keep = []
++		for a in by_power:
++			keep.append(a)
++			if _ratio_units(recruits + _units(keep), _units(threat), bonus, 1.0) >= need:
++				break
++	for a in keep:
+ 		_hold(a)
+-	var garrison: Array = recruits + _units(home)
++	var garrison: Array = recruits + _units(keep)
+ 	if not near.is_empty() and _ratio_units(garrison, _units(threat), bonus, 1.0) < 1.0:
+ 		_capital_short = true
+ 	var where := _places_text(near if not near.is_empty() else far)
+-	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
++	var away := "two" if not near.is_empty() else "three"
++	if keep.size() < home.size():
++		_stats["garrison_freed"] = home.size() - keep.size()
++		_note("Keeping %s in %s: an enemy army at %s is %s moves away, and with this turn's recruits %s enough to hold it. The other %s free to act." % [
++			_army_names(keep), cap.name, where, away, "it is" if keep.size() == 1 else "they are",
++			"army there is" if home.size() - keep.size() == 1 else "%d armies there are" % (home.size() - keep.size())])
++		return
++	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, away])
+ 
+ 
+ ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
+diff --git a/tests/test_ai_garrison.gd b/tests/test_ai_garrison.gd
+new file mode 100644
+index 0000000..536618a
+--- /dev/null
++++ b/tests/test_ai_garrison.gd
+@@ -0,0 +1,61 @@
++extends "res://tests/test_case.gd"
++## The habit hunt of 12-17 (docs/cloud-run-1217-ai.md): the home garrison is sized to the threat (AIPlayer._size_garrison). Before,
++## any enemy army two or three moves from the capital kept every home army there, whatever its size, and a seat with the biggest
++## army on the board sat at home while its provinces were taken (13 of 20 computer games read back).
++
++const F := preload("res://tests/siege_fixtures.gd")
++const CROWN := "kingdom"
++const CLANS := "beasts"
++
++
++## A province `d` moves from Crownkeep that is no capital (the first by id).
++func _at(s: GameState, d: int) -> String:
++	var dist := FogRules.distances(s, "crownkeep", 9)
++	var ids: Array = s.provinces.map(func(p): return p.id)
++	ids.sort()
++	for pid in ids:
++		if int(dist.get(pid, 99)) == d and not s.find_province(pid).is_capital:
++			return String(pid)
++	return ""
++
++
++## Three Crown armies at home (10, 6 and 4 units) and the Clans' `clans` Tuskers `d` moves away.
++func _home(clans: int, d: int) -> GameState:
++	var s := F.state([["kingdom-1", CROWN, "crownkeep", F.units("knights", 5) + F.units("crossbowmen", 5)],
++		["kingdom-2", CROWN, "crownkeep", F.units("spearmen", 6)], ["kingdom-3", CROWN, "crownkeep", F.units("spearmen", 4)]])
++	var at := _at(s, d)
++	s.armies.append(F.army(s, ["beasts-5", CLANS, at, F.units("tuskers", clans)]))
++	s.find_province(at).owner = CLANS
++	for pid in ["westwatch", "highcrag", "rivermarch", "stonegate", "thornvale"]:
++		if pid != at:
++			s.find_province(pid).owner = CROWN  # a realm wide enough that 20 units are no stand-off pile (#94)
++	s.find_faction(CROWN).gold = 0  # no recruits this turn: the garrison is sized against the home armies alone
++	s.current_turn = 7
++	return s
++
++
++func _plan(s: GameState, level: String = "normal") -> AIPlayer:
++	var ai := AIPlayer.new()
++	ai.plan_orders(s, CROWN, SeededRNG.new(7), level)
++	return ai
++
++
++func test_a_small_army_three_moves_off_keeps_one_army_home_not_all_three() -> void:
++	var ai := _plan(_home(3, 3))
++	assert_eq(int(ai.last_plan_stats().get("garrison_freed", 0)), 2, "two armies are free: %s" % [ai.last_plan_notes()])
++	var notes := ai.last_plan_notes().filter(func(n): return String(n).begins_with("Keeping the Crown's 1st in Crownkeep"))
++	assert_eq(notes.size(), 1, "the note names who stays and why: %s" % [ai.last_plan_notes()])
++	if notes.size() == 1:
++		assert_true(String(notes[0]).contains("three moves away") and String(notes[0]).contains("free to act"), String(notes[0]))
++	assert_false(ai.last_plan_notes().any(func(n): return String(n).begins_with("Keeping the garrison in")), "%s" % [ai.last_plan_notes()])
++
++
++func test_a_host_two_moves_off_still_keeps_everyone() -> void:
++	var ai := _plan(_home(30, 2))
++	assert_eq(int(ai.last_plan_stats().get("garrison_freed", 0)), 0, "%s" % [ai.last_plan_notes()])
++	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Keeping the garrison in Crownkeep")), "%s" % [ai.last_plan_notes()])
++
++
++func test_easy_keeps_every_home_army_as_before() -> void:
++	var ai := _plan(_home(3, 3), "easy")
++	assert_eq(int(ai.last_plan_stats().get("garrison_freed", 0)), 0, "%s" % [ai.last_plan_notes()])

@@ -1,0 +1,164 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index bdbabf4..b5147e4 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -1712,6 +1712,9 @@ func _plan_recruits(base: Array) -> Array:
+ 			roster.append(ut)
+ 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
+ 	var gold := _me.gold - _gold_reserved - _ritual_gold  # M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
++	var cap_gold := _wick.recruit_cap() if _wick.on and not _capital_threatened() else -1  # ticket 12's trial: -1 unless it is on
++	if cap_gold >= 0:
++		gold = mini(gold, cap_gold)
+ 	var out := []
+ 	if _level == "easy":
+ 		# Cruder: random affordable picks until the gold runs out.
+diff --git a/ai/ai_wick.gd b/ai/ai_wick.gd
+index 28bd013..8a7ce2c 100644
+--- a/ai/ai_wick.gd
++++ b/ai/ai_wick.gd
+@@ -99,6 +99,11 @@ const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
+ ## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
+ const VIGIL_REACH := 3
+ 
++## Ticket 12's trial (RulerData.HARVEST_TRIAL, off in the game as it ships): with a Harvest ruler the host buys less, since
++## Harvest raises the dead for free. Our recruits take at most this share of the turn's income (the rest stays in the
++## treasury), unless our capital is threatened or we press the win. The last run's try 3, without its dearer Tallow Levy.
++const RECRUIT_SHARE := 0.45
++
+ var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
+ ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
+ var on := false
+@@ -652,6 +657,15 @@ func recruit_note(orders: Array, place: String) -> String:
+ 		"it" if cold.size() == 1 else "them"]
+ 
+ 
++## The most gold our recruits may take this turn under ticket 12's trial (RECRUIT_SHARE of our income), or -1 for no limit
++## (the trial is off, a faction with no flame, a ruler without Harvest, or we press the win).
++func recruit_cap() -> int:
++	if not RulerData.harvest_trial or not on or pressing() or not ai._me.has_ruler() \
++			or String(RulerRules.ruler_data(ai._me.ruler_type).get("ability", "")) != "harvest":
++		return -1
++	return int(floor(RECRUIT_SHARE * float(TurnResolver.income_of(ai._state, String(ai._fid)).total)))
++
++
+ # --- §8.4: Harvest ------------------------------------------------------------------------------------
+ 
+ ## Where our ruler goes to fight for Harvest this turn (§8.4), or "": a ruler of ours with Harvest, in the field (AIPlayer's "field"
+diff --git a/data/rulers.gd b/data/rulers.gd
+index 3e4f97f..77f4988 100644
+--- a/data/rulers.gd
++++ b/data/rulers.gd
+@@ -145,6 +145,18 @@ const PREVIEW_RULERS: Array[Dictionary] = [
+ 	},
+ ]
+ 
++## Ticket 12 (W3), a trial behind a switch (12-17; the owner's choice, docs/cloud-run-1217-ai.md): Harvest as 8 or 9 Wickwardens a
++## won battle (3 from a Free Hold) in place of 1 or 2 (1). design/CANDLEWAKE.md §4.2 says 1-2, so the game ships with the switch
++## off, and nothing in the game sets it: the bench does (ASCENDANT_AI=harvest), with the Candlewake computer's lighter recruiting
++## that goes with it (AIWick.recruit_cap). If the trial is taken up, it must become a field of the game's state before it ships:
++## a saved game replays its orders through these numbers.
++const HARVEST_TRIAL := {
++	"values": [8, 8, 9, 9],
++	"free_hold": 3,
++	"effect": "Once a turn, when {ruler} wins a battle in a province against an army of another player, {value} Wickwardens rise from the dead there (3 when it beat only a Free Hold). They join the lowest-numbered of your armies that fought, at its flame, or form a new army.",
++}
++static var harvest_trial := false
++
+ ## Province abilities (§1.4). `values` is the effect at ability rank 1..4. `effect` is the plain rule
+ ## with {ruler} (the ruler's name) and {value} filled in by RulerRules.ability_text.
+ const ABILITIES := {
+diff --git a/rules/ruler_rules.gd b/rules/ruler_rules.gd
+index f4b946b..0525612 100644
+--- a/rules/ruler_rules.gd
++++ b/rules/ruler_rules.gd
+@@ -92,7 +92,11 @@ static func mandate_data(mandate_id: String) -> Dictionary:
+ 
+ 
+ static func ability_data(ruler_id: String) -> Dictionary:
+-	return RulerData.ABILITIES.get(ruler_data(ruler_id).get("ability", ""), {})
++	var id := String(ruler_data(ruler_id).get("ability", ""))
++	var data: Dictionary = RulerData.ABILITIES.get(id, {})
++	if id == "harvest" and RulerData.harvest_trial:
++		data = data.merged(RulerData.HARVEST_TRIAL, true)  # ticket 12's trial, off in the game as it ships (RulerData.HARVEST_TRIAL)
++	return data
+ 
+ 
+ ## The preset with this id, with its "faction" added, or {}.
+diff --git a/tests/test_harvest_trial.gd b/tests/test_harvest_trial.gd
+new file mode 100644
+index 0000000..7e2c8da
+--- /dev/null
++++ b/tests/test_harvest_trial.gd
+@@ -0,0 +1,50 @@
++extends "res://tests/test_case.gd"
++## Ticket 12's trial behind its switch (RulerData.harvest_trial, off in the game as it ships; the owner's choice in
++## docs/cloud-run-1217-ai.md): Harvest as 8 or 9 Wickwardens a won battle (3 from a Free Hold), and the Candlewake computer's
++## lighter recruiting that goes with it. Off, every number and every sentence is the game's own.
++
++const CROWN := "kingdom"
++const WAKE := "candlewake"
++
++
++func _game() -> GameState:
++	var errors := []
++	var s := GameState.create(23, [CROWN, WAKE], {"paths": true}, {WAKE: {"ruler": "half_death", "mandates": []}, CROWN: "warrior_king"}, errors)
++	assert_eq(errors, [])
++	return s
++
++
++func test_the_switch_is_off_and_harvest_is_the_design_s() -> void:
++	assert_false(RulerData.harvest_trial, "nothing sets it but the bench")
++	var s := _game()
++	assert_true(WickRules.harvest_count(s, WAKE, true) <= 2, "1 or 2 from a player's army (design/CANDLEWAKE.md §4.2)")
++	assert_eq(WickRules.harvest_count(s, WAKE, false), 1, "1 from a Free Hold")
++	assert_true(RulerRules.ability_text("half_death", 1).contains("(1 when it beat only a Free Hold)"))
++
++
++func test_switched_on_harvest_raises_the_trial_s_numbers_and_says_so() -> void:
++	var s := _game()
++	var rank := RulerRules.ability_rank(s.find_faction(WAKE).kept_power)
++	RulerData.harvest_trial = true
++	var from_player := WickRules.harvest_count(s, WAKE, true)
++	var from_hold := WickRules.harvest_count(s, WAKE, false)
++	var text := RulerRules.ability_text("half_death", rank)
++	var short := RulerRules.ability_short("half_death", rank)
++	RulerData.harvest_trial = false
++	assert_eq(from_player, int(RulerData.HARVEST_TRIAL.values[rank - 1]))
++	assert_eq(from_hold, 3)
++	assert_true(text.contains("%d Wickwardens rise" % from_player) and text.contains("(3 when it beat only a Free Hold)"), text)
++	assert_true(short.begins_with("%d risen" % from_player), short)
++	assert_true(WickRules.harvest_count(s, WAKE, true) <= 2, "and off again it is the game's own")
++
++
++func test_the_lighter_recruiting_comes_only_with_the_trial() -> void:
++	var s := _game()
++	s.find_faction(WAKE).gold = 200
++	var off := AIPlayer.new()
++	var bought_off := off.plan_orders(s, WAKE, SeededRNG.new(7), "normal").filter(func(o): return o is RecruitOrder).size()
++	RulerData.harvest_trial = true
++	var on := AIPlayer.new()
++	var bought_on := on.plan_orders(s, WAKE, SeededRNG.new(7), "normal").filter(func(o): return o is RecruitOrder).size()
++	RulerData.harvest_trial = false
++	assert_true(bought_off > bought_on, "with 200 gold: %d recruits as shipped, %d under the trial" % [bought_off, bought_on])
+diff --git a/tools/autoplay/simulator.gd b/tools/autoplay/simulator.gd
+index 85d2629..1d29d82 100644
+--- a/tools/autoplay/simulator.gd
++++ b/tools/autoplay/simulator.gd
+@@ -130,11 +130,13 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
+ ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
+ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
+ 		options: Dictionary = {}) -> Dictionary:
+-	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
++	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (a comma list: "guard" or "guard_even", AIPlayer.GUARDS; "harvest"),
+ 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
+-	var ai_switch := OS.get_environment("ASCENDANT_AI")
+-	if not ai_switch.is_empty():
+-		AIPlayer.guard = ai_switch
++	for token in OS.get_environment("ASCENDANT_AI").split(",", false):
++		if AIPlayer.GUARDS.has(token):
++			AIPlayer.guard = token
++		elif token == "harvest":
++			RulerData.harvest_trial = true  # ticket 12's trial (RulerData.HARVEST_TRIAL)
+ 	var result := {
+ 		"seed": game_seed, "seats": seat_factions.duplicate(), "policies": policy_names.duplicate(),
+ 		"turn_cap": turn_cap, "finished": false, "winner": "", "winner_seat": 0, "draw": false, "turns": 0, "battles": [],
