@@ -404,6 +404,40 @@ func _real_clicks() -> void:
 		_check(not tray.more_popup.visible and map.cards.mode == "order", "a click on an order in the list opens its card and closes the list")
 		await _key(KEY_ESCAPE)
 	_check(reach.size() == count, "every one of the %d orders is in reach: in the strip or in the list (%d)" % [count, reach.size()])
+	# ticket 10: where the tray has cut its tokens' words, pointing at it opens every order in words, a click away from its place
+	if tray.more_popup.visible:
+		tray.more_popup.hide()
+	_motion(_centre(tray.tokens()[0]))
+	await create_timer(OrderTray.LIST_OPEN_S + 0.4).timeout
+	await _frames(4)
+	_check(tray.words_list_open() == tray.wants_words_list(), "pointing at the tray opens the orders in words exactly when a token has lost its words (fit %d, open %s)" % [tray.fit_mode(), tray.words_list_open()])
+	if tray.words_list_open():
+		var lr := tray.words_list.get_global_rect()
+		_check(window.encloses(lr) and lr.end.y <= tray_rect.position.y + 1.0, "the list is inside the window, just above the tray (%s)" % lr)
+		var lines: Array = tray.words_buttons()
+		_check(lines.size() == count, "it has a line for each of the %d orders (%d)" % [count, lines.size()])
+		var worded := lines.filter(func(b): return String((b as Button).text).length() >= 12)
+		_check(worded.size() == lines.size(), "and every line is words, not a number and an icon: %s" % [lines.map(func(b): return String((b as Button).text).left(28))])
+		_check(String((tray.tokens()[0] as OrderToken).get_tooltip(Vector2.ZERO)).strip_edges().is_empty(), "while the list is on offer, a token's own hover is quiet")
+		var march_line: Button = null
+		for b in lines:
+			if game.session.current_orders()[int((b as Button).get_meta("index"))] is MoveOrder and march_line == null:
+				march_line = b
+		_motion(_centre(march_line))
+		await _frames(3)
+		_check(tray.words_list_open() and root.gui_get_hovered_control() == march_line, "the pointer can cross from the tray onto a line (nothing covers it)")
+		await _click(_centre(march_line))
+		await _frames(4)
+		_check(not tray.words_list_open() and map.cards.mode == "order", "a real click on a line closes the list and opens that order's card at its place")
+		await _key(KEY_ESCAPE)
+		_motion(_centre(tray.tokens()[0]))
+		await create_timer(OrderTray.LIST_OPEN_S + 0.4).timeout
+		await _frames(2)
+		_motion(Vector2(window.size.x * 0.5, window.size.y * 0.3))
+		await create_timer(OrderTray.LIST_CLOSE_S + 0.4).timeout
+		await _frames(2)
+		_check(not tray.words_list_open(), "it closes when the pointer leaves the tray and the list")
+		_check(not String((tray.words_buttons()[0] as Button).tooltip_text).strip_edges().is_empty(), "each line carries its token's hover")
 	game.chronicle_hud.close()
 	await _frames(4)
 	while not game.session.current_orders().is_empty():

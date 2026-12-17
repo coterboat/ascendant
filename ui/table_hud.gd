@@ -766,8 +766,9 @@ func _build_bottom() -> void:
 	tray_tokens.name = "TraySlot"
 	tray_tokens.changed.connect(func(count: int): hint_label.visible = count == 0)
 	row.add_child(tray_tokens)
+	tray_tokens.list_anchor = tray  # ticket 10: the orders in words open just above the tray's own frame
 	tray.tooltip_text = TooltipText.plain("Your orders",
-		"The orders you have given this turn, in the order given: the numbered ones first, each also marked with its number on the board, then the realm orders (research, spellbook, mandate) as icons. Hover one for its forecast, click it to see it and change or cancel it, or press its cross, or right-click it, to cancel. %s" % OrderMarks.RENUMBER_NOTE)
+		"The orders you have given this turn, in the order given: the numbered ones first, each also marked with its number on the board, then the realm orders (research, spellbook, mandate) as icons. Hover one for its forecast, click it to see it and change or cancel it, or press its cross, or right-click it, to cancel. Where the tray is short of room a token is cut to a few letters, or to its number and icon: point at the tray and a list opens with every order in words, each one a click away from its place on the map. %s" % OrderMarks.RENUMBER_NOTE)
 	var gap := Control.new()  # what the tray doesn't take: the seal keeps to the band's right end, whatever the tray holds
 	gap.name = "TraySealGap"
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE

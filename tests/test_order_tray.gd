@@ -514,7 +514,9 @@ func test_below_1600_logical_a_token_keeps_short_words_or_its_number_or_icon_and
 	for t in tray.tokens():
 		assert_false(t.label.visible, "compact: the words are gone")
 		assert_true(t.icon.visible and (t.chip != null or bool(t.mark.realm)), "and the number or the icon stays")
-	assert_eq(tray.tokens().map(func(t): return t.get_tooltip(Vector2.ZERO)), tooltips, "the tooltip is the same, so the words are one hover away")
+	tray.open_words_list()  # ticket 10: with the words cut, the tray's hover is the list of every order in words, a line a token
+	assert_eq(tray.words_buttons().map(func(b): return (b as Button).tooltip_text), tooltips, "each line's tooltip is its token's, so the words and the forecast are one hover away")
+	tray.close_words_list()
 	tray.refresh(c)
 	assert_false(tray.tokens()[0].label.visible, "a rebuilt tray stays compact")
 	tray.set_max_width(10000.0)

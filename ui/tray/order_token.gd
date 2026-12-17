@@ -35,6 +35,8 @@ var icon: TextureRect = null
 var label: Label = null
 var cross: Button = null
 
+## Ticket 10: the tray's list of orders in words is showing: this token's own hover stays quiet (the list is the hover).
+var quiet := false
 var _controller: OrdersController = null
 var _compact := false
 var _words := "" ## the tray token's whole words (the label shows these, or short_words of them)
@@ -200,6 +202,8 @@ func _build(c: OrdersController) -> void:
 ## The tooltip: one order's, or every recruit a board token folds together. It has no codex line: a right-click here is the cancel,
 ## and the order's card (a click) links its codex entry. Built when the hover asks, from the orders as they are then.
 func _get_tooltip(_at_position: Vector2) -> String:
+	if quiet:
+		return " "  # not "": an empty tooltip would hand the hover to the tray's frame behind
 	if is_gap():
 		return tooltip_text
 	if _controller == null:
