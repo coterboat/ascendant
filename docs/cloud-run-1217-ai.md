@@ -8,7 +8,7 @@ Linux container, 4 cores, Godot 4.5.1. A sister lane (`claude/ascendant-tickets-
 **State:** the successor started from `main` at ~05:00Z when the first session's branch was not yet on GitHub, then merged that
 branch (dd2e507) in when it appeared (~05:55Z); everything of both is here. Game changes kept so far, each its own commit:
 **ticket 03** (a besieged capital judged by the storm's forecast; neutral in balance) and **the third-faction fix** (habit 6, games of
-three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the threat (habit 3), see Misses. Full suite green on the ticket 03 commit (2,521 passed, 0 failed); on the merge f6fb224, 2,521 passed and 1 failed in a worktree (`test_plates_steady::test_a_click_during_a_glide_lands_where_it_was_pressed`, a camera glide under load), which passes 6 of 6 on the same commit in the main checkout and touches nothing this lane changed.
+three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the threat (habit 3), see Misses. Full suite green on the ticket 04 commit 7b4196c (2,523 passed, 0 failed) and on the ticket 03 commit (2,521); on the merge f6fb224, 2,521 passed and 1 failed in a worktree (`test_plates_steady::test_a_click_during_a_glide_lands_where_it_was_pressed`, a camera glide under load), which passes 6 of 6 on the same commit in the main checkout and touches nothing this lane changed.
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
