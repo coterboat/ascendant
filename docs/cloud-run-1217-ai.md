@@ -12,15 +12,16 @@ three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
-**Next steps, ranked:** (0) the switches and ticket 11 are measured and with Alex (For Alex); (1) patch 02
-(own gates) with 01 under it, measured; (3) the guard switch (06) both sides, the choice to Alex; (4) Harvest switch (07); (5) ticket
-04/05; (6) ticket 11 read again after the above. Patch 03 (rough odds to the 6th power) is not needed for ticket 03 any more (the
-capital's estimates are forecast-based) and is the riskiest; last.
+**Measured and not kept:** patches 01, 01+02, 04 (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
+and ticket 11's land-share readout (For Alex).
+
+**Next steps, ranked:** (1) patch 03 (measuring); (2) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
+playing for it and measure it with the guard on.
 
 ## For Alex
 
-Kept in the game (computer only, each its own commit you can drop): ticket 03's besieged-capital odds, and the third-faction fix for
-sieges in games of three. Everything else tonight was measured and not kept, or is behind a switch that is off. Your calls, each with
+Kept in the game (computer only, each its own commit you can drop): ticket 03's besieged-capital odds, the third-faction fix for
+sieges in games of three, and ticket 04 (the capital cover in games without sieges too). Everything else tonight was measured and not kept, or is behind a switch that is off. Your calls, each with
 the numbers in the section named:
 
 1. **The capital guard (card ASC-GUARD-1212; "The two open cards").** The most conservative reading was built: the 12-12 guard
@@ -193,6 +194,23 @@ game short), but in games of three the stronger Candlewake take five points from
 ## Changes, one at a time
 
 The first session's seven patches are in `docs/tickets-1217/`; the successor's kept changes follow, newest first.
+
+## Ticket 04: the capital cover in games without sieges (patch 05; kept)
+
+`_cover_capital` (an enemy army two moves from the capital calls armies home when what can hold it next turn falls short) now runs in
+every game, not only in games with forts and sieges; the siege-only branches are guarded. No game the screens make is affected (all
+have sieges); tests and custom setups without sieges are. Test: `test_ai_capital_cover.gd` (the first session's, from patch 05).
+`main_records` and `m5_base_records` are re-recorded in this commit by `tools/replay_fixture.gd`, which first replayed every stored
+record from its orders turn for turn ("the rules are unchanged": 5 records, 104 turns; 8 records, 145 turns); the commit touches no
+file under `rules/` or `data/`. `cw0_legacy_digests` and `three_way_records` did not move.
+
+| computer against computer, sieges off, seeds 1-100 | before | after |
+|---|---|---|
+| M1 (no rulers): Crown / Clans wins; median; mean | 23 / 77; 19; 19.9 | 23 / 77; 19; 20.4 (3 games longer, 0 winners changed) |
+| rulers, paths, Free Holds: Crown / Clans; unfinished; median; mean | 43 / 52 (1 draw); 4; 17; 19.5 | 42 / 53 (1 draw); 4; 17.5; 19.8 |
+
+Neutral, as expected: it closes a hole the games people play never had. Kept because the ticket asks for it and the behaviour is the
+same in every game now.
 
 ## Finding 3: a third faction's host is no ally of a rival's garrison (kept)
 

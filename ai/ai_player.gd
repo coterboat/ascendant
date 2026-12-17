@@ -900,15 +900,14 @@ func _size_garrison(cap: Province, home: Array) -> void:
 ## strongest, then by id: one already next to the capital (or in it) holds, one two moves away steps next to the capital
 ## (onto the enemy's road when it can), until it is enough. An army called back from an attack calls the whole attack off; an
 ## army standing with an enemy army (a besieged garrison, a siege) or marching to a storm is left to AISieges.
-## Nothing here draws from the RNG. It runs in games with forts and sieges (every game the new game screen and Quick start make):
-## a game without them plays as before, so its recorded games (main_records, m5_base_records) stay byte for byte.
+## Nothing here draws from the RNG. Ticket 04 (12-17): it runs in every game. Until then a game without forts and sieges (tests and
+## custom setups; no game the screens make) left it out to keep its recorded games, and the computer could still leave its capital
+## empty with an enemy two moves off; main_records and m5_base_records were re-recorded with the change.
 func _cover_capital() -> void:
-	if not _state.sieges:
-		return  # the games people play have forts and sieges; the older configurations keep their recorded games (tests/fixtures)
 	var cap := _state.find_province(_me.capital)
 	if cap == null or cap.owner != _fid or not _threats_to(cap.id).is_empty():
 		return  # an enemy army that can reach it this turn is _defend_capital's business
-	if _sieges.capital_besieged():
+	if _state.sieges and _sieges.capital_besieged():
 		return  # AISieges.defend_forts' business
 	var near := []
 	for e in _foes:
@@ -958,14 +957,15 @@ func _cover_capital() -> void:
 		if called.has(a):
 			continue
 		var target := _end_of(a)
-		if _sieges._storms.has(target) and not over_sieges:
+		if _state.sieges and _sieges._storms.has(target) and not over_sieges:
 			continue  # a storm is AISieges' business (in a game of three, covering the capital comes first)
 		var group := [a]
 		if not _foes_at(target).is_empty() or _holds.has(target):
 			group = _mine.filter(func(b): return _end_of(b) == target)  # call the whole attack off, never leave part of it
 			if not off.has(target):
 				off.append(target)
-			_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
+			if _state.sieges:
+				_sieges._storms.erase(target)  # 12-10: a storm called off for the capital's cover (games of three) issues no storm order
 		for b in group:
 			if called.has(b):
 				continue

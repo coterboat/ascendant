@@ -89,3 +89,41 @@ func test_in_a_game_of_three_the_siege_comes_home_to_cover_the_capital() -> void
 		"a note says why: %s" % [plan.notes])
 	assert_false(plan.orders.any(func(o): return o is SiegeOrder and o.action == SiegeOrder.STORM and o.province == st.fort),
 		"and no storm is ordered there")
+
+
+# --- ticket 04: the cover runs without forts and sieges too -----------------------------------------
+
+const F := preload("res://tests/siege_fixtures.gd")
+
+
+## Newcomer round 3's turn 15 (tests/test_ai_sieges.gd's _turn_15) in a game without forts and sieges: the Clans' main army at
+## Blackwood, two moves from Fangridge, a small garrison at home, and the Crown's army at Wildmoor, two moves from Fangridge too.
+func _turn_15_without_sieges() -> GameState:
+	var s := GameState.create(99, [CROWN, CLANS], {})
+	assert_false(s.sieges, "a game without sieges")
+	s.armies.clear()
+	for spec in [["beasts-1", CLANS, "blackwood", F.units("war_bear", 8) + F.units("tuskers", 8) + ["warchief"]],
+			["beasts-2", CLANS, "fangridge", F.units("fangthrowers", 2)],
+			["kingdom-1", CROWN, "wildmoor", F.units("knights", 6) + F.units("spearmen", 6) + ["knight_captain"]],
+			["kingdom-2", CROWN, "crownkeep", F.units("spearmen", 3)]]:
+		s.armies.append(F.army(s, spec))
+	for pid in ["blackwood", "ebonpeak", "ironspike", "bloodfen"]:
+		s.find_province(pid).owner = CLANS
+	s.find_province("wildmoor").owner = CROWN
+	s.current_turn = 14
+	return s
+
+
+func test_without_sieges_the_main_army_still_comes_back_within_reach_of_an_open_capital() -> void:
+	var s := _turn_15_without_sieges()
+	assert_eq(_d(s, "wildmoor", "fangridge"), 2, "the Crown is two moves from Fangridge")
+	assert_eq(_d(s, "blackwood", "fangridge"), 2, "and so is the main army")
+	var ai := AIPlayer.new()
+	var orders := ai.plan_orders(s, CLANS, SeededRNG.new(7), "normal")
+	var main := orders.filter(func(o): return o is MoveOrder and o.army_id == "beasts-1")
+	assert_eq(main.size(), 1, "the main army moves: %s" % [orders.map(func(o): return o.describe())])
+	if main.size() == 1:
+		assert_eq(_d(s, String(main[0].to), "fangridge"), 1, "it ends the turn next to Fangridge: %s" % main[0].describe())
+	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Covering Fangridge:")), "the note says why: %s" % [ai.last_plan_notes()])
+	for o in orders:
+		assert_eq(TurnResolver.check_move(s, CLANS, o).size() if o is MoveOrder else 0, 0, "a legal order: %s" % o.describe())
