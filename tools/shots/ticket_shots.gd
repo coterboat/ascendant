@@ -312,3 +312,36 @@ func _scene_06() -> void:
 	game.open_settings()
 	await _frames(30)
 	await _shot("settings")
+
+
+## Ticket 02 (the small step): the recruit panel on the turn after a turn that recruited, with "Repeat last turn: ...".
+func _scene_02() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 5, "sieges": true, "ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	var f = game.map.state.find_faction(_me())
+	var unit: String = f.unit_types[0].id
+	game.map.queue_recruits(unit, "", 3)
+	game.map.queue_recruits(String(f.unit_types[1].id), "", 2)
+	game.end_turn()
+	for i in 40:
+		await _frames(30)
+		if game.map.board.is_playing():
+			game.map.board.skip_playback()
+		elif i > 3:
+			break
+	await _frames(60)
+	if game.chronicle_hud.is_open():
+		game.chronicle_hud.close()
+	game.close_turn_report()
+	game.map.select_province(game.map.state.find_faction(_me()).capital)
+	await _frames(20)
+	var open := game.map.details.find_children("RecruitButton", "Button", true, false)
+	if not open.is_empty():
+		(open[0] as Button).button_pressed = true
+	await _frames(30)
+	await _shot("panel")
+	var rep := game.map.details.find_children("RepeatLastRecruits", "Button", true, false)
+	if not rep.is_empty():
+		(rep[0] as Button).pressed.emit()
+	await _frames(30)
+	await _shot("repeated")

@@ -74,6 +74,7 @@ func _build() -> void:
 			elif not _grey_if_unpoured(b, ut, f.capital, notes):  # CW-12: a candlebeast greys where it can't be poured
 				notes.append(_add_rank_warning.bind(ut, ""))  # M5-8
 			_add_row(b, ut, RecruitOrder.AT_CAPITAL)
+		_add_repeat_button(RecruitOrder.AT_CAPITAL)
 		_add_fortress_view_button(f.capital)  # under the recruit buttons: it shows once the board is ready, and must never push them
 		for note in notes:
 			(note as Callable).call()
@@ -83,6 +84,35 @@ func _build() -> void:
 
 ## M5-8 (§3.2, §11.2): under the recruit rows, "Crossbowmen: this army will have 8 second-rank and 6 front-rank fighters: its second rank is
 ## exposed", when recruiting it would leave the army's second rank exposed (MagicView.recruit_warning). Nothing otherwise.
+## Ticket 02 (12-17): "Repeat last turn's recruits" under the rows (never above them: a row must not move under the pointer), when the
+## last resolved turn recruited here. It queues the same units again, each checked as a click on its row would be. It is there for the whole
+## turn and greys once recruits are ordered here, so it never comes or goes under the pointer.
+func _add_repeat_button(at: String) -> void:
+	var rows: Array = orders.last_turn_recruits(at)
+	if rows.is_empty():
+		return
+	var f: Faction = state.find_faction(viewing_faction_id)
+	var names := {}
+	var gold := 0
+	for ut in f.unit_types:
+		names[ut.id] = ut.name
+	for r in rows:
+		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))
+	var b := Button.new()
+	b.name = "RepeatLastRecruits"
+	b.text = "Repeat last turn: %s" % RecruitRepeat.words(rows, names)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var queued := orders.recruits_queued_at(at)
+	b.disabled = queued
+	b.tooltip_text = TooltipText.plain("Repeat last turn's recruits", "Orders %s again, as many as the gold and the fort allow, at today's prices (about %d gold). %s" % [
+		RecruitRepeat.words(rows, names), gold,
+		"You have already ordered recruits here this turn; cancel them to repeat last turn's instead." if queued else "Each is checked as a click on its row would be, and you can cancel any of them in the tray."])
+	link(b, "recruit")
+	b.pressed.connect(func(): map.repeat_last_recruits(at))
+	add_child(b)
+
+
 func _add_rank_warning(ut: UnitType, at: String) -> void:
 	var unit_type_id := String(ut.id)
 	var rank := MagicView.recruit_warning(orders.view_state(), viewing_faction_id, unit_type_id, at, orders.orders())
@@ -354,6 +384,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		_add_row(b, ut, at)
 		if place.ok:
 			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
+	_add_repeat_button(at)
 	if every.size() > 1:
 		_add_picker(every)
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under

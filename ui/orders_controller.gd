@@ -1336,6 +1336,29 @@ func siege_order_breakdown(o: SiegeOrder) -> Dictionary:
 ## The forts you can recruit at, for the "Recruit at" picker (§9.1): [{"province", "name", "level", "count"
 ## (recruits queued there), "limit", "ok", "code", "reason"}], the capital first, then by name. A fort refused by
 ## the rules (cut off, full, just captured) carries SiegeRules.check_recruit_at's reason.
+## Ticket 02: what the faction recruited at `at` ("" the capital, or a fort's id) in the last resolved turn, [{"unit_type", "n"}]: the
+## "Repeat last turn's recruits" button's source (RecruitRepeat). [] without a session or before any turn was resolved.
+func last_turn_recruits(at: String) -> Array:
+	var view := view_state()
+	var f := view.find_faction(faction_id) if view != null else null
+	if session == null or f == null:
+		return []
+	return RecruitRepeat.last_turn(session.history(), faction_id, f.capital, at)
+
+
+## Whether any recruit (not the ruler's) is already queued at `at` this turn: the repeat button is for an empty list, and stays put after.
+func recruits_queued_at(at: String) -> bool:
+	var view := view_state()
+	var f := view.find_faction(faction_id) if view != null else null
+	if f == null:
+		return false
+	var want: String = f.capital if at.is_empty() else at
+	for o in orders():
+		if o is RecruitOrder and not o.is_with_ruler() and (f.capital if o.at.is_empty() else String(o.at)) == want:
+			return true
+	return false
+
+
 func recruit_places() -> Array:
 	var out := []
 	var view := view_state()
