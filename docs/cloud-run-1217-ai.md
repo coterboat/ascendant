@@ -159,6 +159,29 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 ## Misses
 
+### Patches 01 (the breach turn's slack) and 01+02 (keep the gates shut): measured, not kept
+
+Each from a frozen tree of 0ae7ecf with the patch(es) applied, same seeds; "before" is 0ae7ecf (the third-faction fix).
+
+| 60 games of three, seeds 1-60 | before | 01 alone | 01 + 02 |
+|---|---|---|---|
+| wins Crown / Clans / CW (25-42%) | 41.7 / 23.3 / 33.3 | 41.7 / 21.7 / 35.0 | 38.3 / 23.3 / 31.7 |
+| seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 35.0 / 28.3 / 35.0 | 33.3 / 26.7 / 33.3 |
+| draws / **unfinished** / median length | 1 / 0 / 31 | 1 / 0 / 31 | 0 / **4** / 33 |
+| mean length; q75; games over 40 turns | 31.8; 37; 11 | 31.4; 36; 10 | 35.4; 41; 15 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | 34 (12 / 8 / 21) | 32 (13 / 7 / 17) |
+| games changed (winner) | | 4 (2) | 54 (20) |
+| pairs Crown-Clans | Crown 53%, median 20, 1 unf | Crown 53%, 20, 1 unf (same games but one length) | not run |
+
+- **01 alone barely fires** (4 games of 60 change at all); nothing moves beyond a game or two. With no measurable effect on its habit
+  or on any band it is not kept: a change that does nothing measurable is not worth a moved fixture. (Its Candlewake pair cells were
+  stopped part-way once 01+02 had decided the pair.)
+- **01 + 02 trades walk-ins for stand-offs.** Shutting the gates cuts cheap capital falls by four (the Candlewake's 22 to 17: the
+  habit it aims at), but four games now run to the turn cap with nobody able to finish, and the long tail grows (over 40 turns 11 to
+  15, median 31 to 33). By the keep rule (a stand-off where nothing happens is a miss) it is not kept. It is the ticket 14/18 pattern
+  again: every rule that makes a capital harder to take in a game of three turns some games into stand-offs, and the counterweight
+  has to be something that ends games (ticket 11), not another AI distance or threshold.
+
 ### Habit 3, the garrison sized to the threat (patch 04; the successor's twin `04b-garrison-trim-miss.patch`): not kept
 
 `_size_garrison` keeps the strongest home armies only until they and this turn's recruits reach the ratio the recruits alone were
