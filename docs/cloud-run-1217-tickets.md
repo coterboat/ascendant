@@ -4,67 +4,70 @@ Branch `claude/ascendant-tickets-1217`, from `main` b96837c. Newest entry last. 
 4.5.1. The tickets are `docs/tickets-1210/`; one commit a ticket so any can be dropped. Pictures: `docs/cloud-run-1217-shots/`
 (`<ticket>_<scene>_<before|after>_<100|125>.jpg`, made by `tools/shots/ticket_shots.gd`).
 
-## HANDOFF (12-17, about 05:50Z: this session was told to stop; a successor session owns the branch)
+## HANDOFF (12-17, kept current; last edit about 09:30Z)
 
-**State of each ticket on this branch**
+Branch `claude/ascendant-tickets-1217`. One commit a ticket; the log's order is the order of work. The full suite was started on the head
+below at 09:20Z (see "Full suite" at the end for its result, or the lack of one).
 
-| ticket | state | commits |
+| ticket | state | commit |
 |---|---|---|
-| 01 stable order numbers | done, pushed, pictures looked at (100%, 125%) | 06d762f, follow-up test abaebe4 |
-| 10 tray at 125% | done, pushed, pictures looked at (100%, 125%) | 1c09501 |
-| 09 byte gate depth | done twice: the successor's 3e9a281 (12 turns, fixture re-recorded) is what the test file holds after the merge; my helper's 9807fad (8 turns, slow-probe switch) is in history and superseded. Its documentation lines in `docs/tickets-1210/09-byte-gate-depth.md` may still say 8: check | 3e9a281 (kept), 9807fad (superseded) |
-| 15 rule question | options page written and measured, nothing built | 400ba25 |
-| 02, 05, 06, 07, 08, 16 | NOT started | none |
-| newcomer round 16 | NOT started | none |
+| 01 stable order numbers | done, pictures looked at (100%, 125%) | 06d762f, abaebe4 |
+| 09 byte gate depth | done: fixture re-recorded (2 of 72 games had moved), the suite replays all 12 turns | 3e9a281 |
+| 08 Noonfork board size | done: a board size per map, Noonfork a near-round wheel | 6451b1b, b16deb9 |
+| 05 "More" over the last line | done: "More" now sits in the card's header row | cbae1ee |
+| 07 danger line | done: short line, kinds on the hover (12 lines to 6 in the worst case) | 1b10f18 |
+| 16 strength at a glance | done: plate counts = card, hover has strength, odds marks on rival plates | c6699bd |
+| 10 tray at 125% | done (earlier session) | 1c09501 |
+| 06 playback | cap already in (4 s Movement); built the other half: offer to skip after 3 skips | b6760a5 |
+| 02 rally point | the ticket's small first step built ("Repeat last turn's recruits"); the full rally NOT built (For Alex 6) | ab2fe20 |
+| 15 rule question | already ruled and built 12-11; options page + numbers written earlier | 400ba25 |
+| newcomer round 16 | see its section at the end | |
 
-**In flight:** nothing. No uncommitted work. No agents running.
+**Next steps if this session stops:** (1) the full suite result (if not at the end of this file, run `tests/runner.gd` on the head and fix
+what it names); (2) newcomer round 16 (`tools/qa/play/`, `docs/newcomer/round16.md`); (3) the full rally point of ticket 02 if Alex says yes.
 
-**Next steps, in the order I would take them**
-1. 05 ("More" over a card's last line): the "before" is already visible in `01_hover_after_125.jpg` (More over "Vision: In clear
-   sight"). Small.
-2. 07 (the ruler card's danger line), 16 (strength comparison): both on the army card; do them together, commit apart.
-3. 06 (Movement playback cap of 8 s, and "remember skip" after three skips).
-4. 02 (rally point): the big one, a new order type (M2). The ticket's smaller step, "Repeat last turn's recruits", is a fair first commit.
-5. 08 (a board size per map, Noonfork square-ish).
-6. The full suite, then newcomer round 16 (`tools/qa/play/`), `docs/newcomer/round16.md`.
-
-**Box gotchas**
-- Do not edit files while a full suite runs: the runner loads each test file when it reaches it. My baseline printed 10 false failures
-  that way (see Baseline).
-- `tools/shots/ticket_shots.gd` makes the before/after pictures (`--scene=01|10 --scale=1.0|1.25 --out=DIR --tag=after`), under
-  `xvfb-run -a -s "-screen 0 1600x900x24" godot451 --rendering-driver opengl3`. For "before", run the same script in a worktree of main.
-  Add a `_scene_NN` function per ticket. A pushed mouse motion is in logical coordinates (do not multiply by the scale).
-- A token tooltip opens 0.5 s after the pointer rests: anything else that opens on hover must silence it (ticket 10 does).
-- Changing a sentence players read usually breaks a `contains("...")` in a test file you did not think of: grep tests/ for the old words
-  (ticket 01 missed `test_table_hud.gd`).
-- About one minute per windowed shot run, 2 minutes for compile_check, 24 minutes for the suite, on 4 cores.
-
-**Not verified on the merged head (04498e7 and after)**
-- The full suite has not been run since the baseline. Focused runs only (listed under each ticket; the merged head's focused run is the
-  last line of this section).
-- Ticket 10: the camera's end position after a click on a line (only "the order's card opened").
-- Ticket 01 at 125%: the gap's tooltip was not captured in a picture (it shows at 100%).
-- Ticket 15's numbers were produced by the helper agent; I read its page and commit, I did not re-run its 51,840 games.
-
-- Focused run on the merged head (test_stable_order, test_tray_words, test_order_tray, test_table_hud, test_plan_page, test_cw0_byte_gate): 95 passed, 0 failed. compile_check: 640 scripts, 0 failed.
+**Box gotchas** (this box, Godot 4.5.1 at /opt/godot): `xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . --script
+res://tools/shots/ticket_shots.gd -- --scene=NN --scale=1.0|1.25 --out=DIR --tag=after`; pictures take 1-3 min each. Never edit while a full suite
+runs (the runner loads each test file when it reaches it). A new `class_name` needs `godot --headless --import` before compile_check sees it.
+A test that calls `Board3D.use_map` starts a land bake and hangs headless: set `Board3D.active_map` instead. `tests/plate_anchor_probe.gd` is
+flaky on the Twin Isle about 1 run in 8 on an untouched main (seen 1 in 8 here, same line), not from these changes.
 
 ## For Alex (calls made for you tonight; change any)
 
 1. **Ticket 01 changes the approved spec.** UX_WAR_TABLE §3.4 says order numbers "re-flow when a placed order is cancelled". They now
-   stay for the turn. I did not edit `design/` (the rule): §3.4's two lines on re-flow need your amendment, or drop the commit.
-2. **Ticket 01, two small calls.** (a) A cancelled LAST order leaves no gap: the next order takes its number (a slip put right reads as
-   the same order). A number cancelled in the middle is never handed out again that turn. (b) A road move sent another way ("Change
-   route") keeps its number; it used to go to the end and take a new one.
-3. **(Overtaken: the successor session re-recorded the fixture in 3e9a281 and set the depth to 12. What follows is what I had found.)
-   The byte-gate fixture is stale on main at full depth, and I left it.** `tests/fixtures/cw0_legacy_digests.json`: 2 of 72 games
-   differ (turn 10 and turn 12), moved by your 12-11 relief rule (32ed9d9), unseen because the suite replayed 3 turns. It is a meant
-   change, so the fix is a re-record (`tools/cw0_gate.gd`, the ticket 09 file has the line), after which the test's depth can go from
-   8 to 12 for about 30 s more. I did not re-record: the AI lane is changing play tonight on another branch, and a gate should be
-   re-recorded once, by whoever merges.
-4. **Ticket 15 wants one word from you:** "keep as is" (the recommendation), or B (the army goes inside), C (an order choice), D (the
-   empty fort only). `docs/tickets-1210/15-options.md`. And `design/M3C_SIEGES.md` still describes the pre-12-11 relief rule.
-5. **Ticket 10:** while the tray's list of orders in words is on offer (words cut), a token's own tooltip is off; the list's lines
-   carry it. Say if you want both.
+   stay for the turn. I did not edit `design/` (the rule): §3.4's two lines on re-flow need your amendment, or drop commit 06d762f.
+   Two small calls inside it: (a) a cancelled LAST order leaves no gap (the next order takes its number); a number cancelled in the
+   middle is never handed out again that turn. (b) A road move sent another way ("Change route") keeps its number.
+2. **Ticket 09: I re-recorded the byte-gate fixture** (3e9a281), 2 of 72 games, with the note naming why: they moved with the relief rule you
+   ruled on 12-11 (32ed9d9; the commit before it matches all 72). The suite now replays all 12 recorded turns (about +1.5 min), and a test keeps
+   the two equal. The earlier session had left it stale on purpose (8 turns); I chose to re-record because the change was yours and meant.
+3. **Ticket 15 wants one word from you:** "keep as is" (the options page's recommendation), or B/C/D. `docs/tickets-1210/15-options.md`.
+   The ticket text is from 12-10; since the 12-11 ruling an arriving army already fights beside the garrison. `design/M3C_SIEGES.md` §3.1,
+   §3.6, §3.9 still describe the old relief rule (not edited: yours).
+4. **Ticket 10:** while the tray's list of orders in words is on offer, a token's own tooltip is off; the list's lines carry it.
+5. **Ticket 05: "More" is in the card's header row**, not under the text. I first built a strip under the scroll and a tab hanging off the
+   card's edge; the strip cost a line at 125% and pushed the Fort line out of view (the "facts in view" test), the tab outside the card
+   broke the "no empty HUD takes the mouse" rule. The header row costs nothing and never moves. The Neighbors line stays (dropping it did
+   not help: it is below the fort block). Say if you would rather have the strip and drop a fact.
+6. **Ticket 02: only the small first step is built** ("Repeat last turn's recruits"). The full rally point (an army chosen as the destination
+   of a fort's recruits, who march to it and merge) is a new order type that changes the order format, the record and the M2 recruit design.
+   The sketch I would build with your yes: a `RallyOrder(fort, army)` stored with the turn's orders (nothing new in the game state: the
+   standing rally is the last such order in the record); after each recruitment, a new recruit army at a fort with a rally gets an
+   ordinary march order each turn toward the rally army's place (shown as a normal order in the tray, cancellable), and a merge order
+   on arrival; the dashed line from fort to army is drawn from the same orders. No existing record moves (nothing uses it until
+   ordered). I did not build it unasked at night: it touches M2 and the record format.
+7. **Ticket 16: the odds marks use 24 test battles each**, the same as a march's forecast, so a mark never disagrees with the hover. They are
+   worked off one a frame (selecting an army never stalls). Plates now count fighters (units and the commander) like the card, so a
+   plate can read 1 higher than before where an army has a commander.
+8. **Ticket 06: the Movement cap you asked for (about 8 s) is already in, at 4 s** (round 5); measured on four seeded games the first Movement
+   phase is 4.0 s with 9 armies marching and the longest whole playback 10.8 s. The other half is built: after three skipped playbacks the
+   game offers (once, ever) "Skip them", and Settings > Turn playback has a "Skip it" box to undo it. Not measured: a 10+ army late turn of
+   three seats. Say if you want the whole playback capped as well.
+9. **Ticket 08:** Noonfork's wheel is 375 wide by 345 high on a 790 x 625 board (a hair wide, not a perfect circle: a perfect one crowded
+   the provinces and one army plate stood over its neighbour's land); the capitals are 611, 650 and 611 units apart (it was 624 and 860).
+   The two-seat Twin Isle is byte for byte as before.
+10. **Ticket 07:** the worst case (a ruler's army in its capital, stormed) is 6 lines, not 1-2, because rounds 5 and 7 asked for the capital's
+    stake and the ruler's cost on that line; an ordinary danger is 2-3 lines. The kinds and every reason are on the hover.
 
 ## Baseline (main b96837c)
 
@@ -112,22 +115,18 @@ test_table_hud`): 69 passed, 0 failed. Pictures: `10_hover_before_125` (one toke
 the place); I did not measure the camera's end position. Also noted, not fixed: ticket 01 follow-up abaebe4 (a test I missed that still
 read the old numbering sentence).
 
-## Ticket 09: the byte gate replays 8 turns (was 3)
+## Ticket 09: the byte gate replays all 12 turns, and the fixture is re-recorded
 
-Built by a helper agent in its own worktree, picked onto this branch (9807fad); its test re-run here: 7 passed, 0 failed.
-**What changed.** `tests/test_cw0_byte_gate.gd` replays 8 of the fixture's 12 turns for all 72 games (was 3), past the turns (4-7) where
-the magic games once went stale unseen; with `-- --slow-probes` (or `ASCENDANT_SLOW_PROBES=1`) it replays all 12. A new check keeps the
-default at 8 or more. The repo has no CI test job (`.github/workflows/main-push.yml` only wakes the director), so no workflow was
-invented; the nightly line is in the test's header and the ticket: `godot --headless --path . -s tools/cw0_gate.gd` (exits 1 on a
-mismatch).
-**Cost.** The test file takes 67 s at 8 turns (32 s at 3), 106 s at 12, measured with another suite running.
-**Proof it sees staleness.** One digest changed at turn 6 of `magic_fog_crown_first`: the test went red naming that turn; restored, green.
-**Found, not fixed (For Alex 3).** The full gate on main reports 2 of 72 games stale: `none_sieges_crown_first` from turn 10 and
-`magic_sieges_clans_first` on turn 12. Both match on 69d9ef7 and differ on 32ed9d9, the 12-11 relief rule (ticket 15's ruling). That
-commit's note "no two-seat record moved" was read off the 3-turn replay. The fixture is untouched. The default 8 turns would NOT have
-caught this one (turns 10 and 12): only the full depth does.
+(The earlier session's helper had built a variant that replays 8 turns, with a slow-probes switch, and left the fixture alone; its
+9807fad is in history and 3e9a281 supersedes it: the file holds 12.)
+**Found.** The full gate (`tools/cw0_gate.gd`) failed 5 lines on main: `none_sieges_crown_first` from turn 10 and `magic_sieges_clans_first`
+on turn 12. Bisected: the commit before 32ed9d9 (the 12-11 relief rule) matches all 72 games; 32ed9d9 moves exactly those two. The suite
+replayed 3 turns, so the 12-11 note "no two-seat record moved" was read off a replay that could not see it.
+**Changed.** Re-recorded with `--note` (2 of 72 entries moved, the tool lists them); `PLAYED_TURNS` is 12 and `test_the_suite_replays_every_recorded_turn`
+keeps it equal to the fixture's length, so the next late move shows up in the suite. Cost: about +1.5 min (the test file takes about 2 min).
+**Not done.** No CI job: the repo has no test workflow (`.github/workflows/main-push.yml` only wakes the director), so none was invented.
 
-## Ticket 15: the options, measured (nothing built)
+## Ticket 15: the options, measured (nothing built here; the rule was already ruled and built on 12-11)
 
 Built by the same helper (400ba25). `docs/tickets-1210/15-options.md` is the page; `tools/balance/own_fort_arrival.gd` made its numbers.
 **The finding that matters.** The ticket text is from 12-10; the 12-11 relief rule already changed the case players lost armies to. Today
@@ -140,3 +139,77 @@ garrison, 5 reliefs, 1 at an empty fort.
 storms, and would move the records again. The empty-fort gap is rare.
 **Not measured.** People; the computer's play under another rule; whole-game balance or length; rulers, commanders, engines, magic, the
 Candlewake, three seats. `design/M3C_SIEGES.md` §3.1, §3.6, §3.9 still describe the old relief rule (not edited: yours).
+
+## Ticket 08: a board size per map (Noonfork a near-round wheel)
+
+**What changed.** `MapRegistry.board_size(map)`: the Twin Isle keeps 1000 x 600 (layout, land and bytes untouched); Noonfork has its own
+790 x 625 and a wheel 375 across by 345 up (it was an ellipse 497 by 302 on 1000 x 600, so the three capitals were 624 and 860 units apart on
+screen; now 611, 650 and 611). The 2D map fits its canvas to the active map's board (`MapLayout.board_size`), the 3D camera frames
+`Board3D.land()` (the board and a margin; it was a constant), and the Blood Moon hangs over the board's middle. The lower capitals' land used to
+be cut flat by the baked terrain rect (y 700); the wheel sits higher now so it ends inside. Provinces are at least 115 apart.
+**Why not a perfect circle.** The first try (circle, radius 345) crowded the provinces: the plate-anchor probe then put a plate's foot over a
+neighbour's land at two places. A hair wide (375 x 345) with the L/R provinces 16 degrees off the axis passes it (and `test_maps`).
+**Proof.** New tests in `test_maps.gd` (each map has its own board and the old one keeps its size; the wheel's capitals and thirds); `test_maps` 17/0,
+`test_plate_anchors`, `test_breakdown`, `test_screens_fit`, `test_cw_complete`, `test_round8_fixes`, `test_board3d` pass; the plate-anchor probe
+passes on Noonfork on every run (see the flake note in the HANDOFF). Pictures `08_board_before_100`, `08_board_after_100`, `08_board_after_125`,
+all looked at.
+**Not verified.** Other maps' preview in the new game screen (it draws the same board; not looked at); a camera tour of the 3D board at the
+corners on Noonfork.
+
+## Ticket 05: "More" over a card's last line
+
+**What changed.** The selection card's "▾ More" moved from the bottom corner (over the last line) to the card's header row, between the
+title and the close button. It takes no room from the text, covers none of it, and does not move as the card scrolls. The fade over the last few pixels
+stays (shorter, 16 px). The other scrolls (build screen, research, cast dialog) keep their corner cue. `ScrollMore.frame` takes an optional host.
+**Tried first, dropped** (For Alex 5): a strip under the scroll (cost a line: at 125% the Fort line fell out of view, and squeezing the card
+to get it back was not enough), and a tab hanging off the card's bottom edge (the "no empty HUD takes the mouse" test: it was a piece outside any
+rectangle). The ticket's own pick (drop the Neighbors line) would not have helped: Neighbors is below the fort block.
+**Proof.** `test_table_geometry` (now checks More is in the header, above the scroll, inside the card, and covers no line), new
+`test_more_is_in_the_header_row_not_over_the_last_line`; `test_selection_cards`, `test_screens_fit`, `test_order_status` pass (77/0). Pictures
+`05_province_before_125` (More over "Recruits: 8 a turn"), `05_province_after_100/125`, `05_army_after_100`, all looked at.
+
+## Ticket 07: the ruler card's danger line
+
+**What changed.** `Forecast.dangers` also returns `text_short` (who_short "the Clans' ~32 at Westwatch", the verdict in the one format without the
+reasons, no unit kinds). The army card's line uses it; the hover keeps every danger's full text (kinds, reasons, the stake). A ruler's army at its
+capital, stormed by a mixed stack of 32: about 12 lines before, 6 after (picture `07_danger_before_100` / `07_danger_after_100`); the capital's
+stake and the ruler's cost stay as a sentence each (newcomer rounds 5 and 7 asked for them: For Alex 10). Chronicle notices, the war horn and the
+fort panel keep their full text.
+**Proof.** New `test_the_danger_line_is_short_and_the_kinds_are_on_its_hover`; three older checks now read the short line and the full hover
+(`test_r10_fixes`: the same verdict; `test_losing_clarity`: the hover has the lead's whole warning). Focused run (odds_agree, losing_clarity, r10,
+fort_panel, newcomer7_foe, forecast, war_horn, chronicle, fog_forecast): 122/0, compile 640/0.
+
+## Ticket 16: strength at a glance
+
+**What changed.** (c) A plate counts what the card counts: fighters (units and the commander). (a) Every army plate's hover opens with "Fighters: 37 ·
+rough strength 598", the card's own two numbers ("≈" for a glimpse or a ghost). (b) With one of your armies selected, each rival army in clear sight
+wears ✓ (likely win), = (close) or ✕ (likely loss) on its plate: the march forecast's own test battles (24), worked off one a frame, kept for the
+turn, the verdict in words on the plate's hover. Shapes as well as colour. None under a glimpse, a ghost, a ruler's stand-in or on your own armies
+(no honest odds); fog stays.
+**Proof.** New `tests/test_strength_at_a_glance.gd` (4: plate = card count; hover numbers = the rival card's numbers; the marks match
+`Forecast.battle_odds`, are kept and not queued again; own armies never marked); two `test_fog_board` plate-count checks now count fighters.
+Focused run (glance, fog_board, plate_labels, board3d, map_screen, selection_cards, pointer_pick, newcomer6_teach, order tray/numbers): 177/0.
+Pictures `16_odds_before_100`, `16_odds_after_100/125` (a 30 stack ✕, a 5 stack ✓, a lone one ✓).
+**Not verified.** The hover text in a picture (tests only); marks on a 10+ stack screen (the queue is one a frame, so about a second for ten).
+
+## Ticket 06: the playback
+
+**Measured.** The Movement cap the ticket asks for is in since round 5 (`Armies.MOVE_CAP`, 4 s at 1x; `test_armies3d` pins it). Four seeded
+two-player games, every turn: the first Movement phase is 4.0 s with 9 armies marching and the longest whole playback 10.8 s (its battles, one
+after another). Not measured: a 10+ army late turn of three seats.
+**What changed.** The other half: after three skipped playbacks running (a click or Space) one notice offers "Skip them" (once, ever; a watched turn
+restarts the count). The setting is remembered (`skip_playback`), makes a resolved turn go straight to its report, and Watch this turn again still plays
+a turn. Settings > Turn playback > "Skip it" undoes it.
+**Proof.** New `tests/test_skip_playback_offer.gd` (4), `test_settings`, `test_screens_fit` (the box shares the speed's row: a row of its own overflowed 1280 x 720),
+`test_game`, `test_turn_flow` pass (65/0). Pictures `06_offer_after_125`, `06_settings_after_125`.
+**Not verified.** A real playback skipped three times in the window (the counting is tested through `note_playback`; the board's signal is one line).
+
+## Ticket 02: "Repeat last turn's recruits" (the full rally point is not built)
+
+**What changed.** When the last resolved turn recruited at this place, a button under the recruit rows (never above: a row must not move) says "Repeat
+last turn: 3 Spearmen and 2 Crossbowmen" and queues the same again, unit type by unit type, each checked as a click on its row would be (gold and the
+fort's limit still apply), as ordinary recruit orders cancellable in the tray. It is there for the whole turn and greys once recruits are ordered here.
+`RecruitRepeat` (pure) reads the session's history.
+**Not built.** The rally point: For Alex 6 has the design and why I stopped.
+**Proof.** New `tests/test_repeat_recruits.gd` (2); `test_recruit_quantity`, `test_cw2_recruit`, `test_selection_cards`, `test_table_geometry`, `test_order_status` pass
+(74/0). Picture `02_panel_after_100` (looked at).
