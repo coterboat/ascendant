@@ -813,7 +813,7 @@ func _bind() -> void:
 	arrow_layer = Control.new()
 	arrow_layer.name = "OrderArrows"
 	arrow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow_layer.size = MapLayout.SIZE
+	arrow_layer.size = MapLayout.board_size()
 	arrow_layer.draw.connect(_draw_order_arrows)
 	map_view.add_child(arrow_layer)
 	order_marks_2d = OrderMarks2D.new()
@@ -902,9 +902,11 @@ func _fit_map() -> void:
 	if map_view.size.x <= 0 or map_view.size.y <= 0 or arrow_layer == null:
 		return
 	var avail := hud.framing_area()
-	var s: float = min(avail.size.x / MapLayout.SIZE.x, avail.size.y / MapLayout.SIZE.y)
+	var board := MapLayout.board_size()  # ticket 08: each map has its own board (Noonfork's is nearly square)
+	arrow_layer.size = board
+	var s: float = min(avail.size.x / board.x, avail.size.y / board.y)
 	map_canvas.scale = Vector2(s, s)
-	map_canvas.position = avail.position + (avail.size - MapLayout.SIZE * s) / 2.0
+	map_canvas.position = avail.position + (avail.size - board * s) / 2.0
 	_apply_board_text_floor()
 	arrow_layer.scale = map_canvas.scale
 	arrow_layer.position = map_canvas.position

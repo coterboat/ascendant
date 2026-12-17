@@ -81,7 +81,9 @@ const PITCH_FAR := 60.0
 const PITCH_NEAR := 42.0
 const FOV := 30.0
 const DRAG_START := 6.0 ## pixels before a press becomes a pan
-const LAND := Rect2(-6, -6, 1012, 618) ## what "the whole map" frames (design units)
+## What "the whole map" frames (design units): the active map's board and a margin (1012 x 618 on the Twin Isle).
+static func land() -> Rect2:
+	return Rect2(Vector2(-6, -6), MapRegistry.board_size(active_map) + Vector2(12, 18))
 const FOCUS_ZOOM := 0.55
 ## Newcomer round 2: a province focused from a list, the Chronicle or C is framed with its neighbours round it, a step further out
 ## than a double-click's FOCUS_ZOOM (at that one, from the Chronicle, the player felt "zoomed in and off to the side").
@@ -1007,7 +1009,7 @@ func exit_closeup(instant: bool = false) -> void:
 	closeup = ""
 	var back: Dictionary = _pre_closeup.get("goal", {})
 	if back.is_empty():
-		back = rig_for(LAND.get_center(), 0.0)
+		back = rig_for(land().get_center(), 0.0)
 	goal = back.duplicate()
 	goal["yaw"] = 0.0
 	zoom = float(_pre_closeup.get("zoom", 0.0))
@@ -1072,7 +1074,7 @@ func _fit_area() -> Rect2:
 ## The ground point to look at so the whole land's centre lands on the centre of `area` (the camera's rig at the whole-land
 ## framing is set; the target slides a few times, the projection being nearly flat at the far pitch).
 func _centred_target(area: Rect2) -> Vector2:
-	var c := LAND.get_center()
+	var c := land().get_center()
 	if area.get_center().distance_to(size * 0.5) < 0.5:
 		return c
 	var t := c
@@ -1101,7 +1103,7 @@ func _compute_fit() -> void:
 		wv.rig = rig_for(look, 0.0)
 		wv.apply_rig()
 		var ok := true
-		for c in [LAND.position, Vector2(LAND.end.x, LAND.position.y), Vector2(LAND.position.x, LAND.end.y), LAND.end]:
+		for c in [land().position, Vector2(land().end.x, land().position.y), Vector2(land().position.x, land().end.y), land().end]:
 			var s: Vector2 = wv.project3(Vector3(c.x, 0.0, c.y)) / _scale()
 			if s.x < area.position.x + m or s.y < area.position.y + m or s.x > area.end.x - m or s.y > area.end.y - m:
 				ok = false
@@ -1119,7 +1121,7 @@ func _compute_fit() -> void:
 func _move_goal(v: Vector2) -> void:
 	_action_goal = {}  # the player took the camera: the playback's end leaves it where they put it
 	var t: Vector3 = goal["target"]
-	var p := Vector2(clampf(t.x + v.x, LAND.position.x, LAND.end.x), clampf(t.z + v.y, LAND.position.y, LAND.end.y))
+	var p := Vector2(clampf(t.x + v.x, land().position.x, land().end.x), clampf(t.z + v.y, land().position.y, land().end.y))
 	var h: float = maxf(wv.terrain.height_at(p), 0.0) * smoothstep(0.2, 0.6, zoom)
 	goal["target"] = Vector3(p.x, h, p.y)
 

@@ -174,3 +174,12 @@ func _scene_01() -> void:
 		_motion((tray.tokens()[1] as Control).get_global_rect().get_center())
 		await create_timer(1.5).timeout
 		await _shot("hover")
+
+
+## Ticket 08: a game of three on Noonfork, the whole board in view (the three capitals, equally far from the middle).
+func _scene_08() -> void:
+	await _start({"players": ["kingdom", "beasts", "candlewake"], "seed": 4, "map": "noonfork", "sieges": true, "independents": true,
+		"ai": {"beasts": "normal", "candlewake": "normal"}})
+	await _key(KEY_ESCAPE)
+	await _frames(30)
+	await _shot("board")

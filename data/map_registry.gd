@@ -12,7 +12,8 @@ class_name MapRegistry
 ##   capital_ids(id)             its capitals in map order: how many factions it seats (seats(id)); FactionData.capitals_for
 ##                               seats the factions on them (a row's own `capital`, then the capital whose "home" is that faction)
 ##   home_capital(id, faction)   the capital a map made for that faction gives it first ("" when none)
-##   positions(id)               {province id: Vector2} in the 1000 x 600 design space (ui/map_layout.gd, world3d/terrain3d.gd)
+##   board_size(id)              the design space the map is drawn on: 1000 x 600 on the Twin Isle, Noonfork's own (BOARD) square-ish one
+##   positions(id)               {province id: Vector2} in that design space (ui/map_layout.gd, world3d/terrain3d.gd)
 ##   symmetry(id)                {"mode": "mirror", "axis_x"} | {"mode": "rotate3", "centre", "scale", "axis_deg"} | {"mode": "none"}
 ##   twin_of(id, province)       {"canon": the province it repeats, "turn": thirds turned, "flip": mirrored}: drawn shapes repeat too
 ##   forts(id)                   the names of the provinces with a fort or a capital, in map order (the Codex's forts list)
@@ -117,6 +118,14 @@ static func symmetry(map_id: String) -> Dictionary:
 		"noonfork":
 			return {"mode": "rotate3", "centre": Noonfork.CENTRE, "scale": Noonfork.SCALE, "axis_deg": Noonfork.AXIS_DEG}
 	return {"mode": "none"}
+
+
+## The design space the map is drawn on, in units (the screens fit it to their framing area; the land is baked on a rect that holds
+## every map's board). The default map keeps 1000 x 600, so its drawing is what it was.
+static func board_size(map_id: String) -> Vector2:
+	if resolve(map_id) == "noonfork":
+		return Noonfork.BOARD
+	return Vector2(1000, 600)
 
 
 ## {province id: centre} in the design space.
