@@ -69,3 +69,43 @@ func test_one_rival_is_just_the_nearest() -> void:
 	assert_eq(errors, [])
 	var ai := _ai_for(s, CROWN)
 	assert_eq(ai._objective_for("crownkeep"), "fangridge")
+
+
+## 12-17 (the story review's finding 3): judging a siege of a rival's fort in the open, only that rival's armies come to its help; a
+## third faction's host next to the fort is no ally of the garrison (it counted as one, and whole hosts sat off a weak rival's fort).
+func _siege_view(with_wake: bool) -> GameState:
+	var errors := []
+	var s := GameState.create(4242, [CROWN, CLANS, WAKE], {"sieges": true}, {}, errors, NOON)
+	assert_eq(errors, [], "the game is created")
+	assert_true(s.sieges, "fixture: a game with sieges")
+	var keep := s.armies.filter(func(a): return a.owner == CROWN and a.ruler == null).slice(0, 1) \
+		+ s.armies.filter(func(a): return a.owner == CLANS and a.ruler == null).slice(0, 1) \
+		+ (s.armies.filter(func(a): return a.owner == WAKE and a.ruler == null).slice(0, 1) if with_wake else [])
+	s.armies.clear()
+	for a in keep:
+		s.armies.append(a)
+	var crown: Army = keep[0]
+	crown.location = "grimtor"
+	s.find_province("grimtor").owner = CROWN
+	for i in 25:
+		crown.units.append(Unit.new(s.find_faction(CROWN).unit_types[2], CROWN))
+	keep[1].location = "fangridge"
+	if with_wake:
+		var wake: Army = keep[2]
+		wake.location = "redfallow"
+		s.find_province("redfallow").owner = WAKE
+		for i in 60:
+			wake.units.append(Unit.new(s.find_faction(WAKE).unit_types[0], WAKE))
+	s.current_turn = 12
+	return s
+
+
+func test_a_third_faction_s_host_is_no_ally_of_the_garrison_in_the_open() -> void:
+	var rates := []
+	for with_wake in [false, true]:
+		var s := _siege_view(with_wake)
+		var ai := _ai_for(s, CROWN)
+		var crown := s.armies.filter(func(a): return a.owner == CROWN)
+		rates.append(float(ai._sieges._open_odds("fangridge", crown, true).rate))
+	assert_true(rates[0] > 0.5, "fixture: the Crown's host beats the Clans' garrison in the open: %s" % [rates])
+	assert_eq(rates[1], rates[0], "the Candlewake's host at Redfallow doesn't fight for the Clans: %s" % [rates])

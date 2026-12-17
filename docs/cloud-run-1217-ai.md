@@ -54,6 +54,28 @@ would never do. Ranked by cost and frequency (its counts, spot-checked where not
 7. The stand-off rule marching the capital garrison out before a walk-in (7 of 24 falls in games of three).
 8. Rulers dying in turn 1-4 fights against Free Holds at 95-100% odds (7 deaths in 5 games).
 
+## Finding 3: a third faction's host is no ally of a rival's garrison (kept)
+
+**Change:** `AISieges._open_odds` (the open-field battle a siege's start and stay rules judge: the garrison plus every enemy army within
+REACH of the fort) counts, in a game of three, only the fort owner's armies as coming to its help. Two-seat games keep the old count
+(byte gates untouched). Test: `test_ai_three_way_target.gd::test_a_third_faction_s_host_is_no_ally_of_the_garrison_in_the_open`
+(Crown 26 at Grimtor against the Clans' garrison of Fangridge: 95% alone, 40% before the fix once a Candlewake host of 61 stands at
+Redfallow; 95% with it after).
+
+| 60 games of three, seeds 1-60 | before (ticket 03 commit) | after |
+|---|---|---|
+| wins Crown / Clans / CW (25-42%) | 40.0 / **23.3** / 35.0 | 41.7 / **23.3** / 33.3 |
+| wins by seat 1 / 2 / 3 | 30.0 / 35.0 / 33.3 | 36.7 / 30.0 / 31.7 |
+| draws / unfinished / median length | 1 / 0 / 31 | 1 / 0 / 31 |
+| mean length; q75; games over 40 turns | 32.2; 42; 15 | 31.8; 37; 11 |
+| cheap capital falls (by loser Crown / Clans / CW) | 34 (14 / 7 / 20) | 36 (13 / 8 / 22) |
+| games changed | | 18 of 60 (winner in 6) |
+
+Faction and seat shares move by one or two games: noise at 60 games. The long tail is what it was meant to touch and it shortens
+(over 40 turns 15 -> 11; q75 42 -> 37); the median does not move. Cheap falls +2 is noise. Kept as a bug fix that clears its bar (no
+faction or seat further out of band than before; the Clans' 23.3% is the standing miss). Gates (`test_cw0_byte_gate`,
+`test_three_way_records`) pass.
+
 ## Ticket 03: the computer overrates walls with a small garrison (kept)
 
 **Read first.** Most of the ticket was already fixed by newcomer round 4's work (12-09): at Normal the defence of the capital against

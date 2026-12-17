@@ -1090,8 +1090,13 @@ func siege_orders(orders: Array) -> Array:
 ## {"rate", "label", "wins", "samples"} for `ours` (at `pid` or moving in) in the open against the garrison, with
 ## its cover, plus every enemy army within REACH moves of the fort, imagined inside too. This is the battle a
 ## sally or the breach would bring (§8.2's start and stay rules). "wins" is -1 for a rough guess.
+## 12-17 (the story review's finding 3): in a game of three only the fort owner's armies come to its help; a third faction's host
+## near the fort is no ally of the garrison (it counted as one, and "Not besieging ...: in the open we likely lose" held whole hosts
+## off a weak rival's fort). Two-seat games keep the old count (byte gates).
 func _open_odds(pid: String, ours: Array, essential: bool) -> Dictionary:
-	var extra: Array = ai._foes.filter(func(e): return e.location != pid and int(ai._d(e.location, pid)) <= REACH and not _pinned(e))
+	var owner := String(state.find_province(pid).owner) if EliminationRules.in_play(state) else ""
+	var extra: Array = ai._foes.filter(func(e): return e.location != pid and int(ai._d(e.location, pid)) <= REACH and not _pinned(e) \
+		and (owner.is_empty() or String(e.owner) == owner))
 	var foes: Array = ai._foes_at(pid) + extra
 	var ratio: float = ai._ratio(ours, foes, 1.0, _cover_factor())
 	if ratio >= AIPlayer.SURE_RATIO:
