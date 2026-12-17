@@ -8,10 +8,9 @@ Linux container, 4 cores, Godot 4.5.1. A sister lane (`claude/ascendant-tickets-
 **State:** the successor started from `main` at ~05:00Z when the first session's branch was not yet on GitHub, then merged that
 branch (dd2e507) in when it appeared (~05:55Z); everything of both is here. Game changes kept so far, each its own commit:
 **ticket 03** (a besieged capital judged by the storm's forecast; neutral in balance) and **the third-faction fix** (habit 6, games of
-three only; long tail shorter). Measuring now: **patch 04 / the garrison sized to the threat** (habit 3; the successor wrote the same
-change before reading patch 04, so its numbers stand for both). Full suite green on the ticket 03 commit (2,521 passed, 0 failed).
+three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the threat (habit 3), see Misses. Full suite green on the ticket 03 commit (2,521 passed, 0 failed); on the merge f6fb224, 2,521 passed and 1 failed in a worktree (`test_plates_steady::test_a_click_during_a_glide_lands_where_it_was_pressed`, a camera glide under load), which passes 6 of 6 on the same commit in the main checkout and touches nothing this lane changed.
 
-**Next steps, ranked:** (1) finish the garrison (pairs and three-way before/after, re-record the fixtures it moves); (2) patch 02
+**Next steps, ranked:** (1) patch 02
 (own gates) with 01 under it, measured; (3) the guard switch (06) both sides, the choice to Alex; (4) Harvest switch (07); (5) ticket
 04/05; (6) ticket 11 read again after the above. Patch 03 (rough odds to the 6th power) is not needed for ticket 03 any more (the
 capital's estimates are forecast-based) and is the riskiest; last.
@@ -159,6 +158,28 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 
 ## Misses
+
+### Habit 3, the garrison sized to the threat (patch 04; the successor's twin `04b-garrison-trim-miss.patch`): not kept
+
+`_size_garrison` keeps the strongest home armies only until they and this turn's recruits reach the ratio the recruits alone were
+asked for, and frees the rest (the note says so). Measured on top of the third-faction fix (fa4b2c1), same seeds, from a frozen tree.
+
+| | before (fa4b2c1) | garrison trim |
+|---|---|---|
+| three-way wins Crown / Clans / CW (25-42%) | 41.7 / **23.3** / 33.3 | 43.3 / **15.0** / 40.0 |
+| three-way seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 33.3 / 31.7 / 33.3 |
+| draws / unfinished / median | 1 / 0 / 31 | 0 / 1 / 30 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | 34 (12 / **12** / 16) |
+| three-way games changed (winner) | | 48 (15) |
+| pairs Crown-Clans (pooled, median) | Crown 53%, 20, 1 unfinished | Crown 53%, 19, 2 unfinished |
+| pairs Clans-CW (pooled, median) | Clans 37%, 20, 3 unfinished | Clans 37%, **25**, 0 unfinished, 1 draw |
+
+**What it showed:** the "turtle" is what keeps the Clans' capital: freed, their home armies leave and the capital falls cheaply
+half again as often (8 to 12), the Clans drop 8 points to 15.0%, and the Candlewake gain. In two-seat games it changes nothing for
+the loser (same shares) and makes Clans-Candlewake games longer. The habit the readers saw is real, but it is a symptom of being the
+weaker seat, not a cause of losing; it is the same lesson as ticket 14 (more garrison, fewer walk-ins) from the other side.
+(Crown-CW pair cells for this change were still running when it was judged; the three-way miss decides it.)
+
 
 None measured.
 
