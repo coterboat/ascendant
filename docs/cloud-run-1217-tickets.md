@@ -190,7 +190,9 @@ turn, the verdict in words on the plate's hover. Shapes as well as colour. None 
 `Forecast.battle_odds`, are kept and not queued again; own armies never marked); two `test_fog_board` plate-count checks now count fighters.
 Focused run (glance, fog_board, plate_labels, board3d, map_screen, selection_cards, pointer_pick, newcomer6_teach, order tray/numbers): 177/0.
 Pictures `16_odds_before_100`, `16_odds_after_100/125` (a 30 stack ✕, a 5 stack ✓, a lone one ✓).
-**Not verified.** The hover text in a picture (tests only); marks on a 10+ stack screen (the queue is one a frame, so about a second for ten).
+**Cost.** One rival's 24 test battles took 286 ms on this box (a 40-stack against the starting army, headless, with a newcomer game running): so a
+selection with ten rivals in clear sight is about 3 s of marks arriving one a frame, each frame a 0.3 s hitch; fewer test battles (the danger's 6) would be 4x cheaper but
+could disagree with the march forecast's verdict. **Not verified.** The hover text in a picture (tests only).
 
 ## Ticket 06: the playback
 
