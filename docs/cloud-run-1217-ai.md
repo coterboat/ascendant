@@ -26,7 +26,7 @@ the numbers in the section named:
 
 1. **The capital guard (card ASC-GUARD-1212; "The two open cards").** The most conservative reading was built: the 12-12 guard
    behind a switch, off. On: cheap capital falls 36 to 18 in 60 games of three, but seat 3 wins 18%, games of three run 7 turns longer
-   (a quarter past 40), and the Crown falls to 33% against the Candlewake. **My pick: leave it off** until something ends stand-offs
+   (a quarter past 40), and the Crown falls to 33% against the Candlewake. On fresh seeds 61-120 the same: walk-ins 38 to 25, 8 games stall to the turn cap, median 27 to 36, one seat (seat 1 there) at 16.7%. **My pick: leave it off** until something ends stand-offs
    (call 3); the guard and a game-ender together are the pair worth measuring. Or: turn `guard` on and accept the seat-3 and
    Crown-vs-Candlewake misses; or `guard_even` (fewer walk-ins closed for much the same cost: not recommended).
 2. **Harvest (card ASC-HARVEST-1212).** Built behind a switch, off. On: W3 14% (in band, Harvest-ruler games), the two Candlewake pairs
@@ -167,6 +167,20 @@ the far ring for HOLD_TARGET (65%). `guard_even`: the same, the far ring asking 
 | pairs Crown-Clans (pooled; median) | Crown 53%; 20 | Crown 49%; 23 | Crown 52%; 21 |
 | pairs Crown-CW (C3 40-60%) | Crown 42%; 22 | Crown **33%**; 24 (5 unfinished) | Crown **36%**; 24 |
 | pairs Clans-CW | Clans **37%**; 20 | Clans 41%; 23 | Clans **31%**; 21.5 (6 unfinished) |
+
+**Fresh seeds (61-120), guard off and on**, to test whether seat 3's drop is the guard or these seeds:
+
+| 60 games of three, seeds 61-120 | off | guard |
+|---|---|---|
+| wins Crown / Clans / CW | 36.7 / 23.3 / 36.7 | 36.7 / 25.0 / **25.0** |
+| seats 1 / 2 / 3 | 30.0 / 31.7 / 35.0 | **16.7** / 35.0 / 35.0 |
+| draws / **unfinished** / median; mean; over 40 turns | 2 / 0 / 27; 27.6; 7 | 0 / **8** / 36; 40.6; 28 |
+| games with a cheap capital fall (loser Crown / Clans / CW) | 38 (11 / 11 / 24) | 25 (11 / 6 / 13) |
+| games changed (winner) | | 58 (33) |
+
+On new seeds it is seat 1, not seat 3, that falls out of the band: **which seat suffers is seed noise; that one seat does is not**
+(each time one seat loses about half its wins). What holds on both seed sets: walk-ins down by a third to a half, games 7-9 turns
+longer at the median, and stalls to the turn cap (3 and 8 of 60). On these seeds the Candlewake fall to 25.0%.
 
 **Read:** the guard does what it is for (cheap falls halve with `guard`), and it costs what the 12-11/12-12 runs found: seat 3 out
 first more often (18 to 24 of 60, so it wins 18-20%), games of three 5-7 turns longer with a quarter of them past 40 turns, and the
