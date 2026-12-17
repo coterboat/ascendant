@@ -1,0 +1,109 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index 95a4f22..4630a8f 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -229,6 +229,8 @@ const RULER_JOIN_WIN := 0.65
+ ## Our ruler ends a turn where an enemy army could attack it only if its side would win as defender
+ ## at least this often.
+ const RULER_GUARD_WIN := 0.5
++const RULER_SPARE := true  # 12-17: the ruler sits out a fight the main army wins without it (_spare_ruler)
++const RULER_SPARE_WIN := 0.9
+ ## Sacrifice (b): from this turn on, when our income is at most this share of the strongest enemy's.
+ const SACRIFICE_TURN := 8
+ const SACRIFICE_INCOME_SHARE := 0.8
+@@ -2401,6 +2403,9 @@ func _ruler_moves() -> void:
+ 		else:
+ 			var dest: String = _moves.get(lead.id, lead.location)
+ 			var main_name := _province_name(dest)
++			var spare := _spare_ruler(dest, here) if harvest.is_empty() else ""
++			if not spare.is_empty():
++				options.append({"to": here, "via": "", "why": spare})
+ 			if here == lead.location or dest == here:
+ 				var why := "with the main army"
+ 				options.append({"to": dest, "via": str(_vias.get(lead.id, "")) if here == lead.location else "", "why": why})
+@@ -2472,6 +2477,24 @@ func _ruler_steps(target: String, why: String) -> Array:
+ 	return out
+ 
+ 
++## 12-17 (the story review's finding 8: rulers fell in battles their side won, five of seven on turns 1-4 against Free Holds at
++## 95-100%; a fallen ruler halves its kept power and leaves the seat without its ruler's gifts for turns): when the main army
++## attacks `dest` and wins there by the forecast at RULER_SPARE_WIN without the ruler, the ruler stays out of the fight where it is
++## (when that is safe) and rejoins after. Returns the note's reason, or "" when the ruler goes with the army as before.
++func _spare_ruler(dest: String, here: String) -> String:
++	var hold := _holds.has(dest)  # a Free Holds garrison is never in _foes (IND-1)
++	if not RULER_SPARE or dest == here or (_foes_at(dest).is_empty() and not hold) or not _foes_at(here).is_empty():
++		return ""
++	var friends := _armies_ending_at(dest)
++	if friends.is_empty() or not bool(_ruler_spot(here).ok):
++		return ""
++	var rate: float = _hold_rate(friends, dest) if hold else float(_attack_rate(friends, dest).rate)
++	if rate < RULER_SPARE_WIN:
++		return ""
++	return "out of the fight at %s: the main army wins it without %s (%s), and a ruler can fall even in a battle its side wins" % [
++		_province_name(dest), RulerRules.current_name(_state, _fid), _odds_words(rate)]
++
++
+ ## Whether our ruler can safely end the turn in `pid`, given the moves planned so far:
+ ## {"ok", "rate", "label", "kind"}. kind "attack": an enemy army holds `pid`, so the ruler would fight
+ ## beside our armies moving in, never alone, and only at RULER_JOIN_WIN or better with it. "guard": an
+diff --git a/tests/test_ai_ruler_spare.gd b/tests/test_ai_ruler_spare.gd
+new file mode 100644
+index 0000000..2ff895b
+--- /dev/null
++++ b/tests/test_ai_ruler_spare.gd
+@@ -0,0 +1,55 @@
++extends "res://tests/test_case.gd"
++## 12-17 (the story review's finding 8: in twenty computer games, rulers fell in battles their side won, five of seven on turns 1-4
++## against Free Holds at 95-100%): when the main army wins a fight without its ruler by the forecast at AIPlayer.RULER_SPARE_WIN,
++## the ruler stays out of it where it is safe and the note says why (AIPlayer._spare_ruler). A Harvest ruler still fights: its
++## Harvest needs it in the battle.
++
++const CROWN := "kingdom"
++const CLANS := "beasts"
++const WAKE := "candlewake"
++
++
++func _start() -> GameState:
++	var errors := []
++	var s := GameState.create(1, [CROWN, CLANS, WAKE], {"rulers": true, "sieges": true, "independents": true}, {}, errors, "noonfork")
++	assert_eq(errors, [], "the game is created")
++	return s
++
++
++func _plan(s: GameState, fid: String) -> Dictionary:
++	var ai := AIPlayer.new()
++	var orders := ai.plan_orders(s, fid, SeededRNG.new(3), "normal")
++	var moves := {}
++	for o in orders:
++		if o is MoveOrder:
++			moves[o.army_id] = o.to
++	return {"moves": moves, "notes": ai.last_plan_notes()}
++
++
++func _ruler_id(s: GameState, fid: String) -> String:
++	for a in s.armies:
++		if a.owner == fid and a.ruler != null:
++			return a.id
++	return ""
++
++
++func test_the_ruler_sits_out_a_fight_the_main_army_wins_without_it() -> void:
++	var s := _start()
++	var p := _plan(s, CLANS)
++	var ruler := _ruler_id(s, CLANS)
++	assert_false(p.moves.has(ruler), "the Ninth Fang stays at Fangridge: %s" % p.moves)
++	assert_true(p.moves.values().has("grimtor"), "the main army still attacks Grimtor's Free Holds: %s" % p.moves)
++	var said: Array = p.notes.filter(func(n): return String(n).contains("out of the fight at Grimtor"))
++	assert_eq(said.size(), 1, "%s" % [p.notes])
++	assert_true(String(said[0]).contains("a ruler can fall even in a battle its side wins"), String(said[0]))
++
++
++func test_a_harvest_ruler_still_fights_beside_its_army() -> void:
++	var s := _start()
++	var p := _plan(s, WAKE)
++	assert_eq(String(p.moves.get(_ruler_id(s, WAKE), "")), "chimehill", "Half-Death goes to Chimehill: %s / %s" % [p.moves, p.notes])
++
++
++func test_sitting_out_needs_a_surer_win_than_joining() -> void:
++	assert_true(AIPlayer.RULER_SPARE, "on in the game")
++	assert_true(AIPlayer.RULER_SPARE_WIN >= AIPlayer.RULER_JOIN_WIN, "sitting out needs a surer win than joining")

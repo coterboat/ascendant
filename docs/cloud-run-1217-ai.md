@@ -12,10 +12,10 @@ three only; long tail shorter). **Missed:** patch 04 / the garrison sized to the
 
 **Habit baseline on 0ae7ecf** (`habit_count.gd`, 60 games of three): 121 capitals taken, 39 of them in a battle outside standing walls an arriving army of the owner brought on (46 such battles, 39 lost); 109 sieges of a rival capital, 41 left by the besieger (17 at the breach); 209 of 4,126 seat-turns sitting at home with the most fighters (5.1%).
 
-**Measured and not kept:** patches 01, 01+02, 03, 04 (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
+**Measured and not kept:** patches 01, 01+02, 03, 04 and the ruler spare (Misses). **With Alex:** the guard and Harvest switches (both sides measured)
 and ticket 11's land-share readout (For Alex).
 
-**Next steps, ranked:** (1) the ruler kept out of fights its army wins without it (story finding 8; measuring); (2) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
+**Next steps, ranked:** (1) a Clans counterweight in games of three (the standing miss: 23.3%, first out 23-26 of 60);  If Alex says yes to the land win, build it with the computer
 playing for it and measure it with the guard on.
 
 ## For Alex
@@ -261,6 +261,26 @@ Balance-neutral, as a fix to an estimate should be; kept as a correctness fix wi
 
 
 ## Misses
+
+### Story finding 8, the ruler sits out a fight its army wins without it (`08-ruler-spare-miss.patch`): not kept
+
+`AIPlayer._spare_ruler`: when the main army attacks (an enemy army or a Free Holds garrison) and wins by the forecast at 90% or more
+without the ruler, a ruler with no Harvest stays where it is safe (the note: "out of the fight at Grimtor: the main army wins it
+without the Ninth Fang (likely win, 95%), and a ruler can fall even in a battle its side wins"). Aimed at rulers lost in won battles
+(7 deaths in 20 games, the Clans losing Warband Muster while leaderless).
+
+| 60 games of three | before (0ae7ecf) | ruler spare |
+|---|---|---|
+| wins Crown / Clans / CW | 41.7 / **23.3** / 33.3 | 36.7 / **20.0** / 40.0 |
+| seats 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 35.0 / 36.7 / 25.0 |
+| draws / unfinished / median | 1 / 0 / 31 | 1 / 1 / 31 |
+| cheap capital falls (loser Crown / Clans / CW) | 36 (13 / 8 / 22) | **44** (15 / **17** / 18) |
+| games changed (winner) | | 51 (26) |
+
+The Clans' capital falls cheaply twice as often: their ruler holding back at home or behind the host does not stop the walk-ins it
+was apparently deterring by marching with (and fighting beside) the main army, and the Candlewake gain. The pair cells were stopped
+once the three-way result decided it.
+
 
 ### Patch 03, the rough odds recalibrated (ratio to the 6th power, WALLS_ROUGH 0.15): not kept
 
