@@ -317,7 +317,7 @@ func test_every_moved_control_keeps_its_tooltip_and_codex_link() -> void:
 	assert_true(map.back_button.tooltip_text.contains("Save the game"), "Menu's tooltip")
 	assert_true(map.back_button.tooltip_text.contains("Esc"))
 	assert_true(map.find_child("VisionButton", true, false) == null and hud.system_button("vision") == null, "UX-2 retired the Vision map mode: no Vision button in the system row")
-	assert_true(hud.tray.tooltip_text.replace("\n", " ").contains("numbers are places in this list"), "the tray explains its numbers (UX-4)")
+	assert_true(hud.tray.tooltip_text.replace("\n", " ").contains("An order keeps its number all turn"), "the tray explains its numbers (UX-4)")
 	assert_true(hud.hint_label.tooltip_text.replace("\n", " ").contains("F1"), "the tray's line keeps the whole how-to")
 	assert_true(game.help_button.tooltip_text.contains("key and mouse"), "the ? names itself")
 	game.free()
