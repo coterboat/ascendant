@@ -21,10 +21,10 @@ read session.history()) is fixed in f6915c0 and its test file passes (45/0). Not
 | 06 playback | cap already in (4 s Movement); built the other half: offer to skip after 3 skips | b6760a5 |
 | 02 rally point | the ticket's small first step built ("Repeat last turn's recruits"); the full rally NOT built (For Alex 6) | ab2fe20 |
 | 15 rule question | already ruled and built 12-11; options page + numbers written earlier | 400ba25 |
-| newcomer round 16 | see its section at the end | |
+| newcomer round 16 | done: `docs/newcomer/round16.md` (18 turns, lost on 18, no crash); small fix: the repeat button moved above the recruit rows | 7833a80 |
 
-**Next steps if this session stops:** (1) the full suite result (if not at the end of this file, run `tests/runner.gd` on the head and fix
-what it names); (2) newcomer round 16 (`tools/qa/play/`, `docs/newcomer/round16.md`); (3) the full rally point of ticket 02 if Alex says yes.
+**Next steps if this session stops:** (1) the full suite once more on the head (last full run: 2546/1, the one failure fixed; later changes: the repeat button's place, docs);
+(2) round 16's proposed tickets (`docs/newcomer/round16.md`); (3) the full rally point of ticket 02 if Alex says yes.
 
 **Box gotchas** (this box, Godot 4.5.1 at /opt/godot): `xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . --script
 res://tools/shots/ticket_shots.gd -- --scene=NN --scale=1.0|1.25 --out=DIR --tag=after`; pictures take 1-3 min each. Never edit while a full suite
