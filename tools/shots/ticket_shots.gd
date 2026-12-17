@@ -235,3 +235,47 @@ func _scene_05() -> void:
 			break
 	await _frames(30)
 	await _shot("army")
+
+
+## An enemy army of `n` of its first unit kind in province `pid` (for the danger and strength scenes).
+func _enemy_stack(pid: String, n: int, kind_index: int = 0) -> Army:
+	var st: GameState = game.map.state
+	var foe := ""
+	for f in st.factions:
+		if f.id != _me():
+			foe = f.id
+			break
+	var a := Army.new()
+	a.id = st.new_army_id(foe)
+	a.owner = foe
+	a.location = pid
+	var f2 = st.find_faction(foe)
+	for i in n:
+		a.units.append(Unit.new(f2.unit_types[mini(kind_index, f2.unit_types.size() - 1)], foe))
+	st.armies.append(a)
+	return a
+
+
+## Ticket 07: the ruler's army with a big mixed enemy stack next door (a game without fog, so the danger is plain); the card's danger line.
+func _scene_07() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 5, "rulers": true, "sieges": true, "ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var mine: Army = null
+	for a in st.armies:
+		if a.owner == _me() and a.ruler != null:
+			mine = a
+			break
+	if mine == null:
+		mine = st.find_army("kingdom-1")
+	var next_door: String = String(st.find_province(mine.location).neighbors[0])
+	var foe := _enemy_stack(next_door, 14, 0)
+	var types = st.find_faction(foe.owner).unit_types
+	for k in [1, 2, 3]:
+		for i in 6:
+			foe.units.append(Unit.new(types[mini(k, types.size() - 1)], foe.owner))
+	game.map.set_state(st, _me())
+	await _frames(20)
+	game.map.select_army(mine.id)
+	await _frames(40)
+	await _shot("danger")

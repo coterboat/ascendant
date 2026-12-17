@@ -278,8 +278,9 @@ func test_a_provinces_danger_is_said_in_full_once() -> void:
 	map.select_army("kingdom-8")
 	var second := _node(map.details, "DangerLine") as Label
 	assert_true(second.text.begins_with("Danger here, if they attack you here: likely loss"), second.text)
-	assert_true(second.text.length() < first.length() / 2, "one short line: %s" % second.text)
-	assert_true(_flat(second.tooltip_text).contains(_flat(first.trim_prefix("Danger, ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
+	assert_true(second.text.length() < first.length(), "one short line: %s" % second.text)
+	var full := String(Forecast.dangers(s, CROWN, "crownkeep")[0].text)  # ticket 07: the lead's own line is short too; the whole warning is the hover's
+	assert_true(_flat(second.tooltip_text).contains(_flat(full.trim_prefix("Danger, ").left(40))), "the whole warning on hover: %s" % second.tooltip_text)
 	map.free()
 
 

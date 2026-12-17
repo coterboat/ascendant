@@ -594,7 +594,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 	var tip := ""
 	var codex := "battle_odds"
 	if not dangers.is_empty():
-		text = String(dangers[0].text)
+		text = String(dangers[0].get("text_short", dangers[0].text))  # ticket 07: one or two lines; the kinds are on the hover
 		if dangers.size() > 1:
 			text += " And %d more %s next to it." % [dangers.size() - 1, "rival" if dangers.size() == 2 else "rivals"]
 		tip = "%s %s" % ["\n\n".join(dangers.map(func(d): return String(d.text))), RulesCodex.text("battle_odds")]
@@ -617,7 +617,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 	if ruler:
 		var cost := Forecast.ruler_loss_text(state, viewing_faction_id)
 		if not cost.is_empty():
-			text += " Your ruler is here: if the battle is lost, it is lost too."
+			text += " Your ruler is here: lose, and it is lost too."
 			tip = "%s\n\n%s" % [tip, cost]
 	return {"text": text, "tip": tip, "codex": codex}
 
