@@ -218,3 +218,20 @@ func _scene_10() -> void:
 	_motion((tray.tokens()[2] as Control).get_global_rect().get_center())
 	await create_timer(1.6).timeout
 	await _shot("hover")
+
+
+## Ticket 05: a province card and an army card at rest (the "More" cue under or over the last line).
+func _scene_05() -> void:
+	await _load(save_path if not save_path.is_empty() else SAVE_11)
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var f = st.find_faction(_me())
+	game.map.select_province(f.capital)
+	await _frames(30)
+	await _shot("province")
+	for a in st.armies:
+		if a.owner == _me():
+			game.map.select_army(a.id)
+			break
+	await _frames(30)
+	await _shot("army")

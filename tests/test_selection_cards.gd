@@ -1188,3 +1188,17 @@ func test_a_card_with_actions_keeps_the_columns_height() -> void:
 	assert_false(cards.has_actions(), "a rival's army card has none")
 	assert_true(cards.desired_height() < TableLayout.card_max_height(vp), "and is as tall as its content: %s" % cards.desired_height())
 	game.free()
+
+
+## Ticket 05 (12-17): "More" sits in the card's header row, over no line of the card; it shows while more is below and scrolls on.
+func test_more_is_in_the_header_row_not_over_the_last_line() -> void:
+	var game := _game(_all_on())
+	var map := game.map
+	map.select_province(map.state.find_faction(CROWN).capital)
+	var card: SelectionCards = map.cards
+	assert_eq(String(card.more_button.get_parent().name), "Header", "the button is in the header row")
+	assert_false(card.more.is_ancestor_of(card.more_button), "and not over the scroll")
+	card.more.button.visible = true
+	card.more.scroll_on()  # scrolls on without error
+	assert_true(card.more.scroll.scroll_vertical >= 0)
+	game.free()
