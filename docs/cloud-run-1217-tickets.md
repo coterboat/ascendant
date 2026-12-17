@@ -6,8 +6,8 @@ Branch `claude/ascendant-tickets-1217`, from `main` b96837c. Newest entry last. 
 
 ## HANDOFF (12-17, kept current; last edit about 09:30Z)
 
-Branch `claude/ascendant-tickets-1217`. One commit a ticket; the log's order is the order of work. The full suite ran on 2edd062 (09:20-10:15Z): 2546 passed, 1 failed, 0 SCRIPT ERROR; the one failure (test_fog_ui: the repeat button
-read session.history()) is fixed in f6915c0 and its test file passes (45/0). Not re-run in full since; every other file is unchanged by that fix.
+Branch `claude/ascendant-tickets-1217`. One commit a ticket; the log's order is the order of work. **Full suite on head aac797e (10:41-11:35Z, headless, nothing edited while it ran): 2548 passed, 0 failed, 0 SCRIPT ERROR lines.** (The run before it,
+on 2edd062: 2546 passed, 1 failed, the fog-guard miss fixed in f6915c0.) Compile check 644 scripts, 0 failed.
 
 | ticket | state | commit |
 |---|---|---|
