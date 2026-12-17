@@ -11,6 +11,15 @@ Branch `claude/ascendant-tickets-1217`, from `main` b96837c. Newest entry last. 
 2. **Ticket 01, two small calls.** (a) A cancelled LAST order leaves no gap: the next order takes its number (a slip put right reads as
    the same order). A number cancelled in the middle is never handed out again that turn. (b) A road move sent another way ("Change
    route") keeps its number; it used to go to the end and take a new one.
+3. **The byte-gate fixture is stale on main at full depth, and I left it.** `tests/fixtures/cw0_legacy_digests.json`: 2 of 72 games
+   differ (turn 10 and turn 12), moved by your 12-11 relief rule (32ed9d9), unseen because the suite replayed 3 turns. It is a meant
+   change, so the fix is a re-record (`tools/cw0_gate.gd`, the ticket 09 file has the line), after which the test's depth can go from
+   8 to 12 for about 30 s more. I did not re-record: the AI lane is changing play tonight on another branch, and a gate should be
+   re-recorded once, by whoever merges.
+4. **Ticket 15 wants one word from you:** "keep as is" (the recommendation), or B (the army goes inside), C (an order choice), D (the
+   empty fort only). `docs/tickets-1210/15-options.md`. And `design/M3C_SIEGES.md` still describes the pre-12-11 relief rule.
+5. **Ticket 10:** while the tray's list of orders in words is on offer (words cut), a token's own tooltip is off; the list's lines
+   carry it. Say if you want both.
 
 ## Baseline (main b96837c)
 
@@ -57,3 +66,32 @@ test_table_hud`): 69 passed, 0 failed. Pictures: `10_hover_before_125` (one toke
 **Not verified.** "The map frames it" is checked as "the order's card opens in order mode" (the existing show_order path, which focuses
 the place); I did not measure the camera's end position. Also noted, not fixed: ticket 01 follow-up abaebe4 (a test I missed that still
 read the old numbering sentence).
+
+## Ticket 09: the byte gate replays 8 turns (was 3)
+
+Built by a helper agent in its own worktree, picked onto this branch (9807fad); its test re-run here: 7 passed, 0 failed.
+**What changed.** `tests/test_cw0_byte_gate.gd` replays 8 of the fixture's 12 turns for all 72 games (was 3), past the turns (4-7) where
+the magic games once went stale unseen; with `-- --slow-probes` (or `ASCENDANT_SLOW_PROBES=1`) it replays all 12. A new check keeps the
+default at 8 or more. The repo has no CI test job (`.github/workflows/main-push.yml` only wakes the director), so no workflow was
+invented; the nightly line is in the test's header and the ticket: `godot --headless --path . -s tools/cw0_gate.gd` (exits 1 on a
+mismatch).
+**Cost.** The test file takes 67 s at 8 turns (32 s at 3), 106 s at 12, measured with another suite running.
+**Proof it sees staleness.** One digest changed at turn 6 of `magic_fog_crown_first`: the test went red naming that turn; restored, green.
+**Found, not fixed (For Alex 3).** The full gate on main reports 2 of 72 games stale: `none_sieges_crown_first` from turn 10 and
+`magic_sieges_clans_first` on turn 12. Both match on 69d9ef7 and differ on 32ed9d9, the 12-11 relief rule (ticket 15's ruling). That
+commit's note "no two-seat record moved" was read off the 3-turn replay. The fixture is untouched. The default 8 turns would NOT have
+caught this one (turns 10 and 12): only the full depth does.
+
+## Ticket 15: the options, measured (nothing built)
+
+Built by the same helper (400ba25). `docs/tickets-1210/15-options.md` is the page; `tools/balance/own_fort_arrival.gd` made its numbers.
+**The finding that matters.** The ticket text is from 12-10; the 12-11 relief rule already changed the case players lost armies to. Today
+an army marching into its own fort with a garrison inside fights beside the whole garrison (in the open, the garrison with +2 cover).
+**Numbers** (51,840 staged games, real battles, 60 seeds a cell): with a garrison the fort is held 84% today (25% under the old
+"alone" rule); "goes inside, rival storms" 94%; "goes inside, rival waits for the breach" 86%; "held back, relieve next turn" 84%.
+With nobody inside: 25% today, 48% if it got inside and was stormed. In 60 computer games (1,391 turns): 12 such battles with a
+garrison, 5 reliefs, 1 at an empty fort.
+**Recommendation (first on the page).** Keep the 12-11 rule, build nothing more: going inside is worth about 2 points unless the rival
+storms, and would move the records again. The empty-fort gap is rare.
+**Not measured.** People; the computer's play under another rule; whole-game balance or length; rulers, commanders, engines, magic, the
+Candlewake, three seats. `design/M3C_SIEGES.md` §3.1, §3.6, §3.9 still describe the old relief rule (not edited: yours).
