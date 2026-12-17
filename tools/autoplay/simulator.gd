@@ -357,6 +357,9 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			break
 		var state := session.state()
 		var events: Array = session.turn_report().get("events", [])
+		var on_turn: Callable = options.get("on_turn", Callable())
+		if on_turn.is_valid():
+			on_turn.call(turn, turn_start, state, events)  # a diagnostic's look at the resolved turn (watch.gd); nothing changes
 		var found := check_invariants(prev, state, events)
 		if magic:
 			found.append_array(MagicLog.hp_ledger(prev, state, events, result.magic.hp))
