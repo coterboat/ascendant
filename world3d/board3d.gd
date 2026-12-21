@@ -961,8 +961,9 @@ func _snap_rig() -> void:
 
 ## A press on the board (a click, the start of a drag) stops a glide where the camera stands. Newcomer round 14 (ticket 17): the press
 ## snapped the camera to the glide's end (a double-click's, or a selection framed in view), so the click picked whatever was under the
-## pointer after the jump, not what the player pressed on.
-func _stop_glide() -> void:
+## pointer after the jump, not what the player pressed on. The overlay's plates and chips call it too: a press they take never reaches
+## the board, and the plate the player pressed on slid away from under the pointer.
+func stop_glide() -> void:
 	goal = wv.rig.duplicate()
 	wv.apply_rig()
 
@@ -1405,7 +1406,7 @@ func _gui_input(event: InputEvent) -> void:
 				_press = true
 				_drag = false
 				_press_pos = mb.position
-				_stop_glide()
+				stop_glide()
 				_drag_ground = unproject(mb.position)
 				if mb.double_click and not _playing:
 					var pid := pick_province(mb.position)
@@ -1425,7 +1426,7 @@ func _gui_input(event: InputEvent) -> void:
 			_press = mb.pressed
 			_drag = mb.pressed
 			if mb.pressed:
-				_stop_glide()
+				stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
 		elif CodexLink.is_open_click(mb):

@@ -443,6 +443,7 @@ func _build_province_plates() -> void:
 		gold.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 				if not (board.map.has_method("click_swallowed") and board.map.click_swallowed(gold.get_global_transform() * (e as InputEventMouseButton).position)):
+					board.stop_glide()
 					board.map.select_province(pid)  ## newcomer round 2: not where a card just closed
 				gold.accept_event())
 		stat_row.add_child(gold)
@@ -659,6 +660,7 @@ func _place_lens_chips(taken: Array) -> void:
 func _on_chip_input(event: InputEvent, pid: String, chip: Control) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and board != null and board.map != null:
 		chip.accept_event()
+		board.stop_glide()
 		board.map.select_province(pid)
 
 
@@ -1017,6 +1019,7 @@ func _build_army_plates() -> void:
 		var aid: String = a.id
 		pc.gui_input.connect(func(e: InputEvent):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				board.stop_glide()  ## a press stops a glide where the camera stands, on a plate as on the land beside it
 				board.click_army(aid, true, plate_cycles(aid))
 				pc.accept_event())
 		add_child(pc)
@@ -1541,6 +1544,7 @@ func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> Panel
 	## (as its hover does) and selects nothing, so the next click goes to the plate the player means
 	pc.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			board.stop_glide()
 			if _stack_open != key:
 				_stack_open = key
 				_stack_open_lead = String(pc.get_meta("lead", ""))
