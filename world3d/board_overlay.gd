@@ -803,26 +803,49 @@ func _update_focus_tip() -> void:
 		_focus_label.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
 		_focus_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_focus_tip.add_child(_focus_label)
+		_focus_tip.z_index = 1  ## newcomer round 16 (t07): the armies' plates and "+N" chips drew over its words
 		add_child(_focus_tip)
-	_focus_label.text = plate_tooltip(_plate_focus)
+	_focus_label.text = focus_text(_plate_focus)
 	_focus_tip.visible = true
 	_focus_tip.reset_size()
 	move_child(_focus_tip, get_child_count() - 1)
 	_dirty = true
 
 
-## The focus tip under its plate, kept inside the board (the plate moves with the camera).
+## The focus tip's words: the plate's tooltip without its last paragraph (how the board draws the province, which is in the hover and the
+## Lenses), and without the hover's own line breaks, since the tip wraps its lines itself. Newcomer round 16: it was half the screen tall.
+func focus_text(pid: String) -> String:
+	var out := []
+	for part in plate_tooltip(pid).split("\n\n"):
+		if not part.begins_with("On the board: "):
+			out.append(part if part.contains("\n  ") else part.replace("\n", " "))  ## a breakdown's rows keep their lines
+	return "\n\n".join(out)
+
+
+## The focus tip beside its plate, kept inside the part of the board nothing covers (the plate moves with the camera).
 func _place_focus_tip() -> void:
 	if _focus_tip == null or not _focus_tip.visible or not _plates.has(_plate_focus):
 		return
 	var root: Control = _plates[_plate_focus]["root"]
 	if _focus_tip.size.x <= 1.0:
 		_focus_tip.reset_size()
-	var at := Vector2(root.position.x + root.size.x * 0.5 - _focus_tip.size.x * 0.5, root.position.y + root.size.y + 6.0)
-	at.x = clampf(at.x, 8.0, maxf(8.0, size.x - _focus_tip.size.x - 8.0))
-	if at.y + _focus_tip.size.y > size.y - 8.0: ## no room below: above the plate
-		at.y = maxf(8.0, root.position.y - _focus_tip.size.y - 6.0)
-	_focus_tip.position = at.round()
+	var free: Rect2 = board.framing_area() if board != null else Rect2()
+	_focus_tip.position = tip_spot(Rect2(root.position, root.size), _focus_tip.size, free if free.has_area() else Rect2(Vector2.ZERO, size)).round()
+
+
+## Where a tip of `tip` size goes for a plate at `plate`, inside `free`: below it, above it, right of it, left of it, the first that fits;
+## else below, pushed inside. Newcomer round 16 (t07): with no room below it went above and lay under the toolbar.
+static func tip_spot(plate: Rect2, tip: Vector2, free: Rect2) -> Vector2:
+	var area := free.grow(-8.0)
+	var lo := area.position
+	var hi := Vector2(maxf(lo.x, area.end.x - tip.x), maxf(lo.y, area.end.y - tip.y))
+	var mid := plate.get_center() - tip * 0.5
+	var spots := [Vector2(clampf(mid.x, lo.x, hi.x), plate.end.y + 6.0), Vector2(clampf(mid.x, lo.x, hi.x), plate.position.y - tip.y - 6.0),
+		Vector2(plate.end.x + 6.0, clampf(mid.y, lo.y, hi.y)), Vector2(plate.position.x - tip.x - 6.0, clampf(mid.y, lo.y, hi.y))]
+	for at in spots:
+		if area.encloses(Rect2(at, tip)):
+			return at
+	return (spots[0] as Vector2).clamp(lo, hi)
 
 
 ## The garrison of `pid` as the viewer may state it: FogView.garrison_of (the fighters who defend it, commanders and a ruler
