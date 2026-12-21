@@ -188,13 +188,52 @@ func test_noonfork_provinces_stand_apart_on_the_board() -> void:
 	var at := MapRegistry.positions(NOON)
 	var ids := at.keys()
 	var least := 1.0e9
+	var board := MapRegistry.board_size(NOON)
 	for i in ids.size():
 		var p: Vector2 = at[ids[i]]
-		assert_true(p.x >= 60.0 and p.x <= 940.0 and p.y >= 60.0 and p.y <= 540.0, "%s stands inside the board (%s)" % [ids[i], p])
+		assert_true(p.x >= 60.0 and p.x <= board.x - 60.0 and p.y >= 30.0 and p.y <= board.y - 60.0, "%s stands inside the board (%s)" % [ids[i], p])
 		for j in range(i + 1, ids.size()):
 			least = minf(least, p.distance_to(at[ids[j]]))
 	print("    Noonfork: the closest two provinces are %.0f units apart" % least)
 	assert_true(least >= 115.0, "no two provinces crowd each other")
+
+
+# --- ticket 08: each map has its own board ----------------------------------------------------------
+
+func test_each_map_has_its_own_board_and_the_old_one_keeps_its_size() -> void:
+	assert_eq(MapRegistry.board_size(""), Vector2(1000, 600), "the Twin Isle's board is what it was")
+	assert_eq(MapRegistry.board_size("isle"), MapLayout.SIZE, "and MapLayout.SIZE still names it")
+	var b := MapRegistry.board_size(NOON)
+	assert_true(b.x / b.y > 0.9 and b.x / b.y < 1.3, "Noonfork's board is square-ish, not 5:3: %s" % [b])
+	MapLayout.use_map(NOON)
+	assert_eq(MapLayout.board_size(), b, "the layout draws the active map's board")
+	MapLayout.use_map("")
+	assert_eq(MapLayout.board_size(), Vector2(1000, 600), "and the default's again")
+	# (the active map is set without baking its land: use_map would start the bake)
+	var was := Board3D.active_map
+	Board3D.active_map = NOON
+	assert_eq(Board3D.land().size, b + Vector2(12, 18), "the 3D camera frames Noonfork's board")
+	Board3D.active_map = ""
+	assert_eq(Board3D.land(), Rect2(-6, -6, 1012, 618), "and the Twin Isle's, as before")
+	Board3D.active_map = was
+
+
+func test_noonfork_is_a_round_wheel_on_screen() -> void:
+	# The three capitals, as drawn: nearly the same distance from each other (611, 650, 611; it was 624 and 860 on the stretched
+	# wheel), and every province of one third as far from the middle as its twins in the others.
+	var at := MapRegistry.positions(NOON)
+	var caps := MapRegistry.capital_ids(NOON)
+	var centre: Vector2 = Noonfork.CENTRE
+	var d: Array = []
+	for i in 3:
+		d.append(at[caps[i]].distance_to(at[caps[(i + 1) % 3]]))
+	assert_true(float(d.max()) / float(d.min()) < 1.08, "capitals are about equally far apart: %s" % [d])
+	assert_true(Noonfork.SCALE.x / Noonfork.SCALE.y < 1.1, "the wheel is nearly a circle: %s" % [Noonfork.SCALE])
+	var wheel := func(p: Vector2) -> float: return ((p - centre) / Noonfork.SCALE).length()
+	for kind in Noonfork.THIRDS[0]:
+		var r0: float = wheel.call(at[String(Noonfork.THIRDS[0][kind])])
+		for k in [1, 2]:
+			assert_true(absf(r0 - wheel.call(at[String(Noonfork.THIRDS[k][kind])])) < 0.01, "the %s of third %d is as far out as the first's" % [kind, k])
 
 
 # --- seats and the free capital ---------------------------------------------------------------------
@@ -297,21 +336,22 @@ func test_noonfork_land_is_turned_three_ways() -> void:
 			turn[String(Noonfork.THIRDS[k][kind])] = String(Noonfork.THIRDS[(k + 1) % 3][kind])
 	var same := 0
 	var total := 0
+	var board := MapRegistry.board_size(NOON)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for n in 600:
-		var p := Vector2(rng.randf_range(0, 1000), rng.randf_range(0, 600))
+		var p := Vector2(rng.randf_range(0, board.x), rng.randf_range(0, board.y))
 		var here: String = t.province_at(p)
 		var c: Vector2 = Noonfork.CENTRE
 		var sc: Vector2 = Noonfork.SCALE
 		var q := c + ((p - c) / sc).rotated(TAU / 3.0) * sc
-		if here.is_empty() or q.x < -90 or q.x > 1090 or q.y < -90 or q.y > 690:
+		if here.is_empty() or q.x < -90 or q.x > board.x + 90 or q.y < -90 or q.y > board.y + 90:
 			continue
 		total += 1
 		if t.province_at(q) == turn[here]:
 			same += 1
 	print("    Noonfork land: %d of %d sampled points turn onto their twin's land" % [same, total])
-	assert_true(float(same) / maxf(1.0, total) >= 0.97, "the land turns with the map")
+	assert_true(float(same) / maxf(1.0, total) >= 0.95, "the land turns with the map (95%: the cells are square, the wheel a hair wide, ticket 08)")
 
 
 # --- whole games ------------------------------------------------------------------------------------

@@ -813,7 +813,7 @@ func _bind() -> void:
 	arrow_layer = Control.new()
 	arrow_layer.name = "OrderArrows"
 	arrow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow_layer.size = MapLayout.SIZE
+	arrow_layer.size = MapLayout.board_size()
 	arrow_layer.draw.connect(_draw_order_arrows)
 	map_view.add_child(arrow_layer)
 	order_marks_2d = OrderMarks2D.new()
@@ -902,9 +902,11 @@ func _fit_map() -> void:
 	if map_view.size.x <= 0 or map_view.size.y <= 0 or arrow_layer == null:
 		return
 	var avail := hud.framing_area()
-	var s: float = min(avail.size.x / MapLayout.SIZE.x, avail.size.y / MapLayout.SIZE.y)
+	var board := MapLayout.board_size()  # ticket 08: each map has its own board (Noonfork's is nearly square)
+	arrow_layer.size = board
+	var s: float = min(avail.size.x / board.x, avail.size.y / board.y)
 	map_canvas.scale = Vector2(s, s)
-	map_canvas.position = avail.position + (avail.size - MapLayout.SIZE * s) / 2.0
+	map_canvas.position = avail.position + (avail.size - board * s) / 2.0
 	_apply_board_text_floor()
 	arrow_layer.scale = map_canvas.scale
 	arrow_layer.position = map_canvas.position
@@ -1242,6 +1244,15 @@ func queue_recruit_with_ruler(unit_type_id: String) -> String:
 
 
 ## M3c S-3: queues one recruit at the fort `at` ("" for the capital). Returns "" or the rules' reason.
+## Ticket 02: queues last turn's recruits at `at` again, unit type by unit type, through queue_recruits (so each is checked as a click
+## would be and the status line says what was ordered). The number of units ordered.
+func repeat_last_recruits(at: String) -> int:
+	var total := 0
+	for r in orders.last_turn_recruits(at):
+		total += queue_recruits(String(r.unit_type), at, int(r.n))
+	return total
+
+
 func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	var before := _orders_about()
 	var forms := new_army_from_recruit(unit_type_id, at)

@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 ##     ends it at once; "first_game" is on during the player's first game (the first-game guide's hint not yet seen) and off after;
 ##   - the sentences: the placed orders by the tray's numbers, then the realm orders; each sentence is OrdersController.order_text (the
 ##     forecast the tray and the card show, never worked out again here) and its tooltip the tray token's;
-##   - the x cancels the right order and the numbers re-flow; a click focuses the order's place and opens its card;
+##   - the x cancels the right order and the other numbers stay (ticket 01); a click focuses the order's place and opens its card;
 ##   - the checks are the current-state needs (ChronicleModel.needs, the Read side's own function), and an order this turn that answers
 ##     one takes it off (a research order; a storm, a sally, a relief or a march away for a siege);
 ##   - the seal's pulse for a new player still starts once an order is queued and stops after two turns ended through the Plan;
@@ -249,7 +249,9 @@ func test_the_cross_cancels_the_right_order_and_a_click_focuses_it() -> void:
 	assert_eq(after.size(), before.size() - 1, "one order fewer")
 	assert_false(after.has(gone) and before.count(gone) == 1, "the second line's order is the one cancelled")
 	var shown: Array = _page(game).shown.sentences
-	assert_eq(shown.map(func(s): return int(s.number)).filter(func(n): return n > 0), range(1, c.placed_count() + 1), "the numbers re-flow")
+	var kept: Array = range(1, c.placed_count() + 2)
+	kept.erase(2)
+	assert_eq(shown.map(func(s): return int(s.number)).filter(func(n): return n > 0), kept, "ticket 01: the other orders keep their numbers (2 is a gap)")
 	assert_eq(_page(game).rows.size(), shown.size(), "the page follows at once")
 	# a click on the first line: its place, its card
 	var press := InputEventMouseButton.new()

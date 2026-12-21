@@ -182,7 +182,7 @@ func test_the_fort_panel_and_the_danger_line_say_their_scenarios_and_agree() -> 
 	assert_true(joined.text.contains(Forecast.odds_text(d.odds)), "the danger's own odds: %s" % joined.text)
 	map.select_army("kingdom-3")
 	var card := map.cards.holder.get_child(0) as ArmyCard
-	assert_true(card.danger_line != null and card.danger_line.text.contains(Forecast.odds_text(d.odds)), "the army card's danger has the same odds")
+	assert_true(card.danger_line != null and card.danger_line.text.contains(Forecast.odds_short(d.odds)), "the army card's danger has the same verdict")
 	map.free()
 
 

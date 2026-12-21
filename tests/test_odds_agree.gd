@@ -361,3 +361,29 @@ func test_a_danger_check_of_big_armies_stays_within_its_budget() -> void:
 		needs.append_array(ChronicleModel.danger_needs(s, CROWN)), 3)
 	assert_eq(needs.size(), found.size(), "the ruler's province is checked at the turn start")
 	assert_perf(start <= 250.0, "the turn start's danger work: %.0f ms (budget 250)" % start)
+
+
+## Ticket 07 (12-17): the ruler card's danger line was about 11 lines (every enemy unit kind, the capital's stake, the ruler's cost). It is
+## one or two now, "Danger, if they attack you here: <odds>. The Thornmane Clans' ~N at Westwatch could attack your armies at Crownkeep.", and the
+## kinds, with the long text, are on its hover.
+func test_the_danger_line_is_short_and_the_kinds_are_on_its_hover() -> void:
+	var s := GameState.with_sieges(99, {}, {"rulers": true})
+	var ruler: Army = s.armies.filter(func(a): return a.owner == CROWN and a.ruler != null)[0]
+	ruler.location = "crownkeep"
+	var mixed := Fx.units("tuskers", 14)
+	s.armies.append(Fx.army(s, ["beasts-9", CLANS, "westwatch", mixed]))
+	var ds := Forecast.dangers(s, CROWN, "crownkeep")
+	assert_eq(ds.size(), 1)
+	assert_true(String(ds[0].text_short).length() < String(ds[0].text).length(), "the short text is shorter")
+	assert_false(String(ds[0].text_short).contains("fighters of"), String(ds[0].text_short))
+	assert_true(String(ds[0].text_short).contains("~14"), "the army's size: %s" % ds[0].text_short)
+	var map := _map(s)
+	map.select_army(ruler.id)
+	var card := map.cards.holder.get_child(0) as ArmyCard
+	var line := card.danger_line
+	assert_true(line != null and line.text.begins_with("Danger"), "a danger line")
+	assert_true(line.text.length() <= 200, "one or two lines on the card, not a wall (%d characters): %s" % [line.text.length(), line.text])
+	assert_true(line.text.contains(Forecast.odds_short(ds[0].odds)), "with the verdict in the one format")
+	assert_true(line.tooltip_text.contains("fighters of the"), "the whole warning is on the hover: %s" % line.tooltip_text)
+	assert_true(line.tooltip_text.contains("Tuskers"), "the unit kinds are in the hover: %s" % line.tooltip_text)
+	map.free()

@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## A MARK is one dictionary per queued order, in orders() order:
 ##   index     the order's index in orders()
-##   number    its number: its place among the placed orders plus one, 0 for a realm order (research, spellbook, mandate)
+##   number    its number: given when the order was, kept for the turn (ticket 01); 0 for a realm order (research, spellbook, mandate)
 ##   class     "march", "recruit", "fortify", "siege" (a storm or a sally), "ritual", "muster" (a split, transfer, merge or swap),
 ##             "research", "spellbook" or "mandate"
 ##   realm     true for the three that have no number
@@ -23,8 +23,9 @@ extends RefCounted
 ## A BOARD MARK folds every recruit made at one place into one token (several recruits at a capital are one block of ghosts), and
 ## has "indices", "numbers" and "units" instead of one index and number (board_marks).
 ##
-## A number is a place in the list, never an id: cancelling an order or change_via (which sends a road move to the end) re-flows
-## the rest. A new list is read from the controller each time (marks), so nothing here can go stale.
+## Ticket 01: a number stays with its order for the turn. Cancelling an order leaves its number as a gap (gap_marks: the tray shows
+## it as an empty slot), and a road move sent another way keeps its number. A new list is read from the controller each time
+## (marks), so nothing here can go stale.
 
 const CLASS_ICON := {
 	"march": "march", "recruit": "recruit", "fortify": "walls", "siege": "siege", "ritual": "magic", "muster": "muster",
@@ -36,7 +37,9 @@ const CLASS_NAME := {
 	"research": "Research", "spellbook": "Battle spellbook", "mandate": "Mandate",
 }
 ## What a tooltip ends with: why the numbers move, and what a token without one is.
-const RENUMBER_NOTE := "The numbers are places in this list, not names: cancel an order, or send a road move another way (it goes to the end), and the orders after it move up. Right-click a token, or press its cross, to cancel it."
+const RENUMBER_NOTE := "An order keeps its number all turn: cancel one and the others keep theirs, on the board and here (the tray shows the cancelled number as an empty slot). Right-click a token, or press its cross, to cancel it."
+## Ticket 01: the hover of a cancelled number's empty slot in the tray.
+const GAP_NOTE := "You cancelled this order. Its number stays empty for the rest of the turn so your other orders keep theirs: the number you read on the board a moment ago still means the same order."
 const REALM_NOTE := "A realm order has no number: you give one a turn, and a new one replaces it in place."
 ## A label longer than this is cut (the tray token's text; the tooltip has the rest). Newcomer round 3 (1280x720): at 14 it cut
 ## "Storm Blackwood" and "2 Sunstone Adepts" to "Storm Blackwo…" with the tray half empty: the token has room for 150 px of words
@@ -74,13 +77,13 @@ static func marks(c: OrdersController) -> Array:
 	if c == null or c.state == null:
 		return out
 	var list := c.orders()
-	var placed := OrdersController.placed_in(list)
 	for i in list.size():
 		var o = list[i]
 		var cls := class_of(o)
 		if cls.is_empty():
 			continue
-		var m := {"index": i, "number": placed.find(i) + 1, "class": cls, "realm": placed.find(i) < 0, "icon": String(CLASS_ICON[cls]),
+		var number := c.number_of(i)
+		var m := {"index": i, "number": number, "class": cls, "realm": not OrdersController.is_placed(o), "icon": String(CLASS_ICON[cls]),
 			"label": "", "board": "", "place": "", "army": "", "to": "", "via": "", "units": 0}
 		_describe(c, i, o, m)
 		m["label"] = _cut(String(m.label))
@@ -132,7 +135,9 @@ static func board_marks(all: Array) -> Array:
 ## order. Each has "indices" and "numbers" (ascending) and "units", like a board mark.
 static func tray_marks(all: Array) -> Array:
 	var out := []
-	for m in all:
+	var by_number: Array = all.filter(func(m): return not bool(m.realm))
+	by_number.sort_custom(func(a, b): return int(a.number) < int(b.number))  # ticket 01: a changed road move keeps its number, not its place
+	for m in by_number + all.filter(func(m): return bool(m.realm)):
 		var mark: Dictionary = (m as Dictionary).duplicate()
 		mark["indices"] = [int(m.index)]
 		mark["numbers"] = [int(m.number)]
@@ -147,6 +152,25 @@ static func tray_marks(all: Array) -> Array:
 			continue
 		out.append(mark)
 	return out
+
+
+## Ticket 01: `tray` (tray_marks) with a gap mark where a number was cancelled: {"gap": true, "number", "numbers": [n], "class": "gap",
+## "realm": false, "index": -1, "indices": []}, each before the first token with a higher number (the realm tokens stay last).
+static func with_gaps(tray: Array, gaps: Array) -> Array:
+	var out := []
+	var left := gaps.duplicate()
+	for m in tray:
+		while not left.is_empty() and (bool(m.realm) or int(left[0]) < int(m.numbers[0])):
+			out.append(gap_mark(int(left.pop_front())))
+		out.append(m)
+	for n in left:
+		out.append(gap_mark(int(n)))
+	return out
+
+
+static func gap_mark(number: int) -> Dictionary:
+	return {"gap": true, "number": number, "numbers": [number], "class": "gap", "realm": false, "index": -1, "indices": [],
+		"icon": "", "label": "", "board": "", "place": "", "army": "", "to": "", "via": "", "units": 0}
 
 
 ## "3", "3, 6", "3-5": a token's number or numbers in words.
