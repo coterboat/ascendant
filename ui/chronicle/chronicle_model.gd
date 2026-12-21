@@ -772,7 +772,7 @@ static func capital_owner(state: GameState, pid: String) -> String:
 # --- needs (the current state, not events) --------------------------------------------------------
 
 ## The "needs you" lines the report builds from the state: research waiting for a choice (PathView.needs_you) and forts under siege
-## (FortView.needs_you). [{"key", "kind": "research" | "siege", "text", "province", "codex", "variant"}]. A research need goes once a
+## (FortView.needs_you). [{"key", "kind": "research" | "siege" | "danger" | "threat", "text", "province", "codex", "variant"}]. A research need goes once a
 ## research order is queued (`orders`). The Turn report's panel and the Chronicle both read this.
 static func needs(state: GameState, viewer: String, report_turn: int, orders: Array = []) -> Array:
 	var out := []
@@ -794,6 +794,9 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			out.append(d)
 		else:
 			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	for t in ThreatWatch.threats(state, viewer):  # newcomer round 16: two or three turns away, before it is a danger
+		out.append({"key": "threat.%s" % String(t.rival), "kind": "threat", "text": String(t.text), "province": String(t.province),
+			"codex": ThreatWatch.CODEX, "variant": "threat", "headline": String(t.title)})
 	return out
 
 
@@ -871,6 +874,8 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 				headline = "You besiege %s" % place
 			"danger":
 				headline = "Danger at %s" % place
+			"threat":
+				headline = String(n.headline)
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
 			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],

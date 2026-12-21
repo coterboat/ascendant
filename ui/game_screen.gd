@@ -722,6 +722,7 @@ func announce_turn_start() -> void:
 	announce_losses()
 	announce_ruler_lost()  # newcomer round 7: a ruler lost in battle, said the turn it happens
 	announce_dangers()
+	announce_threats()  # newcomer round 16: an army two or three turns from the capital, before it is at the gates
 	announce_auto_research()
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
@@ -974,6 +975,32 @@ func announce_dangers() -> String:
 	_add_notice(title if not title.is_empty() else "Danger at %s" % RulerRules._and_list(places), text)
 	if not title.is_empty():
 		_horn_plate()
+	return text
+
+
+## Newcomer round 16 (the capital fell on turn 18 to an army seen for four turns): when enemy armies you can see could be at your capital
+## in two or three turns, with enough to take it from what holds it now (ThreatWatch), a notice says so with the turns, the number and
+## the odds. Once per rival, and again only when it comes nearer or grows by half; the Chronicle's Needs you keeps it meanwhile.
+var _threats_told := {}  # "<faction id>|<session>" -> ThreatWatch.news' memory
+var _threats_noticed := {}  # "<faction id>|<turn>|<session>" -> true
+
+
+func announce_threats() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	if _threats_noticed.has(key):
+		return ""
+	_threats_noticed[key] = true
+	var seat := "%s|%d" % [fid, session.get_instance_id()]
+	if not _threats_told.has(seat):
+		_threats_told[seat] = {}
+	var fresh := ThreatWatch.news(ThreatWatch.threats(session.state_for(fid), fid), _threats_told[seat], session.turn_number())
+	if fresh.is_empty():
+		return ""
+	var text := "\n".join(fresh.map(func(t): return String(t.text)))
+	_add_notice(String(fresh[0].title), text)
 	return text
 
 
