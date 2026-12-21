@@ -701,8 +701,10 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 		return {"ok": false, "text": "This move can't be ordered: %s" % f.reason}
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
 	var others := arrival_text(army_id, to)  # newcomer round 6: who else could get there this turn
+	# Newcomer round 16: when rivals who could come make it anything but a likely win, that is said first, as the card's glance does.
+	var worst_first := not others.is_empty() and Forecast.loss_risky(arrival_odds(army_id, to))
 	if not siege.is_empty():
-		return {"ok": true, "text": siege if others.is_empty() else "%s %s" % [siege, others]}
+		return {"ok": true, "text": siege if others.is_empty() else ("%s %s" % ([others, siege] if worst_first else [siege, others]))}
 	var odds := move_odds(army_id, to)
 	var line := String(odds.line)
 	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
@@ -714,7 +716,7 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 		var p := view_state().find_province(to)
 		said = said.replace("%s is undefended:" % p.name, "Nobody holds %s now:" % p.name)  # newcomer round 6: empty now is not safe
 	var text := "Click to order this move. %s %s" % [said, line]
-	return {"ok": true, "text": text if others.is_empty() else "%s %s" % [text, others]}
+	return {"ok": true, "text": text if others.is_empty() else ("%s %s" % ([others, text] if worst_first else [text, others]))}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,
