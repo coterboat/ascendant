@@ -3247,8 +3247,8 @@ static func spell_worth(state: GameState, faction_id: String, spell_id: String) 
 	var each_now := chance_now / 100.0 * damage_now
 	var each_then := chance_then / 100.0 * damage_then
 	var less := each_now - each_then
-	var all_now := roundi(count * each_now)
-	var all_then := roundi(count * each_then)
+	var all_now := PortableMath.round_i(count * each_now)
+	var all_then := PortableMath.round_i(count * each_then)
 	var hitter_name := String(attacker.name)
 	var target_name := String(target.name)
 	var text := ""

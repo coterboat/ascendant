@@ -486,7 +486,7 @@ static func add_cost(odds: Dictionary, costs: Array) -> void:
 		fell += float(c.fell)
 		fighters = maxi(fighters, int(c.fighters))
 	var n := float(costs.size())
-	odds["cost"] = {"hp_pct": clampi(roundi(100.0 * lost / n), 0, 100), "fell": roundi(fell / n), "fighters": fighters, "battles": costs.size()}
+	odds["cost"] = {"hp_pct": clampi(PortableMath.round_i(100.0 * lost / n), 0, 100), "fell": PortableMath.round_i(fell / n), "fighters": fighters, "battles": costs.size()}
 
 
 ## Adds one test battle's "why" factors to `scores` (factor key -> summed impact from `perspective`'s point of view,
@@ -537,7 +537,7 @@ static func odds_summary(wins: int, scores: Dictionary, briefs: Dictionary, pers
 			reasons.append(briefs[neg[0]])
 	var name := _faction_name(perspective, state)
 	var text := "%s: %s won %d of %d test battles fought with these armies (%d%%)." % [
-		_cap(label), name, wins, samples, roundi(rate * 100)]
+		_cap(label), name, wins, samples, PortableMath.round_i(rate * 100)]
 	if not reasons.is_empty():
 		text += " Main reasons: %s." % "; ".join(reasons)
 	var cast := {}
@@ -1166,7 +1166,7 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 			continue
 		var m := _morale(sides, si, standing)
 		# M5-7: hp a side's own casters bled are not lost to the enemy, so the check leaves them out (0 without magic).
-		var lost_pct := roundi(100.0 * (side.hp_start - hp_now - side.bled) / maxi(1, side.hp_start))
+		var lost_pct := PortableMath.round_i(100.0 * (side.hp_start - hp_now - side.bled) / maxi(1, side.hp_start))
 		var entry := {"round": round_no, "morale": m.value, "parts": m.parts, "break_pct": break_pct(m.value),
 			"lost_pct": lost_pct, "hp": hp_now}
 		if side.magic:
@@ -2485,7 +2485,7 @@ static func _impact_deltas(sides: Array, before: Array) -> Array:
 ## `x` rounded to 1 / `per` (10.0: one decimal), as the double nearest that decimal, so the value
 ## survives a JSON round trip exactly (snappedf's multiply can land a bit off it: 4.6000000000000005).
 static func _dec(x: float, per: float) -> float:
-	return roundf(x * per) / per
+	return PortableMath.round_f(x * per) / per
 
 
 ## Feast of Victory's healing, read before _apply_losses applies it: [[fighter id, hp, max hp]] for each
@@ -2545,8 +2545,8 @@ static func _report(sides: Array, ctx: Dictionary, env: Dictionary, rounds: Arra
 	for s in sides:
 		var lost_count: int = s.lost.size()
 		losses.append(_losses_text(s))
-		var rate := 0 if s.attacks == 0 else roundi(100.0 * s.hits / s.attacks)
-		var avg := 0 if s.attacks == 0 else roundi(float(s.chance_sum) / s.attacks)
+		var rate := 0 if s.attacks == 0 else PortableMath.round_i(100.0 * s.hits / s.attacks)
+		var avg := 0 if s.attacks == 0 else PortableMath.round_i(float(s.chance_sum) / s.attacks)
 		var sr := {"faction": s.faction, "name": s.name, "armies": s.armies.duplicate(),
 			"roster": s.roster.duplicate(true),
 			"defender": s.is_defender, "fighters_start": s.count_start, "fighters_lost": lost_count,
@@ -2785,7 +2785,7 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 			var codex := ""  # M4-3: path factors carry their RulesCodex entry
 			var unit: String = s.trait_units.get(k, "")
 			var who := _poss(s.name)
-			var dmg := roundi(v)
+			var dmg := PortableMath.round_i(v)
 			match k:
 				"terrain":
 					var td: int = TERRAIN[env.terrain].defense
@@ -2818,7 +2818,7 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 				"commander":
 					# v is the damage beyond what the same gold in ordinary units would have dealt.
 					var cname := _commander_name(s)
-					var total := roundi(s.cmd_expected)
+					var total := PortableMath.round_i(s.cmd_expected)
 					c = "%s %s fought from the back line and dealt about %d damage, about %d more than the same gold in ordinary units would have" % [
 						who, cname, total, dmg] if won \
 						else "even though %s %s dealt about %d damage from the back line" % [who, cname, total]
@@ -2827,7 +2827,7 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 					c = "%s %s held their shield wall (+%d defense), turning aside about %d damage" % [who, unit, SHIELD_WALL_DEFENSE, dmg] if won \
 						else "even though %s %s held their shield wall" % [who, unit]
 				VOLLEY:
-					c = "%s %s shot over their own front rank, out of reach, for about %d damage" % [who, unit, roundi(s.volley_expected)] if won \
+					c = "%s %s shot over their own front rank, out of reach, for about %d damage" % [who, unit, PortableMath.round_i(s.volley_expected)] if won \
 						else "even though %s %s shot safely from the second rank" % [who, unit]
 				CHARGE:
 					c = "%s %s opened with a charge worth about %d extra damage%s" % [who, unit, dmg, " (the forest blunted it)" if env.terrain == "forest" else ""] if won \
@@ -2837,7 +2837,7 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 						else "even though %s %s went berserk" % [who, unit]
 				SKIRMISH:
 					var behind := _the(_most_hit(s.skirmish_targets))
-					c = "%s %s skirmished past the front line and hit %s behind it, for about %d damage" % [who, unit, behind, roundi(s.skirmish_reach)] if won \
+					c = "%s %s skirmished past the front line and hit %s behind it, for about %d damage" % [who, unit, behind, PortableMath.round_i(s.skirmish_reach)] if won \
 						else "even though %s %s skirmished past the front line to %s" % [who, unit, behind]
 				PACK_LEADER:
 					c = "%s %s drove the pack (+%d attack to every unit), adding about %d damage" % [who, unit, PACK_LEADER_ATTACK, dmg] if won \
@@ -2852,7 +2852,7 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 				WINGS:
 					# M4-3 (§9.6): the damage dealt to fighters only Wings could reach, like Skirmish's reach.
 					var struck := _the(_most_hit(s.wings_targets))
-					c = "%s %s flew over the line and struck %s, for about %d damage%s" % [who, unit, struck, roundi(s.wings_reach),
+					c = "%s %s flew over the line and struck %s, for about %d damage%s" % [who, unit, struck, PortableMath.round_i(s.wings_reach),
 						_wings_kill_tail(s)] if won else "even though %s %s flew over the line to strike %s" % [who, unit, struck]
 					codex = codex_id_for_trait(k)
 				IRON_HIDE:
@@ -3148,8 +3148,8 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 static func _luck_clause(sides: Array, lucky: int, other: int, luck: Array) -> String:
 	var ls: Dictionary = sides[lucky]
 	var os: Dictionary = sides[other]
-	var a := roundi(luck[lucky])
-	var b := roundi(luck[other])
+	var a := PortableMath.round_i(luck[lucky])
+	var b := PortableMath.round_i(luck[other])
 	var text := "both sides' hits did about as much damage as average rolls would"
 	if a > 0:
 		text = "%s hits did about %d more damage than average rolls would%s, and %s" % [
@@ -3159,8 +3159,8 @@ static func _luck_clause(sides: Array, lucky: int, other: int, luck: Array) -> S
 			_poss(os.name), -b, _luck_source(os, false), _luck_brief(ls, a)]
 	var rates := []
 	for s in [ls, os]:
-		var rate := 0 if s.attacks == 0 else roundi(100.0 * s.hits / s.attacks)
-		var exp_rate := 0 if s.attacks == 0 else roundi(float(s.chance_sum) / s.attacks)
+		var rate := 0 if s.attacks == 0 else PortableMath.round_i(100.0 * s.hits / s.attacks)
+		var exp_rate := 0 if s.attacks == 0 else PortableMath.round_i(float(s.chance_sum) / s.attacks)
 		rates.append("%s %d%% (about %d%% expected)" % [s.name, rate, exp_rate])
 	return "%s; hit rates: %s" % [text, ", ".join(rates)]
 
