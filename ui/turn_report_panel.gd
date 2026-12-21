@@ -135,7 +135,13 @@ func show_report(session: GameSession, computer_notes: Array = [], eyes: String 
 	var report := session.turn_report_for(eyes) if session != null else {}
 	var after: GameState = session.state_for(eyes) if session != null else null
 	fog_before = session.view_before(eyes) if session != null and bool(report.get("fog", false)) else null
+	_session = session
+	if viewer.is_empty() and session != null:  # the game is over: the one person who played it still reads their own battles
+		var people := session.players().filter(func(fid): return not session.is_computer(String(fid)))
+		if people.size() == 1:
+			report["reader"] = String(people[0])
 	show_report_data(report, viewer, session != null, after)
+	_session = null
 	if not viewer.is_empty() and after != null:
 		# UX-6 (§5.2): the current-state "needs you" lines are one pure function, ChronicleModel.needs, which the Chronicle reads too
 		var needs := ChronicleModel.needs(after, viewer, int(report.get("turn", 0)))
@@ -174,6 +180,7 @@ func show_report_data(report: Dictionary, viewer: String = "", rebuild: bool = f
 	victory_label.text = "\n".join(victory_texts)
 	victory_box.visible = not victory_texts.is_empty() and not hold_ending
 	_show_highlight(events, viewer, state)
+	var reader := viewer if not viewer.is_empty() else String(report.get("reader", ""))
 
 	var current_phase := ""
 	var sieges := state != null and state.sieges
@@ -187,7 +194,10 @@ func show_report_data(report: Dictionary, viewer: String = "", rebuild: bool = f
 			current_phase = phase
 			rows_box.add_child(_phase_heading(phase))
 		rows_box.add_child(_event_row(e, String(row.text), state != null))
-		if fog_label.visible and fog_before != null:
+		var why_missed := ForecastMiss.for_session(_session, e, reader)  # newcomer round 16: why a "likely win" was lost
+		if not why_missed.is_empty():
+			rows_box.add_child(_forecast_row(why_missed))
+		elif fog_label.visible and fog_before != null:
 			var missed := FogView.missed_text(e, viewer, fog_before)  # M5-2: what you didn't see
 			if not missed.is_empty():
 				rows_box.add_child(_missed_row(missed))
@@ -545,6 +555,10 @@ func show_lost(lines: Array) -> void:
 const WRAP_W := 620.0
 
 
+## The session show_report is reading, only while it fills the rows (ForecastMiss asks it for the reader's view and orders).
+var _session: GameSession = null
+
+
 ## M5-2 (§2.8): "What you didn't see: ..." under a battle you fought, linked to the odds-against-what-you-can-see entry.
 func _missed_row(text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -565,6 +579,18 @@ func _missed_row(text: String) -> HBoxContainer:
 	l.tooltip_text = TooltipText.plain("What you didn't see", "The enemy that fought you was not what you saw at the start of the turn: armies can join during a turn, and a glimpse rounds what it shows. %s" % RulesCodex.text("view_odds"))
 	CodexLink.attach(l, "view_odds", codex_requested.emit)
 	row.add_child(l)
+	return row
+
+
+## Newcomer round 16: why a battle ordered on a "likely win" was lost (ForecastMiss), under its line.
+func _forecast_row(text: String) -> HBoxContainer:
+	var row := _missed_row(text)
+	row.name = "ForecastMissed"
+	var l := row.get_child(1) as Label
+	l.name = "ForecastMissedText"
+	l.text = text
+	l.tooltip_text = TooltipText.plain("What the forecast didn't count", "A forecast fights the armies you can see where you are going, 24 times over. Orders are given at the same time, so others can march in, and fog hides some of them. %s" % RulesCodex.text("battle_odds"))
+	CodexLink.attach(l, ForecastMiss.CODEX, codex_requested.emit)
 	return row
 
 

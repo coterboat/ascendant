@@ -1800,12 +1800,18 @@ func open_battle_report(event: Dictionary) -> void:
 	_show_battle_report(event)
 
 
+## Whose battles a report explains: viewer(), or, once the game is over, the one person who played it.
+func _reader() -> String:
+	var people := session.players().filter(func(fid): return not session.is_computer(String(fid))) if session != null else []
+	return String(people[0]) if people.size() == 1 else viewer()
+
+
 ## The battle report viewer on top of the turn report, coloured by seat.
 func _show_battle_report(event: Dictionary) -> void:
 	_bind()
 	var state: GameState = map.state if session else null  # M5-2: the viewer's own view
 	var seats: Array = session.players() if session else []
-	battle_viewer.show_event(event, state, seats)
+	battle_viewer.show_event(event, state, seats, ForecastMiss.for_session(session, event, _reader()))
 	_raise(battle_viewer)
 	_set_battle_audio(true)
 

@@ -113,9 +113,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
+var _forecast_missed := ""  # newcomer round 16: why a "likely win" was lost (ForecastMiss), under the why
+
+
 ## Shows the report a battle event carries. Returns false, showing a plain message instead, when the
 ## event has no detailed report.
-func show_event(event: Dictionary, state: GameState = null, seats: Array = []) -> bool:
+func show_event(event: Dictionary, state: GameState = null, seats: Array = [], forecast_missed: String = "") -> bool:
+	_forecast_missed = forecast_missed
 	_event = event.duplicate(true)
 	_seats = seats.duplicate()
 	_show_watch(_event)
@@ -135,6 +139,7 @@ func show_event(event: Dictionary, state: GameState = null, seats: Array = []) -
 ## Shows an AutoBattleResolver report dictionary (the "report" of a battle result).
 func show_report(report: Dictionary, state: GameState = null, seats: Array = []) -> bool:
 	_event = {}
+	_forecast_missed = ""
 	_seats = seats.duplicate()
 	_show_watch({})
 	if report.is_empty():
@@ -252,6 +257,10 @@ func _add_why() -> void:
 	var why_label := _text(inner, why_text, _why_tooltip(), 24, UiPalette.TEXT_PRIMARY)
 	why_label.name = "WhyLabel"
 	CodexLink.attach(why_label, _why_entry(), codex_requested.emit)
+	if not _forecast_missed.is_empty():
+		var miss := _text(inner, _forecast_missed, _tip("What the forecast didn't count", RulesCodex.text("battle_odds")), 20, UiPalette.GILT)
+		miss.name = "ForecastMissedLabel"
+		CodexLink.attach(miss, ForecastMiss.CODEX, codex_requested.emit)
 
 
 func _add_sides() -> void:

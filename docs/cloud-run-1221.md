@@ -48,8 +48,9 @@ Not tested: closing the window with its X button.
 - **March card:** when rivals next door could also arrive and that isn't a likely win, the first line (red) is "Likely loss 0/24 if the
   Clans' ~4 come too"; the paragraph starts with it too. Forecast wording only, no rule changed.
 - **Warning before they arrive:** "The Clans can reach Crownkeep in 2 turns", with about how many and your odds, at the turn start, in the
-  Chronicle's Needs you and in the codex (`rules/threat_watch.gd`). Only what you can see counts. In two three-seat computer games each
-  capital that fell had been warned about first, one to three turns ahead; about 2-4 notices a seat. A small sample.
+  Chronicle's Needs you and in the codex (`rules/threat_watch.gd`). Only what you can see counts. In four three-seat computer games
+  7 of the 8 capitals that fell had been warned about first, one to eight turns ahead; the eighth (seed 2, the Candlewake) got only the
+  same-turn danger line. (The commit message says "each capital": that was wrong.) About 2-4 notices a seat. A small sample.
 
 ## Art I'd want
 
