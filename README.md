@@ -68,6 +68,25 @@ Screenshot walk (look at what a player sees before calling a visual change done)
 
 `--defaults` plays the game a new player gets (every system on, the new game screen left as it ships) and `--fresh` uses no settings file, so the first-game guide shows; switch single systems on instead with `--rulers`, `--paths`, `--sieges`, `--fog`, `--magic`, `--independents`.
 
+The whole suite in parallel parts, one process per test file (run it on a tree nobody is editing):
+
+```sh
+tools/test_parallel.sh /tmp/out                 # every file
+tools/test_parallel.sh /tmp/out test_ai,siege   # only the files whose names contain one of these
+```
+
+The Windows build (`build/windows/Ascendant.exe` with `Ascendant.pck` beside it; needs Godot 4.5.1's export templates):
+
+```sh
+python tools/export_windows.py path/to/godot
+```
+
+Playtest Notes: while playing, **F2** on any screen keeps a picture and asks "What just happened?" (Enter saves, Esc throws it away). Notes and a light session log go to `user://playtest/<UTC start time>/` and nowhere else (on Windows `%APPDATA%\Godot\app_userdata\Ascendant\playtest\`). They never run headless or in a `-s` script run unless asked with `-- --playtest-notes`; `-- --no-playtest-notes` turns them off. To read the newest session as one page:
+
+```sh
+python tools/playtest/read.py
+```
+
 ### layout
 
 - `rules/`: pure game-rules code. No `Node`, scene, or UI dependencies, so it can be unit-tested and replayed from a seed.

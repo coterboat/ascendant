@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 
 World3DLaunch="*res://world3d/launch.gd"
 Audio="*res://ui/audio.gd"
+Playtest="*res://ui/playtest/playtest_notes.gd"
 
 [display]
 
