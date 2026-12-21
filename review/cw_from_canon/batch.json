@@ -1,0 +1,171 @@
+{
+ "batch": "cw_from_canon",
+ "title": "Candlewake portraits and codex pictures cut from your own Good concept art",
+ "items": [
+  {
+   "id": "half_death",
+   "kind": "image",
+   "label": "Half-Death (ruler) portrait",
+   "file": "portraits/half_death.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/rulers/half_death.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "mother_tallow",
+   "kind": "image",
+   "label": "Mother Tallow (ruler) portrait",
+   "file": "portraits/mother_tallow.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/rulers/mother_tallow.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "lamplighter",
+   "kind": "image",
+   "label": "Lamplighter (commander) portrait",
+   "file": "portraits/lamplighter.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/candlewake/lamplighter.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "wickwardens",
+   "kind": "image",
+   "label": "Wickwardens portrait",
+   "file": "portraits/wickwardens.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/candlewake/wickwardens.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "gleaners",
+   "kind": "image",
+   "label": "Gleaners portrait",
+   "file": "portraits/gleaners.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/candlewake/gleaners.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "hundred_wick",
+   "kind": "image",
+   "label": "Hundred-Wick portrait",
+   "file": "portraits/hundred_wick.webp",
+   "group": "portraits",
+   "text": "",
+   "takes": [],
+   "target": "assets/portraits/candlewake/hundred_wick.webp",
+   "meta": {
+    "context": "Cut from candlewake_host_war.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "codex_long_vigil",
+   "kind": "image",
+   "label": "Codex page picture: long_vigil",
+   "file": "codex/long_vigil.webp",
+   "group": "codex",
+   "text": "",
+   "takes": [],
+   "target": "assets/concept/codex/long_vigil.webp",
+   "meta": {
+    "context": "Cut from candlewake_capital__art_r3b.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "codex_fighting_the_candlewake",
+   "kind": "image",
+   "label": "Codex page picture: fighting_the_candlewake",
+   "file": "codex/fighting_the_candlewake.webp",
+   "group": "codex",
+   "text": "",
+   "takes": [],
+   "target": "assets/concept/codex/fighting_the_candlewake.webp",
+   "meta": {
+    "context": "Cut from candlewake_tide.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "codex_the_wake",
+   "kind": "image",
+   "label": "Codex page picture: the_wake",
+   "file": "codex/the_wake.webp",
+   "group": "codex",
+   "text": "",
+   "takes": [],
+   "target": "assets/concept/codex/the_wake.webp",
+   "meta": {
+    "context": "Cut from candlewake_melt.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "codex_path_candlewake",
+   "kind": "image",
+   "label": "Codex page picture: path_candlewake",
+   "file": "codex/path_candlewake.webp",
+   "group": "codex",
+   "text": "",
+   "takes": [],
+   "target": "assets/concept/codex/path_candlewake.webp",
+   "meta": {
+    "context": "Cut from candlewake_lineup.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "codex_wick",
+   "kind": "image",
+   "label": "Codex page picture: wick",
+   "file": "codex/wick.webp",
+   "group": "codex",
+   "text": "",
+   "takes": [],
+   "target": "assets/concept/codex/wick.webp",
+   "meta": {
+    "context": "Cut from candlewake_wickwardens.png, which is canon (Good). In game now: no picture (a letter card, or a page without a plate). Accepting installs it; the Candlewake base (ASC-CW-BASE) is still unjudged, so nothing was installed.",
+    "made_with": "tools/art/candlewake_from_canon.py",
+    "status": "candidate"
+   }
+  }
+ ]
+}
