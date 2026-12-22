@@ -86,9 +86,36 @@ func test_the_screen_says_close_once_and_the_count_with_the_horn() -> void:
 	var horns := game.horn_plays
 	assert_true(game.announce_land().contains("Take a province from them"), "then the count")
 	assert_eq(game.horn_plays, horns + 1, "with the war horn")
+	# the plaque keeps to two rows beside an open Chronicle, so it never comes down over the system row
+	var hud := game.map.table()
+	game._refresh_opponents()
+	assert_true(hud.land_label.visible, "the line shows")
+	var tags := hud.opponent_slot.find_children("Under", "HBoxContainer", true, false)
+	assert_eq(tags.size(), 2)
+	hud.chronicle_open = false
+	hud.compact = false
+	hud.fit_opponents()
+	assert_true(tags.all(func(t): return t.visible), "with room, the tags show too")
+	hud.chronicle_open = true
+	hud.fit_opponents()
+	assert_true(tags.all(func(t): return not t.visible), "beside the Chronicle they give way")
+	hud.land_label.visible = false
+	hud.fit_opponents()
+	assert_true(tags.all(func(t): return t.visible), "and come back when the line goes")
 	game.free()
 	Board3D.active_map = was_map
 	Board3D._terrain = was_land
+
+
+func test_the_results_headline_says_by_land() -> void:
+	var s := _state()
+	_give(s, CLANS, 12)
+	s.land_held = {CLANS: 2}
+	var v := VictoryCheck.summary(s, THREE, VictoryCheck.check(s, THREE), 2, 2, 0)
+	var screen := VictoryScreen.new()
+	screen.show_victory(v, s, THREE)
+	assert_eq(screen.headline_label.text, "Thornmane Clans wins by land")
+	screen.free()
 
 
 func test_how_to_play_knows_both_ways_to_win() -> void:

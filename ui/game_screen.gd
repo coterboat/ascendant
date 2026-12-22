@@ -2407,6 +2407,7 @@ func _refresh_opponent_labels() -> void:
 		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
 		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
 		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
+	hud.fit_opponents()
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
 		var name_label := stack.find_child("OpponentName", true, false) as Label

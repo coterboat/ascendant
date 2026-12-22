@@ -433,6 +433,7 @@ func relayout() -> void:
 	# the right and the click landed on the tray; now an order never moves the seal, and a token never moves the ones before it.
 	bottom_row.offset_right = -(PLAQUE_MARGIN.x + taken)
 	_fit_tray(vp.x - taken)
+	fit_opponents()
 	var card := _piece("card")
 	if card != null and is_instance_valid(card) and card.has_method("fit"):
 		card.call("fit", TableLayout.card_max_height(vp, chronicle_open))
@@ -454,6 +455,14 @@ func relayout() -> void:
 		if placed_piece != null:
 			_apply(placed_piece, _last_rects[kind])
 	layout_changed.emit()
+
+
+## The opponent plaque keeps to two rows where it has little width (the Chronicle open, or a narrow window): while the land win's line
+## shows, the rivals' tags give it their row. With three rows the plaque came down over the system row's buttons.
+func fit_opponents() -> void:
+	var give_way := land_label.visible and (chronicle_open or compact)
+	for under in opponent_slot.find_children("Under", "HBoxContainer", true, false):
+		under.visible = not give_way
 
 
 ## UI-CLUTTER (#238): the tray and the seal keep inside the bottom band left of an open Chronicle: the tray's strip gets what the band
