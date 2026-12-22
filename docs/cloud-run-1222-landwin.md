@@ -16,7 +16,7 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 
 ## HANDOFF (kept current)
 
-**State:** pushed; the two-seat replay is still running. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
+**State:** pushed; a second try at the Clans' weak builds is being measured. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
 pictures and the two-seat bench rows changed after it.
 
 | commit on top of 1221 | what | to undo |
@@ -97,7 +97,7 @@ rules are the same in play as well as on paper. Its only harness difference: 122
 
 ![the four cells](cloud-run-1222-shots/four-cells.png)
 
-| two seats, seeds 1-30, both orders (measured on the old line) | guard off | guard on |
+| two seats, seeds 1-30, both orders (old line; replayed on this tree, guard off: the same to the last figure) | guard off | guard on |
 |---|---|---|
 | Crown - Clans (40-60%) | Crown 53%; median 20; 1 stall | Crown 49%; 23; 1 |
 | Crown - CW | Crown 42%; 22; 0 | Crown **33%**; 24; 5 |
@@ -211,7 +211,7 @@ rivals." with:
 - The Clans proposal was measured by replaying the 39 games it touches; the other 81 are the shipped rows. Three were replayed from the
   switch itself and matched.
 - Older script errors seen in the bench logs, not from this lane and not traced: `find_faction` on Nil, `forecast.gd:961`.
-- The two-seat cells above are from the old line. A replay on the merged tree, as shipped, is running.
+- The two-seat cells with the guard ON are from the old line; with it off they were replayed on this tree and match exactly.
 - This play was not benched on 1221's generated maps, nor with the computer on Easy.
 - Hotseat: the notice is built per seat; no hotseat game was played through a land win.
 - One rules oddity on the old line (guard only, seed 78, turn 31): Ravenhold held only Candlewake armies but belonged to the Clans. No rule
