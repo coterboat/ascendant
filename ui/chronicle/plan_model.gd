@@ -18,7 +18,7 @@ const WHOLE := 140
 ## A SENTENCE is {"index" (into orders()), "number" (0 for a realm order), "realm", "class" (OrderMarks.class_of), "title" (its class's
 ## name: "March"), "icon" (UiIcons), "text" (the whole sentence, order_text), "head" (the sentence, or its first sentence when it is
 ## longer than WHOLE: the order itself), "forecast" (a march into a fight: the battle odds line as order_text has it, cut to its first sentence; "" for
-## the rest), "tip", "codex" (its codex entry), "place" (the province its board mark stands in, "" for a realm order)}. The page shows
+## the rest), "risky" (that forecast is a likely loss: the page writes it in red), "tip", "codex" (its codex entry), "place" (the province its board mark stands in, "" for a realm order)}. The page shows
 ## the head and the forecast, the whole sentence and its breakdown on hover: the essential line visible, the rest a hover away.
 
 ## When the seal opens the Plan first: ChronicleSettings.review, and whether this is the player's first game.
@@ -42,11 +42,13 @@ static func sentence(c: OrdersController, index: int) -> Dictionary:
 	var number := c.number_of(index)
 	var text := c.order_text(index)
 	var forecast := ""
+	var risky := false  # newcomer round 17 (t4): a 5 in 24 attack stood in the Plan looking like a good one
 	if o is MoveOrder:
 		var odds := c.move_odds(o.army_id, o.to)
 		var line := String(odds.get("line", ""))
 		if (bool(odds.get("enemy_present", false)) or bool(odds.get("fog", false))) and line != OrdersController.NO_ENEMY_TEXT and text.contains(line):
 			forecast = first_sentence(line).get_slice(" ⓘ", 0).strip_edges()  # the fog forecast's ⓘ: its guesses are in the tooltip
+			risky = String((odds.get("odds", {}) as Dictionary).get("label", "")) == "likely loss"
 	var head := text if text.length() <= WHOLE else first_sentence(text)
 	if o is ResearchOrder and text.length() > WHOLE:
 		# research: through the sentence that says when it is done (order_text's own words, from the same forecast)
@@ -56,7 +58,7 @@ static func sentence(c: OrdersController, index: int) -> Dictionary:
 	if not forecast.is_empty() and head.contains(forecast):
 		forecast = ""
 	return {"index": index, "number": number, "realm": number == 0, "class": cls, "title": String(OrderMarks.CLASS_NAME.get(cls, "Order")),
-		"icon": String(OrderMarks.CLASS_ICON.get(cls, "orders")), "text": text, "head": head, "forecast": forecast,
+		"icon": String(OrderMarks.CLASS_ICON.get(cls, "orders")), "text": text, "head": head, "forecast": forecast, "risky": risky,
 		"tip": OrderMarks.tip(c, index), "codex": TooltipText.codex_for(c.order_codex_kind(index), c.order_breakdown(index)),
 		"place": OrderMarks.place_of(c, index)}
 

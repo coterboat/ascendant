@@ -2402,7 +2402,7 @@ func _refresh_opponent_labels() -> void:
 		var name_label := stack.find_child("OpponentName", true, false) as Label
 		if seen == null or name_label == null:
 			continue
-		var text := last_seen_text(map.state, viewer(), String(seen.get_meta("rival")), map.fog_memory)
+		var text := _remember_seen(last_seen_text(map.state, viewer(), String(seen.get_meta("rival")), map.fog_memory), String(seen.get_meta("rival")))
 		seen.text = text
 		seen.visible = not text.is_empty() and not hud.compact
 		var tip := String(name_label.get_meta("seat_help", ""))
@@ -2413,6 +2413,21 @@ func _refresh_opponent_labels() -> void:
 			tip = "%s\n\n%s" % [tip, TooltipText.wrap_text("Standing: %s. Hover Standings for everyone." % Standings.short(row))]
 		name_label.tooltip_text = tip
 		CodexLink.attach(name_label, "computer_opponent" if session != null and session.is_computer(String(seen.get_meta("rival"))) else "hotseat", open_codex)
+
+
+## viewer -> rival -> the last turn this screen showed the viewer that rival "in sight now".
+var _rival_seen := {}
+
+
+## Newcomer round 17 (t5): a rival "in sight now" on turn 4 was "not seen yet" on turn 5: its army was glimpsed, walked away and left no
+## ghost, so the board remembered nothing. The line remembers what it said itself (a loaded game starts that memory again).
+func _remember_seen(text: String, rival: String) -> String:
+	var mine: Dictionary = _rival_seen.get_or_add(viewer(), {})
+	if text == "in sight now":
+		mine[rival] = map.state.current_turn
+	elif text == "not seen yet" and mine.has(rival):
+		return "last seen turn %d" % int(mine[rival])
+	return text
 
 
 ## What `viewer` knows of when rival `fid` was last seen (a fog game; "" without fog): "in sight now" while any of their armies

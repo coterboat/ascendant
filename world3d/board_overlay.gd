@@ -146,6 +146,20 @@ func marks_state() -> GameState:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_pointer = (make_input_local(event) as InputEventMouseMotion).position
+	elif event is InputEventMouseButton and event.pressed:
+		_drop_plate_focus.call_deferred()
+
+
+## Any press of the mouse, on the board or off it, ends a plate's keyboard focus and its tip. Newcomer round 17 (t7): a drag that began on a
+## plate's emblem gave the plate the focus, its own release (_on_plate_input) never ran, and the tip stood over the player's armies all turn.
+func _drop_plate_focus() -> void:
+	if _plate_focus.is_empty() or not _plates.has(_plate_focus):
+		return
+	var plate: Control = _plates[_plate_focus]["root"]
+	if plate.has_focus():
+		plate.release_focus()
+	else:
+		_on_plate_focus(_plate_focus, false)
 
 
 # ------------------------------------------------------------------ building
@@ -816,10 +830,14 @@ func _update_focus_tip() -> void:
 ## Lenses), and without the hover's own line breaks, since the tip wraps its lines itself. Newcomer round 16: it was half the screen tall.
 func focus_text(pid: String) -> String:
 	var out := []
-	for part in plate_tooltip(pid).split("\n\n"):
-		if not part.begins_with("On the board: "):
-			out.append(part if part.contains("\n  ") else part.replace("\n", " "))  ## a breakdown's rows keep their lines
+	for part in without_marks(plate_tooltip(pid)).split("\n\n"):
+		out.append(part if part.contains("\n  ") else part.replace("\n", " "))  ## a breakdown's rows keep their lines
 	return "\n\n".join(out)
+
+
+## A province's tooltip without its paragraph on how the board draws it.
+static func without_marks(text: String) -> String:
+	return "\n\n".join(Array(text.split("\n\n")).filter(func(part): return not String(part).begins_with("On the board: ")))
 
 
 ## The focus tip beside its plate, kept inside the part of the board nothing covers (the plate moves with the camera).
@@ -1349,7 +1367,7 @@ func standing_note(aid: String) -> String:
 	var p := st.find_province(a.location)
 	var pn: String = p.name if p != null else "the fort"
 	## M3c S-4: a besieger in the camp ring, a garrison packed inside its walls
-	if board.armies.ring_of(a.location).has(aid):
+	if board.armies.ring_of(a.location).has(aid) and p != null and p.owner != a.owner:
 		return "It besieges %s: it camps in the ring round the walls (its tent and fire behind it, facing the walls), its side's chevron banners planted round them." % pn
 	var lay: Dictionary = board.armies.layout_of(st, board.armies.plan_ctx)
 	var m: Dictionary = lay["musters"].get(a.location, {})

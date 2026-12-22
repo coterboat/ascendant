@@ -494,7 +494,11 @@ func move_forecast(army_id: String, to: String) -> Dictionary:
 ## Returns {"enemy_present", "odds" (Forecast.battle_odds result, {} when no enemy is there),
 ## "line" (verdict and main reasons, for the forecast line), "text" (the full odds text, for tooltips)}.
 func move_odds(army_id: String, to: String) -> Dictionary:
-	var ids := [army_id]
+	return _odds_for([army_id], to)
+
+
+func _odds_for(first: Array, to: String) -> Dictionary:
+	var ids := first.duplicate()
 	for o in orders():
 		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 			ids.append(o.army_id)
@@ -521,6 +525,25 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 		out = {"enemy_present": true, "odds": odds, "line": line, "text": text, "spells": spells}
 	_odds_cache[key] = out
 	return out
+
+
+## The odds at `to` if every other army of yours that could still march there this turn came with `army_id`: {"count" (those others), "odds"},
+## or {} when there is none. Armies already ordered elsewhere stay with their orders, and your ruler is never counted on. Newcomer round 17
+## (t7): the first of four armies read "likely loss 0/24", all four together 24 of 24, and nothing said so before the last was ordered.
+func joint_odds(army_id: String, to: String) -> Dictionary:
+	var view := view_state()
+	var busy := {}
+	for o in orders():
+		if o is MoveOrder:
+			busy[o.army_id] = true
+	var ids := [army_id]
+	for a in view.armies:
+		if a.owner == faction_id and a.id != army_id and not busy.has(a.id) and a.ruler == null and bool(move_forecast(a.id, to).get("ok", false)):
+			ids.append(a.id)
+	if ids.size() == 1:
+		return {}
+	var info := _odds_for(ids, to)
+	return {"count": ids.size() - 1, "odds": info.get("odds", {})} if bool(info.get("enemy_present", false)) else {}
 
 
 ## M5-2: move_odds in a fog game (§2.10): the forecast's short line ("Odds against what you can see: 58% (close), 41% if

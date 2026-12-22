@@ -1554,7 +1554,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
-	return overlay.province_tooltip(pid)
+	return BoardOverlay.without_marks(overlay.province_tooltip(pid))  # newcomer round 17: it hid the neighbours; the plate and the "?" keep the marks
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

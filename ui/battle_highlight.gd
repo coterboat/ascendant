@@ -129,6 +129,7 @@ func _label(n: String, font_size: int, col: Color) -> Label:
 	var l := Label.new()
 	l.name = n
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 160  # never measured at no width: one word a line would make its column taller than the window
 	l.custom_minimum_size.x = 200
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size", font_size)
