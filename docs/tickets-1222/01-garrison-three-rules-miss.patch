@@ -1,0 +1,101 @@
+diff --git a/ai/ai_player.gd b/ai/ai_player.gd
+index 267bce7..e6c8b93 100644
+--- a/ai/ai_player.gd
++++ b/ai/ai_player.gd
+@@ -885,6 +885,19 @@ func _recall_rate(pid: String, inside: Array, recalled: Array, threats: Array) -
+ 	return _defense_rate(pid, inside + recalled, threats)
+ 
+ 
++## The garrison in games of three (docs/cloud-run-1222-landwin.md, "Why the Clans fall behind"). As it was ("") every home army stays
++## whenever this turn's recruits alone can't hold against every enemy army within three moves, both rivals' added together. Any of:
++##   "near"  only armies two moves away count: the capital guard already answers those three moves away (_cover_within).
++##   "trim"  only the home armies it takes stay, the strongest first; the rest are free.
++##   "one"   the stronger rival's armies count, not both rivals' together: they are no allies.
++## Games of two play as they did. The bench sets it (ASCENDANT_GARRISON=off or e.g. near,trim).
++static var garrison := ""
++
++
++func _garrison_by(rule: String) -> bool:
++	return _state.factions.size() >= EliminationRules.MIN_SEATS and garrison.split(",").has(rule)
++
++
+ ## With no enemy next door, enemy armies two or three moves away may still need a garrison: the home
+ ## armies stay unless this turn's recruits alone would hold the capital against them.
+ func _size_garrison(cap: Province, home: Array) -> void:
+@@ -894,8 +907,12 @@ func _size_garrison(cap: Province, home: Array) -> void:
+ 		var d := _d(e.location, cap.id)
+ 		if d == 2:
+ 			near.append(e)
+-		elif d == 3:
++		elif d == 3 and not _garrison_by("near"):
+ 			far.append(e)
++	if _garrison_by("one"):
++		var strongest := _strongest_rival(near + far)
++		near = near.filter(func(e): return e.owner == strongest)
++		far = far.filter(func(e): return e.owner == strongest)
+ 	if near.is_empty() and far.is_empty():
+ 		return
+ 	var threat: Array = _fog.top(near + far)  # M5-4: at the top of each sighting
+@@ -918,13 +935,44 @@ func _size_garrison(cap: Province, home: Array) -> void:
+ 		if not near.is_empty():
+ 			_capital_short = _ratio_units(recruits, _units(threat), bonus, 1.0) < 1.0
+ 		return
+-	for a in home:
++	var kept := home
++	if _garrison_by("trim"):
++		var by_power := home.duplicate()
++		by_power.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
++		kept = []
++		for a in by_power:
++			kept.append(a)
++			if _ratio_units(recruits + _units(kept), _units(threat), bonus, 1.0) >= need:
++				break
++	for a in kept:
+ 		_hold(a)
+-	var garrison: Array = recruits + _units(home)
+-	if not near.is_empty() and _ratio_units(garrison, _units(threat), bonus, 1.0) < 1.0:
++	var inside: Array = recruits + _units(kept)
++	if not near.is_empty() and _ratio_units(inside, _units(threat), bonus, 1.0) < 1.0:
+ 		_capital_short = true
+ 	var where := _places_text(near if not near.is_empty() else far)
+-	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
++	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away.%s" % [cap.name, where, "two" if not near.is_empty() else "three",
++		"" if kept.size() == home.size() else " %s enough; %s free to act." % ["One army is" if kept.size() == 1 else "%d armies are" % kept.size(),
++		_count_text(home.size() - kept.size())]])
++
++
++## The owner of the stronger side among `armies` (enemy armies of one or more rivals), by the rough guess; ties by id.
++func _strongest_rival(armies: Array) -> String:
++	var best := ""
++	var best_power := -1.0
++	var owners := {}
++	for e in armies:
++		owners[e.owner] = true
++	var ids: Array = owners.keys()
++	ids.sort()
++	for fid in ids:
++		var power := 0.0
++		for e in armies:
++			if e.owner == fid:
++				power += _army_power(e)
++		if power > best_power:
++			best = fid
++			best_power = power
++	return best
+ 
+ 
+ ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
+diff --git a/tools/autoplay/simulator.gd b/tools/autoplay/simulator.gd
+index c74976e..69b751d 100644
+--- a/tools/autoplay/simulator.gd
++++ b/tools/autoplay/simulator.gd
+@@ -140,6 +140,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
+ 	if not ai_switch.is_empty():
+ 		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
+ 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
++	var garrison := OS.get_environment("ASCENDANT_GARRISON")  # AIPlayer.garrison
++	if not garrison.is_empty():
++		AIPlayer.garrison = "" if garrison == "off" else garrison
+ 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
+ 	if not land_play.is_empty():
+ 		AIPlayer.land_play = "" if land_play == "off" else land_play
