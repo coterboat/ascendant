@@ -767,7 +767,11 @@ func announce_losses() -> String:
 		lines.append(String(l.text))
 	var text := "%s Its income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines) if lost.size() == 1 \
 		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
-	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
+	var title := "Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size()
+	if turn_notice_up():
+		_add_notice(title, text)  # newcomer round 20: it wiped the notice before it, a rival one turn from winning by land
+	else:
+		show_notice(title, text)
 	_mark_turn_notice()
 	var own := session.state_for(fid).find_faction(fid)
 	if own != null and lost.any(func(l): return String(l.province) == own.capital):
