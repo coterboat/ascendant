@@ -214,6 +214,50 @@ func test_each_body_costs_gold_and_only_as_many_rise_as_you_can_pay() -> void:
 		assert_true(DeadRules.stay_words(s, s.armies.back()).contains("gold"))
 
 
+func test_dearer_as_you_grow_the_whole_host_sets_one_price_and_the_plan_says_it() -> void:
+	var s := _game("procession_dear")
+	var pid := _field(s)
+	var army := []
+	for i in 20:
+		army.append("hundred_wick" if i % 2 == 0 else "gleaners")
+	var a := _army(s, WAKE, pid, army)
+	_pile(s, pid, 12)
+	var each := DeadRules.body_cost(s)
+	assert_eq(each, 4 + DeadRules.host(s) / 10)
+	assert_true(each > 4 and DeadRules.host(s) > 20, "everyone counts, the capital's too")
+	var up := DeadRules.raise_limit(s, pid)
+	s.find_faction(WAKE).gold = up * each
+	var plan := DeadRules.plan_words(s, WAKE, [], up * each - 22)  # a Hundred-Wick bought first
+	assert_true(plan.contains("for %d gold (%d each, with a host of %d)" % [up * each, each, DeadRules.host(s)]), plan)
+	assert_true(plan.contains("fewer rise"), "the Hundred-Wick or the dead: " + plan)
+	# A split doesn't make it cheaper, and the turn pays the price it began with.
+	var small := MusterOrder.new(MusterOrder.TRANSFER, a.id, "", [0, 1, 2, 3])
+	assert_eq(DeadRules.body_cost(MusterRules.project(s, WAKE, [small])), each)
+	var r := _turn(s, {WAKE: [RecruitOrder.new("hundred_wick")]})
+	var rose := (up * each - 22) / each
+	assert_eq([int(_of(r, "harvest")[0].numbers.count), int(_of(r, "harvest")[0].numbers.gold)], [rose, rose * each])
+	RulesCodex.shown_harvest = "procession_dear"
+	assert_true(RulesCodex.text("the_dead").contains("1 more for every 10 fighters"))
+	RulesCodex.shown_harvest = ""
+	assert_true(DeadRules.primer_text(s, true).contains("Each costs 4 gold, and 1 more for every 10 fighters"))
+
+
+func test_the_computer_keeps_no_gold_back_for_a_body_dearer_than_a_soldier() -> void:
+	var s := _game("procession_dear")
+	var ai := AIPlayer.new()
+	ai._state = s
+	var w: AIWick = ai._wick
+	w.ai = ai
+	w.on = true
+	assert_true(w.risen_worth() <= AIWick.RISEN_WORTH)
+	_army(s, WAKE, _field(s), range(60).map(func(_i): return "gleaners"))
+	assert_true(DeadRules.body_cost(s) > AIWick.DEAD_KEEP_BACK)
+	assert_eq(w.dead_gold(), 0)
+	s.harvest = "procession"
+	assert_eq(w.risen_worth(), AIWick.RISEN_WORTH, "the plain Procession plays as measured")
+	w.ai = null  # the two hold each other
+
+
 func _neighbour_other(s: GameState, pid: String) -> String:
 	return s.find_province(pid).neighbors[0]
 

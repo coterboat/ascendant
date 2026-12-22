@@ -20,6 +20,7 @@ class_name DeadData
 ##   "hands"           ...true: of "raise", no more than one for every fighter of theirs that ends the turn there (a scout left behind raises one)
 ##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good (absent: they fade there too)
 ##   "cost"            ...the gold each one that rises costs, paid as it rises: only as many rise as the treasury can pay
+##   "dear"            ...one gold more for each body for every this many fighters in all the raiser's armies as the turn begins (absent: "cost" is the price for good)
 ##   "second"          ...{"unit", "every"}: one in "every" of those that rise together rises as this unit instead (Gleaners, where they can't be bought either), so the scouts and
 ##                     the upgrades that name them still have someone to be about
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
@@ -59,6 +60,23 @@ const RULES := {
 		"raise": 4,
 		"ruler_raise": [2, 2, 3, 3],
 		"cost": 4,
+		"second": {"unit": "gleaners", "every": 3},
+		"no_buy": ["wickwardens", "gleaners"],
+		"levy": 1,
+	},
+	# (c) again, against the choice that fades by turn 7 (all three fresh players): the whole host counts, so a small second army that walks
+	# behind the first to collect pays the same price. Every other number is the Procession's.
+	"procession_dear": {
+		"name": "the Procession, dearer as you grow",
+		"short": "The Procession, and each of the dead costs more to raise the bigger the Candlewake's host is.",
+		"unit": "wickwardens",
+		"lie": 3,
+		"quiet": true,
+		"hands": true,
+		"raise": 4,
+		"ruler_raise": [2, 2, 3, 3],
+		"cost": 4,
+		"dear": 10,
 		"second": {"unit": "gleaners", "every": 3},
 		"no_buy": ["wickwardens", "gleaners"],
 		"levy": 1,

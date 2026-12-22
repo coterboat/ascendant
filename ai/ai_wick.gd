@@ -102,6 +102,11 @@ const VIGIL_REACH := 3
 ## 12-22 (DeadRules, only in a game that plays a harvest design with the dead on the land): what one of the dead that would rise where we
 ## end the turn is worth, in the field moves' units (gold a turn, as a capture is scored): a Wickwarden is 8 gold once.
 const RISEN_WORTH := 1.5
+## ...at the Procession's 4 gold. Where the price grows ("dear"), it is worth less as it nears half as much again as a Wickwarden's 8, and nothing there.
+const DEAD_FAIR := 4
+const DEAD_TOO_DEAR := 12
+## The most the computer keeps back from the recruits for a body: what a Wickwarden is worth bought. Dearer ones rise only from what is left over.
+const DEAD_KEEP_BACK := 8
 ## What the flame an army loses by waiting among the dead outside a harbour is worth against it, for each point of flame.
 const COOL_WORTH := 2.0
 ## The least worth a wait, or a step into our own land, for the dead alone: two of them rising.
@@ -713,6 +718,11 @@ func _rising_at(pid: String, armies: Array = []) -> int:
 	return mini(DeadRules.count_at(ai._state, pid), DeadRules.raise_limit(ai._state, pid, "", DeadRules.fighters_in(armies) if not armies.is_empty() else -1))
 
 
+## What one that rises is worth now, by its price.
+func risen_worth() -> float:
+	return RISEN_WORTH * clampf(float(DEAD_TOO_DEAR - DeadRules.body_cost(ai._state)) / float(DEAD_TOO_DEAR - DEAD_FAIR), 0.0, 1.0)
+
+
 ## What ending the turn at `pid` for the dead is worth to `armies`, in the field moves' units: the ones that rise, less the flame the
 ## wait costs outside a harbour. An army at flame 0 has none left to lose.
 func dead_worth(armies: Array, pid: String) -> float:
@@ -720,7 +730,7 @@ func dead_worth(armies: Array, pid: String) -> float:
 	if rising <= 0:
 		return 0.0
 	var cools := not keeps_flame(pid) and armies.any(func(a): return a.flame >= 1)
-	return RISEN_WORTH * rising - (COOL_WORTH * WickRules.idle_loss(ai._state, String(ai._fid)) if cools else 0.0)
+	return risen_worth() * rising - (COOL_WORTH * WickRules.idle_loss(ai._state, String(ai._fid)) if cools else 0.0)
 
 
 ## Where the group `g` goes for the dead this turn, or "": it stays among them, or steps into land of ours next door where they lie,
@@ -752,7 +762,7 @@ func dead_step(g: Dictionary, capture_score: float) -> String:
 ## The gold our planned moves need for the dead that will rise at their ends (DeadRules.body_cost), kept back from the recruits: a body
 ## is half the price of a soldier bought. 0 where they are free, or none lie.
 func dead_gold() -> int:
-	if not on or DeadRules.body_cost(ai._state) <= 0:
+	if not on or DeadRules.body_cost(ai._state) <= 0 or DeadRules.body_cost(ai._state) > DEAD_KEEP_BACK:
 		return 0
 	var ends := {}
 	for a in ai._mine:
@@ -788,7 +798,7 @@ func capture_bonus(p: Province) -> float:
 		out += FUEL_WORTH
 	if not own_scar(p.id).is_empty():
 		out += RELIGHT_WORTH
-	out += RISEN_WORTH * _rising_at(p.id)  # 12-22: the dead that lie there
+	out += risen_worth() * _rising_at(p.id)  # 12-22: the dead that lie there
 	return out
 
 
