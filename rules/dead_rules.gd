@@ -212,9 +212,9 @@ static func plan_words(state: GameState, faction_id: String, orders: Array, gold
 			left.append("%d at %s" % [n, TurnResolver._province_name(state, String(pid))])
 	var out := ""
 	if not rise.is_empty():
-		out = "The dead rise where your armies stand, if no battle is fought there: %s%s." % [RulerRules._and_list(rise), (", for %d gold" % cost + (" (%d each, with a host of %d)" % [body_cost(state), host(state)] if rule(state).has("dear") else "")) if cost > 0 else ""]
+		out = "The dead rise if no battle is fought there: %s%s." % [RulerRules._and_list(rise), (", for %d gold" % cost + (" (%d each, host of %d)" % [body_cost(state), host(state)] if rule(state).has("dear") else "")) if cost > 0 else ""]
 		if gold >= 0 and cost > gold:
-			out += " You have %d gold left after your orders, so fewer rise." % gold
+			out += " Your %d gold raises only %d." % [gold, gold / body_cost(state)]
 		elif gold >= 0 and cost > 0:
 			out += " That comes off the gold above."
 	if not left.is_empty():

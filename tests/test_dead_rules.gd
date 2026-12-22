@@ -228,8 +228,8 @@ func test_dearer_as_you_grow_the_whole_host_sets_one_price_and_the_plan_says_it(
 	var up := DeadRules.raise_limit(s, pid)
 	s.find_faction(WAKE).gold = up * each
 	var plan := DeadRules.plan_words(s, WAKE, [], up * each - 22)  # a Hundred-Wick bought first
-	assert_true(plan.contains("for %d gold (%d each, with a host of %d)" % [up * each, each, DeadRules.host(s)]), plan)
-	assert_true(plan.contains("fewer rise"), "the Hundred-Wick or the dead: " + plan)
+	assert_true(plan.contains("for %d gold (%d each, host of %d)" % [up * each, each, DeadRules.host(s)]), plan)
+	assert_true(plan.contains("raises only %d" % ((up * each - 22) / each)), "the Hundred-Wick or the dead: " + plan)
 	# A split doesn't make it cheaper, and the turn pays the price it began with.
 	var small := MusterOrder.new(MusterOrder.TRANSFER, a.id, "", [0, 1, 2, 3])
 	assert_eq(DeadRules.body_cost(MusterRules.project(s, WAKE, [small])), each)
@@ -380,7 +380,7 @@ func test_the_plan_says_what_rises_and_what_is_left_behind() -> void:
 	_pile(s, pid, 10)
 	var stay := DeadRules.plan_words(s, WAKE, [], 100)
 	assert_true(stay.contains("%d at " % DeadRules.raise_limit(s, pid)) and stay.contains("gold"), stay)
-	assert_true(DeadRules.plan_words(s, WAKE, [], 3).contains("fewer rise"))
+	assert_true(DeadRules.plan_words(s, WAKE, [], 3).contains("raises only 0"))
 	var go := DeadRules.plan_words(s, WAKE, [MoveOrder.new(a.id, s.find_province(pid).neighbors[0])])
 	assert_true(go.contains("march away from the dead: 10 at"), go)
 	assert_eq(DeadRules.plan_words(s, CROWN, []), "", "a rival's plan says nothing of it")
