@@ -289,8 +289,8 @@ static func computer_preset(fid: String, game_seed: int, seat_index: int) -> Str
 ## The build a computer seat plays (§6.1), {"preset", "ruler", "mandates"}: AIPlayer.choose_build, the
 ## single source of the computer's build, on the first draw of the seat's computer RNG (AISeat.seat_seed),
 ## the same draw AISeat makes when the game starts. The same seed and seat always give the same build.
-static func computer_build(fid: String, game_seed: int, seat_index: int) -> Dictionary:
-	return AIPlayer.choose_build(null, fid, SeededRNG.new(AISeat.seat_seed(game_seed, seat_index)))
+static func computer_build(fid: String, game_seed: int, seat_index: int, seats: int = 2) -> Dictionary:
+	return AIPlayer.choose_build(null, fid, SeededRNG.new(AISeat.seat_seed(game_seed, seat_index)), seats)
 
 
 ## Every visible label on the build page that shows a number (each carries the "breakdown" meta).
@@ -413,7 +413,7 @@ func _finish() -> void:
 	var players := _players()
 	for i in players.size():
 		var fid := String(players[i])
-		builds[fid] = locked[fid].duplicate(true) if locked.has(fid) else computer_build(fid, _seed(), i)
+		builds[fid] = locked[fid].duplicate(true) if locked.has(fid) else computer_build(fid, _seed(), i, players.size())
 	cfg["builds"] = builds
 	_reset()
 	step = Step.DONE

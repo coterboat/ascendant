@@ -157,3 +157,20 @@ func test_without_the_rule_nothing_runs() -> void:
 	_army(s, "kingdom-1", CROWN, "crownkeep", "spearmen", 6)
 	var p := _plan(s, CROWN)
 	assert_false(p.notes.any(func(n): return String(n).contains("win by land") or String(n).contains("for the win")), str(p.notes))
+
+
+func test_the_clans_build_proposal_is_off_and_touches_only_games_of_three() -> void:
+	assert_eq(AIPlayer.three_seat_builds, {}, "a proposal: nothing in the game sets it")
+	var sd := 1
+	while String(BuildScreen.computer_build(CLANS, sd, 1).preset) != "blood_of_the_fang":
+		sd += 1
+	assert_eq(String(BuildScreen.computer_build(CLANS, sd, 1, 3).preset), "blood_of_the_fang", "off: the roll")
+	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT
+	assert_eq(String(BuildScreen.computer_build(CLANS, sd, 1, 3).preset), "clan_moot", "on, three seats: Clan Moot instead")
+	assert_eq(String(BuildScreen.computer_build(CLANS, sd, 1).preset), "blood_of_the_fang", "two seats: the roll")
+	AIPlayer.three_seat_builds = {}
+	var a := SeededRNG.new(9)
+	var b := SeededRNG.new(9)
+	AIPlayer.choose_build(null, CLANS, a, 3)
+	AIPlayer.choose_build(null, CLANS, b)
+	assert_eq(a.randi_range(0, 1 << 20), b.randi_range(0, 1 << 20), "the same dice after it either way")

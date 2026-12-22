@@ -83,7 +83,7 @@ func _init(session: GameSession = null, game_seed: int = 0) -> void:
 		_brains[fid].set_temperament(session.computer_temperament(fid))  # #184: "normal" unless the game gave it another
 		_rngs[fid] = SeededRNG.new(seat_seed(game_seed, seat))
 		if rulers:
-			_builds[fid] = AIPlayer.choose_build(view, fid, _rngs[fid])
+			_builds[fid] = AIPlayer.choose_build(view, fid, _rngs[fid], session.players().size())
 
 
 ## The RNG seed of the computer in the 0-based seat `seat`.
