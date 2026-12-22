@@ -212,15 +212,18 @@ const LAND_STOP := 1000.0
 const LAND_REACH := 3
 const LAND_LAST_CHANCE := 0.15
 const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
-## Tickets 13, 14 and 18, the capital guard, behind a switch (12-17; the choice is the owner's, docs/cloud-run-1217-ai.md): how
-## many moves out _cover_capital looks. At 2 (the game as it ships) it reacts to an enemy army two moves from the capital; at 3
+## Tickets 13, 14 and 18, the capital guard, card ASC-GUARD-1212 (the owner's yes of 12-22, docs/cloud-run-1222-landwin.md): how
+## many moves out _cover_capital looks. At 2 (the guard off) it reacts to an enemy army two moves from the capital; at 3
 ## an enemy army three moves out, which could stand next to the capital before a host farther off could come back, calls our
 ## armies within three moves back to two. GUARD_NEED is the chance the far ring must reach before it stops calling armies home:
 ## "guard" asks for HOLD_TARGET as the near ring does, "guard_even" for an even chance (ticket 14's try 2, the weaker guard).
 const GUARD_OFF := {"reach": 2, "need": 0.0}
 const GUARDS := {"": GUARD_OFF, "guard": {"reach": 3, "need": 0.0}, "guard_even": {"reach": 3, "need": 0.5}}
-## The switch itself. Nothing in the game sets it: the bench does (tools/autoplay: ASCENDANT_AI=guard), to play both sides.
-static var guard := ""
+## The switch itself, and how many factions a game needs for it. On in games of three: with the land win to end stand-offs it halves the
+## capitals lost cheaply. Not in games of two, which no land win ends: there the Crown fell to 33% against the Candlewake and more games
+## stalled (guard_seats 2 turns it on there). "" turns it off everywhere. The bench plays both sides (ASCENDANT_AI=off|guard).
+static var guard := "guard"
+static var guard_seats := 3
 const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
@@ -949,9 +952,14 @@ func _cover_capital() -> void:
 	if _race.breaking:
 		return  # the game ends this turn unless those armies march on, whatever stands near the capital
 	_cover_within(cap, 2)
-	# The capital guard (tickets 13, 14, 18), off unless the switch is set: the far rings, for every seat in every game.
-	for k in range(3, int(GUARDS.get(guard, GUARD_OFF).reach) + 1):
+	# The capital guard (tickets 13, 14, 18), on in games of guard_seats factions or more: the far rings.
+	for k in range(3, int(_guard_now().reach) + 1):
 		_cover_within(cap, k)
+
+
+## The guard this game is played with (GUARDS): off below guard_seats factions.
+func _guard_now() -> Dictionary:
+	return GUARDS.get(guard, GUARD_OFF) if _state.factions.size() >= guard_seats else GUARD_OFF
 
 
 ## One ring of _cover_capital: the enemy armies 2 to `k` moves from the capital (at the top of each sighting) could stand next to
@@ -983,8 +991,8 @@ func _cover_within(cap: Province, k: int) -> void:
 	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= k - 1)
 	var recruits := _recruit_units()
 	var need: float = HOLD_TARGET[_level]
-	if k > 2 and float(GUARDS.get(guard, GUARD_OFF).need) > 0.0:
-		need = float(GUARDS[guard].need)
+	if k > 2 and float(_guard_now().need) > 0.0:
+		need = float(_guard_now().need)
 	var ratio := _cover_ratio(cap.id, recruits, ready, near)
 	if _rate_from_ratio(ratio) >= need:
 		return
@@ -993,7 +1001,7 @@ func _cover_within(cap: Province, k: int) -> void:
 	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
-	var over_sieges := EliminationRules.in_play(_state) or not guard.is_empty()  # ticket 13: with the guard on, in two-seat games too
+	var over_sieges := EliminationRules.in_play(_state) or int(_guard_now().reach) > 2  # ticket 13: with the guard on, in two-seat games too
 	var cands := _mine.filter(func(a): return not _race.standing.has(a.id) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
