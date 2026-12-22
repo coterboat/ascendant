@@ -86,19 +86,13 @@ func test_the_screen_says_close_once_and_the_count_with_the_horn() -> void:
 	var horns := game.horn_plays
 	assert_true(game.announce_land().contains("Take a province from them"), "then the count")
 	assert_eq(game.horn_plays, horns + 1, "with the war horn")
-	# the plaque keeps to two rows beside an open Chronicle, so it never comes down over the system row
+	# the plaque keeps to two rows, so it never comes down over the system row
 	var hud := game.map.table()
 	game._refresh_opponents()
 	assert_true(hud.land_label.visible, "the line shows")
 	var tags := hud.opponent_slot.find_children("Under", "HBoxContainer", true, false)
 	assert_eq(tags.size(), 2)
-	hud.chronicle_open = false
-	hud.compact = false
-	hud.fit_opponents()
-	assert_true(tags.all(func(t): return t.visible), "with room, the tags show too")
-	hud.chronicle_open = true
-	hud.fit_opponents()
-	assert_true(tags.all(func(t): return not t.visible), "beside the Chronicle they give way")
+	assert_true(tags.all(func(t): return not t.visible), "the tags give the line their row")
 	hud.land_label.visible = false
 	hud.fit_opponents()
 	assert_true(tags.all(func(t): return t.visible), "and come back when the line goes")

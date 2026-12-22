@@ -140,6 +140,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	if not ai_switch.is_empty():
 		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
+	var garrison := OS.get_environment("ASCENDANT_GARRISON")  # AIPlayer.garrison
+	if not garrison.is_empty():
+		AIPlayer.garrison = "" if garrison == "off" else garrison
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play
