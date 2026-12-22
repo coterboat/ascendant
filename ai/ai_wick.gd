@@ -707,16 +707,16 @@ func harvest_words() -> String:
 
 ## How many of the dead rise at `pid` this turn if an army of ours ends it there and no other of ours already does: 0 in a game whose
 ## rules leave none on the land.
-func _rising_at(pid: String) -> int:
+func _rising_at(pid: String, armies: Array = []) -> int:
 	if not on or not DeadRules.lies(ai._state) or DeadRules.count_at(ai._state, pid) <= 0:
 		return 0
-	return mini(DeadRules.count_at(ai._state, pid), DeadRules.raise_limit(ai._state, pid))
+	return mini(DeadRules.count_at(ai._state, pid), DeadRules.raise_limit(ai._state, pid, "", DeadRules.fighters_in(armies) if not armies.is_empty() else -1))
 
 
 ## What ending the turn at `pid` for the dead is worth to `armies`, in the field moves' units: the ones that rise, less the flame the
 ## wait costs outside a harbour. An army at flame 0 has none left to lose.
 func dead_worth(armies: Array, pid: String) -> float:
-	var rising := _rising_at(pid)
+	var rising := _rising_at(pid, armies)
 	if rising <= 0:
 		return 0.0
 	var cools := not keeps_flame(pid) and armies.any(func(a): return a.flame >= 1)
@@ -745,7 +745,7 @@ func dead_step(g: Dictionary, capture_score: float) -> String:
 		return ""
 	_bump("dead_stays" if best == here else "dead_steps")
 	ai._note("%s %s for the dead: %d lie there, and %d rise at the end of the turn." % ["Waiting at" if best == here else "Going to",
-		ai._province_name(best), DeadRules.count_at(ai._state, best), _rising_at(best)])
+		ai._province_name(best), DeadRules.count_at(ai._state, best), _rising_at(best, g.armies)])
 	return best
 
 
@@ -760,7 +760,7 @@ func dead_gold() -> int:
 	var n := 0
 	for pid in ends:
 		if not fights(pid):
-			n += _rising_at(pid)
+			n += _rising_at(pid, ai._mine.filter(func(a): return String(ai._moves.get(a.id, a.location)) == pid))
 	return n * DeadRules.body_cost(ai._state)
 
 

@@ -128,7 +128,7 @@ static func dead_step(state: GameState, events: Array) -> void:
 		var here := state.armies.filter(func(a): return a.location == pid)
 		var ours := here.filter(func(a): return a.owner == fid)
 		if not ours.is_empty() and (not fought.has(pid) or not bool(rule(state).get("quiet", false))):
-			var count := mini(int(pile.count), raise_limit(state, String(pid)))
+			var count := mini(int(pile.count), raise_limit(state, String(pid), "", fighters_in(ours)))
 			var each := body_cost(state)
 			if each > 0:  # paid as they rise, after the turn's recruits
 				count = mini(count, state.find_faction(fid).gold / each)
@@ -149,6 +149,12 @@ static func keeps(state: GameState, province_id: String, e: int) -> bool:
 	var mark: Dictionary = Dictionary(state.marks.get(province_id, {})).get("mark", {})
 	var need := MarkData.stage_index(fid, String(rule(state).get("keep_stage", "")))
 	return need > 0 and String(mark.get("faction", "")) == fid and MarkRules.stage_at(state, province_id, e) >= need
+
+
+## The fighters in `armies` that count for "hands": units that aren't summoned, commanders and the ruler.
+static func fighters_in(armies: Array) -> int:
+	return armies.reduce(func(n, a): return n + a.units.filter(func(u): return not u.type.summoned).size() + (1 if a.commander != null else 0) \
+		+ (1 if a.ruler != null else 0), 0)
 
 
 ## How many of `count` that rise together rise as the rule's second unit ("second"), 0 under a rule without one.
@@ -196,7 +202,8 @@ static func plan_words(state: GameState, faction_id: String, orders: Array, gold
 	for pid in pids:
 		var n := count_at(state, String(pid))
 		if here.has(pid):
-			var up := mini(n, raise_limit(state, String(pid)))
+			var staying := state.armies.filter(func(a): return ends.get(a.id, "") == pid)
+			var up := mini(n, raise_limit(state, String(pid), "" if not staying.any(func(a): return a.ruler != null) else String(pid), fighters_in(staying)))
 			cost += up * body_cost(state)
 			rise.append("%d at %s" % [up, TurnResolver._province_name(state, String(pid))])
 		elif starts.has(pid):
@@ -206,6 +213,8 @@ static func plan_words(state: GameState, faction_id: String, orders: Array, gold
 		out = "The dead rise where your armies stand, if no battle is fought there: %s%s." % [RulerRules._and_list(rise), ", for %d gold" % cost if cost > 0 else ""]
 		if gold >= 0 and cost > gold:
 			out += " You have %d gold left after your orders, so fewer rise." % gold
+		elif gold >= 0 and cost > 0:
+			out += " That comes off the gold above."
 	if not left.is_empty():
 		out += "%sYour armies march away from the dead: %s." % [" " if not out.is_empty() else "", RulerRules._and_list(left)]
 	return out
@@ -217,10 +226,13 @@ static func body_cost(state: GameState) -> int:
 
 
 ## How many of the dead rise in `province_id` in one turn where an army of the raiser ends it: the rule's "raise", more where its living
-## ruler with Harvest stands (by its ability rank), Tallow Levy's ("levy"), and the Swelling's (§6.3). `ruler_at` moves the ruler for a forecast.
-static func raise_limit(state: GameState, province_id: String, ruler_at: String = "") -> int:
+## ruler with Harvest stands (by its ability rank), `fighters` those who end the turn there (-1: enough of them), Tallow Levy's ("levy"), and the Swelling's (§6.3). `ruler_at` moves the ruler for a forecast.
+static func raise_limit(state: GameState, province_id: String, ruler_at: String = "", fighters: int = -1) -> int:
 	var fid := raiser(state)
-	var out := int(rule(state).get("raise", 0)) + AscensionRules.effect_int(state, fid, "harvest_bonus")
+	var each := int(rule(state).get("raise", 0))
+	if fighters >= 0 and bool(rule(state).get("hands", false)):
+		each = mini(each, fighters)  # one for every fighter who stays
+	var out := each + AscensionRules.effect_int(state, fid, "harvest_bonus")
 	if RulerRules.has_mandate(state, fid, "tallow_levy"):
 		out += int(rule(state).get("levy", 0))
 	if _harvests(state, fid):
@@ -290,8 +302,8 @@ static func province_text(state: GameState, province_id: String, viewer: String 
 	var line := "%d dead lie unburied here" % n
 	line += "; they are gone in %s." % MarkRules._turns(left) if left > 0 else ", and in %s Wake they keep." % ("your" if viewer == fid else "the")
 	if viewer == fid:
-		line += " An army of yours that ends %s here raises up to %d of them%s." % ["a turn without a battle" if bool(rule(state).get("quiet", false)) else "its turn",
-			raise_limit(state, province_id), (", for %d gold each" % body_cost(state)) if body_cost(state) > 0 else ""]
+		line += " An army of yours that ends %s here raises up to %d of them%s%s." % ["a turn without a battle" if bool(rule(state).get("quiet", false)) else "its turn",
+			raise_limit(state, province_id), ", one for each fighter who stays" if bool(rule(state).get("hands", false)) else "", (", for %d gold each" % body_cost(state)) if body_cost(state) > 0 else ""]
 	else:
 		line += " The Candlewake raise them by ending a turn here. An army of %s that ends a turn here without a battle buries them all." % (
 			"yours" if not viewer.is_empty() else "anyone else")
@@ -304,7 +316,7 @@ static func primer_text(state: GameState, own: bool) -> String:
 	if not r.has("lie"):
 		return "every battle %s raises Wickwardens from the enemy dead, more where Half-Death fights." % ("you win" if own else "they win")
 	if own:
-		return "the fallen of every battle, anyone's, lie on the map (the crows). End a turn there%s and up to %d rise into your army%s; an enemy who ends a turn there buries them. %sThey are gone in %d turns%s." % [
+		return "the fallen of every battle, anyone's, lie on the map (the crows). End a turn there%s and up to %d rise into your army%s, one for each fighter who stays; an enemy who ends a turn there buries them. %sThey are gone in %d turns%s." % [
 			" with no battle" if bool(r.get("quiet", false)) else "", int(r.raise), " (more where Half-Death stands)" if _harvests(state, raiser(state)) else "",
 			"Each costs %d gold. " % body_cost(state) if body_cost(state) > 0 else "", int(r.lie), ", but on your Wake they keep" if r.has("keep_stage") else ""]
 	return "the fallen of every battle lie on the map (the crows), and an army of theirs that ends a turn there raises them. End a turn there yourself, with no battle, and you bury them all."
@@ -313,11 +325,12 @@ static func primer_text(state: GameState, own: bool) -> String:
 ## What an army of `faction_id` ending its turn at `province_id` does with the dead there, for the orders forecast and the move preview
 ## (WickRules.forecast_line): " 12 dead lie at Thornvale: 3 of them rise into your army there at the end of the turn, and 9 are left." ""
 ## where none lie.
-static func forecast_words(state: GameState, faction_id: String, province_id: String) -> String:
+static func forecast_words(state: GameState, faction_id: String, province_id: String, army: Army = null) -> String:
 	var n := count_at(state, province_id)
 	if n <= 0 or faction_id != raiser(state):
 		return ""
-	var rise := mini(n, raise_limit(state, province_id))
+	var with_army := [] if army == null else state.armies.filter(func(a): return a == army or (a.owner == faction_id and a.location == province_id))
+	var rise := mini(n, raise_limit(state, province_id, "", fighters_in(with_army) if army != null else -1))
 	return " %d dead lie at %s: %d of them rise into your army there at the end of the turn%s%s%s." % [n, TurnResolver._province_name(state, province_id),
 		rise, " if no battle is fought there" if bool(rule(state).get("quiet", false)) else "",
 		(", for %d gold if you still have it" % (rise * body_cost(state))) if body_cost(state) > 0 else "", ", and %d are left" % (n - rise) if n > rise else ""]
@@ -329,7 +342,7 @@ static func stay_words(state: GameState, army: Army) -> String:
 	var n := count_at(state, army.location)
 	if n <= 0 or army.owner != raiser(state):
 		return ""
-	var rise := mini(n, raise_limit(state, army.location))
+	var rise := mini(n, raise_limit(state, army.location, "", fighters_in(state.armies.filter(func(a): return a.owner == army.owner and a.location == army.location))))
 	return " If it stays here with no battle: %d of the %d dead rise%s." % [rise, n, ", for %d gold" % (rise * body_cost(state)) if body_cost(state) > 0 else ""]
 
 
@@ -349,6 +362,7 @@ static func codex_text(rule_id: String, id: String) -> String:
 				+ " A Candlewake army that ends its turn there raises up to %d of them a turn as Wickwardens, %d to %d where Half-Death stands: they join its lowest-numbered army there at its flame, %s." % [
 					int(r.raise), int(r.raise) + int(more[0]), int(r.raise) + int(more[3]),
 					"but not in a turn with a battle there" if bool(r.get("quiet", false)) else "in the turn of the battle too"] \
+				+ (" Of these, no more than one for every fighter who stays there: a lone scout raises one." if bool(r.get("hands", false)) else "") \
 				+ " An army of anyone else that ends its turn there without a battle buries them all. In the open they are gone after %d turns, and a new battle there starts the count again%s." % [int(r.lie),
 					"; on the Candlewake's own Wake, from the Wake-Line on, they keep" if r.has("keep_stage") else ", on the Candlewake's own land too"] \
 				+ (" One in every %d that rise together rises as %s." % [int(r.second.every), _type_name(String(r.second.unit))] if r.has("second") else "") \

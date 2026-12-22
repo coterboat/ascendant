@@ -377,7 +377,7 @@ static func forecast_line(state: GameState, army: Army, destination: String = ""
 	var now := str(army.flame) if kindled < 0 else "%d, %d after Kindle" % [army.flame, kindled]
 	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour).%s" % [RulerRules._cap(name), now, won,
 		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "is" if sheltered else "is not",
-		DeadRules.forecast_words(state, army.owner, where)]
+		DeadRules.forecast_words(state, army.owner, where, army)]
 
 
 ## The recruit forecast's words (§2.5): " Joining the Candlewake's 2nd cools it from flame 3 to 1." or " A new army starts at

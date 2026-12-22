@@ -123,13 +123,13 @@ func test_only_the_living_that_fell_lie_there() -> void:
 func test_an_army_that_ends_its_turn_there_raises_up_to_the_limit_at_its_flame() -> void:
 	var s := _game("unburied")
 	var pid := _field(s)
-	var a := _army(s, WAKE, pid, ["gleaners"], 3)
+	var a := _army(s, WAKE, pid, ["gleaners", "gleaners", "gleaners", "gleaners"], 3)
 	_pile(s, pid, 10)
 	var limit := DeadRules.raise_limit(s, pid)
 	assert_eq(limit, int(DeadData.RULES.unburied.raise) + int(DeadData.RULES.unburied.levy), "Mother Tallow has no Harvest, but her preset holds Tallow Levy")
 	var r := _turn(s)
 	var after: Army = r.new_state.find_army(a.id)
-	assert_eq(after.units.size(), 1 + limit)
+	assert_eq(after.units.size(), 4 + limit)
 	assert_eq(DeadRules.count_at(r.new_state, pid), 10 - limit)
 	assert_eq(after.flame, 2, "waiting in the open cools it: the price of the dead")
 	assert_true(String(_of(r, "harvest")[0].text).contains("still lie there"))
@@ -202,7 +202,7 @@ func test_each_body_costs_gold_and_only_as_many_rise_as_you_can_pay() -> void:
 	for id in ["unburied", "procession"]:
 		var s := _game(id)
 		var pid := _field(s)
-		_army(s, WAKE, pid, ["gleaners"])
+		_army(s, WAKE, pid, ["gleaners", "gleaners", "gleaners", "gleaners"])
 		_pile(s, pid, 10)
 		var each := DeadRules.body_cost(s)
 		assert_true(each > 0, id)
@@ -260,7 +260,7 @@ func test_the_computer_stays_for_the_dead_when_nothing_better_calls() -> void:
 func test_the_forecast_says_how_many_rise_and_how_many_are_left() -> void:
 	var s := _game("unburied")
 	var pid := _field(s)
-	var a := _army(s, WAKE, pid, ["gleaners"], 2)
+	var a := _army(s, WAKE, pid, ["gleaners", "gleaners", "gleaners", "gleaners"], 2)
 	assert_false(WickRules.forecast_line(s, a, pid).contains("dead"), "nothing where none lie")
 	_pile(s, pid, 10)
 	var line := WickRules.forecast_line(s, a, pid)
@@ -315,13 +315,13 @@ func test_a_config_carries_the_design_into_the_game_and_back() -> void:
 func test_one_in_three_rises_as_gleaners_under_the_procession() -> void:
 	var s := _game("procession")
 	var pid := _field(s)
-	var a := _army(s, WAKE, pid, ["hundred_wick"])
+	var a := _army(s, WAKE, pid, ["hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick"])
 	_pile(s, pid, 10)
 	s.find_faction(WAKE).gold = 100
 	var up := DeadRules.raise_limit(s, pid)
 	var r := _turn(s)
 	var units: Array = r.new_state.find_army(a.id).units
-	assert_eq(units.size(), 1 + up)
+	assert_eq(units.size(), 4 + up)
 	assert_eq(units.filter(func(u): return u.type.id == "gleaners").size(), up / int(DeadData.RULES.procession.second.every))
 	assert_eq(int(_of(r, "harvest")[0].numbers.count), up, "the count is everyone who rose")
 	assert_true(String(_of(r, "harvest")[0].text).contains("as Gleaners"))
@@ -331,7 +331,7 @@ func test_one_in_three_rises_as_gleaners_under_the_procession() -> void:
 func test_the_plan_says_what_rises_and_what_is_left_behind() -> void:
 	var s := _game("procession")
 	var pid := _field(s)
-	var a := _army(s, WAKE, pid, ["hundred_wick"])
+	var a := _army(s, WAKE, pid, ["hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick"])
 	assert_eq(DeadRules.plan_words(s, WAKE, []), "")
 	_pile(s, pid, 10)
 	var stay := DeadRules.plan_words(s, WAKE, [], 100)
@@ -350,3 +350,18 @@ func test_the_board_marks_a_raise_and_a_burial_from_the_report() -> void:
 		var chip := DeadChip.make_news(item)
 		assert_true(chip.find_child("NewsLabel", true, false).text in ["4 rose", "9 buried"])
 		chip.free()
+
+
+func test_each_fighter_who_stays_raises_one() -> void:
+	var s := _game("procession", {"rulers": true}, {WAKE: {"ruler": "mother_tallow", "mandates": []}})
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["hundred_wick"])
+	_pile(s, pid, 10)
+	s.find_faction(WAKE).gold = 100
+	assert_true(DeadRules.stay_words(s, a).contains("1 of the 10 dead"), DeadRules.stay_words(s, a))
+	assert_eq(int(_of(_turn(s), "harvest")[0].numbers.count), 1, "a scout left behind raises one")
+	_army(s, WAKE, pid, ["hundred_wick", "hundred_wick"])
+	assert_eq(int(_of(_turn(s), "harvest")[0].numbers.count), 3, "three who stay raise three")
+	for i in 3:
+		_army(s, WAKE, pid, ["hundred_wick", "hundred_wick"])
+	assert_eq(int(_of(_turn(s), "harvest")[0].numbers.count), int(DeadData.RULES.procession.raise), "and never more than the rule's own number")

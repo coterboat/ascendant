@@ -17,6 +17,7 @@ class_name DeadData
 ##   "raise"           ...how many rise in a province in one turn, where an army of the Candlewake ends the turn
 ##   "ruler_raise"     ...how many more where Half-Death stands, by its ability rank
 ##   "quiet"           ...true: they rise only in a turn with no battle there, as they are buried only in one
+##   "hands"           ...true: of "raise", no more than one for every fighter of theirs that ends the turn there (a scout left behind raises one)
 ##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good (absent: they fade there too)
 ##   "cost"            ...the gold each one that rises costs, paid as it rises: only as many rise as the treasury can pay
 ##   "second"          ...{"unit", "every"}: one in "every" of those that rise together rises as this unit instead (Gleaners, where they can't be bought either), so the scouts and
@@ -40,6 +41,7 @@ const RULES := {
 		"unit": "wickwardens",
 		"lie": 3,
 		"quiet": true,
+		"hands": true,
 		"raise": 3,
 		"ruler_raise": [1, 1, 2, 2],
 		"cost": 4,
@@ -53,6 +55,7 @@ const RULES := {
 		"unit": "wickwardens",
 		"lie": 3,
 		"quiet": true,
+		"hands": true,
 		"raise": 4,
 		"ruler_raise": [2, 2, 3, 3],
 		"cost": 4,
