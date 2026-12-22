@@ -2276,6 +2276,39 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds_text(d.odds), RulerRules._cap(who), where, stake]
 
 
+## The race for land in `viewer`'s words (LandWin.alert), and, when the viewer is the one holding on, where the hold is exposed
+## (land_threats_text). The turn start's notice and the Chronicle's Needs you.
+static func land_alert(state: GameState, viewer: String) -> Dictionary:
+	var alert := LandWin.alert(state, viewer)
+	if bool(alert.get("you", false)) and String(alert.stage) == LandWin.HOLDING:
+		var exposed := land_threats_text(state, viewer)
+		if not exposed.is_empty():
+			alert.text = "%s %s" % [alert.text, exposed]
+	return alert
+
+
+## `viewer`'s own provinces a rival army it can see now stands next to, and whose, in words ("" for none): where a hold could break.
+## What was only remembered under fog is left out.
+static func land_threats_text(state: GameState, viewer: String) -> String:
+	var parts := []
+	for p in state.provinces:
+		if p.owner != viewer:
+			continue
+		var whose := []
+		for a in state.armies:
+			if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
+				continue
+			if (p.neighbors.has(a.location) or a.location == p.id) and not whose.has(a.owner):
+				whose.append(a.owner)
+		if not whose.is_empty():
+			whose.sort()
+			parts.append("%s (%s)" % [p.name, RulerRules._and_list(whose.map(func(f): return TurnReportText.faction_short(state, f)))])
+	if parts.is_empty():
+		return ""
+	parts.sort()
+	return "Rival armies you can see could march on %s of yours this turn: %s." % [LandWin._provinces(parts.size()), RulerRules._and_list(parts)]
+
+
 ## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has
 ## two seats, so it is over then, a draw only if both capitals fall in the same turn): "If Crownkeep falls, you lose the game." "" when
 ## `viewer` has no capital on the map or no longer holds it. In a three-seat game a fallen capital puts you out and the others play on

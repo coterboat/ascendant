@@ -799,7 +799,7 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			continue  # UX-5: an order this turn answers it
 		out.append({"key": "siege.%s" % String(line.province), "kind": "siege", "text": String(line.text), "province": String(line.province),
 			"codex": codex, "variant": codex})
-	var race := LandWin.alert(state, viewer)
+	var race := Forecast.land_alert(state, viewer)
 	if String(race.get("stage", "")) == LandWin.HOLDING:  # the game ends unless someone acts: it waits on you, whoever holds it
 		out.append({"key": "land", "kind": "land", "text": String(race.text), "province": "", "codex": LandWin.CODEX, "variant": "land",
 			"title": String(race.title)})

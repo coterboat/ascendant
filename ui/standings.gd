@@ -108,7 +108,7 @@ static func capture_lines(view: GameState, viewer: String, captures: Dictionary)
 	return out
 
 
-## The Standings chip's second line in a game with the land win (LandWin): {"text", "stage"}: "Best: 7 of 12", then "Clans: 10 of 12"
+## The Standings chip's second line in a game with the land win (LandWin): {"text", "stage"}: "You: 7 of 12" or "Clans 7, you 5 of 12", then "Clans: 10 of 12"
 ## once a rival is close and "Clans: last turn" when they win unless someone stops them. "" without the rule.
 static func race_line(view: GameState, viewer: String) -> Dictionary:
 	if not LandWin.in_play(view):
@@ -116,10 +116,19 @@ static func race_line(view: GameState, viewer: String) -> Dictionary:
 	var need := LandWin.need(view)
 	var fid := LandWin.front_runner(view)
 	if fid.is_empty():
-		var most := 0
+		var ours := LandWin.land_of(view, viewer)
+		var best := ""
+		var most := ours
 		for f in view.factions:
-			most = maxi(most, LandWin.land_of(view, f.id))
-		return {"text": "Best: %d of %d" % [most, need], "stage": ""}
+			if LandWin.land_of(view, f.id) > most:
+				best = f.id
+				most = LandWin.land_of(view, f.id)
+		if best.is_empty():
+			return {"text": "You: %d of %d" % [ours, need], "stage": ""}
+		var name := TurnReportText.faction_short(view, best).trim_prefix("the ")
+		if view.find_faction(viewer) == null:  # nobody in particular is looking (watch mode)
+			return {"text": "%s: %d of %d" % [name, most, need], "stage": ""}
+		return {"text": "%s %d, you %d of %d" % [name, most, ours, need], "stage": ""}
 	var who := "You" if fid == viewer else TurnReportText.faction_short(view, fid).trim_prefix("the ")
 	var at := LandWin.stage(view, fid)
 	if at == LandWin.HOLDING:

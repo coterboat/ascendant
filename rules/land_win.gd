@@ -171,7 +171,8 @@ static func rule_text(state: GameState) -> String:
 
 
 ## `viewer`'s own words for the race now, for the notices and the top bar's hover: {"stage", "faction", "you", "title", "text", "short" (one line, for the Standings)}, or {}
-## while nobody is close. Reads only who owns what, which is public. `state` may be a view.
+## while nobody is close. Reads only who owns what, which is public. `state` may be a view. The screens read it through
+## Forecast.land_alert, which adds what the viewer can see of the armies.
 static func alert(state: GameState, viewer: String) -> Dictionary:
 	var fid := front_runner(state)
 	if fid.is_empty() or state.find_faction(fid) == null:
@@ -198,7 +199,7 @@ static func alert(state: GameState, viewer: String) -> Dictionary:
 				"this turn" if last else "before then", reach_text(state, viewer, fid)]
 	elif you:
 		title = "You are close to a win by land"
-		text = "You hold %d of the %d provinces. Hold %d at the end of %s and you win the game, whoever is still standing. Your rivals are told too." % [
+		text = "You hold %d of the %d provinces. Hold %d at the end of %s and you win the game, whoever is still standing. A rival who gets there first wins the same way, and your rivals are told how close you are." % [
 			land, total, need(state), turns_words(int(state.land_win.hold))]
 	else:
 		title = "%s are close to a win by land" % Serial.cap(short)

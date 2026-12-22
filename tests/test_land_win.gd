@@ -289,6 +289,17 @@ func test_the_alert_says_what_to_do() -> void:
 	var own := LandWin.alert(s, CLANS)
 	assert_eq(own.title, "Hold on and you win")
 	assert_true(String(own.text).contains("You can lose 1 province and still win"), own.text)
+	# where the holder's own land is exposed, and to whom; an army only remembered under fog doesn't count
+	assert_eq(Forecast.land_threats_text(s, WAKE), "", "nobody stands near the Candlewake")
+	var foe: Army = s.armies.filter(func(a): return a.owner == CROWN)[0]
+	var was := foe.location
+	foe.location = "midfold"
+	var exposed := Forecast.land_threats_text(s, CLANS)
+	assert_true(exposed.contains("(the Crown)") and Forecast.land_alert(s, CLANS).text.ends_with(exposed), exposed)
+	foe.seen = {"level": FogData.MEMORY, "turn": 1}
+	assert_false(Forecast.land_threats_text(s, CLANS).contains("(the Crown)"), Forecast.land_threats_text(s, CLANS))
+	foe.seen = {}
+	foe.location = was
 	# where to start: the Clans' land next to the Crown's armies, by name
 	var crown_at: String = s.armies.filter(func(a): return a.owner == CROWN)[0].location
 	var beside: Array = s.find_province(crown_at).neighbors
@@ -318,7 +329,10 @@ func test_the_chronicle_tells_every_seat_and_waits_on_the_last_turn() -> void:
 func test_the_standings_carry_the_race() -> void:
 	var s := _state()
 	assert_eq(Standings.race_line(_state({}), CROWN).text, "", "no race in a game without the rule")
-	assert_true(String(Standings.race_line(s, CROWN).text).begins_with("Best: "), Standings.race_line(s, CROWN).text)
+	assert_eq(Standings.race_line(s, CROWN).text, "You: 1 of 12", "nobody is ahead of you")
+	_give(s, CLANS, 7)
+	assert_eq(Standings.race_line(s, CROWN).text, "Clans 7, you 1 of 12", "who leads, and your own count")
+	assert_eq(Standings.race_line(s, CLANS).text, "You: 7 of 12")
 	_give(s, CLANS, 10)
 	assert_eq(Standings.race_line(s, CROWN), {"text": "Clans: 10 of 12", "stage": LandWin.NEAR})
 	assert_eq(Standings.race_line(s, CLANS).text, "You: 10 of 12")
@@ -359,6 +373,7 @@ func test_the_game_screen_warns_the_person() -> void:
 
 
 func test_the_words_follow_the_numbers() -> void:
+	assert_true(str(RulesCodex.ENTRIES.values()).contains("by land: two thirds of the map, held at the end of two turns running"), "How to play names it too")
 	var page := RulesCodex.text(LandWin.CODEX)
 	assert_eq([LandWinData.SHARE, LandWinData.HOLD, LandWinData.NEAR], [[2, 3], 2, 2], "the codex page and the new game line say these: change them together")
 	assert_true(page.contains("two thirds") and page.contains("two turns running") and page.contains("within two provinces") and page.contains("12 of the 18"), page)
