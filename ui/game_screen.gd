@@ -1091,7 +1091,7 @@ func announce_transformation() -> String:
 
 ## The land win: while a faction holds the two thirds, each turn start says who wins when, and what stops it (LandWin.countdown), once
 ## per seat and turn, with the war horn when it is a rival. Before that, once each time a faction comes within LandWin.NEAR of the share,
-## that it is close (Forecast.land_alert, on the person's own view). Returns the notice's text, or "".
+## that it is close, and every turn a rival stays one province short (Forecast.land_alert, on the person's own view). Returns the notice's text, or "".
 var _land_noticed := {}
 var _land_close := {}  # "<faction id>|<session>" -> the faction last said to be close, until nobody is
 
@@ -1106,7 +1106,9 @@ func announce_land() -> String:
 	if c.is_empty():
 		_land_close.erase(seat_key)
 		return ""
-	if _land_noticed.has(key) or (String(c.stage) == "close" and String(_land_close.get(seat_key, "")) == String(c.faction)):
+	# newcomer round 21: a rival one province short is said every turn it stays so, not only on the way there
+	var one_short := not bool(c.mine) and LandWin.land(map.state, String(c.faction)) >= LandWin.need(map.state) - 1
+	if _land_noticed.has(key) or (String(c.stage) == "close" and not one_short and String(_land_close.get(seat_key, "")) == String(c.faction)):
 		return ""
 	_land_noticed[key] = true
 	_land_close[seat_key] = String(c.faction)

@@ -79,6 +79,13 @@ func test_the_screen_says_close_once_and_the_count_with_the_horn() -> void:
 	assert_true(game.announce_land().contains("If they hold 12"), "close, said")
 	game._land_noticed.clear()  # as on the next turn
 	assert_eq(game.announce_land(), "", "and not again while it stays so")
+	_give(game.session._state, CLANS, 11)
+	game.session._fog_cache = {}
+	game.map.state = game.session.state_for(CROWN)
+	assert_true(game.announce_land().contains("They hold 11"), "one province short: said")
+	game._land_noticed.clear()
+	assert_true(game.announce_land().contains("They hold 11"), "and said again each turn it stays so")
+	game._land_noticed.clear()
 	_give(game.session._state, CLANS, 12)
 	game.session._state.land_held = {CLANS: 1}
 	game.session._fog_cache = {}
