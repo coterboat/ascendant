@@ -16,6 +16,7 @@ class_name DeadData
 ##   "lie"             (a rule where the dead stay) the turns the dead lie before they are gone; each new battle there starts it again
 ##   "raise"           ...how many rise in a province in one turn, where an army of the Candlewake ends the turn
 ##   "ruler_raise"     ...how many more where Half-Death stands, by its ability rank
+##   "quiet"           ...true: they rise only in a turn with no battle there, as they are buried only in one
 ##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
 ##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none

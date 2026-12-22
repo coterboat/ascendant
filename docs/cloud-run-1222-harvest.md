@@ -3,6 +3,20 @@
 Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6. Every number is against that commit, without the
 land-share win and with the capital guard off (the sister lane `claude/ascendant-landwin-1222` has those).
 
+## Pictures (`docs/cloud-run-1222-harvest-shots/`)
+
+One staged battle at Deepwood (nine Crown fighters against the start army, a second army and Half-Death), resolved with the same orders and
+the same dice under each rule, so what differs is the design. Staged for the picture, not a game as played; first-draft numbers. Made by
+`tools/shots/harvest_shots.gd` and `harvest_pairs.py`. The white dots are this box's software renderer's trees.
+
+| picture | shows | what is still wrong |
+|---|---|---|
+| `1_today_vs_reaping.jpg` | two rise today, nine under the Reaping | nothing on the map says it happened: only the army is bigger |
+| `2_today_vs_unburied.jpg` | five rise, four stay: the crow chip and the card's line | the chip is small at whole-map zoom, and the raise itself has no picture on the board |
+| `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners greyed out | the greyed buttons still show a price, and the reason is only on hover |
+| `4_unburied_raise.jpg` | the army stays a turn and raises the last four | the card doesn't warn that staying costs a flame (the march forecast does) |
+| `5_unburied_burial.jpg` | the Crown's card says how to bury; a turn later the field is clear | burying is automatic, so a player may do it without knowing (the corner plaque is wrong: the seat was swapped for the picture) |
+
 ## HANDOFF (kept current)
 
 - Baseline traced; three designs built behind `GameState.harvest` (`""` = the game as it ships), being measured. See "How it is built".
@@ -55,6 +69,56 @@ asks *where are the dead, and who gets to them first?*, the way a Clans player l
 anyone's, there is something lying there they want. Getting it costs a turn, a flame or a risk, so some turns the right answer is to leave
 it. About one soldier in five got up off a battlefield; gold still buys the rest; and the player across the table can see it coming and do
 something about it.
+
+## Why Mother Tallow's preset wins (Alex's question, 12-22)
+
+**The mandates, not the ruler.** The recorded games can't tell (the seed picks the preset), so the same 30 games of three (seeds 1-30, the
+game as it ships) were replayed under five builds, one thing swapped at a time (`host_trace.gd --build`, `kits.py`; the swaps were made in
+throwaway copies, not in the game).
+
+What the presets are:
+
+| | ruler | mandates | kept power | the computer's role for the ruler | path it leans to |
+|---|---|---|---|---|---|
+| the Ninth Chandler's Vigil | Mother Tallow | Kindling, Tallow Levy (Wickwardens 5 gold, not 8), Heavy Tithes (+2 gold a province) | 0 | home | Golden 3:1 |
+| the Harvest Moot | Half-Death | Kindling, Iron Discipline | 4 | field | Red 2:1 |
+| the Long Procession | Half-Death | none | 10 | field | Red 3:1 |
+
+| | A Vigil | B Vigil, Half-Death at home | C Vigil, Half-Death in the field | D Moot | E Moot, ruler at home |
+|---|---|---|---|---|---|
+| games (same seeds) | 30 | 30 | 30 | 30 | 30 |
+| won | 20 (67%) | 19 (63%) | 22 (73%) | 8 (27%) | 3 (10%) |
+| capital lost; median turn | 10; 31.5 | 10; 39.0 | 8; 30.0 | 22; 24.0 | 26; 24.0 |
+| first one out | 3 | 2 | 4 | 12 | 16 |
+| regulars at turn 5 / 10 / 15 / 20 | 19 / 40 / 83 / 136 | 19 / 40 / 84 / 142 | 23 / 55 / 109 / 166 | 12 / 24 / 37 / 52 | 13 / 19 / 33 / 38 |
+| provinces at turn 5 / 10 / 15 / 20 | 3.9 / 7.8 / 7.9 / 9.2 | 3.9 / 7.8 / 8.0 / 9.3 | 5.6 / 8.9 / 10.0 / 10.4 | 5.4 / 6.4 / 6.3 / 6.8 | 3.2 / 5.8 / 5.6 / 5.5 |
+| income at turn 5 / 10 / 15 / 20 | 36 / 79 / 84 / 97 | 36 / 79 / 85 / 99 | 50 / 91 / 104 / 111 | 38 / 45 / 45 / 50 | 24 / 42 / 39 / 41 |
+| armies at turn 5 / 10 / 15 / 20 | 3.8 / 8.8 / 16.8 / 22.3 | 3.8 / 8.8 / 17.0 / 22.9 | 4.4 / 11.2 / 18.8 / 27.7 | 4.1 / 7.6 / 10.7 / 12.1 | 3.1 / 6.2 / 9.0 / 9.8 |
+| regulars in the capital at turn 5 / 10 / 15 / 20 | 7 / 9 / 20 / 16 | 7 / 9 / 19 / 25 | 6 / 10 / 15 / 22 | 3 / 7 / 11 / 12 | 6 / 5 / 11 / 11 |
+| gold unspent at turn 5 / 10 / 15 / 20 | 39 / 84 / 86 / 112 | 39 / 84 / 89 / 116 | 59 / 96 / 111 / 118 | 42 / 48 / 50 / 61 | 27 / 45 / 44 / 43 |
+| recruits a turn, turns 1-10 / 11-20 | 4.1 / 10.2 | 4.1 / 10.4 | 5.5 / 12.3 | 2.3 / 3.5 | 1.9 / 3.3 |
+| gold spent on them a turn, turns 1-10 / 11-20 | 35 / 71 | 35 / 72 | 45 / 86 | 31 / 37 | 25 / 33 |
+| ruler at home / with an army / alone / dead, turns 1-20 | 99% / 1% / 0% / 0% | 99% / 0% / 0% / 0% | 9% / 81% / 9% / 1% | 17% / 74% / 9% / 0% | 99% / 1% / 0% / 0% |
+| ruler's deaths a game | 0.3 | 0.5 | 0.3 | 0.4 | 0.9 |
+| ruler's deaths by turn 10, a game | 0.0 | 0.0 | 0.1 | 0.1 | 0.0 |
+| battles over Free Holds by turn 10: fought, won | 5.0, 100% | 5.0, 100% | 6.2, 99% | 5.4, 98% | 3.9, 97% |
+| battles with rivals, turns 1-20: fought, won | 3.6, 48% | 3.7, 46% | 4.1, 62% | 2.7, 40% | 3.1, 44% |
+| ...of them with the ruler in it | 6% | 4% | 20% | 19% | 11% |
+| Golden / Red Wake | 22 / 8 | 22 / 8 | 22 / 8 | 5 / 25 | 5 / 25 |
+| Wickwardens in the host at turn 15 | 82% | 83% | 85% | 42% | 40% |
+
+**Read.**
+- *The ruler's kit:* A against B, only the ruler swapped: 20 and 19 wins, and the same game to turn 10. Vigil and Harvest, as they are, both
+  weigh next to nothing here.
+- *The mandates:* C against D, the same ruler in the same role: 22 and 8. (They also differ in kept power, 0 and 4, and in the path they
+  lean to; those were not separated.) Twice the income by turn 10 and a cheaper soldier give 2.6 times the host by turn 20.
+- *The computer's play:* the ruler in the field did better than at home in both pairs (22 to 19, 8 to 3), more land and more income early.
+  At 30 games those gaps could be luck; there is no sign that marching costs Half-Death the game.
+- *How they lose:* outnumbered. The Moot's capital falls in 22 of 30 games, at a median turn 24, and it is the first one out in 12.
+- *Why Harvest is small anyway:* Half-Death marches with an army about three turns in four, but it is in 19% of the battles with rivals.
+
+**What it means here:** a design should not need the ruler present, and taking Wickwardens off the shop's list closes the gap between the
+builds, because Tallow Levy then does nothing. That mandate would need a new effect.
 
 ## The design cards
 

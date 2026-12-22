@@ -136,6 +136,20 @@ func test_an_army_that_ends_its_turn_there_raises_up_to_the_limit_at_its_flame()
 	assert_true(String(_of(r, "harvest")[0].text).contains("still lie there"))
 
 
+func test_the_wait_is_what_raises_them_under_a_quiet_rule() -> void:
+	for id in DeadData.RULES:
+		if not bool(DeadData.RULES[id].get("quiet", false)):
+			continue
+		var s := _game(id)
+		var pid := _field(s)
+		_army(s, WAKE, pid, ["hundred_wick", "hundred_wick", "hundred_wick", "gleaners"])
+		_army(s, CROWN, pid, ["spearmen", "spearmen"])
+		var r := _turn(s)
+		assert_eq(_of(r, "harvest"), [], "%s: none rise in the battle's turn" % id)
+		assert_eq(DeadRules.count_at(r.new_state, pid), 2)
+		assert_eq(int(_of(_turn(r.new_state), "harvest")[0].numbers.count), 2, "%s: the army that stays raises them" % id)
+
+
 func test_half_death_raises_more_where_it_stands() -> void:
 	var s := _game("unburied", {"rulers": true}, {WAKE: "the_long_procession"})
 	var pid := _field(s)

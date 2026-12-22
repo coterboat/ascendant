@@ -9,7 +9,7 @@ extends RefCounted
 ##   battles   after each one the living that fell lie in its province (after_battle), and `until` starts again
 ##   wake      after the marks' own step (so land that reaches the Wake-Line this turn already keeps its dead), before Wick (dead_step),
 ##             province by province in id order:
-##               1. an army of the Candlewake that ends the turn there raises up to raise_limit of them, into its lowest-numbered army
+##               1. an army of the Candlewake that ends the turn there (without a battle, under a rule that is "quiet") raises up to raise_limit of them, into its lowest-numbered army
 ##                  there at its flame, as the Risen join (WickRules.raise);
 ##               2. otherwise an army of anyone else buries them all, if no battle was fought there this turn;
 ##               3. otherwise they rot when their time is up, except on the Candlewake's own Wake (keep_stage), where they keep.
@@ -127,11 +127,11 @@ static func dead_step(state: GameState, events: Array) -> void:
 		var pile: Dictionary = state.dead[pid]
 		var here := state.armies.filter(func(a): return a.location == pid)
 		var ours := here.filter(func(a): return a.owner == fid)
-		if not ours.is_empty():
+		if not ours.is_empty() and (not fought.has(pid) or not bool(rule(state).get("quiet", false))):
 			var count := mini(int(pile.count), raise_limit(state, String(pid)))
 			pile.count = int(pile.count) - count
 			_raise(state, fid, String(pid), count, ours.filter(func(a): return WickRules.carries_flame(a)), MarkRules.PHASE, events)
-		elif not here.is_empty() and not fought.has(pid):
+		elif ours.is_empty() and not here.is_empty() and not fought.has(pid):
 			var who := String(here[0].owner)
 			events.append(_dead_event(state, "dead_buried", MarkRules.PHASE, who, String(pid), {"province": pid, "count": int(pile.count)}))
 			pile.count = 0
@@ -252,8 +252,9 @@ static func codex_text(rule_id: String, id: String) -> String:
 				return "%s: %s One rises for every %d enemy dead, or for every %d where Half-Death fought (every %d with 6 or more kept power)." % [
 					RulerRules._cap(String(r.name)), String(r.short), int(r.per), int(r.ruler_per[0]), int(r.ruler_per[3])]
 			return "The living that fall in a battle, whoever fought it, lie unburied in the province where they fell. The map shows how many (the crows), and everyone sees them." \
-				+ " A Candlewake army that ends its turn there raises up to %d of them a turn as Wickwardens, %d to %d where Half-Death stands: they join its lowest-numbered army there at its flame, in the turn of the battle too." % [
-					int(r.raise), int(r.raise) + int(more[0]), int(r.raise) + int(more[3])] \
+				+ " A Candlewake army that ends its turn there raises up to %d of them a turn as Wickwardens, %d to %d where Half-Death stands: they join its lowest-numbered army there at its flame, %s." % [
+					int(r.raise), int(r.raise) + int(more[0]), int(r.raise) + int(more[3]),
+					"but not in a turn with a battle there" if bool(r.get("quiet", false)) else "in the turn of the battle too"] \
 				+ " An army of anyone else that ends its turn there without a battle buries them all. In the open they are gone after %d turns, and a new battle there starts the count again; on the Candlewake's own Wake, from the Wake-Line on, they keep." % int(r.lie) \
 				+ " The Candlewake's own fallen are spent wax and leave no body; nor do rulers or summoned creatures." \
 				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
