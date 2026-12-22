@@ -325,7 +325,7 @@ const ENTRIES := {
 	},
 	"move": {
 		"title": "Moving",
-		"text": "An army moves one province per turn, to a neighbor of the province it is in. It arrives during this turn's resolution and is ready to act next turn. All armies move at the same time, so an army that leaves a province is gone before anyone arrives there. In a game with rulers, King's Roads let an army move two provinces instead, through a neighbor to a province next to that, when you owned both at the start of the turn. Such a road move never fights a border battle and never stops halfway. In a game with forts and sieges, an army that moves into an enemy fort with standing walls and a garrison inside besieges it instead of fighting, unless you order a storm.",
+		"text": "An army moves one province per turn, to a neighbor of the province it is in. It arrives during this turn's resolution and is ready to act next turn. All armies move at the same time, so an army that leaves a province is gone before anyone arrives there. Armies that arrive in a province together fight as one side: give one its march, and Bring the others on its card sends every other army standing with it (not your ruler). In a game with rulers, King's Roads let an army move two provinces instead, through a neighbor to a province next to that, when you owned both at the start of the turn. Such a road move never fights a border battle and never stops halfway. In a game with forts and sieges, an army that moves into an enemy fort with standing walls and a garrison inside besieges it instead of fighting, unless you order a storm.",
 	},
 	"same_province": {
 		"title": "Armies meeting in a province",

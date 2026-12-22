@@ -79,7 +79,7 @@ func test_the_first_army_of_a_joint_attack_says_what_all_of_them_would_do() -> v
 	assert_eq(int(joint.count), 7)
 	assert_eq(String(joint.odds.label), "likely win", "all together")
 	var g := MoveGlance.build(o, "kingdom-1", to)
-	assert_eq(String(g.lines[2]), "with 7 more armies: likely win %d/24" % int(joint.odds.wins))
+	assert_eq(String(g.lines[2]), "with 7 others here: likely win %d/24" % int(joint.odds.wins))
 	assert_true(String(g.lines[2]).length() <= 40, "it fits the strip")
 	assert_true(String(g.full).contains("fight as one side"), g.full)
 	# The odds it names are the ones the orders then give.
@@ -124,3 +124,45 @@ func test_a_drag_begun_on_a_plate_leaves_no_tip() -> void:
 func test_the_lands_hover_leaves_out_how_the_board_draws_it() -> void:
 	var text := "Hazeldown: Hills\n\nIncome 7 gold a turn.\n\nOn the board: Player 3's province: Gold\nwash.\n\nCodex: Province"
 	assert_eq(Board3D.BoardOverlay.without_marks(text), "Hazeldown: Hills\n\nIncome 7 gold a turn.\n\nCodex: Province")
+
+
+func test_one_button_sends_the_others_after_the_first() -> void:
+	var made := _joint()
+	var to: String = made[1]
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(made[0], CROWN)
+	map.select_army("kingdom-1")
+	assert_true(map.details.find_child("BringButton", true, false) == null, "no march yet, so nobody to bring")
+	assert_eq(map.march_stack("kingdom-1"), 0)
+	assert_eq(map.queue_move("kingdom-1", to), "")
+	map.select_army("kingdom-1")
+	var button := map.details.find_child("BringButton", true, false) as Button
+	assert_true(button != null and button.text == "Bring the other 7", "the card offers it")
+	assert_true(button.tooltip_text.replace("\n", " ").contains("likely win"), button.tooltip_text)
+	assert_eq(map.march_stack("kingdom-1"), 7)
+	for id in made[2]:
+		assert_eq(map.orders.march_target(id), to, "%s follows" % id)
+	assert_eq(map.orders.orders().size(), 8, "each with an order of its own")
+	assert_true(map.status_text.contains("7 more armies"), map.status_text)
+	map.select_army("kingdom-1")
+	assert_true(map.details.find_child("BringButton", true, false) == null, "all sent: the button is gone")
+	map.free()
+
+
+func test_the_ruler_and_armies_with_orders_are_never_brought() -> void:
+	var errors := []
+	var s := GameState.create(4242, [CROWN, CLANS], {"rulers": true}, {}, errors)
+	var ruler: Army = s.armies.filter(func(a): return a.owner == CROWN and a.ruler != null)[0]
+	var a := Muster.army(s, CROWN, ruler.location, ["spearmen"])
+	var b := Muster.army(s, CROWN, ruler.location, ["spearmen"])
+	var to: String = s.find_province(ruler.location).neighbors[0]
+	var o := OrdersController.new(s, CROWN)
+	assert_true(o.stack_beside(a.id, to).has(b.id))
+	assert_false(o.stack_beside(a.id, to).has(ruler.id), "never the ruler")
+	o.queue_move(b.id, to)
+	assert_false(o.stack_beside(a.id, to).has(b.id), "one with its order is not asked again")
+
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root

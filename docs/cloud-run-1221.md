@@ -8,7 +8,7 @@ Branch `claude/ascendant-1221` (from `claude/ascendant-present-1221`). Not merge
   (win by land); a new map every game (New game, Map, New land for two or three); trees, houses and soldiers with their textures back.
 - **Done:** Part 0, Part 1, Part 2 items 1, 2 (win by land on, guard off), 3, and generated maps from item 4.
 - **Running when last written:** the full suite on a4c8a29; the land win on and off on seeds 61-120.
-- **Next:** order a whole stack at once (newcomer round 17, finding 3); the Clans in games of three (needs unit numbers, so Alex's call).
+- **Next:** the Clans in games of three (needs unit numbers, so Alex's call).
 - **Tools:** `tools/test_parallel.sh OUT [names]` (the suite in parts; run it in a worktree nobody edits), `tools/export_windows.py`.
 
 ### Start it on Windows (the message that could not be sent)
@@ -115,7 +115,7 @@ which it reads as "paint in the player's colour". Fixed at the source for all fi
 
 ### Newcomer round 17 (a model's playtest)
 
-Seven of its eleven findings fixed, two of them serious (a turn that couldn't be ended, a tooltip stuck on the map). `docs/newcomer/round17.md`.
+Eight of its eleven findings fixed, two of them serious (a turn that couldn't be ended, a tooltip stuck on the map), and one button now sends a whole stack. `docs/newcomer/round17.md`.
 
 ## Art I'd want
 

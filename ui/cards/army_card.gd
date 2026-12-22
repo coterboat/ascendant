@@ -28,6 +28,7 @@ var action_row: HBoxContainer = null  # the pinned row: the buttons (actions), t
 var actions: HFlowContainer = null
 var storm_slot: VBoxContainer = null  # ticket 17: the right end of the action row: Storm now first, then Change route and the cancels
 var march_button: Button = null
+var bring_button: Button = null  # sends the armies standing with this one after it
 var recruit_button: Button = null
 var route_button: Button = null
 var siege_button: Button = null
@@ -473,6 +474,7 @@ func _add_actions(a: Army, box: Control) -> void:
 		if target.is_empty():
 			continue
 		_to_right_slot(storm_now_toggle(target), 0)
+	_add_bring_button(a)
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
@@ -494,6 +496,26 @@ func _add_actions(a: Army, box: Control) -> void:
 	else:
 		storm_slot.free()
 		storm_slot = null
+
+
+## Newcomer round 17: once this army has its march, one button sends the others standing with it. In the right slot, as it orders at once.
+func _add_bring_button(a: Army) -> void:
+	var to := orders.march_target(a.id)
+	var others := orders.stack_beside(a.id, to) if not to.is_empty() else []
+	if others.is_empty():
+		return
+	var names: Array = others.map(func(id): return TurnReportText.army_name(state, id))
+	var here := state.find_province(a.location)
+	var tip := "March %s to %s as well. Armies that arrive together fight as one side. Your ruler never goes along, and each army gets its own order, to take back alone." % [
+		RulerRules._and_list(names), state.find_province(to).name]
+	var joint := orders.joint_odds(a.id, to)
+	if (joint.get("odds", {}) as Dictionary).has("label"):
+		tip += " All together: %s." % Forecast.odds_text(joint.odds)
+	if here.is_capital and here.owner == a.owner:
+		tip += " No army that can march stays to hold %s, your capital." % here.name
+	bring_button = action_button("BringButton", "Bring the other army" if others.size() == 1 else "Bring the other %d" % others.size(), "march", TooltipText.plain("Bring the others", tip), "move")
+	bring_button.pressed.connect(func(): map.march_stack.call_deferred(a.id))  # this card is rebuilt by it
+	_to_right_slot(bring_button)
 
 
 ## Ticket 17: `c` against the right edge of the action row's right-hand slot; `at` 0 puts it first (Storm now: the same place on

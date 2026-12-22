@@ -1113,6 +1113,33 @@ func queue_move(army_id: String, to_province: String) -> String:
 	return reason
 
 
+## Newcomer round 17: four armies in one province bound for the same place were four rounds of find, select and order. Sends every army
+## standing with `army_id` after it (OrdersController.stack_beside), each with an order of its own. Returns how many went.
+func march_stack(army_id: String) -> int:
+	var to := orders.march_target(army_id)
+	if to.is_empty():
+		return 0
+	var before := _orders_about()
+	var about := [about_army(army_id), about_province(to)]
+	var sent := 0
+	var refused := ""
+	for id in orders.stack_beside(army_id, to):
+		var why := orders.queue_move(id, to)
+		if why.is_empty():
+			sent += 1
+			about.append(about_army(id))
+		else:
+			refused = why
+	status_text = "%s ordered to %s too, each with its own order." % [TooltipText.count(sent, "more army", "more armies"),
+		state.find_province(to).name] if refused.is_empty() else refused
+	_status_about(before, about)
+	_order_sound(refused, "march")
+	_march_ordering = true
+	_orders_changed()
+	_march_ordering = false
+	return sent
+
+
 ## The card's status line after a march onto a rival's walls, as the fort's Storm now tick stands. Newcomer round 8 (t12): with Storm now
 ## already ticked (the tray said "Storm Ashgate"), a second march there still read "Siege ordered ... tick Storm now above".
 func siege_status(province_id: String) -> String:

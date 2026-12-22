@@ -138,9 +138,9 @@ static func _build(orders: OrdersController, army_id: String, to: String) -> Dic
 		elif Forecast.loss_risky(march.odds):
 			var joint := orders.joint_odds(army_id, to)
 			if not joint.is_empty() and not Forecast.loss_risky(joint.odds):
-				lines[2] = "with %s: %s %d/%d" % ["1 more army" if int(joint.count) == 1 else "%d more armies" % int(joint.count),
+				lines[2] = "with %s: %s %d/%d" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count),
 					String(joint.odds.label), int(joint.odds.wins), int(joint.odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
-				full = "%s That is this army alone. March your other armies that can reach %s there this turn too and they fight as one side: %s." % [
+				full = "%s That is this army alone. March the others standing with it to %s too (once it has its order, its card has a button for that) and they fight as one side: %s." % [
 					full, dest.name, Forecast.odds_text(joint.odds)]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
 			"codex": codex}

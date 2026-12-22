@@ -527,23 +527,36 @@ func _odds_for(first: Array, to: String) -> Dictionary:
 	return out
 
 
-## The odds at `to` if every other army of yours that could still march there this turn came with `army_id`: {"count" (those others), "odds"},
-## or {} when there is none. Armies already ordered elsewhere stay with their orders, and your ruler is never counted on. Newcomer round 17
-## (t7): the first of four armies read "likely loss 0/24", all four together 24 of 24, and nothing said so before the last was ordered.
-func joint_odds(army_id: String, to: String) -> Dictionary:
+## Where `army_id` is ordered to march, or "".
+func march_target(army_id: String) -> String:
+	for o in orders():
+		if o is MoveOrder and o.army_id == army_id:
+			return o.to
+	return ""
+
+
+## The other armies standing with `army_id` that could march to `to` too this turn: yours, with no order yet, never your ruler's.
+func stack_beside(army_id: String, to: String) -> Array:
 	var view := view_state()
+	var me := view.find_army(army_id)
+	if me == null:
+		return []
 	var busy := {}
 	for o in orders():
-		if o is MoveOrder:
+		if "army_id" in o:
 			busy[o.army_id] = true
-	var ids := [army_id]
-	for a in view.armies:
-		if a.owner == faction_id and a.id != army_id and not busy.has(a.id) and a.ruler == null and bool(move_forecast(a.id, to).get("ok", false)):
-			ids.append(a.id)
-	if ids.size() == 1:
+	return view.armies.filter(func(a): return a.owner == faction_id and a.location == me.location and a.id != army_id and not busy.has(a.id) \
+		and a.ruler == null and bool(move_forecast(a.id, to).get("ok", false))).map(func(a): return a.id)
+
+
+## The odds at `to` if they all came with `army_id`: {"count" (those others), "odds"}, or {} when there is none or nobody to fight. Newcomer
+## round 17 (t7): the first of four armies read "likely loss 0/24", all four together 24 of 24, and nothing said so before the last was ordered.
+func joint_odds(army_id: String, to: String) -> Dictionary:
+	var others := stack_beside(army_id, to)
+	if others.is_empty():
 		return {}
-	var info := _odds_for(ids, to)
-	return {"count": ids.size() - 1, "odds": info.get("odds", {})} if bool(info.get("enemy_present", false)) else {}
+	var info := _odds_for([army_id] + others, to)
+	return {"count": others.size(), "odds": info.get("odds", {})} if bool(info.get("enemy_present", false)) else {}
 
 
 ## M5-2: move_odds in a fog game (§2.10): the forecast's short line ("Odds against what you can see: 58% (close), 41% if
