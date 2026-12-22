@@ -7,7 +7,7 @@ Branch `claude/ascendant-1221` (from `claude/ascendant-present-1221`). Not merge
 - **Playable now:** the merged game with F2 Playtest Notes; warnings before you lose an army or your capital; games of three that end
   (win by land); a new map every game (New game, Map, New land for two or three); trees, houses and soldiers with their textures back.
 - **Done:** Part 0, Part 1, Part 2 items 1, 2 (win by land on, guard off), 3, and generated maps from item 4.
-- **Running when last written:** the full suite on a4c8a29; the land win on and off on seeds 61-120.
+- **Running when last written:** the full suite on 5c4a78e.
 - **Next:** the Clans in games of three (needs unit numbers, so Alex's call).
 - **Tools:** `tools/test_parallel.sh OUT [names]` (the suite in parts; run it in a worktree nobody edits), `tools/export_windows.py`.
 
@@ -29,7 +29,8 @@ from `%APPDATA%\Godot\app_userdata\Ascendant\playtest\<time>\`.
 2. **Look at the game once on your PC and tell me the forests are green.** They were flat white here, and I can't see your graphics card.
    Pick: nothing to do if they are.
 3. **Win by land in games of three** (hold two thirds of the provinces for two turns). A new rule, so yours. A box on the new game screen,
-   ticked for games of three. Pick: keep it ticked.
+   ticked for games of three. Games end 6 to 9 turns sooner; the Clans, already weakest, slip from 23% to 19% of wins. Pick: keep it ticked,
+   and give the Clans a lift in games of three (unit numbers, so your call).
 4. **The capital guard** (the computer keeps a garrison home). Behind `AIPlayer.guard`, off. Pick: leave it off; it hands seat 2 48% of games.
 5. **Eleven Candlewake pictures cut from concept art you marked Good** wait in the Review Table (`review/cw_from_canon`: six portraits, five
    codex pictures). Your 10-6 call was no in-game art for that faction until its look is locked, so nothing is installed. Pick: judge
@@ -84,7 +85,11 @@ unchanged. `rules/land_win.gd`.
 (Checked: with the rule off, games match this branch's starting commit; seeds 2, 4, 7 and 9 replayed there came out the same.)
 Rows: `docs/bench-1221/`.
 
-53 of the 60 were won by land. The Clans' 14 wins became 12, too few games to call a change, but they were the weak side and still are.
+On fresh seeds (61-120), off against on: median 27 and 21 turns, longest 49 and 37, draws 2 and 0; Crown / Clans / Candlewake 36.7 / 23.3 / 36.7
+and 38.3 / 18.3 / 43.3 (the Candlewake 1.3 points over the band).
+
+**The cost, over all 120 games:** the Clans go from 23% of wins to 19%, the Candlewake from 35% to 40%, the Crown stays near 40%. The rule
+shortens games and doesn't cure the Clans; on new lands with the rule on they win 30%. 108 of the 120 were won by land.
 
 Proposed words for the design page (yours to paste): "In a game of three, a faction that holds two thirds of the provinces at the end of two
 turns in a row wins. The first turn end is announced to everyone."
