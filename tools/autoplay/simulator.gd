@@ -130,6 +130,11 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
+	# The bench plays both sides of the capital guard on the same seeds by setting ASCENDANT_AI ("off", or one of AIPlayer.GUARDS).
+	# Unset, the game plays as it ships.
+	var ai_switch := OS.get_environment("ASCENDANT_AI")
+	if not ai_switch.is_empty():
+		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
 	var result := {
 		"seed": game_seed, "seats": seat_factions.duplicate(), "policies": policy_names.duplicate(),
 		"turn_cap": turn_cap, "finished": false, "winner": "", "winner_seat": 0, "draw": false, "turns": 0, "battles": [],
