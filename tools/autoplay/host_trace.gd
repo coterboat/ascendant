@@ -6,6 +6,7 @@ extends SceneTree
 ## seed: only the simulator's hooks are read.
 ##   godot --headless --path . -s tools/autoplay/host_trace.gd -- --three-way --games 60 --seed 1 [--from K --to M] --jsonl OUT.jsonl
 ##   godot --headless --path . -s tools/autoplay/host_trace.gd -- --seats kingdom,candlewake --games 30 --seed 1 --jsonl OUT.jsonl
+## --build ID forces the Candlewake seat's build (a preset id), so one build can be read against another on the same seeds.
 ## Read back by tools/autoplay/host_trace.py.
 
 const Simulator := preload("res://tools/autoplay/simulator.gd")
@@ -40,10 +41,15 @@ func _initialize() -> void:
 		if three:
 			seats = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
 			options["map"] = ThreeWay.MAP
+		var build := ThreeWay._arg(args, "--build", "")
+		if not build.is_empty():
+			options["builds"] = seats.map(func(fid): return build if fid == WAKE else "")
 		var r := Simulator.play_game(first + g, seats, seats.map(func(_s): return "ai"), Simulator.TURN_CAP, Callable(), options)
 		var row := {"seed": first + g, "seats": seats, "winner": r.winner, "draw": r.draw, "finished": r.finished, "length": r.turns,
 			"build": str(r.builds.get(WAKE, "")), "start": int(Dictionary(r.wick.get(WAKE, {})).get("start_regulars", 0)),
-			"turns": _turns, "battles": _battles, "others": _others}
+			"turns": _turns, "battles": _battles, "others": _others,
+			"falls": r.get("fallen_order", []), "branch": str(Dictionary(r.paths.get(WAKE, {})).get("branch", "")),
+			"ruler_deaths": Array(r.ruler_log.deaths).filter(func(d): return d.faction == WAKE).map(func(d): return int(d.turn))}
 		var line := JSON.stringify(row)
 		if f != null:
 			f.store_line(line)
@@ -107,6 +113,9 @@ func _on_turn(turn: int, start: GameState, state: GameState, events: Array) -> v
 	for p in state.provinces:
 		land += 1 if p.owner == WAKE else 0
 	_turns.append({"recruited": _recruited, "harvested": harvested, "risen": risen, "gold": me.gold, "land": land,
+		"income": int(TurnResolver.income_of(state, WAKE).total), "armies": state.armies.filter(func(a): return a.owner == WAKE and a.ruler == null).size(),
+		"ruler": _ruler_place(state, me), "home": _count(state, state.armies.filter(func(a): return a.location == me.capital).map(func(a): return a.id)).get(WAKE, 0),
+		"spent": _spent(events), "mix": _mix(state),
 		"host": int(_count(state, state.armies.map(func(a): return a.id)).get(WAKE, 0)),
 		"rivals": state.factions.filter(func(f): return f.id != WAKE).map(func(f): return int(_count(state, state.armies.map(func(a): return a.id)).get(f.id, 0)))})
 	_recruited = 0
@@ -129,3 +138,27 @@ func _signature(e: Dictionary) -> void:
 			o.court += int(Dictionary(e.numbers.get("modifiers", {})).get("royal_court", 0))
 		"mending":
 			o.mended += int(e.numbers.get("total", 0))
+
+
+## Where the Candlewake's ruler stands: "home" (the capital), "army" (with a regular army away from it), "alone", or "dead".
+static func _ruler_place(state: GameState, me: Faction) -> String:
+	var a := RulerRules.ruler_army(state, me.id)
+	if a == null:
+		return "dead"
+	if a.location == me.capital:
+		return "home"
+	return "army" if state.armies.any(func(b): return b.owner == me.id and b != a and b.location == a.location) else "alone"
+
+
+static func _spent(events: Array) -> int:
+	return events.filter(func(e): return String(e.type) == "recruited" and Array(e.factions).has(WAKE)).reduce(func(n, e): return n + int(e.numbers.cost), 0)
+
+
+## {unit id: how many} in the Candlewake's armies.
+static func _mix(state: GameState) -> Dictionary:
+	var out := {}
+	for a in state.armies:
+		if a.owner == WAKE:
+			for u in a.units:
+				out[u.type.id] = int(out.get(u.type.id, 0)) + 1
+	return out
