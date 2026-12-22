@@ -661,7 +661,7 @@ func test_a_glimpse_draws_blocks_from_the_shown_counts_under_an_approx_plate() -
 					_stand(b, view, v, t.memory_after[v], t.intel_after[v], t.view_before[v])
 				for a in view.armies:
 					if a.owner == v:
-						assert_eq(b.overlay.plate_text(view, a), "Ruler" if a.ruler != null else str(a.units.size()), "your own army's plate is its exact count")
+						assert_eq(b.overlay.plate_text(view, a), "Ruler" if a.ruler != null else str(Forecast.fighters_of(a)), "your own army's plate is its exact count (fighters, as the card counts)")
 						continue
 					var label := "%s turn %d, %s: %s" % [g.name, t.turn, v, a.id]
 					var text: String = b.overlay.plate_text(view, a)
@@ -701,7 +701,7 @@ func test_a_glimpse_draws_blocks_from_the_shown_counts_under_an_approx_plate() -
 							assert_true(text.ends_with("ago") or text.ends_with("start"), "%s: ends in its age (%s)" % [label, text])
 						_:
 							clear_exact += 1
-							assert_eq(text, str(a.units.size()), "%s: in clear sight the plate is the exact count" % label)
+							assert_eq(text, str(Forecast.fighters_of(a)), "%s: in clear sight the plate is the exact count" % label)
 	assert_true(glimpsed >= 20 and rounded >= 5, "glimpsed armies (%d), %d of them rounded away from the truth" % [glimpsed, rounded])
 	_free(b)
 
@@ -1004,7 +1004,7 @@ func test_with_fog_off_the_board_is_unchanged() -> void:
 	var st: GameState = game.map.state
 	assert_eq(b.overlay.legend_text(), b.overlay.LEGEND % [Models.block_rule_text(), ""], "and is exactly the legend it was")
 	for a in st.armies:
-		assert_eq(b.overlay.plate_text(st, a), "Ruler" if a.ruler != null else str(a.units.size()), "%s's plate is its exact count" % a.id)
+		assert_eq(b.overlay.plate_text(st, a), "Ruler" if a.ruler != null else str(Forecast.fighters_of(a)), "%s's plate is its exact count" % a.id)
 		assert_eq(b.overlay.army_tooltip(a.id).contains("the plate has the exact number"), a.ruler == null, "%s's tooltip is the old one" % a.id)
 	for pid in b.overlay._plates:
 		var plate: Control = b.overlay._plates[pid].root

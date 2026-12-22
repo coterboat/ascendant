@@ -201,7 +201,26 @@ const MASS_REACH := 3  # ...counting the armies at most this many moves from it
 const STRAGGLER_SHARE := 0.15  # enemy armies this small are not worth a step away from the objective
 const GARRISON_RATIO := 1.3  # recruits alone must be this strong for the garrison to leave
 const SURPLUS_RATIO := 2.5  # extra armies in a threatened capital may leave if the rest are this strong
+## The land win (LandWin; games of three that have it): how near two thirds of the land we go for it (provinces short), how near a rival
+## is before its land comes first, what a province is then worth in gold a turn, and the odds we fight at when a rival wins this turn.
+const LAND_PUSH := 4
+const LAND_BLOCK := 2
+const LAND_OWN := 6.0
+const LAND_DENY := 12.0
+const LAND_TURN_ASIDE := 12.0  # the main army leaves its road only for a province worth this much
+const LAND_STOP := 1000.0
+const LAND_REACH := 3
+const LAND_LAST_CHANCE := 0.15
 const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
+## Tickets 13, 14 and 18, the capital guard, behind a switch (12-17; the choice is the owner's, docs/cloud-run-1217-ai.md): how
+## many moves out _cover_capital looks. At 2 (the game as it ships) it reacts to an enemy army two moves from the capital; at 3
+## an enemy army three moves out, which could stand next to the capital before a host farther off could come back, calls our
+## armies within three moves back to two. GUARD_NEED is the chance the far ring must reach before it stops calling armies home:
+## "guard" asks for HOLD_TARGET as the near ring does, "guard_even" for an even chance (ticket 14's try 2, the weaker guard).
+const GUARD_OFF := {"reach": 2, "need": 0.0}
+const GUARDS := {"": GUARD_OFF, "guard": {"reach": 3, "need": 0.0}, "guard_even": {"reach": 3, "need": 0.5}}
+## The switch itself. Nothing in the game sets it: the bench does (tools/autoplay: ASCENDANT_AI=guard), to play both sides.
+static var guard := ""
 const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
@@ -342,6 +361,7 @@ var _arrival := {}  # unit type id -> the hp a recruit of it arrives with
 # #94 stand-offs: read afresh from the state every plan, never carried over.
 var _standoff := {}  # standoff_info for us, or {} when there is no stand-off
 var _hunt := {}  # the enemy army a stand-off hunts (_choose_hunt): {"pid", "rate", "force"}, or {}
+var _land: Dictionary = {}  # the land win as this plan reads it (_read_land), {} in every game without it
 var _sally_to := ""  # where the garrison sallies to this turn (_sally), or ""
 var _foe_cache := {}  # #131: _foe_side's cache of the foe summaries for _recruit_value, this plan only
 ## M3c S-6 (#104): forts and sieges (ai/ai_sieges.gd), called behind one `state.sieges` check each.
@@ -589,8 +609,11 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 	_gold_reserved = 0
 	_ritual_gold = 0
 	_me = state.find_faction(faction_id) if state != null else null
+	_land = {}
 	if _me == null:
 		return
+	if LandWin.in_play(state):
+		_land = _read_land()
 	if state.sieges:
 		_sieges.attach(self)  # M3c: forts and sieges (ai/ai_sieges.gd) for this plan
 	_fog.attach(self)  # M5-4: fog of war (ai/ai_fog.gd) for this plan; _collect_armies finds the top of the view
@@ -910,27 +933,45 @@ func _cover_capital() -> void:
 		return  # an enemy army that can reach it this turn is _defend_capital's business
 	if _state.sieges and _sieges.capital_besieged():
 		return  # AISieges.defend_forts' business
+	if not _land.is_empty() and bool(_land.last_chance):
+		return  # the land win: a rival wins when this turn ends unless its land is taken, so nobody is called home for next turn
+	_cover_within(cap, 2)
+	# The capital guard (tickets 13, 14, 18), off unless the switch is set: the far rings, for every seat in every game.
+	for k in range(3, int(GUARDS.get(guard, GUARD_OFF).reach) + 1):
+		_cover_within(cap, k)
+
+
+## One ring of _cover_capital: the enemy armies 2 to `k` moves from the capital (at the top of each sighting) could stand next to
+## it in k - 1 turns and attack it the turn after, when only the armies next to it can be recalled; so what ends this turn within
+## k - 1 moves of it (and this turn's recruits) must hold it at HOLD_TARGET by the rough guess, or our armies at most k moves
+## away that would end the turn farther off come back to k - 1 moves (k = 2: next to it, where an army two moves off can step in
+## without meeting us first). k = 2 is the rule of newcomer round 3; k = 3 is ticket 14's.
+func _cover_within(cap: Province, k: int) -> void:
 	var near := []
 	for e in _foes:
-		if _d(e.location, cap.id) == 2:
+		var de := _d(e.location, cap.id)
+		if de >= 2 and de <= k:
 			near.append(e)
 	if near.is_empty():
 		return
 	near = _fog.top(near)
 	var nbrs: Array = _nbrs.get(cap.id, [])
 	var open := []  # the provinces next to the capital an enemy army two moves away can step into without meeting us
-	for e in near:
-		for m in nbrs:
-			if not _nbrs.get(e.location, []).has(m) or open.has(m):
-				continue
-			var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
-			if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
-				open.append(m)
-	if open.is_empty():
-		return
-	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= 1)
+	if k == 2:
+		for e in near:
+			for m in nbrs:
+				if not _nbrs.get(e.location, []).has(m) or open.has(m):
+					continue
+				var stop := _mine.filter(func(a): return _end_of(a) == m or (a.location == m and _end_of(a) == e.location))
+				if stop.is_empty() or _ratio(stop, _fog.top(_foes_at(e.location)), 1.0, 1.0) < 1.0:
+					open.append(m)
+		if open.is_empty():
+			return
+	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= k - 1)
 	var recruits := _recruit_units()
 	var need: float = HOLD_TARGET[_level]
+	if k > 2 and float(GUARDS.get(guard, GUARD_OFF).need) > 0.0:
+		need = float(GUARDS[guard].need)
 	var ratio := _cover_ratio(cap.id, recruits, ready, near)
 	if _rate_from_ratio(ratio) >= need:
 		return
@@ -939,8 +980,8 @@ func _cover_capital() -> void:
 	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
-	var over_sieges := EliminationRules.in_play(_state)
-	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= 2 and _d(a.location, cap.id) <= 2 \
+	var over_sieges := EliminationRules.in_play(_state) or not guard.is_empty()  # ticket 13: with the guard on, in two-seat games too
+	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
@@ -972,7 +1013,7 @@ func _cover_capital() -> void:
 				continue
 			if not left.has(_end_of(b)):
 				left.append(_end_of(b))
-			var spot := _cover_spot(b, cap.id, open)
+			var spot := _cover_spot(b, cap.id, open) if k == 2 else _cover_step(b, cap.id, k - 1)
 			if _wick.on and not spot.is_empty() and _wick.keep_in_time([b], b.location, spot) != spot:
 				spot = ""  # CW-6: never out of time to keep its flame
 			if spot.is_empty():
@@ -982,7 +1023,7 @@ func _cover_capital() -> void:
 			called.append(b)
 			if not spots.has(_end_of(b)):
 				spots.append(_end_of(b))
-			if _d(_end_of(b), cap.id) <= 1:
+			if _d(_end_of(b), cap.id) <= k - 1:
 				ready.append(b)
 		ratio = _cover_ratio(cap.id, recruits, ready, near)
 	_stats["covers"] = 1
@@ -994,6 +1035,10 @@ func _cover_capital() -> void:
 		_notes = _notes.filter(func(t): return not (String(t).begins_with("Attacking the enemy at %s " % name) or String(t).begins_with("Taking %s for " % name)))
 	var where := _places_text(near)
 	if called.is_empty():
+		if k > 2:
+			_note("Guarding %s: %s at %s could stand next to it in %s turns and attack it the turn after; this turn's recruits stay there, and no army of ours within %d moves can come nearer in time (rough odds as defender: %s)." % [
+				cap.name, _units_of(near), where, _count_words(k - 1), k, _odds_words(_rate_from_ratio(ratio))])
+			return
 		_note("Guarding %s: %s at %s could stand next to it after this turn and attack it next turn; this turn's recruits stay there, and no army of ours is near enough to come back (rough odds as defender: %s)." % [
 			cap.name, _units_of(near), where, _odds_words(_rate_from_ratio(ratio))])
 		return
@@ -1001,6 +1046,11 @@ func _cover_capital() -> void:
 	var who := _army_names(called)
 	who = who.substr(0, 1).to_upper() + who.substr(1)
 	var called_off := "" if off.is_empty() else ", calling off the attack on %s" % ", ".join(off.map(func(pid): return _province_name(String(pid))))
+	if k > 2:
+		_note("Covering %s: %s at %s could stand next to it in %s turns and attack it the turn after, faster than an army of ours farther off could come back. %s %s the turn at %s, %d moves from it or nearer%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
+			cap.name, _units_of(near), where, _count_words(k - 1), who, "ends" if called.size() == 1 else "end", " and ".join(names), k - 1, called_off,
+			_odds_words(_rate_from_ratio(ratio))])
+		return
 	_note("Covering %s: %s at %s could stand next to it after this turn and attack it next turn, when only armies next to it can come back. %s %s the turn at %s%s, and this turn's recruits stay home (rough odds as defender then: %s)." % [
 		cap.name, _units_of(near), where, who, "ends" if called.size() == 1 else "end", " and ".join(names), called_off, _odds_words(_rate_from_ratio(ratio))])
 
@@ -1039,6 +1089,21 @@ func _cover_spot(a: Army, cap_id: String, open: Array) -> String:
 		if not _nbrs.get(cap_id, []).has(n) or not _foes_at(n).is_empty() or _holds.has(n):
 			continue
 		if best.is_empty() or (open.has(n) and not open.has(best)) or (open.has(n) == open.has(best) and n < best):
+			best = n
+	return best
+
+
+## _cover_within's place for `a` in a ring past two moves: where it stands when that is `within` moves of the capital or nearer,
+## else a province next to it that many moves from the capital, with no enemy army or Free Holds garrison in it, by id; "" when
+## there is none.
+func _cover_step(a: Army, cap_id: String, within: int) -> String:
+	if _d(a.location, cap_id) <= within:
+		return a.location
+	var best := ""
+	for n in _nbrs.get(a.location, []):
+		if _d(n, cap_id) > within or not _foes_at(n).is_empty() or _holds.has(n):
+			continue
+		if best.is_empty() or n < best:
 			best = n
 	return best
 
@@ -1116,6 +1181,8 @@ func _attack_armies() -> void:
 		var need := URGENT_WIN if c.urgent else _risk(LIKELY_WIN)
 		if not c.urgent and not _standoff.is_empty():
 			need = _risk(STANDOFF_WIN)  # #94: after a long stand-off an even fight is worth taking
+		if not _land.is_empty() and bool(_land.last_chance) and p.owner == String(_land.rival):
+			need = minf(need, LAND_LAST_CHANCE)  # the land win: losing this battle costs no more than not fighting it
 		if odds.rate < need:
 			_stats.held_back += 1
 			if odds.rate > HOPELESS_RATIO or c.urgent:
@@ -1226,6 +1293,13 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 	var here: String = g.loc
 	var armies: Array = g.armies
 	var here_name := _province_name(here)
+	if not _land.is_empty() and bool(_land.last_chance):
+		var stop := _best_capture(g, false, "", claimed)  # the land win: a rival wins when this turn ends, so its land comes first
+		if not stop.is_empty() and _state.find_province(stop).owner == String(_land.rival):
+			claimed[stop] = true
+			_stats.captures += 1
+			_note("Marching into %s: %s win the game when this turn ends unless they lose land." % [_province_name(stop), _faction_name(String(_land.rival))])
+			return stop
 	if _wick.against:
 		var deny := _wick.deny_step(g)  # CW-6 (§8.8): a hot rival army we'd likely lose to as defender gets no battle
 		if not deny.is_empty():
@@ -1273,6 +1347,10 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		else:
 			_note("Taking %s for %d gold per turn%s." % [p.name, p.income, "" if p.owner.is_empty() else " (and %s lose it)" % _faction_name(p.owner)])
 		return capture
+	if not _land.is_empty() and (not is_main or bool(_land.block)):
+		var toward := _land_step(g, claimed)
+		if not toward.is_empty():
+			return toward
 	if is_main:
 		return _advance(g, objective)
 	if not _hunt.is_empty() and _d(here, String(_hunt.pid)) <= 1:
@@ -1311,9 +1389,10 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		var p := _state.find_province(n)
 		if p == null or p.owner == _fid or claimed.has(n) or not _foes_at(n).is_empty():
 			continue
-		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective):
+		var land := _land_bonus(p)  # the land win: 0.0 in every game without it
+		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE:
 			continue
-		if not _safe_at(g.armies, n):
+		if land < LAND_STOP and not _safe_at(g.armies, n):
 			continue
 		var hold_rate := _hold_rate(g.armies, n)  # IND-1: 1.0 where no garrison stands
 		if hold_rate < _risk(float(HOLD_ATTACK_RATE[_level])):
@@ -1327,6 +1406,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score = float(p.income) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
+		score += land
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
@@ -1337,6 +1417,68 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			best_score = score
 	_capture_score = best_score
 	return best
+
+
+## The land win (LandWin), as this plan reads it: {"mine", "need", "rival" (the other faction with the most land), "theirs", "push" (our own
+## land is near the share), "block" (a rival's is), "last_chance" (a rival wins when this turn ends)}. Land is public, so no peeking.
+func _read_land() -> Dictionary:
+	var need := LandWin.need(_state)
+	var rival := ""
+	var theirs := -1
+	for f in _state.factions:
+		if f.id == _fid or f.out_turn > 0:
+			continue
+		var n := LandWin.land(_state, f.id)
+		if n > theirs or (n == theirs and f.id < rival):
+			rival = f.id
+			theirs = n
+	var mine := LandWin.land(_state, _fid)
+	return {"mine": mine, "need": need, "rival": rival, "theirs": theirs, "push": mine >= need - LAND_PUSH, "block": theirs >= need - LAND_BLOCK,
+		"last_chance": not rival.is_empty() and LandWin.held(_state, rival) >= LandWin.HOLD - 1}
+
+
+## What taking `p` is worth beyond its gold in a game with the land win: a province toward our own two thirds, and, more, one out of the
+## hands of a rival that is near it. 0.0 in every other game.
+func _land_bonus(p: Province) -> float:
+	if _land.is_empty():
+		return 0.0
+	var out := 0.0
+	if bool(_land.push):
+		out += LAND_OWN
+	if p.owner == String(_land.rival) and bool(_land.block):
+		out += LAND_STOP if bool(_land.last_chance) else LAND_DENY
+	return out
+
+
+## The land win: with our own two thirds near, or a rival's, an army that would only join the main one (or, to stop a rival, the main
+## army too) goes for the nearest province that counts, one safe step at a time. "" when there is none in reach.
+func _land_step(g: Dictionary, claimed: Dictionary) -> String:
+	if not (bool(_land.push) or bool(_land.block)):
+		return ""
+	var here: String = g.loc
+	var best := ""
+	var best_d := LAND_REACH + 1
+	for p in _sorted_provinces():
+		if p.owner == _fid or claimed.has(p.id) or not _foes_at(p.id).is_empty():
+			continue
+		if bool(_land.block) and p.owner != String(_land.rival):
+			continue
+		if not bool(_land.block) and _hold_rate(g.armies, p.id) < _risk(float(HOLD_ATTACK_RATE[_level])):
+			continue
+		var d := _d(here, p.id)
+		if d < best_d:
+			best = p.id
+			best_d = d
+	if best.is_empty() or best_d <= 1:
+		return ""
+	var step := _road_or_step(here, best, g.armies)
+	if step.is_empty() or step == here:
+		return ""
+	claimed[best] = true
+	_note("Heading for %s: %s" % [_province_name(best), ("%s hold %d provinces, and %d would win them the game." % [
+		_faction_name(String(_land.rival)), int(_land.theirs), int(_land.need)]) if bool(_land.block)
+		else "we hold %d provinces, and %d would win us the game." % [int(_land.mine), int(_land.need)]])
+	return step
 
 
 ## The main army: one step toward the objective while the step is safe, otherwise hold and mass.
@@ -2184,11 +2326,11 @@ func _guard_holds() -> void:
 	for pid in pids:
 		var rate := _hold_rate(into[pid], pid)
 		if rate >= _risk(float(HOLD_ATTACK_RATE[_level])):
-			_note("Attacking the %s: %d%% to win." % [TurnReportText.army_name(_state, _holds[pid].id).trim_prefix("the "), roundi(rate * 100.0)])
+			_note("Attacking the %s: %d%% to win." % [TurnReportText.army_name(_state, _holds[pid].id).trim_prefix("the "), PortableMath.round_i(rate * 100.0)])
 			continue
 		for a in into[pid]:
 			_hold(a)
-		_note("Holding back from %s: its garrison is too strong for now (%d%% to win)." % [_province_name(pid), roundi(rate * 100.0)])
+		_note("Holding back from %s: its garrison is too strong for now (%d%% to win)." % [_province_name(pid), PortableMath.round_i(rate * 100.0)])
 
 
 ## #184: the odds a fight needs, `base` less RISK_DISCOUNT for the aggressive temperament (and `base` itself otherwise).
@@ -3350,6 +3492,12 @@ static func _count_text(what) -> String:
 	return "%d %s" % [n, "army" if n == 1 else "armies"]
 
 
+## "two", "three", ... for a small count in a note (the number itself past ten).
+static func _count_words(n: int) -> String:
+	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+	return words[n] if n >= 0 and n < words.size() else str(n)
+
+
 ## ", even if the enemy army next to it joins in" when an attack's odds count possible reinforcements.
 static func _joiners_text(odds: Dictionary) -> String:
 	var n := int(odds.get("helpers", 0))
@@ -3360,4 +3508,4 @@ static func _joiners_text(odds: Dictionary) -> String:
 
 static func _odds_words(rate: float, label: String = "") -> String:
 	var l := label if not label.is_empty() else _label_for(rate)
-	return "%s, %d%%" % [l, roundi(rate * 100.0)]
+	return "%s, %d%%" % [l, PortableMath.round_i(rate * 100.0)]

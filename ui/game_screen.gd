@@ -437,7 +437,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents"]:
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	for arg in args:
@@ -722,11 +722,13 @@ func _show_current_player(play: bool = true) -> void:
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
+	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
 	announce_losses()
 	announce_ruler_lost()  # newcomer round 7: a ruler lost in battle, said the turn it happens
 	announce_dangers()
+	announce_threats()  # newcomer round 16: an army two or three turns from the capital, before it is at the gates
 	announce_auto_research()
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
@@ -982,6 +984,32 @@ func announce_dangers() -> String:
 	return text
 
 
+## Newcomer round 16 (the capital fell on turn 18 to an army seen for four turns): when enemy armies you can see could be at your capital
+## in two or three turns, with enough to take it from what holds it now (ThreatWatch), a notice says so with the turns, the number and
+## the odds. Once per rival, and again only when it comes nearer or grows by half; the Chronicle's Needs you keeps it meanwhile.
+var _threats_told := {}  # "<faction id>|<session>" -> ThreatWatch.news' memory
+var _threats_noticed := {}  # "<faction id>|<turn>|<session>" -> true
+
+
+func announce_threats() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	if _threats_noticed.has(key):
+		return ""
+	_threats_noticed[key] = true
+	var seat := "%s|%d" % [fid, session.get_instance_id()]
+	if not _threats_told.has(seat):
+		_threats_told[seat] = {}
+	var fresh := ThreatWatch.news(ThreatWatch.threats(session.state_for(fid), fid), _threats_told[seat], session.turn_number())
+	if fresh.is_empty():
+		return ""
+	var text := "\n".join(fresh.map(func(t): return String(t.text)))
+	_add_notice(String(fresh[0].title), text)
+	return text
+
+
 ## The war horn: threat key -> the size it last sounded at, per seat and session (WarHorn.should_sound).
 var _horns_sounded := {}  # "<faction id>|<session>" -> {"<province>|<rival>": size}
 var _horn_turn := ""  # "<faction id>|<turn>|<session>" the horn last sounded on: once per turn start, however many things call it
@@ -1060,6 +1088,24 @@ func announce_transformation() -> String:
 		_add_notice(String(n.title), String(n.text))
 		return String(n.text)
 	return ""
+
+
+## The land win: while a faction holds the two thirds, each turn start says who wins when, and what stops it (LandWin.countdown), once
+## per seat and turn. Returns the notice's text, or "".
+var _land_noticed := {}
+
+
+func announce_land() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var c := LandWin.countdown(session.state_for(fid), fid)
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	if c.is_empty() or _land_noticed.has(key):
+		return ""
+	_land_noticed[key] = true
+	_add_notice(String(c.title), String(c.text))
+	return String(c.text)
 
 
 ## Three seats (EliminationRules): a rival that went out last turn, in plain words, once per seat and turn: "A rival is out" (or "You
@@ -1501,6 +1547,9 @@ func show_notice(title: String, text: String) -> void:
 	notice_ok.text = "OK · Esc"
 	notice_ok.tooltip_text = TooltipText.plain("OK", "Hide this notice. Esc does the same.")
 	notice_watch.visible = false
+	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
+	_notice_offer = ""
 	_notice_battle = {}
 
 
@@ -1538,6 +1587,12 @@ func offer_first_watch() -> Dictionary:
 
 
 func _on_notice_watch() -> void:
+	if _notice_offer == "skip_playback":  # ticket 06: "Skip them"
+		var gs := GameSettings.load_from()
+		gs.skip_playback = true
+		gs.save()
+		_on_notice_ok()
+		return
 	var battle := _notice_battle
 	_on_notice_ok()
 	if not battle.is_empty():
@@ -1592,6 +1647,9 @@ func _on_notice_ok() -> void:
 	notice_panel.visible = false
 	_turn_notice = false
 	notice_watch.visible = false
+	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
+	_notice_offer = ""
 	_notice_battle = {}
 	var fog_was_up := _fog_hint_up
 	if _fog_hint_up:
@@ -1766,12 +1824,18 @@ func open_battle_report(event: Dictionary) -> void:
 	_show_battle_report(event)
 
 
+## Whose battles a report explains: viewer(), or, once the game is over, the one person who played it.
+func _reader() -> String:
+	var people := session.players().filter(func(fid): return not session.is_computer(String(fid))) if session != null else []
+	return String(people[0]) if people.size() == 1 else viewer()
+
+
 ## The battle report viewer on top of the turn report, coloured by seat.
 func _show_battle_report(event: Dictionary) -> void:
 	_bind()
 	var state: GameState = map.state if session else null  # M5-2: the viewer's own view
 	var seats: Array = session.players() if session else []
-	battle_viewer.show_event(event, state, seats)
+	battle_viewer.show_event(event, state, seats, ForecastMiss.for_session(session, event, _reader()))
 	_raise(battle_viewer)
 	_set_battle_audio(true)
 
@@ -2331,12 +2395,19 @@ func _refresh_opponent_labels() -> void:
 		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
 		for r in Standings.rows(map.state, viewer(), session.players()):
 			standing_rows[String(r.faction)] = r
+	var land := LandWin.status_line(map.state, viewer()) if session != null and not session.is_over() else {}
+	hud.land_label.visible = not land.is_empty()
+	if not land.is_empty():
+		hud.land_label.text = String(land.text)
+		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
+		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
+		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
 		var name_label := stack.find_child("OpponentName", true, false) as Label
 		if seen == null or name_label == null:
 			continue
-		var text := last_seen_text(map.state, viewer(), String(seen.get_meta("rival")), map.fog_memory)
+		var text := _remember_seen(last_seen_text(map.state, viewer(), String(seen.get_meta("rival")), map.fog_memory), String(seen.get_meta("rival")))
 		seen.text = text
 		seen.visible = not text.is_empty() and not hud.compact
 		var tip := String(name_label.get_meta("seat_help", ""))
@@ -2347,6 +2418,21 @@ func _refresh_opponent_labels() -> void:
 			tip = "%s\n\n%s" % [tip, TooltipText.wrap_text("Standing: %s. Hover Standings for everyone." % Standings.short(row))]
 		name_label.tooltip_text = tip
 		CodexLink.attach(name_label, "computer_opponent" if session != null and session.is_computer(String(seen.get_meta("rival"))) else "hotseat", open_codex)
+
+
+## viewer -> rival -> the last turn this screen showed the viewer that rival "in sight now".
+var _rival_seen := {}
+
+
+## Newcomer round 17 (t5): a rival "in sight now" on turn 4 was "not seen yet" on turn 5: its army was glimpsed, walked away and left no
+## ghost, so the board remembered nothing. The line remembers what it said itself (a loaded game starts that memory again).
+func _remember_seen(text: String, rival: String) -> String:
+	var mine: Dictionary = _rival_seen.get_or_add(viewer(), {})
+	if text == "in sight now":
+		mine[rival] = map.state.current_turn
+	elif text == "not seen yet" and mine.has(rival):
+		return "last seen turn %d" % int(mine[rival])
+	return text
 
 
 ## What `viewer` knows of when rival `fid` was last seen (a fog game; "" without fog): "in sight now" while any of their armies
@@ -2640,6 +2726,7 @@ func _build_notice() -> void:
 	notice_watch = Button.new()
 	notice_watch.name = "NoticeWatchButton"
 	notice_watch.text = "Watch it"
+	notice_watch.custom_minimum_size.x = 96
 	notice_watch.custom_minimum_size = Vector2(96, 32)
 	notice_watch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	notice_watch.add_theme_font_size_override("font_size", 16)
@@ -2843,10 +2930,39 @@ func _play_on_board(faction_id: String) -> bool:
 	if int(_played_for.get(faction_id, 0)) == int(report.turn):
 		return false
 	_played_for[faction_id] = int(report.turn)
-	return _play_turn(report)
+	return _play_turn(report, true)
 
 
-func _play_turn(report: Dictionary) -> bool:
+## Ticket 06 (12-17): round 6's player skipped the playback every turn and the game never learned it. After three skips running, one
+## notice offers to skip them from now on ("Skip it from now on"; asked once, remembered; Settings has "Skip the turn playback" to undo it,
+## and Watch this turn again still plays a turn). With it on, a resolved turn goes straight to its report.
+const SKIP_OFFER_AFTER := 3
+const SKIP_OFFER_HINT := "skip_playback_offer"
+const SKIP_OFFER_TEXT := "You have skipped the last three turn playbacks. Skip them from now on? Each turn then goes straight to its report. Settings, under Turn playback, has \"Skip it\" to change your mind, and Watch this turn again, on the report, still plays a turn."
+var _skip_streak := 0
+var _notice_offer := ""
+
+
+## One turn's playback has ended, `skipped` or watched to the end: counts the skips running, and on the third offers (once, ever) to skip
+## them from now on. True when the offer was made.
+func note_playback(skipped: bool) -> bool:
+	if not skipped:
+		_skip_streak = 0
+		return false
+	_skip_streak += 1
+	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
+		return false
+	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
+	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)
+	_notice_offer = "skip_playback"
+	notice_watch.text = "Skip them"
+	notice_watch.custom_minimum_size.x = 110
+	notice_watch.visible = true
+	notice_watch.tooltip_text = TooltipText.plain("Skip the turn playback", "From now on each turn goes straight to its report and the map. Settings, under Turn playback, has \"Skip it\" to turn it off again.")
+	return true
+
+
+func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
 	var before := session.view_before(viewer())
 	if before == null:
 		return false
@@ -2858,6 +2974,13 @@ func _play_turn(report: Dictionary) -> bool:
 		# goes back every turn now. The loss is in the notice, and the Chronicle's card for it shows the place on the map.
 		map.board.set("stay_on_action", false)
 	var played: bool = map.board.play_turn(before, report.events, map.state)
+	if played and count_skips:
+		if GameSettings.load_from().skip_playback:
+			map.board.skip_playback.call_deferred()  # ticket 06: the player asked for the report at once
+		else:
+			var tally := {"skipped": false}
+			map.board.playback_skipped.connect(func(): tally.skipped = true, CONNECT_ONE_SHOT)
+			map.board.playback_finished.connect(func(): note_playback(bool(tally.skipped)), CONNECT_ONE_SHOT)
 	if hush and played:
 		map.board.playback_finished.connect(func(): GameAudio.hush(false), CONNECT_ONE_SHOT)
 	elif hush:

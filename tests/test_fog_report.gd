@@ -136,6 +136,21 @@ func test_every_event_type_follows_the_audience_table() -> void:
 		for v in Kit.SEATS:
 			_expect(e, v, FogRules.filter_events([e], v, border.before, border.after), border.before)
 		types[String(e.type)] = true
+	# The win by land (LandWin): both its announcements, made by the rule itself in a game of three, reach every seat whole.
+	var three := GameState.create(8, [CROWN, CLANS, "candlewake"], {"fog": true, "land_win": true}, {}, [], "noonfork")
+	var land_events := []
+	var taken := three.provinces.filter(func(p): return p.owner.is_empty()).slice(0, LandWin.need(three) - 1)
+	for p in taken:
+		p.owner = CLANS
+	LandWin.step(three, land_events)
+	for p in taken:
+		p.owner = ""
+	LandWin.step(three, land_events)
+	assert_eq(land_events.map(func(e): return e.type), [LandWin.LEAD, LandWin.BROKEN])
+	for e in land_events:
+		for v in [CROWN, CLANS, "candlewake"]:
+			_expect(e, v, FogRules.filter_events([e], v, three, three), three)
+		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)
 	for t in ["army_moved", "battle", "captured", "recruited", "income"]:

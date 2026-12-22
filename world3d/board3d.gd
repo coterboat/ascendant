@@ -57,6 +57,7 @@ extends Control
 signal ready_to_show
 signal playback_started
 signal playback_finished
+signal playback_skipped ## ticket 06: the player skipped the playback (a click or Space), so the game can count them
 ## The fortress close-up opened on a province, or closed ("").
 signal closeup_changed(province_id: String)
 
@@ -81,7 +82,9 @@ const PITCH_FAR := 60.0
 const PITCH_NEAR := 42.0
 const FOV := 30.0
 const DRAG_START := 6.0 ## pixels before a press becomes a pan
-const LAND := Rect2(-6, -6, 1012, 618) ## what "the whole map" frames (design units)
+## What "the whole map" frames (design units): the active map's board and a margin (1012 x 618 on the Twin Isle).
+static func land() -> Rect2:
+	return Rect2(Vector2(-6, -6), MapRegistry.board_size(active_map) + Vector2(12, 18))
 const FOCUS_ZOOM := 0.55
 ## Newcomer round 2: a province focused from a list, the Chronicle or C is framed with its neighbours round it, a step further out
 ## than a double-click's FOCUS_ZOOM (at that one, from the Chronicle, the player felt "zoomed in and off to the side").
@@ -209,7 +212,7 @@ static func _bake() -> void:
 
 
 static func _bake_map(map_id: String) -> void:
-	var t: RefCounted = Terrain3D.build(2.5, 7, map_id)
+	var t: RefCounted = Terrain3D.build(2.5, MapRegistry.land_noise(map_id), map_id)
 	WorldView.plan_of(t)
 	for f in FactionData.rows():  # CW gaps: the Candlewake's colour party too (their kits fall back to the shared rows)
 		for kind in ["fortress", "fort", "camp"]:
@@ -223,6 +226,9 @@ static func _bake_map(map_id: String) -> void:
 	for kind in (Models.table().get("buildings", {}) as Dictionary).keys():
 		for path in Models.building_variants(String(kind)):
 			Models.model_at(String(path))
+	for old in _lands.keys():  # a new land is made for one game: keep only the latest, or a long sitting piles them up
+		if MapGen.is_id(old) and old != map_id and old != active_map:
+			_lands.erase(old)
 	_lands[map_id] = t
 	if map_id == active_map:
 		_terrain = t
@@ -625,6 +631,7 @@ func is_playing() -> bool:
 
 func skip_playback() -> void:
 	if _playing:
+		playback_skipped.emit()
 		armies.skip()
 
 
@@ -957,8 +964,9 @@ func _snap_rig() -> void:
 
 ## A press on the board (a click, the start of a drag) stops a glide where the camera stands. Newcomer round 14 (ticket 17): the press
 ## snapped the camera to the glide's end (a double-click's, or a selection framed in view), so the click picked whatever was under the
-## pointer after the jump, not what the player pressed on.
-func _stop_glide() -> void:
+## pointer after the jump, not what the player pressed on. The overlay's plates and chips call it too: a press they take never reaches
+## the board, and the plate the player pressed on slid away from under the pointer.
+func stop_glide() -> void:
 	goal = wv.rig.duplicate()
 	wv.apply_rig()
 
@@ -1007,7 +1015,7 @@ func exit_closeup(instant: bool = false) -> void:
 	closeup = ""
 	var back: Dictionary = _pre_closeup.get("goal", {})
 	if back.is_empty():
-		back = rig_for(LAND.get_center(), 0.0)
+		back = rig_for(land().get_center(), 0.0)
 	goal = back.duplicate()
 	goal["yaw"] = 0.0
 	zoom = float(_pre_closeup.get("zoom", 0.0))
@@ -1072,7 +1080,7 @@ func _fit_area() -> Rect2:
 ## The ground point to look at so the whole land's centre lands on the centre of `area` (the camera's rig at the whole-land
 ## framing is set; the target slides a few times, the projection being nearly flat at the far pitch).
 func _centred_target(area: Rect2) -> Vector2:
-	var c := LAND.get_center()
+	var c := land().get_center()
 	if area.get_center().distance_to(size * 0.5) < 0.5:
 		return c
 	var t := c
@@ -1101,7 +1109,7 @@ func _compute_fit() -> void:
 		wv.rig = rig_for(look, 0.0)
 		wv.apply_rig()
 		var ok := true
-		for c in [LAND.position, Vector2(LAND.end.x, LAND.position.y), Vector2(LAND.position.x, LAND.end.y), LAND.end]:
+		for c in [land().position, Vector2(land().end.x, land().position.y), Vector2(land().position.x, land().end.y), land().end]:
 			var s: Vector2 = wv.project3(Vector3(c.x, 0.0, c.y)) / _scale()
 			if s.x < area.position.x + m or s.y < area.position.y + m or s.x > area.end.x - m or s.y > area.end.y - m:
 				ok = false
@@ -1119,7 +1127,7 @@ func _compute_fit() -> void:
 func _move_goal(v: Vector2) -> void:
 	_action_goal = {}  # the player took the camera: the playback's end leaves it where they put it
 	var t: Vector3 = goal["target"]
-	var p := Vector2(clampf(t.x + v.x, LAND.position.x, LAND.end.x), clampf(t.z + v.y, LAND.position.y, LAND.end.y))
+	var p := Vector2(clampf(t.x + v.x, land().position.x, land().end.x), clampf(t.z + v.y, land().position.y, land().end.y))
 	var h: float = maxf(wv.terrain.height_at(p), 0.0) * smoothstep(0.2, 0.6, zoom)
 	goal["target"] = Vector3(p.x, h, p.y)
 
@@ -1401,7 +1409,7 @@ func _gui_input(event: InputEvent) -> void:
 				_press = true
 				_drag = false
 				_press_pos = mb.position
-				_stop_glide()
+				stop_glide()
 				_drag_ground = unproject(mb.position)
 				if mb.double_click and not _playing:
 					var pid := pick_province(mb.position)
@@ -1421,7 +1429,7 @@ func _gui_input(event: InputEvent) -> void:
 			_press = mb.pressed
 			_drag = mb.pressed
 			if mb.pressed:
-				_stop_glide()
+				stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
 		elif CodexLink.is_open_click(mb):
@@ -1546,7 +1554,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
-	return overlay.province_tooltip(pid)
+	return BoardOverlay.without_marks(overlay.province_tooltip(pid))  # newcomer round 17: it hid the neighbours; the plate and the "?" keep the marks
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

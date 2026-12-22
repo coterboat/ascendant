@@ -154,8 +154,10 @@ func _group(gk: String, mesh: Mesh, tex: Texture2D, cap: int, fallen: bool) -> D
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = mesh
 	mm.instance_count = cap
+	Models.whiten(mm)
 	mm.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.name = gk.validate_node_name()

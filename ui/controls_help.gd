@@ -50,6 +50,10 @@ static func sections(lens_keys: Array = []) -> Array:
 		{"keys": "Turn report", "text": "Read again every line of what happened last turn."},
 		{"keys": "Codex, ?", "text": "The rules, and this list."},
 	]})
+	if PlaytestNotes.current != null:
+		out.append({"title": "Playtest", "rows": [
+			{"keys": PlaytestNotes.KEY_NAME, "text": "Note what just happened: it keeps a picture of the screen and asks for one line. The game waits, and nothing about it changes. Notes stay on this computer."},
+		]})
 	return out
 
 

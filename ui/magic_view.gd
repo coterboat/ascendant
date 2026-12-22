@@ -515,6 +515,7 @@ static func chip(state: GameState, fid: String, orders: Array = []) -> Dictionar
 			parts.append("%s (%s) is up through turn %d: in every battle %s fighters heal back %s of the damage they deal." % [
 				MagicRules.spell_name(String(e.ritual)), MagicRules._faction_display(view, String(e.faction)), int(e.until_turn),
 				"your" if String(e.faction) == fid else "its", MagicRules.moon_share_word()])
+	parts.append("Battle spells are cast for you, in every round of a battle: there is no button to press.")  # newcomer round 16
 	parts.append("Click to open the Magic tab: your arcana, mastery and the battle spellbook.")
 	var who := "Every spell and ritual your realm can cast: the ones you researched%s; the Magic tab has what is left." % (
 		", and %s's own" % ruler_name if not ruler_own.is_empty() else "")

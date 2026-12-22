@@ -130,7 +130,7 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	var held: Dictionary = summary.get("provinces_held", {})
 	var seats: Array = players.duplicate() if not players.is_empty() else held.keys()
 	var three_way := summary.has("fallen_order")  # three seats: the last one standing wins (VictoryCheck, EliminationRules)
-	var entry_key := "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
+	var entry_key := LandWin.CODEX if summary.get("land", false) else "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
 	var rule := RulesCodex.entry(entry_key)
 	var rule_tip := TooltipText.plain(String(rule.get("title", "")), String(rule.get("text", "")))
 	var turn := int(summary.get("turn", 0))

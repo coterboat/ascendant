@@ -93,7 +93,9 @@ func show_glance(g: Dictionary, open_codex: Callable = Callable()) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 60
 		l.add_theme_font_size_override("font_size", 15 if i == 0 else UiPalette.TYPE_SMALL)
-		l.add_theme_color_override("font_color", (UiPalette.NEGATIVE.lightened(0.25) if not bool(g.get("ok", true)) and i == 1
+		# Red: why a march is refused, and (newcomer round 16) the worst case a march forecast leads with (MoveGlance "alarm").
+		var red := (not bool(g.get("ok", true)) and i == 1) or (bool(g.get("alarm", false)) and i == 0)
+		l.add_theme_color_override("font_color", (UiPalette.NEGATIVE.lightened(0.25) if red
 			else (UiPalette.TEXT_PRIMARY if i == 0 else UiPalette.TEXT_SECONDARY)))
 		_lines_box.add_child(l)
 	icon_rect.texture = UiIcons.icon(String(g.get("icon", "march")), ICON_PX)

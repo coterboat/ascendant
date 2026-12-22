@@ -270,6 +270,15 @@ const TABLE := {
 		"captor": ["land", "province_taken", "fought", "{Who} are out: you took {place}", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "fought", "{Who} are out of the game", "{row}", "i"],
 	},
+	# The land win (LandWin): the count toward it is everyone's news.
+	"land_lead": {
+		"you": ["land", "province_taken", "needs_you", "Hold your land and you win", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "needs_you", "{Who} are about to win by land", "{row}", "i"],
+	},
+	"land_broken": {
+		"you": ["land", "province_lost", "fought", "Your count toward a land win is broken", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "fought", "{Who} no longer hold enough land to win", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -283,13 +292,13 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
-	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out",
+	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
-	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land"}
+	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
 	"realm": "realm", "abroad": "abroad"}
@@ -476,6 +485,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "you" if mine else "rival"
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
+		"land_lead", "land_broken":
+			return "you" if factions.has(viewer) else "rival"
 		"faction_out":
 			if mine:
 				return "you"
@@ -779,7 +790,7 @@ static func capital_owner(state: GameState, pid: String) -> String:
 # --- needs (the current state, not events) --------------------------------------------------------
 
 ## The "needs you" lines the report builds from the state: research waiting for a choice (PathView.needs_you) and forts under siege
-## (FortView.needs_you). [{"key", "kind": "research" | "siege", "text", "province", "codex", "variant"}]. A research need goes once a
+## (FortView.needs_you). [{"key", "kind": "research" | "siege" | "danger" | "threat", "text", "province", "codex", "variant"}]. A research need goes once a
 ## research order is queued (`orders`). The Turn report's panel and the Chronicle both read this.
 static func needs(state: GameState, viewer: String, report_turn: int, orders: Array = []) -> Array:
 	var out := []
@@ -801,6 +812,9 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			out.append(d)
 		else:
 			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	for t in ThreatWatch.threats(state, viewer):  # newcomer round 16: two or three turns away, before it is a danger
+		out.append({"key": "threat.%s" % String(t.rival), "kind": "threat", "text": String(t.text), "province": String(t.province),
+			"codex": ThreatWatch.CODEX, "variant": "threat", "headline": String(t.title)})
 	return out
 
 
@@ -878,6 +892,8 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 				headline = "You besiege %s" % place
 			"danger":
 				headline = "Danger at %s" % place
+			"threat":
+				headline = String(n.headline)
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
 			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],

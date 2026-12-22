@@ -132,6 +132,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), WickRules.PHASE)
 	if EliminationRules.in_play(state):
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
+	if LandWin.in_play(state):
+		out.append(LandWin.PHASE)  # ...and after it the land is counted
 	return out
 
 
@@ -175,6 +177,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_rulers_phase(s, events)
 	_enchantments_phase(s, events)  # M5-6: games with magic only
 	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
+	LandWin.step(s, events)  # games with the land win only: who holds two thirds of the land, for how long
 
 	s.current_turn += 1
 	return {"new_state": s, "events": events}

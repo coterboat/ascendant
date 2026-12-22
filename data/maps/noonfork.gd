@@ -48,12 +48,14 @@ const THIRDS: Array[Dictionary] = [
 ]
 
 ## Where each type sits in its third, in the wheel's own units: Vector2(radius, degrees off the third's axis), a capital at 1.
-## The wheel is an ellipse on the 1000 x 600 design space (CENTRE, SCALE): the map is wider than it is tall. Laid out to keep
-## every two provinces at least 120 units apart (the capitals 130) inside x 70-930, y 72-528.
+## The wheel is nearly a circle on Noonfork's own board (BOARD, CENTRE, SCALE: 375 across, 345 up; a hair wide so the provinces
+## keep room), so the capitals are 611, 650 and 611 units apart on screen, not 624 and 860 as on the old stretched ellipse of the
+## 1000 x 600 board (ticket 08). Every two provinces are at least 115 units apart, inside x 70-720, y 35-555.
 const SHAPE := {
-	"cap": Vector2(1.0, 0.0), "L": Vector2(0.711, -15.0), "R": Vector2(0.711, 15.0),
+	"cap": Vector2(1.0, 0.0), "L": Vector2(0.711, -16.0), "R": Vector2(0.711, 16.0),
 	"F": Vector2(0.527, -41.5), "S": Vector2(0.527, 41.5), "M": Vector2(0.197, 0.0),
 }
-const CENTRE := Vector2(500, 375)
-const SCALE := Vector2(497, 302)
+const BOARD := Vector2(790, 625) ## the design space this map is drawn on (MapRegistry.board_size): nearly square, the wheel round in it
+const CENTRE := Vector2(395, 380) ## (the lower capitals' land, a disc 112 out, must end inside the baked rect, y 700)
+const SCALE := Vector2(375, 345)
 const AXIS_DEG := -90.0 ## third 0's axis: straight up

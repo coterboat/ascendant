@@ -42,3 +42,7 @@ The four rulers have portraits only (`assets/portraits/rulers/`); their full-bod
 | `terrain_hills.webp` | Hills | ochre rolling hills, rock outcrops, a watchtower on the far crest |
 
 The three were `plains.webp`, `forest.webp` and `hills.webp` until #272 named them for their pages; `tools/ludo/batches/asc-mvp-batch.json` keeps the names the batch wrote.
+
+Nine more plates are laid out by `tools/art/codex_plates.py` from the pictures above, with no new art: each unit on the page of its own trait
+(`trait_shield_wall` Spearmen, `trait_volley` Crossbowmen, `trait_charge` Knights, `trait_inspire` Knight Captain, `trait_berserk` Tuskers,
+`trait_skirmish` Fangthrowers, `trait_fury` War Bear, `trait_pack_leader` Warchief) and both strongholds on `capital`.

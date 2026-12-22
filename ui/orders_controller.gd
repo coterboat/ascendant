@@ -279,17 +279,25 @@ func road_vias_at(index: int) -> Array:
 
 
 ## Sends the queued road move at `index` through the next legal province instead (the player's other
-## choice, §2.3). The order is given again, so it moves to the end of the list. "" or the reason.
+## choice, §2.3). The order is given again, so it moves to the end of the list, but it keeps its number (ticket 01). "" or the reason.
 func change_via(index: int) -> String:
 	var vias := road_vias_at(index)
 	if vias.size() < 2:
 		return "This road move has only one way through."
 	var o: MoveOrder = orders()[index]
 	var next: String = vias[(vias.find(o.via) + 1) % vias.size()]
+	var number := number_of(index)
 	var why := cancel(index)
 	if not why.is_empty():
 		return why
-	return _queue(MoveOrder.new(o.army_id, o.to, next))
+	why = _queue(MoveOrder.new(o.army_id, o.to, next))
+	if why.is_empty():  # ticket 01: the same order to the player, so it keeps its number
+		var last := orders().size() - 1
+		if session != null:
+			session.keep_order_number(last, number)
+		else:
+			book.keep_number(faction_id, last, number)
+	return why
 
 
 ## Withdraws the order at `index` (as listed by orders()). Returns "" or why it could not. The other
@@ -321,19 +329,19 @@ func recruit_orders() -> Array:
 	return out
 
 
-# --- numbering (UX-4, design/UX_WAR_TABLE.md §3.4) --------------------------------------------------------------
+# --- numbering (UX-4, design/UX_WAR_TABLE.md §3.4; ticket 01) ---------------------------------------------------
 # The placed orders (march, recruit, fortify, storm or siege, ritual, and ARM-1's musters) are numbered on the board and in the
-# tray; the realm orders (research, spellbook, mandate) are not. A number is no id: it is the order's place among the placed
-# orders as orders() lists them, plus one, so it re-flows when an order is cancelled and when change_via sends a road move to the
-# end of the list. Nothing here is saved, and nothing here changes an order.
+# tray; the realm orders (research, spellbook, mandate) are not. Ticket 01: a number is given when the order is (one more than the
+# highest number then held) and STAYS for the turn (OrderBook.number_of): cancelling an order leaves its number as a gap
+# (number_gaps) and every other order keeps its own; a road move sent another way (change_via) keeps its number too. Nothing here
+# is saved, and nothing here changes an order. (§3.4 as approved says numbers re-flow: the owner's amendment is pending.)
 
 ## Whether `order` is a placed order: it has a place on the board and a number. The realm orders (one per turn, no place) are not.
 static func is_placed(order) -> bool:
-	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is SiegeOrder \
-		or order is CastOrder or order is MusterOrder
+	return OrderBook.is_placed(order)
 
 
-## The indexes (into `list`) of the placed orders, in list order: the number of the order at placed_in(list)[k] is k + 1.
+## The indexes (into `list`) of the placed orders, in list order.
 static func placed_in(list: Array) -> Array:
 	var out := []
 	for i in list.size():
@@ -351,9 +359,14 @@ static func realm_in(list: Array) -> Array:
 	return out
 
 
-## The indexes (into orders()) of the placed orders, in order: number k + 1 is at placed_indices()[k].
+## The indexes (into orders()) of the placed orders, by their numbers (lowest first).
 func placed_indices() -> Array:
-	return placed_in(orders())
+	var out := placed_in(orders())
+	var numbers := {}
+	for i in out:
+		numbers[i] = number_of(int(i))
+	out.sort_custom(func(a, b): return int(numbers[a]) < int(numbers[b]) if int(numbers[a]) != int(numbers[b]) else int(a) < int(b))
+	return out
 
 
 ## The indexes (into orders()) of the realm orders.
@@ -361,20 +374,35 @@ func realm_indices() -> Array:
 	return realm_in(orders())
 
 
-## How many placed orders are queued (the highest number on the board).
+## How many placed orders are queued.
 func placed_count() -> int:
-	return placed_indices().size()
+	return placed_in(orders()).size()
 
 
-## The number of the order at `index` (1 for the first placed order), or 0 for a realm order or an index that is no order.
+## The number of the order at `index`: the one it was given, kept for the turn. 0 for a realm order or an index that is no order.
 func number_of(index: int) -> int:
-	return placed_indices().find(index) + 1
+	if session != null:
+		return session.order_number(index) if session.current_player() == faction_id else 0
+	var list := book.orders_for(faction_id)
+	return book.number_of(faction_id, list[index]) if index >= 0 and index < list.size() else 0
 
 
-## The index (into orders()) of the order numbered `number`, or -1 when there is none.
+## The index (into orders()) of the order numbered `number`, or -1 when there is none (a gap, or past the highest).
 func index_of_number(number: int) -> int:
-	var placed := placed_indices()
-	return int(placed[number - 1]) if number >= 1 and number <= placed.size() else -1
+	if number < 1:
+		return -1
+	var list := orders()
+	for i in list.size():
+		if number_of(i) == number:
+			return i
+	return -1
+
+
+## The numbers of orders given this turn and cancelled since, below the highest number still held: the gaps the tray shows.
+func number_gaps() -> Array:
+	if session != null:
+		return session.order_number_gaps() if session.current_player() == faction_id else []
+	return book.number_gaps(faction_id)
 
 
 ## The orders paid from gold in the recruitment phase, in the order given: recruits and (M3c) Fortify orders.
@@ -466,7 +494,11 @@ func move_forecast(army_id: String, to: String) -> Dictionary:
 ## Returns {"enemy_present", "odds" (Forecast.battle_odds result, {} when no enemy is there),
 ## "line" (verdict and main reasons, for the forecast line), "text" (the full odds text, for tooltips)}.
 func move_odds(army_id: String, to: String) -> Dictionary:
-	var ids := [army_id]
+	return _odds_for([army_id], to)
+
+
+func _odds_for(first: Array, to: String) -> Dictionary:
+	var ids := first.duplicate()
 	for o in orders():
 		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 			ids.append(o.army_id)
@@ -493,6 +525,38 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 		out = {"enemy_present": true, "odds": odds, "line": line, "text": text, "spells": spells}
 	_odds_cache[key] = out
 	return out
+
+
+## Where `army_id` is ordered to march, or "".
+func march_target(army_id: String) -> String:
+	for o in orders():
+		if o is MoveOrder and o.army_id == army_id:
+			return o.to
+	return ""
+
+
+## The other armies standing with `army_id` that could march to `to` too this turn: yours, with no order yet, never your ruler's.
+func stack_beside(army_id: String, to: String) -> Array:
+	var view := view_state()
+	var me := view.find_army(army_id)
+	if me == null:
+		return []
+	var busy := {}
+	for o in orders():
+		if "army_id" in o:
+			busy[o.army_id] = true
+	return view.armies.filter(func(a): return a.owner == faction_id and a.location == me.location and a.id != army_id and not busy.has(a.id) \
+		and a.ruler == null and bool(move_forecast(a.id, to).get("ok", false))).map(func(a): return a.id)
+
+
+## The odds at `to` if they all came with `army_id`: {"count" (those others), "odds"}, or {} when there is none or nobody to fight. Newcomer
+## round 17 (t7): the first of four armies read "likely loss 0/24", all four together 24 of 24, and nothing said so before the last was ordered.
+func joint_odds(army_id: String, to: String) -> Dictionary:
+	var others := stack_beside(army_id, to)
+	if others.is_empty():
+		return {}
+	var info := _odds_for([army_id] + others, to)
+	return {"count": others.size(), "odds": info.get("odds", {})} if bool(info.get("enemy_present", false)) else {}
 
 
 ## M5-2: move_odds in a fog game (§2.10): the forecast's short line ("Odds against what you can see: 58% (close), 41% if
@@ -673,8 +737,10 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 		return {"ok": false, "text": "This move can't be ordered: %s" % f.reason}
 	var siege := siege_move_text(army_id, to, orders(), false)  # M3c: a move into a fort says what it will be
 	var others := arrival_text(army_id, to)  # newcomer round 6: who else could get there this turn
+	# Newcomer round 16: when rivals who could come make it anything but a likely win, that is said first, as the card's glance does.
+	var worst_first := not others.is_empty() and Forecast.loss_risky(arrival_odds(army_id, to))
 	if not siege.is_empty():
-		return {"ok": true, "text": siege if others.is_empty() else "%s %s" % [siege, others]}
+		return {"ok": true, "text": siege if others.is_empty() else ("%s %s" % ([others, siege] if worst_first else [siege, others]))}
 	var odds := move_odds(army_id, to)
 	var line := String(odds.line)
 	if bool(odds.get("enemy_present", false)) and Forecast.loss_risky(odds.get("odds", {})):
@@ -686,7 +752,7 @@ func move_preview(army_id: String, to: String) -> Dictionary:
 		var p := view_state().find_province(to)
 		said = said.replace("%s is undefended:" % p.name, "Nobody holds %s now:" % p.name)  # newcomer round 6: empty now is not safe
 	var text := "Click to order this move. %s %s" % [said, line]
-	return {"ok": true, "text": text if others.is_empty() else "%s %s" % [text, others]}
+	return {"ok": true, "text": text if others.is_empty() else ("%s %s" % ([others, text] if worst_first else [text, others]))}
 
 
 ## Gold after the queued recruits and the income forecast. Your queued moves count for Royal Court,
@@ -1308,6 +1374,29 @@ func siege_order_breakdown(o: SiegeOrder) -> Dictionary:
 ## The forts you can recruit at, for the "Recruit at" picker (§9.1): [{"province", "name", "level", "count"
 ## (recruits queued there), "limit", "ok", "code", "reason"}], the capital first, then by name. A fort refused by
 ## the rules (cut off, full, just captured) carries SiegeRules.check_recruit_at's reason.
+## Ticket 02: what the faction recruited at `at` ("" the capital, or a fort's id) in the last resolved turn, [{"unit_type", "n"}]: the
+## "Repeat last turn's recruits" button's source (RecruitRepeat). [] without a session or before any turn was resolved.
+func last_turn_recruits(at: String) -> Array:
+	var view := view_state()
+	var f := view.find_faction(faction_id) if view != null else null
+	if session == null or f == null:
+		return []
+	return RecruitRepeat.last_turn(session.last_orders_of(faction_id), f.capital, at)
+
+
+## Whether any recruit (not the ruler's) is already queued at `at` this turn: the repeat button is for an empty list, and stays put after.
+func recruits_queued_at(at: String) -> bool:
+	var view := view_state()
+	var f := view.find_faction(faction_id) if view != null else null
+	if f == null:
+		return false
+	var want: String = f.capital if at.is_empty() else at
+	for o in orders():
+		if o is RecruitOrder and not o.is_with_ruler() and (f.capital if o.at.is_empty() else String(o.at)) == want:
+			return true
+	return false
+
+
 func recruit_places() -> Array:
 	var out := []
 	var view := view_state()

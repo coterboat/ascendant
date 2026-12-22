@@ -187,7 +187,7 @@ func _init() -> void:
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var scroll_frame := ScrollMore.frame(scroll)  # the "More" fade over its bottom
+	var scroll_frame := ScrollMore.frame(scroll, UiPalette.PANEL_BG, _header)  # ticket 05: "More" in the header row, over no line
 	details.add_child(scroll_frame)
 	more = scroll_frame.get_node("MoreCue") as ScrollMore
 	more_button = more.button

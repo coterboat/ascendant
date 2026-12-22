@@ -6,6 +6,7 @@ class_name MapLayout
 ## The Twin Isle is an exact mirror: only its west half is placed by hand, each east province at the mirror image (x -> SIZE.x - x)
 ## of its west twin. Noonfork turns one third of the map round its middle (MapRegistry.twin_of): the shapes repeat the same way.
 
+## The default map's (the Twin Isle's) design space. Another map has its own: board_size().
 const SIZE := Vector2(1000, 600)
 
 ## The Twin Isle's (the default map's) west half and mirror twins, kept here under their old names (MapData holds them).
@@ -17,6 +18,11 @@ const CAPITAL_RADIUS := 74.0
 
 ## The map the layout draws (MapRegistry id).
 static var active := MapRegistry.DEFAULT
+
+
+## The design space of the map drawn now (MapRegistry.board_size): what the map view scales to fit its rect.
+static func board_size() -> Vector2:
+	return MapRegistry.board_size(active)
 
 
 ## Draws map `map_id` from now on ("" the default).

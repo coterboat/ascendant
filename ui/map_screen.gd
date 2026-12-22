@@ -813,7 +813,7 @@ func _bind() -> void:
 	arrow_layer = Control.new()
 	arrow_layer.name = "OrderArrows"
 	arrow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow_layer.size = MapLayout.SIZE
+	arrow_layer.size = MapLayout.board_size()
 	arrow_layer.draw.connect(_draw_order_arrows)
 	map_view.add_child(arrow_layer)
 	order_marks_2d = OrderMarks2D.new()
@@ -902,9 +902,11 @@ func _fit_map() -> void:
 	if map_view.size.x <= 0 or map_view.size.y <= 0 or arrow_layer == null:
 		return
 	var avail := hud.framing_area()
-	var s: float = min(avail.size.x / MapLayout.SIZE.x, avail.size.y / MapLayout.SIZE.y)
+	var board := MapLayout.board_size()  # ticket 08: each map has its own board (Noonfork's is nearly square)
+	arrow_layer.size = board
+	var s: float = min(avail.size.x / board.x, avail.size.y / board.y)
 	map_canvas.scale = Vector2(s, s)
-	map_canvas.position = avail.position + (avail.size - MapLayout.SIZE * s) / 2.0
+	map_canvas.position = avail.position + (avail.size - board * s) / 2.0
 	_apply_board_text_floor()
 	arrow_layer.scale = map_canvas.scale
 	arrow_layer.position = map_canvas.position
@@ -1111,6 +1113,33 @@ func queue_move(army_id: String, to_province: String) -> String:
 	return reason
 
 
+## Newcomer round 17: four armies in one province bound for the same place were four rounds of find, select and order. Sends every army
+## standing with `army_id` after it (OrdersController.stack_beside), each with an order of its own. Returns how many went.
+func march_stack(army_id: String) -> int:
+	var to := orders.march_target(army_id)
+	if to.is_empty():
+		return 0
+	var before := _orders_about()
+	var about := [about_army(army_id), about_province(to)]
+	var sent := 0
+	var refused := ""
+	for id in orders.stack_beside(army_id, to):
+		var why := orders.queue_move(id, to)
+		if why.is_empty():
+			sent += 1
+			about.append(about_army(id))
+		else:
+			refused = why
+	status_text = "%s ordered to %s too, each with its own order." % [TooltipText.count(sent, "more army", "more armies"),
+		state.find_province(to).name] if refused.is_empty() else refused
+	_status_about(before, about)
+	_order_sound(refused, "march")
+	_march_ordering = true
+	_orders_changed()
+	_march_ordering = false
+	return sent
+
+
 ## The card's status line after a march onto a rival's walls, as the fort's Storm now tick stands. Newcomer round 8 (t12): with Storm now
 ## already ticked (the tray said "Storm Ashgate"), a second march there still read "Siege ordered ... tick Storm now above".
 func siege_status(province_id: String) -> String:
@@ -1242,6 +1271,15 @@ func queue_recruit_with_ruler(unit_type_id: String) -> String:
 
 
 ## M3c S-3: queues one recruit at the fort `at` ("" for the capital). Returns "" or the rules' reason.
+## Ticket 02: queues last turn's recruits at `at` again, unit type by unit type, through queue_recruits (so each is checked as a click
+## would be and the status line says what was ordered). The number of units ordered.
+func repeat_last_recruits(at: String) -> int:
+	var total := 0
+	for r in orders.last_turn_recruits(at):
+		total += queue_recruits(String(r.unit_type), at, int(r.n))
+	return total
+
+
 func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	var before := _orders_about()
 	var forms := new_army_from_recruit(unit_type_id, at)

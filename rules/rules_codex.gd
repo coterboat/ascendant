@@ -325,7 +325,7 @@ const ENTRIES := {
 	},
 	"move": {
 		"title": "Moving",
-		"text": "An army moves one province per turn, to a neighbor of the province it is in. It arrives during this turn's resolution and is ready to act next turn. All armies move at the same time, so an army that leaves a province is gone before anyone arrives there. In a game with rulers, King's Roads let an army move two provinces instead, through a neighbor to a province next to that, when you owned both at the start of the turn. Such a road move never fights a border battle and never stops halfway. In a game with forts and sieges, an army that moves into an enemy fort with standing walls and a garrison inside besieges it instead of fighting, unless you order a storm.",
+		"text": "An army moves one province per turn, to a neighbor of the province it is in. It arrives during this turn's resolution and is ready to act next turn. All armies move at the same time, so an army that leaves a province is gone before anyone arrives there. Armies that arrive in a province together fight as one side: give one its march, and Bring the others on its card sends every other army standing with it (not your ruler). In a game with rulers, King's Roads let an army move two provinces instead, through a neighbor to a province next to that, when you owned both at the start of the turn. Such a road move never fights a border battle and never stops halfway. In a game with forts and sieges, an army that moves into an enemy fort with standing walls and a garrison inside besieges it instead of fighting, unless you order a storm.",
 	},
 	"same_province": {
 		"title": "Armies meeting in a province",
@@ -576,7 +576,17 @@ const ENTRIES := {
 	# --- three seats (the owner's 12-09 ask, card ASC-3WAY-1209): EliminationRules, VictoryCheck ---
 	"last_standing": {
 		"title": "Winning a game of three",
-		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. A game made with Win by land ticked can also be won by holding two thirds of the provinces (see Winning by land). There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+	},
+	# M6: data/map_gen.gd
+	"new_lands": {
+		"title": "New lands",
+		"text": "On the new game screen, Map offers a New land for two and a New land for three: a map made from the game's seed. Every player gets the same share of it: the land is one part repeated, mirrored for two players or turned round the middle for three, so each capital has the same terrain, forts, gold and roads around it. Rival capitals are always 5 or 6 moves apart. A small picture shows the land before you start, and New seed makes another. The same seed always makes the same land, so to give a friend yours, give them the seed. A game made on a new land saves and loads like any other."
+	},
+	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
+	"land_win": {
+		"title": "Winning by land",
+		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
 	},
 	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
 	"standings": {
@@ -1489,6 +1499,10 @@ const ENTRIES := {
 	"battle_of_the_turn": {
 		"title": "Battle of the turn",
 		"text": "Each turn's report opens on its most important battle, with a big Watch button that plays it back. Which one: a battle at your capital first, then one your ruler fought in, then your biggest battle by fighters. A battle you didn't fight counts only if you saw it, and then only when you fought none. With two alike, the one with more fighters, then the one the report lists first. Every other result stays listed below it. Every battle of the turn also has a Watch marker on the map where it was fought; click it to watch that battle. The markers stay until the next turn starts. On the last turn of a game, the ending is never given away before the turn has played out.",
+	},
+	"threat_watch": {
+		"title": "Enemies on the way",
+		"text": "At the start of your turn, a notice says when an enemy could be at your capital in two or three turns with enough to take it: \"The Clans can reach Crownkeep in 2 turns\", with about how many they are and your odds. It counts every army of that rival you can see on the way, one province a turn (a road can bring them sooner), five fighters or more, and fights them all against what holds your capital now, with its walls, in the same test battles as Battle odds. It comes once per rival, and again when they get nearer or grow by half; the Chronicle's Needs you keeps it until it is no longer true. They may march elsewhere: it says what they can do, not what they will. Armies hidden by fog are never counted, so scouts and forts on the way give you more warning. An army next to your capital is a danger this turn, and the war horn says so.",
 	},
 	"war_horn": {
 		"title": "The war horn",

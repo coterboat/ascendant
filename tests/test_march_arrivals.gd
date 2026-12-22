@@ -24,12 +24,15 @@ func test_an_empty_province_with_a_rival_stack_next_door_is_not_undefended() -> 
 	assert_eq(String(g.kind), "capture")
 	var lines: Array = g.lines
 	assert_false(String(lines[0]).contains("undefended"), "not the headline: %s" % [lines])
-	assert_eq(String(lines[0]), "Westwatch: empty now, but not safe")
-	assert_eq(String(lines[1]), "the Clans' army (~20) next door")
-	assert_true(String(lines[2]).begins_with("if it comes: likely loss · won "), "the odds if it comes, in the one format: %s" % lines[2])
-	assert_true(String(lines[2]).ends_with(" of 24"), lines[2])
+	# Newcomer round 16: the worst case leads, in red; where it is and what it pays come after it.
+	assert_true(String(lines[0]).begins_with("Likely loss "), "the worst case first: %s" % [lines])
+	assert_true(String(lines[0]).ends_with("/24 if the Clans' army (~20) comes"), lines[0])
+	assert_true(bool(g.alarm), "drawn as a warning")
+	assert_eq(String(lines[1]), "Westwatch: empty now, but not safe")
+	assert_eq(String(lines[2]), "+%d gold a turn if no one comes" % s.find_province("westwatch").income)
 	for l in lines:
-		assert_true(String(l).length() <= 42, "fits the army card's glance line: %s" % l)
+		assert_true(String(l).length() <= 52, "short enough to wrap once at most: %s" % l)
+	assert_true(String(g.full).begins_with("Next door, "), "the paragraph leads with it too: %s" % g.full)
 	var full := String(g.full)
 	assert_true(full.contains("Next door, an army of the Thornmane Clans at Stonegate (about 20 fighters) could march into Westwatch this turn too."), full)
 	assert_true(full.contains("If they all came, you would fight them there: likely loss"), full)
@@ -69,6 +72,8 @@ func test_a_small_stack_next_door_is_named_but_far_outweighed() -> void:
 	var g := MoveGlance.build(o, "kingdom-1", "westwatch")
 	assert_eq(String(g.lines[0]), "Westwatch: empty now, but not safe")
 	assert_eq(String(g.lines[2]), "if it comes: you far outnumber it")
+	assert_false(bool(g.get("alarm", false)), "nothing to raise an alarm about")
+	assert_true(String(g.full).begins_with("Click to order this move."), g.full)
 	assert_true(String(g.full).contains("what you bring is far stronger"), g.full)
 
 
@@ -93,8 +98,17 @@ func test_a_battle_that_rivals_next_door_would_turn_says_so() -> void:
 	assert_eq(String(march.odds.label), "likely win", "fixture: the battle there alone")
 	var g := MoveGlance.build(o, "kingdom-1", "westwatch")
 	assert_eq(String(g.kind), "fight")
-	assert_true(String(g.lines[1]).begins_with("if no one else comes: likely win"), "newcomer round 9: the battle there alone, named so: %s" % [g.lines])
-	assert_true(String(g.lines[2]).begins_with("if the Clans' ~20 come too: likely loss "), "the last line says who could turn it: %s" % [g.lines])
+	# Newcomer round 16 (t6): "likely win 24/24" was read first and the loss under it was not; the army was lost. The worst case leads.
+	assert_true(String(g.lines[0]).begins_with("Likely loss "), "%s" % [g.lines])
+	assert_true(String(g.lines[0]).ends_with(" if the Clans' ~20 come too"), "the first line says who could turn it: %s" % [g.lines])
+	assert_true(String(g.lines[1]).begins_with("If you march to Westwatch: fight "), "%s" % [g.lines])
+	assert_true(String(g.lines[2]).begins_with("if no one else comes: likely win"), "newcomer round 9: the battle there alone, named so: %s" % [g.lines])
+	assert_true(bool(g.alarm))
+	var panel := ForecastGlance.new()
+	panel.show_glance(g)
+	var first: Label = panel._lines_box.get_child(0)
+	assert_eq(first.get_theme_color("font_color"), UiPalette.NEGATIVE.lightened(0.25), "in red")
+	panel.free()
 	assert_true(String(g.full).contains("Next door, an army of the Thornmane Clans at Stonegate"), g.full)
 
 

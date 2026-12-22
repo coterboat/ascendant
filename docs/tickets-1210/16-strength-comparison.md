@@ -14,3 +14,5 @@ make plates count the same thing as the card (fighters, ruler and commander incl
 glimpse the measure is a range, as the head count is.
 
 playtest: select a big army of yours next to three enemy stacks of different kinds; tell, without hovering, which you can beat.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** built (c6699bd): (c) plates count fighters like the card, (a) the plate hover has fighters and rough strength, (b) rival plates in clear sight wear a quick-odds mark with one of your armies selected.

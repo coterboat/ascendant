@@ -8,6 +8,7 @@
 # Env: GODOT (the binary), JOBS (processes at once, default 4), GAMES3 (60), SEEDS2 (30), SEED (1), SEED2 (1), CELLS (the
 # two-seat cells to play, e.g. "kingdom>candlewake candlewake>kingdom"; default all six), and ASCENDANT_AI (a switched-off
 # behaviour to play with: "guard", "guard_even", "harvest"; see tools/autoplay/simulator.gd).
+# ASCENDANT_MAP=new plays every game on a new land made from its seed; ASCENDANT_LAND=1 plays games of three with the win by land.
 # Each slice is its own process writing its own file, so a run can be stopped and resumed (finished slices are skipped) and the
 # reports (OUTDIR/three_way.md, OUTDIR/pairs.md, OUTDIR/diag.md) do not depend on how the slices were scheduled.
 set -u

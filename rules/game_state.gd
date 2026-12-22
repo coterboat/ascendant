@@ -65,6 +65,9 @@ var is_view: bool = false  # one player's view of the game (FogRules, §2.7), ne
 ## Whose view it is (M5-1, FogRules.view_state): the viewer's faction id, saved with is_view. validate relaxes four
 ## checks for the other factions of a view, its rivals (view_relaxes); "" in a true state.
 var view_of: String = ""
+## The land win (LandWin; three seats): holding two thirds of the land at the end of two turns in a row wins. Saved only when true.
+var land_win: bool = false
+var land_held: Dictionary = {}  # {faction id: turn ends in a row it has held the share}, only a faction that is counting
 var independents: bool = false  # IND-1: neutral provinces hold Free Holds garrisons (IndependentData); saved only when true
 ## CW-1 (#252, design/CANDLEWAKE.md §3.1): the marks on the land, {province id: {"mark", "scar"}} (MarkRules), only non-empty
 ## entries; saved only in a game where a seated faction marks its land (MarkRules.in_play), so every other game saves as before.
@@ -212,6 +215,7 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 		return null
 	if on.fog and not state.setup_fog(errors):
 		return null
+	state.land_win = on.land_win and EliminationRules.in_play(state)
 	return state
 
 
@@ -222,7 +226,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog"]:
+	for key in ["sieges", "independents", "fog", "land_win"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -803,6 +807,9 @@ func to_dict() -> Dictionary:
 		d["enchantments"] = enchantment_dicts
 	if independents:
 		d["independents"] = true  # IND-1: only a game with independents carries the key
+	if land_win:
+		d["land_win"] = true  # only a game with the land win carries the keys
+		d["land_held"] = land_held.duplicate()
 	if MarkRules.in_play(self):
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
 	if not harvest.is_empty():
@@ -836,11 +843,17 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null
 		state.set(key, flag)
+	var land_counts = Serial.expect(data, "land_held", TYPE_DICTIONARY, errors, WHO, {})
+	if land_counts == null:
+		return null
+	if state.land_win:
+		for fid in land_counts:
+			state.land_held[str(fid)] = Serial.to_int(land_counts[fid])
 	var viewer = Serial.expect(data, "view_of", TYPE_STRING, errors, WHO, "")  # M5-1: views only
 	if viewer == null:
 		return null

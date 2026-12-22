@@ -869,8 +869,10 @@ func _fill_entry(e: Dictionary, placed: Array, ghost: bool = false) -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
+			mm.use_colors = true ## Models.whiten
 			mm.mesh = fm["mesh"]
 			mm.instance_count = count[t]
+			Models.whiten(mm)
 			for i in count[t]:
 				mm.set_instance_custom_data(i, lin)
 			var mi := MultiMeshInstance3D.new()
@@ -980,8 +982,10 @@ func _fill_wicks(e: Dictionary, faded: bool) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = Kit.flame_mesh()
 	mm.instance_count = n
+	Models.whiten(mm)
 	for i in n:
 		mm.set_instance_custom_data(i, look["col"])
 	var mi := MultiMeshInstance3D.new()
@@ -1288,6 +1292,7 @@ func _set_camps(c: Dictionary) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true ## Models.whiten
 		var glb: Dictionary = Models.building_model("camp", st)
 		var row: Dictionary = Models.building_row("camp", st)
 		var sc := 1.0
@@ -1300,6 +1305,7 @@ func _set_camps(c: Dictionary) -> void:
 		else:
 			mm.mesh = Kit.tent(st)
 		mm.instance_count = list.size()
+		Models.whiten(mm)
 		for i in list.size():
 			var tn: Dictionary = list[i]
 			var p: Vector2 = tn["pos"]
@@ -1317,8 +1323,10 @@ func _set_camps(c: Dictionary) -> void:
 	var fm := MultiMesh.new()
 	fm.transform_format = MultiMesh.TRANSFORM_3D
 	fm.use_custom_data = true
+	fm.use_colors = true ## Models.whiten
 	fm.mesh = Kit.campfire()
 	fm.instance_count = fires.size()
+	Models.whiten(fm)
 	var sm := MultiMesh.new()
 	sm.transform_format = MultiMesh.TRANSFORM_3D
 	var quad := QuadMesh.new()
@@ -1353,6 +1361,7 @@ func _build_works(kind: String, style: String, list: Array) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	var glb: Dictionary = Models.building_model(kind, style)
 	var row: Dictionary = Models.building_row(kind, style)
 	var sc := 1.0
@@ -1365,6 +1374,7 @@ func _build_works(kind: String, style: String, list: Array) -> void:
 	else:
 		mm.mesh = Models.building_primitive(kind, style)
 	mm.instance_count = list.size()
+	Models.whiten(mm)
 	for i in list.size():
 		var wk: Dictionary = list[i]
 		var p: Vector2 = wk["pos"]

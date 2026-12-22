@@ -220,6 +220,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 			config[key] = true
 	if not state.harvest.is_empty():
 		config["harvest"] = state.harvest  # 12-22: the harvest design the game plays
+	if state.land_win:
+		config["land_win"] = true
 	if state.map_id != MapRegistry.DEFAULT:
 		config["map"] = state.map_id  # Maps: a rematch is on the same map (the default map's config has no key, as before)
 	return config

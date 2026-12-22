@@ -9,11 +9,12 @@ extends "res://tests/test_case.gd"
 ## through GameState.create), GameState.create itself, the frozen legacy constructors, and GameState.create_seated, the
 ## generic path a game with the Candlewake takes, here seating the Crown and the Clans. Every game is played again from
 ## GameScreen.starting_state for PLAYED_TURNS turns and each turn's state, events and computer's dice must match the
-## fixture's; the tool (`godot --headless --path . -s tools/cw0_gate.gd`) plays the fixture's whole 12 turns.
+## fixture's; the tool (`godot --headless --path . -s tools/cw0_gate.gd`) plays the same 12 turns and names the first one that differs.
 
 const Gate := preload("res://tools/cw0_gate.gd")
-## Turns of each game the suite plays again (the fixture holds 12; the tool checks them all).
-const PLAYED_TURNS := 3
+## Turns of each game the suite plays again: all the fixture holds (12). It was 3, and the games with sieges moved on turns 10 and 12
+## (ticket 15's relief rule) with nobody seeing it (ticket 09). test_the_suite_replays_every_recorded_turn keeps the two equal.
+const PLAYED_TURNS := 12
 
 var _fixture := {}
 
@@ -86,6 +87,13 @@ func test_every_played_game_is_the_recorded_game_turn_by_turn() -> void:
 		assert_eq(got.turns.size(), n, "%s: %d turns played" % [c.name, n])
 		for t in mini(n, got.turns.size()):
 			assert_eq(JSON.stringify(got.turns[t]), JSON.stringify(want[t]), "%s: turn %d's state, events and dice" % [c.name, t + 1])
+
+
+func test_the_suite_replays_every_recorded_turn() -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(Gate.OUT))
+	assert_eq(PLAYED_TURNS, int(data.get("turns", 0)), "the suite plays as many turns as the fixture records, so a game that moves late is seen")
+	for name in _games():
+		assert_true(_games()[name].turns.size() <= PLAYED_TURNS, "%s: no recorded turn is left unplayed" % name)
 
 
 func test_a_re_record_names_the_entries_it_moved() -> void:

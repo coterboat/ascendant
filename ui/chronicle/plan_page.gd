@@ -114,6 +114,9 @@ func _settle_wrapping() -> void:
 
 ## The least width the page's wrapped lines are shaped at before the column has laid them out (the column's 360 px band less its margins).
 const WRAP_MIN_W := 330.0
+## The most lines the intro and the gold may take. Newcomer round 17 (turn 2): the seal was off the bottom again. Whatever width a wrapped
+## line outside the scroll is first measured at, it can never ask for more height than this, so it can't push the seal out of the window.
+const FOOT_LINES := 5
 
 
 func _notification(what: int) -> void:
@@ -195,7 +198,7 @@ func _row(s: Dictionary) -> PanelContainer:
 		fc.custom_minimum_size.x = 200
 		fc.add_theme_font_override("font", UiFonts.number())
 		fc.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
-		fc.add_theme_color_override("font_color", UiPalette.GILT)
+		fc.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(s.get("risky", false)) else UiPalette.GILT)
 		fc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_child(fc)
 	var cross := Button.new()
@@ -257,6 +260,7 @@ func _note(node_name: String, text: String) -> Label:
 
 func _build() -> void:
 	intro = _note("Intro", "Your orders this turn, as they will be carried out, each with its forecast. Look them over, then seal them.")
+	intro.max_lines_visible = FOOT_LINES
 	add_child(intro)
 	scroll = ScrollContainer.new()
 	scroll.name = "Scroll"
@@ -290,6 +294,7 @@ func _build() -> void:
 	gold_label.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
 	gold_label.add_theme_color_override("font_color", UiPalette.GILT)
 	gold_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	gold_label.max_lines_visible = FOOT_LINES
 	add_child(gold_label)
 	CodexLink.attach(gold_label, "gold_after_recruits", codex_requested.emit)
 	var review_row := HBoxContainer.new()

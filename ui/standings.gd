@@ -139,4 +139,9 @@ static func text(view: GameState, viewer: String, players: Array, battles: Dicti
 		note += " Fighters are only those you can see now, and the ones you remember as last seen; there may be more."
 	lines.append(note)
 	lines.append(HOW_TO_WIN)
+	if LandWin.in_play(view):  # the land win: the rule, and who is how near
+		lines.append(LandWin.rule_text(view.provinces.size()))
+		var c := LandWin.countdown(view, viewer)
+		if not c.is_empty():
+			lines.append(String(c.text))
 	return "\n".join(lines)

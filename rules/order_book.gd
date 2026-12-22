@@ -40,6 +40,10 @@ class_name OrderBook
 var _orders := {}  # faction id -> Array of orders, in the order given
 var _last_dropped: Array = []  # what the last submit() or cancel() removed: [{"order", "code", "reason", "text"}]
 var _state: GameState = null  # M3c: the state of the last submit() or cancel(), for remove()'s siege re-check
+## Ticket 01 (stable order numbers): the number each placed order got when it was given, by the order itself. It stays for the turn:
+## cancelling another order never changes it (the cancelled number is a gap), and clear() forgets them all. Not saved, not resolved:
+## a number is what the player reads on the board and in the tray, nothing else.
+var _numbers := {}  # order -> int
 
 
 ## Adds an order for `faction_id` if it is valid against `state` and the orders already given.
@@ -58,6 +62,8 @@ func submit(state: GameState, faction_id: String, order) -> String:
 	elif order is SpellbookOrder:
 		_last_dropped = _replace_spellbook(state, faction_id)  # M5-5: one per turn, the new one replaces it
 	_orders[faction_id].append(order)
+	if is_placed(order):
+		_numbers[order] = _highest_number(faction_id) + 1
 	if order is SacrificeOrder or order is CastOrder or order is MusterOrder:
 		_last_dropped = _recheck(state, faction_id)  # M5-5: a cast drops its army's move, given before it; ARM-1: a muster re-checks the rest
 	elif order is MoveOrder and _has_siege_orders(faction_id):
@@ -98,6 +104,7 @@ func _remove_at(faction_id: String, index: int):
 	if _orders.has(faction_id) and index >= 0 and index < _orders[faction_id].size():
 		var order = _orders[faction_id][index]
 		_orders[faction_id].remove_at(index)
+		_prune_numbers()
 		return order
 	return null
 
@@ -121,7 +128,70 @@ func orders_by_faction() -> Dictionary:
 
 func clear() -> void:
 	_orders.clear()
+	_numbers.clear()
 	_last_dropped = []
+
+
+# --- numbers (ticket 01) --------------------------------------------------------------------------------------------
+
+## Whether `order` is a placed order: it has a place on the board and a number (a march, recruit, fortify, storm or sally, ritual,
+## muster). The realm orders (research, spellbook, mandate: one a turn, no place) have none.
+static func is_placed(order) -> bool:
+	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is SiegeOrder \
+		or order is CastOrder or order is MusterOrder
+
+
+## The number `order` wears this turn: given when it was queued (one more than the highest number then in the faction's list) and
+## kept until the turn resolves, whatever is cancelled around it. 0 for a realm order or an order this book doesn't hold.
+func number_of(faction_id: String, order) -> int:
+	if not _numbers.has(order) or not (_orders.get(faction_id, []) as Array).has(order):
+		return 0
+	return int(_numbers[order])
+
+
+## The numbers below the faction's highest that no order wears now: orders given this turn and then cancelled (or removed by a
+## re-check). Ascending. A cancelled LAST order leaves no gap: the next order takes its number.
+func number_gaps(faction_id: String) -> Array:
+	var held := {}
+	for o in _orders.get(faction_id, []):
+		if _numbers.has(o):
+			held[int(_numbers[o])] = true
+	var out := []
+	for n in range(1, _highest_number(faction_id)):
+		if not held.has(n):
+			out.append(n)
+	return out
+
+
+## Gives the faction's order at `index` the number `number` (a road move sent another way is the same order to the player, so it
+## keeps its number: OrdersController.change_via). False, and nothing changes, when another order wears it or `index` is no placed order.
+func keep_number(faction_id: String, index: int, number: int) -> bool:
+	var list: Array = _orders.get(faction_id, [])
+	if index < 0 or index >= list.size() or number < 1 or not is_placed(list[index]):
+		return false
+	for o in list:
+		if o != list[index] and int(_numbers.get(o, 0)) == number:
+			return false
+	_numbers[list[index]] = number
+	return true
+
+
+func _highest_number(faction_id: String) -> int:
+	var top := 0
+	for o in _orders.get(faction_id, []):
+		top = maxi(top, int(_numbers.get(o, 0)))
+	return top
+
+
+## Forgets the numbers of orders no list holds any more (after a cancel or a re-check).
+func _prune_numbers() -> void:
+	var held := {}
+	for fid in _orders:
+		for o in _orders[fid]:
+			held[o] = true
+	for o in _numbers.keys():
+		if not held.has(o):
+			_numbers.erase(o)
 
 
 ## {} when `order` may join `existing` (that faction's orders so far, in the order given), otherwise

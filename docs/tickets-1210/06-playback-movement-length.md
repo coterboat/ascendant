@@ -10,3 +10,5 @@ Round 6: "Playback after every End turn ... skipped it every time; the game does
 time a player skips three turns running (asking once).
 
 playtest: a late game with 10+ armies marching; Movement plays in under 8 s, and skipping three times offers to remember it.
+
+**Status 12-17 (tickets lane, branch claude/ascendant-tickets-1217):** the Movement cap is already in (4 s at 1x, Armies.MOVE_CAP, since round 5; measured). Built the other half (b6760a5): after three skipped playbacks the game offers once to skip them, Settings > Turn playback > Skip it.

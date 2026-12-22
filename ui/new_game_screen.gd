@@ -116,6 +116,10 @@ const DEFAULT_LEVEL := "normal"
 const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the computer (and a second computer on a map for three)
 ## Three seats: the line under the seats while a third seat plays (RulesCodex "last_standing", "faction_out" in its tooltip).
 const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
+## The land win (LandWin): a rule of its own for games of three. Whether a new one starts with it ticked: docs/cloud-run-1221.md has the
+## numbers, and the choice is the owner's (one word here changes it).
+const LAND_WIN_DEFAULT := true
+const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
 const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
@@ -150,6 +154,7 @@ const SYSTEM_LINES := {
 	"independents": "Free fighters garrison every neutral province.",
 }
 ## Maps: what a free capital is in this game (the line under the map picker, with Independents ticked and without).
+const NEW_LAND_LINE := "A land nobody has seen, made from the seed: every seat gets the same terrain, forts, gold and roads, in a shape of its own. New seed makes another; the same seed always makes the same one."
 const FREE_CAPITAL_LINE := "nobody's capital, a Free Holds citadel worth 12 gold a turn to whoever takes it, and taking it wins nothing more."
 const FREE_CAPITAL_EMPTY := "nobody's capital, standing empty: 12 gold a turn to whoever marches in first, and taking it wins nothing more."
 const MAX_SEED_DIGITS := 18  # any 18-digit number fits in a 64-bit int
@@ -179,6 +184,7 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
 var start_button: Button
@@ -193,6 +199,8 @@ var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
+var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
+var map_preview: MapPreview
 var map_picker: OptionButton  # Maps: which map the game is on (MapRegistry.ids(), the default first)
 var map_label: Label  # Maps: the picked map's line, and the capital this seating leaves free
 var systems_label: Label  # MVP-2: which systems this game plays with, and how the boxes lean on each other
@@ -264,6 +272,8 @@ func config() -> Dictionary:
 		out["independents"] = true
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
+	if land_win_on():
+		out["land_win"] = true
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -283,9 +293,12 @@ func set_harvest(id: String) -> void:
 ## Maps: picks map `id` (MapRegistry; "" the default). False, changing nothing, for a map that isn't one.
 func set_map(id: String) -> bool:
 	var want := MapRegistry.resolve(id)
-	var idx := MapRegistry.ids().find(want)
-	if idx < 0:
+	if not MapRegistry.has(want):
 		return false
+	var idx := MapRegistry.ids().find(want)
+	if idx < 0:  # a new land: its kind in the picker, and the seed it is made from
+		idx = MapRegistry.ids().size() + MapGen.KINDS.find(MapGen.seats_of(want))
+		seed_edit.text = str(MapGen.seed_of(want))
 	map_picker.select(idx)
 	_on_map_picked()
 	return true
@@ -314,10 +327,27 @@ func _on_map_picked() -> void:
 		_fill_pickers(_all_ids())
 
 
-## The picked map's id (MapRegistry).
+## True when the picker is on a new land (MapGen), made from the seed box's seed.
+func new_land() -> bool:
+	return map_picker != null and map_picker.selected >= MapRegistry.ids().size()
+
+
+## A map for three adds Player 3's rows above the picker: the screen scrolls so the picker and the land's picture stay in sight.
+func _keep_map_in_sight() -> void:
+	if not is_inside_tree():
+		return
+	for i in 2:  # the wrapped lines above settle their heights over two frames
+		await get_tree().process_frame
+	if map_row.visible:
+		body_scroll.ensure_control_visible(map_row)
+
+
+## The picked map's id (MapRegistry); a new land's holds the seed, so another seed is another land.
 func map_id() -> String:
 	if map_picker == null or map_picker.selected < 0:
 		return MapRegistry.DEFAULT
+	if new_land():
+		return MapGen.id_for(int(map_picker.get_item_metadata(map_picker.selected)), _seed_value())
 	return String(map_picker.get_item_metadata(map_picker.selected))
 
 
@@ -415,6 +445,8 @@ func prefill(last_game: Dictionary) -> void:
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
+	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
+		set_land_win(last_game.get("land_win", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -618,6 +650,15 @@ func independents_on() -> bool:
 	return independents_toggle.button_pressed
 
 
+## Ticks or clears "Win by land" (LandWin); it counts only with three seats.
+func set_land_win(on: bool) -> void:
+	land_win_toggle.set_pressed_no_signal(on)
+
+
+func land_win_on() -> bool:
+	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
+
+
 ## Ticks or clears every system box at once: cleared is the basic game (config() adds no system key).
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
@@ -788,6 +829,7 @@ func _refresh() -> void:
 		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
+		land_win_toggle.visible = seats > SEAT_COUNT
 	var humans := 0
 	for i in seats:
 		if seat_kind(i + 1) == "human":
@@ -856,6 +898,8 @@ func _refresh_map_label() -> void:
 	if map_label == null:
 		return
 	var id := map_id()
+	map_row.visible = id != MapRegistry.DEFAULT
+	new_seed_button.tooltip_text = "Pick a new random seed%s." % (", which makes another land" if new_land() else "")
 	map_label.visible = id != MapRegistry.DEFAULT  # the default map's line is the picker's tooltip: its screen keeps its height
 	map_label.text = "%s: %s" % [MapRegistry.display_name(id), MapRegistry.description(id)]
 	var tip := "%s\n\n%s" % [MapRegistry.display_name(id), TooltipText.wrap_text(MapRegistry.description(id))]
@@ -869,6 +913,8 @@ func _refresh_map_label() -> void:
 		map_label.text += " " + line
 		tip += "\n\n" + TooltipText.wrap_text(line)
 	map_label.tooltip_text = tip
+	if map_row.visible:
+		map_preview.show_map(id, _seat_ids())
 	map_picker.tooltip_text = TooltipText.plain("Map", "Which map the game is played on. %s" % MapRegistry.description(id))
 
 
@@ -1187,6 +1233,15 @@ func _build() -> void:
 	CodexLink.attach(three_way_label, "last_standing", codex_requested.emit)
 	three_way_label.visible = false
 	box.add_child(three_way_label)
+	land_win_toggle = CheckBox.new()
+	land_win_toggle.name = "LandWinToggle"
+	land_win_toggle.text = LAND_WIN_LINE
+	land_win_toggle.add_theme_font_size_override("font_size", 16)
+	land_win_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Win by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
+	land_win_toggle.set_pressed_no_signal(LAND_WIN_DEFAULT)
+	land_win_toggle.visible = false
+	box.add_child(land_win_toggle)
+	CodexLink.attach(land_win_toggle, LandWin.CODEX, codex_requested.emit)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"
@@ -1237,14 +1292,31 @@ func _build() -> void:
 		map_picker.add_item(MapRegistry.display_name(id))
 		map_picker.set_item_metadata(map_picker.item_count - 1, id)
 		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
+	for kind in MapGen.KINDS:  # M6: a land made from the seed
+		map_picker.add_item("New land for %s" % ["two", "three"][kind - 2])
+		map_picker.set_item_metadata(map_picker.item_count - 1, kind)
+		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(NEW_LAND_LINE))
 	map_picker.select(0)
-	map_picker.item_selected.connect(func(_index: int): _on_map_picked())
+	map_picker.item_selected.connect(func(_index: int):
+		_on_map_picked()
+		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	map_label.visible = false
-	box.add_child(map_label)
+	map_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row = HBoxContainer.new()
+	map_row.name = "MapRow"
+	map_row.visible = false
+	map_row.add_theme_constant_override("separation", 16)
+	box.add_child(map_row)
+	map_preview = MapPreview.new()
+	map_preview.name = "MapPreview"
+	map_preview.custom_minimum_size = Vector2(220, 150)
+	map_preview.tooltip_text = TooltipText.plain("The land", "Round marks are capitals, in the colors of the players who start there (gray: nobody). Squares are forts. Lines are the roads armies can march. Light green is plains, dark green forest, brown hills.")
+	map_row.add_child(map_preview)
+	map_row.add_child(map_label)
 
 	# The six boxes in two columns, each with a line of what it adds. Their heading carries a line of which of them this game
 	# plays with and how they lean on each other (both link the codex's "Game systems"); what the Rulers box leads to has a

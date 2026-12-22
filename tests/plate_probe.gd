@@ -88,7 +88,7 @@ func _run() -> void:
 		return
 	var plate: Control = o._plates[pid].root
 	report["tab_detail"] = o.plate_active(pid) and bool((o._plates[pid].parts.gold as Control).visible)
-	report["tab_tip"] = o._focus_tip != null and o._focus_tip.visible and o._focus_label.text == o.plate_tooltip(pid)
+	report["tab_tip"] = o._focus_tip != null and o._focus_tip.visible and o._focus_label.text == o.focus_text(pid)
 	# the arrow keys keep the board panning: the focus does not hop to another plate
 	for k in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		vp.push_input(_key(k))

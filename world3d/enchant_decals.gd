@@ -30,7 +30,9 @@ const Vision := preload("res://world3d/vision.gd")
 const PROV_R := 1.7 ## a province's decals are sized from its stage radius
 const PROV_R_MIN := 36.0
 const PROV_R_MAX := 70.0
-const MAP_MIDDLE := Vector2(500.0, 300.0) ## the Blood Moon hangs over the middle of the map
+## The Blood Moon hangs over the middle of the map (500, 300 on the Twin Isle; each map has its own board).
+static func _map_middle() -> Vector2:
+	return MapRegistry.board_size(Board3D.active_map) * 0.5
 const RISE_STEP := 0.22 ## seconds a Bastion's scaffolding takes to go up a step
 
 var wv: Node3D
@@ -238,7 +240,7 @@ func plan_of(beat: Dictionary) -> Dictionary:
 	var at_pid := String(beat.get("at", ""))
 	var has_at: bool = not at_pid.is_empty() and t.index_of(at_pid) >= 0
 	var args := {"school": SpellPlan.school_of(String(beat.get("ritual", ""))), "rkind": String(beat.get("rkind", "")),
-		"ekind": String(beat.get("ekind", "")), "global": bool(beat.get("global", false)), "map": ground(MAP_MIDDLE)}
+		"ekind": String(beat.get("ekind", "")), "global": bool(beat.get("global", false)), "map": ground(_map_middle())}
 	if has_at:
 		args["at"] = prov_pos(at_pid)
 		args["r"] = prov_r(at_pid)
