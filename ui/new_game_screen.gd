@@ -154,6 +154,7 @@ const SYSTEM_LINES := {
 	"independents": "Free fighters garrison every neutral province.",
 }
 ## Maps: what a free capital is in this game (the line under the map picker, with Independents ticked and without).
+const NEW_LAND_LINE := "A land nobody has seen, made from the seed: every seat gets the same terrain, forts, gold and roads, in a shape of its own. New seed makes another; the same seed always makes the same one."
 const FREE_CAPITAL_LINE := "nobody's capital, a Free Holds citadel worth 12 gold a turn to whoever takes it, and taking it wins nothing more."
 const FREE_CAPITAL_EMPTY := "nobody's capital, standing empty: 12 gold a turn to whoever marches in first, and taking it wins nothing more."
 const MAX_SEED_DIGITS := 18  # any 18-digit number fits in a 64-bit int
@@ -197,6 +198,8 @@ var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any ga
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
+var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
+var map_preview: MapPreview
 var map_picker: OptionButton  # Maps: which map the game is on (MapRegistry.ids(), the default first)
 var map_label: Label  # Maps: the picked map's line, and the capital this seating leaves free
 var systems_label: Label  # MVP-2: which systems this game plays with, and how the boxes lean on each other
@@ -276,9 +279,12 @@ func config() -> Dictionary:
 ## Maps: picks map `id` (MapRegistry; "" the default). False, changing nothing, for a map that isn't one.
 func set_map(id: String) -> bool:
 	var want := MapRegistry.resolve(id)
-	var idx := MapRegistry.ids().find(want)
-	if idx < 0:
+	if not MapRegistry.has(want):
 		return false
+	var idx := MapRegistry.ids().find(want)
+	if idx < 0:  # a new land: its kind in the picker, and the seed it is made from
+		idx = MapRegistry.ids().size() + MapGen.KINDS.find(MapGen.seats_of(want))
+		seed_edit.text = str(MapGen.seed_of(want))
 	map_picker.select(idx)
 	_on_map_picked()
 	return true
@@ -307,10 +313,27 @@ func _on_map_picked() -> void:
 		_fill_pickers(_all_ids())
 
 
-## The picked map's id (MapRegistry).
+## True when the picker is on a new land (MapGen), made from the seed box's seed.
+func new_land() -> bool:
+	return map_picker != null and map_picker.selected >= MapRegistry.ids().size()
+
+
+## A map for three adds Player 3's rows above the picker: the screen scrolls so the picker and the land's picture stay in sight.
+func _keep_map_in_sight() -> void:
+	if not is_inside_tree():
+		return
+	for i in 2:  # the wrapped lines above settle their heights over two frames
+		await get_tree().process_frame
+	if map_row.visible:
+		body_scroll.ensure_control_visible(map_row)
+
+
+## The picked map's id (MapRegistry); a new land's holds the seed, so another seed is another land.
 func map_id() -> String:
 	if map_picker == null or map_picker.selected < 0:
 		return MapRegistry.DEFAULT
+	if new_land():
+		return MapGen.id_for(int(map_picker.get_item_metadata(map_picker.selected)), _seed_value())
 	return String(map_picker.get_item_metadata(map_picker.selected))
 
 
@@ -854,6 +877,8 @@ func _refresh_map_label() -> void:
 	if map_label == null:
 		return
 	var id := map_id()
+	map_row.visible = id != MapRegistry.DEFAULT
+	new_seed_button.tooltip_text = "Pick a new random seed%s." % (", which makes another land" if new_land() else "")
 	map_label.visible = id != MapRegistry.DEFAULT  # the default map's line is the picker's tooltip: its screen keeps its height
 	map_label.text = "%s: %s" % [MapRegistry.display_name(id), MapRegistry.description(id)]
 	var tip := "%s\n\n%s" % [MapRegistry.display_name(id), TooltipText.wrap_text(MapRegistry.description(id))]
@@ -867,6 +892,8 @@ func _refresh_map_label() -> void:
 		map_label.text += " " + line
 		tip += "\n\n" + TooltipText.wrap_text(line)
 	map_label.tooltip_text = tip
+	if map_row.visible:
+		map_preview.show_map(id, _seat_ids())
 	map_picker.tooltip_text = TooltipText.plain("Map", "Which map the game is played on. %s" % MapRegistry.description(id))
 
 
@@ -1234,14 +1261,31 @@ func _build() -> void:
 		map_picker.add_item(MapRegistry.display_name(id))
 		map_picker.set_item_metadata(map_picker.item_count - 1, id)
 		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
+	for kind in MapGen.KINDS:  # M6: a land made from the seed
+		map_picker.add_item("New land for %s" % ["two", "three"][kind - 2])
+		map_picker.set_item_metadata(map_picker.item_count - 1, kind)
+		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(NEW_LAND_LINE))
 	map_picker.select(0)
-	map_picker.item_selected.connect(func(_index: int): _on_map_picked())
+	map_picker.item_selected.connect(func(_index: int):
+		_on_map_picked()
+		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	map_label.visible = false
-	box.add_child(map_label)
+	map_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row = HBoxContainer.new()
+	map_row.name = "MapRow"
+	map_row.visible = false
+	map_row.add_theme_constant_override("separation", 16)
+	box.add_child(map_row)
+	map_preview = MapPreview.new()
+	map_preview.name = "MapPreview"
+	map_preview.custom_minimum_size = Vector2(220, 150)
+	map_preview.tooltip_text = TooltipText.plain("The land", "Round marks are capitals, in the colors of the players who start there (gray: nobody). Squares are forts. Lines are the roads armies can march. Light green is plains, dark green forest, brown hills.")
+	map_row.add_child(map_preview)
+	map_row.add_child(map_label)
 
 	# The six boxes in two columns, each with a line of what it adds. Their heading carries a line of which of them this game
 	# plays with and how they lean on each other (both link the codex's "Game systems"); what the Rulers box leads to has a

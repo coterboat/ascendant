@@ -578,6 +578,11 @@ const ENTRIES := {
 		"title": "Winning a game of three",
 		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. A game made with Win by land ticked can also be won by holding two thirds of the provinces (see Winning by land). There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
 	},
+	# M6: data/map_gen.gd
+	"new_lands": {
+		"title": "New lands",
+		"text": "On the new game screen, Map offers a New land for two and a New land for three: a map made from the game's seed. Every player gets the same share of it: the land is one part repeated, mirrored for two players or turned round the middle for three, so each capital has the same terrain, forts, gold and roads around it. Rival capitals are always 5 or 6 moves apart. A small picture shows the land before you start, and New seed makes another. The same seed always makes the same land, so to give a friend yours, give them the seed. A game made on a new land saves and loads like any other."
+	},
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",

@@ -212,7 +212,7 @@ static func _bake() -> void:
 
 
 static func _bake_map(map_id: String) -> void:
-	var t: RefCounted = Terrain3D.build(2.5, 7, map_id)
+	var t: RefCounted = Terrain3D.build(2.5, MapRegistry.land_noise(map_id), map_id)
 	WorldView.plan_of(t)
 	for f in FactionData.rows():  # CW gaps: the Candlewake's colour party too (their kits fall back to the shared rows)
 		for kind in ["fortress", "fort", "camp"]:
@@ -226,6 +226,9 @@ static func _bake_map(map_id: String) -> void:
 	for kind in (Models.table().get("buildings", {}) as Dictionary).keys():
 		for path in Models.building_variants(String(kind)):
 			Models.model_at(String(path))
+	for old in _lands.keys():  # a new land is made for one game: keep only the latest, or a long sitting piles them up
+		if MapGen.is_id(old) and old != map_id and old != active_map:
+			_lands.erase(old)
 	_lands[map_id] = t
 	if map_id == active_map:
 		_terrain = t

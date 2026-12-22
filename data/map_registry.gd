@@ -16,7 +16,9 @@ class_name MapRegistry
 ##   positions(id)               {province id: Vector2} in that design space (ui/map_layout.gd, world3d/terrain3d.gd)
 ##   symmetry(id)                {"mode": "mirror", "axis_x"} | {"mode": "rotate3", "centre", "scale", "axis_deg"} | {"mode": "none"}
 ##   twin_of(id, province)       {"canon": the province it repeats, "turn": thirds turned, "flip": mirrored}: drawn shapes repeat too
+##   land_noise(id)               the seed of the drawn land's noise (its coast and heights)
 ##   forts(id)                   the names of the provinces with a fort or a capital, in map order (the Codex's forts list)
+## New lands: MapGen makes maps from a seed. Their ids ("wilds2-482913") are not in ids(), and every call here answers for them too.
 ## Data only: no scene, no rules. Rules read a game's own provinces (GameState.provinces, saved whole), never this, except to seat
 ## a new game and to name a place a report mentions that a view no longer holds.
 
@@ -38,7 +40,7 @@ static func resolve(map_id: String) -> String:
 
 
 static func has(map_id: String) -> bool:
-	return ORDER.has(resolve(map_id))
+	return ORDER.has(resolve(map_id)) or MapGen.is_id(map_id)
 
 
 static func display_name(map_id: String) -> String:
@@ -47,7 +49,7 @@ static func display_name(map_id: String) -> String:
 			return MapData.NAME
 		"noonfork":
 			return Noonfork.NAME
-	return map_id
+	return String(MapGen.make(map_id).get("name", map_id))
 
 
 static func description(map_id: String) -> String:
@@ -56,7 +58,7 @@ static func description(map_id: String) -> String:
 			return MapData.DESCRIPTION
 		"noonfork":
 			return Noonfork.DESCRIPTION
-	return ""
+	return String(MapGen.make(map_id).get("description", ""))
 
 
 ## The map's province rows, in its order ([] for a map that doesn't exist).
@@ -66,7 +68,7 @@ static func provinces(map_id: String) -> Array:
 			return MapData.PROVINCES
 		"noonfork":
 			return Noonfork.PROVINCES
-	return []
+	return MapGen.make(map_id).get("provinces", [])
 
 
 ## The row of `province_id` on the map, or {}.
@@ -117,7 +119,7 @@ static func symmetry(map_id: String) -> Dictionary:
 			return {"mode": "mirror", "axis_x": 500.0}
 		"noonfork":
 			return {"mode": "rotate3", "centre": Noonfork.CENTRE, "scale": Noonfork.SCALE, "axis_deg": Noonfork.AXIS_DEG}
-	return {"mode": "none"}
+	return MapGen.make(map_id).get("symmetry", {"mode": "none"})
 
 
 ## The design space the map is drawn on, in units (the screens fit it to their framing area; the land is baked on a rect that holds
@@ -125,12 +127,14 @@ static func symmetry(map_id: String) -> Dictionary:
 static func board_size(map_id: String) -> Vector2:
 	if resolve(map_id) == "noonfork":
 		return Noonfork.BOARD
-	return Vector2(1000, 600)
+	return MapGen.make(map_id).get("board", Vector2(1000, 600))
 
 
 ## {province id: centre} in the design space.
 static func positions(map_id: String) -> Dictionary:
 	var id := resolve(map_id)
+	if MapGen.is_id(id):
+		return MapGen.make(id).get("positions", {})
 	if _positions.has(id):
 		return _positions[id]
 	var out := {}
@@ -169,4 +173,9 @@ static func twin_of(map_id: String, province_id: String) -> Dictionary:
 				for kind in third:
 					if String(third[kind]) == province_id:
 						return {"canon": String(Noonfork.THIRDS[0][kind]), "turn": k, "flip": false}
-	return {"canon": province_id, "turn": 0, "flip": false}
+	return MapGen.make(map_id).get("twins", {}).get(province_id, {"canon": province_id, "turn": 0, "flip": false})
+
+
+## The seed of the drawn land's noise (its coast, borders and heights): 7 on the hand-made maps, as always; a new land's own.
+static func land_noise(map_id: String) -> int:
+	return 7 if not MapGen.is_id(map_id) else 1000 + MapGen.seed_of(map_id) % 100000

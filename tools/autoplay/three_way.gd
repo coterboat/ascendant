@@ -62,7 +62,8 @@ func _initialize() -> void:
 ## "draw", "finished", "turns", "fallen" ([{"faction", "turn", "by"}]), "violations", "errors"}.
 static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
-	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
+	var on_map := MapGen.id_for(3, first_seed + g) if OS.get_environment("ASCENDANT_MAP") == "new" else MAP  # a new land each game (MapGen)
+	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": on_map,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
 	var checks := {}
