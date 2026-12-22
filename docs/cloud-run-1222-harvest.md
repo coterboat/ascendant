@@ -4,6 +4,21 @@ Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6,
 **The headline numbers were measured on that lane's ef4b5eb; 50 of 50 games replayed after the final merge came out identical. Win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
 tables say what they were measured on.
 
+## What is and is not in this branch (checked 12-22 against every branch on GitHub)
+
+Everything on GitHub is in this branch, except what this table says and the interface-looks lane that started from it tonight (`claude/ascendant-factionui-1222`).
+
+| branch | its idea | in this branch? |
+|---|---|---|
+| `claude/ascendant-tickets-1217`, its last commit | the War Table spec says order numbers stay for the turn | **not yet: needs your OK.** The game already plays it that way; only `design/UX_WAR_TABLE.md` still says numbers re-flow. Agents don't edit `design/` without your word, and here your word came second-hand |
+| `cw10-base` (PR #266, open) | the Candlewake's base pictures, and the tool that makes models from the ones you keep | **the tool is ported** (`tools/ludo/asc_cw_host.py`). Not the art: the pictures wait for your verdict in `review/cw_base` on your own computer, and until then the Candlewake are code-drawn figures. Its `studio/` credit rows stay on the PR |
+| `cw-11-bands` | measure every Candlewake balance band | **in, in another form** (`tools/autoplay/pair_matrix.gd`). Two missing readings ported: how often each side of their path wins (P1c), and Harvest's share on each |
+| `cw-7-screens`, `cw-7-three-faction-screens` | three factions on the new game, build, title and victory screens | **in, in another form** since 12-09 (abeb4bc). One missing fix ported: the art didn't know the Candlewake's mage and summons were theirs. One difference stays: there the preview box was remembered between launches, here it starts unticked |
+| `balance-builds-experiments` | three tries at a stronger computer, marked "not for merge" | the first two **are in** (#131: rulers march, the computer judges morale as battles do). The third, counting its own ruler's strength, is **dead**: its own test had one build winning 92-94% |
+| `assets/asc-style-probe` (PR #12) | three art styles to choose from | **dead, on purpose:** you picked Bright Cel on 09-30, and the PR says not to merge it |
+
+Switches that are in but off: the harvest designs (`procession` is the recommended one), the dearer body, and the land lane's Clans proposals. Nothing in this pass changed a rule, a number or a default.
+
 ## Pictures (`docs/cloud-run-1222-harvest-shots/`)
 
 One staged battle at Deepwood (nine Crown fighters against the start army, a second army and Half-Death), resolved with the same orders and
