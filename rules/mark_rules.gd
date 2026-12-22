@@ -100,6 +100,7 @@ static func risen_rule(state: GameState, faction_id: String) -> Dictionary:
 		if bool(MarkData.stage(faction_id, i + 1).get("risen", false)):
 			out["stage"] = i + 1
 			break
+	out.merge(Dictionary(DeadRules.rule(state).get("risen", {})), true)  # 12-22: a harvest design may change how often
 	var sleep := AscensionRules.effect_dict(state, faction_id, "risen")
 	if not sleep.is_empty():
 		out["stage"] = MarkData.stage_index(faction_id, String(sleep.get("from", "")))

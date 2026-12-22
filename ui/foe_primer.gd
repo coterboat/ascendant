@@ -107,7 +107,9 @@ static func lines(state: GameState, viewer: String, fid: String) -> Array:
 	if MagicRules.has_magic(state):
 		out.append({"key": "ritual", "term": "Their rituals", "text": _rituals_text(fid)})
 	var f := state.find_faction(fid)
-	if f.has_ruler() and RulerRules.ability_name(f.ruler_type) == "Harvest":
+	if DeadRules.on(state):
+		out.append({"key": DeadRules.CODEX, "term": "The unburied" if DeadRules.lies(state) else "The dead rise", "text": DeadRules.primer_text(state, false)})  # 12-22
+	elif f.has_ruler() and RulerRules.ability_name(f.ruler_type) == "Harvest":
 		out.append({"key": "ability_harvest", "term": "The dead rise",
 			"text": "%s raises %s from the fallen when it wins a battle in its own province, and Deep Wake raises them too. Beat it away from home." % [
 				RulerRules._cap(RulerRules.current_name(state, fid)), _risen_name(state, fid, false)]})

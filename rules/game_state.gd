@@ -69,6 +69,11 @@ var independents: bool = false  # IND-1: neutral provinces hold Free Holds garri
 ## CW-1 (#252, design/CANDLEWAKE.md §3.1): the marks on the land, {province id: {"mark", "scar"}} (MarkRules), only non-empty
 ## entries; saved only in a game where a seated faction marks its land (MarkRules.in_play), so every other game saves as before.
 var marks: Dictionary = {}
+## 12-22 (docs/cloud-run-1222-harvest.md): the harvest design this game plays (a DeadData.RULES id), "" for the game as it ships, and the
+## dead that lie on the land under a rule that leaves them there, {province id: {"count", "until"}} (DeadRules). Both are saved only
+## when there is something to save, so every other game saves as before.
+var harvest: String = ""
+var dead: Dictionary = {}
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -151,7 +156,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors)
+	return _finish(state, on, errors, String(flags.get("harvest", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -190,13 +195,19 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors)
+	return _finish(state, on, errors, String(flags.get("harvest", "")))
 
 
-## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0.
-static func _finish(state: GameState, on: Dictionary, errors) -> GameState:
+## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
+## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "") -> GameState:
 	if state == null:
 		return null
+	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
+		if DeadData.row(harvest_rule).is_empty():
+			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
+			return null
+		state.harvest = harvest_rule
 	if on.independents and not state.setup_independents(errors):
 		return null
 	if on.fog and not state.setup_fog(errors):
@@ -706,6 +717,8 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not MarkRules.validate(self, errors):
 		ok = false
+	if not DeadRules.validate(self, errors):
+		ok = false
 	if not _validate_views(errors):
 		ok = false
 	return ok
@@ -792,6 +805,10 @@ func to_dict() -> Dictionary:
 		d["independents"] = true  # IND-1: only a game with independents carries the key
 	if MarkRules.in_play(self):
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
+	if not harvest.is_empty():
+		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
+		if not dead.is_empty():
+			d["dead"] = DeadRules.dead_copy(dead)
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -920,6 +937,14 @@ static func from_dict(data, errors = null) -> GameState:
 	if mark_data == null:
 		return null
 	state.marks = MarkRules.marks_copy(mark_data)
+	var harvest_rule = Serial.expect(data, "harvest", TYPE_STRING, errors, WHO, "")  # 12-22: games that play a harvest design
+	if harvest_rule == null:
+		return null
+	state.harvest = String(harvest_rule)
+	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
+	if dead_data == null:
+		return null
+	state.dead = DeadRules.dead_copy(dead_data)
 	# #94: each faction's army count; a save from before it goes on from the faction's highest army id.
 	state.next_army_ids = state._next_ids_from_armies()
 	for fid in next_ids:

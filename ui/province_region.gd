@@ -103,6 +103,8 @@ var wild_marker: Control = null
 var fort_chip: FortChip = null
 ## M5-8: the province's enchantment badges ("Bloodrot · through turn 9"), or null when it has none (EnchantmentBadges).
 var enchantment_badges: EnchantmentBadges = null
+## 12-22: the dead that lie here (DeadChip), or null.
+var dead_chip: DeadChip = null
 ## M3c S-3: true while the viewer has a Fortify order here (a dashed scaffold ghost; set_fortify_ghost).
 var fortify_ghost := false
 var ghost_marker: Control = null
@@ -203,6 +205,10 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	enchantment_badges = EnchantmentBadges.make(state, p.id, viewer, codex_requested.emit)  # M5-8: wards, curses and Far Sight on it
 	if enchantment_badges != null:
 		box.add_child(enchantment_badges)
+
+	dead_chip = DeadChip.make(state, p.id, viewer, codex_requested.emit)  # 12-22: the dead that lie here, always shown
+	if dead_chip != null:
+		box.add_child(dead_chip)
 
 	army_box = HFlowContainer.new()
 	army_box.name = "Armies"

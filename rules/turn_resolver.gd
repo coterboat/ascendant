@@ -168,6 +168,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_capture(s, battle_sites, events)
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
+	DeadRules.dead_step(s, events)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
 	_income(s, events)
 	_research_phase(s, events)  # M4: games with paths only
@@ -303,6 +304,9 @@ static func check_recruit(state: GameState, faction_id: String, order, gold_avai
 				var other_ut := recruitable_type(other, order.unit_type_id, state)
 				return _reject("not_in_roster", "%s belong to %s. %s can only recruit its own units." % [other_ut.name, other.faction_name, faction.faction_name])
 		return _reject("unknown_unit_type", "That is not a unit type in this game. Recruit from your faction's roster.")
+	var only_rises := DeadRules.no_buy_reason(state, faction_id, ut)  # 12-22: "" but under a harvest design that says so
+	if not only_rises.is_empty():
+		return _reject("only_rises", only_rises)
 	if ut.summoned:  # M5-5 (§6.2): summoned creatures come from rituals, never from recruiting
 		return _reject("summoned_type", "%s are summoned by a ritual, never recruited." % ut.name)
 	if MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(state, faction_id):  # M5-5: the mage gate (§3.2)
@@ -1043,6 +1047,7 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	var battle := {"kind": kind, "provinces": province_ids, "defender": defender, "sides": side_list, "state": s}
 	if not siege.is_empty():
 		battle["siege"] = siege  # M3c: the walls and cover parts (AutoBattleResolver._defense)
+	var alive := DeadRules.living(s, side_list.reduce(func(all, sd): return all + sd.armies, [])) if DeadRules.on(s) else 0  # 12-22
 	var result := resolver.resolve_battle(battle, rng)
 	if not fids.has(result.get("winner", "")):
 		# A resolver that names no valid winner falls back to the real battle rules.
@@ -1168,7 +1173,10 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
-	WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
+	if DeadRules.on(s):
+		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's
+	else:
+		WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
 	return winner
 
 

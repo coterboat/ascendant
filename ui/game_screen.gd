@@ -439,6 +439,10 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var flags := {}
 	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents"]:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
+	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
+	for arg in args:
+		if arg.begins_with("--harvest="):
+			flags["harvest"] = arg.trim_prefix("--harvest=")
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
@@ -621,6 +625,7 @@ func _set_map_for(faction_id: String) -> void:
 	var st := session.state_for(eyes)
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
+		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)

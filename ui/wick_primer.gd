@@ -64,6 +64,8 @@ static func lines(state: GameState, fid: String) -> Array:
 			"text": "land you hold turns to wax: the Wake-Line after %d turns (a harbour, %d gold less), Deep Wake after %d (the dead rise, and candlebeasts are recruited there).%s" % [
 				MarkRules.threshold(state, fid, 2), -MarkRules.stage_gold(state, fid, 2), MarkRules.threshold(state, fid, 3),
 				" %s starts in Deep Wake." % RulerRules._cap(capital.name) if capital != null else ""]})
+	if DeadRules.on(state):
+		out.append({"key": DeadRules.CODEX, "term": "The unburied" if DeadRules.lies(state) else "The dead rise", "text": DeadRules.primer_text(state, true)})  # 12-22
 	if MagicRules.has_magic(state):
 		out.append({"key": "ritual", "term": "Rituals", "text": _rituals_text(state, fid)})
 	return out

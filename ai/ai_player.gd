@@ -352,6 +352,7 @@ var _gold_reserved := 0  # M3c: gold set aside for Fortify and engines before th
 var _magic := AIMagic.new()  # M5-10: the research plan's mages, rituals and Tithe of Blood (ai/ai_magic.gd); nothing runs without magic
 var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the troops (0 without magic)
 var _temperament := "normal"  # #184: set_temperament(); kept for the whole game
+var _capture_score := 0.0  # 12-22: what _best_capture's last answer scored (AIWick.dead_step weighs the dead against it)
 var _wick := AIWick.new()  # CW-6: Wick and the Wake, ours and a rival's (ai/ai_wick.gd); nothing runs where no seated faction keeps a flame
 
 
@@ -1251,6 +1252,12 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 			return step
 	# Take a safe, undefended province next door.
 	var capture := _best_capture(g, is_main, objective, claimed)
+	if _wick.on:
+		var dead := _wick.dead_step(g, _capture_score if not capture.is_empty() else 0.0)  # 12-22: the dead on the land ("" in most games)
+		if not dead.is_empty():
+			return dead
+	elif _wick.against and _wick.bury_here(g):
+		return here
 	if not capture.is_empty():
 		if _skips():
 			return here
@@ -1328,6 +1335,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if score > best_score:
 			best = n
 			best_score = score
+	_capture_score = best_score
 	return best
 
 
@@ -1588,6 +1596,8 @@ func _plan_recruits(base: Array) -> Array:
 		if ut.cost > 0 and not (MagicRules.is_mage(ut) and not MagicRules.knows_a_spell(_state, _fid)):  # M5-5: the mage gate
 			if MarkRules.is_poured(ut) and not MarkRules.pour_reason(_state, _fid, ut, cap.id).is_empty():
 				continue  # CW-12: a candlebeast only where its Deep Wake runs (the capital's, from the start)
+			if not DeadRules.no_buy_reason(_state, _fid, ut).is_empty():
+				continue  # 12-22: under a harvest design some units only rise
 			roster.append(ut)
 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
 	var gold := _me.gold - _gold_reserved - _ritual_gold  # M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)

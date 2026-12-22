@@ -229,12 +229,25 @@ static func ability_name(ruler_id: String) -> String:
 ## Corvane I is in earns 3 more gold, if you own it."
 static func ability_text(ruler_id: String, rank: int, generation: int = 1) -> String:
 	var effect := String(ability_data(ruler_id).get("effect", ""))
+	var trial := _harvest_words(ruler_id, rank, generation)
+	if not trial.is_empty():
+		return String(trial.text)
 	return effect.format({"ruler": ruler_name(ruler_id, generation), "value": ability_value(ruler_id, rank)})
+
+
+## 12-22: Harvest's words in the game the screens show when it plays a harvest design (RulesCodex.shown_harvest, display only), or {}.
+static func _harvest_words(ruler_id: String, rank: int, generation: int = 1) -> Dictionary:
+	if RulesCodex.shown_harvest.is_empty() or String(ruler_data(ruler_id).get("ability", "")) != "harvest":
+		return {}
+	return DeadRules.ability_words(RulesCodex.shown_harvest, ruler_name(ruler_id, generation), rank)
 
 
 ## Short form for labels: "+3 gold", "heal 6", "-1 enemy morale", "2 recruits in the field" ("1 recruit
 ## in the field": the word after the number agrees with it).
 static func ability_short(ruler_id: String, rank: int) -> String:
+	var trial := _harvest_words(ruler_id, rank)
+	if not trial.is_empty():
+		return String(trial.short)
 	var template := String(ability_data(ruler_id).get("short", ""))
 	var value := ability_value(ruler_id, rank)
 	var words := template.split(" ")
@@ -541,6 +554,9 @@ static func apply_mending_light(state: GameState, faction_id: String) -> Diction
 ## ability_short in words that never start with a minus sign, for report sentences: "+3 gold",
 ## "heal 6", "2 less enemy morale", "2 recruits in the field" ("1 recruit in the field").
 static func ability_effect(ruler_id: String, rank: int) -> String:
+	var trial := _harvest_words(ruler_id, rank)
+	if not trial.is_empty():
+		return String(trial.short)
 	var template := String(ability_data(ruler_id).get("short", ""))
 	var value := ability_value(ruler_id, rank)
 	if template.begins_with("-{value} "):

@@ -50,6 +50,9 @@ func test_a_default_codex_holds_no_candlewake_rule_and_a_candlewake_game_holds_t
 	assert_eq(panel.no_matches_text("zzqx"), "Nothing matches your search.", "a search matching nothing anywhere says so plainly")
 	panel.set_factions([CROWN, WAKE])
 	for key in _theirs():
+		if bool(RulesCodex.entry(key).get("harvest", false)):  # 12-22: a harvest design's page, only in a game that plays one
+			assert_false(panel.entry_keys().has(key), "%s stays out of a game that plays no harvest design" % key)
+			continue
 		assert_true(panel.entry_keys().has(key), "%s is listed in a game with the Candlewake" % key)
 	assert_true(panel.listed_keys().has("wick"), "the search refreshes with the factions")
 	_free(panel)

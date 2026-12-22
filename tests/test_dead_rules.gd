@@ -1,0 +1,273 @@
+extends "res://tests/test_case.gd"
+## 12-22 (docs/cloud-run-1222-harvest.md): the harvest designs behind GameState.harvest (DeadData, DeadRules). Without one a game is as it
+## ships and saves as it did; with one the living that fell lie where they fell, or rise at once, and who stands there next decides
+## whether they rise, are buried or rot. Every number comes from the design's own row.
+
+const CROWN := "kingdom"
+const CLANS := "beasts"
+const WAKE := "candlewake"
+const FIELD := "thornvale"
+
+
+func _game(harvest: String, flags: Dictionary = {"rulers": true}, builds: Dictionary = {WAKE: "ninth_chandlers_vigil"}) -> GameState:
+	var errors := []
+	var f := flags.duplicate()
+	f["harvest"] = harvest
+	var s := GameState.create(23, [CROWN, WAKE], f, builds, errors)
+	assert_eq(errors, [], "the game builds")
+	return s
+
+
+func _army(s: GameState, owner: String, at: String, types: Array, flame: int = 2) -> Army:
+	var f := s.find_faction(owner)
+	var a := Army.new()
+	a.id = s.new_army_id(owner)
+	a.owner = owner
+	a.location = at
+	for type_id in types:
+		var ut := TurnResolver.recruitable_type(f, String(type_id))
+		if ut.is_commander:
+			a.commander = Unit.new(ut, owner)
+		else:
+			a.units.append(Unit.new(ut, owner))
+	if WickRules.carries_flame(a):
+		a.flame = flame
+	s.armies.append(a)
+	return a
+
+
+func _turn(s: GameState, orders: Dictionary = {}) -> Dictionary:
+	var r := TurnResolver.resolve(s, orders, 5, StubBattleResolver.new())
+	assert_true(r.new_state != null, "the turn resolves: %s" % [r.get("errors", [])])
+	var errors := []
+	assert_true(r.new_state.validate(errors), "the state after the turn validates: %s" % [errors])
+	return r
+
+
+func _of(r: Dictionary, type: String) -> Array:
+	return r.events.filter(func(e): return String(e.type) == type)
+
+
+## An open field with no fort, next to nobody's capital fight: neutral land in the middle of the map.
+func _field(s: GameState) -> String:
+	for p in s.provinces:
+		if p.owner.is_empty() and not p.has_fort:
+			return p.id
+	return ""
+
+
+func _pile(s: GameState, pid: String, n: int, turns: int = 4) -> void:
+	s.dead[pid] = {"count": n, "until": MarkRules.end_clock(s) + turns}
+
+
+func test_no_design_is_the_game_as_it_ships() -> void:
+	var s := _game("")
+	assert_false(DeadRules.on(s))
+	var d := s.to_dict()
+	assert_false(d.has("harvest") or d.has("dead"), "nothing new is saved")
+	var pid := _field(s)
+	_army(s, WAKE, pid, ["wickwardens", "wickwardens", "gleaners"])
+	_army(s, CROWN, pid, ["spearmen"])
+	var r := _turn(s)
+	assert_true(r.new_state.dead.is_empty() and _of(r, "dead_lie").is_empty())
+
+
+func test_a_crown_clans_game_never_takes_a_design() -> void:
+	var errors := []
+	var s := GameState.create(23, [CROWN, CLANS], {"rulers": true, "harvest": "unburied"}, {}, errors)
+	assert_eq(errors, [])
+	assert_eq(s.harvest, "")
+	assert_false(s.to_dict().has("harvest"))
+
+
+func test_an_unknown_design_is_refused_in_words() -> void:
+	var errors := []
+	assert_true(GameState.create(23, [CROWN, WAKE], {"harvest": "bones"}, {}, errors) == null)
+	assert_true(String(errors[0]).contains("'bones'"), "%s" % [errors])
+
+
+func test_a_save_keeps_the_design_and_the_dead_and_an_old_save_loads_without() -> void:
+	var s := _game("unburied")
+	_pile(s, _field(s), 7)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(back.harvest, "unburied")
+	assert_eq(back.dead, s.dead)
+	var old := _game("").to_dict()
+	assert_eq(GameState.from_dict(old).harvest, "")
+	var bad := s.to_dict()
+	bad.dead[_field(s)] = {"count": 0, "until": 3}
+	var errors := []
+	assert_true(GameState.from_dict(bad, errors) == null and not errors.is_empty(), "an empty pile is no save of ours")
+
+
+func test_only_the_living_that_fell_lie_there() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	_army(s, WAKE, pid, ["wickwardens"])
+	_army(s, CROWN, pid, ["spearmen", "spearmen", "knights", "knight_captain"])
+	var r := _turn(s)
+	var lie := _of(r, "dead_lie")
+	if _of(r, "battle")[0].numbers.winner == WAKE:
+		assert_eq(int(lie[0].numbers.count), 4, "three regulars and the commander")
+	else:
+		assert_eq(lie, [], "the Candlewake's own are spent wax: nothing lies there")
+	var s2 := _game("unburied")
+	_army(s2, WAKE, pid, ["hundred_wick", "hundred_wick", "hundred_wick", "gleaners"])
+	_army(s2, CROWN, pid, ["spearmen", "spearmen"])
+	var r2 := _turn(s2)
+	assert_eq(String(_of(r2, "battle")[0].numbers.winner), WAKE)
+	assert_eq(int(_of(r2, "dead_lie")[0].numbers.total), 2)
+	assert_eq(int(_of(r2, "harvest")[0].numbers.count), 2, "both rise in the turn they fell, where the winners stand")
+	assert_eq(DeadRules.count_at(r2.new_state, pid), 0)
+
+
+func test_an_army_that_ends_its_turn_there_raises_up_to_the_limit_at_its_flame() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["gleaners"], 3)
+	_pile(s, pid, 10)
+	var limit := DeadRules.raise_limit(s, pid)
+	assert_eq(limit, int(DeadData.RULES.unburied.raise), "Mother Tallow is not there and has no Harvest")
+	var r := _turn(s)
+	var after: Army = r.new_state.find_army(a.id)
+	assert_eq(after.units.size(), 1 + limit)
+	assert_eq(DeadRules.count_at(r.new_state, pid), 10 - limit)
+	assert_eq(after.flame, 2, "waiting in the open cools it: the price of the dead")
+	assert_true(String(_of(r, "harvest")[0].text).contains("still lie there"))
+
+
+func test_half_death_raises_more_where_it_stands() -> void:
+	var s := _game("unburied", {"rulers": true}, {WAKE: "the_long_procession"})
+	var pid := _field(s)
+	var base := DeadRules.raise_limit(s, pid)
+	RulerRules.ruler_army(s, WAKE).location = pid
+	var more := int(DeadData.RULES.unburied.ruler_raise[RulerRules.ability_rank(s.find_faction(WAKE).kept_power) - 1])
+	assert_true(more > 0)
+	assert_eq(DeadRules.raise_limit(s, pid), base + more)
+
+
+func test_a_rival_buries_them_by_standing_there_a_turn_without_a_battle() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	_army(s, CROWN, pid, ["spearmen"])
+	_pile(s, pid, 6)
+	var r := _turn(s)
+	assert_eq(DeadRules.count_at(r.new_state, pid), 0)
+	assert_eq(int(_of(r, "dead_buried")[0].numbers.count), 6)
+	assert_eq(_of(r, "dead_buried")[0].factions, [CROWN])
+	assert_eq(_of(r, "harvest"), [])
+
+
+func test_they_rot_in_the_open_and_keep_in_the_wake() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	_pile(s, pid, 5, 1)
+	var home := s.find_faction(WAKE).capital
+	for a in s.armies.filter(func(x): return x.owner == WAKE):
+		a.location = _neighbour_other(s, home)
+	_pile(s, home, 5, 1)
+	var r := _turn(s)
+	assert_eq(DeadRules.count_at(r.new_state, pid), 5, "one more turn")
+	var r2 := _turn(r.new_state)
+	assert_eq(DeadRules.count_at(r2.new_state, pid), 0, "gone in the open")
+	assert_eq(DeadRules.count_at(r2.new_state, home), 5, "kept in Deep Wake")
+	assert_true(DeadRules.province_text(r2.new_state, home, WAKE).contains("they keep"))
+
+
+func _neighbour_other(s: GameState, pid: String) -> String:
+	return s.find_province(pid).neighbors[0]
+
+
+func test_the_reaping_raises_one_for_every_few_dead_at_once() -> void:
+	var s := _game("reaping")
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick"])
+	_army(s, CROWN, pid, ["spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen"])
+	var r := _turn(s)
+	assert_eq(String(_of(r, "battle")[0].numbers.winner), WAKE)
+	assert_eq(int(_of(r, "harvest")[0].numbers.count), 6 / int(DeadData.RULES.reaping.per))
+	assert_true(r.new_state.dead.is_empty(), "nothing is left on the land")
+	assert_true(r.new_state.find_army(a.id) != null)
+
+
+func test_the_procession_can_t_buy_its_line_and_says_why() -> void:
+	var s := _game("procession")
+	s.find_faction(WAKE).gold = 500
+	for id in DeadData.RULES.procession.no_buy:
+		var check := TurnResolver.check_recruit(s, WAKE, RecruitOrder.new(String(id)), 500)
+		assert_eq(String(check.code), "only_rises")
+		assert_true(String(check.reason).contains("only rise"), check.reason)
+	assert_eq(TurnResolver.check_recruit(s, WAKE, RecruitOrder.new("hundred_wick"), 500), {}, "gold still buys the great bodies")
+	assert_eq(int(MarkRules.risen_rule(s, WAKE).every), int(DeadData.RULES.procession.risen.every), "and its own land gives up its dead sooner")
+	var bought := AIPlayer.new().plan_orders(s, WAKE, SeededRNG.new(7), "normal").filter(func(o): return o is RecruitOrder)
+	assert_false(bought.is_empty(), "the computer still recruits")
+	assert_false(bought.any(func(o): return DeadData.RULES.procession.no_buy.has(o.unit_type_id)))
+
+
+func test_the_computer_stays_for_the_dead_when_nothing_better_calls() -> void:
+	var s := _game("unburied")
+	var home := s.find_faction(WAKE).capital
+	var g := {"loc": home, "armies": s.armies.filter(func(a): return a.id == "candlewake-1")}
+	_pile(s, home, 9)
+	var ai := AIPlayer.new()
+	ai._begin(s, WAKE, SeededRNG.new(3), "normal")
+	g.armies = ai._mine.filter(func(a): return a.id == "candlewake-1")
+	assert_eq(ai._wick.dead_step(g, 0.0), home, "it waits where they lie")
+	assert_eq(ai._wick.dead_step(g, 50.0), "", "not when a better capture calls")
+
+
+# --- what a player reads -----------------------------------------------------------------------------------
+
+func test_the_forecast_says_how_many_rise_and_how_many_are_left() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["gleaners"], 2)
+	assert_false(WickRules.forecast_line(s, a, pid).contains("dead"), "nothing where none lie")
+	_pile(s, pid, 10)
+	var line := WickRules.forecast_line(s, a, pid)
+	var limit := DeadRules.raise_limit(s, pid)
+	assert_true(line.contains("10 dead lie at") and line.contains("%d of them rise" % limit) and line.contains("%d are left" % (10 - limit)), line)
+
+
+func test_the_card_says_who_raises_and_who_buries() -> void:
+	var s := _game("unburied")
+	var pid := _field(s)
+	_pile(s, pid, 10, 2)
+	assert_true(DeadRules.province_text(s, pid, WAKE).contains("raises up to %d" % DeadRules.raise_limit(s, pid)))
+	assert_true(DeadRules.province_text(s, pid, CROWN).contains("buries them all"))
+	assert_true(DeadRules.province_text(s, pid, CROWN).contains("gone in 3 turns"), DeadRules.province_text(s, pid, CROWN))
+	var chip := DeadChip.make(s, pid, CROWN)
+	assert_eq(chip.label.text, "10 dead")
+	assert_eq(chip.turns_left, 3)
+	chip.free()
+	assert_true(DeadChip.make(s, s.find_faction(CROWN).capital, CROWN) == null, "no chip where none lie")
+
+
+func test_a_rival_s_view_shows_the_dead_as_the_truth_does() -> void:
+	var s := _game("unburied", {"rulers": true, "fog": true})
+	var pid := _field(s)
+	_pile(s, pid, 10)
+	var v: GameState = FogRules.view_state(s, CROWN)
+	assert_eq(v.harvest, "unburied")
+	assert_eq(v.dead, s.dead)
+
+
+func test_the_words_of_a_design_show_only_in_its_game() -> void:
+	assert_false(RulesCodex.shown_for("the_dead", [CROWN, WAKE]), "no page in the game as it ships")
+	var plain := RulerRules.ability_text("half_death", 1)
+	for id in DeadData.RULES:
+		RulesCodex.shown_harvest = id
+		assert_true(RulesCodex.shown_for("the_dead", [CROWN, WAKE]) and RulesCodex.text("the_dead").length() > 60, id)
+		assert_true(RulesCodex.text("ability_harvest").contains("Half-Death"), id)
+		assert_ne(RulerRules.ability_text("half_death", 1), plain, id)
+		assert_false(RulerRules.ability_short("half_death", 4).is_empty())
+		RulesCodex.shown_harvest = ""
+	assert_eq(RulerRules.ability_text("half_death", 1), plain)
+	assert_eq(DeadRules.codex_text("", "the_dead"), "")
+
+
+func test_a_config_carries_the_design_into_the_game_and_back() -> void:
+	var config := {"players": [CROWN, WAKE], "seed": 9, "rulers": true, "harvest": "unburied"}
+	assert_eq(GameScreen.starting_state(config).harvest, "unburied")
+	assert_eq(GameScreen.starting_state({"players": [CROWN, WAKE], "seed": 9}).harvest, "")
+	assert_eq(GameScreen.starting_state({"players": [CROWN, CLANS], "seed": 9, "harvest": "unburied"}).harvest, "")

@@ -1,0 +1,350 @@
+class_name DeadRules
+extends RefCounted
+## The harvest designs of 12-22 (DeadData; docs/cloud-run-1222-harvest.md): how the Candlewake take soldiers from the fallen, in a game
+## whose GameState.harvest names a DeadData row. In every other game nothing here runs and nothing here is saved.
+##
+## Two shapes. A rule with "per" raises at once, after each battle the Candlewake win (reap). A rule with "lie" leaves the dead on the
+## land: GameState.dead is {province id: {"count", "until"}}, only provinces where some lie; `until` is the end clock (MarkRules.
+## end_clock) at whose wake step they are gone. The turn then goes:
+##   battles   after each one the living that fell lie in its province (after_battle), and `until` starts again
+##   wake      after the marks' own step (so land that reaches the Wake-Line this turn already keeps its dead), before Wick (dead_step),
+##             province by province in id order:
+##               1. an army of the Candlewake that ends the turn there raises up to raise_limit of them, into its lowest-numbered army
+##                  there at its flame, as the Risen join (WickRules.raise);
+##               2. otherwise an army of anyone else buries them all, if no battle was fought there this turn;
+##               3. otherwise they rot when their time is up, except on the Candlewake's own Wake (keep_stage), where they keep.
+## The dead are public, like terrain, owners and marks: anyone can see where the crows are.
+##
+## Event contracts (the harvest event is WickRules', with "left" the dead still lying there):
+##   dead_lie      numbers {"province", "count" (new), "total"}: told to the Candlewake alone; everyone reads the map. "At Thornvale
+##                 12 dead lie unburied."
+##   dead_buried   numbers {"province", "count"}: its first faction buried them. Public.
+
+const EVENT_TYPES := ["dead_lie", "dead_buried"]
+const CODEX := "the_dead"
+const KEYS := ["count", "until"]
+
+
+## The DeadData row `state` plays, or {}.
+static func rule(state: GameState) -> Dictionary:
+	return DeadData.row(state.harvest) if state != null and not state.harvest.is_empty() else {}
+
+
+static func on(state: GameState) -> bool:
+	return not rule(state).is_empty()
+
+
+## Whether the dead stay on the land in `state`.
+static func lies(state: GameState) -> bool:
+	return rule(state).has("lie")
+
+
+## How many dead lie in `province_id`.
+static func count_at(state: GameState, province_id: String) -> int:
+	return int(Dictionary(state.dead.get(province_id, {})).get("count", 0)) if state != null else 0
+
+
+## The seated faction that raises the dead (it keeps a flame), or "".
+static func raiser(state: GameState) -> String:
+	for f in state.factions:
+		if WickRules.has_wick(f.id):
+			return f.id
+	return ""
+
+
+# --- after a battle -------------------------------------------------------------------------------------
+
+## The living that stand in `armies`: every regular and commander that isn't the raiser's, a ruler's or summoned.
+static func living(state: GameState, armies: Array) -> int:
+	var who := raiser(state)
+	var n := 0
+	for a in armies:
+		if a.owner == who:
+			continue
+		n += a.units.filter(func(u): return not u.type.summoned).size() + (1 if a.commander != null else 0)
+	return n
+
+
+## After a battle (TurnResolver._fight), `before` being living() of every side as it began and `destroyed` the armies it destroyed: the
+## fallen lie where it was fought (a border battle's: the province its winner marches into), or rise at once, as the rule says.
+static func after_battle(state: GameState, kind: String, province_ids: Array, sides: Dictionary, before: int, winner: String,
+		destroyed: Array, events: Array) -> void:
+	if not on(state) or province_ids.is_empty():
+		return
+	var standing := []
+	for fid in sides:
+		for a in sides[fid]:
+			if not destroyed.has(a.id):
+				standing.append(a)
+	var fell := before - living(state, standing)
+	if fell <= 0:
+		return
+	var pid := String(province_ids[0])
+	if kind == "border" and province_ids.size() > 1 and not standing.is_empty() and standing[0].location == pid:
+		pid = String(province_ids[1])
+	if lies(state):
+		_lay(state, pid, fell, events)
+	elif winner == raiser(state):
+		_reap(state, pid, fell, standing, events)
+
+
+static func _lay(state: GameState, province_id: String, fell: int, events: Array) -> void:
+	var total := count_at(state, province_id) + fell
+	state.dead[province_id] = {"count": total, "until": MarkRules.end_clock(state) + int(rule(state).lie)}
+	events.append(_dead_event(state, "dead_lie", "battles", raiser(state), province_id, {"province": province_id, "count": fell, "total": total}))
+
+
+## A rule with "per": one rises for every "per" dead (fewer where Half-Death fought), into the lowest-numbered army that won.
+static func _reap(state: GameState, province_id: String, fell: int, standing: Array, events: Array) -> void:
+	var fid := raiser(state)
+	var joins := standing.filter(func(a): return WickRules.carries_flame(a) and state.find_army(a.id) != null)
+	var led := standing.any(func(a): return a.ruler != null) and _harvests(state, fid)
+	var per := int(rule(state).per)
+	if led:
+		per = int(Array(rule(state).ruler_per)[_rank(state, fid) - 1])
+	var count := fell / per
+	if led:
+		count += AscensionRules.effect_int(state, fid, "harvest_bonus")
+	_raise(state, fid, province_id, count, joins, "battles", events)
+
+
+# --- the wake phase --------------------------------------------------------------------------------------
+
+## The dead's part of the wake phase (TurnResolver.resolve, after MarkRules.wake_step): raised, buried or rotted, as the class says.
+static func dead_step(state: GameState, events: Array) -> void:
+	if not lies(state) or state.dead.is_empty():
+		return
+	var fought := {}
+	for e in events:
+		if WickRules.BATTLE_TYPES.has(String(e.get("type", ""))):
+			for pid in e.get("provinces", []):
+				fought[String(pid)] = true
+	var fid := raiser(state)
+	var e_clock := MarkRules.end_clock(state)
+	var pids := state.dead.keys()
+	pids.sort()
+	for pid in pids:
+		var pile: Dictionary = state.dead[pid]
+		var here := state.armies.filter(func(a): return a.location == pid)
+		var ours := here.filter(func(a): return a.owner == fid)
+		if not ours.is_empty():
+			var count := mini(int(pile.count), raise_limit(state, String(pid)))
+			pile.count = int(pile.count) - count
+			_raise(state, fid, String(pid), count, ours.filter(func(a): return WickRules.carries_flame(a)), MarkRules.PHASE, events)
+		elif not here.is_empty() and not fought.has(pid):
+			var who := String(here[0].owner)
+			events.append(_dead_event(state, "dead_buried", MarkRules.PHASE, who, String(pid), {"province": pid, "count": int(pile.count)}))
+			pile.count = 0
+		if int(pile.count) <= 0 or (e_clock >= int(pile.until) and not keeps(state, String(pid), e_clock)):
+			state.dead.erase(pid)
+
+
+## Whether the dead of `province_id` keep for good on end clock `e`: the raiser's own mark there stands at the rule's keep_stage.
+static func keeps(state: GameState, province_id: String, e: int) -> bool:
+	var fid := raiser(state)
+	var mark: Dictionary = Dictionary(state.marks.get(province_id, {})).get("mark", {})
+	var need := MarkData.stage_index(fid, String(rule(state).get("keep_stage", "")))
+	return need > 0 and String(mark.get("faction", "")) == fid and MarkRules.stage_at(state, province_id, e) >= need
+
+
+## How many of the dead rise in `province_id` in one turn where an army of the raiser ends it: the rule's "raise", more where its living
+## ruler with Harvest stands (by its ability rank), and the Swelling's (§6.3). `ruler_at` moves the ruler for a forecast.
+static func raise_limit(state: GameState, province_id: String, ruler_at: String = "") -> int:
+	var fid := raiser(state)
+	var out := int(rule(state).get("raise", 0)) + AscensionRules.effect_int(state, fid, "harvest_bonus")
+	if _harvests(state, fid):
+		var army := RulerRules.ruler_army(state, fid)
+		if army != null and (ruler_at if not ruler_at.is_empty() else army.location) == province_id:
+			out += int(Array(rule(state).get("ruler_raise", [0, 0, 0, 0]))[_rank(state, fid) - 1])
+	return out
+
+
+## Whether `fid`'s living ruler has Harvest (Half-Death).
+static func _harvests(state: GameState, fid: String) -> bool:
+	return RulerRules.ruler_alive(state, fid) and String(RulerRules.ruler_data(state.find_faction(fid).ruler_type).get("ability", "")) == "harvest"
+
+
+static func _rank(state: GameState, fid: String) -> int:
+	return RulerRules.ability_rank(state.find_faction(fid).kept_power)
+
+
+static func _raise(state: GameState, fid: String, province_id: String, count: int, joins: Array, phase: String, events: Array) -> void:
+	var ut := TurnResolver.recruitable_type(state.find_faction(fid), String(rule(state).unit))
+	if ut == null or count <= 0:
+		return
+	var raised := WickRules.raise(state, fid, ut, count, province_id, joins)
+	var e := WickRules.harvest_event(state, raised.army, ut.id, count, bool(raised.joined))
+	e.phase = phase
+	e.numbers["left"] = count_at(state, province_id)
+	e.codex = CODEX
+	e.text = WickRules.event_sentence(state, e)
+	events.append(e)
+
+
+# --- what gold can't buy ---------------------------------------------------------------------------------
+
+## Why `faction_id` can't recruit `ut` for gold under this game's rule (TurnResolver.check_recruit), or "".
+static func no_buy_reason(state: GameState, faction_id: String, ut: UnitType) -> String:
+	if ut == null or not on(state) or not Array(rule(state).get("no_buy", [])).has(ut.id) or faction_id != raiser(state):
+		return ""
+	return "%s can't be recruited: they only rise, where the dead lie unburied and in your own Wake." % ut.name
+
+
+## The turns the dead of `province_id` still lie there, this one counted, or 0 where they keep (or none lie).
+static func turns_left(state: GameState, province_id: String) -> int:
+	if count_at(state, province_id) <= 0 or keeps(state, province_id, MarkRules.end_clock(state)):
+		return 0
+	return maxi(1, int(state.dead[province_id].until) - MarkRules.end_clock(state) + 1)
+
+
+# --- the words -------------------------------------------------------------------------------------------
+
+## The province card's and the tooltip's line on the dead of `province_id` as `viewer` reads it: "" where none lie.
+static func province_text(state: GameState, province_id: String, viewer: String = "") -> String:
+	var n := count_at(state, province_id)
+	if n <= 0:
+		return ""
+	var fid := raiser(state)
+	var left := turns_left(state, province_id)
+	var line := "%d dead lie unburied here" % n
+	line += "; they are gone in %s." % MarkRules._turns(left) if left > 0 else ", and in %s Wake they keep." % ("your" if viewer == fid else "the")
+	if viewer == fid:
+		line += " An army of yours that ends its turn here raises up to %d of them." % raise_limit(state, province_id)
+	else:
+		line += " The Candlewake raise them by ending a turn here. An army of %s that ends a turn here without a battle buries them all." % (
+			"yours" if not viewer.is_empty() else "anyone else")
+	return line
+
+
+## The primer's line on the design `state` plays: for the Candlewake's own player (`own`), or for whoever faces them.
+static func primer_text(state: GameState, own: bool) -> String:
+	var r := rule(state)
+	if not r.has("lie"):
+		return "every battle %s raises Wickwardens from the enemy dead, more where Half-Death fights." % ("you win" if own else "they win")
+	if own:
+		return "the fallen of every battle, anyone's, lie on the map (the crows). End a turn there and up to %d rise into your army%s; an enemy who ends a turn there buries them. They are gone in %d turns, but on your Wake they keep." % [
+			int(r.raise), " (more where Half-Death stands)" if _harvests(state, raiser(state)) else "", int(r.lie)]
+	return "the fallen of every battle lie on the map (the crows), and an army of theirs that ends a turn there raises them. End a turn there yourself, with no battle, and you bury them all."
+
+
+## What an army of `faction_id` ending its turn at `province_id` does with the dead there, for the orders forecast and the move preview
+## (WickRules.forecast_line): " 12 dead lie at Thornvale: 3 of them rise into your army there at the end of the turn, and 9 are left." ""
+## where none lie.
+static func forecast_words(state: GameState, faction_id: String, province_id: String) -> String:
+	var n := count_at(state, province_id)
+	if n <= 0 or faction_id != raiser(state):
+		return ""
+	var rise := mini(n, raise_limit(state, province_id))
+	return " %d dead lie at %s: %d of them rise into your army there at the end of the turn%s." % [n, TurnResolver._province_name(state, province_id),
+		rise, ", and %d are left" % (n - rise) if n > rise else ""]
+
+
+## The codex entry `id` as a game playing design `rule_id` reads it, or "" where the design changes nothing in it (RulesCodex.text_for).
+## Every number is the row's.
+static func codex_text(rule_id: String, id: String) -> String:
+	var r := DeadData.row(rule_id)
+	if r.is_empty():
+		return ""
+	var more: Array = r.get("ruler_raise", [])
+	match id:
+		"the_dead":
+			if not r.has("lie"):
+				return "%s: %s One rises for every %d enemy dead, or for every %d where Half-Death fought (every %d with 6 or more kept power)." % [
+					RulerRules._cap(String(r.name)), String(r.short), int(r.per), int(r.ruler_per[0]), int(r.ruler_per[3])]
+			return "The living that fall in a battle, whoever fought it, lie unburied in the province where they fell. The map shows how many (the crows), and everyone sees them." \
+				+ " A Candlewake army that ends its turn there raises up to %d of them a turn as Wickwardens, %d to %d where Half-Death stands: they join its lowest-numbered army there at its flame, in the turn of the battle too." % [
+					int(r.raise), int(r.raise) + int(more[0]), int(r.raise) + int(more[3])] \
+				+ " An army of anyone else that ends its turn there without a battle buries them all. In the open they are gone after %d turns, and a new battle there starts the count again; on the Candlewake's own Wake, from the Wake-Line on, they keep." % int(r.lie) \
+				+ " The Candlewake's own fallen are spent wax and leave no body; nor do rulers or summoned creatures." \
+				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
+		"ability_harvest":
+			if r.has("lie"):
+				return "Half-Death's province ability. Where Half-Death ends its turn, more of the dead that lie there rise: %d to %d more a turn, by its ability rank, on top of the %d any army of theirs raises. See The unburied." % [
+					int(more[0]), int(more[3]), int(r.raise)]
+			return "Half-Death's province ability. In a battle Half-Death fought and won, one of the dead rises for every %d enemy fallen (every %d with 6 or more kept power), instead of one for every %d." % [
+				int(r.ruler_per[0]), int(r.ruler_per[3]), int(r.per)]
+	return ""
+
+
+## Half-Death's ability in words under design `rule_id` at ability rank `rank` (RulerRules.ability_text and ability_short): {"text",
+## "short"}, or {} where the design leaves the game's own words.
+static func ability_words(rule_id: String, ruler_name: String, rank: int) -> Dictionary:
+	var r := DeadData.row(rule_id)
+	if r.is_empty():
+		return {}
+	if r.has("lie"):
+		var more := int(r.ruler_raise[rank - 1])
+		return {"short": "+%d of the dead rise" % more, "text": "Where %s ends its turn, %d more of the unburied dead rise as Wickwardens: %d in all, not %d." % [
+			ruler_name, more, int(r.raise) + more, int(r.raise)]}
+	var per := int(r.ruler_per[rank - 1])
+	return {"short": "1 risen for every %d dead" % per if per > 1 else "every enemy dead rises",
+		"text": "When %s wins a battle it fought in, one Wickwarden rises for every %s enemy dead, not one for every %d." % [ruler_name,
+			str(per) if per > 1 else "single", int(r.per)]}
+
+
+static func _dead_event(state: GameState, type: String, phase: String, faction_id: String, province_id: String, numbers: Dictionary) -> Dictionary:
+	var e := {"type": type, "phase": phase, "provinces": [province_id], "factions": [faction_id], "armies": [], "cause": "",
+		"numbers": numbers, "codex": CODEX}
+	e["text"] = event_sentence(state, e)
+	return e
+
+
+static func event_sentence(state: GameState, e: Dictionary) -> String:
+	var n: Dictionary = e.get("numbers", {})
+	var where := TurnResolver._province_name(state, String(n.get("province", "")))
+	var count := int(n.get("count", 0))
+	match String(e.get("type", "")):
+		"dead_lie":
+			var total := int(n.get("total", count))
+			return "At %s %d dead lie unburied%s." % [where, total, "" if total == count else " (%d of them new)" % count]
+		"dead_buried":
+			var who := TurnResolver._the_name(state, String(Array(e.get("factions", [""])).front()))
+			return "%s buried the %d dead of %s." % [RulerRules._cap(who), count, where]
+	return String(e.get("text", ""))
+
+
+# --- saving ----------------------------------------------------------------------------------------------
+
+## A copy of `dead` in its saved form: whole numbers, in province id order.
+static func dead_copy(dead: Dictionary) -> Dictionary:
+	var out := {}
+	var pids := dead.keys()
+	pids.sort()
+	for pid in pids:
+		var pile = dead[pid]
+		if not (pile is Dictionary):
+			out[String(pid)] = pile  # kept as it is, so validate can name it
+			continue
+		var c := {}
+		for key in pile:
+			c[String(key)] = Serial.to_int(pile[key]) if pile[key] is int or pile[key] is float else pile[key]
+		out[String(pid)] = c
+	return out
+
+
+## Checks GameState.harvest and GameState.dead (GameState.validate). Plain reasons in `errors`.
+static func validate(state: GameState, errors = null) -> bool:
+	var ok := true
+	if not state.harvest.is_empty() and (not on(state) or raiser(state).is_empty()):
+		_report(errors, "This game's harvest rule is '%s', but %s." % [state.harvest,
+			"there is no such rule" if not on(state) else "no faction in it raises the dead"])
+		ok = false
+	if not state.dead.is_empty() and not lies(state):
+		_report(errors, "This game has dead lying on the land, but its rules leave none there.")
+		return false
+	for pid in state.dead:
+		var pile = state.dead[pid]
+		if state.find_province(String(pid)) == null:
+			_report(errors, "The dead at '%s' lie in a province that is not on this map." % pid)
+			ok = false
+		elif not (pile is Dictionary) or pile.size() != KEYS.size() or not KEYS.all(func(k): return pile.get(k) is int) or int(pile.count) <= 0:
+			_report(errors, "The dead at '%s' should be a count above 0 and the turn they are gone." % pid)
+			ok = false
+	return ok
+
+
+static func _report(errors, msg: String) -> void:
+	if errors is Array:
+		errors.append(msg)
+	else:
+		push_error(msg)

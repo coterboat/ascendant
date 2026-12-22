@@ -1,0 +1,57 @@
+class_name DeadData
+## The harvest designs tried on 12-22 (docs/cloud-run-1222-harvest.md): how the Candlewake take soldiers from the fallen. Each row is
+## one whole design behind its own switch: a game names the row it plays in GameState.harvest ("" is the game as it ships: Half-Death's
+## Harvest of 1 or 2 a won battle, design/CANDLEWAKE.md §4.2). The name is a field of the game's state, saved only when set, so a
+## save or a replay always goes through the rule it was played with, and a game without one saves as it always did. DeadRules
+## (rules/dead_rules.gd) holds the rules that read these numbers.
+##
+## Whichever row is on, the dead are the LIVING that fell: every regular and commander of any other side, the Free Holds' too. The
+## Candlewake's own are spent wax and leave no body; rulers and summoned creatures leave none either.
+##
+## A row:
+##   "name", "short"   as players read it: the rule's name, and the whole rule in one line (the new game screen, the primer)
+##   "unit"            the roster id the dead rise as
+##   "per"             (a rule that raises at once) one rises for every this many dead of a battle the Candlewake won
+##   "ruler_per"       ...where Half-Death fought, by its ability rank
+##   "lie"             (a rule where the dead stay) the turns the dead lie before they are gone; each new battle there starts it again
+##   "raise"           ...how many rise in a province in one turn, where an army of the Candlewake ends the turn
+##   "ruler_raise"     ...how many more where Half-Death stands, by its ability rank
+##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good
+##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
+##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none
+const RULES := {
+	# (a) "if it's too low, just give them more after a battle"
+	"reaping": {
+		"name": "the Reaping",
+		"short": "Every battle the Candlewake win raises Wickwardens from the enemy dead, more where Half-Death fights.",
+		"unit": "wickwardens",
+		"per": 3,
+		"ruler_per": [2, 2, 1, 1],
+	},
+	# (b) "have corpses stay around and use those as resources"
+	"unburied": {
+		"name": "the Unburied",
+		"short": "The fallen of every battle lie where they fell. The Candlewake raise them by standing there; a rival buries them the same way.",
+		"unit": "wickwardens",
+		"lie": 4,
+		"raise": 3,
+		"ruler_raise": [1, 1, 2, 2],
+		"keep_stage": "wake_line",
+	},
+	# (c) "they can't recruit and they can only raise"
+	"procession": {
+		"name": "the Procession",
+		"short": "The Candlewake can't buy Wickwardens or Gleaners: their line only rises, from the unburied and from their own land.",
+		"unit": "wickwardens",
+		"lie": 4,
+		"raise": 3,
+		"ruler_raise": [1, 1, 2, 2],
+		"keep_stage": "wake_line",
+		"no_buy": ["wickwardens", "gleaners"],
+		"risen": {"every": 2},
+	},
+}
+
+
+static func row(rule_id: String) -> Dictionary:
+	return RULES.get(rule_id, {})

@@ -240,6 +240,7 @@ func _add_facts(p: Province) -> void:
 		_add_vision_line(p)  # M5-2: in clear sight, glimpsed or out of sight, and why
 	_add_enchantment_lines(p)  # M5-6: wards, curses and Far Sight on it
 	_add_wake_lines(p)  # CW-3: the Wake on it
+	_add_dead_line(p)  # 12-22: the dead that lie here
 
 
 ## M3c S-3: "Fort: Keep" (linked to the level's own entry), then the fort section (FortPanel) in a frame: its summary (the walls,
@@ -307,6 +308,16 @@ func _add_wake_lines(p: Province) -> void:
 		var line := add_text(String(lines[i]), TooltipText.plain("The Wake", RulesCodex.text(MarkRules.CODEX)), UiPalette.TEXT_SECONDARY)
 		line.name = "Wake_%d" % i
 		CodexLink.attach(line, MarkRules.CODEX, map.request_codex)
+
+
+## 12-22: the dead that lie here (DeadRules), in a game whose rules leave them on the land. Public, like the Wake.
+func _add_dead_line(p: Province) -> void:
+	var text := DeadRules.province_text(state, p.id, viewing_faction_id)
+	if text.is_empty():
+		return
+	var line := add_text(text, TooltipText.plain("The unburied", RulesCodex.text(DeadRules.CODEX)), UiPalette.GILT)
+	line.name = "Dead"
+	CodexLink.attach(line, DeadRules.CODEX, map.request_codex)
 
 
 # --- the armies here ---------------------------------------------------------------------------------

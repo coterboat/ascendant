@@ -99,6 +99,17 @@ const PRESS_STORM_WIN := PRESS_STORM_PCT / 100.0
 ## cwhost: how many moves away Mother Tallow's Vigil still draws an army at flame 0 to relight.
 const VIGIL_REACH := 3
 
+## 12-22 (DeadRules, only in a game that plays a harvest design with the dead on the land): what one of the dead that would rise where we
+## end the turn is worth, in the field moves' units (gold a turn, as a capture is scored): a Wickwarden is 8 gold once.
+const RISEN_WORTH := 1.5
+## What the flame an army loses by waiting among the dead outside a harbour is worth against it, for each point of flame.
+const COOL_WORTH := 2.0
+## The least worth a wait, or a step into our own land, for the dead alone: two of them rising.
+const DEAD_WORTH := 2.0 * RISEN_WORTH
+## The other side: the fewest dead a rival's army stays a turn to bury, and how near an army of the raiser must be for it.
+const BURY_MIN := 4
+const BURY_REACH := 2
+
 var ai = null  # the AIPlayer planning this turn (untyped: the two classes refer to each other)
 ## Our armies keep a flame (the Candlewake's computer), and a rival's armies keep one (the other side's computer, §8.8).
 var on := false
@@ -263,7 +274,7 @@ func worth_ending(armies: Array, pid: String) -> bool:
 		# better than the road at 0 (it gutters in both), so a step that brings it to the host, where the next win relights it,
 		# is worth ending too.
 		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or (one_rival() and toward_host(armies, pid))
-	if keeps_flame(pid) or purposeful(armies, pid):
+	if keeps_flame(pid) or purposeful(armies, pid) or dead_worth(armies, pid) >= DEAD_WORTH:
 		return true
 	if pressing() and toward_host(armies, pid):
 		return true  # cwhost: while we press the win, the march on the host and the rival's capital is worth the flame
@@ -692,6 +703,64 @@ func harvest_words() -> String:
 	return "a win there raises %s from the dead (%s)" % [ut.name if ut != null else "the dead", String(ability.get("name", "Harvest"))]
 
 
+# --- 12-22: the dead on the land (DeadRules) ---------------------------------------------------------------
+
+## How many of the dead rise at `pid` this turn if an army of ours ends it there and no other of ours already does: 0 in a game whose
+## rules leave none on the land.
+func _rising_at(pid: String) -> int:
+	if not on or not DeadRules.lies(ai._state) or DeadRules.count_at(ai._state, pid) <= 0:
+		return 0
+	return mini(DeadRules.count_at(ai._state, pid), DeadRules.raise_limit(ai._state, pid))
+
+
+## What ending the turn at `pid` for the dead is worth to `armies`, in the field moves' units: the ones that rise, less the flame the
+## wait costs outside a harbour. An army at flame 0 has none left to lose.
+func dead_worth(armies: Array, pid: String) -> float:
+	var rising := _rising_at(pid)
+	if rising <= 0:
+		return 0.0
+	var cools := not keeps_flame(pid) and armies.any(func(a): return a.flame >= 1)
+	return RISEN_WORTH * rising - (COOL_WORTH * WickRules.idle_loss(ai._state, String(ai._fid)) if cools else 0.0)
+
+
+## Where the group `g` goes for the dead this turn, or "": it stays among them, or steps into land of ours next door where they lie,
+## when that is worth more than its best capture (`capture_score`, 0 with none) and it is safe there. Not while we press the win.
+func dead_step(g: Dictionary, capture_score: float) -> String:
+	if not on or not DeadRules.lies(ai._state) or pressing():
+		return ""
+	var here: String = g.loc
+	var best := ""
+	var best_worth := maxf(DEAD_WORTH, capture_score) - 0.0001
+	for pid in [here] + ai._nbrs.get(here, []):
+		var p: Province = ai._state.find_province(pid)
+		if p == null or fights(pid) or (pid != here and p.owner != String(ai._fid)):
+			continue
+		if pid != here and not ai._friends_ending_at(pid, g.armies).is_empty():
+			continue  # an army of ours raises them already
+		var worth := dead_worth(g.armies, pid)
+		if worth > best_worth + 0.0001 and ai._safe_at(g.armies, pid):
+			best = pid
+			best_worth = worth
+	if best.is_empty():
+		return ""
+	_bump("dead_stays" if best == here else "dead_steps")
+	ai._note("%s %s for the dead: %d lie there, and %d rise at the end of the turn." % ["Waiting at" if best == here else "Going to",
+		ai._province_name(best), DeadRules.count_at(ai._state, best), _rising_at(best)])
+	return best
+
+
+## The other side: whether `g` stays where it stands to bury the dead before a Candlewake army near it raises them.
+func bury_here(g: Dictionary) -> bool:
+	if not against or not DeadRules.lies(ai._state) or DeadRules.count_at(ai._state, String(g.loc)) < BURY_MIN:
+		return false
+	var who := DeadRules.raiser(ai._state)
+	if not ai._foes.any(func(a): return a.owner == who and ai._d(a.location, String(g.loc)) <= BURY_REACH):
+		return false
+	_bump("burials")
+	ai._note("Burying the %d dead at %s before the Candlewake raise them." % [DeadRules.count_at(ai._state, String(g.loc)), ai._province_name(String(g.loc))])
+	return true
+
+
 # --- §8.6: the Wake -------------------------------------------------------------------------------------
 
 ## What a capture of `p` is worth on top of the field moves' value (§8.1, §8.6): FUEL_WORTH when it is a fight (a Free Holds
@@ -704,6 +773,7 @@ func capture_bonus(p: Province) -> float:
 		out += FUEL_WORTH
 	if not own_scar(p.id).is_empty():
 		out += RELIGHT_WORTH
+	out += RISEN_WORTH * _rising_at(p.id)  # 12-22: the dead that lie there
 	return out
 
 

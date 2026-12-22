@@ -375,8 +375,9 @@ static func forecast_line(state: GameState, army: Army, destination: String = ""
 	var sheltered := harbour(state, army.owner, where)
 	var idle := next_flame(state, army.owner, flame, false, false, sheltered, false)
 	var now := str(army.flame) if kindled < 0 else "%d, %d after Kindle" % [army.flame, kindled]
-	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour)." % [RulerRules._cap(name), now, won,
-		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "is" if sheltered else "is not"]
+	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour).%s" % [RulerRules._cap(name), now, won,
+		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "is" if sheltered else "is not",
+		DeadRules.forecast_words(state, army.owner, where)]
 
 
 ## The recruit forecast's words (§2.5): " Joining the Candlewake's 2nd cools it from flame 3 to 1." or " A new army starts at
@@ -452,6 +453,11 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 		"guttered":
 			return "%s is guttering: its regulars lost %d hp." % [RulerRules._cap(army), int(n.get("hp", 0))]
 		"harvest":
+			if n.has("left"):  # 12-22: under a harvest design the dead rise where they lie, whoever led
+				var at := TurnResolver._province_name(state, String(Array(e.get("provinces", [""])).front()))
+				var left := int(n.left)
+				return "At %s %d of the dead rose and %s %s%s." % [at, int(n.get("count", 0)), "joined" if bool(n.get("joined", false)) else "formed",
+					army, "; %d still lie there" % left if left > 0 else ""]
 			var where := TurnResolver._province_name(state, String(Array(e.get("provinces", [""])).front()))
 			var risen := []
 			for i in int(n.get("count", 0)):

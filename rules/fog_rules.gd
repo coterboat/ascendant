@@ -766,6 +766,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)
 	if MarkRules.in_play(state):
 		d["marks"] = MarkRules.marks_copy(state.marks)  # CW-1: marks and scars are public, like terrain and owners (§3.1)
+	if not state.harvest.is_empty():
+		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
+		if not state.dead.is_empty():
+			d["dead"] = DeadRules.dead_copy(state.dead)
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true
@@ -1572,11 +1576,14 @@ static func text_for(t: String, numbers: Dictionary, provinces: Array, factions:
 			var unit := type_name(state, fid, String(numbers.get("unit", "")))
 			p["count"] = (": %s" % MusterRules.count_word(count) + " " + (MarkRules._one_name(unit) if count == 1 else unit)) if count > 0 and not unit.is_empty() else ""
 			if String(numbers.get("how", "")) == "harvest":
-				p["how"] = "Their ruler's Harvest raised them after a win there."
+				p["how"] = "Their ruler's Harvest raised them after a win there." if not DeadRules.on(state) else ("The dead were lying there unburied; an army that ends a turn there without a battle buries them."
+					if DeadRules.lies(state) else "They raise the enemy dead of every battle they win.")
 			else:
 				var every := int(MarkRules.risen_rule(state, fid).get("every", 0))
 				p["how"] = "Land they have held long enough (Deep Wake) raises one every %d turns; take it from them to stop it." % every if every > 0 \
 					else "Land they have held long enough (Deep Wake) raises them; take it from them to stop it."
+		"dead_buried":
+			p["dead"] = int(numbers.get("count", 0))  # 12-22
 		"mark_stage", "scar_formed", "scar_consumed":  # CW-1: the marks on the land; a sentence may start with the province
 			p["Province"] = RulerRules._cap(String(p.province))
 			p["stage_name"] = MarkRules.stage_name(String(factions[0]) if not factions.is_empty() else "", int(numbers.get("stage", 0)))

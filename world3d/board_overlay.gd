@@ -408,6 +408,10 @@ func _build_province_plates() -> void:
 			pl["chip"] = chip
 		elif chip != null:
 			chip.free() ## a quiet fort's level is its model's, and its walls are the detail's: no chip until it warns
+		var dead: DeadChip = DeadChip.make(ms, p.id, map.viewing_faction_id, map.request_codex) ## 12-22: the dead that lie here, always shown
+		if dead != null:
+			_marks_row(pl).add_child(dead)
+			pl["dead"] = dead
 		## the detail: icon and number for the gold, the garrison and the walls, then the enchantments
 		var detail := VBoxContainer.new()
 		detail.name = "Detail"

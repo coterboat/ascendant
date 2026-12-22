@@ -191,6 +191,7 @@ var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_picker: OptionButton  # Maps: which map the game is on (MapRegistry.ids(), the default first)
 var map_label: Label  # Maps: the picked map's line, and the capital this seating leaves free
@@ -261,9 +262,22 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+	if not harvest_rule().is_empty() and ids.has("candlewake"):
+		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
+func harvest_rule() -> String:
+	return "" if harvest_picker == null or harvest_picker.selected <= 0 else String(DeadData.RULES.keys()[harvest_picker.selected - 1])
+
+
+## Picks harvest design `id`; "" or a name that isn't one picks the game as it ships.
+func set_harvest(id: String) -> void:
+	harvest_picker.select(DeadData.RULES.keys().find(id) + 1)
+	_refresh()
 
 
 ## Maps: picks map `id` (MapRegistry; "" the default). False, changing nothing, for a map that isn't one.
@@ -400,6 +414,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
+	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -823,6 +838,11 @@ func _refresh() -> void:
 	if preview_label != null:
 		preview_label.visible = preview_on()
 		preview_label.text = PREVIEW_SEATS if seats == SEAT_COUNT else PREVIEW_THREE
+		harvest_picker.visible = preview_on()
+		if not harvest_rule().is_empty():
+			preview_label.text += " %s (on trial): %s" % [RulerRules._cap(String(DeadData.row(harvest_rule()).name)), String(DeadData.row(harvest_rule()).short)]
+		harvest_picker.tooltip_text = TooltipText.plain("Harvest (on trial)", "How the Candlewake take soldiers from the fallen. As it is: Half-Death raises 1 or 2 after a battle it wins. %s" % " ".join(
+			DeadData.RULES.values().map(func(r): return "%s: %s" % [RulerRules._cap(String(r.name)), String(r.short)])))
 	if swap_button != null:
 		swap_button.text = "Swap seats" if seats == SEAT_COUNT else "Rotate seats"
 	_refresh_map_label()
@@ -1144,6 +1164,16 @@ func _build() -> void:
 	preview_toggle.toggled.connect(func(on: bool): set_preview(on))
 	seats_head.add_child(preview_toggle)
 	CodexLink.attach(preview_toggle, "wick", codex_requested.emit)
+	# 12-22 (docs/cloud-run-1222-harvest.md): which harvest design the Candlewake play, beside their preview box while it is ticked
+	harvest_picker = OptionButton.new()
+	harvest_picker.name = "HarvestPicker"
+	harvest_picker.add_theme_font_size_override("font_size", 16)
+	harvest_picker.add_item("Harvest: as it is")
+	for id in DeadData.RULES:
+		harvest_picker.add_item("Harvest: %s" % String(DeadData.RULES[id].name))
+	harvest_picker.item_selected.connect(func(_i): _refresh())
+	harvest_picker.visible = false
+	seats_head.add_child(harvest_picker)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)

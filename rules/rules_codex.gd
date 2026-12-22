@@ -800,6 +800,14 @@ const ENTRIES := {
 		"title": "Harvest",
 		"text": "Half-Death's province ability. Once a turn, when Half-Death wins a battle in a province against an army of another player, Wickwardens rise from the dead there: 1 at ability ranks 1 and 2, 2 at ranks 3 and 4. A win over only a Free Hold raises 1 at any rank. They join the lowest-numbered Candlewake army that fought there, at its flame (they rose in the fire, so they don't cool it), or form a new army. A fort's chain of battles counts once, and it never raises the enemy's dead.",
 	},
+	# 12-22 (docs/cloud-run-1222-harvest.md): the dead on the land, only in a game that plays a harvest design ("harvest": shown_for);
+	# its words are DeadRules.codex_text's, from the design's row.
+	"the_dead": {
+		"faction": "candlewake",
+		"harvest": true,
+		"title": "The unburied",
+		"text": "In a game that plays one of the harvest designs, the fallen are the Candlewake's to raise. The new game screen says which design is on.",
+	},
 	"ability_vigil": {
 		"faction": "candlewake",
 		"title": "Vigil",
@@ -1497,6 +1505,8 @@ static func entry_faction(id: String) -> String:
 ## Whether entry `id` belongs in the codex of a game that seats `factions` (#285): a faction's own entries only where that
 ## faction plays, every shared entry always. A codex outside a game passes the factions a new game can seat.
 static func shown_for(id: String, factions: Array) -> bool:
+	if bool(ENTRIES.get(id, {}).get("harvest", false)) and shown_harvest.is_empty():
+		return false  # 12-22: a harvest design's page, only where one is played
 	var fid := entry_faction(id)
 	return fid.is_empty() or factions.has(fid)
 
@@ -1512,6 +1522,9 @@ static var shown_factions: Array = []
 ## The map of the game the screens show (MapRegistry id; "" the default, the Twin Isle): the forts list names that map's forts.
 ## GameScreen sets it with shown_factions. Display only.
 static var shown_map: String = ""
+## 12-22: the harvest design (DeadData id) of the game the screens show, "" for the game as it ships: its codex pages and Harvest's
+## words follow it. GameScreen sets it with shown_factions. Display only.
+static var shown_harvest: String = ""
 
 ## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
 ## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
@@ -1528,7 +1541,9 @@ static func text(id: String) -> String:
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
 ## Maps: on any map but the default (`map_id`), the forts list is that map's own forts and capitals (MapRegistry.forts).
 static func text_for(id: String, factions: Array, map_id: String = "") -> String:
-	var t := String(entry(id).get("text", ""))
+	var t := DeadRules.codex_text(shown_harvest, id)
+	if t.is_empty():
+		t = String(entry(id).get("text", ""))
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t

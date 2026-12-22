@@ -254,6 +254,12 @@ const TABLE := {
 	},
 	# CW-3 (#254, §3.6): the dead rising from Deep Wake are their owner's news alone.
 	"risen": {"default": ["realm", "recruits_raised", "realm_minor", "The dead rose at {place}", "{row}", "o"]},
+	# 12-22 (DeadRules): the dead left on the land by a battle, and who buried them.
+	"dead_lie": {"default": ["battles", "recruits_raised", "fought_minor", "The unburied of {place}", "{row}", "o"]},
+	"dead_buried": {
+		"you": ["land", "terrain_changed", "your_land_minor", "The dead of {place} are buried", "{row}", "o"],
+		"rival": ["abroad", "terrain_changed", "abroad", "The dead of {place} are buried", "{row}", ""],
+	},
 	# Newcomer round 7 (FogData.SEEN_IN_SIGHT): a flame-keeper's ritual cast, or its dead rising, where you could see it
 	"ritual_seen": {"default": ["magic", "ritual_cast", "magic", "{Who} cast {ritual} at {place}", "{row}", ""]},
 	"risen_seen": {"default": ["abroad", "recruits_raised", "abroad", "The dead rose for {who} at {place}", "{row}", ""]},
@@ -278,6 +284,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out",
+	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
@@ -465,7 +472,7 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 		"siege_started", "walls_damaged":
 			return "besieged" if String(numbers.get("owner", "")) == viewer else "besieging"
 		"fort_built", "fort_raised", "wild_spread", "ruler_died", "ruler_arrived", "succession_waiting", "ritual_cast", "transformed", "oath_sworn", \
-				"mark_stage", "scar_formed", "scar_consumed":  # CW-1: the marks on the land are public
+				"mark_stage", "scar_formed", "scar_consumed", "dead_buried":  # CW-1: the marks on the land are public
 			return "you" if mine else "rival"
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"

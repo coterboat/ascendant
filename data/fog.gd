@@ -108,6 +108,9 @@ const AUDIENCE := {
 	"scar_formed": {"whole": "actor", "others": "rebuilt"},
 	"scar_consumed": {"whole": "actor", "others": "rebuilt"},
 	"risen": {"whole": "actor", "others": "none"},  # CW-3: the dead rise in their owner's report; a rival sees the army when it sees the land
+	# 12-22 (DeadRules): the dead on the land are public (the map shows them); the news of a new field is the Candlewake's, a burial everyone's
+	"dead_lie": {"whole": "actor", "others": "none"},
+	"dead_buried": {"whole": "actor", "others": "rebuilt"},
 	# a faction going out of a three-seat game is told to everyone (EliminationRules): its capital, its captor, how much left
 	"faction_out": {"whole": "all", "others": "none"},
 	# the end of the game: the fog lifts (§2.1)
@@ -136,6 +139,7 @@ const SAFE_NUMBERS := {
 	"mark_stage": ["province", "stage"],  # CW-1
 	"scar_formed": ["province", "stage", "until_turn"],
 	"scar_consumed": ["province", "stage"],
+	"dead_buried": ["province", "count"],  # 12-22
 	"move": ["faction", "from", "to", "total", "types"],
 }
 
@@ -169,6 +173,7 @@ const TEXT := {
 	"mark_stage": "{Province} wakes: {stage_name}.",
 	"scar_formed": "A cold wake forms at {province}.",
 	"scar_consumed": "{Province} relights.",
+	"dead_buried": "{faction} buried the {dead} dead of {province}.",
 	"move": "An army of {faction} ({fighters}: {types}) marched from {from} to {to}.",
 	"move_away": "An army of {faction} ({fighters}: {types}) marched out of {from} toward {to}, out of your sight.",
 	# newcomer round 7 (SEEN_IN_SIGHT): what a rival that keeps a flame did where the viewer could see it
