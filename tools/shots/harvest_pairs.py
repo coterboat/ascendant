@@ -11,7 +11,7 @@ PAIRS = [
     ("1_today_vs_reaping", ("battle_today", "TODAY", say("battle_today")), ("battle_reaping", "THE REAPING", say("battle_reaping"))),
     ("2_today_vs_unburied", ("battle_today", "TODAY", say("battle_today")), ("battle_unburied", "THE UNBURIED", say("battle_unburied"))),
     ("3_today_vs_procession", ("recruit_today", "TODAY: Wickwardens are bought", ""), ("recruit_procession", "THE PROCESSION: they only rise", "")),
-    ("4_unburied_raise", ("battle_unburied", "THE UNBURIED: the battle's turn", say("battle_unburied")), ("raise_unburied", "The army stays one more turn", say("raise_unburied"))),
+    ("4_unburied_raise", ("battle_unburied", "THE UNBURIED: the turn of the battle, nobody rises yet", say("battle_unburied")), ("raise_unburied", "The army stays one quiet turn", say("raise_unburied"))),
     ("5_unburied_burial", ("bury_before", "THE UNBURIED, as the Crown sees it", "A Crown army reaches the field."), ("bury_after", "It stands there a turn", say("bury_after"))),
 ]
 W, H, CAP = 1000, 562, 92

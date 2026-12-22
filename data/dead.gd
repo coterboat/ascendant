@@ -17,7 +17,8 @@ class_name DeadData
 ##   "raise"           ...how many rise in a province in one turn, where an army of the Candlewake ends the turn
 ##   "ruler_raise"     ...how many more where Half-Death stands, by its ability rank
 ##   "quiet"           ...true: they rise only in a turn with no battle there, as they are buried only in one
-##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good
+##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good (absent: they fade there too)
+##   "cost"            ...the gold each one that rises costs, paid as it rises: only as many rise as the treasury can pay
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
 ##   "levy"            how many more rise a turn with Tallow Levy, whose cheaper Wickwardens mean nothing where none can be bought
 ##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none
@@ -33,29 +34,28 @@ const RULES := {
 	# (b) "have corpses stay around and use those as resources"
 	"unburied": {
 		"name": "the Unburied",
-		"short": "The fallen of every battle lie where they fell. The Candlewake raise them by ending a quiet turn there, a rival buries them the same way, and Wickwardens can't be bought.",
+		"short": "The fallen of every battle lie where they fell. The Candlewake raise them, for a little gold, by ending a quiet turn there, a rival buries them the same way, and Wickwardens can't be bought.",
 		"unit": "wickwardens",
 		"lie": 3,
 		"quiet": true,
 		"raise": 3,
 		"ruler_raise": [1, 1, 2, 2],
-		"keep_stage": "wake_line",
+		"cost": 4,
 		"no_buy": ["wickwardens"],
 		"levy": 1,
 	},
 	# (c) "they can't recruit and they can only raise"
 	"procession": {
 		"name": "the Procession",
-		"short": "The Candlewake can't buy Wickwardens or Gleaners: their line only rises, from the unburied and from their own land.",
+		"short": "The Candlewake can't buy Wickwardens or Gleaners: their line only rises, for a little gold, from the dead of every battle.",
 		"unit": "wickwardens",
 		"lie": 3,
 		"quiet": true,
 		"raise": 4,
 		"ruler_raise": [2, 2, 3, 3],
-		"keep_stage": "wake_line",
+		"cost": 4,
 		"no_buy": ["wickwardens", "gleaners"],
 		"levy": 1,
-		"risen": {"every": 3},
 	},
 }
 

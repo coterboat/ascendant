@@ -184,20 +184,34 @@ func test_a_rival_buries_them_by_standing_there_a_turn_without_a_battle() -> voi
 	assert_eq(_of(r, "harvest"), [])
 
 
-func test_they_rot_in_the_open_and_keep_in_the_wake() -> void:
+func test_they_fade_everywhere_your_own_wake_too() -> void:
 	var s := _game("unburied")
 	var pid := _field(s)
-	_pile(s, pid, 5, 1)
 	var home := s.find_faction(WAKE).capital
 	for a in s.armies.filter(func(x): return x.owner == WAKE):
 		a.location = _neighbour_other(s, home)
+	_pile(s, pid, 5, 1)
 	_pile(s, home, 5, 1)
 	var r := _turn(s)
 	assert_eq(DeadRules.count_at(r.new_state, pid), 5, "one more turn")
 	var r2 := _turn(r.new_state)
-	assert_eq(DeadRules.count_at(r2.new_state, pid), 0, "gone in the open")
-	assert_eq(DeadRules.count_at(r2.new_state, home), 5, "kept in Deep Wake")
-	assert_true(DeadRules.province_text(r2.new_state, home, WAKE).contains("they keep"))
+	assert_true(r2.new_state.dead.is_empty(), "gone in the open and in Deep Wake alike")
+
+
+func test_each_body_costs_gold_and_only_as_many_rise_as_you_can_pay() -> void:
+	for id in ["unburied", "procession"]:
+		var s := _game(id)
+		var pid := _field(s)
+		_army(s, WAKE, pid, ["gleaners"])
+		_pile(s, pid, 10)
+		var each := DeadRules.body_cost(s)
+		assert_true(each > 0, id)
+		s.find_faction(WAKE).gold = 2 * each + 1
+		var r := _turn(s)
+		var h: Dictionary = _of(r, "harvest")[0]
+		assert_eq([int(h.numbers.count), int(h.numbers.gold)], [2, 2 * each])
+		assert_eq(DeadRules.count_at(r.new_state, pid), 8)
+		assert_true(DeadRules.stay_words(s, s.armies.back()).contains("gold"))
 
 
 func _neighbour_other(s: GameState, pid: String) -> String:
@@ -224,7 +238,6 @@ func test_the_procession_can_t_buy_its_line_and_says_why() -> void:
 		assert_eq(String(check.code), "only_rises")
 		assert_true(String(check.reason).contains("only rise"), check.reason)
 	assert_eq(TurnResolver.check_recruit(s, WAKE, RecruitOrder.new("hundred_wick"), 500), {}, "gold still buys the great bodies")
-	assert_eq(int(MarkRules.risen_rule(s, WAKE).every), int(DeadData.RULES.procession.risen.every), "and its own land gives up its dead sooner")
 	var bought := AIPlayer.new().plan_orders(s, WAKE, SeededRNG.new(7), "normal").filter(func(o): return o is RecruitOrder)
 	assert_false(bought.is_empty(), "the computer still recruits")
 	assert_false(bought.any(func(o): return DeadData.RULES.procession.no_buy.has(o.unit_type_id)))

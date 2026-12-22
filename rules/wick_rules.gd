@@ -456,8 +456,8 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 			if n.has("left"):  # 12-22: under a harvest design the dead rise where they lie, whoever led
 				var at := TurnResolver._province_name(state, String(Array(e.get("provinces", [""])).front()))
 				var left := int(n.left)
-				return "At %s %d of the dead rose and %s %s%s." % [at, int(n.get("count", 0)), "joined" if bool(n.get("joined", false)) else "formed",
-					army, "; %d still lie there" % left if left > 0 else ""]
+				return "At %s %d of the dead rose%s and %s %s%s." % [at, int(n.get("count", 0)), " for %d gold" % int(n.gold) if int(n.get("gold", 0)) > 0 else "",
+					"joined" if bool(n.get("joined", false)) else "formed", army, "; %d still lie there" % left if left > 0 else ""]
 			var where := TurnResolver._province_name(state, String(Array(e.get("provinces", [""])).front()))
 			var risen := []
 			for i in int(n.get("count", 0)):

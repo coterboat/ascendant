@@ -287,7 +287,7 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	if a.owner != viewing_faction_id:
 		_add_foe_flame_line(a, box)  # newcomer round 7: a rival's flame, in its opponent's words
 		return
-	var text := WickRules.flame_text(state, a)
+	var text := WickRules.flame_text(state, a) + DeadRules.stay_words(state, a)  # 12-22: what staying among the dead raises
 	if text.is_empty():
 		return
 	var key := "guttering" if a.flame == 0 else "wick"

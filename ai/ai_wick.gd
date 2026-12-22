@@ -749,6 +749,21 @@ func dead_step(g: Dictionary, capture_score: float) -> String:
 	return best
 
 
+## The gold our planned moves need for the dead that will rise at their ends (DeadRules.body_cost), kept back from the recruits: a body
+## is half the price of a soldier bought. 0 where they are free, or none lie.
+func dead_gold() -> int:
+	if not on or DeadRules.body_cost(ai._state) <= 0:
+		return 0
+	var ends := {}
+	for a in ai._mine:
+		ends[String(ai._moves.get(a.id, a.location))] = true
+	var n := 0
+	for pid in ends:
+		if not fights(pid):
+			n += _rising_at(pid)
+	return n * DeadRules.body_cost(ai._state)
+
+
 ## The other side: whether `g` stays where it stands to bury the dead before a Candlewake army near it raises them.
 func bury_here(g: Dictionary) -> bool:
 	if not against or not DeadRules.lies(ai._state) or DeadRules.count_at(ai._state, String(g.loc)) < BURY_MIN:

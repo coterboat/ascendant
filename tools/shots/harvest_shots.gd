@@ -101,7 +101,7 @@ func _run() -> void:
 	var u: GameState = after.unburied
 	await _show(_resolve(u, {}, "raise_unburied"), WAKE, FIELD, "raise_unburied")
 	var b := u.deep_copy()
-	b.dead[FIELD] = u.dead.get(FIELD, {"count": 6, "until": 6}).duplicate()
+	b.dead[FIELD] = u.dead[FIELD].duplicate()
 	b.armies.assign(b.armies.filter(func(a): return a.location != FIELD or a.ruler != null))
 	for a in b.armies:
 		if a.owner == WAKE:

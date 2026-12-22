@@ -1600,7 +1600,7 @@ func _plan_recruits(base: Array) -> Array:
 				continue  # 12-22: under a harvest design some units only rise
 			roster.append(ut)
 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
-	var gold := _me.gold - _gold_reserved - _ritual_gold  # M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
+	var gold := _me.gold - _gold_reserved - _ritual_gold - _wick.dead_gold()  # 12-22: and what the dead will cost; M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
 	var out := []
 	if _level == "easy":
 		# Cruder: random affordable picks until the gold runs out.

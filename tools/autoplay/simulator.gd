@@ -735,6 +735,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				harvested[winner] = int(harvested.get(winner, 0)) + int(numbers.red_harvest)
 		elif (type == "recruited" or type == "construction_started") and not fids.is_empty():
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("cost", 0))  # M3c: Fortify orders are paid too
+		elif type == "harvest" and not fids.is_empty():  # 12-22: the dead raised for gold (DeadRules)
+			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif type == "income" and not fids.is_empty():
 			income[fids[0]] = int(income.get(fids[0], 0)) + int(numbers.get("income", 0))
 		elif type == "raided" and not fids.is_empty():  # M4-2: Raiding Parties' gold, taken in the capture phase
