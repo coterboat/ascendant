@@ -1,7 +1,8 @@
 # Cloud run 2026-12-22: the Candlewake's harvest, back at the drawing board
 
-Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6. `claude/ascendant-1221` (2fcadc0) was merged in
-at the end of the run. **The headline numbers are on the merged game, with its win by land on and the capital guard off.** Older tables say so.
+Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6, with `claude/ascendant-1221` and then the land-win lane's ef4b5eb merged in.
+**The headline numbers are on that last merge: win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
+tables say what they were measured on.
 
 ## Pictures (`docs/cloud-run-1222-harvest-shots/`)
 
@@ -16,17 +17,16 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 | `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners say "they only rise", with no price | two dead rows sit at the top of the list all game |
 | `4_procession_raise.jpg` | the army stays a quiet turn: seven rise for 28 gold, two as Gleaners; the map says "7 rose" beside "2 dead" | the mark is a small word and icon, not a moment: no crows lift, nobody stands up |
 | `5_procession_burial.jpg` | the Crown's card says how to bury; a turn later the map says "9 buried" | burying is automatic, so a player may do it without knowing (the corner plaque says "vs Aurel Crown" because the seat was swapped for the picture) |
-| `6_chart.jpg` | the designs' shares and win rates, games of three and one on one | the shaded 15-25 is this lane's reading of "about 20%" |
+| `6_chart.jpg` | today against the Procession on the final build, games of three and one on one | the Unburied and the Reaping aren't on it (not measured on this build); the shaded 15-25 is this lane's reading of "about 20%" |
 
 ## HANDOFF (kept current)
 
-- **Done:** the diagnosis, eight cards, three designs behind `GameState.harvest` (`""` = the game as it ships), the measurements, the player's report, the
+- **Done:** the diagnosis, eight cards, three designs behind `GameState.harvest` (`""` = the game as it ships), the measurements, three fresh players, the
   replacement text. The recommended design is `procession` as it stands in `data/dead.gd`.
-- **Next, if it is a yes:** a person or a fresh agent plays the final version; the Plan says what standing still raises; Gleaner upgrades; then measure
-  it together with the sister lane's land-share win and guard.
-- **Bench rows:** `docs/bench-1222/`. Tools: `host_trace.gd/.py` (where the host comes from), `kits.py` (builds on the same seeds), `harvest_chart.py`,
-  `tools/shots/harvest_shots.gd`. Run a design with `ASCENDANT_HARVEST=procession tools/autoplay/bench.sh OUT 3w pairs`.
-- **Trap:** games of three alone passed a design that lost two-seat games 17 to 83. Always run both.
+- **Next, if it is a yes:** make the choice last past turn 7 (see For Alex, call c), and teach the computer to race for the dead. Then measure again, both kinds of game.
+- **Bench rows:** `docs/bench-1222/harvest/` (the final build; `before-last-merge/` holds the 1221 ones). Tools: `host_trace.gd/.py` (where the host comes from), `kits.py` (builds on the same seeds), `harvest_chart.py`,
+  `tools/shots/harvest_shots.gd`. Run a design with `ASCENDANT_LAND=1 ASCENDANT_HARVEST=procession tools/autoplay/bench.sh OUT 3w pairs`.
+- **Traps:** games of three alone passed a design that lost two-seat games 17 to 83; always run both. And read the "Problems" line of `pairs.md`: see Measurements.
 
 ## For Alex
 
@@ -34,21 +34,26 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 1. Take **the Procession**: your corpses that stay on the map, plus your "they can't recruit, only raise".
 2. Wickwardens and Gleaners can't be bought. The fallen of every battle lie where they fell; stand there a quiet turn and up to 4 rise, 4 gold each.
 3. An enemy who stands there a quiet turn buries them, and after 3 turns they are gone.
-4. It makes 24% of the army in games of three and 15% one on one (today 3% and 2%), and it leaves everybody's win rate about where it is today.
+4. It makes 19% of the army (today 2%). The Candlewake win 28% of games of three (today 37%); one on one the Crown win 56% against them (today 42%), the Clans 34% (37%).
 5. It is off. To try it: New game, tick Candlewake, set "Harvest: the Procession".
 
-**Your calls.** (a) The Procession, yes or no; the text for CANDLEWAKE.md is ready below. (b) Gleaners can't be bought under it, so two of their upgrades
-(Hungry Gleaners, Red Gleaners) need new targets, or Gleaners go back on the list. (c) Whether 4 gold a body feels right in your hands: free was far too
-strong one on one, and a player who tried the free version said the choice wore off by mid-game.
+**What isn't solved.** All three fresh players liked the opening and said the choice fades after about turn 6 (for one it came back on turns 13-14): by then 4 gold is
+small change, and a second army walks behind the first and collects. No computer rival ever raced one of them to a field.
 
-**The alternatives.** *The Unburied* is the same idea with Gleaners still for sale: as good in games of three, a little too strong one on one. *The Reaping* (simply
+**Your calls.**
+- (a) The Procession, yes or no. The text for CANDLEWAKE.md is ready below.
+- (b) **One in three of the dead rises as a Gleaner.** This is the smallest fix for Hungry Gleaners and Red Gleaners, which improve a unit you can no longer buy. It is
+  built, behind the same switch. Yes, or put Gleaners back on the shop's list.
+- (c) What keeps the choice alive late. My pick: the price of a body goes up with the size of the army (4 gold at first, more past 20 or so fighters). It is not built.
+  The other way is that raising cools the flame even in a harbour.
+
+**The alternatives.** *The Unburied* is the same idea with Gleaners still for sale: as good in games of three, a little too strong one on one (measured before the last merge). *The Reaping* (simply
 more after a battle) reached 12% on its first try, but it gives the player nothing to decide.
 
 **Your question about Mother Tallow:** in games of three her preset wins because it is rich, not because of her: swap Half-Death into her chair and it wins as often.
-One on one it isn't the better build at all (19 of 34 today, against the Harvest Moot's 34 of 52). **Heavy Tithes and Tallow Levy** need no extra cost if you take the
-Procession, because Tallow Levy then stops selling cheap soldiers and her lead shrinks to 11 wins against 8 and 9. If you don't take it, the lead stays (15 against 8).
-
-**Still coming:** a second fresh player is trying this final version in a game of three; nobody but the computer has finished a game with it yet.
+One on one it isn't the better build at all. **Heavy Tithes and Tallow Levy** need no extra cost if you take the Procession: Tallow Levy then stops selling cheap
+soldiers, and her preset wins 13 of 36 games of three (36%) against Half-Death's 21 of 84 (25%). If you don't take it, the lead stays (19 of 36 against 26 of 84), and
+Tallow Levy is the one to price up.
 
 ## The diagnosis, one page
 
@@ -170,11 +175,12 @@ Ranked on fun and identity first, balance second. "Rises" always means as Wickwa
   candlebeasts), the Lamplighter, mages, engines and forts. Deep Wake's trickle stays as it is today.
 - **Turn 1:** the start army (2 Wickwardens, Gleaners, the Hundred-Wick, the Lamplighter) is all the line there is; gold goes on one
   Hundred-Wick or beasts, and the first Free Hold is the first graveyard.
-- **Numbers (as measured last):** card 1's rule, 4 a turn, 2 or 3 more where Half-Death stands, 4 gold each. The Risen stay at today's pace.
+- **Numbers (as measured last):** card 1's rule, 4 a turn and no more than one for each fighter who stays, 2 or 3 more where Half-Death stands, 4 gold each; one in three rises as
+  Gleaners. The Risen stay at today's pace.
 - **You decide:** card 1's choices, with real hunger behind them: a quiet turn is a turn the line doesn't grow.
 - **The enemy can:** starve them: bury, and refuse battle.
 - **Costs elsewhere:** Tallow Levy's cheaper Wickwardens mean nothing, so it raises one more a turn instead. Hungry Gleaners and the Red Wake's Red
-  Gleaners lose most of their point, since Gleaners can't be bought: not solved here.
+  Gleaners would have had nobody to improve, which is why one in three rises as a Gleaner.
 
 ### 3. The Bier (every soldier needs a body)
 - **Fantasy:** the host drags its dead behind it on carts, and every candle poured needs one.
@@ -231,32 +237,49 @@ Ranked on fun and identity first, balance second. "Rises" always means as Wickwa
 
 ## Measurements
 
-Against c5422b6 (no land-share win, no capital guard), computer at Normal in every seat, every system on. Sixty games move a win rate about
+Where a table doesn't say otherwise it is against c5422b6 (no land-share win, no capital guard), computer at Normal in every seat, every system on. Sixty games move a win rate about
 6 points by chance, thirty about 9.
 
-### The designs as they stand (`data/dead.gd`), on the merged game
+### The recommended design on the final build (ef4b5eb merged)
 
-Games of three with the win by land on, seeds 1-60; two seats 60 games a pair. The merge doesn't touch two-seat games: today's came out the same, and 30 of 30
-Procession games replayed after it were identical, so the rest of the Procession's row, and part of the Unburied's, is from before it.
+Every row: computer at Normal in every seat, every system on, win by land on (`ASCENDANT_LAND=1`), capital guard on in games of three (as shipped). "Land play" is
+`ASCENDANT_LANDPLAY`: `hold` as shipped, or `off`. "Harvest" is `ASCENDANT_HARVEST`. Luck moves a win rate about 4 points at 120 games, 6 at 60.
 
-| | today | the Unburied | **the Procession** | band |
+| games of three | Harvest | land play | seeds | share | Crown / Clans / Candlewake (25-42%) | seat 1 / 2 / 3 | median length |
+|---|---|---|---|---|---|---|---|
+| **today** | off | hold | 1-120 | 2.3% | 35.8 / 25.8 / 37.5 | 30.8 / 38.3 / 30.0 | 25 |
+| **the Procession** | procession | hold | 1-120 | **18.8%** | **43.3 / 27.5 / 28.3** | 34.2 / 36.7 / 28.3 | 22 |
+| ...first half | procession | hold | 1-60 | 18.6% | 45.0 / 28.3 / 25.0 | 33.3 / 40.0 / 25.0 | 22 |
+| ...second half | procession | hold | 61-120 | 18.9% | 41.7 / 26.7 / 31.7 | 35.0 / 33.3 / 31.7 | 25 |
+| the Procession, land play off | procession | off | 61-120 | 18.8% | 40.0 / 26.7 / 33.3 | 26.7 / 45.0 / 28.3 | 26 |
+| today, land play off (the land lane's row) | off | off | 61-120 | not recorded | 45.0 / 20.0 / 31.7 | 33.3 / 30.0 / 33.3 | |
+
+| two seats, 60 games a pair, seeds 1-30 in both orders | Harvest | share | Crown against them (40-60%) | Clans against them (40-60%) |
 |---|---|---|---|---|
-| Harvest's share, games of three | 2.8% | 24.0% | **23.7%** | about 20% |
-| ...where Half-Death leads / Mother Tallow | 4.3 / 0 | 26.7 / 16.9 | 27.4 / 15.6 | |
-| Harvest's share, two seats | 2% | 15% | **15%** | |
-| wins Crown / Clans / Candlewake | 41.7 / 20.0 / 36.7 | 41.7 / 21.7 / 36.7 | **38.3 / 23.3 / 38.3** | 25-42% |
-| wins by seat 1 / 2 / 3 | 26.7 / 36.7 / 35.0 | 38.3 / 36.7 / 25.0 | 45.0 / 30.0 / 25.0 | 25-42% |
-| Candlewake wins: Half-Death of 42 / Mother Tallow of 18 | 12 / 10 | 16 / 6 | 16 / 7 | |
-| draws / unfinished; median length | 1 / 0; 22 | 0 / 0; 23 | 0 / 0; 22.5 | |
-| two seats: Crown's share against them | 42% | 35% | **42%** | 40-60% |
-| two seats: Clans' share against them | 37% | 36% | **37%** | 40-60% |
-| fresh seeds 61-120: Crown / Clans / Candlewake | 38.3 / 18.3 / 43.3 (1221's own rows) | not run | **36.7 / 33.3 / 30.0**, share 23.7% | 25-42% |
+| **today** | off | 2% | 42% | 37% |
+| **the Procession** | procession | **17%** | **56%** | **34%** |
 
-The Clans sit under both floors in all three columns, today's included. Seat 1 at 45% is out of its band.
+**Read.**
+- *The share* is where it was asked for, and shorter games don't starve it: 18.8% with the computer playing for land and 18.8% without.
+- *Out of band:* the Crown by 1.3 points in games of three, and the Clans by 6 one on one.
+- *Not tuned further, on purpose.* The two misses pull opposite ways. A cheaper body, a higher cap or a longer fade makes the Candlewake stronger everywhere: that
+  helps against the Crown and pushes the Clans further under. This is reasoned from the ablation below, not tried on this build. The Clans' miss
+  is today's game's too (37%, and 3 points is luck at 60 games); the design moves the Crown's duel from 42% to 56%, inside the band.
+- *The Candlewake pay for it:* 28% of games of three against today's 37.5%. Still near a third, at the low end.
+- *Ruler:* Half-Death's presets win 21 of 84 with a share of 20.8%, Mother Tallow's 13 of 36 with 15.0%.
 
-**How far the land win moved them** (games of three, seeds 1-60, before the merge and after): today 42 / 23 / 33 to 42 / 20 / 37; the Unburied 45 / 30 / 20 to 42 / 22 / 37; the
-Procession 48 / 20 / 28 to 38 / 23 / 38. Shares went from 17% to 24%, games from about 31 turns to 22: a shorter game has fewer late recruits in it, and both designs
-raise most in the first half. Before the merge the Procession had 37 / 32 / 28 and 19.5% on seeds 61-120.
+**About the "Problems" line.** The Procession's and the Unburied's two-seat rows, these and the ones committed earlier today, report 2 problems, and earlier versions of
+this log didn't say so. They are one game (Clans first, seed 19) and a false alarm: the bench's hit point check compared armies by headcount, and in that game a Tallow Stag (10 hit
+points) was merged out of an army in the same turn the Lamplighter (22) was merged in. The check now compares who is in the army; the game replays with none.
+
+### Before the last merge (the 1221 game, land win on, guard off, seeds 1-60; before "one for each fighter who stays" and before Gleaners rose)
+
+| | today | the Unburied | the Procession | band |
+|---|---|---|---|---|
+| Harvest's share, games of three / two seats | 2.8% / 2% | 24.0% / 15% | 23.7% / 15% | about 20% |
+| wins Crown / Clans / Candlewake | 41.7 / 20.0 / 36.7 | 41.7 / 21.7 / 36.7 | 38.3 / 23.3 / 38.3 | 25-42% |
+| two seats: Crown's / Clans' share against them | 42% / 37% | 35% / 36% | 42% / 37% | 40-60% |
+| seeds 61-120: Crown / Clans / Candlewake | 38.3 / 18.3 / 43.3 | not run | 36.7 / 33.3 / 30.0 | 25-42% |
 
 ### Each design's Half-Death presets against Mother Tallow's (games of three, land win on, the same seeds 1-30)
 
@@ -308,17 +331,27 @@ The rich build comes down (15 to 11); Half-Death's don't go up (8, 8 and 9; 10 u
 30-game screens along the way moved by 10 points for changes that should have done the opposite; nothing here was decided on less than 60 games
 except the drafts that failed by miles and the ablation above.
 
-## The fresh player (`docs/cloud-run-1222-harvest-player1.md`)
+## The fresh players
 
-An agent that had never seen the code played the Procession (step 2's version: free, and the dead kept on the Wake) as Half-Death against the
-Crown computer, Twin Isle, and won on turn 13. One game, and the Crown never attacked, so it says nothing about the faction under pressure.
+Three agents that had never seen the game or its code, each playing from screenshots only. All three won.
 
-- **It felt like the faction.** Asked what is special: "you can't buy basic troops; they rise from battlefields... who stands still, and where." It clicked
-  on turn 2, from the chip on the map. The best moment was sending three weak fighters back for the dead while the host marched on.
-- **It wore off.** "Once the dead keep forever and land makes its own troops", there was no hurry and no price. About 37 soldiers rose, and 341 gold was
-  left unspent. That is the same fault the two-seat bench found, and step 4 is the answer to both. **Nobody has played step 4's version yet.**
-- **Not shown where the decision is made.** The army card now says what staying raises and costs. The Plan still doesn't.
-- Not about this lane: a march tooltip the height of the window; Siege Rams invisible in an army's portraits; a breach forecast of 6 lost where 16 fell.
+| | version | game | ended | raised | the choice was real |
+|---|---|---|---|---|---|
+| [1](cloud-run-1222-harvest-player1.md) | free, the dead kept on the Wake | against the Crown, which never attacked | won, turn 13 | about 37 | early; "wore off" |
+| [2](cloud-run-1222-harvest-player2.md) | 4 gold, fading everywhere | of three, 1221 build | won by land, turn 15 | about 42 for 168 gold | turns 2-5; thin 6-12; back 13-14 |
+| [3](cloud-run-1222-harvest-player3.md) | **the final rule** (d550b59) | of three, ef4b5eb build | won by land, **turn 10** | 22 for 88 gold | turns 2-7; then faded |
+
+- **They get it, fast.** All three could say what is special about the faction, and the third understood it before turn 1, from the build screen. "The faction is *keep fighting*
+  against *stop and collect*."
+- **Do they notice that standing still raises the dead?** Yes, by turn 2, from the crows on the map and the Plan's line.
+- **Is the choice still real at turn 15?** Not answered: the third game was over on turn 10. The trend says no. The second player found it back on 13-14, for one big field.
+- **Did the computer fight back?** Hardly. The hardest setting on the screen is Normal. The second player was raided from turn 8 on; the third was attacked once, on the last turn.
+  Rivals bury what they happen to stand on.
+- **What each one changed.** 1: the price and the fading. 2: "one for each fighter who stays", because one scout left behind raised as many as an army, and the Plan's line on
+  what the dead cost. 3: that line counted an army as it stood before a split (it promised 4, 3 rose), and the Codex page "Fighting the Candlewake" told the
+  old Harvest. Both are fixed; nobody has replayed the fix.
+- **Not about this lane:** "Bring the other" leaves the ruler behind; "Merge all" cools a hot army without a warning first; the Plan's yellow numbered circles are never explained;
+  map labels move under the pointer; a march tooltip the height of the window; Siege Rams invisible in an army's portraits.
 
 ## Replacement text for `design/CANDLEWAKE.md` (ready to paste; the design file is not touched)
 
@@ -326,8 +359,9 @@ Replaces the **Harvest** bullet and its sub-bullets in §4.2, if the Procession 
 
 > - **Harvest and the unburied.** Everyone who falls in a battle, whoever fought it, lies in the province where they fell, and the map shows how many
 >   (public, like owners and marks). The Candlewake's own are spent wax and leave no body; nor do rulers or summoned creatures.
->   - **Rising.** In the wake step, where a Candlewake army ends a turn in which no battle was fought there, up to **4** of the dead rise as Wickwardens,
->     at **4 gold** each, paid from what is left after recruiting. They join the lowest-numbered Candlewake army there at its flame.
+>   - **Rising.** In the wake step, where a Candlewake army ends a turn in which no battle was fought there, up to **4** of the dead rise, and no more
+>     than one for each fighter who stayed there, at **4 gold** each, paid from what is left after recruiting. They join the lowest-numbered Candlewake army
+>     there at its flame. Of those that rise together, one in every **3** rises as Gleaners, the rest as Wickwardens.
 >   - **Harvest** (Half-Death): **2** more rise where it stands at ability ranks 1-2, **3** more at ranks 3-4. The Swelling (§6.3) adds 1.
 >   - **Burying.** An army of anyone else that ends a turn there with no battle buries them all.
 >   - **Fading.** The dead are gone after **3** turns. A new battle there starts the count again.
@@ -338,16 +372,14 @@ Also in the same file:
 - §4.3, **Tallow Levy** (3): "one more of the dead rises each turn wherever your army raises them" in place of "Wickwardens cost 5".
 - §9, band **W3**: "the dead raised from battlefields are 15-25% of the Candlewake's force, over all games" in place of 10-20% over Harvest-ruler games.
 - The short version, *Rulers*: "**Harvest**: more of the dead rise where it stands."
-- §6.1 and §6.3 (Hungry Gleaners, Red Gleaners) need a decision: the units they improve can no longer be bought.
+- §6.1 and §6.3 (Hungry Gleaners, Red Gleaners) stay as written: Gleaners can't be bought, but one in three of the dead rises as one.
 
 ## What was not verified
 
-- Nobody, person or agent, has played the final version (4 gold, fading everywhere). Only the computer has.
-- The Reaping was measured once, as first drafted, in games of three only, before the merge; so it is left off the chart.
-- The Unburied has no fresh seeds on the merged game.
-- Rivals bury the dead only when they happen to stand there, or stay for 4 or more with a Candlewake army near. Whether a person would bury far more is unknown,
-  and it would weaken the faction.
-- The capital guard was off in every game, and the land-win lane's own head (ef4b5eb: the computer playing for land, the guard on in games of three) isn't merged here;
-  these numbers will move again on it.
-- W1, W2, W4 and W5 were read but not tuned: guttering (W2) misses its band today and still does.
+- No person has played it. The third fresh player stopped at turn 10, so nobody has seen the final rule after that.
+- The computer opponent barely contests the dead. A person who buries on purpose would weaken the faction, by how much is unknown.
+- The Unburied and the Reaping were not measured on the final build, nor the Unburied with "one for each fighter who stays".
+- Price, cap and fade were not re-tuned on the final build (why: under Measurements).
+- The measured tree is d550b59. What changed after it is words on screens and the bench's own check, not a rule or the computer's play.
+- W1, W2, W4 and W5 were read but not tuned: guttering (W2) and game length (W5) miss their bands, today's game included.
 - The pictures come from a software renderer on a staged board.
