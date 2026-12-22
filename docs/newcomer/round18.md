@@ -1,7 +1,7 @@
 # Newcomer round 18 (12-22): a game of three won by land
 
 A fresh agent that never saw the code, playing 09aba27 with `tools/qa/play`. Its report as written, below; the shots it names were not
-kept except the three in `docs/cloud-run-1222-shots/newcomer-hold-and-win.jpg`. What was fixed after it: `docs/cloud-run-1222-landwin.md`.
+kept. What was fixed after it: `docs/cloud-run-1222-landwin.md`.
 
 Aurel Crown (Human) v Thornmane Clans and Candlewake (both Computer, Normal), Noonfork, everything else as it came.
 

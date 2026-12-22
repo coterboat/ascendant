@@ -1,6 +1,6 @@
 # Cloud run 2026-12-22: the land win and the capital guard (lane LAND-WIN)
 
-Branch `claude/ascendant-landwin-1222`, now **`claude/ascendant-1221` (2fcadc0) plus four commits**. This lane first built its own land win
+Branch `claude/ascendant-landwin-1222`, now **`claude/ascendant-1221` (2fcadc0) plus this lane's commits**. This lane first built its own land win
 from the older 12-17 branch, not knowing 1221 already had one. That version was finished and pushed (1f8a19e, suite 2,552 passed) and then
 dropped in favour of 1221's. Only what 1221 lacked was carried over.
 
@@ -8,17 +8,16 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 
 | file (`docs/cloud-run-1222-shots/`) | what it shows | what is still wrong |
 |---|---|---|
-| `last-turn-side-by-side.jpg` | the same turn of the same game without the rule and with it: the last turn to stop a rival | with the Chronicle open, the line under the rivals pushes their plaque over four toolbar buttons (1221's layout, not touched) |
-| `first-warning-and-results.jpg` | the new "close" notice two turns earlier, and the results screen | the results headline says "Aurel Crown wins", not that it was by land; the paragraph under it does |
+| `newcomer-rival-close.jpg` | a fresh player's first screen on turn 17, a rival at 11 of 12; they broke it to 7 | "Game loaded" still comes first in the headline |
+| `last-turn-side-by-side.jpg` | the same turn of the same game without the rule and with it: the last turn to stop a rival | "None of your armies stands next to their land" is true but leaves you nothing to do; it could name the nearest army |
+| `first-warning-and-results.jpg` | the "close" notice two turns earlier, and the results screen, headline "wins by land" | shot before the headline said "by land"; being re-shot |
 | `your-own-hold.jpg` | your own last turn to hold on, naming which of your provinces a rival could march on | says who is near, not how likely each is to fall |
 | `four-cells.png` | 1221's computer against this lane's, guard off and on, 120 games each | the Clans' 25.8% is one win over the floor |
-| `newcomer-hold-and-win.jpg` | a fresh player's own screens: a hold lost on turn 14, a win by land on turn 27 | played on the old line, before the notice named exposed land |
-| `old-line-four-cells.png` | neither change, guard only, land win only, both | measured on the old line; the pair replays identically on this one |
 
 ## HANDOFF (kept current)
 
-**State:** done and pushed, nothing running. **Suite on the merged tree: 2,617 passed, 0 failed (242 files);** compile check 670 scripts, 0
-failed. Only this log and the pictures changed after it.
+**State:** pushed; two pictures and the two-seat replay are still running. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
+pictures and the two-seat bench rows changed after it.
 
 | commit on top of 1221 | what | to undo |
 |---|---|---|
@@ -26,9 +25,13 @@ failed. Only this log and the pictures changed after it.
 | "A second way for the computer to play..." and "The computer plays the race..." | `ai/ai_land.gd`, then switched on | `AIPlayer.land_play = ""` |
 | "The capital guard is on in games of three" | the guard, in games of three only | `AIPlayer.guard = ""` |
 
+| "The rivals' plaque keeps off the toolbar...", "The rivals' tags always give the land line their row" | screens only; the results headline says "by land" | revert |
+| "Losing a province no longer wipes the warning...", "A rival one province short ... is said every turn" | screens only | revert |
+| "A proposal, off: ... Clan Moot" | **off**; the Clans fix, waiting for Alex | on: `AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT` |
+
 The land win itself is 1221's, switched by the "Win by land" box on the new game screen (`NewGameScreen.LAND_WIN_DEFAULT`).
 
-**Next, if picked up:** Alex's calls below; a real lift for the Clans; a fresh player who *faces* a rival's land win.
+**Next, if picked up:** Alex's calls below; stronger Blood of the Fang and Beast-God Unbound builds; the UI list under "The fresh players".
 
 ## For Alex
 
@@ -37,7 +40,11 @@ The land win itself is 1221's, switched by the "Win by land" box on the new game
    there. **My pick: leave it so.** To have it everywhere: `AIPlayer.guard_seats = 2`.
 2. **Winning by land is now the usual ending:** 110 of 120 computer games of three, and in 61 of them nobody had been put out. **My pick:
    play one before deciding whether that is too common.** The numbers are at the top of `rules/land_win.gd`.
-3. **The Clans** are at 25.8% in games of three, one win over the floor. 1221 had them at 19.2% with the land win. Better, not cured.
+3. **The Clans** are at 25.8% in games of three, one win over the floor. The best lift I found is off, waiting for you: when their
+   computer rolls Blood of the Fang (one of its two weak builds), it plays Clan Moot instead. That gives Crown / Clans / Candlewake
+   35.0 / 29.2 / 35.0. It is four more wins in the 39 games it touches, which could be luck, and computer Clans would then show only two of
+   their three builds in games of three. **My pick: leave it off and strengthen the two weak builds instead**, because the switch hides a
+   weak build rather than fixing it, and people can still pick that build.
 4. **Harvest, in five lines, so you can decide whether to delete it.**
    - Harvest is the Candlewake ruler power that raises dead fighters after a won battle: 1 or 2 of them today, as your design says.
    - The alternate set raised it to 8 or 9 (3 from a Free Hold), and made the Candlewake computer spend less on recruits to match.
@@ -106,15 +113,78 @@ rules are the same in play as well as on paper. Its only harness difference: 122
 - A hold can be broken: 68 of 180 were, with both on.
 - Nothing was tuned: this is the first version of the play that was benched, on both seed sets.
 
-## The fresh-eyed player
+## Why the Clans fall behind
 
-An agent that had read no code played the Crown through the real window (`docs/newcomer/round18.md`), on this lane's first version. It **won
-by land on turn 27**, understood why the game ended and expected it, having learned both ways to win from the new game screen. It also held
-13 provinces on turn 14 and lost eight in two turns. Its complaints about winning by land are what the screens commit answers: the notice
-never said where land was exposed, and How to play named only one way to win.
+Not their capital (out in 22 of 120 games, like the others) and not their seat (9, 12 and 10 wins of 40). **They stop growing after turn 4.**
 
-Outside this lane: a click to read a province marched the selected army there (turns 19 and 20), and an army's plate floated over the wrong
-province (turn 25). It also hit the missing seal in the Plan and wanted one order for a whole stack; 1221 had already fixed both.
+| shipped game, 120 games | Crown | Clans | Candlewake |
+|---|---|---|---|
+| provinces at turn 4 / 8 / 12 | 3.8 / 5.4 / 6.1 | 4.0 / **3.9** / **4.0** | 4.0 / 6.3 / 6.7 |
+| income at turn 8 | 62 | **34** | 52 |
+| provinces lost by turn 8 | about 0.2 | **about 1.5** | about 0.2 |
+| fighters at home, turns 4-12 (21 games) | 15% | **59%** | 21% |
+| median turn of their wins | 25 | **31** | 23 |
+
+They take as much as anyone by turn 4, then lose it again: 49 of 52 provinces lost had nobody in them (24 games), mostly Bramblewood to the
+Candlewake and Ravenhold to the Crown. Meanwhile the army stands at home, "Keeping the garrison" on 69% of turns.
+
+**Tried one at a time.** Sending the garrison out was the obvious fix, and it made things worse:
+
+| garrison rule, seeds 1-60 | Clans (28.3% without) | |
+|---|---|---|
+| counts only enemies two moves away, not three | 23.3% | miss |
+| keeps only the armies it takes, the rest goes | 18.3% | miss |
+| counts the stronger rival, not both added together | 20.0% | miss |
+
+So staying home is a symptom: they are too weak to go out. The code is out; the patch is `docs/tickets-1222/01-garrison-three-rules-miss.patch`.
+
+**Their builds differ more than their play.** Clan Moot wins 15 of 37 (41%), Blood of the Fang 9 of 39 (23%), Beast-God Unbound 7 of 44
+(16%). Clan Moot holds 5.6 provinces at turn 4, the others 3.3. Changes to Blood of the Fang, replayed on the 39 games that dealt it:
+
+| change | Clans wins of 39 (9 without) |
+|---|---|
+| Drilled Ranks to Sworn Vassals | 8 |
+| Iron Discipline to Sworn Vassals | 7 |
+| Drilled Ranks to Heavy Tithes | 10 |
+| Iron Discipline to Blood Frenzy | 10 |
+| **the whole of Clan Moot** | **13** |
+
+No single swap does it. The whole build does, and it is the smallest change found that lifts them with both rivals in band:
+
+| 120 games of three | shipped | **with the proposal** |
+|---|---|---|
+| wins Crown / Clans / CW (25-42%) | 35.8 / 25.8 / 37.5 | 35.0 / **29.2** / 35.0 |
+| Clans, seeds 1-60 / 61-120 | 28.3 / 23.3 | 28.3 / 30.0 |
+| wins by seat (25-42%) | 30.8 / 38.3 / 30.0 | 32.5 / 39.2 / 27.5 |
+| stalls; median; games over 40 turns | 1; 25; 18 | 1; 25; 14 |
+| cheap capital falls; won by land | 27; 110 | 29; 110 |
+
+**This is not a clean fix.** All of the gain is on the second seed set, and four wins in 39 is within chance.
+
+## The fresh players
+
+Agents that had read no code, playing through the real window. Reports in `docs/newcomer/`.
+
+| round | set up as | what happened |
+|---|---|---|
+| 18 (first version) | a new game as the Crown | won by land on turn 27, having lost a 13-province hold on turn 14 |
+| 19 | the Crown on turn 13, close to its own win | won by land on turn 20; the notice's "You can lose 2 and still win" was "exactly right" |
+| 20 | a rival at 11 of 12, turn 17 | **never saw the notice:** a "Province lost" notice replaced it. Beat the rival back anyway. Fixed, with a test |
+| 21 | the same turn, fixed build | saw it on the first screen, attacked that turn, and **took the Candlewake from 11 to 7 in five turns** |
+
+**So yes: the notice makes them act, and a rival's land win can be stopped.** One game each, so a sign, not a rate. Round 21 found one more
+gap: on its second turn, with the rival still at 11, no notice repeated it. It now does every turn, which no fresh player has seen yet.
+
+For the UI lane, from the three rounds:
+
+- An army's name plate drifts over the wrong province.
+- With an army selected, a click meant to read a province marches the army there.
+- Nothing warns that an empty province of yours is about to be taken (Goldmead, turn 17).
+- "Can reach your capital in N turns" comes too often and doesn't say whether the walls are counted.
+- "Skip playbacks?" can head the notice that carries the war horn.
+- A sally was forecast to lose about 10 fighters and lost 30.
+- Ordering several armies together is slow, and there is no way to cancel them together.
+- The gold in the top bar and in the Chronicle disagree.
 
 ## Design amendments (text to paste; nothing in `design/` was edited)
 
@@ -137,9 +207,11 @@ rivals." with:
 
 ## Not verified
 
-- The toolbar overlap in the first picture is for the UI lane.
-- No person has played this. The fresh player's game was on the old line, and it never faced a rival's land win.
-- The two-seat cells were not replayed on 1221. Its recorded two-seat games still replay unchanged with the guard off there.
+- No person has played this.
+- The Clans proposal was measured by replaying the 39 games it touches; the other 81 are the shipped rows. Three were replayed from the
+  switch itself and matched.
+- Older script errors seen in the bench logs, not from this lane and not traced: `find_faction` on Nil, `forecast.gd:961`.
+- The two-seat cells above are from the old line. A replay on the merged tree, as shipped, is running.
 - This play was not benched on 1221's generated maps, nor with the computer on Easy.
 - Hotseat: the notice is built per seat; no hotseat game was played through a land win.
 - One rules oddity on the old line (guard only, seed 78, turn 31): Ravenhold held only Candlewake armies but belonged to the Clans. No rule
