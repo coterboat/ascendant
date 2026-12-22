@@ -1,7 +1,7 @@
 # Cloud run 2026-12-22: the Candlewake's harvest, back at the drawing board
 
-Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6. Every number is against that commit, without the
-land-share win and with the capital guard off (the sister lane `claude/ascendant-landwin-1222` has those).
+Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6. `claude/ascendant-1221` (2fcadc0) was merged in
+at the end of the run. **The headline numbers are on the merged game, with its win by land on and the capital guard off.** Older tables say so.
 
 ## Pictures (`docs/cloud-run-1222-harvest-shots/`)
 
@@ -34,19 +34,21 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 1. Take **the Procession**: your corpses that stay on the map, plus your "they can't recruit, only raise".
 2. Wickwardens and Gleaners can't be bought. The fallen of every battle lie where they fell; stand there a quiet turn and up to 4 rise, 4 gold each.
 3. An enemy who stands there a quiet turn buries them, and after 3 turns they are gone.
-4. It gives 15% to 20% of the army, up from 2% to 4%, and the win rates stay where they are today: one on one exactly (42% and 37%), and in games of three
-   inside the noise (the Clans 20% and 32% on two sets of seeds).
-5. It is off. To try it: New game, tick Candlewake, set "Harvest: the Procession". Nobody but the computer has played this last version.
+4. It makes 24% of the army in games of three and 15% one on one (today 3% and 2%), and it leaves everybody's win rate about where it is today.
+5. It is off. To try it: New game, tick Candlewake, set "Harvest: the Procession".
 
 **Your calls.** (a) The Procession, yes or no; the text for CANDLEWAKE.md is ready below. (b) Gleaners can't be bought under it, so two of their upgrades
 (Hungry Gleaners, Red Gleaners) need new targets, or Gleaners go back on the list. (c) Whether 4 gold a body feels right in your hands: free was far too
-strong, and a player who tried the free version said the choice wore off by mid-game.
+strong one on one, and a player who tried the free version said the choice wore off by mid-game.
 
-**The alternatives.** *The Unburied* is the same idea with Gleaners still for sale; as it stands it leaves the Candlewake too weak in games of three (20%).
-*The Reaping* (simply more after a battle) reached 12% on its first try, but it gives the player nothing to decide.
+**The alternatives.** *The Unburied* is the same idea with Gleaners still for sale: as good in games of three, a little too strong one on one. *The Reaping* (simply
+more after a battle) reached 12% on its first try, but it gives the player nothing to decide.
 
-**Your question about Mother Tallow:** she wins because her preset is rich, not because of her. Swap Half-Death into her chair and it wins as often. See "Why
-Mother Tallow's preset wins".
+**Your question about Mother Tallow:** in games of three her preset wins because it is rich, not because of her: swap Half-Death into her chair and it wins as often.
+One on one it isn't the better build at all (19 of 34 today, against the Harvest Moot's 34 of 52). **Heavy Tithes and Tallow Levy** need no extra cost if you take the
+Procession, because Tallow Levy then stops selling cheap soldiers and her lead shrinks to 11 wins against 8 and 9. If you don't take it, the lead stays (15 against 8).
+
+**Still coming:** a second fresh player is trying this final version in a game of three; nobody but the computer has finished a game with it yet.
 
 ## The diagnosis, one page
 
@@ -94,6 +96,8 @@ it. About one soldier in five got up off a battlefield; gold still buys the rest
 something about it.
 
 ## Why Mother Tallow's preset wins (Alex's question, 12-22)
+
+**In games of three only.** One on one today her preset wins 19 of 34 and the Harvest Moot 34 of 52. What follows is games of three before the merge.
 
 **The mandates, not the ruler.** The recorded games can't tell (the seed picks the preset), so the same 30 games of three (seeds 1-30, the
 game as it ships) were replayed under five builds, one thing swapped at a time (`host_trace.gd --build`, `kits.py`; the swaps were made in
@@ -230,21 +234,56 @@ Ranked on fun and identity first, balance second. "Rises" always means as Wickwa
 Against c5422b6 (no land-share win, no capital guard), computer at Normal in every seat, every system on. Sixty games move a win rate about
 6 points by chance, thirty about 9.
 
-### The designs as they stand (`data/dead.gd`)
+### The designs as they stand (`data/dead.gd`), on the merged game
 
-| | today | the Reaping (first draft) | the Unburied | **the Procession** |
+Games of three with the win by land on, seeds 1-60; two seats 60 games a pair. The merge doesn't touch two-seat games: today's came out the same, and 30 of 30
+Procession games replayed after it were identical, so the rest of the Procession's row, and part of the Unburied's, is from before it.
+
+| | today | the Unburied | **the Procession** | band |
 |---|---|---|---|---|
-| **games of three, seeds 1-60** | | | | |
-| Harvest's share of the force | 2.1% | 12.2% | 17.0% | **17.5%** |
-| ...where Half-Death leads / Mother Tallow | 4.1 / 0 | 17.8 / 7.0 | 19.8 / 10.6 | 20.8 / 12.1 |
-| wins Crown / Clans / Candlewake (25-42%) | 41.7 / 23.3 / 33.3 | 45.0 / 20.0 / 31.7 | 45.0 / 30.0 / 20.0 | 48.3 / 20.0 / 28.3 |
-| wins by seat 1 / 2 / 3 | 36.7 / 30.0 / 31.7 | 35.0 / 30.0 / 31.7 | 50.0 / 25.0 / 20.0 | 40.0 / 38.3 / 18.3 |
-| Candlewake wins: Half-Death of 42 / Mother Tallow of 18 | 6 / 14 | 10 / 9 | 6 / 6 | 9 / 8 |
-| draws / unfinished; median length | 1 / 0; 31 | 1 / 1; 31 | 0 / 3; 30 | 1 / 1; 32 |
-| **two seats** | 60 games a pair | not run | 30 a pair | 60 a pair |
-| Crown's share against them (40-60%) | 42% | - | 32% | **42%** |
-| Clans' share against them (40-60%) | 37% | - | 45% | **37%** |
-| **fresh seeds 61-120, games of three** | 36.7 / 23.3 / 36.7 (last week's log) | - | not run | **36.7 / 31.7 / 28.3**, share 19.5% |
+| Harvest's share, games of three | 2.8% | 24.0% | **23.7%** | about 20% |
+| ...where Half-Death leads / Mother Tallow | 4.3 / 0 | 26.7 / 16.9 | 27.4 / 15.6 | |
+| Harvest's share, two seats | 2% | 15% | **15%** | |
+| wins Crown / Clans / Candlewake | 41.7 / 20.0 / 36.7 | 41.7 / 21.7 / 36.7 | **38.3 / 23.3 / 38.3** | 25-42% |
+| wins by seat 1 / 2 / 3 | 26.7 / 36.7 / 35.0 | 38.3 / 36.7 / 25.0 | 45.0 / 30.0 / 25.0 | 25-42% |
+| Candlewake wins: Half-Death of 42 / Mother Tallow of 18 | 12 / 10 | 16 / 6 | 16 / 7 | |
+| draws / unfinished; median length | 1 / 0; 22 | 0 / 0; 23 | 0 / 0; 22.5 | |
+| two seats: Crown's share against them | 42% | 35% | **42%** | 40-60% |
+| two seats: Clans' share against them | 37% | 36% | **37%** | 40-60% |
+| fresh seeds 61-120: Crown / Clans / Candlewake | 38.3 / 18.3 / 43.3 (1221's own rows) | not run | **36.7 / 33.3 / 30.0**, share 23.7% | 25-42% |
+
+The Clans sit under both floors in all three columns, today's included. Seat 1 at 45% is out of its band.
+
+**How far the land win moved them** (games of three, seeds 1-60, before the merge and after): today 42 / 23 / 33 to 42 / 20 / 37; the Unburied 45 / 30 / 20 to 42 / 22 / 37; the
+Procession 48 / 20 / 28 to 38 / 23 / 38. Shares went from 17% to 24%, games from about 31 turns to 22: a shorter game has fewer late recruits in it, and both designs
+raise most in the first half. Before the merge the Procession had 37 / 32 / 28 and 19.5% on seeds 61-120.
+
+### Each design's Half-Death presets against Mother Tallow's (games of three, land win on, the same seeds 1-30)
+
+| | today: Vigil | today: Moot | Procession: Vigil | Procession: Moot | Procession: Long Procession | Unburied: Moot |
+|---|---|---|---|---|---|---|
+| games (same seeds) | 30 | 30 | 30 | 30 | 30 | 30 |
+| won | 15 (50%) | 8 (27%) | 11 (37%) | 8 (27%) | 9 (30%) | 10 (33%) |
+| capital lost; median turn | 5; 19 | 13; 15 | 7; 17 | 12; 16.0 | 14; 20.0 | 11; 18 |
+| first one out | 4 | 12 | 6 | 12 | 14 | 8 |
+| regulars at turn 5 / 10 / 15 / 20 | 19 / 40 / 75 / 104 | 12 / 23 / 34 / 41 | 17 / 32 / 52 / 61 | 18 / 30 / 39 / 48 | 18 / 32 / 50 / 52 | 17 / 27 / 41 / 50 |
+| provinces at turn 5 / 10 / 15 / 20 | 3.9 / 7.6 / 7.6 / 5.8 | 5.4 / 6.2 / 4.9 / 4.7 | 3.3 / 5.8 / 6.2 / 5.6 | 4.5 / 7.1 / 6.9 / 6.0 | 5.6 / 7.9 / 7.2 / 3.9 | 4.4 / 6.3 / 6.7 / 7.0 |
+| income at turn 5 / 10 / 15 / 20 | 36 / 77 / 79 / 60 | 38 / 44 / 35 / 35 | 31 / 60 / 64 / 59 | 32 / 49 / 48 / 41 | 37 / 56 / 53 / 31 | 31 / 44 / 47 / 52 |
+| armies at turn 5 / 10 / 15 / 20 | 3.8 / 8.7 / 14.1 / 16.2 | 4.1 / 7.6 / 9.9 / 9.5 | 3.0 / 6.3 / 10.3 / 11.2 | 3.9 / 7.0 / 8.3 / 10.3 | 4.9 / 8.8 / 12.5 / 9.6 | 4.1 / 6.7 / 9.5 / 10.3 |
+| regulars in the capital at turn 5 / 10 / 15 / 20 | 7 / 9 / 24 / 40 | 3 / 7 / 9 / 13 | 7 / 12 / 13 / 17 | 2 / 6 / 7 / 9 | 2 / 5 / 9 / 30 | 2 / 7 / 6 / 14 |
+| gold unspent at turn 5 / 10 / 15 / 20 | 39 / 81 / 86 / 74 | 42 / 47 / 37 / 43 | 36 / 64 / 70 / 72 | 34 / 51 / 53 / 48 | 41 / 58 / 60 / 38 | 35 / 47 / 50 / 57 |
+| recruits a turn, turns 1-10 / 11-20 | 4.1 / 8.4 | 2.3 / 3.1 | 2.3 / 4.6 | 1.6 / 2.9 | 1.6 / 3.5 | 1.7 / 2.7 |
+| gold spent on them a turn, turns 1-10 / 11-20 | 35 / 60 | 31 / 30 | 27 / 49 | 22 / 33 | 22 / 39 | 23 / 35 |
+| ruler at home / with an army / alone / dead, turns 1-20 | 100% / 0% / 0% / 0% | 18% / 71% / 10% / 1% | 99% / 1% / 0% / 0% | 5% / 89% / 5% / 1% | 6% / 89% / 5% / 0% | 9% / 83% / 8% / 1% |
+| ruler's deaths a game | 0.2 | 0.4 | 0.2 | 0.3 | 0.2 | 0.2 |
+| ruler's deaths by turn 10, a game | 0.0 | 0.1 | 0.0 | 0.1 | 0.0 | 0.1 |
+| battles over Free Holds by turn 10: fought, won | 5.0, 99% | 5.4, 98% | 3.8, 96% | 4.8, 98% | 6.1, 98% | 4.8, 97% |
+| battles with rivals, turns 1-20: fought, won | 3.4, 41% | 2.9, 35% | 3.0, 45% | 3.0, 31% | 3.3, 27% | 3.6, 44% |
+| ...of them with the ruler in it | 6% | 21% | 10% | 13% | 18% | 16% |
+| Golden / Red Wake | 22 / 8 | 5 / 25 | 22 / 8 | 5 / 25 | 8 / 22 | 5 / 25 |
+| Wickwardens in the host at turn 15 | 81% | 40% | 34% | 47% | 48% | 42% |
+
+The rich build comes down (15 to 11); Half-Death's don't go up (8, 8 and 9; 10 under the Unburied). At 30 games, 11 against 8 is luck; 15 against 8 may not be.
 
 ### How they got there
 
@@ -262,7 +301,8 @@ Against c5422b6 (no land-share win, no capital guard), computer at Normal in eve
    | fewer rise (2, and 1 more with Half-Death) | 20% | 10% |
 
    So the shop's list costs them a lot, the raising gives back more, and a smaller raise doesn't change that. The price had to be on the body.
-4. **4 gold a body, the dead fade everywhere, the Risen at today's pace:** the table above. The gold for the dead is gold not spent on the Hundred-Wick, so
+4. **4 gold a body, the dead fade everywhere, the Risen at today's pace:** the table above. (A cap on how many rise across the whole realm, the director's idea, wasn't
+   needed once the price held both kinds of game, and wasn't tried.) The gold for the dead is gold not spent on the Hundred-Wick, so
    the share stays while the extra army goes.
 
 30-game screens along the way moved by 10 points for changes that should have done the opposite; nothing here was decided on less than 60 games
@@ -303,10 +343,11 @@ Also in the same file:
 ## What was not verified
 
 - Nobody, person or agent, has played the final version (4 gold, fading everywhere). Only the computer has.
-- The Reaping was measured once, as first drafted, in games of three only.
-- The Unburied's final version has 30 games a pair in two seats, not 60, and no fresh seeds.
+- The Reaping was measured once, as first drafted, in games of three only, before the merge; so it is left off the chart.
+- The Unburied has no fresh seeds on the merged game.
 - Rivals bury the dead only when they happen to stand there, or stay for 4 or more with a Candlewake army near. Whether a person would bury far more is unknown,
   and it would weaken the faction.
-- The land-share win and the capital guard (the sister lane) were not in any of these games.
+- The capital guard was off in every game, and the land-win lane's own head (ef4b5eb: the computer playing for land, the guard on in games of three) isn't merged here;
+  these numbers will move again on it.
 - W1, W2, W4 and W5 were read but not tuned: guttering (W2) misses its band today and still does.
 - The pictures come from a software renderer on a staged board.

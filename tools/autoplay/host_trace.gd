@@ -41,6 +41,7 @@ func _initialize() -> void:
 		if three:
 			seats = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
 			options["map"] = ThreeWay.MAP
+			options["land_win"] = OS.get_environment("ASCENDANT_LAND") == "1"  # as three_way.gd
 		var build := ThreeWay._arg(args, "--build", "")
 		if not build.is_empty():
 			options["builds"] = seats.map(func(fid): return build if fid == WAKE else "")
