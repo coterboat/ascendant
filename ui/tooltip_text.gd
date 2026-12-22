@@ -90,7 +90,6 @@ const CODEX := {
 	"deep_wake": "the_wake",
 	# victory screen
 	"game_over": "victory",
-	"land_held": "land_win",
 	"draw": "simultaneous_capture",
 	"turns_played": "phase_order",
 	"battles": "battle_rounds",

@@ -261,8 +261,6 @@ func _clans_besieging(clans: Array, garrison: Array) -> GameState:
 
 
 func test_the_aggressive_computer_storms_at_the_discounted_threshold() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	var steady := AISieges.STORM_WIN
 	var bold := AISieges.STORM_WIN - AIPlayer.RISK_DISCOUNT
 	var in_gap := 0
@@ -285,7 +283,6 @@ func test_the_aggressive_computer_storms_at_the_discounted_threshold() -> void:
 				if odds >= bold and odds < steady:
 					in_gap += 1
 	assert_true(checked > 0 and in_gap > 0, "some armies sat between the two thresholds (%d checked, %d between)" % [checked, in_gap])
-	AIPlayer.guard = shipped
 
 
 func _sallies(orders: Array, army_id: String) -> Array:
@@ -332,8 +329,6 @@ func _clans_next_to_a_fort(clans: Array, garrison: Array) -> GameState:
 
 
 func test_the_aggressive_computer_begins_a_siege_at_the_discounted_odds() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	var garrison := F.units("spearmen", 6) + F.units("crossbowmen", 2) + ["knight_captain"]
 	var in_gap := 0
 	var seen := 0
@@ -352,14 +347,11 @@ func test_the_aggressive_computer_begins_a_siege_at_the_discounted_odds() -> voi
 			in_gap += 1
 	assert_true(seen > 0, "some armies were short of a storm")
 	assert_true(in_gap > 0, "some army besieged only when aggressive")
-	AIPlayer.guard = shipped
 
 
 # --- battles in the field ---------------------------------------------------------------------------
 
 func test_the_aggressive_computer_attacks_an_army_at_the_discounted_odds() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	# No sieges: the Clans' army at Blackwood next to a Crown army at Stonegate, far from either capital, with no gold banked.
 	var in_gap := 0
 	var checked := 0
@@ -390,7 +382,6 @@ func test_the_aggressive_computer_attacks_an_army_at_the_discounted_odds() -> vo
 			if a_in and not n_in:
 				in_gap += 1
 	assert_true(checked > 0 and in_gap > 0, "some fight was taken only when aggressive (%d checked, %d only aggressive)" % [checked, in_gap])
-	AIPlayer.guard = shipped
 
 
 # --- going around -----------------------------------------------------------------------------------

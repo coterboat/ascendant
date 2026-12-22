@@ -164,15 +164,15 @@ func test_marching_into_your_own_land_warns_of_rivals_next_door() -> void:
 	], {"rivermarch": CROWN, "crownkeep": CROWN, "greenglade": CLANS})
 	var g := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
 	assert_eq(String(g.kind), "own")
-	assert_eq(String(g.lines[0]), "Rivermarch: your land, but not safe", "%s" % [g.lines])
-	assert_true(String(g.lines[1]).begins_with("if the Clans' army"), g.lines[1])
-	assert_true(String(g.lines[2]).begins_with("likely loss"), g.lines[2])
+	assert_true(String(g.lines[0]).begins_with("Likely loss "), "round 16: the worst case leads: %s" % [g.lines])
+	assert_true(String(g.lines[0]).contains(" if the Clans' army"), g.lines[0])
+	assert_eq(String(g.lines[1]), "Rivermarch: your land, but not safe", "%s" % [g.lines])
 	assert_eq(String(g.icon), "battle")
 	# Your own fort with nobody inside: the same line (round 8, t10: Ashgate said only "your own keep").
 	Fx.set_fort(s, "rivermarch", 2)
 	var k := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-2", "rivermarch")
 	assert_eq(String(k.kind), "own_fort")
-	assert_true(String(k.lines[0]).ends_with("but not safe"), "%s" % [k.lines])
+	assert_true(String(k.lines[1]).ends_with("but not safe"), "%s" % [k.lines])
 
 
 # --- 5. the status line follows Storm now ------------------------------------------------------------------

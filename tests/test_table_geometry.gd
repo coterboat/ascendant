@@ -427,8 +427,14 @@ func test_the_province_card_shows_its_facts_and_never_cuts_a_line_unsaid() -> vo
 		if bool(parts.more):
 			var b: Array = parts.more_button
 			var more := Rect2(b[0], b[1], b[2], b[3])
+			# Ticket 05: "More" has a strip of its own under the scroll: it is shown inside the card, at or below the scroll's bottom edge,
+			# and it covers none of the card's lines.
+			# Ticket 05: "More" sits in the card's header row, never over the scroll: shown, inside the card, above the scroll, and it
+			# covers none of the card's lines.
 			assert_true(bool(b[4]) and _rect(m, "card").grow(0.5).encloses(more), "%s: More is shown inside the card (%s)" % [where, more])
-			assert_true(more.end.y <= scroll.end.y + 0.5 and more.position.y >= scroll.end.y - ScrollMore.FADE_H - 0.5, "%s: at the scroll's bottom edge" % where)
+			assert_true(more.end.y <= scroll.position.y + 0.5, "%s: More is in the header, above the scroll, not over its last line" % where)
+			for line in parts.lines:
+				assert_false(more.intersects(Rect2(line[1], line[2], line[3], line[4])), "%s: More covers none of %s" % [where, line[0]])
 		checked[0] += 1)
 	assert_eq(checked[0], BOARDS.size() * SIZES.size(), "both boards at the three sizes")
 

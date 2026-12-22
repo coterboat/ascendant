@@ -241,15 +241,12 @@ func test_in_a_standoff_the_garrison_hunts_the_army_that_pins_it() -> void:
 
 
 func test_next_turn_the_massed_army_attacks_the_enemy_it_hunted() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	# The pile has joined the forward army next to Deepwood: together they crush it.
 	var s := _hunt_position(true)
 	s.find_army("kingdom-1").location = "greenglade"
 	var p := _plan(s, "kingdom")
 	assert_eq(p.moves.get("kingdom-1", ""), "deepwood", str(p.moves))
 	assert_eq(p.moves.get("kingdom-2", ""), "deepwood", str(p.moves))
-	AIPlayer.guard = shipped
 
 
 func test_a_garrison_never_leaves_the_capital_open_to_an_army_that_can_reach_it_this_turn() -> void:

@@ -108,34 +108,6 @@ static func capture_lines(view: GameState, viewer: String, captures: Dictionary)
 	return out
 
 
-## The Standings chip's second line in a game with the land win (LandWin): {"text", "stage"}: "You: 7 of 12" or "Clans 7, you 5 of 12", then "Clans: 10 of 12"
-## once a rival is close and "Clans: last turn" when they win unless someone stops them. "" without the rule.
-static func race_line(view: GameState, viewer: String) -> Dictionary:
-	if not LandWin.in_play(view):
-		return {"text": "", "stage": ""}
-	var need := LandWin.need(view)
-	var fid := LandWin.front_runner(view)
-	if fid.is_empty():
-		var ours := LandWin.land_of(view, viewer)
-		var best := ""
-		var most := ours
-		for f in view.factions:
-			if LandWin.land_of(view, f.id) > most:
-				best = f.id
-				most = LandWin.land_of(view, f.id)
-		if best.is_empty():
-			return {"text": "You: %d of %d" % [ours, need], "stage": ""}
-		var name := TurnReportText.faction_short(view, best).trim_prefix("the ")
-		if view.find_faction(viewer) == null:  # nobody in particular is looking (watch mode)
-			return {"text": "%s: %d of %d" % [name, most, need], "stage": ""}
-		return {"text": "%s %d, you %d of %d" % [name, most, ours, need], "stage": ""}
-	var who := "You" if fid == viewer else TurnReportText.faction_short(view, fid).trim_prefix("the ")
-	var at := LandWin.stage(view, fid)
-	if at == LandWin.HOLDING:
-		return {"text": "%s: last turn" % who if LandWin.win_turn(view) == view.current_turn + 1 else "%s: turn %d" % [who, LandWin.win_turn(view)], "stage": at}
-	return {"text": "%s: %d of %d" % [who, LandWin.land_of(view, fid), need], "stage": at}
-
-
 ## The Standings chip's hover: a line per faction, who leads, the rivals' own battles and land taken from each other, and how the game
 ## is won.
 static func text(view: GameState, viewer: String, players: Array, battles: Dictionary, captures: Dictionary = {}) -> String:
@@ -146,9 +118,6 @@ static func text(view: GameState, viewer: String, players: Array, battles: Dicti
 	var standing := list.filter(func(r): return int(r.out_turn) == 0)
 	if standing.size() >= 2 and int(standing[0].provinces) > int(standing[1].provinces):
 		lines.append("Most land: %s." % ("you" if bool(standing[0].you) else String(standing[0].name)))
-	var race := LandWin.alert(view, viewer)
-	if not race.is_empty():
-		lines.append(String(race.short))
 	var fought := rival_lines(view, viewer, battles)
 	var taken := capture_lines(view, viewer, captures)
 	if fought.is_empty() and taken.is_empty():
@@ -170,6 +139,9 @@ static func text(view: GameState, viewer: String, players: Array, battles: Dicti
 		note += " Fighters are only those you can see now, and the ones you remember as last seen; there may be more."
 	lines.append(note)
 	lines.append(HOW_TO_WIN)
-	if LandWin.in_play(view):
-		lines.append(LandWin.rule_text(view))
+	if LandWin.in_play(view):  # the land win: the rule, and who is how near
+		lines.append(LandWin.rule_text(view.provinces.size()))
+		var c := LandWin.countdown(view, viewer)
+		if not c.is_empty():
+			lines.append(String(c.text))
 	return "\n".join(lines)

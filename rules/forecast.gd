@@ -2040,12 +2040,37 @@ static func dangers(state: GameState, viewer: String, province_id: String) -> Ar
 		d["from"] = from
 		d["who"] = " and ".join(from.map(func(pid): return "%s at %s" % [_foes_short(state, String(fid), String(pid)),
 			state.find_province(String(pid)).name]))
+		d["who_short"] = " and ".join(from.map(func(pid): return _foes_brief(state, String(fid), String(pid), state.find_province(String(pid)).name)))
 		d["text"] = _danger_text(state, viewer, p, d)
+		d["text_short"] = _danger_text(state, viewer, p, d, true)  # ticket 07: the army card's line; the kinds are in `text`, on its hover
 		out.append(d)
 	if _danger_cache.size() > 128:
 		_danger_cache.clear()
 	_danger_cache[key] = out
 	return out
+
+
+## Ticket 07: the same sighting in a few words, "the Aurel Crown's ~20 at Stonegate" (fog: "~18-22"; no kinds, they are on the hover).
+static func _foes_brief(state: GameState, fid: String, pid: String, place: String) -> String:
+	var name := TurnReportText.faction_short(state, fid)  # "the Clans"
+	var possessive := "%s%s" % [name, "'" if name.ends_with("s") else "'s"]
+	var n := 0
+	var seen := {}
+	var ruler := false
+	for a in state.armies:
+		if a.owner != fid or a.location != pid:
+			continue
+		n += a.units.size() + (1 if a.commander != null else 0)
+		ruler = ruler or a.ruler != null
+		if seen.is_empty():
+			seen = a.seen
+	if n <= 0:
+		return "%s ruler at %s" % [possessive, place]
+	var count := str(n)
+	if is_fog_view(state) and not seen.is_empty():
+		var total: Dictionary = seen.get("total", FogRules.round_count(0))
+		count = _range_words(total) if String(seen.get("level", "")) == FogRules.GLIMPSE else str(int(total.get("shown", 0)))
+	return "%s %s%s at %s" % [possessive, "" if count.is_valid_int() == false else "~", count, place]
 
 
 ## "about 20 (18-22) fighters of the Aurel Crown (Iron Knights, an Iron Colossus and a Knight Captain)": what you see of `fid`'s armies at
@@ -2255,11 +2280,12 @@ const IF_ATTACKED := "if they attack you here:"
 
 
 ## One plain sentence for a danger: who, from where, what they could do, and your odds in the one format.
-static func _danger_text(state: GameState, viewer: String, p: Province, d: Dictionary) -> String:
+static func _danger_text(state: GameState, viewer: String, p: Province, d: Dictionary, short: bool = false) -> String:
 	var where := "%s, your capital," % p.name if bool(d.capital) else p.name
-	var who := String(d.who)
+	var who := String(d.who_short) if short and d.has("who_short") else String(d.who)
 	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
 	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
+	var odds := odds_short(d.odds) if short else odds_text(d.odds)  # ticket 07: the card's line says the verdict; the hover, the whole of it
 	match String(d.kind):
 		"open":
 			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]
@@ -2267,46 +2293,19 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 			# Newcomer round 10 (t14): the scenario first, as the open-field danger says it, and "together" where armies from next door
 			# join those at the walls (the fort panel's own "if only those already at ... storm" line counts only the second).
 			var together := " together" if (d.get("from", []) as Array).size() > 1 else ""
+			if short:
+				return "Danger, %s %s. %s could storm %s%s.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), p.name, together, stake]
 			return "Danger, %s %s could storm %s this turn%s. Your odds of holding: %s.%s" % [IF_ATTACKED, who, where, together,
-				odds_text(d.odds), stake]
+				odds, stake]
 		"relief":
+			if short:
+				return "Danger: %s could relieve %s this turn and fight your besiegers in the open. Your odds: %s." % [who, p.name, odds]
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
-				who, p.name, odds_text(d.odds)]
+				who, p.name, odds]
 	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
-	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds_text(d.odds), RulerRules._cap(who), where, stake]
-
-
-## The race for land in `viewer`'s words (LandWin.alert), and, when the viewer is the one holding on, where the hold is exposed
-## (land_threats_text). The turn start's notice and the Chronicle's Needs you.
-static func land_alert(state: GameState, viewer: String) -> Dictionary:
-	var alert := LandWin.alert(state, viewer)
-	if bool(alert.get("you", false)) and String(alert.stage) == LandWin.HOLDING:
-		var exposed := land_threats_text(state, viewer)
-		if not exposed.is_empty():
-			alert.text = "%s %s" % [alert.text, exposed]
-	return alert
-
-
-## `viewer`'s own provinces a rival army it can see now stands next to, and whose, in words ("" for none): where a hold could break.
-## What was only remembered under fog is left out.
-static func land_threats_text(state: GameState, viewer: String) -> String:
-	var parts := []
-	for p in state.provinces:
-		if p.owner != viewer:
-			continue
-		var whose := []
-		for a in state.armies:
-			if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
-				continue
-			if (p.neighbors.has(a.location) or a.location == p.id) and not whose.has(a.owner):
-				whose.append(a.owner)
-		if not whose.is_empty():
-			whose.sort()
-			parts.append("%s (%s)" % [p.name, RulerRules._and_list(whose.map(func(f): return TurnReportText.faction_short(state, f)))])
-	if parts.is_empty():
-		return ""
-	parts.sort()
-	return "Rival armies you can see could march on %s of yours this turn: %s." % [LandWin._provinces(parts.size()), RulerRules._and_list(parts)]
+	if short:
+		return "Danger, %s %s. %s could attack here.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), stake]
+	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), where, stake]
 
 
 ## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has
@@ -3248,8 +3247,8 @@ static func spell_worth(state: GameState, faction_id: String, spell_id: String) 
 	var each_now := chance_now / 100.0 * damage_now
 	var each_then := chance_then / 100.0 * damage_then
 	var less := each_now - each_then
-	var all_now := roundi(count * each_now)
-	var all_then := roundi(count * each_then)
+	var all_now := PortableMath.round_i(count * each_now)
+	var all_then := PortableMath.round_i(count * each_then)
 	var hitter_name := String(attacker.name)
 	var target_name := String(target.name)
 	var text := ""

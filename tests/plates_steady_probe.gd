@@ -496,3 +496,22 @@ func _a_press_stops_the_glide(board: Board3D) -> void:
 	_info("the press moved the camera %.1f; under the pointer at the press: '%s'; selected: '%s'" % [moved, under, map.selected_province_id])
 	_check(not under.is_empty() and map.selected_province_id == under, "a click during a glide selects what was under the pointer when it was pressed (%s, got %s)" % [under, map.selected_province_id])
 	_check(moved < 2.0, "the press doesn't jump the camera to the glide's end (moved %.1f)" % moved)
+	# The same on an army's plate, which takes the press itself. (The check above met the plate's edge in some runs and the land in others,
+	# and failed only then: the plates never stopped the glide.)
+	board.fit_whole(true)
+	await _frames(10)
+	board.focus_on("ashgate")
+	await _frames(2)
+	var plate: Control = board.overlay._army_plates.get("free-larkhill")
+	_check(plate != null and plate.is_visible_in_tree(), "Larkhill's army has a plate")
+	if plate == null:
+		return
+	_motion(plate.get_global_rect().get_center())
+	await _frames(1)
+	at = plate.get_global_rect().get_center()  # where it is as the button goes down: it slides with the land
+	rig_before = _rig_target()
+	_press(at, true)
+	await _frames(1)
+	moved = _rig_target().distance_to(rig_before)
+	_press(at, false)
+	_check(moved < 0.5, "a press on an army's plate stops the glide too (moved %.1f)" % moved)

@@ -157,7 +157,7 @@ static func branch_odds(preset_id: String, faction_id: String) -> Dictionary:
 		total += maxi(0, int(w[1]))
 	var out := {}
 	for w in weights:
-		out[String(w[0])] = roundi(100.0 * maxi(0, int(w[1])) / maxf(1.0, float(total)))
+		out[String(w[0])] = PortableMath.round_i(100.0 * maxi(0, int(w[1])) / maxf(1.0, float(total)))
 	return out
 
 

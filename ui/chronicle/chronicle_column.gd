@@ -140,6 +140,7 @@ func _build() -> void:
 	empty_label = Label.new()
 	empty_label.name = "Empty"
 	empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	empty_label.max_lines_visible = PlanPage.FOOT_LINES  # outside the scroll: see PlanPage.FOOT_LINES
 	empty_label.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
 	empty_label.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
 	read_page.add_child(empty_label)
@@ -430,6 +431,15 @@ func show_tab(tab: String) -> void:
 	plan_holder.visible = plan
 	read_tab.button_pressed = not plan
 	plan_tab.button_pressed = plan
+	refit.call_deferred()
+
+
+## The column at its anchored height again, once a page's lines have been measured at their real width: a page that asked for more than the
+## window for one frame (newcomer round 17: Read's first layout, just before the Plan showed) must not leave the column that tall.
+func refit() -> void:
+	if is_inside_tree() and size.y > get_parent_area_size().y + 0.5:
+		reset_size()
+		offset_bottom = 0.0
 
 
 func current_tab() -> String:

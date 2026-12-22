@@ -6,8 +6,9 @@ extends PanelContainer
 ## points at the thing to use, where it is:
 ##   1. march: click an army, then March on its card         (a MoveOrder is queued)
 ##   2. recruit: click your capital, then Recruit on its card (a RecruitOrder is queued)
-##   3. check them: the tray, then the Chronicle's Plan       (the Plan was shown: the seal opens it in a first game, UX-5)
-##   4. seal them                                             (the person ended the turn: the card then shows every step
+##   3. research: pick one, top left (a game with paths)      (a ResearchOrder is queued)
+##   4. check them: the tray, then the Chronicle's Plan       (the Plan was shown: the seal opens it in a first game, UX-5)
+##   5. seal them                                             (the person ended the turn: the card then shows every step
 ##                                                             ticked for a few seconds, over the board's playback, and goes)
 ## The next step to do is lit in gilt.
 ## and a link to the codex's "How to play" entry. In a game with rulers, paths, forts, fog, magic or independents one
@@ -39,7 +40,7 @@ extends PanelContainer
 ##
 ## API:
 ##   sync(session, view)        called by GameScreen whenever its HUD changes (orders, seat, turn): shows, ticks or hides
-##   steps() -> Dictionary      {"move": bool, "recruit": bool, "end_turn": bool}: what the card ticks now
+##   steps() -> Dictionary      {"move", "recruit", "research" (with paths), "plan", "end_turn": bool}: what the card ticks now
 ##   showing() -> String        the faction id whose card is up ("" while hidden or lingering)
 ##   lingering() -> bool, end_linger()   the moment after End turn, every step ticked, and its end
 ##   note_plan_seen(fid)        UX-9: the Plan was shown to `fid` (PlanHud says so): the third step ticks
@@ -67,6 +68,10 @@ const STEPS := [
 	{"id": "recruit", "title": "Recruit: click your capital, then Recruit",
 		"tip": "Click your capital (the crown on the board): its card opens. Press Recruit on the card, then a unit. The price is paid, and the unit joins you, when the turn resolves.",
 		"entry": "recruit"},
+	# Newcomer round 16: "I had ignored the top-left Research chip for 3 turns"; magic looked for a cast button that isn't there.
+	{"id": "research", "title": "Research: top left, pick one", "needs": "paths",
+		"tip": "Press Research (top left) and choose what your people learn next. It costs no gold: your land pays research points every turn, and if you choose nothing it goes on by itself with what it thinks best. Spells are learned there too, and there is no button to cast them in battle: your mages, and some rulers, cast them by themselves.",
+		"entry": "research_order"},
 	{"id": "plan", "title": "Check them: the tray, then the Plan",
 		"tip": "Every order is a numbered token in the tray along the bottom; hover one for its forecast. The Chronicle's Plan reads them all back as sentences, each with its forecast: in your first game the End turn seal opens it first.",
 		"entry": "turn_review"},
@@ -87,7 +92,7 @@ const SYSTEMS := [
 		"tip": "Forts have levels and walls. You recruit at any fort you own, and an army that marches into an enemy fort with a garrison inside besieges it instead of fighting."},
 	{"id": "fog", "name": "Fog of war", "rest": "you see only near your land", "entry": "fog_of_war",
 		"tip": "You see exactly only where you own land or have an army; next to that you glimpse armies roughly (two away from forts, commanders, rulers and scouts); beyond, only what you saw last. That is what \"glimpsed\" and \"never seen\" mean on the map. Fog changes what you are shown, never the rules."},
-	{"id": "magic", "name": "Magic", "rest": "spells, mages and rituals", "entry": "magic",
+	{"id": "magic", "name": "Magic", "rest": "spells cast themselves in battle", "entry": "magic",
 		"tip": "You learn spells by research. Mages cast them by themselves in every round of a battle, and rituals are orders you pay for in gold."},
 	{"id": "independents", "name": "Independents", "rest": "garrison the neutral land", "entry": "independents",
 		"tip": "Every neutral province starts with a garrison of free fighters who answer to no ruler. To take a province you must beat its garrison in battle."},
@@ -183,8 +188,8 @@ func unfolded_height() -> float:
 	if not _folded:
 		return h
 	var sep := float((get_node("Box") as VBoxContainer).get_theme_constant("separation"))
-	for id in step_checks:
-		var check: Control = step_checks[id]
+	for step in active_steps():
+		var check: Control = step_checks[String(step.id)]
 		if not check.visible:
 			h += check.get_combined_minimum_size().y + sep
 	if not goal_label.visible and not goal_label.text.is_empty():
@@ -233,7 +238,8 @@ func explains_fog() -> bool:
 ## What the card ticks now.
 func steps() -> Dictionary:
 	var out := {}
-	for id in step_checks:
+	for step in active_steps():
+		var id := String(step.id)
 		out[id] = (step_checks[id] as CheckBox).button_pressed
 	return out
 
@@ -252,12 +258,15 @@ func lingering() -> bool:
 static func step_states(orders: Array, ended: bool, plan_seen: bool = false) -> Dictionary:
 	var moved := false
 	var recruited := false
+	var researched := false
 	for o in orders:
 		if o is MoveOrder:
 			moved = true
 		elif o is RecruitOrder:
 			recruited = true
-	return {"move": moved, "recruit": recruited, "plan": plan_seen or ended, "end_turn": ended}
+		elif o is ResearchOrder:
+			researched = true
+	return {"move": moved, "recruit": recruited, "research": researched, "plan": plan_seen or ended, "end_turn": ended}
 
 
 ## UX-9: the Plan was shown to `fid` (the seal opened it, or the Chronicle's Plan tab was pressed): its step ticks.
@@ -273,11 +282,16 @@ func note_plan_seen(fid: String) -> void:
 
 ## The id of the step lit as the one to do next: the first one not ticked ("" when every one is).
 func next_step() -> String:
-	for step in STEPS:
+	for step in active_steps():
 		var check: CheckBox = step_checks[String(step.id)]
 		if not check.button_pressed:
 			return String(step.id)
 	return ""
+
+
+## The steps of this game: a step that "needs" a system (Research needs paths) is left out of a game without it.
+func active_steps() -> Array:
+	return STEPS.filter(func(s): return not s.has("needs") or _systems.has(String(s.needs)))
 
 
 ## The system lines for a game: the entries of SYSTEMS whose system is on in `view`, in order.
@@ -328,16 +342,13 @@ func _show_for(session: GameSession, view: GameState, fid: String, turn: int) ->
 
 ## The goal line for `fid` on `view` (its own capital is public): "If Crownkeep falls, you lose the game." "" without a capital it holds.
 static func goal_text(view: GameState, fid: String) -> String:
-	var text := Forecast.capital_stake_text(view, fid)
-	if LandWin.in_play(view):  # a game of three with the land win: both ways to win, from the first turn
-		text += "%sStand last to win. %s" % ["" if text.is_empty() else " ", LandWin.rule_text(view)]
-	return text
+	return Forecast.capital_stake_text(view, fid)
 
 
 func _tick(states: Dictionary) -> void:
 	var done := 0
 	var lit := false
-	for step in STEPS:
+	for step in active_steps():
 		var id := String(step.id)
 		var on: bool = states.get(id, false)
 		var check: CheckBox = step_checks[id]
@@ -347,7 +358,7 @@ func _tick(states: Dictionary) -> void:
 		check.add_theme_color_override("font_disabled_color", UiPalette.POSITIVE if on else (UiPalette.GILT if next else UiPalette.TEXT_PRIMARY))
 		if on:
 			done += 1
-	progress_label.text = "%d of %d" % [done, STEPS.size()]
+	progress_label.text = "%d of %d" % [done, active_steps().size()]
 	_apply_fold()
 
 
@@ -357,8 +368,9 @@ func _apply_fold() -> void:
 	# its facts at 125% (tests/test_table_geometry.gd).
 	goal_label.visible = not _folded and not goal_label.text.is_empty()
 	var next := next_step()
+	var active := active_steps().map(func(s): return String(s.id))
 	for id in step_checks:
-		(step_checks[id] as Control).visible = not _folded or id == next
+		(step_checks[id] as Control).visible = active.has(id) and (not _folded or id == next)
 	_refresh_systems()
 
 

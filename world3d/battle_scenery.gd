@@ -103,8 +103,10 @@ func _pieces(kind: String, style: String, list: Array, colour: Color, scale_by: 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = pc["mesh"]
 	mm.instance_count = list.size()
+	Models.whiten(mm)
 	for i in list.size():
 		var e: Dictionary = list[i]
 		var p: Vector2 = e["pos"]
@@ -128,6 +130,7 @@ func _tents(list: Array, style: String, colour: Color) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	var sc := 1.0
 	var lift := Vector3.ZERO
 	var tex: Variant = null
@@ -140,6 +143,7 @@ func _tents(list: Array, style: String, colour: Color) -> void:
 	else:
 		mm.mesh = Kit.tent(style)
 	mm.instance_count = list.size()
+	Models.whiten(mm)
 	for i in list.size():
 		var tn: Dictionary = list[i]
 		var p: Vector2 = tn["pos"]
@@ -161,8 +165,10 @@ func _fires(list: Array) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = Kit.campfire()
 	mm.instance_count = list.size()
+	Models.whiten(mm)
 	for i in list.size():
 		mm.set_instance_transform(i, Transform3D(Basis(), list[i]))
 		mm.set_instance_custom_data(i, Color.WHITE)

@@ -92,8 +92,6 @@ func _clans_besieging(clans: Array, garrison: Array) -> GameState:
 
 
 func test_a_storm_at_the_threshold_and_not_below() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	var seen := {"storm": 0, "wait": 0}
 	for clans in [F.units("war_bear", 2), F.units("war_bear", 4), F.units("war_bear", 7), F.units("war_bear", 10)]:
 		var s := _clans_besieging(clans, F.units("spearmen", 4) + ["knight_captain"])
@@ -105,12 +103,9 @@ func test_a_storm_at_the_threshold_and_not_below() -> void:
 		seen["storm" if stormed else "wait"] += 1
 		_assert_legal(s, CLANS, orders, "%d War Bears" % clans.size())
 	assert_true(seen.storm > 0 and seen.wait > 0, "both sides of the threshold were tried: %s" % str(seen))
-	AIPlayer.guard = shipped
 
 
 func test_a_relief_stepping_back_does_not_draw_the_computer_into_a_losing_siege() -> void:
-	var shipped := AIPlayer.guard  # the capital guard would call this army home (its own test: test_ai_guard.gd); here its own rule alone is measured
-	AIPlayer.guard = ""
 	# The Clans' army at Blackwood could besiege Stonegate: it would lose a storm, but it beats the garrison in the
 	# open. A strong Crown army stands 1, 2 or 3 moves away; it is a reason not to besiege while it is within REACH moves.
 	for spot in [["westwatch", false], ["crownkeep", false], ["rivermarch", true]]:
@@ -130,7 +125,6 @@ func test_a_relief_stepping_back_does_not_draw_the_computer_into_a_losing_siege(
 		assert_eq(not into.is_empty(), spot[1], "a relief army at %s (%d moves away): %s" % [spot[0],
 			_dist(s, spot[0], "stonegate"), "besiege" if spot[1] else "don't besiege"])
 		_assert_legal(s, CLANS, orders, spot[0])
-	AIPlayer.guard = shipped
 
 
 func _dist(s: GameState, a: String, b: String) -> int:

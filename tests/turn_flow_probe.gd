@@ -150,15 +150,18 @@ func _turn_22() -> void:
 	await _wait_playback(b)
 	# Ticket 15 (the owner's ruling, 2026-12-11) moved this replayed game at turn 13: the Crown's relief of Crownkeep now fights beside
 	# the garrison and lives, so by turn 22 the capital holds about 53 behind its walls and the Clans' host leaves them for Highcrag. The
-	# siege is lifted, nothing threatens the capital, and no Danger notice comes: the capital's card comes up after the playback instead.
+	# siege is lifted and no Danger notice comes: the capital's card comes up after the playback. 12-21: over it, the one notice that they
+	# can be back in two turns (ThreatWatch), which no one said before.
 	var st: GameState = g.session.state_for(g.session.current_player())
 	_check(not SiegeRules.is_besieged(st, "crownkeep"), "after it, the siege of Crownkeep is lifted (the Clans left its walls)")
-	_check(not g.notice_up(), "so no turn notice comes: %s" % g.notice_title.text)
+	_check(g.notice_up() and g.notice_title.text.contains("can reach Crownkeep in 2 turns"), "the one notice says they can be back: %s" % g.notice_title.text)
 	if g.chronicle_hud.is_open():
 		_check(g.chronicle_opened_by_itself(), "a Chronicle open now opened by itself")
 	_check(g.map.cards.visible and g.map.selected_province_id == "crownkeep", "the capital's card comes up after the playback")
 	await _key(KEY_ESCAPE)
-	_check(not g.map.cards.visible and not g.chronicle_hud.is_open(), "one Esc closes it (and a Chronicle the turn opened), the newest thing open")
+	_check(not g.notice_up() and g.map.cards.visible, "one Esc closes the notice, the newest thing open, and leaves the card")
+	await _key(KEY_ESCAPE)
+	_check(not g.map.cards.visible and not g.chronicle_hud.is_open(), "the next Esc closes the card (and a Chronicle the turn opened)")
 
 
 ## Esc down a stack of open things: the notice again, a lens, Research, the codex over it; then the menu.

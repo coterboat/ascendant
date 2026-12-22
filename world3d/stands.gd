@@ -269,6 +269,7 @@ func _mm(nm: String, mesh: Mesh, tex: Texture2D = null) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.name = nm
@@ -288,6 +289,7 @@ func _fill(mi: MultiMeshInstance3D, rows: Array) -> void:
 	var mm := mi.multimesh
 	if mm.instance_count != rows.size():
 		mm.instance_count = rows.size()
+		Models.whiten(mm)
 	for j in rows.size():
 		mm.set_instance_transform(j, rows[j][0])
 		mm.set_instance_custom_data(j, rows[j][1])

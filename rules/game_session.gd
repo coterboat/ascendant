@@ -510,6 +510,15 @@ func history() -> Array:
 	return _history.duplicate(true)
 
 
+## Ticket 02: what `faction_id` itself ordered in the last resolved turn, as recorded: its own orders only (a per-viewer accessor: the screens
+## read this and never history(), which holds every faction's orders, so a fog game's screen can't read a rival's). [] before any turn.
+func last_orders_of(faction_id: String) -> Array:
+	if _history.is_empty():
+		return []
+	var orders: Dictionary = _history[_history.size() - 1].get("orders", {})
+	return (orders.get(faction_id, []) as Array).duplicate(true)
+
+
 ## Each faction's ruler build at the start of the game (M2): {faction id: {"ruler", "ruler_name",
 ## "kept_power", "mandates", "mandate_names", "status", "generation"}}. {} in a game without rulers.
 func builds() -> Dictionary:
@@ -615,6 +624,28 @@ func cancel_order(index: int) -> String:
 			"order" if count == 1 else "orders"]
 	_removed = _books[fid].cancel(_state, fid, index).map(func(d): return String(d.text))
 	return ""
+
+
+## Ticket 01: the number the current player's order at `index` wears this turn (OrderBook.number_of): it stays when other orders
+## are cancelled. 0 for a realm order or no order.
+func order_number(index: int) -> int:
+	var fid := current_player()
+	if not _books.has(fid):
+		return 0
+	var list: Array = _books[fid].orders_for(fid)
+	return _books[fid].number_of(fid, list[index]) if index >= 0 and index < list.size() else 0
+
+
+## Ticket 01: the numbers of the current player's orders cancelled this turn that still stand as gaps (OrderBook.number_gaps).
+func order_number_gaps() -> Array:
+	var fid := current_player()
+	return _books[fid].number_gaps(fid) if _books.has(fid) else []
+
+
+## Ticket 01: the current player's order at `index` takes `number` (a changed road move keeps its number; OrderBook.keep_number).
+func keep_order_number(index: int, number: int) -> bool:
+	var fid := current_player()
+	return _books.has(fid) and _books[fid].keep_number(fid, index, number)
 
 
 ## Ends the current player's turn: hands off to the next seat, or resolves the turn after the last. A person who ends the

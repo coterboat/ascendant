@@ -130,11 +130,15 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
-	# The bench plays both sides of the capital guard on the same seeds by setting ASCENDANT_AI ("off", or one of AIPlayer.GUARDS).
-	# Unset, the game plays as it ships.
+	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
+	if OS.get_environment("ASCENDANT_MAP") == "new":
+		options = options.duplicate()
+		options["map"] = MapGen.id_for(seat_factions.size(), game_seed)
+	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
+	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
 	if not ai_switch.is_empty():
-		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
+		AIPlayer.guard = ai_switch
 	var result := {
 		"seed": game_seed, "seats": seat_factions.duplicate(), "policies": policy_names.duplicate(),
 		"turn_cap": turn_cap, "finished": false, "winner": "", "winner_seat": 0, "draw": false, "turns": 0, "battles": [],
@@ -257,8 +261,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var magic: bool = options.get("magic", false)
 	var paths: bool = options.get("paths", false) or magic
 	var rulers: bool = options.get("rulers", false) or paths
-	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "land_win": options.get("land_win", false), "sieges": options.get("sieges", false),
-		"independents": options.get("independents", false), "fog": options.get("fog", false)}
+	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
+		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false)}
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
 		return null
@@ -429,8 +433,8 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		var v := session.victory()
 		result.winner = str(v.get("winner", ""))
 		result.draw = bool(v.get("draw", false))
+		result["by_land"] = bool(v.get("land", false))
 		result.winner_seat = seat_factions.find(result.winner) + 1
-	result["by_land"] = not session.victory().get("land", {}).is_empty()  # LandWin
 	result["fallen_order"] = session.fallen_order()  # three seats: who went out when ([] in a two-seat game)
 	for f in final_state.factions:
 		result.final_gold[f.id] = f.gold
@@ -717,7 +721,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
-				and not (LandWin.in_play(state) and type == LandWin.EVENT) \
+				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)

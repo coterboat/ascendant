@@ -5,9 +5,6 @@ extends RefCounted
 ## faction stands: the last one standing wins, and if the last two fall in the same turn it is a draw. A faction that is out
 ## counts as fallen whoever holds its capital now ("captor" is who took it, "turn" when it went out).
 ##
-## The land win (LandWin, games of three): a faction that has held its share of the map long enough wins while others still stand;
-## check() then carries "by_land": true, and summary() a "land" entry. A turn that also leaves one faction standing is won that way.
-##
 ##   VictoryCheck.check(state, player_ids) -> {"over", "winner", "draw", "fallen", "standing"}
 ##
 ## Checked by GameSession on the new state after every turn's resolution. A player has lost when
@@ -46,9 +43,9 @@ static func check(state: GameState, player_ids: Array) -> Dictionary:
 		else:
 			standing.append(f.id)
 	var over := not fallen.is_empty() and standing.size() <= 1
-	var by_land := "" if over else LandWin.winner(state)
-	if not by_land.is_empty():  # LandWin: the share held long enough, whoever still stands
-		return {"over": true, "winner": by_land, "draw": false, "fallen": fallen, "standing": standing, "by_land": true}
+	var by_land := LandWin.winner(state) if not over else ""  # the land win: the last faction standing comes first
+	if not by_land.is_empty():
+		return {"over": true, "winner": by_land, "draw": false, "fallen": fallen, "standing": standing, "land": true}
 	return {
 		"over": over,
 		"winner": standing[0] if over and standing.size() == 1 else "",
@@ -97,15 +94,7 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 	if EliminationRules.in_play(state):
 		order = EliminationRules.fallen_order(state)
 		var fell := fallen_text(state, order)
-		if result.get("by_land", false):
-			var w := state.land_win
-			text = "%s win on turn %d by land: they held %d or more of the %d provinces at the end of %s (turns %d to %d; %d now). The game lasted %s.%s" % [
-				Serial.cap(EliminationRules.the_name(state, winner)), turn, int(w.need), state.provinces.size(), LandWin.turns_words(int(w.hold)),
-				int(w.since), turn, int(held.get(winner, LandWin.land_of(state, winner))), length, " " + fell if not fell.is_empty() else ""]
-			cause = "land_held"
-			codex = LandWin.CODEX
-			involved = [winner]
-		elif draw:
+		if draw:
 			var last := order.filter(func(o): return int(o.turn) == turn).map(func(o): return EliminationRules.the_name(state, o.faction))
 			text = "%s fell in the same turn, turn %d, so the game is a draw after %s. %s" % [Serial.cap(RulerRules._and_list(last)),
 				turn, length, fell]
@@ -113,6 +102,13 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 			codex = "simultaneous_capture"
 			involved = players.duplicate()
 			involved.sort()
+		elif result.get("land", false):
+			text = "%s win by land on turn %d, after %s: they held %d or more of the %d provinces at the end of %d turns in a row.%s" % [
+				Serial.cap(EliminationRules.the_name(state, winner)), turn, length, LandWin.need(state), state.provinces.size(),
+				LandWin.HOLD, " " + fell if not order.is_empty() else " Nobody's capital had fallen."]
+			cause = "land"
+			codex = LandWin.CODEX
+			involved = [winner]
 		else:
 			text = "%s win on turn %d, the last faction standing, after %s. %s" % [Serial.cap(EliminationRules.the_name(state, winner)),
 				turn, length, fell]
@@ -148,15 +144,14 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 		"over": true, "winner": winner, "draw": draw, "turn": turn, "turns_played": turns_played,
 		"battles": battles, "provinces_held": held, "captures": captures, "text": text, "event": event,
 	}
-	if result.get("by_land", false):
-		out["land"] = {"held": int(held.get(winner, 0)), "need": LandWin.need(state), "total": state.provinces.size(),
-			"hold": int(state.land_win.hold), "since": int(state.land_win.since)}
-		event.numbers["land"] = out.land.duplicate()
 	if not player_builds.is_empty():
 		out["builds"] = player_builds
 		event.numbers["builds"] = player_builds.duplicate(true)
 	if not order.is_empty() or EliminationRules.in_play(state):
 		out["fallen_order"] = order
+		if result.get("land", false):
+			out["land"] = true
+			event.numbers["land"] = true
 		event.numbers["fallen_order"] = order.duplicate(true)
 	return out
 

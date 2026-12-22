@@ -971,8 +971,8 @@ static func cross_check(battle_log: Dictionary, report: Dictionary) -> Array:
 			["attacks", int(totals[si].attacks)], ["hits", int(totals[si].hits)], ["damage_dealt", int(totals[si].dealt)]]
 		var tot: Dictionary = totals[si]
 		if tot.attacks > 0:
-			checks.append(["hit_rate", roundi(100.0 * tot.hits / tot.attacks)])
-			checks.append(["expected_hit_rate", roundi(float(tot.chance_sum) / tot.attacks)])
+			checks.append(["hit_rate", PortableMath.round_i(100.0 * tot.hits / tot.attacks)])
+			checks.append(["expected_hit_rate", PortableMath.round_i(float(tot.chance_sum) / tot.attacks)])
 		for c in checks:
 			var want = sr.get(c[0])
 			if want is bool or c[1] is bool:

@@ -13,6 +13,7 @@ extends "res://tests/test_case.gd"
 ## Expected values come from the data (Vision, FogView, FortData, Breakdown) and the states, never hardcoded.
 
 const Vision := preload("res://world3d/vision.gd")
+const BoardOverlayScript := preload("res://world3d/board_overlay.gd")
 const Kit := preload("res://tests/fog_test_kit.gd")
 const F := preload("res://tests/siege_fixtures.gd")
 const WorldKit := preload("res://world3d/kit.gd")
@@ -346,7 +347,8 @@ func test_every_plate_carries_its_tooltip_and_codex_link_by_mouse_and_by_focus()
 				# by keyboard focus: the plate opens, the focus tip shows the same words, F1 and Enter work
 				plate.focus_entered.emit()
 				assert_true(o.plate_active(pid) and o._focus_tip != null and o._focus_tip.visible, "%s: focus opens it and shows the tip" % where)
-				assert_eq(o._focus_label.text, o.plate_tooltip(pid), "%s: the focus tip is the plate's tooltip" % where)
+				assert_eq(o._focus_label.text, o.focus_text(pid), "%s: the focus tip is the plate's tooltip, without how the board draws it" % where)
+				assert_true(o._focus_label.text.length() < o.plate_tooltip(pid).length(), "%s: and shorter" % where)
 				asked.clear()
 				var f1 := InputEventKey.new()
 				f1.keycode = KEY_F1
@@ -628,3 +630,15 @@ func test_tab_arrows_f1_enter_and_the_mouse_reach_the_plates() -> void:
 	assert_eq(r.right_click, [r.right_click_want], "a right-click on it opens its codex entry")
 	assert_true(bool(r.mouse_left_closes), "and the detail closes when the mouse leaves")
 	assert_true(bool(r.left_click_releases_focus), "a left click leaves the keyboard focus out of it")
+
+
+## Newcomer round 16 (t07): the keyboard focus's tip lay under the toolbar, and the plates drew over its words.
+func test_the_focus_tip_stays_in_the_open_part_of_the_board() -> void:
+	var free := Rect2(488, 112, 1104, 700)
+	var tip := Vector2(400, 260)
+	for plate in [Rect2(840, 500, 140, 50), Rect2(840, 700, 140, 50), Rect2(500, 120, 140, 50), Rect2(1450, 400, 140, 50)]:
+		var at: Vector2 = BoardOverlayScript.tip_spot(plate, tip, free)
+		assert_true(free.encloses(Rect2(at, tip)), "plate %s: tip at %s is clear of the toolbar and the card" % [plate, at])
+		assert_false(Rect2(at, tip).intersects(plate), "and never over its own plate (%s)" % plate)
+	var tall: Vector2 = BoardOverlayScript.tip_spot(Rect2(840, 430, 140, 50), Vector2(400, 330), free)
+	assert_true(free.encloses(Rect2(tall, Vector2(400, 330))), "no room below or above: beside it (%s)" % tall)

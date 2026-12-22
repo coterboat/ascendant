@@ -30,8 +30,6 @@ func _samples(s: GameState) -> Array:
 	# three seats (EliminationRules): a faction going out is told to everyone, whole
 	with.call("faction_out", ["fangridge"], [CLANS, CROWN], [], {"capital": "fangridge", "by": CROWN, "armies": 2, "provinces": 3, "turn": 4},
 		"faction_out")
-	# LandWin: the race for land is told to everyone, whole
-	with.call("land_race", [], [CLANS], [], {"land": 12, "need": 12, "total": 18, "hold": 2, "turn": 4, "win_turn": 5, "to_break": 1}, "land_win")
 	with.call("vassal_contested", ["thornvale"], [CLANS, CROWN], [], {"income": 6})
 	with.call("ruler_died", ["thornvale"], [CLANS], ["beasts-2"], {"ruler": "thornmane_avatar", "kind": "god", "name": "the Great Thornmane",
 		"generation": 1, "kept_power": 7, "successor_turn": 9, "successor_power": 5, "won": true})
@@ -134,6 +132,21 @@ func test_every_event_type_follows_the_audience_table() -> void:
 	for e in border.events:
 		for v in Kit.SEATS:
 			_expect(e, v, FogRules.filter_events([e], v, border.before, border.after), border.before)
+		types[String(e.type)] = true
+	# The win by land (LandWin): both its announcements, made by the rule itself in a game of three, reach every seat whole.
+	var three := GameState.create(8, [CROWN, CLANS, "candlewake"], {"fog": true, "land_win": true}, {}, [], "noonfork")
+	var land_events := []
+	var taken := three.provinces.filter(func(p): return p.owner.is_empty()).slice(0, LandWin.need(three) - 1)
+	for p in taken:
+		p.owner = CLANS
+	LandWin.step(three, land_events)
+	for p in taken:
+		p.owner = ""
+	LandWin.step(three, land_events)
+	assert_eq(land_events.map(func(e): return e.type), [LandWin.LEAD, LandWin.BROKEN])
+	for e in land_events:
+		for v in [CROWN, CLANS, "candlewake"]:
+			_expect(e, v, FogRules.filter_events([e], v, three, three), three)
 		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)

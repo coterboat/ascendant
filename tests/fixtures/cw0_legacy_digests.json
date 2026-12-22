@@ -140,8 +140,8 @@
 		},
 		"magic_crown_first": {
 			"dice": "b1244545ead9b29825ed0dbb4baecf28",
-			"final": "cbbf24a531c78594d7075bb75e090fa3",
-			"record": "c01af95392589d66d929cff1cbfa6fe0",
+			"final": "a787668c12a170d88ef6bfa37ca1f207",
+			"record": "1d6a2842990e8e19357f30ff4f8debdb",
 			"refused": 0,
 			"start": "7a5c530edb4face47f99d56518801bb3",
 			"turns": [
@@ -167,43 +167,43 @@
 				},
 				{
 					"dice": "3138a79c01ff62bbdb6c2983d53ac2af",
-					"events": "909408f8001abce6b728800182d3d3aa",
-					"state": "1b580e2d6a85036990a5f806b396a623"
+					"events": "4b69a1dd3f185707563992c6a1b1ebb8",
+					"state": "a047c2cd72f23fd807b781c5a36b30be"
 				},
 				{
-					"dice": "010f6dfcc153975bffd4b9c82992e9ec",
-					"events": "989d882ef561cb8c68b00b0ec1732e2b",
-					"state": "5d9cf06e185bda6d82ac2657951dfbb0"
+					"dice": "29d6491686287394ea173d04c00191b2",
+					"events": "33b9ebf4d9f22503bd60b0dac054bc4c",
+					"state": "333da490554319c3c75fd484ddb23cb8"
 				},
 				{
-					"dice": "d48ad58f16792023f5d1c71da5090593",
-					"events": "8ec082aa6867634f3d6e4b0130eaaed1",
-					"state": "60b780e9b1aac67b68b7261840a9c4f0"
+					"dice": "643d13431629f230f9889b7840c29bdb",
+					"events": "97c9d20760748d4fff7028a5c04ac686",
+					"state": "0ce696a35c3433fb64fdb67c3ef79dfe"
 				},
 				{
-					"dice": "d22456d010990df66966adc8bbfd96fc",
-					"events": "5a133ad5ee86278da111633bbfbac08b",
-					"state": "e908e431ee67a7fe1808d2aa8152b7df"
+					"dice": "3a2aa01a75cc80bc9d24e435ef7a1a42",
+					"events": "189f2d6c95e154b58cb862a83e9bf94a",
+					"state": "0882df7457be07f43ec0cf95354903ad"
 				},
 				{
-					"dice": "02a8a6ce85bcc56bac045220d86198a1",
-					"events": "479ccfb6d2d4b508618bbeb5d4115373",
-					"state": "142d714902249129e7997e80f1f875dd"
+					"dice": "2332fa59f81ce0831e87d7dfce9c6bda",
+					"events": "82d1404f2cf8bbdd72cff175d97801d5",
+					"state": "1c4db73aff9feeb37386570dc754a952"
 				},
 				{
-					"dice": "d74c7f7f0a3fe3fda139365d453f774a",
-					"events": "0516f3b5b911094b6865348f4cf566e6",
-					"state": "d79e05659af199ae2eb6fc7cbd54fb1f"
+					"dice": "f61d9a81967eba9310f2c40924c21663",
+					"events": "38740a587da312fa5e1eedc2a785676b",
+					"state": "9f38efe8ce48fa68dd84264f46c24fef"
 				},
 				{
-					"dice": "2c94ad8a9ffb6ea18f59d4a2b8835afb",
-					"events": "f83b327dab9832e142df7345074d76c9",
-					"state": "205231b37f090b9bf00b1ef9b0879e79"
+					"dice": "f9885f2e44363810b4f438a175a58310",
+					"events": "79c724f70e4ba4553273e73474b19203",
+					"state": "5f0fd49a01950c0dff57aa721a8160e5"
 				},
 				{
-					"dice": "075befee047f3ca6f4e89120ca30c8aa",
-					"events": "06d1698cc3a9534a467a2ff9dfb420cb",
-					"state": "cbbf24a531c78594d7075bb75e090fa3"
+					"dice": "be175d66d1fb51a8b286831ee58c0c4f",
+					"events": "eeff937721d60c0d0bbcf9f3f7469a91",
+					"state": "a787668c12a170d88ef6bfa37ca1f207"
 				}
 			]
 		},
@@ -485,8 +485,8 @@
 		},
 		"magic_ind_fog_clans_first": {
 			"dice": "e3d519f366a6d89d2c6daf0a8e5a9a98",
-			"final": "98452724ad69ef797b3da6e02a7e2814",
-			"record": "ce459698ee3f26b656489b814628b3c1",
+			"final": "fb6b683aa0034cf051cae417614ef899",
+			"record": "af04b21b5745a0569ecca0787e6a7882",
 			"refused": 0,
 			"start": "c2b6ffd2a0afed7b8705e9eec9f35225",
 			"turns": [
@@ -547,15 +547,15 @@
 				},
 				{
 					"dice": "5a3e9ae363ff495fd98dd0f29688cf94",
-					"events": "bfeaaee404f3fa6121dbb944a7023178",
-					"state": "98452724ad69ef797b3da6e02a7e2814"
+					"events": "ef0032c4c25495d2ab900c1a8d89f174",
+					"state": "fb6b683aa0034cf051cae417614ef899"
 				}
 			]
 		},
 		"magic_ind_fog_crown_first": {
 			"dice": "b77cbb8482e4143f4a3b9b2c21b5b8fc",
-			"final": "0345ae49067e90c7f23b373449291f29",
-			"record": "64c40ec89633eaf169e3d6833ca623bd",
+			"final": "1ed0a801553c27ee17fb1d40002d3027",
+			"record": "f3a89ad4792d075436c5ff0a5ec27b11",
 			"refused": 0,
 			"start": "6ecc1975390da324e2b5150992de305a",
 			"turns": [
@@ -576,48 +576,48 @@
 				},
 				{
 					"dice": "74cae0e76c48db86732c2dc52a331232",
-					"events": "3f206a7d035e2a0313177eb06781ce08",
-					"state": "2ca941e37e1fb8e179198b6f7bff5cb5"
+					"events": "2f698f69cc334a4374727c8013d49635",
+					"state": "013eef56fe1e56a221a3508e74c892d3"
 				},
 				{
 					"dice": "682f5e5f952f6f4717c6950bc61037f1",
-					"events": "aa9c7e0614f50e806adeba08ac406fc4",
-					"state": "112c286db5385583869f35c21ef861ff"
+					"events": "dba55a4713af13ef555d8d2b0da4c7b8",
+					"state": "0765f902ae4e7c46db9c550079fa989c"
 				},
 				{
 					"dice": "77e78bef419189e5bd1c36268d1311fd",
-					"events": "f0e53d3d2252491c5e8d6c21677f6bfb",
-					"state": "b670e2929c586b577bd020c3a2aa5bad"
+					"events": "b60f2d40152a48b28a380562f26a1943",
+					"state": "cb823f863996e4f6a86fabcb4db7a87a"
 				},
 				{
 					"dice": "3ab29f277e2c479cda07ed6aa0da2f0b",
-					"events": "1f3693351d937229157a2bdb27cc90ed",
-					"state": "857cd5ca8c0efe1a8adf9492d2eb57cb"
+					"events": "aabb02bc8582e9f9bcb262aa4db728bf",
+					"state": "95095b7a2c79fae9c6c1ee54534f7a80"
 				},
 				{
 					"dice": "e7a1ecac5930bfba0344d674cc1788c9",
-					"events": "4be7caffe70beefa34a8b04bd98794fe",
-					"state": "1807bff9b9d19499e7de5057507c6645"
+					"events": "7f8945de4a281ddab10988eaa2f53ab3",
+					"state": "2aa931d7e3ce94e25c01a2e85c4f0e5c"
 				},
 				{
 					"dice": "ddd5c3d943d3499d00b911af988cb654",
-					"events": "ce9b0de907777528b180c33da5722de6",
-					"state": "368789bc4857f44cc2290a8fd94b2ae1"
+					"events": "400ab0a870c563e377412ad6843d3648",
+					"state": "4f326eab433b2c7eb01bf2b6524d0326"
 				},
 				{
 					"dice": "b4c6eae0c1b7153efd52b34ec6f9235d",
-					"events": "c4a24e5c7eb312ad153e6a54662a956c",
-					"state": "7e67bc09f9720497bb46b46492142f7c"
+					"events": "061b1c89ce2933a134753587a3e7ab1d",
+					"state": "0d1a167383c0f42424edb0ee78dbcb7c"
 				},
 				{
 					"dice": "0a6355126270195dd0f48436f236fa6d",
-					"events": "f84f3542e7f54e68df9d02d828c841c8",
-					"state": "9aa74ae00d0daff75455c7c5d2a073fa"
+					"events": "31a2bfd735f0f2c9664d628e18f9ff71",
+					"state": "8d0d9aba3190d75d049a2a837ce34e0b"
 				},
 				{
-					"dice": "f26e807238af724f1a41f9b574eae412",
-					"events": "9a6e215dc209b4a8ed53a861f4d0e6b0",
-					"state": "0345ae49067e90c7f23b373449291f29"
+					"dice": "88e9a2b09e305db1790c1ec39cd5d22d",
+					"events": "3c3e607feb1b21df1a8607a203ec8a8d",
+					"state": "1ed0a801553c27ee17fb1d40002d3027"
 				}
 			]
 		},
@@ -692,8 +692,8 @@
 		},
 		"magic_sieges_clans_first": {
 			"dice": "d62dd99f708a22f6ad9d8191ac1a5502",
-			"final": "dec802c9c91485a3493850900581d11d",
-			"record": "9999ee3d83611e8549844df952aaa549",
+			"final": "3d5bce6981061a949880d7784ae97119",
+			"record": "2f5cfe3059ba138e6bcae8089e4ccc27",
 			"refused": 0,
 			"start": "64d2e3bd174ae92deaf5ddb13f6c44ce",
 			"turns": [
@@ -719,50 +719,50 @@
 				},
 				{
 					"dice": "0a3e9de59ab994018590881e5e7ee593",
-					"events": "88918b83b54c818b099a3a1689520515",
-					"state": "e7049fc58b58313bc3cbd3007525ee3b"
+					"events": "d16606ce3736b9007508e979a38b2da4",
+					"state": "0da62e87c5755e7c23d2b9b23e12ba43"
 				},
 				{
-					"dice": "f603b9e66f12d97f5c72f54f665b7937",
-					"events": "1b930827b5d3a48544e27375b6232ed9",
-					"state": "1f91bee3594caaa7e0252d292b03dd5b"
+					"dice": "528ebc634873d816c8d6ada1cddcc0a4",
+					"events": "81d68e54d5486ae323c07db24364c81a",
+					"state": "2b89f73021b91e99e511c745c60f05b0"
 				},
 				{
-					"dice": "e751641a2cc154a73f9bda1234964bbc",
-					"events": "ce028e417e4d7bdabaaee20e5f4e9a66",
-					"state": "02d7227bab86d2084db1c2139e897689"
+					"dice": "178bf7d4faaf902720bf2deae4a8d9b3",
+					"events": "7f3bf8bc765dc419f4769d4b557bd521",
+					"state": "cd034b67148101be44692eee7161ffea"
+				},
+				{
+					"dice": "bfe9f4995d55afe4543a075b74f6f66f",
+					"events": "8a04974f1a4cbfad63e7c1153806975d",
+					"state": "573a5def24e55448825baf5dcf21ab68"
+				},
+				{
+					"dice": "2b9aa792752f278ddd5e3de719fe6300",
+					"events": "6466bc224cd0d548c47f5d6536535d52",
+					"state": "81bd938c436d699fab6cd8528b1caf15"
 				},
 				{
 					"dice": "80ed4d5d0dd48a7def7205b899677d24",
-					"events": "3ac12a6c2eb9dd2b1f77664122f240ea",
-					"state": "de0e88f6bb2e0119098b643c7e0401f6"
+					"events": "02dcca8f588fd67ba71001ff76970a13",
+					"state": "add4595c3ef38c4175a7ab39de5ad897"
 				},
 				{
-					"dice": "cd120e3dda1c5876e5780bdcbeaba274",
-					"events": "b7fda09e307d6c4de37929cb7b2a4a49",
-					"state": "c8a9a8fe2312b3b729826a70ac1cbc36"
+					"dice": "23ccd9ecb8628d25b11487424597a0c0",
+					"events": "5a2823fff169f70430b0b6224f02a631",
+					"state": "9884d606804907614318769b89c2a43b"
 				},
 				{
-					"dice": "6e988f78c65814643e04227b147849fa",
-					"events": "442ad048ab58ea771acb2e173d894e72",
-					"state": "6eed52558e8ffb71ce141cb9e238e5e6"
-				},
-				{
-					"dice": "0b6f828ae96e8736f547b53f10ce89dd",
-					"events": "2515bc7b40df75314b98ad4a0b5f44bc",
-					"state": "a8dd93f12cb54c37dfb49bda459f716a"
-				},
-				{
-					"dice": "44910509fd5394a4984fecb26ecfecff",
-					"events": "92e05a48399c55e230dd81ca5566f983",
-					"state": "dec802c9c91485a3493850900581d11d"
+					"dice": "36ce171f563511fc83451fab403cff95",
+					"events": "9f50ffc8447766eb459b3ad3000015a5",
+					"state": "3d5bce6981061a949880d7784ae97119"
 				}
 			]
 		},
 		"magic_sieges_crown_first": {
 			"dice": "fef85df445f14afb1b332923ac678fe0",
-			"final": "58631d5f9b67614a4ce127447dcc2a5a",
-			"record": "f3c8173859822bade2f6421ca785a814",
+			"final": "a6a493a48e8405411229c2d3a2f7bf1a",
+			"record": "c81c346ae519f68af5bccced916ec7f8",
 			"refused": 0,
 			"start": "d7702963f81592ba05217ad55c0c09d0",
 			"turns": [
@@ -803,35 +803,35 @@
 				},
 				{
 					"dice": "e6dd8ffd518c3cad519b14a005c0b060",
-					"events": "48ed3bd42613bdc62374ec00ec760683",
-					"state": "15b84587c986a7b0eab9e9681b049e19"
+					"events": "da600a06acc83fe065fef3ee4ee32a0a",
+					"state": "8217679796a7c0503d30ae5c28a0f23d"
 				},
 				{
 					"dice": "b0bdad21d925de3baf88afef077d458b",
-					"events": "48a0673053f2b5086afd4fb16b9bb5f2",
-					"state": "b2904394bc6d6f4db336cec1dda69ce2"
+					"events": "ea05dc1a66950011e30e080fa85352f7",
+					"state": "677fff5e1e3e71b85ba7f18c47c655c1"
 				},
 				{
-					"dice": "324866b42c07cf0f2dcbb25fc8a9ec12",
-					"events": "3c40579ed6aa8c7c802b61db8f8aa742",
-					"state": "4dbcbcdec3897244059798bb3ea78b5b"
+					"dice": "517be76f9e5f6254d7750b1a2aceb49e",
+					"events": "8ebeb9ee8951fba404e9cf21bd60e1b9",
+					"state": "c5a3fbac7951e795a463f34848462bdb"
 				},
 				{
-					"dice": "95e6b168fbae646780156a141c37b79c",
-					"events": "0be6f89be858f88465dd7900627bf371",
-					"state": "5fd919a46d5df16a6c362165356825e9"
+					"dice": "ac6f0a25c2801e82c4d76afafbc73833",
+					"events": "ab1ed14c191b40f5d38bff460e4d2b25",
+					"state": "b15ebc0554c0b9dfe78b6a0ad64396e1"
 				},
 				{
-					"dice": "505a518c31791cf647cb6761228c87f5",
-					"events": "50fccc30b4b4d5754aa29887cca366f8",
-					"state": "58631d5f9b67614a4ce127447dcc2a5a"
+					"dice": "7589411c2e4c2fc698c45f435b4674a3",
+					"events": "d76bdf557a779bd393e876c89d80f9d9",
+					"state": "a6a493a48e8405411229c2d3a2f7bf1a"
 				}
 			]
 		},
 		"magic_sieges_fog_clans_first": {
 			"dice": "8b800e1dcca2f815dee54e9a5987aa2f",
-			"final": "d927dde415facd97e9bf1307301f7b90",
-			"record": "1035bf309f477b82b725c62780de2694",
+			"final": "74276feb0cb7f1a209a55212d34b35a9",
+			"record": "630e027d7ddd4ec2b1cb23e7e63aa342",
 			"refused": 0,
 			"start": "934123b9246d6944a0467f2c651893e0",
 			"turns": [
@@ -862,45 +862,45 @@
 				},
 				{
 					"dice": "44b77a8991a2ef2fa1eac286bae94a67",
-					"events": "3aeb51006e8c304c5a682864bded2d74",
-					"state": "02447420044a5715f87867581e8f7758"
+					"events": "e14f28800cf3fda02f5e09607c49a231",
+					"state": "fa876bb1ab23365993db587500d0b266"
 				},
 				{
 					"dice": "12053a928ebbe7e1269fa16c8f7c6f3b",
-					"events": "0a9338df1c76d119a112799565fda313",
-					"state": "44deb7aac5f731691c169713d556b2e9"
+					"events": "dce3ffe2e8157877cd91ee59bcf04ca3",
+					"state": "20343e98339a423688664c51e2a91ff9"
 				},
 				{
 					"dice": "c8691e9acacf43c63f46354e5ff4337a",
-					"events": "be640ce8540d9772e91939efd67d8475",
-					"state": "98afc3328827e54b496fb56dfa6bb3f2"
+					"events": "cdbce98cdfe3c968a552dd0ec026cd1b",
+					"state": "3ff0e05869c7d449fa2ba87fba0e6df8"
 				},
 				{
 					"dice": "d70014042aec637c6b0e1388f4a1e4b6",
-					"events": "e4a6806fada67b9b62ba28066842dbb5",
-					"state": "5f30f6fcece7edc8eedc08f3934d2b84"
+					"events": "5ed98494ddf7d3812258a28952361c14",
+					"state": "76ac674157869cfb363dbb30f82fc99c"
 				},
 				{
-					"dice": "e82e53e0143b1dedb7de84b76fe3b14b",
-					"events": "df700371557a93b6c2d0151e8bfdf45b",
-					"state": "02c27cf71263044e1de9cbfb2b695503"
+					"dice": "a7ef0d328bb18f02609c0c0d20af21ee",
+					"events": "679352130405a5fb11db63cc6306a275",
+					"state": "4db82ad77b576a348a8797d5511f58bf"
 				},
 				{
-					"dice": "cc263e73ec867711eccfb609ddca440b",
-					"events": "afa29da9bfe74c7870bdae49daf4c520",
-					"state": "a00ada001ed8da1b738df3ed6a6b2a34"
+					"dice": "152b6cb7564491234c6c89d5a99da159",
+					"events": "a202e356c4b69735db0fc78b024dafdc",
+					"state": "86ff0d8e698b7336f70aa05c421ee603"
 				},
 				{
-					"dice": "fef6bd54f95530d68c0e640969bb6184",
-					"events": "4647c771ae33b3d0ef663e46dd4e1592",
-					"state": "d927dde415facd97e9bf1307301f7b90"
+					"dice": "1d24745541c14e900c20a703a6ba6ea7",
+					"events": "1d417bbc8a918022b014992e112f4f14",
+					"state": "74276feb0cb7f1a209a55212d34b35a9"
 				}
 			]
 		},
 		"magic_sieges_fog_crown_first": {
 			"dice": "48bcf63910eb355827bce8848a6483fe",
-			"final": "d596eb0e5fc7555172344311c6c1bae0",
-			"record": "62c13c5f9c82ab6362d6a9d629f31609",
+			"final": "e57e366e4b6da3383b1371fc05bd2ad1",
+			"record": "1c6df0fb17a8bee12ee1a47c33cfea2a",
 			"refused": 0,
 			"start": "739eb3d0d05f891003fc10ea8c012052",
 			"turns": [
@@ -931,38 +931,38 @@
 				},
 				{
 					"dice": "377466b8cd3f0397093896e65ddae80b",
-					"events": "d82ef860c3b18c2083c601a61a2f6e87",
-					"state": "3f6c0435a32186760b3771b5b41c8fc6"
+					"events": "bd8695839f697b93994c078434bf5518",
+					"state": "589e68f545538acc35b9caff9728497c"
 				},
 				{
 					"dice": "c9cadf15f45752bf983ec9b98cb595bd",
-					"events": "a4a96e3ccb6d77b300efa97b14fdaadc",
-					"state": "bf11d378e27126f092a320b481061930"
+					"events": "48c41e6fb1fcba120f5d22b6f08e8e0d",
+					"state": "84aaa9e4527daac67a8349b4641106fc"
 				},
 				{
 					"dice": "033a18ec88145d7ea95fcd5776cafd8e",
-					"events": "32ae8f92b42ce2f2250598815f8e7cf8",
-					"state": "7072a9a99a4e6acda4649e22b17a4caa"
+					"events": "898b870d0ab30248cc0a18d447e44c14",
+					"state": "97aabdc509873d04edcaa0f41274726a"
 				},
 				{
 					"dice": "51b389d2208e7c316e2d47df3470fee3",
-					"events": "e679b7ecd565414dcbcb28370bf0f93e",
-					"state": "c6468a2e56d6d7c3a1f2d6c872ef65d9"
+					"events": "02133a1340077fe282df84bb0ba4e8a2",
+					"state": "35e410beb3e64be1b17e72ea79c5cfef"
 				},
 				{
-					"dice": "f70d474edc713d80f313caee78bffd57",
-					"events": "cc32f7e5d398ffa0f14ff90cfd96d74e",
-					"state": "7f84f04776579e84c5e9d89c35c4c517"
+					"dice": "357c645dcb6deb35028f5f17fc66c99c",
+					"events": "0af204853841dce8edab92c155aadd61",
+					"state": "cbea652970ec0ccbcb52d4ee55d8a2b8"
 				},
 				{
-					"dice": "7c5516df3ecb8252cf101c3b5468090a",
-					"events": "538ed6ce46b8cc1487ce743521e172a2",
-					"state": "7c241b31e263c0ed74554572689b6d11"
+					"dice": "357c645dcb6deb35028f5f17fc66c99c",
+					"events": "4e862b2f110b7b52a7be8c3deb969616",
+					"state": "c9712e8a24e2f375c656c353f84bcfb2"
 				},
 				{
-					"dice": "fcb55603deac54e8041bc6fd62c9f640",
-					"events": "70aca2d049f137b895fa535c1d4e05d1",
-					"state": "d596eb0e5fc7555172344311c6c1bae0"
+					"dice": "ba9157b1a529ed6206a89654a676e38f",
+					"events": "916afd743834556c4facaeada7e2cd90",
+					"state": "e57e366e4b6da3383b1371fc05bd2ad1"
 				}
 			]
 		},
@@ -1037,8 +1037,8 @@
 		},
 		"magic_sieges_ind_crown_first": {
 			"dice": "e37e7f43c249997eb1b14e0041bcde27",
-			"final": "f2a703a3f1fff6faa13d0cae14ab0ce9",
-			"record": "1b7d16dde71f34de4302a2da74c8ac50",
+			"final": "9b2ba5fc6b981d04fa9fe3444f73a867",
+			"record": "33a2b56c589de7dcc48258a9f5eab80a",
 			"refused": 0,
 			"start": "1ad2554ec7e9bffc4022b942aeb98405",
 			"turns": [
@@ -1074,40 +1074,40 @@
 				},
 				{
 					"dice": "eb9463bc4304bacd980520f3721261dd",
-					"events": "f98bd971023f2b66880fd032633bea67",
-					"state": "f4d865e65f65c7e823ce8d989ca5bb07"
+					"events": "0aa552eb57f8403cd434a7d8ee77e889",
+					"state": "a978c673850d99bf49be456d9412a18c"
+				},
+				{
+					"dice": "424ba7cb5153d51c791782ae77d73835",
+					"events": "56e4d215f79f4c3e19d490c836ce4b43",
+					"state": "8bbb97acf840ec32d0b4dcd0e0e7982e"
+				},
+				{
+					"dice": "c646663464e35bf0e6fcc14c30a455a5",
+					"events": "ea2d5ec4e8cf50992b91718c0c36a99c",
+					"state": "b512de25ad0ce141c6f330677a799730"
 				},
 				{
 					"dice": "fb989fb61cc0c47b98f80cc1a08a7a18",
-					"events": "642e7c33a1cddbdd730847a2a4ac2e0a",
-					"state": "e2c9a40093661ddae466103014b88390"
+					"events": "3882359723776d7b7c3d25b50f4a8e2d",
+					"state": "2499e99997ac8fbd7a63a4763a8dd03e"
 				},
 				{
 					"dice": "fee6df86cc9b17039254ba86c67eac2f",
-					"events": "69fff855cbfdeb0218415b55ab0504c2",
-					"state": "378712a2cf4dde9b34b277f6ab1fe925"
+					"events": "74f617bd15d2a915e4ec891d303610af",
+					"state": "e7775b710ab6eab74cbe2dd91c3bff5c"
 				},
 				{
-					"dice": "320fd5a022d45dae8cfa0053a66eb4f0",
-					"events": "34b351b550c1d65737358b906fe6ea8d",
-					"state": "e1de666fa29ba3df99d19689b2d40a76"
-				},
-				{
-					"dice": "0880417b83252a7a85b3609ba7724b30",
-					"events": "55b4e6dc9f7dbba4d960b221a4c6f55b",
-					"state": "8c3b66abb912f37d9beb74937146df85"
-				},
-				{
-					"dice": "b772879c5e1112686127c57dd04a3bb8",
-					"events": "8ea7df04cbbfa3e11ea67a796adf310f",
-					"state": "f2a703a3f1fff6faa13d0cae14ab0ce9"
+					"dice": "dc6072995bb325b4a34065119996d042",
+					"events": "d51ca68bdcc1f10d0f41d6db0f9c07aa",
+					"state": "9b2ba5fc6b981d04fa9fe3444f73a867"
 				}
 			]
 		},
 		"magic_sieges_ind_fog_clans_first": {
 			"dice": "dd5fa223b8306ce9c542db5d4e9c6835",
-			"final": "2ebde1bf97744af44b13d1722100d09a",
-			"record": "44a81d39e4c4b15ed3c8440dbd50d3dc",
+			"final": "8f8abf21121e93b51baae4ae481d964f",
+			"record": "597ef866350a04ffe1eb364d0f02c626",
 			"refused": 0,
 			"start": "78fbab113e96e22c149a89b963d40889",
 			"turns": [
@@ -1138,45 +1138,45 @@
 				},
 				{
 					"dice": "9107001542ac6bb0b913bd845fcdc886",
-					"events": "67d0851ec0fe31b38e1fbce93f87d02f",
-					"state": "f5f2b483a7d6ebe1ea26816b5eba45b1"
+					"events": "63edffa348068dbb9d23dba3f8f105c8",
+					"state": "9f9ab2fa0dbd7e787f8837b640f49e75"
+				},
+				{
+					"dice": "9107001542ac6bb0b913bd845fcdc886",
+					"events": "fc3d6cbd4887c85a6c796870ef435a1f",
+					"state": "653d075196ff3b1307c02372e6e2e1d8"
 				},
 				{
 					"dice": "baaded4d51a4c3de16974972759fef22",
-					"events": "06b1879892dffca29f5e437832890a45",
-					"state": "8e452b4c32be5547e76742b6ea70a450"
+					"events": "4634e2f7ecebdf1923559221cec22630",
+					"state": "f04298f128946a7fbf08350e30230294"
 				},
 				{
-					"dice": "61f6d736d7f9fab95ded1d0ac07ef0ec",
-					"events": "4eec8f125c8c15e280f582a03464d4d8",
-					"state": "226ec5462726718b8e87da04f3013464"
+					"dice": "de9b969bf2f2fb71167d16f0fe45d86d",
+					"events": "b0a7d3384198cf7b9a6d35c4307588e0",
+					"state": "bee3b52b5cdef8abd300373e073eb1ba"
 				},
 				{
-					"dice": "1cfc4cc0ca6f9927ee720d9bf233c509",
-					"events": "160e124e1387f105e1df03c43e1a5df6",
-					"state": "357e085ab7fff915fdaf7e992a90aa8e"
+					"dice": "7a2cdb1709cb6b917009ee7a37a6bcf6",
+					"events": "c4a2d114f8876f9f297d1100a3ea7cbf",
+					"state": "3ca0bcf69ab5f6a1968ed37833e4fc9e"
 				},
 				{
-					"dice": "1564398ae6a04285a4b40593aa1e4bd1",
-					"events": "1d72b0c811cc9f116c73f6fb3f105011",
-					"state": "7b91d62a473a5b5138bfe703c20fa467"
+					"dice": "f69151cefdd34ab481411f315f9973d4",
+					"events": "efb2fade397782d842aee011838217f7",
+					"state": "aa3f30d672dc5449fd4056f9118a227e"
 				},
 				{
-					"dice": "1ab4eee7544edb27c90bf23ebbe0d540",
-					"events": "d742f7468c010bd975621cd890cd0acf",
-					"state": "73a6216de7aaecf37895ca27a393ff2a"
-				},
-				{
-					"dice": "284bda432b281a4be86ab388acd232cc",
-					"events": "067c60979928b003f58702a73a311c23",
-					"state": "2ebde1bf97744af44b13d1722100d09a"
+					"dice": "f69151cefdd34ab481411f315f9973d4",
+					"events": "a1ab42292d9029ad21ccddb0cb0ba717",
+					"state": "8f8abf21121e93b51baae4ae481d964f"
 				}
 			]
 		},
 		"magic_sieges_ind_fog_crown_first": {
 			"dice": "c1d866119233c2d04a411c39d8d30f7d",
-			"final": "1d7a1587eff1417fa2f768bfe2af42f5",
-			"record": "d122e966ab1832b5d2a32ba362103bef",
+			"final": "eb91b060c02a8cc96e57552655efbf6c",
+			"record": "60042731dbf6047df2dec656e0f0fc90",
 			"refused": 0,
 			"start": "0623b2f12f7a6b9bca834e2e9682f85b",
 			"turns": [
@@ -1212,40 +1212,40 @@
 				},
 				{
 					"dice": "96b7fa47ff383d1627efc901fc2e72ff",
-					"events": "c744ed6447dac4dced8afb1e3a6af7ee",
-					"state": "ffe61e1fc3970eec3efd37e72e9fa42a"
+					"events": "054ae2403e495b5c1992b76503f69e11",
+					"state": "09000441dfd6624db1347abd9132939a"
 				},
 				{
-					"dice": "bc760eae8537abf1d8788e6c46413a46",
-					"events": "050955f6ffa8a03f70fd33c90c911fea",
-					"state": "7131469c0ce508fd95c89d8570323a1d"
+					"dice": "553bc9d121422c988c3171bc31ffe781",
+					"events": "fc254d9240aa6c7a611cc58252df77e1",
+					"state": "ea972bff1f81d7af07059f916723d01f"
 				},
 				{
-					"dice": "dde64ad2f821e29f090f2363298d16dd",
-					"events": "906b378fd340da662fb6a6c8f41eca7d",
-					"state": "9a5ae63f54048ff2a0f3be91239aeb0d"
+					"dice": "e4676414d0451c94707cd49749adef11",
+					"events": "233cfec888d309f37be604948a647be3",
+					"state": "ec47de888146737c94e5ef01aa293bd8"
 				},
 				{
-					"dice": "16bb0f4a407f595717ac416edae305d5",
-					"events": "d508d4644e9bd472155d6bce9a58a68e",
-					"state": "84b6b68a32a96deafe5e12dd31ec72e7"
+					"dice": "4bbf6953a4a633b227629ef486994aa7",
+					"events": "13ae2a077ce316bb9e83e7d59b384865",
+					"state": "14e7448d2a7f627f3da43fbf571779d2"
 				},
 				{
-					"dice": "072b0c50d1684afa81b4152b0657025b",
-					"events": "6d43d89f49b6e28a02fc0268b30894e0",
-					"state": "637d131af52075a715c3b818dd44c762"
+					"dice": "e8dc58fc0b772b1d6ca1445cacfee211",
+					"events": "45013c32549988c12a6e9a5c23e09b4d",
+					"state": "4d125c3354465809e397905403301a9d"
 				},
 				{
-					"dice": "e43d7897f0ec79fdefbe424ef0d91364",
-					"events": "5afcced7f2e1ef8bf855de4e0d08fa28",
-					"state": "1d7a1587eff1417fa2f768bfe2af42f5"
+					"dice": "402facc4bd1360b28488469b71bd8254",
+					"events": "c34ab59ebb159e19fd54b0f0edeaaf70",
+					"state": "eb91b060c02a8cc96e57552655efbf6c"
 				}
 			]
 		},
 		"magic_tithe": {
 			"dice": "39659dc4ce6a98113145f0eb9d1caa9a",
-			"final": "2277eb71460526b3ce78fef4d183a5b6",
-			"record": "160c2d08109c1075fc0b0863e5e43cfe",
+			"final": "18df0e3474431af56654ad175b525bd1",
+			"record": "33e21445adbac9c2779aed826424ce16",
 			"refused": 0,
 			"start": "928e74fc0d54cfa2432bbaf822360d67",
 			"turns": [
@@ -1261,60 +1261,60 @@
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "a203455ac1e6601b3a15a99839d7c00d",
-					"state": "e49e463cd1d2d53457a16eb8f91f856c"
+					"events": "92cbe367333898ba9f25befcd876c79a",
+					"state": "837de495b5fb437d1f8657003691f31a"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "cfe92e6c7093916642ff2896d006bb46",
-					"state": "2cc2e7ddcc2f478687ffb0230d6e3978"
+					"events": "d8c480ca1774b7336815fc6ffd108d40",
+					"state": "7ed54c06e4340f15ebcdf0025b8f299e"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "d06749d6eddf2f0f670ad5473dc0cae0",
-					"state": "9b03fc96946f55b1be09047af1ca7a54"
+					"events": "fdc246f6bbd1721a191b0bf4934cc4ab",
+					"state": "8b5b78878063534deb20d089c31e33dc"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "b17e805a3706780fcc26976aa7d397f2",
-					"state": "42802abf558916b46e2bcb9ba8db4008"
+					"events": "1add03efaf3ba40546c69a1d646a3bd8",
+					"state": "634a54d6d3c0636e9baf0467e16983ea"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "41e9b52fedc8d22e376bc2eec1142dec",
-					"state": "19389108ba964b377e3afffb45e95e6b"
+					"events": "d5db7332f0de629c4cc4776d748fbfa5",
+					"state": "2e18ac599efe32e7973eff1e222de50c"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "2ba46d7eb7c4f63a9b6a868c36694d41",
-					"state": "e3f4181494e4ec0d064c3ff14eb95548"
+					"events": "835604546497e342e7c26d4356e52c49",
+					"state": "985be78c3db01bea1705525093234f97"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "d9b46b8cb83d84a28bd2139ec5d032b4",
-					"state": "2582d8243c16eab740d3812e2fb140ba"
+					"events": "d5640bac58fc8cebcf1384cd5e2c983f",
+					"state": "3d8a9151d1ecac3eb21af55160f07e31"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "99779cd9a63d3572540936a652d3cd51",
-					"state": "9468f1cd758f2f2db9f5d979bc84cfb9"
+					"events": "a161cc25c75e2b0a6cd35e46a6fd9888",
+					"state": "c001a89eb359dd9162ba640db9450723"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "75ca4819e7dc7d2cc47ee768bbbdc8a6",
-					"state": "3f60d65fa2055b9f3abfbcc15594116e"
+					"events": "ac285246f05a6360429a054972f996d2",
+					"state": "d8a59b19d4ae65e8b50743d6e050e575"
 				},
 				{
 					"dice": "4c1de64716f6045db97f08907f86d000",
-					"events": "80bdad5f68d55c2759215bfef40eead3",
-					"state": "2277eb71460526b3ce78fef4d183a5b6"
+					"events": "916a1bd29fd1904e567fa1b0801bde6b",
+					"state": "18df0e3474431af56654ad175b525bd1"
 				}
 			]
 		},
 		"magic_tithe_sieges": {
 			"dice": "7f92956d6d0643684171f2326f9baca9",
-			"final": "3f2b684ea2991c4451564651c83812e5",
-			"record": "9bf18b6848e12b17c0499345a4bdc776",
+			"final": "db83147030a427498c250bfcb74654d8",
+			"record": "cb85451b514289d89b23b88ea08827fb",
 			"refused": 0,
 			"start": "4cbce0223ee7969b6f1ad230cf321d6e",
 			"turns": [
@@ -1330,60 +1330,60 @@
 				},
 				{
 					"dice": "bcfc69c036b984d40b3de19e11ac9842",
-					"events": "e485fc5c2de2715106e23f5c98d09e21",
-					"state": "86832814e8bca662a96f00c360fd66e3"
+					"events": "cc2ce86adc144a6142798c60961dc196",
+					"state": "488f7f918ea1700a45fd362c6f64ead8"
 				},
 				{
 					"dice": "c4919b18d0a9e3fc1900d6311b87f5bf",
-					"events": "bc56929c1be2dd094cfb541b5b55dcb8",
-					"state": "02480bea41f71f3578026ac8e3b9c640"
+					"events": "97d8c11c33f5f7f4467f2dced3205b06",
+					"state": "6c0149a20f148b75b5cc20579391d7b8"
 				},
 				{
 					"dice": "768fd8736015e878c00950a170eb13d3",
-					"events": "cca28577436e89fbdc46f92f60c632f5",
-					"state": "af2af562409e9bc562e7e630d210cfe0"
+					"events": "bbc9c5c9269a3804af72e2f59c768c67",
+					"state": "33260dfdf8a5a9c94b4e63e6f90ad41d"
 				},
 				{
 					"dice": "e491ab0920d413ea5cbaddaadca73515",
-					"events": "b3c02030db7e7822e3f762c9ff9804df",
-					"state": "08c1e46b1a6679f2cec3717c52cfc6ce"
+					"events": "d9b4fadd05a4353e9cc6c18f24721b02",
+					"state": "b634d3704b9f090b1c25656cb435d93a"
 				},
 				{
 					"dice": "bcfd55c90be3f92fe0034301e4e58c3e",
-					"events": "5263ba8baa881ba9cf9433a88699b6da",
-					"state": "f8569b3c0a0cec61cc119b5e31bf6b4e"
+					"events": "c6f223f71816865d6307d51ca457950e",
+					"state": "1340a48b6fc4bf92bc1237172f82f73c"
 				},
 				{
 					"dice": "65b2c42e66927cfbc3f981550671590f",
-					"events": "94010c02f8cbbb8f45a5df66a4605c0f",
-					"state": "e15d83034425cfa5fdca46ef47f0de0d"
+					"events": "d783c804a63ffeac22cbcca1b2df99cc",
+					"state": "d49ea985ebcf0e112d8a5d9348010890"
 				},
 				{
 					"dice": "e71296e934609d66e84d5e5f7db8f3cc",
-					"events": "3114980760008759706113b1ce9ddc09",
-					"state": "a175f5832419e8ee45756fb5224ab2a7"
+					"events": "a9ff51e15f8e4d34ab323e75643fefb9",
+					"state": "5ab703bfc34263bd47d29dfe8ce4432d"
 				},
 				{
-					"dice": "2afe60a3d6172182e6227b38020145b7",
-					"events": "b177cbdd5672194570911643282aa710",
-					"state": "3d325b6f94ce54b13fc74edab9c484cc"
+					"dice": "81b457f698c4c8463e4906c7f8cb9899",
+					"events": "2c505600f6b2bda4f7785730f4f47e62",
+					"state": "3af4dee31d8806cf36fa1cc77f8d539a"
 				},
 				{
-					"dice": "904cdee5944dcc843f5aa6173fe82574",
-					"events": "99cb001fd623337492584bbe66490de4",
-					"state": "eadd90e003c36b27c7d5e2c899e2b1fe"
+					"dice": "2c49b9004c3f0fe44a528770cb11b5fd",
+					"events": "60b387b5b3293d6ee559a0a3d4fea6a6",
+					"state": "38a18cefafc2bf8a6234b3702cbe8a8b"
 				},
 				{
-					"dice": "d198a414923e5afd99de7eb03868083f",
-					"events": "e06d98fbf02d910ad5e3f03d51e5d8a2",
-					"state": "3f2b684ea2991c4451564651c83812e5"
+					"dice": "862c4e24c61b2793ae0634b7e4e17df4",
+					"events": "ba91829401f02cabac613cd34abe19c1",
+					"state": "db83147030a427498c250bfcb74654d8"
 				}
 			]
 		},
 		"none_clans_first": {
 			"dice": "36654e7e4f822195ff474a383faf60a0",
-			"final": "c42cf639821f85aa01a744b18df5ef4e",
-			"record": "166d5986d3adc2ddde8323b4ce76c986",
+			"final": "0171f2e257fe2fd89904e1d1dc8e7014",
+			"record": "f5db45929e69dbce72ccf60adc13355e",
 			"refused": 0,
 			"start": "93d501e55c5dce3f469d0c088e267d1c",
 			"turns": [
@@ -1404,55 +1404,55 @@
 				},
 				{
 					"dice": "f376ee5ea09e8e9bfe3e8ac5bd3c98a0",
-					"events": "15f6c66672511ff566845f4077dd410b",
-					"state": "e77cbe969df6c04f15b1a3efae56569a"
+					"events": "ad4e2dc0634cc2e71284aa68c6f08415",
+					"state": "b09f72fb8528a9f78f501a900a407b53"
+				},
+				{
+					"dice": "7f5f08adcc8be22b50859d8e8429a364",
+					"events": "86d80489c85e0703a0963cdd362d07e6",
+					"state": "9d7c65f3b5d0ed192d10206337085923"
 				},
 				{
 					"dice": "04bc78a6e51c65687c0db3cb2182cd97",
-					"events": "d743c040fc753c59401fa54e8869400f",
-					"state": "ea6838517b7c47c41da5d57ae8ef78c2"
+					"events": "cde91ba7e5995f02dd377a6cd8fc8bac",
+					"state": "342fb2c043328394eec45a15606f3445"
 				},
 				{
-					"dice": "1a221bae0ff37d2b5f299719c254d75e",
-					"events": "b9385dd28a743c72505fad149e211408",
-					"state": "cf47c33bc02468e67223f9d990bf54e6"
+					"dice": "8876c247f579ab3f930c815aeac325db",
+					"events": "7148f318a65bd2872e3fcae9a1164253",
+					"state": "2dd1c5db608aafd705047f891d08d9f9"
 				},
 				{
-					"dice": "ed16b7dc3dc8f9cbdbb4a39e52cb5795",
-					"events": "16baf77ed2c5efac9d13410cab3ae6ca",
-					"state": "8ef89635e1a1a6b1f1e97d58ec4e213d"
+					"dice": "c6cedcfbda37f18286d23387f85362a0",
+					"events": "cc4369c71ca64fe0ce76715a81ef6867",
+					"state": "e0e386960db2371f761dc073070e908a"
 				},
 				{
-					"dice": "a8907efbdc7b0161bef5c62f0897d9ef",
-					"events": "0fa44737695c9497647d0b2f2f2c62b9",
-					"state": "81bd3b4e9abc7f83f53e7fd45a1861b8"
+					"dice": "209e180464598abd986002e88c5d592a",
+					"events": "2f3c196821c2eb3cfa16a52c06a8a1f8",
+					"state": "74c7f1af49e680565af73e90fc12020d"
 				},
 				{
-					"dice": "ab6006d68d62024137ee89d4528338ed",
-					"events": "1665b35bc84b4d99e73e39d345ec3201",
-					"state": "827c047a9a2649c77fba4cf8ba5f787c"
+					"dice": "4c867e31084946f4708b929c6e984580",
+					"events": "e350f5737b468e664b639c3324850ba3",
+					"state": "622948c85142c04e824ef3b8ecad9cb5"
 				},
 				{
-					"dice": "9a2669f71cd0c5e6bc128b6aab276661",
-					"events": "bc29d77e87843e1a453506ea8bf19ef4",
-					"state": "07da4fd7f59213bf8763e767b0ff4f1a"
+					"dice": "9c2c21b4383a45db6f36458f6fa61029",
+					"events": "2ab0a89c9577f2f3eb7d50700d20932e",
+					"state": "a9105a94d6a6e2346472c4fdff14b12d"
 				},
 				{
-					"dice": "696da6dfcadd161e793e081982ef0224",
-					"events": "7411609c75f27278ec034472e3f9406d",
-					"state": "c273da90a6f32367e9a2204325fd1231"
-				},
-				{
-					"dice": "7e485e57aa8e410bf45391971dc6c65b",
-					"events": "fb4c5058e73bfa6405444df72d18ca00",
-					"state": "c42cf639821f85aa01a744b18df5ef4e"
+					"dice": "aaa8bc32603952347d6b0d2e6a054e08",
+					"events": "2c95705888dcee789640012680307c8c",
+					"state": "0171f2e257fe2fd89904e1d1dc8e7014"
 				}
 			]
 		},
 		"none_crown_first": {
 			"dice": "8ee42a21df1bce1f7136c06e5f72bc9f",
-			"final": "a7e5807c73beec6dd28ad9af5cb7627e",
-			"record": "e2257db297869ba7b9d378628c8c8ff4",
+			"final": "df26afb6aed566ee68db75412908d9fc",
+			"record": "fc25f6c1fe117199ca3d7d84f26f3a2e",
 			"refused": 0,
 			"start": "582ba3cd3241e6c076ed429e5ca881ca",
 			"turns": [
@@ -1473,55 +1473,55 @@
 				},
 				{
 					"dice": "f68735beb13c1461fad1ffdf25329193",
-					"events": "15f6c66672511ff566845f4077dd410b",
-					"state": "961734737631cd3cae9242a211ed6a39"
+					"events": "ad4e2dc0634cc2e71284aa68c6f08415",
+					"state": "6d90c97c460ea3890b7fef976ea58901"
+				},
+				{
+					"dice": "4ea43322bd815a9e353f0582f5427cb2",
+					"events": "86d80489c85e0703a0963cdd362d07e6",
+					"state": "c4ac4183595aafaf8434233d28daf3db"
 				},
 				{
 					"dice": "19903e2dfa104bce66b89aeaf3883a02",
-					"events": "d743c040fc753c59401fa54e8869400f",
-					"state": "602ed8478443c0f1622f98216e559767"
+					"events": "cde91ba7e5995f02dd377a6cd8fc8bac",
+					"state": "01082ed4291ad32d7d18c0f00219e544"
 				},
 				{
-					"dice": "2cdfe060bc048fe7d63fa28f6332831f",
-					"events": "b9385dd28a743c72505fad149e211408",
-					"state": "ab6518551241c0390af08b906ccb1545"
+					"dice": "2e1eea7093381b17dd55541f1aabafd2",
+					"events": "7148f318a65bd2872e3fcae9a1164253",
+					"state": "284b8f25d335ed042e041e43b87e51fe"
 				},
 				{
-					"dice": "267237cf8d1657a52202bed1ba6fe7f8",
-					"events": "16baf77ed2c5efac9d13410cab3ae6ca",
-					"state": "83e9ff11fe44bf96e22742711aa83f34"
+					"dice": "0e5b73efd1a6a8fb43c55d4ffa6ad23b",
+					"events": "cc4369c71ca64fe0ce76715a81ef6867",
+					"state": "da3281fa30edb6be6712899d06be8948"
 				},
 				{
-					"dice": "7d844fe9a3f163dca1816af51948fea0",
-					"events": "0fa44737695c9497647d0b2f2f2c62b9",
-					"state": "89430439ec1841ae6e5aee3928a4f7ff"
+					"dice": "a2131ab7815ddd3d8302b82ed3a4bfca",
+					"events": "2f3c196821c2eb3cfa16a52c06a8a1f8",
+					"state": "caa1ba3607671b4e5dd94c95da0b30f1"
 				},
 				{
-					"dice": "e35f007015e87444f01fcc571321f363",
-					"events": "1665b35bc84b4d99e73e39d345ec3201",
-					"state": "d85179adffa29d1a5352f7422efe6bc9"
+					"dice": "00428c23d09e7a7571a25ed4d0567764",
+					"events": "e350f5737b468e664b639c3324850ba3",
+					"state": "f57d7823dc33303573f23e13c346e4fe"
 				},
 				{
-					"dice": "b5516140cdd36aca32ce5dae4c9a90cb",
-					"events": "bc29d77e87843e1a453506ea8bf19ef4",
-					"state": "11004575896893779c630d652db327bd"
+					"dice": "e76957c9365662d72b3740e676a5c529",
+					"events": "2ab0a89c9577f2f3eb7d50700d20932e",
+					"state": "ae70c467d193fe44bd7c827ac409cefd"
 				},
 				{
-					"dice": "4b731c923cb14522907b0df6fa92c698",
-					"events": "7411609c75f27278ec034472e3f9406d",
-					"state": "9470fba5391e542d9ac0299bf0dd3eed"
-				},
-				{
-					"dice": "8a196f3c835cbad3bda431df912c21e0",
-					"events": "fb4c5058e73bfa6405444df72d18ca00",
-					"state": "a7e5807c73beec6dd28ad9af5cb7627e"
+					"dice": "aa99a9eb5d9225d9ae12aedefb97f9a1",
+					"events": "2c95705888dcee789640012680307c8c",
+					"state": "df26afb6aed566ee68db75412908d9fc"
 				}
 			]
 		},
 		"none_fog_clans_first": {
 			"dice": "13e37581c17317d6e07dc90236cb29c8",
-			"final": "654b360768d461a5aa142d80426325fd",
-			"record": "c0f85a0973a1f81faea5ecee6268a735",
+			"final": "6b7eb9197e45c113851c421fcf900d5d",
+			"record": "30fe653f6be31a58388f833dae0c1024",
 			"refused": 0,
 			"start": "e01f2c20ea291c327d97062ec1cafd52",
 			"turns": [
@@ -1557,40 +1557,40 @@
 				},
 				{
 					"dice": "1e19c1d342ad8380e519ed5407f8710a",
-					"events": "dc5941386eb71a97440896cb3d7ebcac",
-					"state": "85caffec5d3c06fb77743c5fecfac0e5"
+					"events": "ed161486dce73b779aab8dfce521ef5b",
+					"state": "7973b301fc7d3649efa16e195776d34e"
 				},
 				{
-					"dice": "d99d05bb2a8ed0e8061c0c497ab2f6e1",
-					"events": "62b92e8b7739051319de01c18db9aec2",
-					"state": "f8468f2c48bcd41d8364cf5508daba88"
+					"dice": "67bcb2b9923f35400b3fc7de71292a09",
+					"events": "bbfca459e5055fbe1605023a18e03eca",
+					"state": "83cf1e069cdbac78486bc70e2ef523e2"
 				},
 				{
-					"dice": "d99d05bb2a8ed0e8061c0c497ab2f6e1",
-					"events": "cf743798735622726a14f101b8e9a065",
-					"state": "70a9f2c20d08dd1151d34372224c0405"
+					"dice": "e1820719251259d0cccaefef32834090",
+					"events": "c196210d7d2263a6e0269c9e15f1c70b",
+					"state": "976653aceae1e5da842b0095356381c2"
 				},
 				{
-					"dice": "44c6d054198574a62421f523f1cb25f4",
-					"events": "78a2c3c0afb198e01dea4b51a3bb4a8f",
-					"state": "a3efe865dfe5d611e45ec0caea5873d2"
+					"dice": "d243ebfc302d6a7dbe7ca2d3672df58c",
+					"events": "2154e9a1589a82fa1aa2e2fee8c6f7f2",
+					"state": "e1056f04514f5c678baed004be1b5924"
 				},
 				{
-					"dice": "9b004a07d5a4f07fa8c92133e1097387",
-					"events": "c37f154606ad6e8d217b6f43141567dc",
-					"state": "a8855ab0537635a5da7c52cd2cd065d7"
+					"dice": "f4b344de8e0544e8b6c435920e80ac24",
+					"events": "db71d4bda4d88dde0c1c6dd66f7ceedc",
+					"state": "1c506c7b698bfc01aeb1342032b22ca0"
 				},
 				{
-					"dice": "ed3b601fc13b552f769e08a03b1d8289",
-					"events": "da29f557279f7af38f1cb1df4a9a94a0",
-					"state": "654b360768d461a5aa142d80426325fd"
+					"dice": "99461122874a0bbeb3259a77d568ac50",
+					"events": "eb7b94ee671f54c43e2d7c65dafdc099",
+					"state": "6b7eb9197e45c113851c421fcf900d5d"
 				}
 			]
 		},
 		"none_fog_crown_first": {
 			"dice": "f174c33c4f8fc7092905ec6e81489712",
-			"final": "96314fb32ec8a743e47f42db57172221",
-			"record": "6e08a02efbe378fb2c8e6bcc418c342f",
+			"final": "cfb5d2fc160020cf846ba3291f452c08",
+			"record": "94dd612530732eb0fd1ecffe18f75055",
 			"refused": 0,
 			"start": "e4968248232aa56037922178064b7a9f",
 			"turns": [
@@ -1626,33 +1626,33 @@
 				},
 				{
 					"dice": "c1103315d361a60f9693f1a364d12a4e",
-					"events": "dc5941386eb71a97440896cb3d7ebcac",
-					"state": "5eb3f9ee47e3fd6fc6c2f43e7ed7cfed"
+					"events": "ed161486dce73b779aab8dfce521ef5b",
+					"state": "ce8e30fbf8ffca19599dc3b089864b05"
 				},
 				{
-					"dice": "c3c17a49d7e3559b7598cddb65826e72",
-					"events": "62b92e8b7739051319de01c18db9aec2",
-					"state": "69609b4983cae2ec3b913e22c207521f"
+					"dice": "f3bab19bbb96f6f782b6efe9a5b69d1d",
+					"events": "bbfca459e5055fbe1605023a18e03eca",
+					"state": "6eabb86ddade3a7a4909eef1a508488c"
 				},
 				{
-					"dice": "c3c17a49d7e3559b7598cddb65826e72",
-					"events": "cf743798735622726a14f101b8e9a065",
-					"state": "000710b7e9bd14b94f21ec8537e8b011"
+					"dice": "794f81b3dcbc77785c25fab2bfa175d4",
+					"events": "c196210d7d2263a6e0269c9e15f1c70b",
+					"state": "a6520fe7c0d93b9a35c6c53f83182ea5"
 				},
 				{
-					"dice": "f388548d056174a811723ea8dde5182e",
-					"events": "25160c7e39f236e901230c1010a5fd77",
-					"state": "d88cdecf1d5343761203a0fe5a0a6343"
+					"dice": "c47a35e5a553b04e8d20be22c9230546",
+					"events": "2154e9a1589a82fa1aa2e2fee8c6f7f2",
+					"state": "984849ec9e38385731af6bf7b91ce9f2"
 				},
 				{
-					"dice": "1ce1bd94eb3ed66824ca9243abf1466a",
-					"events": "99f7780e363e22255068ff8d0681d027",
-					"state": "048686dd46850d13942d25c6eff9a7d4"
+					"dice": "4ea493ed8e615e70486e2c6c23b90ed9",
+					"events": "db71d4bda4d88dde0c1c6dd66f7ceedc",
+					"state": "d86526784b709fce25333ce430564a11"
 				},
 				{
-					"dice": "f817093f228f235bb35dfd00c03fae6f",
-					"events": "f4cff63cea764f738cddbdfcccdbc335",
-					"state": "96314fb32ec8a743e47f42db57172221"
+					"dice": "9c9cb1128284194f55c54ecc513647f2",
+					"events": "eb7b94ee671f54c43e2d7c65dafdc099",
+					"state": "cfb5d2fc160020cf846ba3291f452c08"
 				}
 			]
 		},
@@ -1934,8 +1934,8 @@
 		},
 		"none_sieges_clans_first": {
 			"dice": "9929f3af05a69cd1d69e2a8e9caf1cfa",
-			"final": "179f1b300b4f4b9a0f05623b7c2b4bd4",
-			"record": "0ea5deb1ddd936b784f02bcd127a4b05",
+			"final": "8a954a8849ec5cd9d1b3e5efa9efc3b3",
+			"record": "e335f35ffdb0b0442a0125e159e355e3",
 			"refused": 0,
 			"start": "39d4112b02033730dc7e5cf8f90f6c27",
 			"turns": [
@@ -1971,40 +1971,40 @@
 				},
 				{
 					"dice": "221c5d5dc0de68621b686dde3b65844a",
-					"events": "3d0cb6e01952d091c78e06f702cba1b6",
-					"state": "609a5a1532e3795f8223cc77a7403773"
+					"events": "28608d941a0741061d6d8e7bfa9a117a",
+					"state": "424dacb59bae9d578bfca2c467c1a847"
 				},
 				{
-					"dice": "2cf637a2030a993c4de1c9d0d659143b",
-					"events": "24c0ac3460fa50b8599cf0ff8feb4ed7",
-					"state": "35d0de9882e1b74dfd452d7847d317db"
+					"dice": "ff813e86f3df2cf9b7c3f5264d11bd90",
+					"events": "b55b764b2474fc49801ef0ccfbbb49e0",
+					"state": "84327633f7341a8fa6bf11a75027e5e5"
 				},
 				{
-					"dice": "32d4926f7c530e1312f2cfe6c4544244",
-					"events": "6ffbe18a3ec853b93de81f1efec55d31",
-					"state": "31b2b235a9a4bbebdc7f7b7e42ce1668"
+					"dice": "57e04a44b118e7a0257e5a122d3d3d3b",
+					"events": "a8ec78a91bce31ce5d81244ff221ec2d",
+					"state": "7cc05f0e6bbe7f419ab48e1c9f587724"
 				},
 				{
-					"dice": "c905d1e7e7f61908e3b57f5c77785566",
-					"events": "119c877259016b56914efcc1e2562ce2",
-					"state": "4d44a8887a52e74cca3e0cb78cf6c2b2"
+					"dice": "f800c730f6be08e3d6ddae22955ba88e",
+					"events": "01830460074165d7fbf5486d34f652db",
+					"state": "dc65204cda5f48d72537047c471054fd"
 				},
 				{
-					"dice": "ab4c841a1d0b3d380d8d4b24af71691a",
-					"events": "efe0eaed337110d29b5e2264e6ebc763",
-					"state": "dc81fe544d13a98bb348918b073d0419"
+					"dice": "e00d49ecedd34fc70bb84310ad288108",
+					"events": "f6e7068d9fe7224298c704808fbdefb9",
+					"state": "09c98dda31f2e7582693456743b12e3c"
 				},
 				{
-					"dice": "d8b0084cf960f40989368f8bc288d587",
-					"events": "34220445074deea6d21329907d0e7c2c",
-					"state": "179f1b300b4f4b9a0f05623b7c2b4bd4"
+					"dice": "a2088c2ad42113c2b465d953be54fab8",
+					"events": "1148e089a8a625714adfd4a005cd0a8d",
+					"state": "8a954a8849ec5cd9d1b3e5efa9efc3b3"
 				}
 			]
 		},
 		"none_sieges_crown_first": {
 			"dice": "a86c5f978f4fa89ea4893c0fa75c6310",
-			"final": "e19cacee0955ca02f9de6d6055a82388",
-			"record": "2f4e34de526d96d0d1bdf110da187156",
+			"final": "701df4feccb5a9f016085ef6c47bfec4",
+			"record": "f237e183beee69f702687aef9bce61b0",
 			"refused": 0,
 			"start": "1c6e1ca8bdccfd0acf8fa7867e82db05",
 			"turns": [
@@ -2040,40 +2040,40 @@
 				},
 				{
 					"dice": "21c2462cfb2e2b81d0bbc0d73cec105a",
-					"events": "1b019b02f12e880f860a1e01d8545a88",
-					"state": "a199f592e58d698f4a1f6466cd2c5ec8"
+					"events": "5779a98821256f730782b4cf70f29934",
+					"state": "f5546ba1a1f97a73c3037a34b8d0afd8"
 				},
 				{
 					"dice": "42e54c3565ad610447774c656a1cb1da",
-					"events": "892264995be72264939c984c3b85ebd5",
-					"state": "9a212f0363d85b1b07c2dcb4a7f4b000"
+					"events": "d66a9b7c00b3f7a410239e393bff5392",
+					"state": "c0f07529785cfccb80175248b1db4713"
 				},
 				{
 					"dice": "68c8000f2bae99d3c0c51d2d9dff92d9",
-					"events": "0fe1dfa515a4cf991a7c46b8a01923ee",
-					"state": "69a42e19274b223bd77d9a7d18e27635"
+					"events": "f8b3be42ed4a483b3d282e415bb75053",
+					"state": "c6ef2cabc2af7ae8bbca75f7f1693bfb"
 				},
 				{
-					"dice": "95495d4fa7e7417b3122474e416e45a1",
-					"events": "4f77bbf015bc4e1a71ed2c4f92ad5f60",
-					"state": "a2ca6edc14e0ed2bda82ed605e254bb9"
+					"dice": "350a1a65f42ce296d767097bc390777a",
+					"events": "4b3d3591f676ba0ac535605284a9add9",
+					"state": "f509a2b86d367408a31d910ae23d6dce"
 				},
 				{
-					"dice": "815a51b9079af94f4e2ae78c65c8992d",
-					"events": "240fcc64c1760fbde7acaf77dda136e3",
-					"state": "e3f012874101f57af4ea88b1ef5521d6"
+					"dice": "807b457d0b6abcb01dc88e876a8b406e",
+					"events": "7aed4a4c27527c51722047c024dd85a4",
+					"state": "4d4e20c8dacef9841a1011191e042fa8"
 				},
 				{
-					"dice": "b147edad100c9e9ed60e737ceb9d03f1",
-					"events": "9feb8f05f350dffa22b5435f20675c17",
-					"state": "e19cacee0955ca02f9de6d6055a82388"
+					"dice": "807b457d0b6abcb01dc88e876a8b406e",
+					"events": "0b3d5aa9c9ee92cc949b9d78b6192ded",
+					"state": "701df4feccb5a9f016085ef6c47bfec4"
 				}
 			]
 		},
 		"none_sieges_fog_clans_first": {
 			"dice": "76d1d27268ef1374091bb80deab250c6",
-			"final": "ba8a4418a572faa0de228c85fd19903f",
-			"record": "6dd8ad95741f3ce78612cc071e2851ee",
+			"final": "675695167e9ecf364509f594afff203c",
+			"record": "d15d5ca413450e38d56f9c223a781aee",
 			"refused": 0,
 			"start": "c076ddd3bd649014855920425219e7e5",
 			"turns": [
@@ -2134,15 +2134,15 @@
 				},
 				{
 					"dice": "ff73ff0295b95b27695601f2770e20e3",
-					"events": "3fc6a07bb0e11e619f1eda8f85b3a1db",
-					"state": "ba8a4418a572faa0de228c85fd19903f"
+					"events": "fd090e990600276a3d78dca90221a95f",
+					"state": "675695167e9ecf364509f594afff203c"
 				}
 			]
 		},
 		"none_sieges_fog_crown_first": {
 			"dice": "747618be282f03745575400902b9e7bb",
-			"final": "82359f3ef50315f08792fa26d00a8892",
-			"record": "59b194b4f2509fcb8b10d63540b7f1de",
+			"final": "2eb2950c1899ca2afeaa1204f7edf941",
+			"record": "00b9bf1108ca5538eeb9b159f66c3d8e",
 			"refused": 0,
 			"start": "63f5626a328007387da3eb8870bc1cf0",
 			"turns": [
@@ -2168,43 +2168,43 @@
 				},
 				{
 					"dice": "8a5fea04b55f5cf3e128fe1f09298e1f",
-					"events": "1361a1e4ba16edcc4e3b153e6faad63c",
-					"state": "fde2117fa9bfcc0f288854e037dbee76"
+					"events": "9ae9e7572a0c1869a59e21cd7ab7ea7d",
+					"state": "706253e34e93f4daf2a19a474eb02e0e"
 				},
 				{
 					"dice": "0445561efb3c9dc8d4279fb894c3823a",
-					"events": "e44d291bd3f0d96c59a3816ee6bf6d40",
-					"state": "e17e44d44a528aa7e0ba72745fd0c2ed"
+					"events": "495828ca013325f9fdb68799ce34177e",
+					"state": "9956b0a354ba0ae8ebede95f8df750f4"
 				},
 				{
 					"dice": "0445561efb3c9dc8d4279fb894c3823a",
-					"events": "fd9216feca75287aa62d84e6246b7be9",
-					"state": "129329325a1b4381a0469dca2e7c235b"
+					"events": "22b3bb3a171bb51c110fa143275e2afa",
+					"state": "082dc75e1f909274a24d64099076e434"
 				},
 				{
-					"dice": "bf7ed1cf9fc7c90f9a4ad9e83bb3754a",
-					"events": "e733cc2af9085d7dbe7ab0f0350b4986",
-					"state": "b6649fddd34d924699e34c2f91e83dde"
+					"dice": "e4af41d861d587519776d4a1e9c74229",
+					"events": "ad0eebdbd6e5f04e12837e5a15957030",
+					"state": "7f5d1f7d04f18d3a2adc21ced7e926a7"
 				},
 				{
-					"dice": "2c5a0452bebca453dece43b2fb5f3ebd",
-					"events": "b90b17873e392ebbbacca1f73044cfc9",
-					"state": "2f6d4236c1150d1e778ae21de2f9c0d1"
+					"dice": "d615ff437a82f6f3aed818f6bd119046",
+					"events": "227caf06d6b346ad06b648a3bdad8150",
+					"state": "467ed55f899421708338bfc6af774a44"
 				},
 				{
-					"dice": "34322722eb101d5d9c64cdc985f00aff",
-					"events": "04f5d9ed9eb8056f91def5f3e491b4f1",
-					"state": "98d4230548dc7722e2a3761d796b3c9f"
+					"dice": "1f2fd03bd5cf4806d857e5b5c44a1a3d",
+					"events": "34ec5568d62353774f3730e69d6a8fc9",
+					"state": "399235e91d71c562381585883ed0752b"
 				},
 				{
-					"dice": "589a1bdf612681a88ba60441f1cb8c35",
-					"events": "3f4c6aa36ff78621869b162fb9f04975",
-					"state": "95315cf585ffc5eb734332cd453f1087"
+					"dice": "624ca3f028de5f0b42af445e5b95b64a",
+					"events": "32d9ec6201b69719f574cfc828d77b64",
+					"state": "4b905738f0ed553bc8aaf994e5de283f"
 				},
 				{
-					"dice": "01576e046db44c0578ee44f10fde305e",
-					"events": "0a108984d8405348bbaa7af8e289a99b",
-					"state": "82359f3ef50315f08792fa26d00a8892"
+					"dice": "d99c1d784e02e5f62f314d39c6d67b43",
+					"events": "c7992ae962907c73dfc728654d34f97a",
+					"state": "2eb2950c1899ca2afeaa1204f7edf941"
 				}
 			]
 		},
@@ -2417,8 +2417,8 @@
 		},
 		"none_sieges_ind_fog_crown_first": {
 			"dice": "5a3864c6a045dd43cd992f03c217ef8a",
-			"final": "88ca2dc5a4dd748daae11e273a73ddd7",
-			"record": "a96d8e6c7754ba0ae99e096fbc5bb57a",
+			"final": "772b7d82368f82669d86d70c093d35f1",
+			"record": "57bae90efb93c10867c6dfa50efc53b4",
 			"refused": 0,
 			"start": "de6553c4910ff05d345cd2d0b15357a2",
 			"turns": [
@@ -2449,45 +2449,45 @@
 				},
 				{
 					"dice": "be0de94058e6110ae7771ee15bea34b7",
-					"events": "b4ca87250547e4ee25367f98222d2ef5",
-					"state": "d8d5d84a045ec3d1edb75266856d090d"
+					"events": "756636b63904267342313983b217ca0d",
+					"state": "c18a501e2616a6f725c6b015e278eecf"
 				},
 				{
-					"dice": "64f985f5f99388827b132ec10dc2bd49",
-					"events": "ac976c885590157a0d6b98fb73246b76",
-					"state": "d93e006fb3fbd49c3cff2e19c02b5e33"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "d0391909b13d34f2ce55c77ff87b08a9",
+					"state": "800c46cacaa8f031e1da5cb6c4fc39be"
 				},
 				{
-					"dice": "0fc9efe51ac351040a4cadc68bd808a2",
-					"events": "f1ac9420b445c8b5a1170774be76c714",
-					"state": "3f2ce409203ca00ee0f345e45d720d0e"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "411e3b0887f84549b59fe70d14817e1b",
+					"state": "a311cbac4a24733f2e34642e25a0923e"
 				},
 				{
-					"dice": "7fb28a846574a974e0e888cb76f78a18",
-					"events": "e1223b311c4539d5624e59f1390f2b4f",
-					"state": "8ef1075cdc9bc1a9620b4154f466ae49"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "11e4b4913f5f1f79dfc3cb27c5010dec",
+					"state": "ca9b164299f6def71608d9d610f9c5e8"
 				},
 				{
-					"dice": "0a478b46f0b04e706da6889126c6aefa",
-					"events": "57176bcecf595797cb23ddfd7d3bd9f5",
-					"state": "4423eddd82b906d23fd45124fdcc38cc"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "e27e1490b4f31b9bdf7a3c6967eb4df6",
+					"state": "fb526237de17063819d4014a752e0573"
 				},
 				{
-					"dice": "a167077ec76d12d9a6ccdd605461c537",
-					"events": "4ec9862ba26f8dbddeb520c2b8c48959",
-					"state": "dd0f3c83f03d4a7b5ec9bb47a4dcd648"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "dc056c319208abd06676a281e72c845a",
+					"state": "232a9dd21357ef460480dc544a5bcf60"
 				},
 				{
-					"dice": "e6a252dc8bd746e7667c64329378dda4",
-					"events": "6cc72857d76f9066373e10796e16eec2",
-					"state": "88ca2dc5a4dd748daae11e273a73ddd7"
+					"dice": "be0de94058e6110ae7771ee15bea34b7",
+					"events": "99f2418861e07d5ff1c4602936ec19f7",
+					"state": "772b7d82368f82669d86d70c093d35f1"
 				}
 			]
 		},
 		"paths_balanced_presets": {
 			"dice": "14803199023bd3ff02c066889d61e524",
-			"final": "22d30e70101f3083d536800bc89aaadc",
-			"record": "a3d1d21492ff16dadc63827b44fda923",
+			"final": "4a045c6d8eea9ba6ee8d9b33b80dba1e",
+			"record": "e0cac24249482df3ca355d1ff1857fb5",
 			"refused": 0,
 			"start": "1abbab5be091747560ca273cb5848610",
 			"turns": [
@@ -2513,43 +2513,43 @@
 				},
 				{
 					"dice": "88d25f2ce8c884ba88d8b787aedf41bf",
-					"events": "a305475d2193c2c8c22971ccc43157b5",
-					"state": "b0bb9fea37a07009aa9646853d7339e3"
+					"events": "b7fa19b81c3acee26778bebdccba725d",
+					"state": "1780c23011d3d0dcfa631667b2252263"
 				},
 				{
-					"dice": "b7a3921c67e9f503fc2025cf43e947bb",
-					"events": "a43520d3c9a72d20eb8f72fc42bd02b0",
-					"state": "b320e21df81427defc518d74d27d9947"
+					"dice": "ae731a5ac36d5db79b1f62db1267a26c",
+					"events": "992ca07acc469011a2f06d56835161fa",
+					"state": "fa1d64a79995c395506521fd990890c4"
 				},
 				{
-					"dice": "9481181a6c709521a8dd7bef14e9a2ca",
-					"events": "538f36cd35235e6b2630e23c78161ae6",
-					"state": "3bcd414a170ad53d3d6786bb3562f5d7"
+					"dice": "32a68f8ed84fde872b6deead56a91aa7",
+					"events": "86dedecf3f72e7e5cd24450c12fcc00b",
+					"state": "9cf14d02664507998d75244eed57cee4"
 				},
 				{
-					"dice": "3253f2f577574fd0738adee72c974e37",
-					"events": "9dbe1f216ac07f29802798c7ec3d55f3",
-					"state": "c1937f73d2f5e38b58cd0ac52ffcfdef"
+					"dice": "ccfa3ba0a255eef37a091830e6c49dbd",
+					"events": "ec89c0b9dd53c3bb2170cd3d5cf93601",
+					"state": "15d67aac4e96a67d5fb7375486b08acb"
+				},
+				{
+					"dice": "6af9903978803ccf1f15b1dda68bd66f",
+					"events": "773ce6cbedfd7da27af7af0dd2b7824f",
+					"state": "6bbca5669a7a8de5a102823942803849"
+				},
+				{
+					"dice": "cf819d499ae11eb717a0f060fa2a0269",
+					"events": "b5c1622c42e25877ae351130d160b3d7",
+					"state": "69e5eb469e80ab9c3b6276ed273df3a5"
+				},
+				{
+					"dice": "fc1f0baaba7bf6e410576ebcf9a79ef7",
+					"events": "5ad774991ac75e1d5b713630c88fa4d9",
+					"state": "fd862d12a908306d2a42d9f6c38f8aa9"
 				},
 				{
 					"dice": "dfea8856d5c783b489e8ca00af9bd62f",
-					"events": "81ebb730087622db987a4f7ea37129ba",
-					"state": "bc53587d064cfd53e94c8dfa453a915a"
-				},
-				{
-					"dice": "cf22e4fb75e31a51fe1ad15734889ca0",
-					"events": "dd49fc055a0525425812e4cf1dc1c07b",
-					"state": "e170f4e5bc2dbebabc441bc299737a51"
-				},
-				{
-					"dice": "710e94752182b43d4048150d86015148",
-					"events": "b3eefff67e2df3b07f09c3b47adf56a3",
-					"state": "4f2530f24ae3df541d002c2061276372"
-				},
-				{
-					"dice": "cb26a2b9433a52de4c578eb9359cecf5",
-					"events": "e996a768bd7eb1d057aef5e78a982fbb",
-					"state": "22d30e70101f3083d536800bc89aaadc"
+					"events": "d4dd5047cc90f26c2cf6463daea3a70c",
+					"state": "4a045c6d8eea9ba6ee8d9b33b80dba1e"
 				}
 			]
 		},
@@ -2762,8 +2762,8 @@
 		},
 		"paths_fog_crown_first": {
 			"dice": "d215fb16d201668279ddad5cb60de470",
-			"final": "89f8e783937fe39a102d75dcb915189d",
-			"record": "dc7aea9798a8a8f94817bc0ce7d45c6e",
+			"final": "2ca66f2b9d4bc86018274ddd1d6c9777",
+			"record": "ca6d53349429fd2d2320af1f76b179fa",
 			"refused": 0,
 			"start": "0a6ef192ce8837226ad240a8e712660f",
 			"turns": [
@@ -2814,18 +2814,18 @@
 				},
 				{
 					"dice": "aa29029f23b16deade9c047c73cb4be3",
-					"events": "532803b833e03a581d28d288d228adac",
-					"state": "25c89cd618f7de70079972af9d5b5b7c"
+					"events": "41c8d2173a1933f9c17ebb32730fc5ff",
+					"state": "d34c2f1a313385bfbf865ff9f5883871"
+				},
+				{
+					"dice": "75390280f7b8bb2f43f8af4f698c6c2f",
+					"events": "e269c57e8063af2e6ee3a3e9b50bac82",
+					"state": "d74f196c8417bb7de229ed25c2fa6da1"
 				},
 				{
 					"dice": "f7d0bd518d715d4d703d9defe2532f0f",
-					"events": "fd8aa8a17d5f92afd763e84ffd7e845a",
-					"state": "ead02d3e5cee97ac5ea7a04e91022688"
-				},
-				{
-					"dice": "810a54133d248a40f87a0396d6a124a0",
-					"events": "f2645cad256bc88fd6bd85b4e0171ee1",
-					"state": "89f8e783937fe39a102d75dcb915189d"
+					"events": "7c92bc740df4183d32780f61999187fa",
+					"state": "2ca66f2b9d4bc86018274ddd1d6c9777"
 				}
 			]
 		},
@@ -3166,8 +3166,8 @@
 		},
 		"paths_sieges_clans_first": {
 			"dice": "ce9895cd8046889ad0a21f27095bce85",
-			"final": "5c257148cd22fe34593dd09dc2bd4762",
-			"record": "cfb045ad87a01b8c109029287fb464b5",
+			"final": "22cae33cc984ef7787c4fe223b600c01",
+			"record": "164f513be828f4651fd61668140ec637",
 			"refused": 0,
 			"start": "4cafb9a1deac58e74a843d93cfeb2a5e",
 			"turns": [
@@ -3208,35 +3208,35 @@
 				},
 				{
 					"dice": "ec4748213a1e3db462cd7549661baa68",
-					"events": "73e5b4c686455f095c197bf9610af0e2",
-					"state": "e1afb0dbd233ce8e301ad9608cf7c231"
+					"events": "5c90921e5b9d0febf345c380513743da",
+					"state": "5bce5f2df3871db80a1e86551a12b8fa"
 				},
 				{
-					"dice": "ec4748213a1e3db462cd7549661baa68",
-					"events": "b7d8a141b417f4e4d2f36da7d2d3c691",
-					"state": "4e4b2b88ef2625e81d3019e1c3a3ad29"
+					"dice": "c627015b0bf0aa0ba22618206e7d8775",
+					"events": "d2f82357f65cbe36bcebc1245bfaad93",
+					"state": "b5860690b72ec2db5f2d36a44353c730"
 				},
 				{
-					"dice": "b9fc11e00c703fd49b454f2eeb84e66e",
-					"events": "2e3e0bfedbf9a6986d86e1cb55030d69",
-					"state": "38ec4d89e043c587795476ccfce3c1b0"
+					"dice": "3cd6185f9aaf3489eff179a30671fa15",
+					"events": "18ea58ad59857a0c0f8ade415cffe3dd",
+					"state": "dff7cf96f57e6644eb272c1df624d060"
 				},
 				{
-					"dice": "877257efd85ded613ccfcae3cab69501",
-					"events": "e2b99494746abe5ba6bf3adc7eceecc8",
-					"state": "3655998132e006694195737188d9a8cd"
+					"dice": "bd69e280a25bcacdf117be46615886eb",
+					"events": "2c08ea2765f6078a1ebaa3e7ebd65a5f",
+					"state": "bcfabcaf6917005df31d7154d0c98283"
 				},
 				{
-					"dice": "79f910de37a2efaa71267c7611005580",
-					"events": "ed37e4a3259c3d8f28472700cccfdd72",
-					"state": "5c257148cd22fe34593dd09dc2bd4762"
+					"dice": "daae65e504c7337101251579662721e3",
+					"events": "d79ef4b9657f8dfd71e57fc33d80bcd4",
+					"state": "22cae33cc984ef7787c4fe223b600c01"
 				}
 			]
 		},
 		"paths_sieges_crown_first": {
 			"dice": "f776f6e506693fe3b4d43b9c26f1315d",
-			"final": "da8049d255888bd7e09010056e480778",
-			"record": "1d46c164c188f602c4821fe7647b6a8f",
+			"final": "1c52aedca804870fc205e8f53d08b890",
+			"record": "0ffdab2c18b3b9483fd596bfd3ce3cfb",
 			"refused": 0,
 			"start": "966cc50ef9b7e6a430d5622b3c5bdfef",
 			"turns": [
@@ -3277,28 +3277,28 @@
 				},
 				{
 					"dice": "d0ef29f51524ab522060ec9ada6feafa",
-					"events": "f9ba611ad7c872b5c0f095575589ae02",
-					"state": "a98138cd447062f52401603ab6736a4d"
-				},
-				{
-					"dice": "8789347e29ff375dafb807dea621380b",
-					"events": "6c558013e329f0fad23177b1b83ec4d7",
-					"state": "a7abd8bc93a1f7e744eaf885a391d79e"
+					"events": "c54ef9aad33cb0138b3e51afd781b79d",
+					"state": "b8cd0e909cdf99146fbe1ef5744d3e63"
 				},
 				{
 					"dice": "c2b575b5d57a876a3b7d5078528e8954",
-					"events": "25f3a772b9ed9f0a12cff4de9385ed0b",
-					"state": "d34608c97c22357b3e436b73f60b61d8"
+					"events": "78b0b3f6034be6a92c4701bdf52d56d7",
+					"state": "407e8ce244b16fbb07b6cd331252c84a"
 				},
 				{
-					"dice": "249a7cfc5890ce6db180ac56ae68aa50",
-					"events": "ca2e7bdc4a7dbe538a337157f0aeca67",
-					"state": "d6a48aa0fc006e015084884037ec6b5e"
+					"dice": "44b744d8abd7c88643fc0eaf3ddef2e1",
+					"events": "e69f8b3806d20c57e96fcc5bcaff2d98",
+					"state": "4293a226c49e027668c4519db77227ee"
 				},
 				{
-					"dice": "e9658910329347e9323594396204231d",
-					"events": "639f76499134317b7e5fd268602d3edd",
-					"state": "da8049d255888bd7e09010056e480778"
+					"dice": "596768b51f79839d81f9d41773790c43",
+					"events": "99fdaece292af000fec86f35cbe41b91",
+					"state": "1e1c451fcc4d48c02b32a127c1142e9a"
+				},
+				{
+					"dice": "e492da17d3f1c1191438b9752b3f7e94",
+					"events": "8137a30d48a57d9afffa38cc60489a62",
+					"state": "1c52aedca804870fc205e8f53d08b890"
 				}
 			]
 		},
@@ -3649,8 +3649,8 @@
 		},
 		"paths_sieges_ind_fog_crown_first": {
 			"dice": "ec212eb9bcfc32d327f337ca49ccd3aa",
-			"final": "2ed2015fc450ac55d39731f58ac5b3b3",
-			"record": "8356888a058a4968c376f2cc27e78cdf",
+			"final": "0ca67d3e6152953f011e182cc3a691d1",
+			"record": "8acfe395a7a640ef8b014ddc9153aceb",
 			"refused": 0,
 			"start": "0376493dbab2f7aa044184a97761ece4",
 			"turns": [
@@ -3686,33 +3686,33 @@
 				},
 				{
 					"dice": "cfd85f2a9a68a428fec60cf54195fe76",
-					"events": "e40b2c540573a5afb7aa553e4812c388",
-					"state": "3739eb6b43b01ab19a43fd71aba9e97e"
+					"events": "fe4cdf5fea0ec51b9c61af31b4c8cdf8",
+					"state": "6df3bfe358226b61e519cc9561248336"
 				},
 				{
 					"dice": "1aed2e1addea6dadedb8469ed0bc4d58",
-					"events": "91f0094aa3e9a0290be916d717cb98b7",
-					"state": "04983c935ca5d17ee9074ae7a56bb7e8"
+					"events": "e0659da186d0045e379a76a713295894",
+					"state": "946c71918f359604ca2683dd36cf1196"
 				},
 				{
 					"dice": "b8f0419c15826045dc36bd7b7c8b13fb",
-					"events": "62bf00ca3027880e17b0db116d60a60b",
-					"state": "812b7cf4f22cc35ee6c0ba1e10f546b3"
+					"events": "aed2a464445ca75bb575b9ebe2afb1cb",
+					"state": "f5dff95a32df9b54871d20e041f38a15"
 				},
 				{
 					"dice": "b659379d5fbc89caa87b37ad23d2a0f7",
-					"events": "cc7d45ac5bbe3d6dd64501d05f05bbfa",
-					"state": "5f4552f2dbf37bd03b76e3072ff7463a"
+					"events": "98e472a7a61c0bc344ea709add54cbee",
+					"state": "e88cd5726776257bbb04e979e70c0a20"
 				},
 				{
-					"dice": "75b6e225829cfc625d2bb2060ea29595",
-					"events": "6cf2cf86f640497836c4645596e2a277",
-					"state": "3add3c3497c694817dd3bf6616dca3e9"
+					"dice": "d7682f87ee984e5ecc2a1262b2cc7a05",
+					"events": "c6fe2a07e674ddaf6733fc24e049b95b",
+					"state": "785634afdd20e99d970250fa5c60bca5"
 				},
 				{
-					"dice": "75b6e225829cfc625d2bb2060ea29595",
-					"events": "5611264b2ac88be60d793c254c5ead72",
-					"state": "2ed2015fc450ac55d39731f58ac5b3b3"
+					"dice": "51295892f8436718dd2ed251b9e91482",
+					"events": "b3d2f3ea631ac0964d562cf3c1caa18a",
+					"state": "0ca67d3e6152953f011e182cc3a691d1"
 				}
 			]
 		},
@@ -3925,8 +3925,8 @@
 		},
 		"rulers_fog_clans_first": {
 			"dice": "6ee78b220ea623ecca31b4e6d6ad8456",
-			"final": "5ac17caa93d3804cb3788704ed914959",
-			"record": "8ada55742f446a4d158fd2e6c7426714",
+			"final": "63cda83a65cb1c70766fe9713344dcd9",
+			"record": "a7314ed8b70fb11044f9c71b871f84c5",
 			"refused": 0,
 			"start": "6f3019073cdff8fb81ebe9c405eb872e",
 			"turns": [
@@ -3962,33 +3962,33 @@
 				},
 				{
 					"dice": "62bdec4720d66a54771fdf7df88d97f7",
-					"events": "77520f95c6b792c9a59ae9c31ac0ea46",
-					"state": "632eb6a5bceecadd80b66f0278791f44"
+					"events": "547b72d8bc5095ceb83c155a3ba6fef9",
+					"state": "804bb24261695204c995f412fdf5c8b2"
 				},
 				{
-					"dice": "391569eb960b194352ebefd270139709",
-					"events": "7a8fe74f8d317fb8e13deb0215ec526b",
-					"state": "a90f04207b69427a93e7434b6cbafcbf"
+					"dice": "db3caa25614cc8549e6791dfc2b9e08f",
+					"events": "d2d42569ec90753a308f798f96bba487",
+					"state": "59e65a044caa5119fce2b9b897bc2e2f"
 				},
 				{
-					"dice": "0fd575574621080cf5ec1003ceb301da",
-					"events": "ff837d6f89af08ebdb3eaaa0853ee46c",
-					"state": "a7b82d0c8c336f10398a4dfc9fc3b3d9"
+					"dice": "6cf6bf9fee1578c1a6d696e165561530",
+					"events": "8c3778e2e9101f5f7b74d41edd1bd25a",
+					"state": "1fb4c3d19c2c0a34003a16b8fbb77890"
 				},
 				{
-					"dice": "0a2e3a47db124785815c49fc8f422ca5",
-					"events": "9f33b88c7b39089a77211701b9f7a461",
-					"state": "8fb74ff3c00dcc1c8b0df6f9afaaae0a"
+					"dice": "b1a0c18f936133f4fce313536c90413a",
+					"events": "8b71eb5a1648ea70157218b5e67bcc2e",
+					"state": "0227af917f6f754d9bc897982a58078e"
 				},
 				{
-					"dice": "0c677b04dfb62b522060effd3fe2fba9",
-					"events": "9e473db57ef63c65e3c32a3bcdd8c72d",
-					"state": "057056ae137fc05c5105723ce63a8e55"
+					"dice": "0682806b00c878d4fabf51184725f957",
+					"events": "40b84b85733a32caa15b655dbe6cd4f7",
+					"state": "3da745b08c4356d82f5f7ea5efd98c2e"
 				},
 				{
-					"dice": "acd6dec5e901fcd8f71f93b8ab7eb499",
-					"events": "a77aac452350307d8fef493e8e793154",
-					"state": "5ac17caa93d3804cb3788704ed914959"
+					"dice": "86a96d9e4bcd5b8fc47f68997c540fb2",
+					"events": "cbee4cf0ec78485f01be6867f28d6987",
+					"state": "63cda83a65cb1c70766fe9713344dcd9"
 				}
 			]
 		},
@@ -4063,8 +4063,8 @@
 		},
 		"rulers_ind_clans_first": {
 			"dice": "823bd1c11164323554c1929930a1226e",
-			"final": "cec0859fa5324060be072ea76478506a",
-			"record": "119dffd2e9fe2ba95ef283658d565b51",
+			"final": "8dafef5d7d399ee16d4265e84a37d1f1",
+			"record": "fefa5583d5304ecae3098f227481208f",
 			"refused": 0,
 			"start": "eb84b755809122fda06e950061b6bf5b",
 			"turns": [
@@ -4080,60 +4080,55 @@
 				},
 				{
 					"dice": "4ca48c03d14ea5fc8e75cae897b48738",
-					"events": "9a4af1a484a15e797311711307527928",
-					"state": "f75b151206b375eb09c68d33a69c45cb"
+					"events": "f0135f4e9a75e0c6697ee24040ffb084",
+					"state": "22cd49ddce7162e8162de565a106a05e"
 				},
 				{
 					"dice": "e81bcd2d067de0ccdaccbed3fc6b9736",
-					"events": "f01820833f78e5893615bc28b7b621c1",
-					"state": "bd0d48f56cb778f65fe13486123fb332"
+					"events": "c3cbb62da89da032c88693df453e9df3",
+					"state": "65d1569bedae1457673d6b5157c4f88a"
 				},
 				{
-					"dice": "dcfb099817302ced8673df8839ff24f5",
-					"events": "fda9ecdc2b57071a28e3965754636bf4",
-					"state": "6bfdf6f989da2f51cae2ed967c0f5d50"
+					"dice": "5ce09c125dd34d5e112328e3e0d21a1b",
+					"events": "4d2e850ed515628d5d61b1e924252eae",
+					"state": "2c0208f0ed7c7cf2f7c4ed3cc9322b2d"
 				},
 				{
-					"dice": "736cf00becbf159d7d9c612271484b10",
-					"events": "a4710da1a6242584f26f83ff0e980ac9",
-					"state": "d2e90d2435fef591ed7832677d116d08"
+					"dice": "ee1c5fa09cc49cfb41a4973c807fa972",
+					"events": "cf93a88c4e3b473f64c44abc8dcb21f9",
+					"state": "56bc1b7e582a03dfd88615a7589259a9"
 				},
 				{
-					"dice": "f9f4f42ad38c5da3c3951522c0294b6f",
-					"events": "973ce15d1392c816af89ddbc98f914f0",
-					"state": "254641a60a921fb1540520558b645ab7"
+					"dice": "45650bbfeedad6a42e95fd1fadd381c1",
+					"events": "b691f58eb85b62b03b3247f5e40d62e8",
+					"state": "ce3f8a7779833fa7f97710272705231a"
 				},
 				{
-					"dice": "b5cc5799693bc79804a5166c5ac889fc",
-					"events": "c42c8b51884b26ee51c4b6562f3fd09f",
-					"state": "2162da6ad8464f5a74846363eb0b6f5e"
+					"dice": "7487d0b48ad2798d1c976a86f8eb6cf0",
+					"events": "8cea271871b01d49bdf91c0c858c9188",
+					"state": "0f5c47b3954a0addd335fc6b48e26486"
 				},
 				{
-					"dice": "2d5f136d7a80873ad66910149229362d",
-					"events": "250717184b26ac17c43b29e4412d6bd0",
-					"state": "e7824f5c1e7a249901c142346665409a"
+					"dice": "1541d8b110582aeac509d2984b93f86f",
+					"events": "1b8bb66f4b6e3103cde7c776e920c2a5",
+					"state": "fbaf125ae20b63635b3428a80938a9f4"
 				},
 				{
-					"dice": "e4665a897a8cdf9e10e92c2456495427",
-					"events": "4f477413a2a7a0fd740b6c6c53c2f128",
-					"state": "34ce793c7f765d3d6144aa550911361e"
+					"dice": "7649d214da5da3991a01dba5d212c196",
+					"events": "6bf1804d28b35886d8d7d227ad0af17e",
+					"state": "d1e7015951afc6e19c93fc4a30cb389d"
 				},
 				{
-					"dice": "e19be531fef41d3dbb5aad65b95c9c95",
-					"events": "305af20d07fa953aa7968bc90a7328fa",
-					"state": "306358d87a593be05b76b4cfbe21b31d"
-				},
-				{
-					"dice": "24c9ff2349949d9fdbfbf26d08c96957",
-					"events": "b80abecfaa7872bafdf134308128185b",
-					"state": "cec0859fa5324060be072ea76478506a"
+					"dice": "186ad7ba3d28479cc749c772b0619c38",
+					"events": "4df8f2c51167907891f935796e4ee38c",
+					"state": "8dafef5d7d399ee16d4265e84a37d1f1"
 				}
 			]
 		},
 		"rulers_ind_crown_first": {
 			"dice": "a10165f820157b2ead7d16c8bc9d55d5",
-			"final": "a7e929cb954bfa5d091e396b784e4073",
-			"record": "b847392fbca66d1b1938e84262d5a951",
+			"final": "505395cc773c697c9cb0ec941757c0ba",
+			"record": "2dc9679cfac6361cdb98b18033d00a48",
 			"refused": 0,
 			"start": "794406d4073e4c5d4a75b929a2a9cb01",
 			"turns": [
@@ -4179,23 +4174,23 @@
 				},
 				{
 					"dice": "47ba8d698cc2e19b23ac0f82377f1f86",
-					"events": "f216f5572bbca1118c76b1008d3b17fc",
-					"state": "1f3305297d99254c306e3706955bedca"
+					"events": "e899d4e1ffa670d8e2b519d689f80f0e",
+					"state": "6583083b86c1a8ef942ea4f87c8a6aa6"
 				},
 				{
-					"dice": "d3ce57c1f2c5fe17a926357f0c057e1e",
-					"events": "90b3508b55f89a6dcd61024c4f94ecd2",
-					"state": "b6cc318a03e037c35197876a447f94f8"
+					"dice": "9c08ecf3378cd37c91b8bdc5a7cfcb2d",
+					"events": "64ad6025e05de997be2227dbdd1eb736",
+					"state": "04c26332f3e74ab07e0349b7d13f7cd2"
 				},
 				{
-					"dice": "80bd8eb33d1b536adcc73e6160d6b532",
-					"events": "94d5715342399b4528f9dabe2b6e6815",
-					"state": "d15871db1126cb07e6277bd303eaadc5"
+					"dice": "b7817c45805ad41b8ef8f2b862b72851",
+					"events": "82620a84164b31b0f0a2e1c026fed880",
+					"state": "f8fa90564e0f0c59a44d68fdb1f17c1b"
 				},
 				{
-					"dice": "fb904a2004975405b06b256faa7c873a",
-					"events": "d932ec8da5a4ce83b9c38422ae19174e",
-					"state": "a7e929cb954bfa5d091e396b784e4073"
+					"dice": "44adf537cfd6c899950deb7b15c210b0",
+					"events": "d5744535225a32c3371d4b6845d719b2",
+					"state": "505395cc773c697c9cb0ec941757c0ba"
 				}
 			]
 		},
@@ -4334,8 +4329,8 @@
 		},
 		"rulers_preset_ids": {
 			"dice": "d341fcffe4795d3c361a4c706e238da0",
-			"final": "b468580501aa0df80d056e4da32b4168",
-			"record": "1d7ca17245e8a9a664c1b8141276b501",
+			"final": "7e29714aa64dadcfb61966a21c1c862a",
+			"record": "3fffbaeb96f10972ffb3419bd187d1a7",
 			"refused": 0,
 			"start": "5a9ece951f924ed3bcbb195ce0e7d312",
 			"turns": [
@@ -4361,50 +4356,50 @@
 				},
 				{
 					"dice": "8dec6cdfadd9e855fd71d0598b24e895",
-					"events": "2fcdfe7e3df1355a50e17cceaec9d889",
-					"state": "330e6fdf494b06191c8ba021b659097b"
+					"events": "843d5c04d745ea03cc22d4153ff88388",
+					"state": "95c42c6d1c200af4639b843849301027"
 				},
 				{
-					"dice": "150c75aca9f1a4420325804abc5e4ed1",
-					"events": "7327990dadc2c8c1b01f1997a075440e",
-					"state": "36191af79f1ec178da7684817b023484"
+					"dice": "ce75b0553d6740005e83bd9d1ff1b933",
+					"events": "022796622a84ac45cdb18bbf50dde380",
+					"state": "80d17c053b3c4414aaefc409af78ba0f"
 				},
 				{
-					"dice": "443fd7e8ef8faaf5ce3051a36ff1af1a",
-					"events": "97ffb7a48cee1ab0d99982c46e90dcc6",
-					"state": "fb88f87f558196e29293099b62e1e716"
+					"dice": "ce75b0553d6740005e83bd9d1ff1b933",
+					"events": "8d0164e471129be5edb99724a542d914",
+					"state": "5089aaf5cdb260ae3fe0c09e5638fcfb"
 				},
 				{
-					"dice": "117347e910f4337f7c04c0b7a7176449",
-					"events": "34ad1ecd640612f8f7c46fb22292c326",
-					"state": "2d17448d5cc8a4e753d662616c20949f"
+					"dice": "e281637dc6877dc6a5d6123baea63ad7",
+					"events": "42b5e0aba4b7aa534aa1af7736ac7619",
+					"state": "5b982ceb2614bbf2ee459b044c2b70e2"
 				},
 				{
-					"dice": "00d070ccbedbd494058628c48f0a4744",
-					"events": "ce71c39f08c167bb4de2e2f58a7c0a1d",
-					"state": "b396432c57eb4defbae5ce19a5addf35"
+					"dice": "93364acda05965dbd3fe81a1593e8c19",
+					"events": "56266f047c582fb39c08f4b2d2a95b43",
+					"state": "84c080262f44d1bce3012add998ab669"
 				},
 				{
-					"dice": "5d952c28eb5cd233101a1c007ffbbad8",
-					"events": "f59afc0059ff46ff1d71fd64d400e461",
-					"state": "89412336b35742cb2af2612111c62c62"
+					"dice": "3f24025c8585448077334b2ab1d16c97",
+					"events": "aaa356eb6043149f14f3811915e63342",
+					"state": "79b03ce6acfccfa7d316bad6c25ca168"
 				},
 				{
-					"dice": "44954077bcf2b20014b916606d35fe70",
-					"events": "71ca97ff0aae23e8f41787b935ae799f",
-					"state": "c127b3fe2aee4c43fe04b9a96ba2c01c"
+					"dice": "3aecaa8561f7ca5060d4f9fb9d1f9f76",
+					"events": "828b37f170893e431f1f073e89571512",
+					"state": "d46269e9d783228eca5c3f918001f368"
 				},
 				{
-					"dice": "3648ca65474b8536a08d678bddc55cd1",
-					"events": "d5cea4539bb85190ad32be6c8501f6ac",
-					"state": "b468580501aa0df80d056e4da32b4168"
+					"dice": "6c96a0d58ff101f7035f03c7ee913aac",
+					"events": "59fae55927dd0bdcc6e332be078d07c2",
+					"state": "7e29714aa64dadcfb61966a21c1c862a"
 				}
 			]
 		},
 		"rulers_sieges_clans_first": {
 			"dice": "3cf3afdaa1500b7595e1e37ab1ae21f0",
-			"final": "e23293fb12c95a4882ed2be00c449bf2",
-			"record": "75f723a58e7dd503789a8f9fb8c8cad9",
+			"final": "99c149139ae29027a0217037c911385b",
+			"record": "a6b4282610eb5ad66466ebca59d10e51",
 			"refused": 0,
 			"start": "155be0e53c41c053cc48e3e861d9028b",
 			"turns": [
@@ -4435,45 +4430,45 @@
 				},
 				{
 					"dice": "f84a1d9292fa91b23fc6de59bad6e67a",
-					"events": "4e634dd89606dfb71da0db7e33e83fd3",
-					"state": "5067c6ba3829ee28db7bad4f91e0f295"
+					"events": "1d63b57e1dc83f7441b68796810d5ec5",
+					"state": "001d292af7cae8b7c8ef3a3cb1e460fd"
 				},
 				{
-					"dice": "f36acaf4bc1ecff4f979c7c7e8720370",
-					"events": "8b086510ba3a93deb1cccc6f8dd32830",
-					"state": "7b362696da2192a1ffffba44db98966a"
+					"dice": "d441aa9fdac9c8624ef968ad27d45bf5",
+					"events": "23a8ddadb45988512e79884846203a1f",
+					"state": "d6e9817ac9fc1ee8902c6ba70d8cef67"
 				},
 				{
-					"dice": "498411e5d35c579209302ec8d8cebe84",
-					"events": "1095a2e8123b4178d2de68f7f93046bd",
-					"state": "3ed639465476f725084605fb3bd9a8b9"
+					"dice": "a2e72c43d6062f3b953be10b0c8e81c7",
+					"events": "df9b80f032aad4311dbf2305c61c64cb",
+					"state": "1575b7dc4f8cd52f1a99d6e3e2e1a3c6"
 				},
 				{
-					"dice": "fc40a6237722b8356c8d7b9da950542d",
-					"events": "82ab1fd6618b027d500570304b320d82",
-					"state": "40290a6576441df61a5103f884b19cbe"
+					"dice": "abca00c19181f841035164654f491575",
+					"events": "be547be027f5fd0e15cc4c7384e7e251",
+					"state": "70de633d95163c605f96fcabf86ec3c5"
 				},
 				{
 					"dice": "96fb7befac54a94fd520b34daf6dfb77",
-					"events": "fa1287d5d6d7781274d4c08fd9b9ffb2",
-					"state": "47f1a37f1198d758cb87aa7a1d20ff8c"
+					"events": "4f01b64398df9906fe113e8979d4e360",
+					"state": "5d899650bba51c3392f9c72ccc561956"
 				},
 				{
-					"dice": "57726eea403d37c2e1914dc7b7fe7c57",
-					"events": "5f21d73a15d9c664c0fbf547d40b1a40",
-					"state": "af1bf122b7b09275a888464959ebff36"
+					"dice": "3df52dd67d2fdb6b8dd411fca760b7b4",
+					"events": "eda66f61c5672cdbcc52a4e0e73fc270",
+					"state": "16ebf89294dc83838b89b0f2880af76b"
 				},
 				{
-					"dice": "d68c2af0e51972ffdd603ee055cd0ee3",
-					"events": "f9d0578bb88e08ad628df3b089cec322",
-					"state": "e23293fb12c95a4882ed2be00c449bf2"
+					"dice": "a15e8a9ad360096cd8e26e18f054857a",
+					"events": "b6413fa64b9a1845163d44bc632d14d7",
+					"state": "99c149139ae29027a0217037c911385b"
 				}
 			]
 		},
 		"rulers_sieges_crown_first": {
 			"dice": "cab2fa87801eb9755ab22b6a6a35bace",
-			"final": "4e1a636848f2b2e1a38a662de8101faa",
-			"record": "cb94d3bfe976e6ceefb7bb806b59efa6",
+			"final": "411ec68dcfab1326d5e0fa0a11bb30f9",
+			"record": "6b87572b5c5b34e36c13d744b0e2975b",
 			"refused": 0,
 			"start": "abd28a24fcf4feefb52ff749264f1b3e",
 			"turns": [
@@ -4499,40 +4494,50 @@
 				},
 				{
 					"dice": "d8d205bde0a98af8dcafba4ee8755186",
-					"events": "46e109a26c1c3ab4bc7b8191d8a3c69e",
-					"state": "5a5dd819cbbb78318ae5c6efa5f02e1b"
+					"events": "9745ae84f87a8c8c33a041825da75e1a",
+					"state": "716979ddf1cea808131ae8270050afbb"
 				},
 				{
 					"dice": "5d603dcf710271965cd50ce1de5ec1ff",
-					"events": "8cbbe9fea1e385b054c4c932df2733b5",
-					"state": "a65dde71352e7d88be0166a399d2af34"
-				},
-				{
-					"dice": "56b7ea73697d00349f69dff83cf1c02b",
-					"events": "ae09548bb22c8e43a07ec97492e9f4d7",
-					"state": "6fcffb480a5c95bcfde5c3ad7260d43f"
+					"events": "955bcb7007233a482bed3b4ab0f5a6da",
+					"state": "e579b904d616814a9c0546b4848e522f"
 				},
 				{
 					"dice": "c35c064fcc19311f05c62bd5ab2016a8",
-					"events": "80189e2fd49afd8852502e98567f1bf9",
-					"state": "92a78bee03e86aa7d8d0785ee3a64297"
+					"events": "2a67a9cb36215876074b596dac3b8573",
+					"state": "98c86e7d74f2e59e310d99dfcb19739d"
 				},
 				{
-					"dice": "20e6277870af0348806f5c99cb8cdfc3",
-					"events": "b5227c72c3165673a522e449a578edaa",
-					"state": "8297a899951870684e8f98c8d02a320c"
+					"dice": "701142355dc51b36df2f5390138c4185",
+					"events": "98d86b8d8eaf34a5a409b373570ceabe",
+					"state": "2afe33768a0e4aec7a4ad6f5ed391268"
 				},
 				{
-					"dice": "eab9d5a4bed3822d3408a7b608238aca",
-					"events": "e518f94a05553a55d0a5c242def52f2f",
-					"state": "4e1a636848f2b2e1a38a662de8101faa"
+					"dice": "44b5aac4725dfdc5874bb2de13002f34",
+					"events": "6a32dd4e1fa5cdbf73c4513dbb1826b2",
+					"state": "329adf0f783c3e770db572c23b56799f"
+				},
+				{
+					"dice": "184ced9a03a35d5e48c697c88d610bd6",
+					"events": "206ac8f5bf64a4ac6572c3b76adfda2d",
+					"state": "c3e8c647443daf61f24382e6898b1d53"
+				},
+				{
+					"dice": "291727830f4129c413c5a80b45553473",
+					"events": "c9e308a7f24433c9eda8df5bab5f2f27",
+					"state": "c059c8138cc25f8bb77847f2d5c7dee9"
+				},
+				{
+					"dice": "1e582920ce0057e3a7602aee9240bebe",
+					"events": "fe0cc66f7c258dc601ccf864608bd02b",
+					"state": "411ec68dcfab1326d5e0fa0a11bb30f9"
 				}
 			]
 		},
 		"rulers_sieges_fog_clans_first": {
 			"dice": "f01408fda63b4ec666a516da407594a2",
 			"final": "0eeefdce46f8947d639b6f933a2b82c2",
-			"record": "59376bb4f416054a34d4f7a3f62d65b3",
+			"record": "34038bbd329c79477d7bab51a6fd23d0",
 			"refused": 0,
 			"start": "3914781cd86d0d6b54eb2358956024b2",
 			"turns": [
@@ -4573,12 +4578,12 @@
 				},
 				{
 					"dice": "f7a13042826fcad88c131e49fadad67b",
-					"events": "86d368513a8660cdb3d7076e6072ee9e",
-					"state": "54753b5f7871d2cb3576eb164de5adbd"
+					"events": "d45c4bdc8dbaa8a28f1b2800247f9804",
+					"state": "8325d665f35992ec27bcf87873f68830"
 				},
 				{
 					"dice": "c755991627debc9806d223ebf759b495",
-					"events": "fa5b4720a33959b1a4f776744daf57b8",
+					"events": "f9e381dcac591a5d4b8cb58c763f9893",
 					"state": "a928ec65a0b240b5d38bd3b91c284ae9"
 				},
 				{
@@ -4600,8 +4605,8 @@
 		},
 		"rulers_sieges_fog_crown_first": {
 			"dice": "05aa7b807cf5e0860856a683fd06924c",
-			"final": "cd3e0e155ff241fb6e87019bdf977e3f",
-			"record": "83622582e74316080ecfc08b792fc487",
+			"final": "5545f97c294cf2483fe9670a31d4a5d7",
+			"record": "6594a467a2792d0038587577244dc36a",
 			"refused": 0,
 			"start": "b2d6b7bad812a2fa829477e6897f228d",
 			"turns": [
@@ -4647,30 +4652,30 @@
 				},
 				{
 					"dice": "b7c33062fae0fed256b6ffdcbff35012",
-					"events": "e96a47a283042e40af3e50bba82f5d8e",
-					"state": "88e8f310d603b15301b4ed275bdbe37e"
+					"events": "d445c267558d97f854b57acda6ed2031",
+					"state": "8e406edf5212301f2cce3f9176f3b6d0"
 				},
 				{
 					"dice": "45a82cd70ef307bd89f9c0dec3c0e075",
-					"events": "a6a7ed8dce3cf7ad85e46fddf4e9f3f4",
+					"events": "14d5c11cb5bb8282cc892fe58c8c9cdc",
 					"state": "b2ba67c64b4752643991470f8af3a258"
 				},
 				{
 					"dice": "5c86ffd028339b070d01100e17ccd9d2",
-					"events": "f0e7d80e765b6cd5cb7b2a5e640905a6",
-					"state": "d1d93981380a45da981c822a6b521efc"
+					"events": "db32be49e8621852148611063f292b33",
+					"state": "35d7faee1be152e19495ef83ef53a996"
 				},
 				{
-					"dice": "30f93f0734b817bcf1623dae31d9d272",
-					"events": "09121ec7b6967dc13489ae43dd21da86",
-					"state": "cd3e0e155ff241fb6e87019bdf977e3f"
+					"dice": "b875c1a90e5abd9b742b0f083e25a232",
+					"events": "bf07cd167975dce4ddb10aae109a0f1c",
+					"state": "5545f97c294cf2483fe9670a31d4a5d7"
 				}
 			]
 		},
 		"rulers_sieges_ind_clans_first": {
 			"dice": "2d8afd717b589965b75490bf20184ffd",
-			"final": "471bfe9935f41fad17da0a4c691e444e",
-			"record": "7fb95ff8b3cc86a7a0c7b42e2f47c04a",
+			"final": "8950eaacb80f129b6cd2749f30154009",
+			"record": "e2894152f2275b8a87c15dda93e6317e",
 			"refused": 0,
 			"start": "e18f9255f6768ab9c28472d3a81a87ab",
 			"turns": [
@@ -4711,35 +4716,25 @@
 				},
 				{
 					"dice": "7fbe96e78950f1d8af9b4f2061ce8303",
-					"events": "e4775b572535b7148e51f26984c2c82d",
-					"state": "93efb66fe80eee64dbe6139799d7c81e"
+					"events": "b820bfe40589f36821b696a85c0eb7da",
+					"state": "141b0cab020afdf505cadf9eadf06027"
 				},
 				{
-					"dice": "d60beaeb1070176868bf6f146fdf0886",
-					"events": "b4c4b79253709b037753109772aa264e",
-					"state": "a96b9807455692ff44a25c22ecd0bc86"
+					"dice": "8f0bfcb2d41c3a31036f93841c27a919",
+					"events": "20a4396ed7f5130960a604e546ea98b3",
+					"state": "3f59160c30135f7b1f60d1e3f89d624a"
 				},
 				{
-					"dice": "7af4dbe6cd461b398ef9d991b4e263d4",
-					"events": "c2e35922bbf7bda73884e6af6b93f47c",
-					"state": "bceb4317fc62e63772e85122067dbfbe"
-				},
-				{
-					"dice": "c757bc7780c8e73f294a468e6a755bd7",
-					"events": "469dd4d24ea585b7a075dee54871fb18",
-					"state": "49292fe6b22d4511828a47945741ed15"
-				},
-				{
-					"dice": "33b1dd4a04d2fd43ec496cb3afddfa7d",
-					"events": "d61d179e51e313c714a3b4ecc5e0749c",
-					"state": "471bfe9935f41fad17da0a4c691e444e"
+					"dice": "8f0bfcb2d41c3a31036f93841c27a919",
+					"events": "2def3555f62b53d97b794024539f0721",
+					"state": "8950eaacb80f129b6cd2749f30154009"
 				}
 			]
 		},
 		"rulers_sieges_ind_crown_first": {
 			"dice": "38a2839f572fdca71be02815aa4d826c",
-			"final": "4c5a500cc4ab471586eaac59f6379984",
-			"record": "6316da714410a295af2bbcda10ee447f",
+			"final": "b29bb697797feb7c85f12031c13c821d",
+			"record": "f680d31510305a1aae4c6e16a428951e",
 			"refused": 0,
 			"start": "e8e160cdc66aa1283419cad25484a69f",
 			"turns": [
@@ -4760,55 +4755,55 @@
 				},
 				{
 					"dice": "89b79456751204a9c22084a967270481",
-					"events": "e250ae81edf8d7e8f189009ec3d168a5",
-					"state": "ed81316d8d0e48a7eb20f398e3dc1eee"
-				},
-				{
-					"dice": "55ff003b25ef5f3220bab7b92b1a4d67",
-					"events": "3e56fd53e8df9647d255334158ebffc7",
-					"state": "57a0f8fdd8a601dd16dcd9b8f66c7431"
+					"events": "ccf31c5bde2c3d2a32f13dfc83c1ea0f",
+					"state": "2a28a3b51d32679bb89d4b7291363285"
 				},
 				{
 					"dice": "90d6d9d303c1b134235b6985067234e2",
-					"events": "9ed1a5b13b4ac4b5cff824701594d690",
-					"state": "37646ccb059c4ec9ebb276789e71a60b"
+					"events": "0c55528df5f649ccd0cc28b26d0fbdec",
+					"state": "3541489934f2be49d65770e5e5034548"
 				},
 				{
 					"dice": "66aaf199f05bc05923604e4c441d9835",
-					"events": "473a7553e5f24d626cda6e2176d04443",
-					"state": "65d3b1c673250498fc786f70b8cae1e1"
+					"events": "7555ac2ac7f633b525cb37b3a694aac9",
+					"state": "1c44082d4dae165ba79881146cc771b1"
+				},
+				{
+					"dice": "8a0529b6a37d9efbf8ebee278cfc2b3c",
+					"events": "53697b0b8185185500a917f0792d2f66",
+					"state": "de69e63729a7f0241233a666193aeef9"
 				},
 				{
 					"dice": "f64c1affbb23c1afe94c9840eac46587",
-					"events": "b5ee3920aa4cacf91d258662d9d89d7a",
-					"state": "6ce8bddff5857efa708748603470a71f"
+					"events": "ce3a62ab8bc470d7909b3e0e392c2abf",
+					"state": "17c09763c07b5c1a592059730837fbee"
 				},
 				{
-					"dice": "781d5d325c9e167411917580cb25381c",
-					"events": "7415a8ee164239e4cf126ed557e18d77",
-					"state": "1b6e1c05d156699a12d2c7f395168a45"
+					"dice": "b4ba10d76844e02ee08988dc7661fd72",
+					"events": "1e014e2c4a74c6aea332dd503ff092eb",
+					"state": "6e2473e159df8b0a07d220be4f5b37ab"
 				},
 				{
-					"dice": "b1163d5a207f3ac9ad27a76cf8764e5f",
-					"events": "f12f8aea3149a693a3fd4bf737fc664c",
-					"state": "a580cc77ba02ee6ec58df277d7afe537"
+					"dice": "4f37d64deb4d67d03ec98542775b3ca6",
+					"events": "231748d33d897a7eac600e9d4ed4772f",
+					"state": "4bf0cc10cb91c912791d6860261fd8fe"
 				},
 				{
-					"dice": "aec7f1a97d0e05ce3f732b814ef4a367",
-					"events": "88b4c5accd4dc819410b8978dccd880b",
-					"state": "e63b3034e8468f2f23b1af966073888a"
+					"dice": "514384d923e7891e5a507c7593e7d722",
+					"events": "3feec3cd101a4e0cf570527e584b4b74",
+					"state": "5e7e7a224e04b8197694a46297d4b2e6"
 				},
 				{
-					"dice": "3c19eaa7d62515145d1f6375ed05227e",
-					"events": "9ac53bf8869bfb6522dc596ba7030f9e",
-					"state": "4c5a500cc4ab471586eaac59f6379984"
+					"dice": "55629ba7f0fd1380ec801be05ed53386",
+					"events": "0857c39c5dd16e9f8cfc3ef67d642dd5",
+					"state": "b29bb697797feb7c85f12031c13c821d"
 				}
 			]
 		},
 		"rulers_sieges_ind_fog_clans_first": {
 			"dice": "2ec8af4413c971fc39f1b220d46c13b8",
-			"final": "e5550c4674a1908566da3704568db554",
-			"record": "62fdef3a1557adf2225424d96ac624d2",
+			"final": "543236a50000a3661948d9c9fa7fb864",
+			"record": "1fca939e0a88c89de909defeab26cf03",
 			"refused": 0,
 			"start": "2dec73313834489a535bad9275eb74b6",
 			"turns": [
@@ -4834,50 +4829,50 @@
 				},
 				{
 					"dice": "7aeb46d404f7575cfa320735e273231f",
-					"events": "6e4e08e38e413cf4abe44ce39124373d",
-					"state": "e7f8509cbe27a7e6e581854a9c776843"
+					"events": "1f93c1c73c0d154b8bf7ecad90f5a02f",
+					"state": "f8e27941973ef7e531a9d9fcb738c77c"
 				},
 				{
 					"dice": "169dd9901e68a2b3f7181b40d602c244",
-					"events": "62f168405082c25e525c6e52ebf3dc1d",
-					"state": "343a4149271a0cbf7877e083027c6968"
+					"events": "281d3ef6713fd083bb4f9478e9fc21d7",
+					"state": "678dd4d34c667f33bb35b4a7d66c1f35"
 				},
 				{
 					"dice": "16aa9af7c8559e3487d03e9b09956440",
-					"events": "ab9f9e4bfe72bafe18a8e6aa670f7c54",
-					"state": "7b237efb6d1847fdc08f66350a58ac7d"
+					"events": "749efef935ec7d29acc2676ee3096a74",
+					"state": "70e9e44507081aafa3a1b0ea8795f38b"
 				},
 				{
-					"dice": "b5c6522f374a993972ca73718c7cdebd",
-					"events": "ed10c87ad9ccbcf033aa559461032c66",
-					"state": "36bcebf6c87e00e486a5c7ec01dc5794"
+					"dice": "3de5c9cd8c62ad05b6e6dd71ba04efd1",
+					"events": "699e158351a12db77d2cc2af8cc174e9",
+					"state": "5fc8279ef7ce028bdd8c41b782f9ac6d"
 				},
 				{
 					"dice": "cadaf06445405891996383209426d161",
-					"events": "590d44448060eb9f2084b7e84b1d1295",
-					"state": "9457db4bfade5762489f1c6518b42f02"
+					"events": "565a7d1fedf28a017a3f4e66368a23e8",
+					"state": "3feccb2378e941368bc02e0ff5991634"
 				},
 				{
 					"dice": "78dd09b8f446a316395fa2d976a268be",
-					"events": "e19e0585f6526c8f005771d085ee61da",
-					"state": "0227dbbad1434ef0077e4fd0350ae09b"
+					"events": "98bda2897673801cc22f6632153c852c",
+					"state": "447737664f06d809c2b3f44187fd23c7"
 				},
 				{
 					"dice": "6fe045f0cb42c97634cb3e577be76af4",
-					"events": "c4fb43c036fe531ba803cbc6887e002e",
-					"state": "d92c9d29d044bf547b337b6bcc43c39d"
+					"events": "7459af9ae00394378eddd340dbb352bb",
+					"state": "c9e96485ef4112191dbfbc11e4c3d60b"
 				},
 				{
 					"dice": "4552dcaf12c6055d8abc903d0c1a5ce2",
-					"events": "27c7c2a7fb1f303eb595e27590b2d240",
-					"state": "e5550c4674a1908566da3704568db554"
+					"events": "faca813d7ddd600c7ab40d074b58d12e",
+					"state": "543236a50000a3661948d9c9fa7fb864"
 				}
 			]
 		},
 		"rulers_sieges_ind_fog_crown_first": {
 			"dice": "4c1799e6afd462efc34db13731a823a3",
-			"final": "9cccfcab53e5fd4cd6779b6a9f1b6d69",
-			"record": "ce9b5f69ed7a15e983a4b12072e24a6d",
+			"final": "727a6f863b94533e244b7eb01e7f4f2c",
+			"record": "e193cebd006e8ddabb81687084e6a54e",
 			"refused": 0,
 			"start": "f63b28d912d58cffc295f9059750cafe",
 			"turns": [
@@ -4918,32 +4913,32 @@
 				},
 				{
 					"dice": "c009d2c0310bd0253532ba7db0529b1d",
-					"events": "4c8533477f2310e61e7570121f3b43ac",
-					"state": "d1fd95650f37e44ec16d08b5fd48338c"
+					"events": "a7c18c021925bac76b4f33c0f8aad303",
+					"state": "d4ab706389ad1f640e887735e5f4c3bf"
 				},
 				{
-					"dice": "26beecb9aaa8160d1431355d9570856d",
-					"events": "2a32c3384c4d6d3a757a69e0fc92d987",
-					"state": "ea9f8ea999fce0cacfad4b30b0ff9aef"
+					"dice": "f80df0d588ee4a5578c929ca469674d7",
+					"events": "a601cd25d62a2b4c0f58fdef200cc0bd",
+					"state": "5fba18951d21d376349d7d165f4d6b79"
 				},
 				{
-					"dice": "6729905b6a2d3c18f5abaa0e8a9f3fc1",
-					"events": "440e6620a29bea6393799c0ddadc6f62",
-					"state": "42864bd0ccbc6c9dc247239604b45487"
+					"dice": "f80df0d588ee4a5578c929ca469674d7",
+					"events": "a8c1b6d183f630e3bfb9291b9fcaeebe",
+					"state": "6dbee8f17a7dfafc78c728c71a289201"
 				},
 				{
-					"dice": "2eaf3ef454cb7f521a0a9cc97b883602",
-					"events": "47fcd12205fa2dcae44f6353e513c441",
-					"state": "10e3059d568ab558fff37cbcf94be6f3"
+					"dice": "789b497774886c3ed13542e3f5c7de0d",
+					"events": "a30fab83396000f4aa4bfc6f00dc8940",
+					"state": "985ef865fcb18bab4aa20fff20d33ccc"
 				},
 				{
-					"dice": "67e26c294b30e61edcac0f13fb6a8d44",
-					"events": "a3a0d8b8c1a10720c087c593aebb65e7",
-					"state": "9cccfcab53e5fd4cd6779b6a9f1b6d69"
+					"dice": "28aed0d381d1c2d813323426d451a53d",
+					"events": "3f0f02a18fb503f8a7f54c49079f9a6a",
+					"state": "727a6f863b94533e244b7eb01e7f4f2c"
 				}
 			]
 		}
 	},
-	"note": "Recorded on next (a40d43e) by tools/cw0_gate.gd for CW-0 (#251), before the engine took a third faction. Re-recorded: the capital guard is on for every computer seat (AIPlayer.guard, card ASC-GUARD-1212, the owner's yes of 12-22); every starting state matched the file before, and with the guard switched off every game played as on the commit before (c5422b6), where none_sieges_crown_first and magic_sieges_clans_first had already moved with the 12-17 siege changes; so the rules are unchanged. Do not edit by hand.",
+	"note": "Recorded on next (a40d43e) by tools/cw0_gate.gd for CW-0 (#251), before the engine took a third faction. Re-recorded: for ticket 15 (the owner's ruling, 12-11: an army arriving at its own walled fort fights beside the garrison; 32ed9d9): 2 games with sieges move, none_sieges_crown_first from turn 10 and magic_sieges_clans_first from turn 12. The suite replayed only 3 turns, so the move went unseen until ticket 09 (12-17) raised it to the whole 12; the commit before 32ed9d9 matches every game. Do not edit by hand.",
 	"turns": 12
 }

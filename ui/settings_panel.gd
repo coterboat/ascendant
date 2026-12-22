@@ -52,6 +52,7 @@ var speed_picker: OptionButton  # 1x / 2x / 4x: a turn's playback on the 3D boar
 var volume_sliders := {}  # GameSettings volume key -> HSlider (0 to 100)
 var volume_labels := {}  # GameSettings volume key -> Label showing the percent
 var mute_toggle: CheckBox
+var skip_toggle: CheckBox ## ticket 06: "Skip the turn playback"
 var battle_view_picker: OptionButton  # M3-5: "Simple" / "3D on the land"
 var battle_view_note: Label  # M3-5: shown while 3D is chosen but the 3D stage isn't in the game yet
 var battle_speed_picker: OptionButton  # M3-5: 1x / 2x / 4x, the speed battles start at
@@ -89,6 +90,7 @@ func open(game_settings: GameSettings = null) -> void:
 	for key in volume_sliders:
 		_show_volume(key)
 	mute_toggle.set_pressed_no_signal(settings.muted)
+	skip_toggle.set_pressed_no_signal(settings.skip_playback)
 	_show_battle_settings()
 	error_label.visible = false
 	guide_note.visible = false
@@ -146,6 +148,15 @@ func set_board(value: String) -> bool:
 	board_picker.select(GameSettings.BOARDS.find(value))
 	_changed()
 	return true
+
+
+## Ticket 06: a resolved turn goes straight to its report, with no playing out on the board.
+func set_skip_playback(on: bool) -> void:
+	if settings == null:
+		return
+	settings.skip_playback = on
+	skip_toggle.set_pressed_no_signal(on)
+	_changed()
 
 
 func set_playback_speed(value: int) -> bool:
@@ -307,6 +318,13 @@ func _build() -> void:
 	speed_picker.item_selected.connect(func(i: int): set_playback_speed(GameSettings.PLAYBACK_SPEEDS[i]))
 	_row(box, "Turn playback", speed_picker, TooltipText.plain("Turn playback speed",
 		"How fast each resolved turn plays out on the 3D board before the turn report opens. Space or a click skips it at any speed."))
+	skip_toggle = CheckBox.new()
+	skip_toggle.name = "SkipPlaybackToggle"
+	skip_toggle.text = "Skip it"  # beside the speed, in the Turn playback row
+	skip_toggle.add_theme_font_size_override("font_size", 20)
+	skip_toggle.tooltip_text = TooltipText.plain("Skip the turn playback", "When ticked, a resolved turn goes straight to its report and the map, with no playing out of the marches and battles. Watch this turn again, on the turn report, still plays it. Untick it to see each turn play out again.")
+	skip_toggle.toggled.connect(set_skip_playback)
+	(box.get_child(box.get_child_count() - 1) as Control).add_child(skip_toggle)
 	review_picker = _picker("ReviewPicker", ChronicleSettings.REVIEWS.map(func(m): return String(PlanPage.REVIEW_NAMES[m])))
 	review_picker.item_selected.connect(func(i: int): set_review(String(ChronicleSettings.REVIEWS[i])))
 	_row(box, "Review orders", review_picker, PlanPage.review_tooltip())

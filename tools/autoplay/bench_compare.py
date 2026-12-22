@@ -38,8 +38,6 @@ def three_way(rows, base):
     cheap = {f: 0 for f in FACTIONS}
     cheap_games = draws = unfinished = changed = problems = 0
     lengths = []
-    by_land = 0
-    race = {"holding": 0, "broken": 0}
     for seed, r in rows.items():
         problems += int(r.get("violations", 0)) + int(r.get("errors", 0))
         if base is not None and seed in base and (base[seed].get("winner"), base[seed].get("finished")) != (r.get("winner"), r.get("finished")):
@@ -49,13 +47,10 @@ def three_way(rows, base):
             cheap_games += 1
         for f in set(c["faction"] for c in falls):
             cheap[f] += 1
-        for k in race:
-            race[k] += int(r.get("race", {}).get(k, 0))
         if not r["finished"]:
             unfinished += 1
             continue
         lengths.append(int(r["turns"]))
-        by_land += 1 if r.get("by_land") else 0
         if r["draw"]:
             draws += 1
         elif int(r["winner_seat"]) > 0:
@@ -69,8 +64,6 @@ def three_way(rows, base):
         "wins by seat 1 / 2 / 3 (25-42%)": " / ".join(pct(s, n) for s in seats),
         "draws / unfinished": "%d / %d" % (draws, unfinished),
         "median length (finished)": ("%g" % statistics.median(lengths)) if lengths else "-",
-        "mean length; q75; games over 40 turns": ("%.1f; %d; %d" % (statistics.mean(lengths), sorted(lengths)[int(0.75 * len(lengths))], sum(1 for x in lengths if x > 40) + unfinished)) if lengths else "-",
-        "won by land; shares held, broken off": "%d; %d, %d" % (by_land, race["holding"], race["broken"]),
         "first out Crown / Clans / CW": " / ".join(str(first[f]) for f in FACTIONS),
         "games with a cheap capital fall (loser Crown / Clans / CW)": "%d (%s)" % (cheap_games, " / ".join(str(cheap[f]) for f in FACTIONS)),
         "games whose winner changed against the first column": "-" if base is None else str(changed),

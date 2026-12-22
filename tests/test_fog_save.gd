@@ -86,7 +86,8 @@ func test_the_resolver_never_reads_fog() -> void:
 	# two odds against sightings, 'no odds' out of sight, sight in move"), which the resolver never calls (checked below).
 	# ARM-1: muster_forecast.gd is a forecast too (it lists how far an army sees before and after a muster), and nothing in the
 	# resolver calls it (the scan below)
-	var allowed := ["fog_rules.gd", "game_state.gd", "game_session.gd", "rules_codex.gd", "forecast.gd", "muster_forecast.gd"]
+	# 12-21: threat_watch.gd (what can reach your capital in two or three turns) is one more, read from the viewer's own view
+	var allowed := ["fog_rules.gd", "game_state.gd", "game_session.gd", "rules_codex.gd", "forecast.gd", "muster_forecast.gd", "threat_watch.gd"]
 	var reads := RegEx.create_from_string("\\.fog\\b|has_fog|FogRules\\.|FogData\\.")
 	var dir := DirAccess.open("res://rules")
 	var scanned := 0
@@ -102,7 +103,7 @@ func test_the_resolver_never_reads_fog() -> void:
 			fail("rules/%s reads fog: %s" % [file, m.get_string()])
 	assert_true(scanned > 20, "the scan saw the rules (%d files)" % scanned)
 	# The resolver, the battles and the order checks never call a forecast, so forecast.gd's fog text can't reach them.
-	var calls := RegEx.create_from_string("\\bForecast\\.")
+	var calls := RegEx.create_from_string("\\b(Forecast|ThreatWatch)\\.")
 	for file in ["turn_resolver.gd", "auto_battle_resolver.gd", "order_book.gd", "siege_rules.gd", "ruler_rules.gd", "ascension_rules.gd"]:
 		for line in FileAccess.get_file_as_string("res://rules/" + file).split("\n"):
 			var hash_at := line.find("#")

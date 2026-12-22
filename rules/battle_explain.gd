@@ -467,7 +467,7 @@ static func break_hp(hp_start: int, break_pct: int) -> int:
 
 ## The share of its starting hp a side with `hp` left has lost, in whole percent, as the resolver rounds it.
 static func lost_pct(hp_start: int, hp: int) -> int:
-	return roundi(100.0 * (hp_start - hp) / maxi(1, hp_start))
+	return PortableMath.round_i(100.0 * (hp_start - hp) / maxi(1, hp_start))
 
 
 ## "breaks at 26 hp or less" (§4.7).

@@ -3,10 +3,10 @@ extends CardBase
 ## UX-4 (design/UX_WAR_TABLE.md §3.4, issue #213): the card a tray token (or an order's mark on the board) opens: one queued order, in
 ## the card's place beside the selection cards. It shows the order as the orders list used to show it: its number and its sentence with
 ## the forecast, the breakdown behind its numbers on hover, the codex link. Its actions are the ones that order really has:
-##   Change route   a road move with another way through (King's Roads; change_via sends it to the end of the list, so it is renumbered)
+##   Change route   a road move with another way through (King's Roads; change_via sends it to the end of the list; it keeps its number)
 ##   Storm now      under a move into an enemy fort: storm from the march, or besiege (the fort's storm order, one per fort)
 ##   Change         a realm order (research, spellbook, mandate): opens its panel, and a new choice replaces the old one in place
-##   Cancel order   (Cancel muster for a split, merge or swap) takes it back; the orders after it move up one number
+##   Cancel order   (Cancel muster for a split, merge or swap) takes it back; the other orders keep their numbers (ticket 01)
 ## Everything goes back through the map screen's own order API, so every change is checked by the same rules as any click.
 ##
 ## The card follows the ORDER, not its number: it holds the order object, so when another order is cancelled and this one's number
@@ -65,7 +65,7 @@ func _build() -> void:
 			link_key(warn, MusterRules.CODEX)
 		else:
 			link(warn, "order_check")
-	var note := add_text(OrderMarks.REALM_NOTE if number == 0 else "Number %d is this order's place in your list. Cancel or change an order and the ones after it move up." % number,
+	var note := add_text(OrderMarks.REALM_NOTE if number == 0 else "Number %d is this order's for the whole turn. Cancel another order and this one keeps its number." % number,
 		TooltipText.plain("Numbers", OrderMarks.RENUMBER_NOTE), UiPalette.TEXT_SECONDARY)
 	note.name = "NumberNote"
 	note.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
@@ -100,9 +100,9 @@ func _add_actions(mark: Dictionary) -> void:
 		change_button.pressed.connect(_change_realm)
 		actions.add_child(change_button)
 	var muster := order is MusterOrder
-	cancel_button = action_button("CancelButton", "Cancel muster" if muster else "Cancel order", "dismiss", "Cancel this order. Nothing happens until the turn ends, so you can change your mind. The orders after it move up one number.")
+	cancel_button = action_button("CancelButton", "Cancel muster" if muster else "Cancel order", "dismiss", "Cancel this order. Nothing happens until the turn ends, so you can change your mind. Your other orders keep their numbers.")
 	if muster:
-		cancel_button.tooltip_text = TooltipText.plain("Cancel muster", "Cancel this split, merge or swap. Orders that rely on it, like a move for the army it formed, go with it, and the status line says which. Nothing happens until the turn ends. The orders after it move up one number.")
+		cancel_button.tooltip_text = TooltipText.plain("Cancel muster", "Cancel this split, merge or swap. Orders that rely on it, like a move for the army it formed, go with it, and the status line says which. Nothing happens until the turn ends. Your other orders keep their numbers.")
 	var warning := orders.cancel_warning(index)
 	if not warning.is_empty():
 		cancel_button.tooltip_text += "\n\n" + TooltipText.wrap_text(warning)
@@ -127,7 +127,7 @@ static func _realm_change_help(o) -> String:
 	return "Open the sacrifice dialog to pick another mandate: the new pick replaces this one, in place. Nothing is given up until the turn ends."
 
 
-## King's Roads: sends the road move through its other way. The order goes to the end of the list (renumbered), and the card follows it.
+## King's Roads: sends the road move through its other way. The order goes to the end of the list but keeps its number (ticket 01), and the card follows it.
 func _change_route() -> void:
 	var was: MoveOrder = order
 	map.change_via(index)

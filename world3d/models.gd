@@ -295,6 +295,14 @@ static func building_primitive(kind: String, variant: String = "") -> Mesh:
 	return m
 
 
+## Gives every instance of `mm` a white instance colour (call it after instance_count, with use_colors on). The Compatibility renderer
+## multiplies a mesh's vertex colours by its instance's, and a MultiMesh with custom data and no colours can hand the shader a colour of
+## zero: alpha 0 is a "team part" to the model shader, so whole trees, houses and soldiers lost their textures to one flat colour.
+static func whiten(mm: MultiMesh) -> void:
+	for i in mm.instance_count:
+		mm.set_instance_color(i, Color.WHITE)
+
+
 ## A building kind's GLB as {"mesh" (vertex colours white, so the model shader reads its texture),
 ## "tex", "aabb"}, or {} when the row has no model on disk.
 static func building_model(kind: String, variant: String = "") -> Dictionary:

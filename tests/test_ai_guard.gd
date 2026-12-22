@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
-## Tickets 13, 14 and 18: the capital guard and its switch (AIPlayer.guard; on in the game as it ships, the owner's yes of 12-22,
-## docs/cloud-run-1222-landwin.md). With it on, an enemy army three moves from the capital calls a host three moves out back to two,
+## Tickets 13, 14 and 18: the capital guard behind its switch (AIPlayer.guard; off in the game as it ships, the owner's choice in
+## docs/cloud-run-1217-ai.md). With it on, an enemy army three moves from the capital calls a host three moves out back to two,
 ## where the near ring (two moves) can still bring it home in time; with it off the host goes about its business.
 
 const F := preload("res://tests/siege_fixtures.gd")
@@ -39,11 +39,10 @@ func _staged() -> Dictionary:
 
 
 func _host_ends(st: Dictionary, switch: String) -> Dictionary:
-	var shipped := AIPlayer.guard
 	AIPlayer.guard = switch
 	var ai := AIPlayer.new()
 	var orders := ai.plan_orders(st.state, CROWN, SeededRNG.new(7), "normal")
-	AIPlayer.guard = shipped
+	AIPlayer.guard = ""
 	var to := String(st.host_at)
 	for o in orders:
 		if o is MoveOrder and o.army_id == "kingdom-1":
@@ -51,9 +50,8 @@ func _host_ends(st: Dictionary, switch: String) -> Dictionary:
 	return {"d": _d(st.state, to, "crownkeep"), "notes": ai.last_plan_notes()}
 
 
-func test_the_guard_is_on_in_the_game_as_it_ships() -> void:
-	assert_eq(AIPlayer.guard, "guard", "nothing sets it but the bench")
-	assert_eq(int(AIPlayer.GUARDS["guard"].reach), 3)
+func test_the_switch_is_off_in_the_game_as_it_ships() -> void:
+	assert_eq(AIPlayer.guard, "", "nothing sets it but the bench")
 	assert_eq(int(AIPlayer.GUARDS[""].reach), 2)
 
 

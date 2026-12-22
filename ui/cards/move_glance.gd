@@ -15,6 +15,7 @@ extends RefCounted
 ##     "icon": String        a UiIcons name for the glance's mark
 ##     "lines": Array        two or three short lines: where and what it would be, the odds and what winning costs (Forecast.odds_line,
 ##                           the one format; under fog the top of the range when it changes the verdict), what it brings or when it arrives
+##     "alarm": bool         only when the first line is the worst case of rivals who could come too (lead_with_worst): drawn red
 ##     "full": String        move_preview's own words, unchanged
 ##     "codex": String       the codex entry the "i" links: battle odds where there are odds, the move rules otherwise }
 ## Every number in a line is the forecast's own: the odds are the battle test's win rate and verdict, the income is the province's, the
@@ -28,6 +29,57 @@ const IF_YOU_MARCH := "If you march to"
 
 
 static func build(orders: OrdersController, army_id: String, to: String) -> Dictionary:
+	return lead_with_worst(_build(orders, army_id, to), orders, army_id, to)
+
+
+## Newcomer round 16 (t6): "likely win 24/24" first and "if the Clans' ~4 come too: likely loss 0/24" under it: the player read the first,
+## marched and lost the army. When rival armies next door could come and that is not a likely win (the controller's arrival_odds), the
+## glance leads with that case, whatever the kind of march: "Likely loss 0/24 if the Clans' ~4 come too". Its own line goes from below,
+## the rest keep their order, and "alarm" is true (ForecastGlance draws the first line in red). Any other glance is returned as it is.
+static func lead_with_worst(g: Dictionary, orders: OrdersController, army_id: String, to: String) -> Dictionary:
+	if not bool(g.get("ok", false)) or String(g.kind) == "unseen":
+		return g
+	var lines: Array = g.lines
+	var at := -1
+	for i in lines.size():
+		if String(lines[i]).begins_with("if ") and String(lines[i]).contains(COME_TOO):
+			at = i
+	var worst := ""
+	if at >= 0:
+		worst = verdict_first(String(lines[at]))
+		lines = lines.slice(0, at) + lines.slice(at + 1)
+	else:
+		var reach := orders.arrival_odds(army_id, to)
+		if not ["capture", "empty", "own", "own_fort"].has(String(g.kind)) or bool(reach.get("safe", false)) or not Forecast.loss_risky(reach):
+			return g
+		var rivals := Forecast.arrivals(orders.view_state(), orders.faction_id, to)
+		worst = verdict_first("if %s %s: %s %d/%d" % [Forecast.arrivals_short(orders.view_state(), rivals),
+			"comes" if rivals.size() == 1 else "come", String(reach.label), int(reach.wins),
+			int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))])
+		if ["capture", "empty"].has(String(g.kind)):
+			var p := orders.view_state().find_province(to)
+			lines = [lines[0], "+%d gold a turn if no one comes" % p.income]
+		elif bool(reach.get("garrison_out", false)):
+			lines = [lines[0], String(lines[2]).trim_prefix("%s %d/%d · " % [String(reach.label), int(reach.wins),
+				int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))])]
+		else:
+			lines = [lines[0], "lose: whole army lost"]
+	g["lines"] = [worst] + lines
+	g["alarm"] = true
+	return g
+
+
+## What an arrivals line says of its rivals ("if the Clans' ~4 come too: ..."): how lead_with_worst finds it.
+const COME_TOO := " come too: "
+
+
+## "if the Clans' ~4 come too: likely loss 0/24" with its verdict first: "Likely loss 0/24 if the Clans' ~4 come too".
+static func verdict_first(line: String) -> String:
+	var cut := line.find(": ")
+	return line if cut < 0 else "%s %s" % [RulerRules._cap(line.substr(cut + 2)), line.substr(0, cut)]
+
+
+static func _build(orders: OrdersController, army_id: String, to: String) -> Dictionary:
 	var view := orders.view_state()
 	var dest: Province = view.find_province(to) if view != null else null
 	var preview := orders.move_preview(army_id, to)
@@ -83,6 +135,13 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 		if not coming.is_empty():
 			lines[2] = coming  # newcomer round 6: rivals next door could join it, and that turns the verdict (who and why are in the "i")
 			lines[1] = nobody_else(march.odds, lines[1])  # newcomer round 9 (t35): which verdict is which
+		elif Forecast.loss_risky(march.odds):
+			var joint := orders.joint_odds(army_id, to)
+			if not joint.is_empty() and not Forecast.loss_risky(joint.odds):
+				lines[2] = "with %s: %s %d/%d" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count),
+					String(joint.odds.label), int(joint.odds.wins), int(joint.odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+				full = "%s That is this army alone. March the others standing with it to %s too (once it has its order, its card has a button for that) and they fight as one side: %s." % [
+					full, dest.name, Forecast.odds_text(joint.odds)]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
 			"codex": codex}
 	if dest.owner != viewer:
@@ -269,7 +328,7 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d come too: %s %d/%d" % [who, n, String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if %s ~%d" % [who, n] + COME_TOO + "%s %d/%d" % [String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## Newcomer round 9 (t35): one glance carried "likely win 18/24" and "if the Clans' ~51 come: likely loss 0/24", and which was which was not

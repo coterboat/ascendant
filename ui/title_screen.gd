@@ -78,6 +78,8 @@ func _bind() -> void:
 		store = SaveStore.new()
 	$Center/Box/Subtitle.text = TAGLINE
 	$Version.text = VERSION_TEXT
+	if PlaytestNotes.current != null:
+		_add_playtest_line()
 	continue_button = $Center/Box/ContinueButton
 	new_game_button = $Center/Box/NewGameButton
 	load_button = $Center/Box/LoadGameButton
@@ -106,6 +108,22 @@ func _bind() -> void:
 	map_preview_button.visible = dev
 	$Center/Box/DevGap.visible = dev
 	refresh_saves()
+
+
+## One small line, bottom right: the key that takes a note (PlaytestNotes). Only while notes are on.
+func _add_playtest_line() -> void:
+	var line := $Version.duplicate() as Label
+	line.name = "PlaytestLine"
+	line.text = PlaytestNotes.TITLE_LINE
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
+	line.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
+	line.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	line.offset_left = -560.0
+	line.offset_right = -20.0
+	line.offset_top = -36.0
+	line.offset_bottom = -12.0
+	add_child(line)
 
 
 ## Shows Continue only when there is a save to continue, with what it will load in its tooltip.

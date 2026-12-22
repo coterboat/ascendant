@@ -105,7 +105,7 @@ func test_every_link_the_guide_makes_is_a_codex_entry() -> void:
 		assert_true(String(s.name).length() + String(s.rest).length() <= 48, "system %s is one short line (%d characters)" % [s.id, String(s.name).length() + String(s.rest).length()])
 	for step in FirstGameGuide.STEPS:
 		assert_true(String(step.title).length() <= 42, "step %s is one short line (%d characters)" % [step.id, String(step.title).length()])
-	assert_eq(FirstGameGuide.STEPS.map(func(s): return s.id), ["move", "recruit", "plan", "end_turn"], "UX-9: four steps, in the order a turn goes")
+	assert_eq(FirstGameGuide.STEPS.map(func(s): return s.id), ["move", "recruit", "research", "plan", "end_turn"], "the four of UX-9 and the Research of round 16, in the order a turn goes")
 	for s in FirstGameGuide.SYSTEMS:
 		assert_true(RulesCodex.ENTRIES.has(String(s.entry)), "%s links %s" % [s.id, s.entry])
 
@@ -145,17 +145,36 @@ func test_the_steps_tick_from_real_orders() -> void:
 func test_a_step_is_ticked_by_its_own_kind_of_order_only() -> void:
 	var move := MoveOrder.new("a", "b")
 	var recruit := RecruitOrder.new("spearmen")
-	assert_eq(FirstGameGuide.step_states([], false), {"move": false, "recruit": false, "plan": false, "end_turn": false})
-	assert_eq(FirstGameGuide.step_states([move], false), {"move": true, "recruit": false, "plan": false, "end_turn": false})
-	assert_eq(FirstGameGuide.step_states([recruit], false), {"move": false, "recruit": true, "plan": false, "end_turn": false})
-	assert_eq(FirstGameGuide.step_states([recruit, move], true), {"move": true, "recruit": true, "plan": true, "end_turn": true})
-	assert_eq(FirstGameGuide.step_states([ResearchOrder.new("x")], false), {"move": false, "recruit": false, "plan": false, "end_turn": false}, "other orders tick nothing")
+	assert_eq(FirstGameGuide.step_states([], false), {"move": false, "recruit": false, "research": false, "plan": false, "end_turn": false})
+	assert_eq(FirstGameGuide.step_states([move], false), {"move": true, "recruit": false, "research": false, "plan": false, "end_turn": false})
+	assert_eq(FirstGameGuide.step_states([recruit], false), {"move": false, "recruit": true, "research": false, "plan": false, "end_turn": false})
+	assert_eq(FirstGameGuide.step_states([recruit, move], true), {"move": true, "recruit": true, "research": false, "plan": true, "end_turn": true})
+	assert_eq(FirstGameGuide.step_states([ResearchOrder.new("x")], false), {"move": false, "recruit": false, "research": true, "plan": false, "end_turn": false}, "round 16: a research choice ticks its own")
+
+
+## Newcomer round 16: the Research button went unseen for three turns. In a game with paths the card asks for it; in one without, it doesn't.
+func test_research_is_a_step_only_where_there_is_research() -> void:
+	_unseen()
+	var plain := _game(VS_COMPUTER)
+	assert_false(plain.first_game_guide.steps().has("research"), "no paths, no step")
+	assert_false((plain.first_game_guide.step_checks["research"] as Control).visible)
+	plain.free()
+	_unseen()
+	var config := VS_COMPUTER.duplicate()
+	config.merge({"rulers": true, "paths": true, "magic": true})
+	var game := _game(config)
+	var guide := game.first_game_guide
+	assert_eq(guide.progress_label.text, "0 of 5")
+	assert_true((guide.step_checks["research"] as Control).visible)
+	assert_true((guide.step_checks["research"] as Control).tooltip_text.replace("\n", " ").contains("cast them by themselves"), "and says there is no cast button")
+	game.free()
+	_unseen()
 
 
 ## UX-9: the third step ticks once the Plan is shown, by the seal (review before sealing is on in a first game) or the Plan tab, for
 ## the person giving orders only.
 func test_the_plan_step_ticks_when_the_plan_is_shown() -> void:
-	assert_eq(FirstGameGuide.step_states([], false, true), {"move": false, "recruit": false, "plan": true, "end_turn": false})
+	assert_eq(FirstGameGuide.step_states([], false, true), {"move": false, "recruit": false, "research": false, "plan": true, "end_turn": false})
 	_unseen()
 	var game := _game(VS_COMPUTER)
 	var guide := game.first_game_guide
@@ -190,8 +209,8 @@ func test_each_step_explains_itself_and_links_its_entry() -> void:
 	# UX-9: they point at the army and the March on its card, the capital's Recruit, the tray and the Plan, and the seal.
 	assert_true(FirstGameGuide.STEPS[0].title.contains("army") and FirstGameGuide.STEPS[0].title.contains("March"), "the first names the army and March")
 	assert_true(FirstGameGuide.STEPS[1].title.contains("capital") and FirstGameGuide.STEPS[1].title.contains("Recruit"), "the second the capital's Recruit")
-	assert_true(FirstGameGuide.STEPS[2].title.contains("tray") and FirstGameGuide.STEPS[2].title.contains("Plan"), "the third the tray and the Plan")
-	assert_true(FirstGameGuide.STEPS[3].title.contains("seal"), "the fourth the seal")
+	assert_true(FirstGameGuide.STEPS[3].title.contains("tray") and FirstGameGuide.STEPS[3].title.contains("Plan"), "the third the tray and the Plan")
+	assert_true(FirstGameGuide.STEPS[4].title.contains("seal"), "the last the seal")
 	for step in FirstGameGuide.STEPS:
 		assert_false(String(step.title).contains("side panel") or String(step.title).contains("top right"), "%s names a place that is gone" % step.id)
 	game.free()
@@ -563,7 +582,7 @@ func test_a_fog_game_card_is_the_viewers_own() -> void:
 	assert_true(guide.visible)
 	assert_true(guide.system_lines["fog"].visible, "the fog line is there")
 	var text := _card_text(guide)
-	assert_true(text.contains(String(FirstGameGuide.STEPS[0].title)) and text.contains(String(FirstGameGuide.STEPS[3].title)), "its steps")
+	assert_true(text.contains(String(FirstGameGuide.STEPS[0].title)) and text.contains(String(FirstGameGuide.STEPS[4].title)), "its steps")
 	for f in GameState.new().factions:
 		assert_false(text.contains(f.faction_name), "no faction is named (%s)" % f.faction_name)
 	game.free()

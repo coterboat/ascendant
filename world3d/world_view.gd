@@ -879,8 +879,10 @@ func _build_prop_models(pl: Dictionary) -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
+			mm.use_colors = true ## Models.whiten
 			mm.mesh = glb["mesh"]
 			mm.instance_count = list.size()
+			Models.whiten(mm)
 			for i in list.size():
 				mm.set_instance_transform(i, list[i])
 				mm.set_instance_custom_data(i, Color(1, 1, 1, 1))
@@ -1010,8 +1012,10 @@ func _multi(mesh: Mesh, xfs: Array, nm: String) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
+	Models.whiten(mm)
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 		mm.set_instance_custom_data(i, Color(1, 1, 1, 1))
@@ -1217,8 +1221,10 @@ func _place_villages() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true ## Models.whiten
 		mm.mesh = glb["mesh"]
 		mm.instance_count = list.size()
+		Models.whiten(mm)
 		for k in list.size():
 			var v: Dictionary = list[k]
 			var b := Basis(Vector3.UP, float(v["yaw"]) + yaw0).scaled(Vector3.ONE * s)
@@ -1923,8 +1929,10 @@ func _chevrons(parent: Node3D, frame: Transform3D, r: float, col: Color) -> Mult
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true ## Models.whiten
 	mm.mesh = Kit.chevron_banner()
 	mm.instance_count = angles.size()
+	Models.whiten(mm)
 	var c: Vector3 = frame.origin
 	for k in angles.size():
 		var a: float = float(angles[k])

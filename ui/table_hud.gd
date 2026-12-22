@@ -76,6 +76,7 @@ var plaque_trail: HBoxContainer  # the realm plaque's second line after the gold
 var system_row: HBoxContainer
 var opponent_slot: HBoxContainer
 var opponent_panel: PanelContainer
+var land_label: Label  # the land win's line under the rivals (LandWin.status_line), hidden while nobody is near it
 var menu_button: Button
 var notification_stack: Control
 var tray: PanelContainer
@@ -711,7 +712,19 @@ func _build_top_right() -> void:
 	opponent_slot.name = "OpponentSlot"
 	opponent_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	opponent_slot.add_theme_constant_override("separation", 12)
-	opponent_panel.add_child(opponent_slot)
+	var rows := VBoxContainer.new()
+	rows.name = "OpponentRows"
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override("separation", 2)
+	opponent_panel.add_child(rows)
+	rows.add_child(opponent_slot)
+	land_label = Label.new()
+	land_label.name = "LandCount"
+	land_label.visible = false
+	land_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	land_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	land_label.add_theme_font_size_override("font_size", 15)
+	rows.add_child(land_label)
 	menu_button = Button.new()
 	menu_button.name = "BackButton"
 	menu_button.text = "Menu"
@@ -766,8 +779,9 @@ func _build_bottom() -> void:
 	tray_tokens.name = "TraySlot"
 	tray_tokens.changed.connect(func(count: int): hint_label.visible = count == 0)
 	row.add_child(tray_tokens)
+	tray_tokens.list_anchor = tray  # ticket 10: the orders in words open just above the tray's own frame
 	tray.tooltip_text = TooltipText.plain("Your orders",
-		"The orders you have given this turn, in the order given: the numbered ones first, each also marked with its number on the board, then the realm orders (research, spellbook, mandate) as icons. Hover one for its forecast, click it to see it and change or cancel it, or press its cross, or right-click it, to cancel. %s" % OrderMarks.RENUMBER_NOTE)
+		"The orders you have given this turn, in the order given: the numbered ones first, each also marked with its number on the board, then the realm orders (research, spellbook, mandate) as icons. Hover one for its forecast, click it to see it and change or cancel it, or press its cross, or right-click it, to cancel. Where the tray is short of room a token is cut to a few letters, or to its number and icon: point at the tray and a list opens with every order in words, each one a click away from its place on the map. %s" % OrderMarks.RENUMBER_NOTE)
 	var gap := Control.new()  # what the tray doesn't take: the seal keeps to the band's right end, whatever the tray holds
 	gap.name = "TraySealGap"
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
