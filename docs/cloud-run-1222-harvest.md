@@ -12,7 +12,7 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 
 | picture | shows | what is still wrong |
 |---|---|---|
-| `1_today_vs_reaping.jpg` | two rise today, nine under the Reaping | nothing on the map says it happened: only the army is bigger |
+| `1_today_vs_reaping.jpg` | two rise today, nine under the Reaping, and the map says "9 rose" | it happens by itself: the player had nothing to decide |
 | `2_today_vs_unburied.jpg` | nine dead lie there, and the card says what a quiet turn raises and costs | the card needs six lines to say it, and pushes the armies off the bottom |
 | `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners say "they only rise", with no price | two dead rows sit at the top of the list all game |
 | `4_procession_raise.jpg` | the army stays a quiet turn: seven rise for 28 gold, two as Gleaners; the map says "7 rose" beside "2 dead" | the mark is a small word and icon, not a moment: no crows lift, nobody stands up |
