@@ -58,6 +58,15 @@ def three_way(rows, base):
             seats[int(r["winner_seat"]) - 1] += 1
         if r["fallen"]:
             first[r["fallen"][0]["faction"]] += 1
+    force = {k: sum(r.get("force", {}).get(k, 0) for r in rows.values()) for k in ("start", "recruited", "harvested", "risen")}
+    gained = sum(force.values())
+    by_build = {}  # 12-22: the Candlewake's wins by who leads them
+    for r in rows.values():
+        b = r.get("builds", {}).get("candlewake", "")
+        who = "" if not b else ("Mother Tallow" if "vigil" in b else "Half-Death")
+        w, g, h, f = by_build.get(who, (0, 0, 0, 0))
+        fr = r.get("force", {})
+        by_build[who] = (w + (r.get("winner") == "candlewake"), g + 1, h + fr.get("harvested", 0), f + sum(fr.values()))
     return {
         "games": str(n),
         "wins Crown / Clans / CW (25-42%)": " / ".join(pct(wins[f], n) for f in FACTIONS),
@@ -68,6 +77,10 @@ def three_way(rows, base):
         "games with a cheap capital fall (loser Crown / Clans / CW)": "%d (%s)" % (cheap_games, " / ".join(str(cheap[f]) for f in FACTIONS)),
         "games whose winner changed against the first column": "-" if base is None else str(changed),
         "violations and errors": str(problems),
+        "the Candlewake's force: Harvest / Risen / recruited, regulars a game": "-" if not gained else "%s%% / %s%% / %s%%, %.0f" % (
+            pct(force["harvested"], gained), pct(force["risen"], gained), pct(force["recruited"], gained), gained / n),
+        "the Candlewake's wins by ruler (Harvest's share)": "-" if not gained else "; ".join(
+            "%s %d of %d (%s%%)" % (k, v[0], v[1], pct(v[2], v[3])) for k, v in sorted(by_build.items())),
     }
 
 
@@ -86,7 +99,7 @@ def pairs(d):
         m = re.match(r"- \*\*(W[1-6])\*\* (.*)", line)
         if m and m.group(1) in ("W2", "W3", "W5", "W6"):
             text = m.group(2)
-            out[m.group(1)] = text if len(text) < 140 else text[:137] + "..."
+            out[m.group(1)] = text if len(text) < 230 else text[:227] + "..."
     return out
 
 

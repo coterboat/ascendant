@@ -253,7 +253,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var paths: bool = options.get("paths", false) or magic
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
-		"independents": options.get("independents", false), "fog": options.get("fog", false)}
+		"independents": options.get("independents", false), "fog": options.get("fog", false),
+		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST")))}  # 12-22: the bench plays a harvest design by the environment
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
 		return null
@@ -710,6 +711,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (state.sieges and SIEGE_EVENT_TYPES.has(type)) and not (state.magic and MAGIC_EVENT_TYPES.has(type)) \
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
+				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})

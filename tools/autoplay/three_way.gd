@@ -73,8 +73,16 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 			"turn": o.turn, "by": o.by}),
 		"pairs": r.get("pairs", {}),
 		"capital_falls": r.get("capital_falls", []),
+		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+## Where the regulars of the faction that keeps a flame came from in game `r` (the simulator's Wick log; band W3's count).
+static func _force(r: Dictionary) -> Dictionary:
+	var g: Dictionary = Dictionary(r.get("wick", {})).get("candlewake", {})
+	return {"start": int(g.get("start_regulars", 0)), "recruited": int(g.get("recruited", 0)), "harvested": int(g.get("harvested", 0)),
+		"risen": int(g.get("risen", 0))}
 
 
 static func read_lines(files: Array) -> Array:
