@@ -629,6 +629,7 @@ func _set_map_for(faction_id: String) -> void:
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
+	map.dead_news = DeadRules.news(_report().get("events", [])) if st != null and DeadRules.on(st) else {}  # 12-22
 	map.set_state(st, faction_id)
 
 

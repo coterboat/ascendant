@@ -429,6 +429,8 @@ func _build_province_plates() -> void:
 		if dead != null:
 			_marks_row(pl).add_child(dead)
 			pl["dead"] = dead
+		if ms == st and map.dead_news.has(p.id): ## what rose or was buried last turn, once its playback is over
+			_marks_row(pl).add_child(DeadChip.make_news(map.dead_news[p.id], map.request_codex))
 		## the detail: icon and number for the gold, the garrison and the walls, then the enchantments
 		var detail := VBoxContainer.new()
 		detail.name = "Detail"

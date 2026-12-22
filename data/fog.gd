@@ -196,7 +196,7 @@ const TEXT := {
 ## province it can see as the turn ends. Only the safe numbers below go in. A global ritual is already heralded to everyone ("rebuilt_if_global").
 ## {true event type: the type the viewer gets}. FogRules.filter_events; the intel (FogRules.learn) never reads these.
 const SEEN_IN_SIGHT := {"ritual_cast": "ritual_seen", "risen": "risen_seen", "harvest": "risen_seen"}
-const SEEN_NUMBERS := {"ritual_seen": ["ritual", "until_turn"], "risen_seen": ["unit", "count"]}
+const SEEN_NUMBERS := {"ritual_seen": ["ritual", "until_turn"], "risen_seen": ["unit", "count", "second"]}
 
 ## The codex entry each synthetic event links (§11.4).
 const SYNTHETIC_CODEX := {"sighting_changed": "sight", "sighting_lost": "sight", "memory_added": "last_seen",

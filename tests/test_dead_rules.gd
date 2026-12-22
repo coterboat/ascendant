@@ -310,3 +310,43 @@ func test_a_config_carries_the_design_into_the_game_and_back() -> void:
 	assert_eq(GameScreen.starting_state(config).harvest, "unburied")
 	assert_eq(GameScreen.starting_state({"players": [CROWN, WAKE], "seed": 9}).harvest, "")
 	assert_eq(GameScreen.starting_state({"players": [CROWN, CLANS], "seed": 9, "harvest": "unburied"}).harvest, "")
+
+
+func test_one_in_three_rises_as_gleaners_under_the_procession() -> void:
+	var s := _game("procession")
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["hundred_wick"])
+	_pile(s, pid, 10)
+	s.find_faction(WAKE).gold = 100
+	var up := DeadRules.raise_limit(s, pid)
+	var r := _turn(s)
+	var units: Array = r.new_state.find_army(a.id).units
+	assert_eq(units.size(), 1 + up)
+	assert_eq(units.filter(func(u): return u.type.id == "gleaners").size(), up / int(DeadData.RULES.procession.second.every))
+	assert_eq(int(_of(r, "harvest")[0].numbers.count), up, "the count is everyone who rose")
+	assert_true(String(_of(r, "harvest")[0].text).contains("as Gleaners"))
+	assert_eq(DeadRules.seconds_of(_game("unburied"), 9), 0, "where Gleaners can be bought they don't rise")
+
+
+func test_the_plan_says_what_rises_and_what_is_left_behind() -> void:
+	var s := _game("procession")
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["hundred_wick"])
+	assert_eq(DeadRules.plan_words(s, WAKE, []), "")
+	_pile(s, pid, 10)
+	var stay := DeadRules.plan_words(s, WAKE, [], 100)
+	assert_true(stay.contains("%d at " % DeadRules.raise_limit(s, pid)) and stay.contains("gold"), stay)
+	assert_true(DeadRules.plan_words(s, WAKE, [], 3).contains("fewer rise"))
+	var go := DeadRules.plan_words(s, WAKE, [MoveOrder.new(a.id, s.find_province(pid).neighbors[0])])
+	assert_true(go.contains("march away from the dead: 10 at"), go)
+	assert_eq(DeadRules.plan_words(s, CROWN, []), "", "a rival's plan says nothing of it")
+
+
+func test_the_board_marks_a_raise_and_a_burial_from_the_report() -> void:
+	var news := DeadRules.news([{"type": "harvest", "provinces": ["a"], "numbers": {"count": 4, "left": 2}},
+		{"type": "dead_buried", "provinces": ["b"], "numbers": {"count": 9}}, {"type": "battle", "provinces": ["c"], "numbers": {}}])
+	assert_eq(news, {"a": {"rose": 4}, "b": {"buried": 9}})
+	for item in news.values():
+		var chip := DeadChip.make_news(item)
+		assert_true(chip.find_child("NewsLabel", true, false).text in ["4 rose", "9 buried"])
+		chip.free()

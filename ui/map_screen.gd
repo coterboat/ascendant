@@ -172,6 +172,10 @@ func _ready() -> void:
 
 ## M5-2: what the viewer knows besides its view, in a fog game (GameSession.memory, intel and view_before); set it
 ## before set_state. {} and null without fog.
+## 12-22: what rose or was buried last turn, by province (DeadRules.news of the viewer's report), for the board's marks; set before set_state.
+var dead_news := {}
+
+
 func set_fog(memory: Dictionary, intel: Dictionary, before: GameState) -> void:
 	fog_memory = memory
 	fog_intel = intel

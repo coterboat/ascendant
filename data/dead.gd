@@ -19,6 +19,8 @@ class_name DeadData
 ##   "quiet"           ...true: they rise only in a turn with no battle there, as they are buried only in one
 ##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good (absent: they fade there too)
 ##   "cost"            ...the gold each one that rises costs, paid as it rises: only as many rise as the treasury can pay
+##   "second"          ...{"unit", "every"}: one in "every" of those that rise together rises as this unit instead (Gleaners, where they can't be bought either), so the scouts and
+##                     the upgrades that name them still have someone to be about
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
 ##   "levy"            how many more rise a turn with Tallow Levy, whose cheaper Wickwardens mean nothing where none can be bought
 ##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none
@@ -54,6 +56,7 @@ const RULES := {
 		"raise": 4,
 		"ruler_raise": [2, 2, 3, 3],
 		"cost": 4,
+		"second": {"unit": "gleaners", "every": 3},
 		"no_buy": ["wickwardens", "gleaners"],
 		"levy": 1,
 	},

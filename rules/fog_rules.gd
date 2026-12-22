@@ -1365,7 +1365,7 @@ static func _seen_in_sight(e: Dictionary, before_sight: Dictionary, after_sight:
 	var shown_type := String(FogData.SEEN_IN_SIGHT[t])
 	var numbers := {"province": pid, "how": t}
 	for key in FogData.SEEN_NUMBERS.get(shown_type, []):
-		if n.has(key) and (key != "count" or level == CLEAR):
+		if n.has(key) and (not ["count", "second"].has(key) or level == CLEAR):
 			numbers[key] = n[key]
 	var who := [String(factions.front())]
 	var page := MarkRules.CODEX if t == "risen" else String(e.get("codex", ""))  # the dead rising: the Wake's page
@@ -1576,7 +1576,7 @@ static func text_for(t: String, numbers: Dictionary, provinces: Array, factions:
 		"risen_seen":  # newcomer round 7: the dead rising in your sight
 			var fid := String(factions.front()) if not factions.is_empty() else ""
 			var count := int(numbers.get("count", 0))
-			var unit := type_name(state, fid, String(numbers.get("unit", "")))
+			var unit := type_name(state, fid, String(numbers.get("unit", ""))) if int(numbers.get("second", 0)) == 0 else "fighters"  # 12-22: a mixed raise
 			p["count"] = (": %s" % MusterRules.count_word(count) + " " + (MarkRules._one_name(unit) if count == 1 else unit)) if count > 0 and not unit.is_empty() else ""
 			if String(numbers.get("how", "")) == "harvest":
 				p["how"] = "Their ruler's Harvest raised them after a win there." if not DeadRules.on(state) else ("The dead were lying there unburied; an army that ends a turn there without a battle buries them."

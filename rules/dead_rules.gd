@@ -151,6 +151,66 @@ static func keeps(state: GameState, province_id: String, e: int) -> bool:
 	return need > 0 and String(mark.get("faction", "")) == fid and MarkRules.stage_at(state, province_id, e) >= need
 
 
+## How many of `count` that rise together rise as the rule's second unit ("second"), 0 under a rule without one.
+static func seconds_of(state: GameState, count: int) -> int:
+	var every := int(Dictionary(rule(state).get("second", {})).get("every", 0))
+	return count / every if every > 0 else 0
+
+
+## What rose or was buried in the turn whose report the viewer reads, for the board's marks (DeadChip.make_news): {province id: {"rose": n}
+## or {"buried": n}}. Only what the viewer's own report says (a rival's raise in clear sight, a burial, which is public).
+static func news(events: Array) -> Dictionary:
+	var out := {}
+	for e in events:
+		var n: Dictionary = e.get("numbers", {})
+		var pids: Array = e.get("provinces", [])
+		if pids.is_empty() or int(n.get("count", 0)) <= 0:
+			continue
+		if (String(e.type) == "harvest" and n.has("left")) or (String(e.type) == "risen_seen" and String(n.get("how", "")) == "harvest"):
+			out[String(pids[0])] = {"rose": int(n.count)}
+		elif String(e.type) == "dead_buried":
+			out[String(pids[0])] = {"buried": int(n.count)}
+	return out
+
+
+## The Plan's lines about the dead under `orders`: what rises at the end of this turn and what it costs, in province order, and the dead
+## an army of ours marches away from. `gold` is what is left after the recruits; -1 when it isn't known. "" where there is nothing to say.
+static func plan_words(state: GameState, faction_id: String, orders: Array, gold: int = -1) -> String:
+	if not lies(state) or state.dead.is_empty() or faction_id != raiser(state):
+		return ""
+	var ends := {}
+	var starts := {}
+	for a in state.armies:
+		if a.owner == faction_id:
+			ends[a.id] = a.location
+			starts[a.location] = true
+	for o in orders:
+		if o is MoveOrder and ends.has(o.army_id):
+			ends[o.army_id] = o.to
+	var here := ends.values()
+	var rise := []
+	var left := []
+	var cost := 0
+	var pids := state.dead.keys()
+	pids.sort()
+	for pid in pids:
+		var n := count_at(state, String(pid))
+		if here.has(pid):
+			var up := mini(n, raise_limit(state, String(pid)))
+			cost += up * body_cost(state)
+			rise.append("%d at %s" % [up, TurnResolver._province_name(state, String(pid))])
+		elif starts.has(pid):
+			left.append("%d at %s" % [n, TurnResolver._province_name(state, String(pid))])
+	var out := ""
+	if not rise.is_empty():
+		out = "The dead rise where your armies stand, if no battle is fought there: %s%s." % [RulerRules._and_list(rise), ", for %d gold" % cost if cost > 0 else ""]
+		if gold >= 0 and cost > gold:
+			out += " You have %d gold left after your orders, so fewer rise." % gold
+	if not left.is_empty():
+		out += "%sYour armies march away from the dead: %s." % [" " if not out.is_empty() else "", RulerRules._and_list(left)]
+	return out
+
+
 ## The gold each of the dead costs as it rises (0: free).
 static func body_cost(state: GameState) -> int:
 	return int(rule(state).get("cost", 0))
@@ -183,12 +243,17 @@ static func _raise(state: GameState, fid: String, province_id: String, count: in
 	var ut := TurnResolver.recruitable_type(state.find_faction(fid), String(rule(state).unit))
 	if ut == null or count <= 0:
 		return
-	var raised := WickRules.raise(state, fid, ut, count, province_id, joins)
+	var others := seconds_of(state, count)
+	var raised := WickRules.raise(state, fid, ut, count - others, province_id, joins)
+	if others > 0:
+		WickRules.raise(state, fid, TurnResolver.recruitable_type(state.find_faction(fid), String(rule(state).second.unit)), others, province_id, [raised.army])
 	var e := WickRules.harvest_event(state, raised.army, ut.id, count, bool(raised.joined))
 	e.phase = phase
 	e.numbers["left"] = count_at(state, province_id)
 	if body_cost(state) > 0:
 		e.numbers["gold"] = count * body_cost(state)
+	if others > 0:
+		e.numbers["second"] = others
 	e.codex = CODEX
 	e.text = WickRules.event_sentence(state, e)
 	events.append(e)
@@ -200,6 +265,9 @@ static func _raise(state: GameState, fid: String, province_id: String, count: in
 static func no_buy_reason(state: GameState, faction_id: String, ut: UnitType) -> String:
 	if ut == null or not on(state) or not Array(rule(state).get("no_buy", [])).has(ut.id) or faction_id != raiser(state):
 		return ""
+	var second: Dictionary = rule(state).get("second", {})
+	if ut.id == String(second.get("unit", "")):
+		return "%s can't be recruited: they only rise, one in every %d of the dead that rise together." % [ut.name, int(second.every)]
 	return "%s can't be recruited: they only rise, where the dead lie unburied and from Deep Wake." % ut.name
 
 
@@ -283,6 +351,7 @@ static func codex_text(rule_id: String, id: String) -> String:
 					"but not in a turn with a battle there" if bool(r.get("quiet", false)) else "in the turn of the battle too"] \
 				+ " An army of anyone else that ends its turn there without a battle buries them all. In the open they are gone after %d turns, and a new battle there starts the count again%s." % [int(r.lie),
 					"; on the Candlewake's own Wake, from the Wake-Line on, they keep" if r.has("keep_stage") else ", on the Candlewake's own land too"] \
+				+ (" One in every %d that rise together rises as %s." % [int(r.second.every), _type_name(String(r.second.unit))] if r.has("second") else "") \
 				+ (" Each one that rises costs %d gold, paid at the end of the turn from what is left after recruiting: with no gold left, none rise." % int(r.cost) if int(r.get("cost", 0)) > 0 else "") \
 				+ " The Candlewake's own fallen are spent wax and leave no body; nor do rulers or summoned creatures." \
 				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
@@ -339,6 +408,15 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 			var who := TurnResolver._the_name(state, String(Array(e.get("factions", [""])).front()))
 			return "%s buried the %d dead of %s." % [RulerRules._cap(who), count, where]
 	return String(e.get("text", ""))
+
+
+## The name of roster unit `type_id` in the data's rows, for texts that have no game to read.
+static func _type_name(type_id: String) -> String:
+	for f in FactionData.rows():
+		for u in f.unit_types:
+			if String(u.id) == type_id:
+				return String(u.name)
+	return type_id
 
 
 # --- saving ----------------------------------------------------------------------------------------------

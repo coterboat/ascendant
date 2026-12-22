@@ -10,6 +10,7 @@ const FIELD := "deepwood"
 
 var out := ""
 var lines := {}
+var news := {}
 var game: GameScreen
 
 
@@ -54,6 +55,7 @@ func _put(s: GameState, owner: String, at: String, types: Array, flame: int = 2)
 
 func _resolve(s: GameState, orders: Dictionary, name: String) -> GameState:
 	var r := TurnResolver.resolve(s, orders, 11)
+	news[name] = DeadRules.news(r.events)
 	lines[name] = r.events.filter(func(e): return ["harvest", "dead_lie", "dead_buried"].has(String(e.type))).map(func(e): return String(e.text))
 	for e in r.events:
 		if String(e.type) == "battle":
@@ -63,6 +65,7 @@ func _resolve(s: GameState, orders: Dictionary, name: String) -> GameState:
 
 func _show(s: GameState, viewer: String, pid: String, name: String, recruit: bool = false) -> void:
 	RulesCodex.shown_harvest = s.harvest
+	game.map.dead_news = news.get(name, {})
 	game.map.set_state(s, viewer)
 	game.map.select_province(pid)
 	await create_timer(0.5).timeout
@@ -98,8 +101,8 @@ func _run() -> void:
 		await _show(after[tag], WAKE, FIELD, "battle_" + tag)
 		if rule.is_empty() or rule == "procession":
 			await _show(after[tag], WAKE, after[tag].find_faction(WAKE).capital, "recruit_" + tag, true)
-	var u: GameState = after.unburied
-	await _show(_resolve(u, {}, "raise_unburied"), WAKE, FIELD, "raise_unburied")
+	var u: GameState = after.procession
+	await _show(_resolve(u, {}, "raise_procession"), WAKE, FIELD, "raise_procession")
 	var b := u.deep_copy()
 	b.dead[FIELD] = u.dead[FIELD].duplicate()
 	b.armies.assign(b.armies.filter(func(a): return a.location != FIELD or a.ruler != null))

@@ -106,5 +106,7 @@ static func build(c: OrdersController, state: GameState, viewer: String, report_
 	if c == null or c.state == null or viewer.is_empty():
 		return {"sentences": [], "checks": [], "gold": "", "gold_tip": ""}
 	var g := c.gold_after_recruits()
-	return {"sentences": sentences(c), "checks": checks(state, viewer, report_turn, c.orders()), "gold": String(g.get("text", "")),
+	var dead := DeadRules.plan_words(c.view_state(), viewer, c.orders(), int(g.get("gold_after", -1)))  # 12-22: what standing still raises
+	return {"sentences": sentences(c), "checks": checks(state, viewer, report_turn, c.orders()),
+		"gold": String(g.get("text", "")) + ("\n" + dead if not dead.is_empty() else ""),
 		"gold_tip": TooltipText.from_breakdown(c.gold_breakdown())}

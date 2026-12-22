@@ -64,7 +64,7 @@ func _build() -> void:
 		for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
 			var b := Button.new()
 			b.name = "Recruit_%s" % ut.id.validate_node_name()
-			b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
+			b.text = _recruit_text(ut)
 			b.tooltip_text = TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, RecruitOrder.AT_CAPITAL, _mage_locked(ut)))
 			_style_unit_button(b, ut.id, f.id)  # a scout's line joins the tooltip, then the codex link ends it
 			link(b, "recruit")
@@ -230,6 +230,13 @@ static func mage_locked_reason(reason: String) -> String:
 	return reason.substr(0, at) + " research) in the Magic tab (the Magic button in the top bar)." + reason.substr(at + " research).".length())
 
 
+## A recruit row's words: "Recruit Knights (20 gold)", or, 12-22, for a unit no gold buys in this game: "Wickwardens: they only rise".
+func _recruit_text(ut: UnitType) -> String:
+	if not DeadRules.no_buy_reason(orders.view_state(), viewing_faction_id, ut).is_empty():
+		return "%s: they only rise" % ut.name
+	return "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
+
+
 ## A refusal's line under the rows: "Siege Ram: needs an army at Crownkeep to carry it...".
 func _add_reason(ut: UnitType, reason: String) -> void:
 	var text := reason if reason.begins_with(ut.name) else "%s: %s" % [ut.name, reason]
@@ -362,7 +369,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 	for ut in orders.recruitable_types_at(String(place.province)):
 		var b := Button.new()
 		b.name = "Recruit_%s" % ut.id.validate_node_name()
-		b.text = "Recruit %s (%d gold)" % [ut.name, orders.recruit_cost(ut.id)]
+		b.text = _recruit_text(ut)
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
 		# newcomer round 7 (t10: the mage's reason three times in one hover): a refusal said at the hover's head is not said again in it
 		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
