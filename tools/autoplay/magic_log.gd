@@ -253,7 +253,7 @@ static func hp_ledger(prev: GameState, state: GameState, events: Array, tally: D
 				_add(net, String(n.get("army", "")), -int(n.get("hp", 0)))
 	for a in state.armies:
 		var was := prev.find_army(a.id)
-		if was == null or touched.has(a.id) or transformed.has(a.owner) or _members(was).size() != _members(a).size():
+		if was == null or touched.has(a.id) or transformed.has(a.owner) or _types(was) != _types(a):
 			continue
 		var before := _hp(was)
 		var after := _hp(a)
@@ -271,6 +271,13 @@ static func _members(a: Army) -> Array:
 		out.append(a.commander)
 	if a.ruler != null:
 		out.append(a.ruler)
+	return out
+
+
+## Who is in the army, as sorted unit types: one fighter merged out and another merged in the same turn keep the count and change these.
+static func _types(a: Army) -> Array:
+	var out := _members(a).map(func(u): return String(u.type.id))
+	out.sort()
 	return out
 
 

@@ -340,6 +340,22 @@ func test_the_plan_says_what_rises_and_what_is_left_behind() -> void:
 	var go := DeadRules.plan_words(s, WAKE, [MoveOrder.new(a.id, s.find_province(pid).neighbors[0])])
 	assert_true(go.contains("march away from the dead: 10 at"), go)
 	assert_eq(DeadRules.plan_words(s, CROWN, []), "", "a rival's plan says nothing of it")
+	# A split comes before the march: leave one fighter behind and the Plan counts one, not the army it came from (third player, turn 4).
+	var parted := MusterRules.project(s, WAKE, [MusterOrder.new(MusterOrder.TRANSFER, a.id, "", [0, 1, 2])])
+	var gone: Army = parted.armies.filter(func(x): return x.owner == WAKE and x.location == pid and x.id != a.id)[0]
+	var split := DeadRules.plan_words(s, WAKE, [MusterOrder.new(MusterOrder.TRANSFER, a.id, "", [0, 1, 2]), MoveOrder.new(gone.id, s.find_province(pid).neighbors[0])])
+	assert_true(split.contains("%d at " % DeadRules.raise_limit(s, pid, "", 1)) and DeadRules.raise_limit(s, pid, "", 1) < DeadRules.raise_limit(s, pid), split)
+
+
+func test_the_page_on_fighting_them_tells_the_rule_in_play() -> void:
+	RulesCodex.shown_harvest = ""
+	assert_true(RulesCodex.text("fighting_the_candlewake").contains("when it wins in its own province (Harvest)"))
+	for rule in DeadData.RULES:
+		RulesCodex.shown_harvest = rule
+		var t := RulesCodex.text("fighting_the_candlewake")
+		assert_false(t.contains("in its own province (Harvest)"), rule)
+		assert_eq(t.contains("bury them all"), DeadData.RULES[rule].has("lie"), rule)
+	RulesCodex.shown_harvest = ""
 
 
 func test_the_board_marks_a_raise_and_a_burial_from_the_report() -> void:

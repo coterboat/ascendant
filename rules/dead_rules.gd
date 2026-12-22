@@ -184,9 +184,10 @@ static func news(events: Array) -> Dictionary:
 static func plan_words(state: GameState, faction_id: String, orders: Array, gold: int = -1) -> String:
 	if not lies(state) or state.dead.is_empty() or faction_id != raiser(state):
 		return ""
+	var board := MusterRules.project(state, faction_id, orders) if MusterRules.has_musters(orders) else state  # a split comes before the march: who stays is what it left
 	var ends := {}
 	var starts := {}
-	for a in state.armies:
+	for a in board.armies:
 		if a.owner == faction_id:
 			ends[a.id] = a.location
 			starts[a.location] = true
@@ -202,7 +203,7 @@ static func plan_words(state: GameState, faction_id: String, orders: Array, gold
 	for pid in pids:
 		var n := count_at(state, String(pid))
 		if here.has(pid):
-			var staying := state.armies.filter(func(a): return ends.get(a.id, "") == pid)
+			var staying := board.armies.filter(func(a): return ends.get(a.id, "") == pid)
 			var up := mini(n, raise_limit(state, String(pid), "" if not staying.any(func(a): return a.ruler != null) else String(pid), fighters_in(staying)))
 			cost += up * body_cost(state)
 			rise.append("%d at %s" % [up, TurnResolver._province_name(state, String(pid))])
@@ -369,6 +370,11 @@ static func codex_text(rule_id: String, id: String) -> String:
 				+ (" Each one that rises costs %d gold, paid at the end of the turn from what is left after recruiting: with no gold left, none rise." % int(r.cost) if int(r.get("cost", 0)) > 0 else "") \
 				+ " The Candlewake's own fallen are spent wax and leave no body; nor do rulers or summoned creatures." \
 				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
+		"fighting_the_candlewake":  # the page for whoever faces them: its one sentence about today's Harvest gives way to the rule in play
+			var page := String(RulesCodex.ENTRIES[id].text)
+			return page.replace(RulesCodex.FIGHT_HARVEST, ". And don't leave them the dead: %s See The unburied." % (
+				"the fallen of every battle lie on the map, and an army of theirs that ends a quiet turn there raises them. End a turn there yourself, with no battle, and you bury them all." \
+				if r.has("lie") else "every battle they win raises more of them from your fallen."))
 		"mandate_tallow_levy":
 			return "" if levy_text(rule_id).is_empty() else "Candlewake mandate, 3 power. %s" % levy_text(rule_id)
 		"ability_harvest":

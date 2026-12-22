@@ -16,6 +16,9 @@ const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
 const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
 
+## The sentence of "fighting_the_candlewake" about the shipped Harvest, which a harvest design swaps for its own (DeadRules.codex_text).
+const FIGHT_HARVEST := ", and their ruler Half-Death raises the fallen as Wickwardens when it wins in its own province (Harvest)."
+
 const ENTRIES := {
 	# --- the basic terms (#8): the map, gold, armies, units and their stats. The map's tooltips link here
 	# (TooltipText.CODEX). The terrain and fort numbers match AutoBattleResolver.TERRAIN and FORT_DEFENSE;
@@ -774,7 +777,7 @@ const ENTRIES := {
 		"text": "The Candlewake are a tide that has to keep fighting. Every army of theirs except their ruler's burns at a flame from 0 to %d." % FactionData.PREVIEW_FACTIONS[0].wick.cap
 			+ " A hot army hits harder: its regulars fight at the flame minus 1 attack, -1 at flame 0 up to +%d at the top." % (FactionData.PREVIEW_FACTIONS[0].wick.cap - 1)
 			+ " A win raises its flame by 1; a turn without a battle lowers it by 1, unless it ends the turn in a harbour. At flame 0 it gutters: its regulars lose 2 hit points a turn, never below 1, until it wins."
-			+ " How to beat them: attack their cold armies (flame 0 or 1), and refuse battle to the hot ones while they stand outside their harbours, so each turn of waiting cools them. Don't feed them easy wins: every win makes the winner hotter, and their ruler Half-Death raises the fallen as Wickwardens when it wins in its own province (Harvest)."
+			+ " How to beat them: attack their cold armies (flame 0 or 1), and refuse battle to the hot ones while they stand outside their harbours, so each turn of waiting cools them. Don't feed them easy wins: every win makes the winner hotter" + FIGHT_HARVEST
 			+ " Their harbours are their forts, their land on the Wake-Line or in Deep Wake, and a cold wake they lost for a while after; a siege camp is none. An army waiting in a harbour keeps its flame, so besiege them or draw them out instead of waiting beside one."
 			+ " The Wake: land they hold turns to wax. It reaches the Wake-Line after %d turns held" % _WAKE_ROW.stages[1].held
 			+ " (a harbour for them, and it pays them %d gold less)" % -_WAKE_ROW.stages[1].gold

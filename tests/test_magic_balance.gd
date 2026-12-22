@@ -512,6 +512,13 @@ func test_the_hit_point_ledger_explains_blessings_curses_and_blood_and_catches_t
 	assert_eq(MagicLog.hp_ledger(hurt, state, sacrificed), [])
 	var node := [{"type": "research_done", "factions": [CROWN], "armies": [], "numbers": {"hp_total": 9}}]
 	assert_eq(MagicLog.hp_ledger(hurt, state, node), [])
+	# One fighter merged out and another merged in: the same count, other people. The same people with other hit points still ring.
+	var swapped := state.deep_copy()
+	var u: Unit = swapped.find_army(army.id).units[0]
+	var other := "crossbowmen" if u.type.id != "crossbowmen" else "spearmen"
+	swapped.find_army(army.id).units[0] = Unit.new(TurnResolver.recruitable_type(swapped.find_faction(CROWN), other), CROWN)
+	assert_eq(MagicLog.hp_ledger(hurt, swapped, []), [], "other fighters, not healed ones")
+	assert_eq(MagicLog.hp_ledger(hurt, state, []).size(), 1, "the same fighters, hurt with no event")
 	# Without magic the ledger checks nothing.
 	assert_eq(MagicLog.hp_ledger(GameState.new(3), GameState.new(3), []), [])
 
