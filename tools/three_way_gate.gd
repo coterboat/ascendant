@@ -25,7 +25,7 @@ const TURNS := 40
 const ROTATIONS := [["kingdom", "beasts", "candlewake"], ["beasts", "candlewake", "kingdom"], ["candlewake", "kingdom", "beasts"]]
 const SEEDS := [9101, 9202, 9303]
 ## Seat rotations played with the land win (index in ROTATIONS, its own seed): "<first seat>_land".
-const LAND_GAMES := []
+const LAND_GAMES := [[0, 9404], [1, 9505]]
 const FIRST_NOTE := "Recorded by tools/three_way_gate.gd on the commit that brought three seats (%s). Do not edit by hand."
 
 

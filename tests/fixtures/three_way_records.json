@@ -5909,6 +5909,2883 @@
 			],
 			"winner": "kingdom"
 		},
+		"beasts_land": {
+			"dice": "c026a577bbab60f9504ef50fec2cc9cd",
+			"draw": false,
+			"fallen_order": [
+				{
+					"by": "candlewake",
+					"capital": "crownkeep",
+					"faction": "kingdom",
+					"turn": 15
+				}
+			],
+			"final": "78391d38a95fa78be4f6f8e2aa08f680",
+			"history": [
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_raiding",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_thicker_tallow",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_drillyard",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9505028515",
+					"turn": 1.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9505028516",
+					"turn": 2.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "briar_snare",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "draw_the_warmth",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sunlance",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "crownkeep",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028517",
+					"turn": 3.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_boar_hide",
+								"type": "research"
+							},
+							{
+								"army": "beasts-2",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"at": "fangridge",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "ashgate",
+								"type": "siege"
+							},
+							{
+								"into": "candlewake-4",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-4",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-4",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-4",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_arbalests",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9505028518",
+					"turn": 4.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_forest_stride",
+								"type": "research"
+							},
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "shamans"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "shamans"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_sitting_up_early",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "crownkeep",
+								"type": "recruit",
+								"unit_type": "siege_ram"
+							}
+						]
+					},
+					"seed": "9505028519",
+					"turn": 5.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "warchief"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_oath_snuffed",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_oath_dawn",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"province": "oakenshaw",
+								"type": "fortify"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028520",
+					"turn": 6.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_oath_grove",
+								"type": "research"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "guttering_ram"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "ravenhold",
+								"type": "move",
+								"via": "oakenshaw"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028521",
+					"turn": 7.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-6",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9505028522",
+					"turn": 8.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"pay": "gold",
+								"ritual": "far_sight",
+								"target": "ashgate",
+								"type": "cast"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-3",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9505028523",
+					"turn": 9.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "kindle",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"province": "gloamwood",
+								"type": "fortify"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "oakenshaw",
+								"type": "move",
+								"via": "goldmead"
+							},
+							{
+								"province": "oakenshaw",
+								"type": "fortify"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9505028524",
+					"turn": 10.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "bonfire_night",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-10",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "dawn_blessing",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028525",
+					"turn": 11.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-6",
+								"to": "ravenhold",
+								"type": "move",
+								"via": "oakenshaw"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9505028526",
+					"turn": 12.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wick_mastery",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-18",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "guttering_ram"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sunburst",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028527",
+					"turn": 13.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_hungry_gleaners",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-10",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-18",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-20",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"pay": "gold",
+								"ritual": "dawn_blessing",
+								"target": "threeways",
+								"type": "cast"
+							},
+							{
+								"action": "storm",
+								"province": "bramblewood",
+								"type": "siege"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028528",
+					"turn": 14.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "call_the_pack",
+								"type": "research"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_brighter_flare",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-10",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-18",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-20",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-21",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-23",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "crownkeep",
+								"type": "siege"
+							},
+							{
+								"province": "gloamwood",
+								"type": "fortify"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"mandate": "royal_armories",
+								"type": "sacrifice"
+							},
+							{
+								"node": "sun_mastery",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "goldmead",
+								"type": "move",
+								"via": "oakenshaw"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "ashgate",
+								"type": "siege"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9505028529",
+					"turn": 15.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"from": "candlewake-18",
+								"kind": "merge",
+								"to": "candlewake-10",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-21",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-15",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"node": "wax_skin",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-10",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-20",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-23",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-25",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-6",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9505028530",
+					"turn": 16.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-5",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"from": "candlewake-12",
+								"kind": "merge",
+								"to": "candlewake-11",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-9",
+								"kind": "merge",
+								"to": "candlewake-11",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-3",
+								"kind": "merge",
+								"to": "candlewake-4",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-5",
+								"kind": "merge",
+								"to": "candlewake-4",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-6",
+								"kind": "merge",
+								"to": "candlewake-4",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-13",
+								"kind": "merge",
+								"to": "candlewake-11",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-8",
+								"kind": "merge",
+								"to": "candlewake-4",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-1",
+								"kind": "merge",
+								"to": "candlewake-4",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-25",
+								"kind": "merge",
+								"to": "candlewake-17",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-23",
+								"kind": "merge",
+								"to": "candlewake-17",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-19",
+								"kind": "merge",
+								"to": "candlewake-20",
+								"type": "muster"
+							},
+							{
+								"node": "raise_the_snuffed",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-10",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-20",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-26",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-27",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-28",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "gloamwood",
+								"into": "new:gloamwood",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9505028531",
+					"turn": 17.0
+				}
+			],
+			"record": "6e59e8a5a0cd06e404a3408a3618c94f",
+			"refusals": [],
+			"refused": 0,
+			"start": "fe27ebb9e83c9026061aac99439a6e00",
+			"turns": [
+				{
+					"dice": "3da09eb292fda5903222270f5684214d",
+					"events": "e49dba36e4067ffe9d0c9ceff2b13f28",
+					"state": "482820cd80f32690e4bdfbeb4b53b1d2"
+				},
+				{
+					"dice": "b9978dd6381bbd012f0654bd783ccaec",
+					"events": "d2584c4f9a8b6242f04fe9fdda6b4e67",
+					"state": "404f762b3e48e298f660f37b0248716c"
+				},
+				{
+					"dice": "14fd83a66fa6dc511a68f048de68ca30",
+					"events": "9f135e8e6adacdba9b2d4fffa3a4386c",
+					"state": "9888972b6844b8a29247a386256e7e9a"
+				},
+				{
+					"dice": "7b9f953bc5e89429978794d98116b965",
+					"events": "d63bc25f0fe04b5ccf53315390d5b050",
+					"state": "330c45f1b8a613d7e36ac2ef68b174f2"
+				},
+				{
+					"dice": "24c39f6393769162917e943280c64689",
+					"events": "5bd24bb691151d9780aab2e113f3f560",
+					"state": "3ffb55df9b526e1293392ef35b60d7db"
+				},
+				{
+					"dice": "8f450ccd5360fd1827232e964415f312",
+					"events": "155115516c7edebeecf487b6f924b49b",
+					"state": "d90b19534c0e3d3426d13b0c3e759abd"
+				},
+				{
+					"dice": "d27e5a0da64149a8e4ac2a9ad318352c",
+					"events": "1ae5877d8bc0d283676e48f576a5270a",
+					"state": "e0fc2d95d8576e68d4eb9dd2caa0e5b3"
+				},
+				{
+					"dice": "63c39419f92b978a9989a67152413e4f",
+					"events": "f578d2c4b1cae80b71d11736982c51ec",
+					"state": "bf59e7354c8dbea896e65dd8c5de783a"
+				},
+				{
+					"dice": "c6f7329ee491d07d456b3f1038cc03ff",
+					"events": "60cf8620afbc30a0ff1938c51fab1a3f",
+					"state": "31e0a04c2708dbc3e779e3a5a26749f8"
+				},
+				{
+					"dice": "da90db0fc53f4e534d8f355828d43e63",
+					"events": "c5884845c562aaa2cb6f068642284b6d",
+					"state": "5889600b7f41789d8e77c74520102614"
+				},
+				{
+					"dice": "3035cf6a5445495feddb9f267a400b90",
+					"events": "831969837f0fe27049e01c36537125b7",
+					"state": "04b669955138f875b5595cbaac468e3f"
+				},
+				{
+					"dice": "a6ec8aa99cf91c9ebd73f096be9724c1",
+					"events": "ad0c0db02db708c2f2d19ab8500d36c0",
+					"state": "8f1a9f00d74376490b3574bb7a584a34"
+				},
+				{
+					"dice": "ea2c5eb5b70b5180ef45d6876664267c",
+					"events": "62bd5ffd75149647ee32ee5abc51417c",
+					"state": "d82c48519b2a3440344476d2583c1fc8"
+				},
+				{
+					"dice": "badfa07f915328c66632ab2949a61c7f",
+					"events": "7c62f98a429f34339887c1cce26e29af",
+					"state": "34f4ef4ae1eeeeac11b7e9a59f17ae01"
+				},
+				{
+					"dice": "d9d1ddd7ff80a21eb94ac7640739ae5d",
+					"events": "0134e7f5163c8aa3d20b994a4bc21e10",
+					"state": "dc806408f7d2ca6a7951d7e0ed16747e"
+				},
+				{
+					"dice": "472082ee4f006caa2dfec5ea8f8cc752",
+					"events": "e6b3d00bf0700f662e5acef231b68479",
+					"state": "a4d0c17b4a56bc839b8091359f1ae48f"
+				},
+				{
+					"dice": "5b9b695b1d0a9a84b13a4478950c57e9",
+					"events": "f781c7c9881fd3d6e8283cb7aba5cf39",
+					"state": "78391d38a95fa78be4f6f8e2aa08f680"
+				}
+			],
+			"winner": "candlewake"
+		},
 		"candlewake_first": {
 			"dice": "729959040aa2315611ced4e7afbb882b",
 			"draw": false,
@@ -12536,8 +15413,4981 @@
 				}
 			],
 			"winner": "candlewake"
+		},
+		"kingdom_land": {
+			"dice": "67bb257f8fe991e25c505a4020db41f3",
+			"draw": false,
+			"fallen_order": [
+				{
+					"by": "candlewake",
+					"capital": "crownkeep",
+					"faction": "kingdom",
+					"turn": 23
+				}
+			],
+			"final": "731c5129e1adc5786fbb82975381c357",
+			"history": [
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_raiding",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_sitting_up_early",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_drillyard",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9404028212",
+					"turn": 1.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-3",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-3",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028213",
+					"turn": 2.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "bloodbolt",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wax_skin",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sunlance",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9404028214",
+					"turn": 3.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_boar_hide",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9404028215",
+					"turn": 4.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_forest_stride",
+								"type": "research"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_thicker_tallow",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"into": "candlewake-5",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-5",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "vigilmere",
+								"type": "recruit",
+								"unit_type": "guttering_ram"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_charters",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"at": "crownkeep",
+								"type": "recruit",
+								"unit_type": "siege_ram"
+							}
+						]
+					},
+					"seed": "9404028216",
+					"turn": 5.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_oath_blood",
+								"type": "research"
+							},
+							{
+								"army": "beasts-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "warchief"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_oath_kept",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"province": "midfold",
+								"type": "fortify"
+							},
+							{
+								"at": "ashgate",
+								"into": "new:ashgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_oath_dawn",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"province": "oakenshaw",
+								"type": "fortify"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028217",
+					"turn": 6.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "ashgate",
+								"type": "siege"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-6",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-6",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-6",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-6",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "chandlers_apprentices"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-2",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							}
+						]
+					},
+					"seed": "9404028218",
+					"turn": 7.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-1",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "lamplighter"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"mandate": "royal_armories",
+								"type": "sacrifice"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"action": "sally",
+								"army": "kingdom-1",
+								"type": "siege",
+								"with": "kingdom-6"
+							},
+							{
+								"action": "sally",
+								"army": "kingdom-3",
+								"type": "siege",
+								"with": "kingdom-6"
+							},
+							{
+								"action": "sally",
+								"army": "kingdom-4",
+								"type": "siege",
+								"with": "kingdom-6"
+							},
+							{
+								"action": "sally",
+								"army": "kingdom-5",
+								"type": "siege",
+								"with": "kingdom-6"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028219",
+					"turn": 8.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-8",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "midfold",
+								"into": "new:midfold",
+								"type": "recruit",
+								"unit_type": "hundred_wick"
+							},
+							{
+								"at": "midfold",
+								"into": "new:midfold",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"mandate": "veteran_levies",
+								"type": "sacrifice"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"at": "ravenhold",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028220",
+					"turn": 9.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-4",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-4",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "lamplighter"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wax_hounds"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "midfold",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "midfold",
+								"into": "candlewake-10",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "midfold",
+								"type": "siege"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028221",
+					"turn": 10.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "raise_the_snuffed",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "chandlers_apprentices"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "dawn_blessing",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"province": "oakenshaw",
+								"type": "fortify"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028222",
+					"turn": 11.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "bloodrot",
+								"type": "research"
+							},
+							{
+								"army": "beasts-2",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "candlemass",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "lamplighter"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "oakenshaw",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028223",
+					"turn": 12.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-7",
+								"pay": "gold",
+								"ritual": "far_sight",
+								"target": "fangridge",
+								"type": "cast"
+							},
+							{
+								"army": "candlewake-2",
+								"pay": "gold",
+								"ritual": "raise_the_snuffed",
+								"size": 4.0,
+								"target": "vigilmere",
+								"type": "cast"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sunburst",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028224",
+					"turn": 13.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "blood_moon",
+								"type": "research"
+							},
+							{
+								"army": "beasts-6",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "ashgate",
+								"type": "siege"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sun_mastery",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028225",
+					"turn": 14.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "threeways",
+								"type": "move",
+								"via": "bramblewood"
+							},
+							{
+								"army": "beasts-3",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "beasts-6",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-11",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-16",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"province": "threeways",
+								"type": "fortify"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							}
+						]
+					},
+					"seed": "9404028226",
+					"turn": 15.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "blood_mastery",
+								"type": "research"
+							},
+							{
+								"army": "beasts-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "threeways",
+								"type": "move",
+								"via": "bramblewood"
+							},
+							{
+								"army": "beasts-6",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "threeways",
+								"type": "move",
+								"via": "bramblewood"
+							},
+							{
+								"army": "beasts-8",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"pay": "gold",
+								"ritual": "bloodrot",
+								"target": "highgate",
+								"type": "cast"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wax_mastery",
+								"type": "research"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-11",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_arbalests",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-14",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "hollowcross",
+								"type": "move"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028227",
+					"turn": 16.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-2",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-6",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-8",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-15",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"pay": "gold",
+								"ritual": "far_sight",
+								"target": "highgate",
+								"type": "cast"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "crown_stables",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							}
+						]
+					},
+					"seed": "9404028228",
+					"turn": 17.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "beasts_bone_fangs",
+								"type": "research"
+							},
+							{
+								"army": "beasts-10",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"at": "vigilmere",
+								"type": "recruit",
+								"unit_type": "guttering_ram"
+							},
+							{
+								"at": "vigilmere",
+								"type": "recruit",
+								"unit_type": "guttering_ram"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-1",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028229",
+					"turn": 18.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "briar_snare",
+								"type": "research"
+							},
+							{
+								"army": "beasts-11",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-6",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-8",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_hungry_gleaners",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "lamplighter"
+							},
+							{
+								"into": "candlewake-18",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-18",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-18",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "shield_of_law",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-16",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028230",
+					"turn": 19.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "call_the_pack",
+								"type": "research"
+							},
+							{
+								"army": "beasts-11",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-7",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "warchief"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"pay": "gold",
+								"ritual": "raise_the_snuffed",
+								"size": 4.0,
+								"target": "vigilmere",
+								"type": "cast"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "sanctum_ward",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-16",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "oakenshaw",
+								"type": "siege"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"at": "highgate",
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "adepts"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028231",
+					"turn": 20.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"node": "wild_mastery",
+								"type": "research"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "wake_brighter_flare",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-21",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "highgate",
+								"type": "siege"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"node": "law_mastery",
+								"type": "research"
+							},
+							{
+								"army": "kingdom-1",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-10",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-11",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-12",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-13",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-16",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-17",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-3",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-4",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-5",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-6",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-9",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"province": "threeways",
+								"type": "fortify"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028232",
+					"turn": 21.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-1",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-13",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-16",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-19",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-7",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knight_captain"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "knights"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "crossbowmen"
+							}
+						]
+					},
+					"seed": "9404028233",
+					"turn": 22.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-9",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-2",
+								"pay": "gold",
+								"ritual": "bloodrot",
+								"target": "vigilmere",
+								"type": "cast"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "draw_the_warmth",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"action": "storm",
+								"province": "crownkeep",
+								"type": "siege"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-14",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": [
+							{
+								"army": "kingdom-13",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-15",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-16",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-17",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-19",
+								"to": "crownkeep",
+								"type": "move"
+							},
+							{
+								"army": "kingdom-2",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "seraphs"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "spearmen"
+							}
+						]
+					},
+					"seed": "9404028234",
+					"turn": 23.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-13",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "beasts-14",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "fangthrowers"
+							}
+						],
+						"candlewake": [
+							{
+								"node": "kindle",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-1",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-13",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-16",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-17",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-18",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-19",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-20",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-21",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-5",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-9",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"province": "larkhill",
+								"type": "fortify"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9404028235",
+					"turn": 24.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-14",
+								"to": "threeways",
+								"type": "move",
+								"via": "bramblewood"
+							},
+							{
+								"army": "beasts-15",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "beasts-16",
+								"to": "redfallow",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"province": "bramblewood",
+								"type": "fortify"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "bloodsworn"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							},
+							{
+								"at": "ashgate",
+								"type": "recruit",
+								"unit_type": "wallbreakers"
+							}
+						],
+						"candlewake": [
+							{
+								"from": "candlewake-16",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-18",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-13",
+								"kind": "merge",
+								"to": "candlewake-8",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-19",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-21",
+								"kind": "merge",
+								"to": "candlewake-14",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-9",
+								"kind": "merge",
+								"to": "candlewake-12",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-5",
+								"kind": "merge",
+								"to": "candlewake-12",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-1",
+								"kind": "merge",
+								"to": "candlewake-3",
+								"type": "muster"
+							},
+							{
+								"from": "candlewake-17",
+								"kind": "merge",
+								"to": "candlewake-12",
+								"type": "muster"
+							},
+							{
+								"node": "wick_mastery",
+								"type": "research"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-3",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "lamplighter"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "candlewake-22",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9404028236",
+					"turn": 25.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-14",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "beasts-15",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"army": "beasts-16",
+								"to": "threeways",
+								"type": "move",
+								"via": "bramblewood"
+							},
+							{
+								"army": "beasts-17",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "ravenhold",
+								"type": "move"
+							},
+							{
+								"at": "ruler",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"at": "midfold",
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "war_bear"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "shamans"
+							}
+						],
+						"candlewake": [
+							{
+								"army": "candlewake-11",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-24",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-25",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "bramblewood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"pay": "gold",
+								"ritual": "candlemass",
+								"target": "ashgate",
+								"target_army": "candlewake-14",
+								"type": "cast"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "candlewake-23",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9404028237",
+					"turn": 26.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-14",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "beasts-15",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"army": "beasts-16",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "grimtor",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "warchief"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"from": "candlewake-24",
+								"kind": "merge",
+								"to": "candlewake-22",
+								"type": "muster"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-23",
+								"to": "gloamwood",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-26",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-27",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-28",
+								"to": "chimehill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-29",
+								"to": "highgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-30",
+								"to": "vigilmere",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"to": "threeways",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-2",
+								"pay": "gold",
+								"ritual": "candlemass",
+								"target": "chimehill",
+								"target_army": "candlewake-22",
+								"type": "cast"
+							},
+							{
+								"action": "storm",
+								"province": "threeways",
+								"type": "siege"
+							},
+							{
+								"province": "larkhill",
+								"type": "fortify"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9404028238",
+					"turn": 27.0
+				},
+				{
+					"orders": {
+						"beasts": [
+							{
+								"army": "beasts-14",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-15",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-17",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"army": "beasts-9",
+								"to": "fangridge",
+								"type": "move"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							},
+							{
+								"type": "recruit",
+								"unit_type": "tuskers"
+							}
+						],
+						"candlewake": [
+							{
+								"from": "candlewake-27",
+								"kind": "merge",
+								"to": "candlewake-12",
+								"type": "muster"
+							},
+							{
+								"army": "candlewake-11",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-12",
+								"to": "oakenshaw",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-14",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-22",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-23",
+								"to": "midfold",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-28",
+								"to": "ashgate",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-29",
+								"to": "larkhill",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-30",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-31",
+								"to": "goldmead",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-32",
+								"to": "paleford",
+								"type": "move"
+							},
+							{
+								"army": "candlewake-8",
+								"pay": "gold",
+								"ritual": "kindle",
+								"target": "ashgate",
+								"target_army": "candlewake-22",
+								"type": "cast"
+							},
+							{
+								"action": "storm",
+								"province": "midfold",
+								"type": "siege"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-25",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-25",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-25",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "ashgate",
+								"into": "candlewake-25",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"into": "new:vigilmere",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "oakenshaw",
+								"into": "new:oakenshaw",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "oakenshaw",
+								"into": "new:oakenshaw",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "oakenshaw",
+								"into": "new:oakenshaw",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "oakenshaw",
+								"into": "new:oakenshaw",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "crownkeep",
+								"into": "new:crownkeep",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							},
+							{
+								"at": "highgate",
+								"into": "new:highgate",
+								"type": "recruit",
+								"unit_type": "wickwardens"
+							}
+						],
+						"kingdom": []
+					},
+					"seed": "9404028239",
+					"turn": 28.0
+				}
+			],
+			"record": "d34d1ddb5d7f966c9df6881550b9784e",
+			"refusals": [],
+			"refused": 0,
+			"start": "05ed5be8c9e1c605477866070db4aa92",
+			"turns": [
+				{
+					"dice": "ed095ae4c2bf8bf63ddc8d748f7aaff6",
+					"events": "df2fc4e7c62c6369c7a4ab97e18ea0e5",
+					"state": "24ba8e5a782d44bad86a8b085a2a3730"
+				},
+				{
+					"dice": "cf5843927629ade1152619beea1ac4f9",
+					"events": "2ddfeed4349daf610a4a13c4a5f9dccd",
+					"state": "5583af505e04a94547195d378b86e889"
+				},
+				{
+					"dice": "22f91a345959df56dc977926da871f96",
+					"events": "abcdb69301fc33fc4bd8389197fa7d46",
+					"state": "78298590dd1745c247f7da7adf183a88"
+				},
+				{
+					"dice": "f346ab3c6fc9f4b5012cc9f99297c5de",
+					"events": "eba5fe0bb88f38b03fcafeb50dd13440",
+					"state": "8963cd0794e4c8b55eff65824e78329c"
+				},
+				{
+					"dice": "1e03d7ce75a07e6ca5668d8671ca9b0a",
+					"events": "9c11857286f33d98b55ae47b4dcdbe5b",
+					"state": "82b306c84fc3b9d4a095983158fabeed"
+				},
+				{
+					"dice": "cd903d4db56c3ca490a0e153d6a3b61c",
+					"events": "20d0367a126c180939b62d37abd8c76b",
+					"state": "d78b5ab331aac9f8c6f62018f2de49d7"
+				},
+				{
+					"dice": "bb982dc7e562d6dc6bebc5c8169e9417",
+					"events": "1f20a33c91a7dc190c4d78768bf07c9f",
+					"state": "bbfa5df8ff1fd1c1bd827fce131f2ad5"
+				},
+				{
+					"dice": "1be8c700bdd852dcd0314afdeb02921d",
+					"events": "e8870d2d2ed6a80baf0c6d08c1fa5d49",
+					"state": "396d7e955525ae02b10dc556431424a5"
+				},
+				{
+					"dice": "eb79b259572e5d244345383b4f4384b5",
+					"events": "e15efd1304d811f5aed6f11d4aacbce1",
+					"state": "19898ce5bb2a8309dc5d836de67ffe9e"
+				},
+				{
+					"dice": "1ab8af2f2faae722527f76ba4fe2a72a",
+					"events": "00847b89fb8567534adfc7b8297aa97a",
+					"state": "732659973fb79131e8d54661ae263e6b"
+				},
+				{
+					"dice": "19829bc599d5a44700e795763c24bbe4",
+					"events": "de06a3cc8f8043e1aaa7811ac590e75c",
+					"state": "65d200adbf70333c3a8073f1d04490ee"
+				},
+				{
+					"dice": "7093d11984b6f8e8401cc0498c3219eb",
+					"events": "1586ab00230c59fdd65b17f210af4acd",
+					"state": "ca2fe5c6431dd3ee12c011e6b896f955"
+				},
+				{
+					"dice": "da38ee3e717e847fbc5e8901cc4aabc6",
+					"events": "3558c4961aaaf6d6de868029b861f1fa",
+					"state": "9ca3fc28868fc705893d90f536657552"
+				},
+				{
+					"dice": "6b37b23a6ea6bd61c0586567d10fa92a",
+					"events": "2233481fec4def9c24ac562759709970",
+					"state": "63e333b352e457b9463fda8954b46868"
+				},
+				{
+					"dice": "202af1e5b1cd391a5b78fc25a8ec11b4",
+					"events": "f184288628d69ee9f3885afa62861748",
+					"state": "aedd1fda6ce7ec2c5fbde0dbffef3db4"
+				},
+				{
+					"dice": "a80b45111ed0422baacffd1f8762070e",
+					"events": "33e4857e799cc05f099c12696a39fc17",
+					"state": "233eb1e35a057af87e96d6aef33c5202"
+				},
+				{
+					"dice": "f634ad2f5d20d80d5efd07b3c48ac249",
+					"events": "558ff9a88fe247079b8202d2262a7d25",
+					"state": "5c620f6b9f69ad76e1e8b8260c6ac716"
+				},
+				{
+					"dice": "a994d3ffe03c0668f8f0b0cdadb4a823",
+					"events": "13970a0bff76e381e67697a4d769a9dc",
+					"state": "e40b68a7ec2a963e0d399552209201f8"
+				},
+				{
+					"dice": "d844e10cc7719e0b50d69568c6386aa3",
+					"events": "cca8a5a5ad697c8dbc2096c99b5d7a72",
+					"state": "f15739fd9e84e1598352e63aecfaadd5"
+				},
+				{
+					"dice": "6d1e8466cfdf4bc8ff9f68abc92c79c5",
+					"events": "40233d6d7582c04b590e8aff78350089",
+					"state": "fbb81be902c05c6094fd84072e946468"
+				},
+				{
+					"dice": "2f9c7be45af9d1ce0c7e8f5c113e00c6",
+					"events": "bdf0513f9ef1c7907414b746e162f5b6",
+					"state": "53a30c2662b04d0845a6ca5a883fa193"
+				},
+				{
+					"dice": "12bf8339daf8ffb12b8382d518a5adae",
+					"events": "a33ca6cbdf7c6e96e5a3464e4b22ffbd",
+					"state": "71a81322b07b08f1a02d00b3a79d157e"
+				},
+				{
+					"dice": "49161b051c61f053bb0267ceb05cfb5b",
+					"events": "2dd5972bb7f3c060b58a34e1ae406b06",
+					"state": "cd11669b2915962d3dfdcf8f0b6af2fb"
+				},
+				{
+					"dice": "27b17b11e5a80a2b3742752e2fcc0e84",
+					"events": "0ef867a7ee6ab02e8ff80f905d1cf092",
+					"state": "5b217a83ab47b2216accc888241b38cb"
+				},
+				{
+					"dice": "10263c3d1f094878f19286e2f6db6bc4",
+					"events": "568a095d510a165bc3b13476d36105c2",
+					"state": "46436013ad93d76b247abe9dea001109"
+				},
+				{
+					"dice": "93a3e7c2f90c68ef026cef8f0fde1d2d",
+					"events": "8dd921d487d5079b78e80d7675f8b788",
+					"state": "3898e96182779e7e6826faaaccbf0279"
+				},
+				{
+					"dice": "d3f99f67c0bedde38c5d82d82761a3fe",
+					"events": "a1a23b1863741497d401e6037666f1ba",
+					"state": "d4ac302030b6b71b8a0950473aed4020"
+				},
+				{
+					"dice": "d175474910d0144db6b1c56e61a12944",
+					"events": "ae6f11ad3071fb433148879ddabedcda",
+					"state": "731c5129e1adc5786fbb82975381c357"
+				}
+			],
+			"winner": "candlewake"
 		}
 	},
-	"note": "Recorded by tools/three_way_gate.gd on the commit that brought three seats (commit not given). Do not edit by hand. Re-recorded: ticket 15 (the owner's ruling, 2026-12-11): an army arriving at its own walled, garrisoned fort with an enemy there or arriving fights beside the whole garrison (SiegeRules.next_battle); kingdom_first unchanged, beasts_first moves from turn 12 and candlewake_first from turn 11; the file passed on the commit before (69d9ef7), so the rule (and the computer's relief rough guess beside it) is the only cause",
+	"note": "Recorded by tools/three_way_gate.gd on the commit that brought three seats (commit not given). Do not edit by hand. Re-recorded: ticket 15 (the owner's ruling, 2026-12-11): an army arriving at its own walled, garrisoned fort with an enemy there or arriving fights beside the whole garrison (SiegeRules.next_battle); kingdom_first unchanged, beasts_first moves from turn 12 and candlewake_first from turn 11; the file passed on the commit before (69d9ef7), so the rule (and the computer's relief rough guess beside it) is the only cause Recorded alone (kingdom_land, beasts_land): two games played with the land win (LandWin, 12-22) by the computer that plays for it and against it; the first three stay as they were, played without it",
 	"turns": 40
 }

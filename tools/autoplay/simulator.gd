@@ -252,7 +252,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var magic: bool = options.get("magic", false)
 	var paths: bool = options.get("paths", false) or magic
 	var rulers: bool = options.get("rulers", false) or paths
-	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
+	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "land_win": options.get("land_win", false), "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false)}
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
@@ -425,6 +425,7 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		result.winner = str(v.get("winner", ""))
 		result.draw = bool(v.get("draw", false))
 		result.winner_seat = seat_factions.find(result.winner) + 1
+	result["by_land"] = not session.victory().get("land", {}).is_empty()  # LandWin
 	result["fallen_order"] = session.fallen_order()  # three seats: who went out when ([] in a two-seat game)
 	for f in final_state.factions:
 		result.final_gold[f.id] = f.gold
@@ -711,6 +712,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
+				and not (LandWin.in_play(state) and type == LandWin.EVENT) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)

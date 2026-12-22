@@ -8,6 +8,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s tools/autoplay/three_way.gd -- --games 60 --seed 1 --jsonl OUT.jsonl [--from K --to M]
 ##   godot --headless --path . -s tools/autoplay/three_way.gd -- --report OUT.jsonl [MORE.jsonl ...] [--out REPORT.md]
+## ASCENDANT_LAND=on|off plays with or without the land win (LandWin), whatever the game ships with (LandWinData.ON); ASCENDANT_AI sets
+## the capital guard (simulator.gd). A row says how the game was won ("by_land") and how the race for land went ("race").
 ## --from/--to play only games K..M-1 of the run (0-based), so two processes can share one run; --turn-cap T (default 60).
 
 const Simulator := preload("res://tools/autoplay/simulator.gd")
@@ -63,7 +65,14 @@ func _initialize() -> void:
 static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
-		"fog_probe": false}
+		"fog_probe": false, "land_win": land_win_on()}
+	var race := {"near": 0, "holding": 0, "broken": 0, "first_holding": 0}
+	options["on_turn"] = func(turn: int, _start: GameState, _state: GameState, events: Array):
+		for e in events:
+			if String(e.get("type", "")) == LandWin.EVENT:
+				race[String(e.cause)] += 1
+				if String(e.cause) == LandWin.HOLDING and int(race.first_holding) == 0:
+					race.first_holding = turn
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
 	var checks := {}
 	for v in r.violations:
@@ -71,10 +80,16 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}),
+		"pairs": r.get("pairs", {}), "by_land": bool(r.get("by_land", false)), "race": race,
 		"capital_falls": r.get("capital_falls", []),
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+## Whether the games are played with the land win: ASCENDANT_LAND, or what the game ships with.
+static func land_win_on() -> bool:
+	var env := OS.get_environment("ASCENDANT_LAND")
+	return LandWinData.ON if env.is_empty() else env == "on"
 
 
 static func read_lines(files: Array) -> Array:
