@@ -1,7 +1,7 @@
 # Cloud run 2026-12-22: the Candlewake's harvest, back at the drawing board
 
-Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6, with `claude/ascendant-1221` and then the land-win lane's ef4b5eb merged in.
-**The headline numbers are on that last merge: win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
+Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6, with `claude/ascendant-1221` and then the land-win lane's final head 1ffb5e0 merged in.
+**The headline numbers were measured on that lane's ef4b5eb; 50 of 50 games replayed after the final merge came out identical. Win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
 tables say what they were measured on.
 
 ## Pictures (`docs/cloud-run-1222-harvest-shots/`)
@@ -17,13 +17,14 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 | `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners say "they only rise", with no price | two dead rows sit at the top of the list all game |
 | `4_procession_raise.jpg` | the army stays a quiet turn: seven rise for 28 gold, two as Gleaners; the map says "7 rose" beside "2 dead" | the mark is a small word and icon, not a moment: no crows lift, nobody stands up |
 | `5_procession_burial.jpg` | the Crown's card says how to bury; a turn later the map says "9 buried" | burying is automatic, so a player may do it without knowing (the corner plaque says "vs Aurel Crown" because the seat was swapped for the picture) |
+| `7_dearer_turn12.jpg` | the filed "dearer" rule on the Plan: 7 dead for 28 gold, or 49 of which you can pay for 4 | staged; the box holds five lines, so with the dead in three or four provinces the end may still be cut off |
 | `6_chart.jpg` | today against the Procession on the final build, games of three and one on one | the Unburied and the Reaping aren't on it (not measured on this build); the shaded 15-25 is this lane's reading of "about 20%" |
 
 ## HANDOFF (kept current)
 
 - **Done:** the diagnosis, eight cards, three designs behind `GameState.harvest` (`""` = the game as it ships), the measurements, three fresh players, the
   replacement text. The recommended design is `procession` as it stands in `data/dead.gd`.
-- **Next, if it is a yes:** make the choice last past turn 7 (see For Alex, call c), and teach the computer to race for the dead. Then measure again, both kinds of game.
+- **Next, if it is a yes:** make the choice last past turn 7 (For Alex, call c; the first try, `procession_dear`, failed on balance), and teach the computer to race for the dead. Then measure again, both kinds of game.
 - **Bench rows:** `docs/bench-1222/harvest/` (the final build; `before-last-merge/` holds the 1221 ones). Tools: `host_trace.gd/.py` (where the host comes from), `kits.py` (builds on the same seeds), `harvest_chart.py`,
   `tools/shots/harvest_shots.gd`. Run a design with `ASCENDANT_LAND=1 ASCENDANT_HARVEST=procession tools/autoplay/bench.sh OUT 3w pairs`.
 - **Traps:** games of three alone passed a design that lost two-seat games 17 to 83; always run both. And read the "Problems" line of `pairs.md`: see Measurements.
@@ -44,8 +45,9 @@ small change, and a second army walks behind the first and collects. No computer
 - (a) The Procession, yes or no. The text for CANDLEWAKE.md is ready below.
 - (b) **One in three of the dead rises as a Gleaner.** This is the smallest fix for Hungry Gleaners and Red Gleaners, which improve a unit you can no longer buy. It is
   built, behind the same switch. Yes, or put Gleaners back on the shop's list.
-- (c) What keeps the choice alive late. My pick: the price of a body goes up with the size of the army (4 gold at first, more past 20 or so fighters). It is not built.
-  The other way is that raising cools the flame even in a harbour.
+- (c) What keeps the choice alive late. My pick, a body that costs more as the army grows, is now built and measured, and **as it stands it fails**: it makes the decision real
+  (`7_dearer_turn12.jpg`) but drops the Candlewake to 21% of games of three. It stays filed, off. If you want to go on with it, the next try is a price that *starts* lower
+  and then grows. The other idea, raising cools the flame even in a harbour, is untried. Neither has to hold up (a).
 
 **The alternatives.** *The Unburied* is the same idea with Gleaners still for sale: as good in games of three, a little too strong one on one (measured before the last merge). *The Reaping* (simply
 more after a battle) reached 12% on its first try, but it gives the player nothing to decide.
@@ -268,6 +270,24 @@ Every row: computer at Normal in every seat, every system on, win by land on (`A
 - *The Candlewake pay for it:* 28% of games of three against today's 37.5%. Still near a third, at the low end.
 - *Ruler:* Half-Death's presets win 21 of 84 with a share of 20.8%, Mother Tallow's 13 of 36 with 15.0%.
 
+### Filed, off: a body costs more as the army grows (`procession_dear`)
+
+The Procession, and each body costs 4 gold plus 1 for every 10 fighters in *all* the Candlewake's armies as the turn begins. The whole host counts, not the one army: every
+fresh player sent a small second army behind the first to collect, and a price per army would leave that trick at 4 gold. The computer weighs the price and stops keeping gold
+back once a body costs more than the 8 a Wickwarden was sold for. Same settings as the table above (land play `hold`, guard on in games of three).
+
+| | Harvest | share, games of three | Crown / Clans / Candlewake, seeds 1-120 | seeds 1-60 | seeds 61-120 | duels: Crown / Clans against them | share, duels |
+|---|---|---|---|---|---|---|---|
+| the Procession | procession | 18.8% | 43.3 / 27.5 / 28.3 | 45.0 / 28.3 / 25.0 | 41.7 / 26.7 / 31.7 | 56% / 34% | 17% |
+| **dearer as you grow** | procession_dear | 14.6% | **45.8 / 32.5 / 20.8** | 46.7 / 30.0 / 23.3 | 45.0 / 35.0 / 18.3 | 52% / 37% | 14% |
+
+- *Does it bring the Crown back inside the band?* **No: it goes further out**, 43.3 to 45.8, and the Candlewake fall under their floor. Anything that makes a body dearer weakens the
+  Candlewake, and in games of three the other two share what they lose.
+- *Does it make a late raise a decision?* On a staged turn 12, yes. 20 fighters stand on 12 dead, 14 more are at home, 75 gold. Plain: two Hundred-Wicks and all 7 dead fit (28 gold).
+  Dearer: 7 gold each, 49 for the seven, and after the two Hundred-Wicks the Plan says "Your 31 gold raises only 4". The turn then raised 4 for 28. Nobody has played it.
+- *Does it push the Clans further under in duels?* No: 34% to 37%, and the Crown 56% to 52%. Both are inside luck at 60 games; one on one the price changes little.
+- **Verdict:** filed, off. It would need a lower starting price to pay for the higher later one.
+
 **About the "Problems" line.** The Procession's and the Unburied's two-seat rows, these and the ones committed earlier today, report 2 problems, and earlier versions of
 this log didn't say so. They are one game (Clans first, seed 19) and a false alarm: the bench's hit point check compared armies by headcount, and in that game a Tallow Stag (10 hit
 points) was merged out of an army in the same turn the Lamplighter (22) was merged in. The check now compares who is in the army; the game replays with none.
@@ -379,7 +399,9 @@ Also in the same file:
 - No person has played it. The third fresh player stopped at turn 10, so nobody has seen the final rule after that.
 - The computer opponent barely contests the dead. A person who buries on purpose would weaken the faction, by how much is unknown.
 - The Unburied and the Reaping were not measured on the final build, nor the Unburied with "one for each fighter who stays".
-- Price, cap and fade were not re-tuned on the final build (why: under Measurements).
-- The measured tree is d550b59. What changed after it is words on screens and the bench's own check, not a rule or the computer's play.
+- Cap and fade were not re-tuned on the final build (why: under Measurements), and the price only upwards, as `procession_dear`.
+- `procession_dear` was measured once, with one slope (1 per 10) and one starting price (4). No player, agent or person, has tried it.
+- The measured tree is d550b59 (f63ac1b for `procession_dear`). What changed since for the plain Procession is words on screens, the bench's own check and the land lane's
+  final merge; the first 10 games of three and 40 duels replay the same.
 - W1, W2, W4 and W5 were read but not tuned: guttering (W2) and game length (W5) miss their bands, today's game included.
 - The pictures come from a software renderer on a staged board.
