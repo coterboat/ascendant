@@ -95,10 +95,12 @@ static func unit_faction(unit_type_id: String) -> String:
 				var new_unit := String(AscensionRules.node_effects(String(b.get("transformation", ""))).get("new_unit", ""))
 				if not new_unit.is_empty():
 					_unit_factions[new_unit] = String(b.get("faction", ""))
-		for fid in MagicData.MAGES:  # M5: each faction's mage (ART-M5-2D, #224)
-			_unit_factions[String(MagicData.MAGES[fid].id)] = String(fid)
-		for sid in MagicData.SUMMONS:  # and the summoned creatures, by their own faction field
-			_unit_factions[String(sid)] = String(MagicData.SUMMONS[sid].get("faction", ""))
+		for table in [MagicData.MAGES, MagicData.PREVIEW_MAGES]:  # M5: each faction's mage (ART-M5-2D, #224); the Candlewake's too (CW-7)
+			for fid in table:
+				_unit_factions[String(table[fid].id)] = String(fid)
+		for table in [MagicData.SUMMONS, MagicData.PREVIEW_SUMMONS]:  # and the summoned creatures, by their own faction field
+			for sid in table:
+				_unit_factions[String(sid)] = String(table[sid].get("faction", ""))
 	return String(_unit_factions.get(unit_type_id, ""))
 
 
