@@ -172,7 +172,7 @@ So each weak build was given one more mandate, one at a time, and the games that
 | Blood of the Fang, 39 games | 9 (23%) | 10 | **12 (31%)** |
 | Beast-God Unbound, 44 games | 7 (16%) | 6 | **14 (32%)** |
 
-Land alone did nothing; the extra gold did. No third attempt was needed.
+Land alone did nothing; the extra gold did. Ten of these games were replayed through the switch itself and match. No third attempt was needed.
 
 | 120 games of three | shipped | **both builds with Heavy Tithes** |
 |---|---|---|
