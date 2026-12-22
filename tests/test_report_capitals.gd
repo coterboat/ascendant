@@ -105,6 +105,7 @@ func test_every_rebuilt_line_starts_each_sentence_with_a_capital() -> void:
 		"mark_stage": [[vigil], [WAKE], {"province": vigil, "stage": 2}],
 		"scar_formed": [[vigil], [WAKE], {"province": vigil, "stage": 2, "until_turn": 9}],
 		"scar_consumed": [[vigil], [WAKE], {"province": vigil, "stage": 2}],
+		"dead_buried": [[vigil], [CROWN], {"province": vigil, "count": 6}],
 	}
 	for t in FogData.SAFE_NUMBERS:
 		if t == "move":
