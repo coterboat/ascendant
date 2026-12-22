@@ -73,6 +73,11 @@ func _worn(node: Node, fid: String) -> bool:
 	return _skinned(node) >= 10 if SkinData.has_look(fid) else _skinned(node) == 0
 
 
+## Whether the project theme (what every plain button, tooltip and divider falls back to) wears a look now.
+func _theme_worn() -> bool:
+	return ThemeDB.get_project_theme().get_stylebox("normal", "Button") is SkinBox
+
+
 func _skinned(node: Node) -> int:
 	var n := 0
 	for c in node.find_children("*", "Control", true, false):
@@ -92,16 +97,13 @@ func _layout(node: Node) -> Dictionary:
 	return out
 
 
+## The controls on screen both times whose place or size differs. A look makes and frees no control, so one that came or went in
+## between is the game's own doing (a notice arriving on its timer) and is not counted.
 func _moved(a: Dictionary, b: Dictionary) -> Array:
 	var out := []
 	for k in a:
-		if not b.has(k):
-			out.append("%s is gone" % k)
-		elif not (a[k] as Rect2).is_equal_approx(b[k]):
+		if b.has(k) and not (a[k] as Rect2).is_equal_approx(b[k]):
 			out.append("%s %s -> %s" % [k, a[k], b[k]])
-	for k in b:
-		if not a.has(k):
-			out.append("%s is new" % k)
 	return out
 
 
@@ -110,7 +112,7 @@ func _run() -> void:
 	skin = FactionSkin.current
 	_check(skin != null and skin.is_inside_tree(), "the Skin autoload runs")
 	_check(FactionSkin.enabled, "faction looks are on in a fresh install")
-	_check(FactionSkin.shown() == "" and root.theme == null, "with no game on screen the interface is today's")
+	_check(FactionSkin.shown() == "" and not _theme_worn(), "with no game on screen the interface is today's")
 	await _loose_panels()
 	await _hotseat()
 	await _layout_holds(Vector2i(1600, 900), 100)
@@ -132,7 +134,7 @@ func _loose_panels() -> void:
 	var second: String = looks[looks.size() - 1]
 	fixed.fid = first
 	await _frames(2)
-	_check(FactionSkin.shown() == first and root.theme == skin.theme_for(first), "the window wears the look's theme")
+	_check(FactionSkin.shown() == first and _theme_worn() and (ThemeDB.get_project_theme().get_stylebox("panel", "TooltipPanel") as SkinBox).faction == first, "the project theme wears the look: buttons, tooltips, dividers")
 	var worn := early.get_theme_stylebox("panel") as SkinBox
 	_check(worn != null and worn.flat == early_flat and worn.faction == first, "a panel already on screen is dressed, around its own box")
 	var late := _panel()
@@ -166,7 +168,7 @@ func _loose_panels() -> void:
 	fixed.fid = ""
 	await _frames(2)
 	_check(early.get_theme_stylebox("panel") == early_flat and late.get_theme_stylebox("panel") == restyled, "no look: the very boxes the screens made are back")
-	_check(root.theme == null and FactionSkin.shown() == "", "and the project theme applies again")
+	_check(not _theme_worn() and FactionSkin.shown() == "" and ThemeDB.get_project_theme().get_stylebox("separator", "HSeparator") is StyleBoxLine, "and the project theme is as it shipped")
 	_check(button.get_theme_stylebox("normal") is StyleBoxFlat, "the plain button is flat again")
 	fixed.fid = "somebody_new"
 	await _frames(2)
@@ -189,6 +191,12 @@ func _hotseat() -> void:
 		await _frames(3)
 	_check(FactionSkin.shown() == _look("kingdom"), "seat 1 plays in the Crown's look")
 	_check(_worn(game, "kingdom"), "the game's own panels wear it (%d boxes)" % _skinned(game))
+	game.open_menu()
+	await _frames(2)
+	var plain_buttons := game.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.has_theme_stylebox_override("normal") and b.get_class() == "Button")
+	_check(not plain_buttons.is_empty() and plain_buttons.all(func(b): return b.get_theme_stylebox("normal") is SkinBox or not SkinData.has_look("kingdom")),
+		"every plain button wears it too, on whatever layer (the menu's: %d)" % plain_buttons.size())
+	game.close_menu()
 	game.end_turn()
 	await _frames(3)
 	_check(game.handoff.visible and FactionSkin.shown() == "" and _skinned(game) == 0, "the cover between two players is today's interface again")
@@ -200,7 +208,7 @@ func _hotseat() -> void:
 	panel.open()
 	panel.looks_toggle.button_pressed = false
 	await _frames(2)
-	_check(not FactionSkin.enabled and FactionSkin.shown() == "" and _skinned(game) == 0 and root.theme == null, "Faction looks off: today's interface at once, box for box")
+	_check(not FactionSkin.enabled and FactionSkin.shown() == "" and _skinned(game) == 0 and not _theme_worn(), "Faction looks off: today's interface at once, box for box")
 	_check(not GameSettings.load_from().faction_looks, "and the choice is saved")
 	panel.looks_toggle.button_pressed = true
 	await _frames(2)
@@ -208,7 +216,7 @@ func _hotseat() -> void:
 	panel.queue_free()
 	game.queue_free()
 	await _frames(2)
-	_check(FactionSkin.shown() == "" and skin.source == null and root.theme == null, "leaving the game leaves the look (the title and setup screens are today's)")
+	_check(FactionSkin.shown() == "" and skin.source == null and not _theme_worn(), "leaving the game leaves the look (the title and setup screens are today's)")
 
 
 func _layout_holds(size: Vector2i, scale: int) -> void:
@@ -234,14 +242,23 @@ func _layout_holds(size: Vector2i, scale: int) -> void:
 			"chronicle": game.chronicle_hud.open()
 			"report": game.open_turn_report()
 			"menu": game.open_menu()
-		FactionSkin.set_enabled(false)
-		await _frames(6)
-		var plain := _layout(game)
+		await _frames(40)  # the screen settles: cards slide, the Chronicle takes its room, a hint may arrive
 		for fid in SkinData.LOOKS:
-			FactionSkin.set_enabled(true)
-			fixed.fid = fid
-			await _frames(6)
-			var moved := _moved(plain, _layout(game))
+			# Today's interface is measured again right before each look, so only the look can have moved anything; and once more if
+			# something did move, since the game's own timed notices can land between the two measurements.
+			var plain := {}
+			var moved := []
+			for attempt in 2:
+				FactionSkin.set_enabled(false)
+				await _frames(6)
+				plain = _layout(game)
+				FactionSkin.set_enabled(true)
+				fixed.fid = fid
+				await _frames(6)
+				moved = _moved(plain, _layout(game))
+				if moved.is_empty():
+					break
+				await _frames(30)
 			_check(moved.is_empty() and _skinned(game) >= 10, "%s, %s under %s: nothing moves (%d controls)%s" % [tag, screen, fid, plain.size(),
 				"" if moved.is_empty() else ": " + "; ".join(moved.slice(0, 4))])
 		match screen:

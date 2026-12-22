@@ -8,8 +8,8 @@ extends Node
 ## the seat, the cover between two players is neutral, and a look says nothing but whose turn it is (which the cover has just said).
 ##
 ## How: a look (SkinData) is applied in two ways, and both are undone when the look goes.
-##   - The project theme's flat boxes (buttons, tooltips, dividers, the scroll bar) are wrapped in SkinBox / SkinLine in a copy of
-##     the theme, set on the root window.
+##   - The project theme's flat boxes (buttons, tooltips, dividers, the scroll bar) are swapped for SkinBox / SkinLine wrappers in the
+##     project theme itself (_wear_theme), so every plain button on every layer follows.
 ##   - Every Control in the tree that carries its own flat box (the panels, cards, chips and tags the screens build by hand from
 ##     UiPalette) has that box wrapped where it stands, as it enters the tree and whenever its theme changes. The original is kept on
 ##     the control (meta "skin_<name>") and put back when the look goes. A control, or any parent of it, with the meta "skin_off"
@@ -27,7 +27,8 @@ static var enabled := true
 
 var source: Node = null  # answers skin_faction() -> String
 var faction := ""  # the look applied now ("" for today's interface)
-var themes := {}  # faction id -> Theme
+var themes := {}  # faction id -> Theme (the project theme with that faction's boxes)
+var _plain: Theme = null  # the project theme's own boxes, kept while a look wears it
 
 
 func _init() -> void:
@@ -40,6 +41,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	_wear_theme("")  # the project theme outlives this node: leave it as it shipped
 	if current == self:
 		current = null
 
@@ -93,7 +95,7 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 	button.set_meta(OFF_META, true)
 	var base := ThemeDB.get_project_theme()
 	for box_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-		var flat := base.get_stylebox(box_name, &"Button") as StyleBoxFlat if base != null else null
+		var flat := SkinBox.flat_of(base.get_stylebox(box_name, &"Button")) if base != null else null
 		if enabled and flat != null and SkinData.has_look(faction_id):
 			button.add_theme_stylebox_override(box_name, SkinBox.wrap(flat, faction_id))
 		elif button.has_theme_stylebox_override(box_name):
@@ -105,18 +107,44 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 ## Makes the whole interface `faction_id`'s ("" or a faction without a look: today's interface).
 func apply(faction_id: String) -> void:
 	faction = faction_id if SkinData.has_look(faction_id) else ""
-	var root := get_tree().root
-	root.theme = theme_for(faction)
-	_walk(root)
+	_wear_theme(faction)
+	if is_inside_tree():
+		_walk(get_tree().root)
 
 
-## The project theme as a faction draws it (null for today's: the project theme itself then applies).
+## The project theme as a faction draws it (null for today's: the project theme as it ships).
 func theme_for(faction_id: String) -> Theme:
 	if not SkinData.has_look(faction_id):
 		return null
 	if not themes.has(faction_id):
-		themes[faction_id] = build_theme(ThemeDB.get_project_theme(), faction_id)
+		themes[faction_id] = build_theme(_plain_theme(), faction_id)
 	return themes[faction_id]
+
+
+## The project theme's boxes are swapped where they stand, in the project theme itself: it is the one theme every control falls
+## back to, whatever layer or window it is on (a theme set on the root window does not reach through a CanvasLayer, where the game
+## keeps its menus and reports). The boxes it shipped with are kept in `_plain` and put back when the look goes.
+func _wear_theme(faction_id: String) -> void:
+	var live := ThemeDB.get_project_theme()
+	if live == null:
+		return
+	var plain := _plain_theme()
+	var worn := theme_for(faction_id)
+	for type in plain.get_stylebox_type_list():
+		for box_name in plain.get_stylebox_list(type):
+			var box := (worn if worn != null else plain).get_stylebox(box_name, type)
+			if live.get_stylebox(box_name, type) != box:
+				live.set_stylebox(box_name, type, box)
+
+
+## The project theme's boxes as they shipped (a copy taken before any look touched it).
+func _plain_theme() -> Theme:
+	if _plain == null:
+		_plain = Theme.new()
+		var live := ThemeDB.get_project_theme()
+		if live != null:
+			_plain.merge_with(live)
+	return _plain
 
 
 ## A copy of `base` with every flat box and line a look touches wrapped for `faction_id`.
