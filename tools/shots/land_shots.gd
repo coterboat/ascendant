@@ -5,12 +5,14 @@ extends SceneTree
 ## screen's line and the codex page. Dev tool only.
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 -s res://tools/shots/land_shots.gd -- --out=/abs/dir [--seed=N]
 ##       [--shots=close,last,own,results,new]   only these, each its own board (default all)
+##       [--without-rule]                       the same boards as a game without the land win shows them
 
 const GAME_SCENE := "res://ui/game_screen.tscn"
 const THREE := ["kingdom", "beasts", "candlewake"]
 
 var out := "user://shots"
 var game_seed := 4
+var without_rule := false  ## --without-rule: the same boards in a game that never had the land win, for a side by side (names end in _without)
 var shots := ["close", "last", "own", "results", "new"]
 
 
@@ -20,6 +22,8 @@ func _initialize() -> void:
 			out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--seed="):
 			game_seed = int(arg.trim_prefix("--seed="))
+		elif arg == "--without-rule":
+			without_rule = true
 		elif arg.begins_with("--shots="):
 			shots = Array(arg.trim_prefix("--shots=").split(",", false))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -34,7 +38,7 @@ func _frames(n: int) -> void:
 func _shot(name: String) -> void:
 	await _frames(20)
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
+	root.get_texture().get_image().save_png(out.path_join(name + ("_without" if without_rule else "") + ".png"))
 	print("shot ", name)
 
 
@@ -66,6 +70,8 @@ func _open(record: Dictionary, turns: int, viewer: String) -> GameScreen:
 	var r := record.duplicate(true)
 	r.history = r.history.slice(0, turns)
 	r.ai.erase(viewer)
+	if without_rule:
+		r.start_state.erase("land_win")  # the same orders and seeds, the same board: only the race for land is gone
 	var loaded := GameSession.from_record(r)
 	assert(loaded.session != null, str(loaded.errors))
 	var session: GameSession = loaded.session

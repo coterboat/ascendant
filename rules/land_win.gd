@@ -170,7 +170,7 @@ static func rule_text(state: GameState) -> String:
 		turns_words(int(state.land_win.hold))]
 
 
-## `viewer`'s own words for the race now, for the notices and the top bar's hover: {"stage", "faction", "you", "title", "text"}, or {}
+## `viewer`'s own words for the race now, for the notices and the top bar's hover: {"stage", "faction", "you", "title", "text", "short" (one line, for the Standings)}, or {}
 ## while nobody is close. Reads only who owns what, which is public. `state` may be a view.
 static func alert(state: GameState, viewer: String) -> Dictionary:
 	var fid := front_runner(state)
@@ -189,8 +189,8 @@ static func alert(state: GameState, viewer: String) -> Dictionary:
 		var by_when := "at the end of this turn" if last else "at the end of turn %d" % win_turn(state)
 		if you:
 			title = "Hold on and you win"
-			text = "You hold %d of the %d provinces. If you still hold %d %s, you win the game by land. You can lose %s and still win." % [
-				land, total, need(state), by_when, "none" if land == need(state) else _provinces(land - need(state))]
+			text = "You hold %d of the %d provinces. If you still hold %d %s, you win the game by land. %s" % [
+				land, total, need(state), by_when, "Lose even one and your count starts again." if land == need(state) else "You can lose %s and still win." % _provinces(land - need(state))]
 		else:
 			title = "Stop %s now" % short if last else "%s are winning by land" % Serial.cap(short)
 			text = "%s hold %d of the %d provinces. If they still hold %d %s, they win the game. Take %s from them %s to stop it, whoever does it. %s" % [
@@ -204,7 +204,12 @@ static func alert(state: GameState, viewer: String) -> Dictionary:
 		title = "%s are close to a win by land" % Serial.cap(short)
 		text = "%s hold %d of the %d provinces. If they hold %d at the end of %s, they win the game. %s" % [Serial.cap(who), land, total,
 			need(state), turns_words(int(state.land_win.hold)), reach_text(state, viewer, fid)]
-	return {"stage": at, "faction": fid, "you": you, "title": title, "text": text}
+	var short_line := "%s: %d of the %d provinces a win by land needs." % ["You" if you else Serial.cap(short), land, need(state)]
+	if at == HOLDING:
+		short_line = "%s at the end of %s, unless %s taken from %s." % ["You win" if you else "%s win" % Serial.cap(short),
+			"this turn" if win_turn(state) == state.current_turn + 1 else "turn %d" % win_turn(state),
+			"1 province is" if to_break(state, fid) == 1 else "%d provinces are" % to_break(state, fid), "you" if you else "them"]
+	return {"stage": at, "faction": fid, "you": you, "title": title, "text": text, "short": short_line}
 
 
 ## `faction_id`'s provinces next to `viewer`'s armies, in words, so the warning says where to start.

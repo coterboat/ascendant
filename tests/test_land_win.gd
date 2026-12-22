@@ -318,15 +318,15 @@ func test_the_chronicle_tells_every_seat_and_waits_on_the_last_turn() -> void:
 func test_the_standings_carry_the_race() -> void:
 	var s := _state()
 	assert_eq(Standings.race_line(_state({}), CROWN).text, "", "no race in a game without the rule")
-	assert_true(String(Standings.race_line(s, CROWN).text).begins_with("Most land: "), Standings.race_line(s, CROWN).text)
+	assert_true(String(Standings.race_line(s, CROWN).text).begins_with("Best: "), Standings.race_line(s, CROWN).text)
 	_give(s, CLANS, 10)
-	assert_eq(Standings.race_line(s, CROWN), {"text": "Clans: 10 (12 wins)", "stage": LandWin.NEAR})
-	assert_eq(Standings.race_line(s, CLANS).text, "You: 10 (12 wins)")
+	assert_eq(Standings.race_line(s, CROWN), {"text": "Clans: 10 of 12", "stage": LandWin.NEAR})
+	assert_eq(Standings.race_line(s, CLANS).text, "You: 10 of 12")
 	_give(s, CLANS, 12)
 	s = _resolve(s).new_state
-	assert_eq(Standings.race_line(s, CROWN), {"text": "Clans: 12 (12 wins), last turn", "stage": LandWin.HOLDING})
+	assert_eq(Standings.race_line(s, CROWN), {"text": "Clans: last turn", "stage": LandWin.HOLDING})
 	var text := Standings.text(s, CROWN, THREE, {})
-	assert_true(text.contains("Stop the Clans now") and text.contains("Or win by land: hold 12 of the map's 18 provinces at the end of two turns running."), text)
+	assert_true(text.contains("The Clans win at the end of this turn, unless 1 province is taken from them.") and text.contains("Or win by land: hold 12 of the map's 18 provinces at the end of two turns running."), text)
 
 
 func test_the_game_screen_warns_the_person() -> void:
@@ -352,7 +352,7 @@ func test_the_game_screen_warns_the_person() -> void:
 	assert_eq(game.horn_plays, horns + 1, "with the war horn")
 	assert_eq(game.announce_land_race(), "", "once a turn")
 	var chip := game.opponent_box.get_node_or_null("StandingsChip") as Button
-	assert_true(chip != null and chip.text == "Standings\nClans: 12 (12 wins), last turn", chip.text if chip != null else "no chip")
+	assert_true(chip != null and chip.text == "Standings\nClans: last turn", chip.text if chip != null else "no chip")
 	game.free()
 	Board3D.active_map = was_map
 	Board3D._terrain = was_land
