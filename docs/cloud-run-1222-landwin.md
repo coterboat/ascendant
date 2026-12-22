@@ -10,13 +10,13 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 |---|---|---|
 | `newcomer-rival-close.jpg` | a fresh player's first screen on turn 17, a rival at 11 of 12; they broke it to 7 | "Game loaded" still comes first in the headline |
 | `last-turn-side-by-side.jpg` | the same turn of the same game without the rule and with it: the last turn to stop a rival | "None of your armies stands next to their land" is true but leaves you nothing to do; it could name the nearest army |
-| `first-warning-and-results.jpg` | the "close" notice two turns earlier, and the results screen, headline "wins by land" | shot before the headline said "by land"; being re-shot |
+| `first-warning-and-results.jpg` | the "close" notice two turns earlier, and the results screen, headline "wins by land" | the results paragraph buries why the game ended in a wall of builds and mandates |
 | `your-own-hold.jpg` | your own last turn to hold on, naming which of your provinces a rival could march on | says who is near, not how likely each is to fall |
 | `four-cells.png` | 1221's computer against this lane's, guard off and on, 120 games each | the Clans' 25.8% is one win over the floor |
 
 ## HANDOFF (kept current)
 
-**State:** pushed; two pictures and the two-seat replay are still running. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
+**State:** pushed; the two-seat replay is still running. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
 pictures and the two-seat bench rows changed after it.
 
 | commit on top of 1221 | what | to undo |
