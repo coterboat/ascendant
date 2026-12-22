@@ -81,6 +81,13 @@
    "when": "any button press while the interface wears the Aurel Crown's look (FactionSkin)",
    "pitch_jitter": 0.04
   },
+  "ui_click_beasts": {
+   "file": "sfx/ui_click_beasts.wav",
+   "bus": "SFX",
+   "volume_db": -12,
+   "when": "any button press while the interface wears the Thornmane Clans' look (FactionSkin)",
+   "pitch_jitter": 0.04
+  },
   "ui_hover": {
    "file": "sfx/ui_hover.wav",
    "bus": "SFX",

@@ -34,6 +34,13 @@ const LOOKS := {
 		"tile": "kingdom/panel.webp", "raised": "kingdom/raised.webp", "frame": "kingdom/frame.png", "edge": "kingdom/edge.png", "crest": "kingdom/crest.png",
 		"knot": "kingdom/knot.png", "click": "ui_click_kingdom",
 	},
+	"beasts": {
+		"name": "Thornmane Clans", "mood": "hide, bone and war paint",
+		"hue": 0.085, "sat": 0.95, "value": 1.0, "border_lift": 1.2,
+		"accent": Color("#EADBB8"),
+		"tile": "beasts/panel.webp", "raised": "beasts/raised.webp", "frame": "beasts/frame.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
+		"knot": "beasts/knot.png", "click": "ui_click_beasts",
+	},
 }
 
 const TEXTURE_KEYS := ["tile", "raised", "frame", "edge", "crest", "knot"]
