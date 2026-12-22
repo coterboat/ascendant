@@ -41,6 +41,13 @@ const LOOKS := {
 		"tile": "beasts/panel.webp", "raised": "beasts/raised.webp", "frame": "beasts/frame.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
 		"knot": "beasts/knot.png", "click": "ui_click_beasts",
 	},
+	"candlewake": {
+		"name": "Candlewake", "mood": "soot, tallow and a lilac flame",
+		"hue": 0.74, "sat": 0.35, "value": 0.72, "border_lift": 1.0,
+		"accent": Color("#C9B2FF"),
+		"tile": "candlewake/panel.webp", "raised": "candlewake/raised.webp", "frame": "candlewake/frame.png", "edge": "candlewake/edge.png", "crest": "candlewake/crest.png",
+		"knot": "candlewake/knot.png", "click": "ui_click_candlewake",
+	},
 }
 
 const TEXTURE_KEYS := ["tile", "raised", "frame", "edge", "crest", "knot"]
