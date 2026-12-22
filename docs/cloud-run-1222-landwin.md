@@ -8,14 +8,17 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 
 | file (`docs/cloud-run-1222-shots/`) | what it shows | what is still wrong |
 |---|---|---|
-| `last-turn-side-by-side.jpg`, `first-warning-and-results.jpg`, `standings.jpg` | the old line's screens | being re-shot on this branch |
+| `last-turn-side-by-side.jpg` | the same turn of the same game without the rule and with it: the last turn to stop a rival | with the Chronicle open, the line under the rivals pushes their plaque over four toolbar buttons (1221's layout, not touched) |
+| `first-warning-and-results.jpg` | the new "close" notice two turns earlier, and the results screen | the results headline says "Aurel Crown wins", not that it was by land; the paragraph under it does |
+| `your-own-hold.jpg` | your own last turn to hold on, naming which of your provinces a rival could march on | says who is near, not how likely each is to fall |
 | `four-cells.png` | 1221's computer against this lane's, guard off and on, 120 games each | the Clans' 25.8% is one win over the floor |
 | `newcomer-hold-and-win.jpg` | a fresh player's own screens: a hold lost on turn 14, a win by land on turn 27 | played on the old line, before the notice named exposed land |
 | `old-line-four-cells.png` | neither change, guard only, land win only, both | measured on the old line; the pair replays identically on this one |
 
 ## HANDOFF (kept current)
 
-**State:** the full suite on the merged tree is running; not pushed until it is green.
+**State:** done and pushed, nothing running. **Suite on the merged tree: 2,617 passed, 0 failed (242 files);** compile check 670 scripts, 0
+failed. Only this log and the pictures changed after it.
 
 | commit on top of 1221 | what | to undo |
 |---|---|---|
@@ -134,6 +137,7 @@ rivals." with:
 
 ## Not verified
 
+- The toolbar overlap in the first picture is for the UI lane.
 - No person has played this. The fresh player's game was on the old line, and it never faced a rival's land win.
 - The two-seat cells were not replayed on 1221. Its recorded two-seat games still replay unchanged with the guard off there.
 - This play was not benched on 1221's generated maps, nor with the computer on Easy.
