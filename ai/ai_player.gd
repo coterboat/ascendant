@@ -364,7 +364,7 @@ var _hunt := {}  # the enemy army a stand-off hunts (_choose_hunt): {"pid", "rat
 ## How the computer plays the race for land in games with the land win (docs/cloud-run-1222-landwin.md). "hold": AILand, which breaks a
 ## rival's count with every army it takes (the capital's garrison last) and stands on the land its own count needs. "": the play from
 ## 12-21 (_read_land, _land_bonus, _land_step). The bench sets it (ASCENDANT_LANDPLAY=off|hold) to play both.
-static var land_play := ""
+static var land_play := "hold"
 var _race := AILand.new()  # "hold": ai/ai_land.gd; nothing of it runs otherwise
 var _land: Dictionary = {}  # the land win as this plan reads it (_read_land), {} in every game without it
 var _sally_to := ""  # where the garrison sallies to this turn (_sally), or ""
