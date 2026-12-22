@@ -6,9 +6,9 @@ Branch `claude/ascendant-1221` (from `claude/ascendant-present-1221`). Not merge
 
 - **Playable now:** the merged game with F2 Playtest Notes; warnings before you lose an army or your capital; games of three that end
   (win by land); a new map every game (New game, Map, New land for two or three); trees, houses and soldiers with their textures back.
-- **Done:** Part 0, Part 1, Part 2 items 1, 2 (default to be settled by the bench below), 3, and generated maps from item 4.
-- **Running when last written:** the bench of new lands and of the land win on seeds 61-120; a newcomer round (a model's, not a person's).
-- **Next:** read those, fix what the newcomer trips on, the Clans in games of three, a full suite on the head.
+- **Done:** Part 0, Part 1, Part 2 items 1, 2 (win by land on, guard off), 3, and generated maps from item 4.
+- **Running when last written:** the full suite on a4c8a29; the land win on and off on seeds 61-120.
+- **Next:** order a whole stack at once (newcomer round 17, finding 3); the Clans in games of three (needs unit numbers, so Alex's call).
 - **Tools:** `tools/test_parallel.sh OUT [names]` (the suite in parts; run it in a worktree nobody edits), `tools/export_windows.py`.
 
 ### Start it on Windows (the message that could not be sent)
@@ -30,7 +30,7 @@ from `%APPDATA%\Godot\app_userdata\Ascendant\playtest\<time>\`.
    Pick: nothing to do if they are.
 3. **Win by land in games of three** (hold two thirds of the provinces for two turns). A new rule, so yours. A box on the new game screen,
    ticked for games of three. Pick: keep it ticked.
-4. **The capital guard** (the computer keeps a garrison home). Behind `AIPlayer.guard`, off. Pick: see the numbers under item 2.
+4. **The capital guard** (the computer keeps a garrison home). Behind `AIPlayer.guard`, off. Pick: leave it off; it hands seat 2 48% of games.
 5. **Eleven Candlewake pictures cut from concept art you marked Good** wait in the Review Table (`review/cw_from_canon`: six portraits, five
    codex pictures). Your 10-6 call was no in-game art for that faction until its look is locked, so nothing is installed. Pick: judge
    ASC-CW-BASE first, then these.
@@ -76,8 +76,13 @@ unchanged. `rules/land_win.gd`.
 
 | | median turns | longest | Crown / Clans / Candlewake | seats 1/2/3 | draws, unfinished |
 |---|---|---|---|---|---|
-| before | 31 | 58 | 40.0 / 23.3 / 35.0 | 30 / 35 / 33 | 1, 0 |
-| win by land | 22 | 52 | 41.7 / 20.0 / 36.7 | 27 / 37 / 35 | 1, 0 |
+| off | 31 | 59 | 41.7 / 23.3 / 33.3 | 37 / 30 / 32 | 1, 0 |
+| **win by land** | **22** | 52 | 41.7 / 20.0 / 36.7 | 27 / 37 / 35 | 1, 0 |
+| win by land, capital guard | 27 | 57 | 40.0 / 30.0 / 28.3 | 28 / **48** / 22 | 0, 1 |
+
+**Set: win by land on, guard off.** The guard helps the Clans but hands seat 2 nearly half the games and gives back five of the nine turns.
+(Checked: with the rule off, games match this branch's starting commit; seeds 2, 4, 7 and 9 replayed there came out the same.)
+Rows: `docs/bench-1221/`.
 
 53 of the 60 were won by land. The Clans' 14 wins became 12, too few games to call a change, but they were the weak side and still are.
 
@@ -97,6 +102,9 @@ Factions 3-6 are held by the 10-6 call, so a new one would be letters on cards. 
 - `data/map_gen.gd`: one part of a land is made from the seed and repeated, mirrored for two players or turned by thirds for three. Same
   terrain, forts, gold and roads for every seat; rival capitals 5 or 6 moves apart; 14-16 provinces for two, 18-21 for three.
 - The new game screen draws the land before you start, and New seed makes another. The default is still the Twin Isle.
+- Balance on a new land each game. Three players, with the land win, 60 games: Crown 35 / Clans 30 / Candlewake 35, seats 37 / 40 / 23
+  (seat 3 is 2 points under the band), median 25, no draws. Two players, 180 games: Crown-Clans 47%, Clans-Candlewake 52%, **Crown-Candlewake
+  63%** (band 40-60, a slight miss; 42% on the usual map).
 - **Careful:** a save keeps only the land's id. Changing what the generator makes would move saved games; a test pins one land of each kind.
 
 ### Found on the way: white forests
@@ -104,6 +112,10 @@ Factions 3-6 are held by the 10-6 call, so a new one would be letters on cards. 
 Close-up trees were flat white and soldiers one flat colour. Instanced models without instance colours handed the shader a colour of zero,
 which it reads as "paint in the player's colour". Fixed at the source for all fifteen kinds, with a test. It was already there on
 12-17 (that run's shots show it). Before and after: `docs/cloud-run-1221-shots/01_white_trees_before_after.jpg`. Whether Windows showed it: unknown.
+
+### Newcomer round 17 (a model's playtest)
+
+Seven of its eleven findings fixed, two of them serious (a turn that couldn't be ended, a tooltip stuck on the map). `docs/newcomer/round17.md`.
 
 ## Art I'd want
 
