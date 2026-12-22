@@ -130,12 +130,15 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	var held: Dictionary = summary.get("provinces_held", {})
 	var seats: Array = players.duplicate() if not players.is_empty() else held.keys()
 	var three_way := summary.has("fallen_order")  # three seats: the last one standing wins (VictoryCheck, EliminationRules)
+	var by_land: Dictionary = summary.get("land", {})  # LandWin: won by holding the land, whoever still stands
 	var entry_key := "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
+	if not by_land.is_empty():
+		entry_key = LandWin.CODEX
 	var rule := RulesCodex.entry(entry_key)
 	var rule_tip := TooltipText.plain(String(rule.get("title", "")), String(rule.get("text", "")))
 	var turn := int(summary.get("turn", 0))
 
-	var rule_kind := "draw" if is_draw else "game_over"
+	var rule_kind := "draw" if is_draw else ("land_held" if not by_land.is_empty() else "game_over")
 	caption_label.text = "Game over on turn %d" % turn
 	caption_label.tooltip_text = TooltipText.plain("Game over", "The game ended when turn %d finished resolving. %s" % [turn, rule.get("text", "")])
 	_link(caption_label, rule_kind)
@@ -152,11 +155,14 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 		seat_label.text = "The last two capitals fell in the same turn, so nobody wins." if three_way \
 			else "Both capitals fell in the same turn, so nobody wins."
 	else:
-		headline_label.text = "%s wins" % _faction_name(winner, state)
+		headline_label.text = "%s wins%s" % [_faction_name(winner, state), " by land" if not by_land.is_empty() else ""]
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))
 		seat_label.text = "Player %d wins the game." % (seat + 1) if seat >= 0 else ""
 		if seat >= 0 and not computer_seats.is_empty():
 			seat_label.text = _computer_game_line(winner, seat, seats, computer_seats)
+		if not by_land.is_empty():
+			seat_label.text += "%sHeld %d of the %d provinces, %s." % ["" if seat_label.text.is_empty() else " ", int(by_land.need),
+				int(by_land.total), LandWin.turns_words(int(by_land.hold))]
 	seat_label.visible = not seat_label.text.is_empty()
 	headline_label.tooltip_text = rule_tip
 	seat_label.tooltip_text = rule_tip

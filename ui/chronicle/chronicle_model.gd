@@ -264,6 +264,16 @@ const TABLE := {
 		"captor": ["land", "province_taken", "fought", "{Who} are out: you took {place}", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "fought", "{Who} are out of the game", "{row}", "i"],
 	},
+	# LandWin: a faction close to the share, holding it, or broken off it: everyone's news. It borrows the land medallions (new art
+	# would go through a review batch).
+	"land_race": {
+		"near_you": ["land", "province_taken", "your_land", "You are close to a win by land", "{row}", "io"],
+		"near_rival": ["land", "province_lost", "fought", "{Who} are close to a win by land", "{row}", "i"],
+		"holding_you": ["land", "province_taken", "fought", "You hold {land} of {total}: hold on and you win", "{row}", "io"],
+		"holding_rival": ["land", "province_lost", "needs_you", "{Who} are winning by land", "{row}", "i"],
+		"broken_you": ["land", "province_lost", "your_land", "Your win by land is broken off", "{row}", "io"],
+		"broken_rival": ["land", "province_taken", "your_land", "{Who} no longer hold enough land to win", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -277,12 +287,12 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
-	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out",
+	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_race",
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
-	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land"}
+	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
 	"realm": "realm", "abroad": "abroad"}
@@ -473,6 +483,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			if mine:
 				return "you"
 			return "captor" if factions.size() > 1 and String(factions[1]) == viewer else "rival"
+		"land_race":
+			return "%s_%s" % [String(e.get("cause", LandWin.NEAR)), "you" if mine else "rival"]
 		"research_done":
 			return "spell" if AscensionRules.is_arcana(String(numbers.get("node", ""))) else "node"
 		"curse_bit":
@@ -787,6 +799,10 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			continue  # UX-5: an order this turn answers it
 		out.append({"key": "siege.%s" % String(line.province), "kind": "siege", "text": String(line.text), "province": String(line.province),
 			"codex": codex, "variant": codex})
+	var race := LandWin.alert(state, viewer)
+	if String(race.get("stage", "")) == LandWin.HOLDING:  # the game ends unless someone acts: it waits on you, whoever holds it
+		out.append({"key": "land", "kind": "land", "text": String(race.text), "province": "", "codex": LandWin.CODEX, "variant": "land",
+			"title": String(race.title)})
 	for d in danger_needs(state, viewer):
 		# A fort of yours already besieged has its own need: the danger (their storm, with your odds) joins it rather than doubling it.
 		var siege := out.filter(func(n): return String(n.kind) == "siege" and String(n.province) == String(d.province))
@@ -871,6 +887,8 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 				headline = "You besiege %s" % place
 			"danger":
 				headline = "Danger at %s" % place
+			"land":
+				headline = String(n.get("title", ""))
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
 			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],

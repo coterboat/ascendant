@@ -7,6 +7,10 @@ extends SceneTree
 ## A change meant to move these games re-records the file in a commit of its own, saying why with `--note TEXT`; the run prints which
 ## games moved, for the PR to list.
 ##
+## The first three games were recorded before the land win (LandWin, 12-22) and stay as they were, played without it: they are the proof
+## that an older game of three still replays byte for byte. LAND_GAMES are played with it.
+##   ... -- --record --only NAME[,NAME] --note TEXT   records only those games and keeps the rest of the file as it is
+##
 ## One entry per config (configs(): each seat rotation of the three factions once, every system on, the computer at Normal in every
 ## seat with the builds the new game screen gives it): "start" (md5 of the starting state's JSON, GameScreen.starting_state), then the
 ## computer plays every seat (AISeat, as watch mode does) until the game ends or N turns: "record" and "final" (md5s), "dice" and,
@@ -20,6 +24,8 @@ const MAP := "noonfork"
 const TURNS := 40
 const ROTATIONS := [["kingdom", "beasts", "candlewake"], ["beasts", "candlewake", "kingdom"], ["candlewake", "kingdom", "beasts"]]
 const SEEDS := [9101, 9202, 9303]
+## Seat rotations played with the land win (index in ROTATIONS, its own seed): "<first seat>_land".
+const LAND_GAMES := []
 const FIRST_NOTE := "Recorded by tools/three_way_gate.gd on the commit that brought three seats (%s). Do not edit by hand."
 
 
@@ -36,8 +42,16 @@ func _initialize() -> void:
 			note = args[at + 1]
 		var old := _recorded()
 		var games := {}
+		var only := []
+		var only_at := args.find("--only")
+		if only_at >= 0 and only_at + 1 < args.size():
+			only = Array(args[only_at + 1].split(",", false))
 		var t0 := Time.get_ticks_msec()
 		for c in configs():
+			if not only.is_empty() and not only.has(String(c.name)):
+				if old.has(c.name):
+					games[String(c.name)] = old[c.name]
+				continue
 			games[String(c.name)] = entry(c, turns)
 			var g: Dictionary = games[c.name]
 			print("%s: %d turns, winner '%s', draw %s, fell %s" % [c.name, g.turns.size(), g.winner, g.draw,
@@ -45,6 +59,9 @@ func _initialize() -> void:
 		var commit := OS.get_environment("FIXTURE_COMMIT")
 		var first := FIRST_NOTE % (commit if not commit.is_empty() else "commit not given")
 		var out := {"note": first if note.is_empty() else "%s Re-recorded: %s" % [first, note], "turns": turns, "games": games}
+		if not only.is_empty():
+			var kept = JSON.parse_string(FileAccess.get_file_as_string(OUT))
+			out.note = "%s Recorded alone (%s): %s" % [String(kept.note), ", ".join(only), note]
 		var f := FileAccess.open(OUT, FileAccess.WRITE)
 		f.store_string(JSON.stringify(out, "\t") + "\n")
 		f.close()
@@ -68,18 +85,23 @@ func _initialize() -> void:
 static func configs() -> Array:
 	var out := []
 	for k in ROTATIONS.size():
-		var seats: Array = ROTATIONS[k]
-		var c := {"players": seats.duplicate(), "seed": SEEDS[k], "ai": {}, "map": MAP}
-		for fid in seats:
-			c.ai[fid] = "normal"
-		c.merge(NewGameScreen.default_systems())
-		c["builds"] = {}
-		for s in seats.size():
-			c.builds[seats[s]] = BuildScreen.computer_build(String(seats[s]), int(c.seed), s)
-		c["temperaments"] = AISeat.temperaments_for(seats, c.ai, int(c.seed))
-		c["name"] = "%s_first" % seats[0]
-		out.append(c)
+		out.append(_config(ROTATIONS[k], SEEDS[k], false, "%s_first" % ROTATIONS[k][0]))
+	for g in LAND_GAMES:
+		out.append(_config(ROTATIONS[g[0]], int(g[1]), true, "%s_land" % ROTATIONS[g[0]][0]))
 	return out
+
+
+static func _config(seats: Array, game_seed: int, land_win: bool, name: String) -> Dictionary:
+	var c := {"players": seats.duplicate(), "seed": game_seed, "ai": {}, "map": MAP, "land_win": land_win}
+	for fid in seats:
+		c.ai[fid] = "normal"
+	c.merge(NewGameScreen.default_systems())
+	c["builds"] = {}
+	for s in seats.size():
+		c.builds[seats[s]] = BuildScreen.computer_build(String(seats[s]), int(c.seed), s)
+	c["temperaments"] = AISeat.temperaments_for(seats, c.ai, int(c.seed))
+	c["name"] = name
+	return c
 
 
 ## One game: its starting state, then the computer playing every seat for up to `turns` turns.

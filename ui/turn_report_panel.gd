@@ -58,6 +58,7 @@ const PHASE_TITLES := {
 	"rituals": "Rituals",  # M5-6
 	"enchantments": "Enchantments",  # M5-6
 	"elimination": "Out of the game",  # three seats: EliminationRules
+	"land": "The race for land",  # LandWin
 	"victory": "Victory",
 }
 const GAME_OVER_TYPE := "game_over"

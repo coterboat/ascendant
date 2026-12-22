@@ -441,6 +441,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
+	flags["land_win"] = bool(game_config.get("land_win", LandWinData.ON))  # LandWin: games of three only (its setup), unless the config says no
 	var builds = game_config.get("builds", {})
 	return GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
 		builds if builds is Dictionary else {}, errors, map_of(game_config))
@@ -718,6 +719,7 @@ func _show_current_player(play: bool = true) -> void:
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
+	announce_land_race()  # LandWin: a rival (or you) about to win by land
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
 	announce_losses()
 	announce_ruler_lost()  # newcomer round 7: a ruler lost in battle, said the turn it happens
@@ -1087,6 +1089,33 @@ func announce_rivals_out() -> String:
 	var text := " ".join(lines) + ("\n\n" + tail if not tail.is_empty() else "")
 	_add_notice("You put a rival out" if took else "A rival is out", text)
 	return text
+
+
+## LandWin: a faction close to a win by land, or one turn from it, in the viewer's own words with what to do about it, at the start of
+## the turn. Being close is said once per approach (when the turn's report has it); holding the share, every turn it lasts, with the
+## war horn when it is a rival. Returns the notice's text ("" for none).
+var _land_noticed := {}  # "<faction id>|<report turn>|<session>" -> true
+
+
+func announce_land_race() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var report := session.turn_report_for(fid)
+	var key := "%s|%d|%d" % [fid, int(report.get("turn", 0)), session.get_instance_id()]
+	if int(report.get("turn", 0)) <= 0 or _land_noticed.has(key):
+		return ""
+	var alert := LandWin.alert(session.state_for(fid), fid)
+	if alert.is_empty():
+		return ""
+	var news: bool = Array(report.get("events", [])).any(func(e): return String((e as Dictionary).get("type", "")) == LandWin.EVENT)
+	if String(alert.stage) != LandWin.HOLDING and not news:
+		return ""
+	_land_noticed[key] = true
+	_add_notice(String(alert.title), String(alert.text))
+	if String(alert.stage) == LandWin.HOLDING and not bool(alert.you):
+		sound_war_horn()
+	return String(alert.text)
 
 
 ## Three seats: when no person is left in the game, the computers play on and the screen watches; the notice says why, once.
@@ -2323,6 +2352,15 @@ func _refresh_opponent_labels() -> void:
 	var standing_rows := {}
 	if chip != null:
 		var body := Array(standings_text().split("\n")).map(func(l): return TooltipText.wrap_text(String(l)))
+		var race := Standings.race_line(map.state, viewer())  # LandWin: the race for land stays in sight on the plaque
+		chip.text = "Standings" if String(race.text).is_empty() else "Standings\n%s" % String(race.text)
+		var ours := LandWin.front_runner(map.state) == viewer()
+		var race_color: Color = UiPalette.LINK
+		if String(race.stage) == LandWin.HOLDING:
+			race_color = UiPalette.POSITIVE if ours else UiPalette.NEGATIVE
+		elif String(race.stage) == LandWin.NEAR:
+			race_color = UiPalette.GILT
+		chip.add_theme_color_override("font_color", race_color)
 		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
 		for r in Standings.rows(map.state, viewer(), session.players()):
 			standing_rows[String(r.faction)] = r

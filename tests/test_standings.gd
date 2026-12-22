@@ -138,7 +138,7 @@ func test_the_plaque_has_standings_only_in_a_game_of_three() -> void:
 	var chip := game.opponent_box.get_node_or_null("StandingsChip") as Button
 	assert_true(chip != null, "a Standings chip on the plaque")
 	if chip != null:
-		assert_eq(chip.text, "Standings")
+		assert_true(chip.text.begins_with("Standings"), chip.text)  # LandWin: with the race for land under it
 		assert_true(chip.tooltip_text.contains("Candlewake (you):"), chip.tooltip_text)
 		assert_true(chip.tooltip_text.contains("last faction standing wins"), chip.tooltip_text)
 	var names := game.opponent_box.find_children("OpponentName", "Label", true, false)

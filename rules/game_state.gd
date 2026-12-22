@@ -69,6 +69,9 @@ var independents: bool = false  # IND-1: neutral provinces hold Free Holds garri
 ## CW-1 (#252, design/CANDLEWAKE.md §3.1): the marks on the land, {province id: {"mark", "scar"}} (MarkRules), only non-empty
 ## entries; saved only in a game where a seated faction marks its land (MarkRules.in_play), so every other game saves as before.
 var marks: Dictionary = {}
+## The land win of a game of three (LandWin, the owner's yes of 12-22): its numbers and who holds the share. {} in a game without it (every
+## game of two and every save from before it); saved only when set.
+var land_win: Dictionary = {}
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -201,17 +204,19 @@ static func _finish(state: GameState, on: Dictionary, errors) -> GameState:
 		return null
 	if on.fog and not state.setup_fog(errors):
 		return null
+	if on.land_win:
+		LandWin.setup(state)  # games of three only
 	return state
 
 
 ## The systems `flags` asks for, with what each needs (create): {"rulers", "paths", "magic", "sieges", "independents",
-## "fog"}, each a bool. Magic brings paths, paths bring rulers, and a build brings rulers.
+## "fog", "land_win"}, each a bool. Magic brings paths, paths bring rulers, and a build brings rulers.
 static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var magic := true if flags.get("magic", false) else false
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog"]:
+	for key in ["sieges", "independents", "fog", "land_win"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -706,6 +711,8 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not MarkRules.validate(self, errors):
 		ok = false
+	if not LandWin.validate(self, errors):
+		ok = false
 	if not _validate_views(errors):
 		ok = false
 	return ok
@@ -776,6 +783,8 @@ func to_dict() -> Dictionary:
 	}
 	if map_id != MapRegistry.DEFAULT:
 		d["map"] = map_id  # only a game on another map than the Twin Isle carries the key
+	if not land_win.is_empty():
+		d["land_win"] = land_win.duplicate()  # LandWin: only a game played with the land win carries the key
 	if paths:
 		d["paths"] = true  # only a game with paths carries the key, so M1 and M2 save exactly as before
 	if sieges:
@@ -920,6 +929,10 @@ static func from_dict(data, errors = null) -> GameState:
 	if mark_data == null:
 		return null
 	state.marks = MarkRules.marks_copy(mark_data)
+	var land_data = Serial.expect(data, "land_win", TYPE_DICTIONARY, errors, WHO, {})  # LandWin: games of three from 12-22 on
+	if land_data == null:
+		return null
+	state.land_win = LandWin.from_dict(land_data)
 	# #94: each faction's army count; a save from before it goes on from the faction's highest army id.
 	state.next_army_ids = state._next_ids_from_armies()
 	for fid in next_ids:

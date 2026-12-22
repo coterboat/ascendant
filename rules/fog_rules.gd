@@ -768,6 +768,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["marks"] = MarkRules.marks_copy(state.marks)  # CW-1: marks and scars are public, like terrain and owners (§3.1)
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
+	if truth.has("land_win"):
+		d["land_win"] = truth.land_win  # LandWin: who owns what is public, and so is the race
 	d["is_view"] = true
 	d["view_of"] = viewer
 	var errors := []

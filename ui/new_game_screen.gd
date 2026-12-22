@@ -116,6 +116,8 @@ const DEFAULT_LEVEL := "normal"
 const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the computer (and a second computer on a map for three)
 ## Three seats: the line under the seats while a third seat plays (RulesCodex "last_standing", "faction_out" in its tooltip).
 const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
+## LandWin: put before its last sentences on a map whose games of three have the land win; the numbers are the map's own.
+const THREE_WAY_LAND := " There is a second way to win, by land: hold %d of the map's %d provinces at the end of %s."
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
 const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
@@ -772,6 +774,9 @@ func _refresh() -> void:
 		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
+		var land := MapRegistry.provinces(map_id()).size()
+		three_way_label.text = THREE_WAY_LINE.replace(" No alliances:", (THREE_WAY_LAND % [LandWin.need_for(land), land,
+			LandWin.turns_words(LandWinData.HOLD)] if LandWinData.ON else "") + " No alliances:")
 	var humans := 0
 	for i in seats:
 		if seat_kind(i + 1) == "human":
@@ -1152,7 +1157,7 @@ func _build() -> void:
 	three_way_label = _label("ThreeWayLabel", THREE_WAY_LINE, 16, UiPalette.GILT)
 	three_way_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(three_way_label, CodexLink.with_link(TooltipText.plain(String(RulesCodex.entry("last_standing").get("title", "")),
-		"%s\n\n%s" % [RulesCodex.text("last_standing"), RulesCodex.text("faction_out")]), "last_standing"))
+		"%s\n\n%s\n\n%s" % [RulesCodex.text("last_standing"), RulesCodex.text(LandWin.CODEX), RulesCodex.text("faction_out")]), "last_standing"))
 	CodexLink.attach(three_way_label, "last_standing", codex_requested.emit)
 	three_way_label.visible = false
 	box.add_child(three_way_label)
