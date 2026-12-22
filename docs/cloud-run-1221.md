@@ -4,10 +4,11 @@ Branch `claude/ascendant-1221` (from `claude/ascendant-present-1221`). Not merge
 
 ## HANDOFF (kept current)
 
-- **Playable now:** the merged game, F2 Playtest Notes, the march card and capital warnings below.
-- **Done:** Part 0, Part 1, Part 2 item 1 (a) and (b).
-- **Next:** Part 2 item 1 (c) why a likely win was lost, (d) tooltips, (e) Research and Magic nudge; then the land-share win, unused art,
-  faction or maps.
+- **Playable now:** the merged game with F2 Playtest Notes; warnings before you lose an army or your capital; games of three that end
+  (win by land); a new map every game (New game, Map, New land for two or three); trees, houses and soldiers with their textures back.
+- **Done:** Part 0, Part 1, Part 2 items 1, 2 (default to be settled by the bench below), 3, and generated maps from item 4.
+- **Running when last written:** the bench of new lands and of the land win on seeds 61-120; a newcomer round (a model's, not a person's).
+- **Next:** read those, fix what the newcomer trips on, the Clans in games of three, a full suite on the head.
 - **Tools:** `tools/test_parallel.sh OUT [names]` (the suite in parts; run it in a worktree nobody edits), `tools/export_windows.py`.
 
 ### Start it on Windows (the message that could not be sent)
@@ -25,6 +26,14 @@ from `%APPDATA%\Godot\app_userdata\Ascendant\playtest\<time>\`.
 ## For Alex (shortest first, each with my pick)
 
 1. `playtest/BUGS.md` still lists A-006 as open. It was fixed before this run (52cafa2). Pick: mark it fixed (that folder isn't mine to edit).
+2. **Look at the game once on your PC and tell me the forests are green.** They were flat white here, and I can't see your graphics card.
+   Pick: nothing to do if they are.
+3. **Win by land in games of three** (hold two thirds of the provinces for two turns). A new rule, so yours. A box on the new game screen,
+   ticked for games of three. Pick: keep it ticked.
+4. **The capital guard** (the computer keeps a garrison home). Behind `AIPlayer.guard`, off. Pick: see the numbers under item 2.
+5. **Eleven Candlewake pictures cut from concept art you marked Good** wait in the Review Table (`review/cw_from_canon`: six portraits, five
+   codex pictures). Your 10-6 call was no in-game art for that faction until its look is locked, so nothing is installed. Pick: judge
+   ASC-CW-BASE first, then these.
 
 ## Part 0: is the combined branch sound?
 
@@ -52,6 +61,51 @@ Not tested: closing the window with its X button.
   7 of the 8 capitals that fell had been warned about first, one to eight turns ahead; the eighth (seed 2, the Candlewake) got only the
   same-turn danger line. (The commit message says "each capital": that was wrong.) About 2-4 notices a seat. A small sample.
 
+- **Why a likely win was lost:** the battle's why panel names what the forecast had not counted (who else came, more fighters than seen).
+- **Tooltips:** they keep clear of the toolbar and of the plates, from the mouse and the keyboard.
+- **Research and Magic:** the first-game guide has a Research step in games with paths, and says spells cast themselves in battle.
+
+### 2. A way to end stand-offs: win by land
+
+Hold two thirds of the provinces (12 of Noonfork's 18) at the end of two turns running and you win. The first turn end starts a count
+everyone sees: a line under the rivals at the top right, a notice, the report, the Chronicle, the Standings. The computer goes for it, and
+turns on a rival about to manage it (in a staged game the Candlewake struck the leader the same turn). Games of three only; saves and two-seat games are
+unchanged. `rules/land_win.gd`.
+
+60 computer games on the same seeds (1-60), Noonfork:
+
+| | median turns | longest | Crown / Clans / Candlewake | seats 1/2/3 | draws, unfinished |
+|---|---|---|---|---|---|
+| before | 31 | 58 | 40.0 / 23.3 / 35.0 | 30 / 35 / 33 | 1, 0 |
+| win by land | 22 | 52 | 41.7 / 20.0 / 36.7 | 27 / 37 / 35 | 1, 0 |
+
+53 of the 60 were won by land. The Clans' 14 wins became 12, too few games to call a change, but they were the weak side and still are.
+
+Proposed words for the design page (yours to paste): "In a game of three, a faction that holds two thirds of the provinces at the end of two
+turns in a row wins. The first turn end is announced to everyone."
+
+### 3. Accepted art no screen used
+
+- The Crown's and Clans' unit and stronghold pictures now stand on nine codex pages (eight unit traits, Capital).
+- Every other installed picture is in use but `assets/ui/title_plaque.webp`; the title looks better without it.
+- The Candlewake cuts: For Alex 5.
+
+### 4. Generated maps (not the next faction)
+
+Factions 3-6 are held by the 10-6 call, so a new one would be letters on cards. A new map every game is worth more now.
+
+- `data/map_gen.gd`: one part of a land is made from the seed and repeated, mirrored for two players or turned by thirds for three. Same
+  terrain, forts, gold and roads for every seat; rival capitals 5 or 6 moves apart; 14-16 provinces for two, 18-21 for three.
+- The new game screen draws the land before you start, and New seed makes another. The default is still the Twin Isle.
+- **Careful:** a save keeps only the land's id. Changing what the generator makes would move saved games; a test pins one land of each kind.
+
+### Found on the way: white forests
+
+Close-up trees were flat white and soldiers one flat colour. Instanced models without instance colours handed the shader a colour of zero,
+which it reads as "paint in the player's colour". Fixed at the source for all fifteen kinds, with a test. It was already there on
+12-17 (that run's shots show it). Before and after: `docs/cloud-run-1221-shots/01_white_trees_before_after.jpg`. Whether Windows showed it: unknown.
+
 ## Art I'd want
 
-(kept as I find gaps)
+- The Candlewake: portraits, codex pictures and map figures, once their look is locked.
+- A picture for the win-by-land codex page and its victory screen.
