@@ -576,7 +576,12 @@ const ENTRIES := {
 	# --- three seats (the owner's 12-09 ask, card ASC-3WAY-1209): EliminationRules, VictoryCheck ---
 	"last_standing": {
 		"title": "Winning a game of three",
-		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+		"text": "On a map made for three, such as Noonfork, three factions can play. Losing your capital does not end the game for everyone: it puts you out of the game (see Out of the game), and the others play on. The last faction standing wins. If the last two fall in the same turn, nobody wins: the game is a draw. The victory screen names the order the factions fell in. A game made with Win by land ticked can also be won by holding two thirds of the provinces (see Winning by land). There is no diplomacy: every other faction is your rival, and they are each other's rivals too. The Standings button on the opponent plaque shows who holds the most land and whether your rivals have been fighting each other (see Standings in a game of three).",
+	},
+	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
+	"land_win": {
+		"title": "Winning by land",
+		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
 	},
 	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
 	"standings": {

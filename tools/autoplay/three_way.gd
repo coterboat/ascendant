@@ -63,12 +63,13 @@ func _initialize() -> void:
 static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
-		"fog_probe": false}
+		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
 	var checks := {}
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
+		"by_land": r.get("by_land", false),
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
 		"pairs": r.get("pairs", {}),
@@ -139,6 +140,7 @@ static func report(rows: Array) -> String:
 		n, int(rows[0].seed), int(rows[-1].seed), n - unfinished, unfinished]
 	md += "- **Median length:** %s turns (finished games; min %s, max %s).\n" % [str(median), str(lengths[0]) if not lengths.is_empty() else "-",
 		str(lengths[-1]) if not lengths.is_empty() else "-"]
+	md += "- **Won by land:** %d.\n" % rows.filter(func(r): return bool(r.get("by_land", false))).size()
 	md += "- **Draws:** %d (%s) — target under %d%%: %s.\n" % [draws, _pct(draws, n), int(DRAW_MAX * 100), _verdict(float(draws) / n <= DRAW_MAX, float(draws) / n - DRAW_MAX)]
 	var parts := []
 	for c in checks:

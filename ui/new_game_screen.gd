@@ -116,6 +116,10 @@ const DEFAULT_LEVEL := "normal"
 const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the computer (and a second computer on a map for three)
 ## Three seats: the line under the seats while a third seat plays (RulesCodex "last_standing", "faction_out" in its tooltip).
 const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
+## The land win (LandWin): a rule of its own for games of three. Whether a new one starts with it ticked: docs/cloud-run-1221.md has the
+## numbers, and the choice is the owner's (one word here changes it).
+const LAND_WIN_DEFAULT := true
+const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
 const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
@@ -179,6 +183,7 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
 var start_button: Button
@@ -261,6 +266,8 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+	if land_win_on():
+		out["land_win"] = true
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -400,6 +407,8 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
+	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
+		set_land_win(last_game.get("land_win", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -603,6 +612,15 @@ func independents_on() -> bool:
 	return independents_toggle.button_pressed
 
 
+## Ticks or clears "Win by land" (LandWin); it counts only with three seats.
+func set_land_win(on: bool) -> void:
+	land_win_toggle.set_pressed_no_signal(on)
+
+
+func land_win_on() -> bool:
+	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
+
+
 ## Ticks or clears every system box at once: cleared is the basic game (config() adds no system key).
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
@@ -772,6 +790,7 @@ func _refresh() -> void:
 		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
+		land_win_toggle.visible = seats > SEAT_COUNT
 	var humans := 0
 	for i in seats:
 		if seat_kind(i + 1) == "human":
@@ -1156,6 +1175,15 @@ func _build() -> void:
 	CodexLink.attach(three_way_label, "last_standing", codex_requested.emit)
 	three_way_label.visible = false
 	box.add_child(three_way_label)
+	land_win_toggle = CheckBox.new()
+	land_win_toggle.name = "LandWinToggle"
+	land_win_toggle.text = LAND_WIN_LINE
+	land_win_toggle.add_theme_font_size_override("font_size", 16)
+	land_win_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Win by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
+	land_win_toggle.set_pressed_no_signal(LAND_WIN_DEFAULT)
+	land_win_toggle.visible = false
+	box.add_child(land_win_toggle)
+	CodexLink.attach(land_win_toggle, LandWin.CODEX, codex_requested.emit)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"

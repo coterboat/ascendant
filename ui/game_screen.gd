@@ -437,7 +437,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents"]:
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
@@ -717,6 +717,7 @@ func _show_current_player(play: bool = true) -> void:
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
+	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
 	announce_losses()
@@ -1082,6 +1083,24 @@ func announce_transformation() -> String:
 		_add_notice(String(n.title), String(n.text))
 		return String(n.text)
 	return ""
+
+
+## The land win: while a faction holds the two thirds, each turn start says who wins when, and what stops it (LandWin.countdown), once
+## per seat and turn. Returns the notice's text, or "".
+var _land_noticed := {}
+
+
+func announce_land() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var c := LandWin.countdown(session.state_for(fid), fid)
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	if c.is_empty() or _land_noticed.has(key):
+		return ""
+	_land_noticed[key] = true
+	_add_notice(String(c.title), String(c.text))
+	return String(c.text)
 
 
 ## Three seats (EliminationRules): a rival that went out last turn, in plain words, once per seat and turn: "A rival is out" (or "You
@@ -2371,6 +2390,13 @@ func _refresh_opponent_labels() -> void:
 		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
 		for r in Standings.rows(map.state, viewer(), session.players()):
 			standing_rows[String(r.faction)] = r
+	var land := LandWin.status_line(map.state, viewer()) if session != null and not session.is_over() else {}
+	hud.land_label.visible = not land.is_empty()
+	if not land.is_empty():
+		hud.land_label.text = String(land.text)
+		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
+		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
+		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
 		var name_label := stack.find_child("OpponentName", true, false) as Label

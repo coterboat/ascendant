@@ -110,6 +110,9 @@ const AUDIENCE := {
 	"risen": {"whole": "actor", "others": "none"},  # CW-3: the dead rise in their owner's report; a rival sees the army when it sees the land
 	# a faction going out of a three-seat game is told to everyone (EliminationRules): its capital, its captor, how much left
 	"faction_out": {"whole": "all", "others": "none"},
+	# the land win (LandWin): who owns a province is public, so its count is told to everyone
+	"land_lead": {"whole": "all", "others": "none"},
+	"land_broken": {"whole": "all", "others": "none"},
 	# the end of the game: the fog lifts (§2.1)
 	"game_over": {"whole": "all", "others": "none"},
 }

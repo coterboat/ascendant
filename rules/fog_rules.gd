@@ -761,6 +761,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["fog"] = true
 	if state.independents:
 		d["independents"] = true
+	if state.land_win:
+		d["land_win"] = true  # LandWin: who owns a province is public, so the count is too
+		d["land_held"] = state.land_held.duplicate()
 	if state.magic:
 		d["magic"] = true
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)

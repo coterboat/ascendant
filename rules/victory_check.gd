@@ -43,6 +43,9 @@ static func check(state: GameState, player_ids: Array) -> Dictionary:
 		else:
 			standing.append(f.id)
 	var over := not fallen.is_empty() and standing.size() <= 1
+	var by_land := LandWin.winner(state) if not over else ""  # the land win: the last faction standing comes first
+	if not by_land.is_empty():
+		return {"over": true, "winner": by_land, "draw": false, "fallen": fallen, "standing": standing, "land": true}
 	return {
 		"over": over,
 		"winner": standing[0] if over and standing.size() == 1 else "",
@@ -99,6 +102,13 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 			codex = "simultaneous_capture"
 			involved = players.duplicate()
 			involved.sort()
+		elif result.get("land", false):
+			text = "%s win by land on turn %d, after %s: they held %d or more of the %d provinces at the end of %d turns in a row.%s" % [
+				Serial.cap(EliminationRules.the_name(state, winner)), turn, length, LandWin.need(state), state.provinces.size(),
+				LandWin.HOLD, " " + fell if not order.is_empty() else " Nobody's capital had fallen."]
+			cause = "land"
+			codex = LandWin.CODEX
+			involved = [winner]
 		else:
 			text = "%s win on turn %d, the last faction standing, after %s. %s" % [Serial.cap(EliminationRules.the_name(state, winner)),
 				turn, length, fell]
@@ -139,6 +149,9 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 		event.numbers["builds"] = player_builds.duplicate(true)
 	if not order.is_empty() or EliminationRules.in_play(state):
 		out["fallen_order"] = order
+		if result.get("land", false):
+			out["land"] = true
+			event.numbers["land"] = true
 		event.numbers["fallen_order"] = order.duplicate(true)
 	return out
 
