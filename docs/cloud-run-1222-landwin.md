@@ -17,7 +17,7 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 
 ## HANDOFF (kept current)
 
-**State:** pushed; a second try at the Clans' weak builds is being measured. **Suite: 2,620 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
+**State:** done and pushed, nothing running. **Suite: 2,621 passed, 0 failed (all 242 files);** compile check 671 scripts, 0 failed. Only this log, the
 pictures and the two-seat bench rows changed after it.
 
 | commit on top of 1221 | what | to undo |
