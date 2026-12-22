@@ -138,7 +138,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
 	if not ai_switch.is_empty():
-		AIPlayer.guard = ai_switch
+		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
+	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
+	if not land_play.is_empty():
+		AIPlayer.land_play = "" if land_play == "off" else land_play
 	var result := {
 		"seed": game_seed, "seats": seat_factions.duplicate(), "policies": policy_names.duplicate(),
 		"turn_cap": turn_cap, "finished": false, "winner": "", "winner_seat": 0, "draw": false, "turns": 0, "battles": [],
