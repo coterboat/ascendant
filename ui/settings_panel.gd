@@ -29,6 +29,7 @@ extends Control
 ##   back (GameSettings.reset_hint), so the card shows on the first turn of the next game; guide_note says so.
 ##   volume_sliders               {volume key: HSlider}, volume_labels {volume key: Label} ("80%")
 ##   mute_toggle                  the "Mute all sound" CheckBox (like the new game screen's toggles)
+##   12-22: looks_toggle "Faction looks" (set_faction_looks(on)): GameSettings.faction_looks, put into effect at once (FactionSkin)
 ##   close()
 ##   settings                     the GameSettings being edited
 
@@ -53,6 +54,7 @@ var volume_sliders := {}  # GameSettings volume key -> HSlider (0 to 100)
 var volume_labels := {}  # GameSettings volume key -> Label showing the percent
 var mute_toggle: CheckBox
 var skip_toggle: CheckBox ## ticket 06: "Skip the turn playback"
+var looks_toggle: CheckBox ## 12-22: "Faction looks" (GameSettings.faction_looks, FactionSkin)
 var battle_view_picker: OptionButton  # M3-5: "Simple" / "3D on the land"
 var battle_view_note: Label  # M3-5: shown while 3D is chosen but the 3D stage isn't in the game yet
 var battle_speed_picker: OptionButton  # M3-5: 1x / 2x / 4x, the speed battles start at
@@ -91,6 +93,7 @@ func open(game_settings: GameSettings = null) -> void:
 		_show_volume(key)
 	mute_toggle.set_pressed_no_signal(settings.muted)
 	skip_toggle.set_pressed_no_signal(settings.skip_playback)
+	looks_toggle.set_pressed_no_signal(settings.faction_looks)
 	_show_battle_settings()
 	error_label.visible = false
 	guide_note.visible = false
@@ -148,6 +151,16 @@ func set_board(value: String) -> bool:
 	board_picker.select(GameSettings.BOARDS.find(value))
 	_changed()
 	return true
+
+
+## 12-22: the interface wears the look of the faction at the controls, or stays the one interface it was. At once, mid-game too.
+func set_faction_looks(on: bool) -> void:
+	if settings == null:
+		return
+	settings.faction_looks = on
+	looks_toggle.set_pressed_no_signal(on)
+	FactionSkin.set_enabled(on)
+	_changed()
 
 
 ## Ticket 06: a resolved turn goes straight to its report, with no playing out on the board.
@@ -308,6 +321,11 @@ func _build() -> void:
 	scale_picker = _picker("ScalePicker", scale_names)
 	scale_picker.item_selected.connect(func(i: int): set_ui_scale(GameSettings.UI_SCALES[i]))
 	_row(box, "Interface size", scale_picker, "125% draws all text, buttons and the map a quarter bigger, for big or far-away screens.")
+	# 12-22: the look of the faction at the controls, on or off (FactionSkin)
+	looks_toggle = _check("FactionLooksToggle", "Faction looks", TooltipText.plain("Faction looks",
+		"When ticked, the panels, buttons, frames and dividers take the look of the faction you are playing: gilt and royal blue for the Aurel Crown, hide and bone for the Thornmane Clans, soot and tallow for the Candlewake. In a game for two at one screen the look changes with the player. Nothing else changes: every number, word and size is the same. Untick it for the one interface the game had before."))
+	looks_toggle.toggled.connect(set_faction_looks)
+	(box.get_child(box.get_child_count() - 1) as Control).add_child(looks_toggle)  # beside the size, in the Interface size row: no new row
 
 	board_picker = _picker("BoardPicker", GameSettings.BOARD_NAMES)
 	board_picker.item_selected.connect(func(i: int): set_board(GameSettings.BOARDS[i]))

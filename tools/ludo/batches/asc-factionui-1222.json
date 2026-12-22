@@ -1,0 +1,107 @@
+{
+ "batch": "asc-factionui-1222",
+ "date": "2026-12-22",
+ "note": "Faction looks (docs/cloud-run-1222-factionui.md): raw art for the interface's per-faction textures and ornaments. Driver: tools/ludo/faction_ui.py (n=1, one job in flight, proxy-injected key). The raws land in assets/ui/skin/_src/ (not imported); tools/art/faction_ui.py cuts, darkens and tiles them into assets/ui/skin/<faction>/.",
+ "blocks": {
+  "T": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: ",
+  "O": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: "
+ },
+ "assets": [
+  {
+   "id": "kingdom_tile",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "prompt": "deep royal blue tooled leather, embossed with a faint repeating damask of small crowns and fleurs, fine leather grain, slightly worn."
+  },
+  {
+   "id": "beasts_tile",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "prompt": "stretched tawny-brown animal hide, rawhide with short coarse hair grain, faint old scars and a few darker patches, natural and rough."
+  },
+  {
+   "id": "candlewake_tile",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "prompt": "matt black soot and charcoal ash on a scorched surface, dull grey-black with faint paler grey smudges and thin streaks of dried pale candle wax, grimy, gloomy, very dark.",
+   "prompt_v1": "soot-blackened old wood smeared with charcoal, with thin runs and spatters of pale melted tallow wax, grimy and gloomy."
+  },
+  {
+   "id": "kingdom_corner",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "a gilt gold filigree corner bracket for the top-left corner of a picture frame, an L-shape with two straight arms meeting at a small fleur-de-lis, polished gold with royal blue enamel insets."
+  },
+  {
+   "id": "kingdom_crest",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "a round crimson wax seal stamped with a simple crown, with two short royal-blue ribbon tails hanging below it and a thin gold rim."
+  },
+  {
+   "id": "kingdom_knot",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "a small gold diamond-shaped stud with a tiny sun engraved in its middle and a blue gem."
+  },
+  {
+   "id": "beasts_corner",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "the top-left corner of a rough frame: one big curved ivory boar tusk bent in an L-shape around the corner, bound at the bend with thick dark leather cord wrapped several times, with a dab of crimson war paint and a small tuft of moss on the binding.",
+   "prompt_v1": "a corner bracket for the top-left corner of a frame made of two straight pale bones meeting at a right angle, an L-shape, lashed together at the corner with dark leather cord and one curved fang, a smear of crimson war paint."
+  },
+  {
+   "id": "beasts_crest",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "a horned boar skull totem seen from the front, pale bone with long curved tusks, three crimson war paint stripes across the brow, a sprig of moss and two feathers tied below it with leather cord."
+  },
+  {
+   "id": "beasts_knot",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "two small curved fangs crossed and tied in the middle with crimson cord."
+  },
+  {
+   "id": "candlewake_corner",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "the top-left corner of a frame thickly covered in pale cream melted candle wax: an L-shape of pooled wax with five or six long wax drips hanging down from it, a tiny stub of candle with a pale lilac flame sitting right at the corner.",
+   "prompt_v1": "a corner bracket for the top-left corner of a frame made of blackened wrought iron, an L-shape with two straight arms, with pale melted candle wax pooled on it and dripping down in a few long runs."
+  },
+  {
+   "id": "candlewake_crest",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "three stubby pale tallow candles of different heights standing in one pool of melted wax, each burning with a small pale lilac flame, wax dripping down their sides."
+  },
+  {
+   "id": "candlewake_knot",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "prompt": "one small pale lilac candle flame with a short black wick, a teardrop shape."
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+extends SceneTree
+## 12-22 faction looks (docs/cloud-run-1222-factionui.md): the same four screens of the same game with the look off and on, for one
+## faction. Dev tool only.
+##   xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/shots/skin_shots.gd -- --out=DIR --faction=kingdom
+##   [--scale=125] [--size=1280x720] [--only=on]
+##   --faction=setup: the new game screen instead (no game: today's interface, each faction picker wearing its faction's look)
+## Writes DIR/<faction>_<screen>_<off|on>.png; tools/shots/skin_pairs.py joins each pair into one picture.
+const FOES := {"kingdom": "beasts", "beasts": "kingdom", "candlewake": "kingdom"}
+const BUILDS := {"kingdom": "warrior_king", "candlewake": "the_long_procession"}
+
+var out := ""
+var faction := "kingdom"
+var only := ""
+var game: GameScreen
+
+
+func _initialize() -> void:
+	var size := Vector2i(1600, 900)
+	var scale := 100
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
+		elif a.begins_with("--faction="):
+			faction = a.trim_prefix("--faction=")
+		elif a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+		elif a.begins_with("--scale="):
+			scale = int(a.trim_prefix("--scale="))
+		elif a.begins_with("--size="):
+			var p := a.trim_prefix("--size=").split("x")
+			size = Vector2i(int(p[0]), int(p[1]))
+	DirAccess.make_dir_recursive_absolute(out)
+	GameSettings.default_path = out.path_join("settings_%s.cfg" % faction)
+	if FileAccess.file_exists(GameSettings.default_path):
+		DirAccess.remove_absolute(GameSettings.default_path)
+	for h in [WickPrimer.HINT, GameSettings.HINT_FIRST_GAME, "fog"]:
+		GameSettings.mark_hint_seen(h)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	root.size = size
+	var s := GameSettings.load_from()
+	s.ui_scale = scale
+	s.save()
+	s.apply(self)
+	root.gui_disable_input = true
+	_run()
+
+
+func _shot(screen: String, state: String) -> void:
+	await create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("%s_%s_%s.png" % [faction, screen, state]))
+	print("shot ", faction, " ", screen, " ", state)
+
+
+func _setup() -> void:
+	await process_frame
+	var ng: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
+	root.add_child(ng)
+	await process_frame
+	ng.set_preview(true)
+	ng.seat_pickers[1].select(2)  # seat 2: the Candlewake, so the two rows show two looks
+	ng._refresh()
+	for state in ["off", "on"]:
+		FactionSkin.set_enabled(state == "on")
+		ng._refresh()
+		await _shot("0_newgame", state)
+	quit()
+
+
+func _run() -> void:
+	if faction == "setup":
+		_setup()
+		return
+	await process_frame
+	ChronicleSettings.default_auto_open = "never"
+	game = load("res://ui/game_screen.tscn").instantiate()
+	root.add_child(game)
+	var foe: String = FOES[faction]
+	var builds := {}
+	for f in [faction, foe]:
+		if BUILDS.has(f):
+			builds[f] = BUILDS[f]
+	game.start_game({"players": [faction, foe], "seed": 7, "ai": {foe: "normal"}, "rulers": true, "sieges": true, "builds": builds})
+	while not BattleStage3D.land_ready():
+		await process_frame
+	Board3D.terrain_now()
+	await create_timer(1.0).timeout
+	game.end_turn()
+	await create_timer(6.0).timeout
+	game.close_report()
+	for state in ["off", "on"]:
+		if not only.is_empty() and only != state:
+			continue
+		FactionSkin.set_enabled(state == "on")
+		await create_timer(0.3).timeout
+		print("look shown: '", FactionSkin.shown(), "'")
+		game.map.select_province(game.session.state_for(faction).find_faction(faction).capital)
+		await create_timer(1.5).timeout
+		await _shot("1_map", state)
+		game.map.select_province("")
+		game.chronicle_hud.open()
+		await _shot("2_chronicle", state)
+		game.chronicle_hud.close()
+		game.open_turn_report()
+		await _shot("3_report", state)
+		game.close_report()
+		game.open_menu()
+		await _shot("4_menu", state)
+		game.open_settings()
+		await _shot("5_settings", state)
+		for p in root.find_children("*", "SettingsPanel", true, false):
+			p.close()
+		game.close_menu()
+	quit()

@@ -231,6 +231,27 @@ func _ready() -> void:
 	if session == null:
 		start_game(default_config())
 	_apply_board_setting()
+	FactionSkin.set_source(self)  # 12-22: the interface wears the look of the faction at the controls (skin_faction)
+
+
+func _exit_tree() -> void:
+	FactionSkin.clear_source(self)
+
+
+## 12-22 faction looks: whose look the interface wears now. The faction of the person at the controls (viewer()); the one person's
+## own once their game against the computer is over; "" behind the handoff cover, in watch mode and once a game for several people
+## is over. It follows viewer(), so it says nothing the handoff cover hasn't: whose turn it is.
+func skin_faction() -> String:
+	if session == null or session.phase() == GameSession.Phase.INVALID:
+		return ""
+	var v := viewer()
+	if session.players().has(v):
+		return v
+	if session.human_seats() == 1 and not is_watching():  # nobody in particular is looking: the one person's game keeps their look
+		for fid in session.players():
+			if not session.is_computer(String(fid)):
+				return String(fid)
+	return ""
 
 
 ## The Crown and the Clans (FactionData.LEGACY_PAIR: a game seats two, CW-0) and a random seed: the basic game, with no
@@ -2263,8 +2284,8 @@ func _refresh_opponents() -> void:
 		if f != null and f.out_turn > 0:
 			_mark_out(name_label, tag, banner, state, f)  # three seats: a rival that is out reads as out
 		tag.add_theme_font_size_override("font_size", 15)
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_top = 0
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_bottom = 1
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_top = 0  # the flat itself, whatever look it wears (12-22)
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_bottom = 1
 		# The tag and, in a fog game, the "last seen" line share the row under the name (the plaque is 72 px tall at most).
 		var under := HBoxContainer.new()
 		under.name = "Under"
