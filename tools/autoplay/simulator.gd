@@ -130,6 +130,10 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
+	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
+	if OS.get_environment("ASCENDANT_MAP") == "new":
+		options = options.duplicate()
+		options["map"] = MapGen.id_for(seat_factions.size(), game_seed)
 	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
