@@ -71,6 +71,9 @@ func _samples(s: GameState) -> Array:
 	with.call("mark_stage", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2})
 	with.call("scar_formed", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2, "until_turn": 9})
 	with.call("scar_consumed", ["deepwood"], [CLANS], [], {"province": "deepwood", "stage": 2})
+	# 12-22 (DeadRules): the news of the dead a battle left is the Candlewake's alone; a burial is public, rebuilt from its numbers.
+	with.call("dead_lie", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 4, "total": 6})
+	with.call("dead_buried", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 6})
 	return out
 
 
