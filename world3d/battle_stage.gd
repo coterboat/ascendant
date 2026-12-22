@@ -344,8 +344,10 @@ func _rechunk_props(cell: float) -> void:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.use_custom_data = true
+				mm.use_colors = true ## Models.whiten
 				mm.mesh = src.multimesh.mesh
 				mm.instance_count = xfs.size()
+				Models.whiten(mm)
 				for i in xfs.size():
 					mm.set_instance_transform(i, xfs[i])
 					mm.set_instance_custom_data(i, Color(1, 1, 1, 1))
