@@ -2308,6 +2308,71 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), where, stake]
 
 
+## The land win's notice at the start of `viewer`'s turn, from its own view (fog-safe): {"title", "text", "stage" ("count" or "close"),
+## "faction", "mine"}, or {} while nobody is near the share. The count itself is LandWin.countdown; this adds where to act: your land that
+## is exposed when you are holding on, a rival's land your armies stand next to when it is the one to stop.
+static func land_alert(view: GameState, viewer: String) -> Dictionary:
+	if not LandWin.in_play(view) or view.find_faction(viewer) == null:
+		return {}
+	var c := LandWin.countdown(view, viewer)
+	if not c.is_empty():
+		var more := land_threats_text(view, viewer) if bool(c.mine) else land_reach_text(view, viewer, String(c.faction))
+		return {"title": String(c.title), "text": String(c.text) + (" " + more if not more.is_empty() else ""), "stage": "count",
+			"faction": String(c.faction), "mine": bool(c.mine)}
+	if not LandWin.winner(view).is_empty():
+		return {}
+	var best := ""
+	for f in view.factions:
+		var n := LandWin.land(view, f.id)
+		if f.out_turn == 0 and n >= LandWin.need(view) - LandWin.NEAR and (best.is_empty() or n > LandWin.land(view, best)):
+			best = f.id
+	if best.is_empty():
+		return {}
+	var held := "%d of the %d provinces" % [LandWin.land(view, best), view.provinces.size()]
+	var rule := "%d at the end of %d turns in a row" % [LandWin.need(view), LandWin.HOLD]
+	if best == viewer:
+		return {"title": "You are close to a win by land", "stage": "close", "faction": best, "mine": true,
+			"text": "You hold %s. Hold %s and you win the game. A rival who gets there first wins the same way, and your rivals are told how close you are." % [held, rule]}
+	var who := Serial.cap(EliminationRules.the_name(view, best))
+	return {"title": "%s are close to a win by land" % who, "stage": "close", "faction": best, "mine": false,
+		"text": "They hold %s. If they hold %s, they win the game. %s" % [held, rule, land_reach_text(view, viewer, best)]}
+
+
+## `viewer`'s own provinces a rival army it can see now stands next to, and whose, in words ("" for none). What is only remembered
+## under fog is left out.
+static func land_threats_text(view: GameState, viewer: String) -> String:
+	var parts := []
+	for p in view.provinces:
+		if p.owner != viewer:
+			continue
+		var whose := []
+		for a in view.armies:
+			if a.owner == viewer or a.owner == IndependentData.FACTION_ID or String(a.seen.get("level", "")) == FogData.MEMORY:
+				continue
+			if (p.neighbors.has(a.location) or a.location == p.id) and not whose.has(a.owner):
+				whose.append(a.owner)
+		if not whose.is_empty():
+			whose.sort()
+			parts.append("%s (%s)" % [p.name, RulerRules._and_list(whose.map(func(f): return TurnReportText.faction_short(view, f)))])
+	if parts.is_empty():
+		return ""
+	parts.sort()
+	return "Rival armies you can see could march on %s of yours this turn: %s." % ["1 province" if parts.size() == 1 else "%d provinces" % parts.size(),
+		RulerRules._and_list(parts)]
+
+
+## `rival`'s provinces next to `viewer`'s armies, in words, so the warning says where to start.
+static func land_reach_text(view: GameState, viewer: String, rival: String) -> String:
+	var names := []
+	for p in view.provinces:
+		if p.owner == rival and view.armies.any(func(a): return a.owner == viewer and (p.neighbors.has(a.location) or a.location == p.id)):
+			names.append(p.name)
+	names.sort()
+	if names.is_empty():
+		return "None of your armies stands next to their land."
+	return "Your armies can reach %s of theirs: %s." % ["1 province" if names.size() == 1 else "%d provinces" % names.size(), RulerRules._and_list(names)]
+
+
 ## What is at stake at `viewer`'s capital, from VictoryCheck's rule (a player whose capital another faction owns has lost; the game has
 ## two seats, so it is over then, a draw only if both capitals fall in the same turn): "If Crownkeep falls, you lose the game." "" when
 ## `viewer` has no capital on the map or no longer holds it. In a three-seat game a fallen capital puts you out and the others play on

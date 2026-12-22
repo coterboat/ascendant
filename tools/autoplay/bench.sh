@@ -6,8 +6,8 @@
 #   habits habit_count.gd over the same games of three: gates opened, sieges left, seat-turns sat at home
 #   diag   length_diag.gd's phase split of the same games of three (stand-off share)
 # Env: GODOT (the binary), JOBS (processes at once, default 4), GAMES3 (60), SEEDS2 (30), SEED (1), SEED2 (1), CELLS (the
-# two-seat cells to play, e.g. "kingdom>candlewake candlewake>kingdom"; default all six), and ASCENDANT_AI (a switched-off
-# behaviour to play with: "guard", "guard_even", "harvest"; see tools/autoplay/simulator.gd).
+# two-seat cells to play, e.g. "kingdom>candlewake candlewake>kingdom"; default all six), ASCENDANT_AI (the capital guard:
+# "off", "guard", "guard_even"; unset, as the game ships) and ASCENDANT_LANDPLAY (the race for land: "off" is 12-21's play, "hold").
 # ASCENDANT_MAP=new plays every game on a new land made from its seed; ASCENDANT_LAND=1 plays games of three with the win by land.
 # Each slice is its own process writing its own file, so a run can be stopped and resumed (finished slices are skipped) and the
 # reports (OUTDIR/three_way.md, OUTDIR/pairs.md, OUTDIR/diag.md) do not depend on how the slices were scheduled.

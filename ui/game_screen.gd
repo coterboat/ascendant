@@ -1091,20 +1091,29 @@ func announce_transformation() -> String:
 
 
 ## The land win: while a faction holds the two thirds, each turn start says who wins when, and what stops it (LandWin.countdown), once
-## per seat and turn. Returns the notice's text, or "".
+## per seat and turn, with the war horn when it is a rival. Before that, once each time a faction comes within LandWin.NEAR of the share,
+## that it is close (Forecast.land_alert, on the person's own view). Returns the notice's text, or "".
 var _land_noticed := {}
+var _land_close := {}  # "<faction id>|<session>" -> the faction last said to be close, until nobody is
 
 
 func announce_land() -> String:
 	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
-	var c := LandWin.countdown(session.state_for(fid), fid)
+	var c := Forecast.land_alert(session.state_for(fid), fid)
 	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
-	if c.is_empty() or _land_noticed.has(key):
+	var seat_key := "%s|%d" % [fid, session.get_instance_id()]
+	if c.is_empty():
+		_land_close.erase(seat_key)
+		return ""
+	if _land_noticed.has(key) or (String(c.stage) == "close" and String(_land_close.get(seat_key, "")) == String(c.faction)):
 		return ""
 	_land_noticed[key] = true
+	_land_close[seat_key] = String(c.faction)
 	_add_notice(String(c.title), String(c.text))
+	if String(c.stage) == "count" and not bool(c.mine):
+		sound_war_horn()
 	return String(c.text)
 
 
@@ -1134,7 +1143,8 @@ func announce_rivals_out() -> String:
 	_outs_noticed[key] = true
 	var left := session.standing_players().filter(func(other): return String(other) != fid)
 	var names := left.map(func(other): return "the " + TurnResolver._faction_name(map.state, String(other)))
-	var tail := "Now it is you against %s: the last one standing wins." % RulerRules._and_list(names) if not names.is_empty() else ""
+	var tail := "Now it is you against %s: the last one standing wins%s." % [RulerRules._and_list(names),
+		", or the first to win by land" if LandWin.in_play(map.state) else ""] if not names.is_empty() else ""
 	var text := " ".join(lines) + ("\n\n" + tail if not tail.is_empty() else "")
 	_add_notice("You put a rival out" if took else "A rival is out", text)
 	return text

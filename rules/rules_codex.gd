@@ -34,7 +34,7 @@ const ENTRIES := {
 			+ "3. Commit: press End turn, the seal at the bottom right. In your first game it opens the Chronicle's Plan first, your orders as sentences with their forecasts, and you seal them there. See Review before sealing.\n"
 			+ "4. Resolve: everyone gives orders at the same time, without seeing anyone else's, and then all of them resolve together in one fixed order (see How a turn resolves). Nobody gets to react to what you chose this turn.\n"
 			+ "5. Watch: battles play out on the land, and you can watch the ones you care about from their cards, or skim the rest. See Watching a battle. Then read the next turn and plan again.\n"
-			+ "You win by capturing the enemy capital.\n"
+			+ "In a game of two, you win by capturing the enemy capital. In a game of three, a faction whose capital falls is out, and you win by being the last one standing or, where Win by land is ticked, by holding two thirds of the provinces at the end of two turns in a row.\n"
 			+ "No rule is hidden. Hover any number to see where it comes from, and right-click it (or press F1 while hovering) to open its codex entry. The Codex button in the row under your realm's name opens this book at any time, and the ? beside it lists every key and mouse binding. When you want every number on the board at once, the lenses show it (see Map lenses).",
 	},
 	# --- UX-9 (#234): the War Table's pieces, one short entry each, linked from How to play.
@@ -586,7 +586,7 @@ const ENTRIES := {
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",
-		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
+		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. Everyone is told when a faction comes within two provinces of it. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
 	},
 	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
 	"standings": {

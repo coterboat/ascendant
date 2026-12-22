@@ -64,12 +64,19 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
+	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
+	options["on_turn"] = func(_turn: int, _start: GameState, _state: GameState, events: Array):
+		for e in events:
+			if String(e.get("type", "")) == LandWin.LEAD:
+				race.holding += 1
+			elif String(e.get("type", "")) == LandWin.BROKEN:
+				race.broken += 1
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
 	var checks := {}
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
-		"by_land": r.get("by_land", false),
+		"by_land": r.get("by_land", false), "race": race,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
 		"pairs": r.get("pairs", {}),

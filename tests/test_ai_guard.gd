@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
-## Tickets 13, 14 and 18: the capital guard behind its switch (AIPlayer.guard; off in the game as it ships, the owner's choice in
-## docs/cloud-run-1217-ai.md). With it on, an enemy army three moves from the capital calls a host three moves out back to two,
+## Tickets 13, 14 and 18: the capital guard and its switch (AIPlayer.guard; on in games of three as the game ships,
+## docs/cloud-run-1222-landwin.md). With it on, an enemy army three moves from the capital calls a host three moves out back to two,
 ## where the near ring (two moves) can still bring it home in time; with it off the host goes about its business.
 
 const F := preload("res://tests/siege_fixtures.gd")
@@ -39,10 +39,13 @@ func _staged() -> Dictionary:
 
 
 func _host_ends(st: Dictionary, switch: String) -> Dictionary:
+	var shipped := [AIPlayer.guard, AIPlayer.guard_seats]
 	AIPlayer.guard = switch
+	AIPlayer.guard_seats = 2
 	var ai := AIPlayer.new()
 	var orders := ai.plan_orders(st.state, CROWN, SeededRNG.new(7), "normal")
-	AIPlayer.guard = ""
+	AIPlayer.guard = shipped[0]
+	AIPlayer.guard_seats = shipped[1]
 	var to := String(st.host_at)
 	for o in orders:
 		if o is MoveOrder and o.army_id == "kingdom-1":
@@ -50,8 +53,13 @@ func _host_ends(st: Dictionary, switch: String) -> Dictionary:
 	return {"d": _d(st.state, to, "crownkeep"), "notes": ai.last_plan_notes()}
 
 
-func test_the_switch_is_off_in_the_game_as_it_ships() -> void:
-	assert_eq(AIPlayer.guard, "", "nothing sets it but the bench")
+func test_the_guard_ships_on_for_games_of_three_only() -> void:
+	assert_eq([AIPlayer.guard, AIPlayer.guard_seats], ["guard", 3], "nothing sets them but the bench")
+	var ai := AIPlayer.new()
+	ai._begin(F.state([]), CROWN, SeededRNG.new(1), "normal")
+	assert_eq(int(ai._guard_now().reach), 2, "a game of two plays as it did")
+	ai._begin(GameState.create(5, [CROWN, CLANS, "candlewake"], {}, {}, [], "noonfork"), CROWN, SeededRNG.new(1), "normal")
+	assert_eq(int(ai._guard_now().reach), 3, "a game of three has it")
 	assert_eq(int(AIPlayer.GUARDS[""].reach), 2)
 
 

@@ -212,15 +212,18 @@ const LAND_STOP := 1000.0
 const LAND_REACH := 3
 const LAND_LAST_CHANCE := 0.15
 const LEAD_MARGIN := 2  # three seats: a rival this many provinces past the other is the one we march on (_objective_for)
-## Tickets 13, 14 and 18, the capital guard, behind a switch (12-17; the choice is the owner's, docs/cloud-run-1217-ai.md): how
-## many moves out _cover_capital looks. At 2 (the game as it ships) it reacts to an enemy army two moves from the capital; at 3
+## Tickets 13, 14 and 18, the capital guard, card ASC-GUARD-1212 (the owner's yes of 12-22, docs/cloud-run-1222-landwin.md): how
+## many moves out _cover_capital looks. At 2 (the guard off) it reacts to an enemy army two moves from the capital; at 3
 ## an enemy army three moves out, which could stand next to the capital before a host farther off could come back, calls our
 ## armies within three moves back to two. GUARD_NEED is the chance the far ring must reach before it stops calling armies home:
 ## "guard" asks for HOLD_TARGET as the near ring does, "guard_even" for an even chance (ticket 14's try 2, the weaker guard).
 const GUARD_OFF := {"reach": 2, "need": 0.0}
 const GUARDS := {"": GUARD_OFF, "guard": {"reach": 3, "need": 0.0}, "guard_even": {"reach": 3, "need": 0.5}}
-## The switch itself. Nothing in the game sets it: the bench does (tools/autoplay: ASCENDANT_AI=guard), to play both sides.
-static var guard := ""
+## The switch itself, and how many factions a game needs for it. On in games of three: with the land win to end stand-offs it halves the
+## capitals lost cheaply. Not in games of two, which no land win ends: there the Crown fell to 33% against the Candlewake and more games
+## stalled (guard_seats 2 turns it on there). "" turns it off everywhere. The bench plays both sides (ASCENDANT_AI=off|guard).
+static var guard := "guard"
+static var guard_seats := 3
 const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescuers are stronger
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
@@ -361,6 +364,11 @@ var _arrival := {}  # unit type id -> the hp a recruit of it arrives with
 # #94 stand-offs: read afresh from the state every plan, never carried over.
 var _standoff := {}  # standoff_info for us, or {} when there is no stand-off
 var _hunt := {}  # the enemy army a stand-off hunts (_choose_hunt): {"pid", "rate", "force"}, or {}
+## How the computer plays the race for land in games with the land win (docs/cloud-run-1222-landwin.md). "hold": AILand, which breaks a
+## rival's count with every army it takes (the capital's garrison last) and stands on the land its own count needs. "": the play from
+## 12-21 (_read_land, _land_bonus, _land_step). The bench sets it (ASCENDANT_LANDPLAY=off|hold) to play both.
+static var land_play := "hold"
+var _race := AILand.new()  # "hold": ai/ai_land.gd; nothing of it runs otherwise
 var _land: Dictionary = {}  # the land win as this plan reads it (_read_land), {} in every game without it
 var _sally_to := ""  # where the garrison sallies to this turn (_sally), or ""
 var _foe_cache := {}  # #131: _foe_side's cache of the foe summaries for _recruit_value, this plan only
@@ -405,15 +413,18 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		out.append(ResearchOrder.new(research))
 	_plan_standoff()  # #94: read from the state alone, every plan
 	_recruit_plan = _plan_recruits([])  # a fresh army, for judging next turn's garrison
+	_race.break_claim()  # a rival that wins by land when this turn ends comes before everything
 	_defend_capital()
 	if _state.sieges:
 		_sieges.defend_forts()  # M3c: our besieged forts (relief, sallies, leaving, holding)
 		_sieges.attack_forts()  # ...and enemy forts (storms, sieges, engines), in place of _strike_capitals
 	else:
 		_strike_capitals()
+	_race.march_on()  # the capital's defence may have held an army that breaks the count
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
+	_race.hold_claim()  # counting ourselves, stand on the land it needs
 	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_field_moves()
@@ -425,6 +436,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_magic.plan()  # M5-10: rituals from the armies that hold anyway, their gold set aside before the troops are planned (nothing without magic)
 	if _level != "easy":
 		_recruit_plan = _plan_recruits(_armies_ending_at(_me.capital))
+	_race.march_on()
 	_guard_holds()  # IND-1: no march into a garrison the armies going there together can't beat
 	out.append_array(_checked_moves())
 	out.append_array(_magic.checked(out))  # M5-10: the casts, after the moves they were planned around and before the recruits they were priced for
@@ -453,6 +465,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_fog.end()
 	_magic.end()
 	_wick.end()
+	_race.end()
 	return out
 
 
@@ -612,8 +625,9 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 	_land = {}
 	if _me == null:
 		return
-	if LandWin.in_play(state):
+	if LandWin.in_play(state) and land_play.is_empty():
 		_land = _read_land()
+	_race.attach(self)
 	if state.sieges:
 		_sieges.attach(self)  # M3c: forts and sieges (ai/ai_sieges.gd) for this plan
 	_fog.attach(self)  # M5-4: fog of war (ai/ai_fog.gd) for this plan; _collect_armies finds the top of the view
@@ -678,6 +692,7 @@ func _rebase(state: GameState) -> void:
 	_busy = {}
 	_collect_armies()
 	_foe_cache = {}
+	_race.read()
 	_build_ctx()  # a sacrifice can change unit numbers (Royal Armories, Veteran Levies)
 
 
@@ -935,10 +950,17 @@ func _cover_capital() -> void:
 		return  # AISieges.defend_forts' business
 	if not _land.is_empty() and bool(_land.last_chance):
 		return  # the land win: a rival wins when this turn ends unless its land is taken, so nobody is called home for next turn
+	if _race.breaking:
+		return  # the game ends this turn unless those armies march on, whatever stands near the capital
 	_cover_within(cap, 2)
-	# The capital guard (tickets 13, 14, 18), off unless the switch is set: the far rings, for every seat in every game.
-	for k in range(3, int(GUARDS.get(guard, GUARD_OFF).reach) + 1):
+	# The capital guard (tickets 13, 14, 18), on in games of guard_seats factions or more: the far rings.
+	for k in range(3, int(_guard_now().reach) + 1):
 		_cover_within(cap, k)
+
+
+## The guard this game is played with (GUARDS): off below guard_seats factions.
+func _guard_now() -> Dictionary:
+	return GUARDS.get(guard, GUARD_OFF) if _state.factions.size() >= guard_seats else GUARD_OFF
 
 
 ## One ring of _cover_capital: the enemy armies 2 to `k` moves from the capital (at the top of each sighting) could stand next to
@@ -970,8 +992,8 @@ func _cover_within(cap: Province, k: int) -> void:
 	var ready := _mine.filter(func(a): return _d(_end_of(a), cap.id) <= k - 1)
 	var recruits := _recruit_units()
 	var need: float = HOLD_TARGET[_level]
-	if k > 2 and float(GUARDS.get(guard, GUARD_OFF).need) > 0.0:
-		need = float(GUARDS[guard].need)
+	if k > 2 and float(_guard_now().need) > 0.0:
+		need = float(_guard_now().need)
 	var ratio := _cover_ratio(cap.id, recruits, ready, near)
 	if _rate_from_ratio(ratio) >= need:
 		return
@@ -980,8 +1002,8 @@ func _cover_within(cap: Province, k: int) -> void:
 	# 12-10, the capital cover over the siege pull (games of three, where a fallen capital puts the seat out; both newcomers took a
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
-	var over_sieges := EliminationRules.in_play(_state) or not guard.is_empty()  # ticket 13: with the guard on, in two-seat games too
-	var cands := _mine.filter(func(a): return _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
+	var over_sieges := EliminationRules.in_play(_state) or int(_guard_now().reach) > 2  # ticket 13: with the guard on, in two-seat games too
+	var cands := _mine.filter(func(a): return not _race.standing.has(a.id) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
@@ -1351,6 +1373,9 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		var toward := _land_step(g, claimed)
 		if not toward.is_empty():
 			return toward
+	var racing := _race.land_step(here, armies, claimed)  # near the share, the nearest province before massing
+	if not racing.is_empty():
+		return racing
 	if is_main:
 		return _advance(g, objective)
 	if not _hunt.is_empty() and _d(here, String(_hunt.pid)) <= 1:
@@ -1390,7 +1415,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if p == null or p.owner == _fid or claimed.has(n) or not _foes_at(n).is_empty():
 			continue
 		var land := _land_bonus(p)  # the land win: 0.0 in every game without it
-		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE:
+		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p):
 			continue
 		if land < LAND_STOP and not _safe_at(g.armies, n):
 			continue
@@ -1406,7 +1431,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score = float(p.income) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
-		score += land
+		score += land + _race.capture_bonus(p)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
@@ -1690,6 +1715,7 @@ func _objective_for(from_id: String) -> String:
 				if o.id != f.id and land >= _land_of(o.id) + LEAD_MARGIN:
 					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
 					break
+			d -= _race.nearer(f.id)  # a rival close to winning by land, nearer still
 		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
 		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
 			best = p.id
