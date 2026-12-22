@@ -12,6 +12,7 @@ dropped in favour of 1221's. Only what 1221 lacked was carried over.
 | `last-turn-side-by-side.jpg` | the same turn of the same game without the rule and with it: the last turn to stop a rival | "None of your armies stands next to their land" is true but leaves you nothing to do; it could name the nearest army |
 | `first-warning-and-results.jpg` | the "close" notice two turns earlier, and the results screen, headline "wins by land" | the results paragraph buries why the game ended in a wall of builds and mandates |
 | `your-own-hold.jpg` | your own last turn to hold on, naming which of your provinces a rival could march on | says who is near, not how likely each is to fall |
+| `clans-build-proposal.jpg` | the build screen, Blood of the Fang as shipped and with the proposal | still labelled "balanced" while spending 9 of its 10 power; it would need a new label |
 | `four-cells.png` | 1221's computer against this lane's, guard off and on, 120 games each | the Clans' 25.8% is one win over the floor |
 
 ## HANDOFF (kept current)
@@ -24,14 +25,14 @@ pictures and the two-seat bench rows changed after it.
 | "The land win's notice comes when someone gets close..." | screens only: a "close" notice, where to act, How to play corrected | revert it |
 | "A second way for the computer to play..." and "The computer plays the race..." | `ai/ai_land.gd`, then switched on | `AIPlayer.land_play = ""` |
 | "The capital guard is on in games of three" | the guard, in games of three only | `AIPlayer.guard = ""` |
-
 | "The rivals' plaque keeps off the toolbar...", "The rivals' tags always give the land line their row" | screens only; the results headline says "by land" | revert |
 | "Losing a province no longer wipes the warning...", "A rival one province short ... is said every turn" | screens only | revert |
-| "A proposal, off: ... Clan Moot" | **off**; the Clans fix, waiting for Alex | on: `AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT` |
+| "A proposal, off: ... Clan Moot" | **off**; the first Clans fix, overtaken by the next row | on: `AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT` |
+| "A proposal, off: the Clans' two weak builds also take Heavy Tithes" | **off**; the better fix, waiting for Alex | on: `RulerRules.tithed_clans = true` |
 
 The land win itself is 1221's, switched by the "Win by land" box on the new game screen (`NewGameScreen.LAND_WIN_DEFAULT`).
 
-**Next, if picked up:** Alex's calls below; stronger Blood of the Fang and Beast-God Unbound builds; the UI list under "The fresh players".
+**Next, if picked up:** Alex's calls below; the UI list under "The fresh players".
 
 ## For Alex
 
@@ -40,11 +41,11 @@ The land win itself is 1221's, switched by the "Win by land" box on the new game
    there. **My pick: leave it so.** To have it everywhere: `AIPlayer.guard_seats = 2`.
 2. **Winning by land is now the usual ending:** 110 of 120 computer games of three, and in 61 of them nobody had been put out. **My pick:
    play one before deciding whether that is too common.** The numbers are at the top of `rules/land_win.gd`.
-3. **The Clans** are at 25.8% in games of three, one win over the floor. The best lift I found is off, waiting for you: when their
-   computer rolls Blood of the Fang (one of its two weak builds), it plays Clan Moot instead. That gives Crown / Clans / Candlewake
-   35.0 / 29.2 / 35.0. It is four more wins in the 39 games it touches, which could be luck, and computer Clans would then show only two of
-   their three builds in games of three. **My pick: leave it off and strengthen the two weak builds instead**, because the switch hides a
-   weak build rather than fixing it, and people can still pick that build.
+3. **The Clans: turn on Heavy Tithes for their two weak builds?** Beast-God Unbound and Blood of the Fang would each also take that mandate,
+   for people and the computer alike. It is built and off. In games of three the Clans go from 25.8 to 34.2%, and against the Candlewake
+   alone from 37% (too low) to 53%. Nobody leaves their band. The cost: Beast-God Unbound keeps 6 power instead of 10, so it is no longer
+   the build that spends nothing, and Blood of the Fang's ruler keeps 1 instead of 5. **My pick: yes.** To turn it on:
+   `RulerRules.tithed_clans = true`. This replaces my earlier idea of swapping one build for Clan Moot, which stays off.
 4. **Harvest, in five lines, so you can decide whether to delete it.**
    - Harvest is the Candlewake ruler power that raises dead fighters after a won battle: 1 or 2 of them today, as your design says.
    - The alternate set raised it to 8 or 9 (3 from a Free Hold), and made the Candlewake computer spend less on recruits to match.
@@ -149,7 +150,7 @@ So staying home is a symptom: they are too weak to go out. The code is out; the 
 | Iron Discipline to Blood Frenzy | 10 |
 | **the whole of Clan Moot** | **13** |
 
-No single swap does it. The whole build does, and it is the smallest change found that lifts them with both rivals in band:
+No single swap does it. Swapping in the whole build does, with both rivals in band:
 
 | 120 games of three | shipped | **with the proposal** |
 |---|---|---|
@@ -159,7 +160,40 @@ No single swap does it. The whole build does, and it is the smallest change foun
 | stalls; median; games over 40 turns | 1; 25; 18 | 1; 25; 14 |
 | cheap capital falls; won by land | 27; 110 | 29; 110 |
 
-**This is not a clean fix.** All of the gain is on the second seed set, and four wins in 39 is within chance.
+That was not a clean fix: all of the gain is on the second seed set, and four wins in 39 is within chance. The next one is better.
+
+### What works: money, not land
+
+Clan Moot's lead is made in the first three turns: 5.7 provinces against 3.2, and 47 gold a turn against 28. After that no free land is left.
+So each weak build was given one more mandate, one at a time, and the games that had dealt it were replayed:
+
+| Clans wins | shipped | + Sworn Vassals (land) | **+ Heavy Tithes (gold)** |
+|---|---|---|---|
+| Blood of the Fang, 39 games | 9 (23%) | 10 | **12 (31%)** |
+| Beast-God Unbound, 44 games | 7 (16%) | 6 | **14 (32%)** |
+
+Land alone did nothing; the extra gold did. No third attempt was needed.
+
+| 120 games of three | shipped | **both builds with Heavy Tithes** |
+|---|---|---|
+| wins Crown / Clans / CW (25-42%) | 35.8 / 25.8 / 37.5 | 35.8 / **34.2** / 29.2 |
+| seeds 1-60 | 35.0 / 28.3 / 36.7 | 36.7 / 35.0 / 28.3 |
+| seeds 61-120 | 36.7 / **23.3** / 38.3 | 35.0 / 33.3 / 30.0 |
+| wins by seat (25-42%) | 30.8 / 38.3 / 30.0 | 31.7 / 38.3 / 29.2 |
+| stalls; median; games over 40 turns | 1; 25; 18 | 1; 25; 12 |
+| cheap capital falls; won by land | 27; 110 | 25; 111 |
+
+| duels, 60 games a pair (40-60%) | shipped | **both builds with Heavy Tithes** |
+|---|---|---|
+| Clans - Candlewake | Clans **37%**; median 20; 3 unfinished | Clans 53%; 24; 0 |
+| Crown - Clans | Crown 53%; 20; 1 | Crown 42%; 21; 0 |
+| Crown - Candlewake | Crown 42% | not touched by it |
+| Blood of the Fang in both | 9 of 51 (18%) | 21 of 52 (40%) |
+| Beast-God Unbound in both | 20 of 31 (65%) | 26 of 34 (76%) |
+
+**What to watch.** Beast-God Unbound was already strong in duels and gets stronger. The Crown at 42% against the Clans is near its floor.
+Changing only Blood of the Fang is the smaller step: about 39 / 28 / 32 in games of three and Clans 47% against the Candlewake, but
+Beast-God Unbound then stays at 16% in games of three.
 
 ## The fresh players
 
@@ -200,6 +234,9 @@ rivals." with:
 > Games of three (12-22): the last faction standing, or two thirds of the land at the end of two turns in a row (12 of Noonfork's 18).
 > Games of two are unchanged.
 
+**`design/M2_RULER.md` §6.1, only if you turn Heavy Tithes on.** In the preset table: `beast_god_unbound` mandates "Heavy Tithes", kept 6;
+`blood_of_the_fang` mandates "Iron Discipline, Drilled Ranks, Heavy Tithes", kept 1.
+
 **`design/M2_RULER.md` §5.3**, after "both falling in the same turn is a draw":
 
 > That is a game of two. In a game of three a fallen capital puts its faction out, and a faction can also win by land. A ruler's death
@@ -210,6 +247,8 @@ rivals." with:
 - No person has played this.
 - The Clans proposal was measured by replaying the 39 games it touches; the other 81 are the shipped rows. Three were replayed from the
   switch itself and matched.
+- Heavy Tithes for the weak builds was not benched on generated maps, with the guard on in duels, or played by a person. Its wins in
+  games of three are ten more in 83, on the same seeds the weakness was found on.
 - Older script errors seen in the bench logs, not from this lane and not traced: `find_faction` on Nil, `forecast.gd:961`.
 - The two-seat cells with the guard ON are from the old line; with it off they were replayed on this tree and match exactly.
 - This play was not benched on 1221's generated maps, nor with the computer on Easy.
