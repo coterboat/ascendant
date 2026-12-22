@@ -7,7 +7,8 @@ Branch `claude/ascendant-1221` (from `claude/ascendant-present-1221`). Not merge
 - **Playable now:** the merged game with F2 Playtest Notes; warnings before you lose an army or your capital; games of three that end
   (win by land); a new map every game (New game, Map, New land for two or three); trees, houses and soldiers with their textures back.
 - **Done:** Part 0, Part 1, Part 2 items 1, 2 (win by land on, guard off), 3, and generated maps from item 4.
-- **Running when last written:** the full suite on 5c4a78e.
+- **Checked:** full suite on 5c4a78e: 240 files, 2603 passed, 3 failed. All three were tests that needed to know about the new work (the win by
+  land's two announcements, the map maker's fixed capital names); fixed after it and those files rerun clean. Compile check: 666 scripts, 0 failed.
 - **Next:** the Clans in games of three (needs unit numbers, so Alex's call).
 - **Tools:** `tools/test_parallel.sh OUT [names]` (the suite in parts; run it in a worktree nobody edits), `tools/export_windows.py`.
 
