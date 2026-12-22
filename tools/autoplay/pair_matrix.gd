@@ -14,7 +14,8 @@ extends RefCounted
 ## card ASC-HARVEST-1211: a ruler without it, Mother Tallow, harvests nothing by rule and no longer dilutes the share; the Red Wake's
 ## 20-30% reads over the same games, and the matrix judges only 10-20%); W4 the median count of its provinces at the Wake-Line or deeper after turn 12 is 2
 ## or more, and the Wake's gold is at most 10% of its income; W5 the median decisive game 10-16 turns in the Candlewake pairs; W6
-## the Risen 10-20% of its force. Each W band is read over the games of the pairs that seat the Candlewake.
+## the Risen 10-20% of its force; P1c each side of its fork (the Golden and the Red Wake) 40-60% of the decisive games it was sworn in
+## (CW-11). Each W band is read over the games of the pairs that seat the Candlewake.
 
 const Simulator := preload("res://tools/autoplay/simulator.gd")
 
@@ -34,6 +35,9 @@ const W5_BAND := [10.0, 16.0]
 ## W5 restated 2026-12-10: a Candlewake pair's median decisive game within this many turns of the Crown-Clans control's.
 const W5_WITHIN := 3.0
 const W6_BAND := [0.10, 0.20]
+const P1C_BAND := [0.40, 0.60]
+## The side of the Candlewake's fork whose Harvest band is its own (§9: 20-30%).
+const RED_WAKE := "red_wake"
 
 
 ## The pairs: [[a, b]] for every two factions in FactionData.ids() order (Crown-Clans, Crown-Candlewake, Clans-Candlewake).
@@ -65,7 +69,7 @@ static func play_cell(cell: Dictionary, seeds: Array, turn_cap: int = Simulator.
 
 
 ## What the matrix keeps of a play_game result: {"cell", "pair", "seed", "seats", "finished", "draw", "winner", "turns", "builds",
-## "problems" (violations, session and script errors), "wick": {faction id: the Wick log with "cap_turns" folded to "cap_armies"
+## "fork" (the side of its path the Candlewake swore to, "" for none; absent in results saved before 12-22), "problems" (violations, session and script errors), "wick": {faction id: the Wick log with "cap_turns" folded to "cap_armies"
 ## (armies alive W2_MIN_TURNS turns or more), "cap_over" (those at the cap in more than W2_CAP_SHARE of them) and "cap_max"}}.
 static func slim(r: Dictionary, cell: Dictionary) -> Dictionary:
 	var wick := {}
@@ -90,6 +94,7 @@ static func slim(r: Dictionary, cell: Dictionary) -> Dictionary:
 	return {"cell": str(cell.id), "pair": str(cell.pair), "seed": int(r.seed), "seats": Array(r.seats).duplicate(),
 		"finished": bool(r.finished), "draw": bool(r.draw), "winner": str(r.winner), "turns": int(r.turns),
 		"builds": Dictionary(r.get("builds", {})).duplicate(),
+		"fork": str(Dictionary(Dictionary(r.get("paths", {})).get(WAKE, {})).get("branch", "")),
 		"problems": Array(r.violations).size() + Array(r.errors).size() + Array(r.script_errors).size(), "wick": wick}
 
 
@@ -177,6 +182,23 @@ static func wick_bands(results: Array, faction_id: String = WAKE) -> Dictionary:
 		"w5": float(Simulator.stats_of(lengths).median), "w5_games": lengths.size()}
 
 
+## P1c over slim results: {side of the fork: {"decisive", "wins", "share", "ok"}} for each side the Candlewake swore to, {} where no result
+## says (saved before 12-22). Each side also has "w3", Harvest's share of its force in the games whose ruler has it (-1: none).
+static func forks(results: Array) -> Dictionary:
+	var out := {}
+	for r in results:
+		var side := str(r.get("fork", ""))
+		if side.is_empty():
+			continue
+		if not out.has(side):
+			var rs := results.filter(func(x): return str(x.get("fork", "")) == side)
+			var t := tally(rs)
+			var wk := wick_bands(rs)
+			out[side] = {"decisive": int(t.decisive), "wins": int(t.wins.get(WAKE, 0)), "share": share(t, WAKE), "ok": _in(share(t, WAKE), P1C_BAND),
+				"w3": float(wk.w3) if int(wk.w3_games) > 0 else -1.0}
+	return out
+
+
 ## Whether `faction_id`'s ruler in the slim result `r` has Harvest, from the ruler's data (its ability is "harvest", as WickRules.harvest
 ## reads it), by the build the game recorded for it (a preset id or an explicit build). False with no build recorded.
 static func has_harvest(r: Dictionary, faction_id: String) -> bool:
@@ -211,6 +233,7 @@ static func judge(results: Array) -> Dictionary:
 		j.problems += int(r.get("problems", 0))
 	var wk := wick_bands(results)
 	j.wick = wk
+	j["forks"] = forks(results)
 	if int(wk.games) > 0:
 		j.w["W1"] = _in(float(wk.w1), W1_BAND)
 		j.w["W2"] = _in(float(wk.w2), W2_BAND) and int(wk.w2_over) == 0
@@ -285,5 +308,12 @@ static func to_markdown(j: Dictionary, seeds_text: String = "") -> String:
 			Simulator._num(wk.w4_wake), wk.w4_games, _pct(float(wk.w4_cost)), _mark(bool(j.w.W4))])
 		L.append("- **W5** median decisive game %s turns (%d decisive games; design band 10-16): %s" % [Simulator._num(wk.w5), wk.w5_games, _mark(bool(j.w.W5))])
 		L.append("- **W6** the Risen %s of the force (band 10-20%%): %s" % [_pct(float(wk.w6)), _mark(bool(j.w.W6))])
+	var sides: Dictionary = j.get("forks", {})
+	if not sides.is_empty():
+		var ids := sides.keys()
+		ids.sort()
+		L.append("- **P1c** each side of their path (band 40-60%% of its decisive games): %s" % "; ".join(ids.map(func(id): return "%s %s (%d of %d; Harvest %s%s): %s" % [
+			String(AscensionRules.branch_data(id).get("name", id)), _pct(float(sides[id].share)), sides[id].wins, sides[id].decisive, _pct(float(sides[id].w3)),
+			", band 20-30%" if id == RED_WAKE else "", _mark(bool(sides[id].ok))])))
 	L.append("- **C3:** %s. **Problems** (invariant violations, session and script errors): %d." % [_mark(bool(j.c3_ok)), j.problems])
 	return "\n".join(L)
