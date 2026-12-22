@@ -18,6 +18,13 @@ class_name BuildPresetData
 ## court now taxes instead of arming: Heavy Tithes and King's Roads, keeping 4 (the Ever-Regent's ability stays at rank 2),
 ## and its computer buys Royal Armories, then Veteran Levies, by sacrifice. The PR for #183 has the runs behind it.
 
+## 12-22, a proposal for Alex, OFF (docs/cloud-run-1222-landwin.md, "Why the Clans fall behind"): the Clans' two weak builds also take Heavy
+## Tithes. Blood of the Fang then keeps 1 power instead of 5, Beast-God Unbound 6 instead of 10. RulerRules.tithed_clans turns it on.
+const TITHED_CLANS := {
+	"beast_god_unbound": ["heavy_tithes"],
+	"blood_of_the_fang": ["iron_discipline", "drilled_ranks", "heavy_tithes"],
+}
+
 const BALANCED := "balanced"
 
 ## CW-2 (#253, design/CANDLEWAKE.md §4.4): the Candlewake's presets, behind their faction's preview (FactionData.

@@ -99,7 +99,7 @@ static func ability_data(ruler_id: String) -> Dictionary:
 static func preset_data(preset_id: String) -> Dictionary:
 	for table in [BuildPresetData.PRESETS, BuildPresetData.PREVIEW_PRESETS]:  # CW-2: and the presets behind a preview
 		for fid in table:
-			for p in table[fid]:
+			for p in _as_played(table[fid]):
 				if p.id == preset_id:
 					var out: Dictionary = p.duplicate(true)
 					out["faction"] = fid
@@ -147,7 +147,18 @@ static func presets_for(faction_id: String) -> Array:
 
 ## `faction_id`'s preset rows: BuildPresetData.PRESETS, or (CW-2) its preview's.
 static func _preset_rows(faction_id: String) -> Array:
-	return BuildPresetData.PRESETS.get(faction_id, BuildPresetData.PREVIEW_PRESETS.get(faction_id, []))
+	return _as_played(BuildPresetData.PRESETS.get(faction_id, BuildPresetData.PREVIEW_PRESETS.get(faction_id, [])))
+
+
+## A proposal, off: the Clans' two weak presets also take Heavy Tithes (BuildPresetData.TITHED_CLANS), for people and the computer alike.
+## A game's builds are fixed and recorded at its start, so saves don't move with it. The bench sets it (ASCENDANT_BUILDS=tithes).
+static var tithed_clans := false
+
+
+static func _as_played(rows: Array) -> Array:
+	if not tithed_clans:
+		return rows
+	return rows.map(func(p): return p.merged({"mandates": BuildPresetData.TITHED_CLANS.get(p.id, p.mandates)}, true))
 
 
 ## Id of the faction's balanced preset: the build a game with rulers gives a faction that chose none.

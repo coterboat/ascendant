@@ -303,3 +303,26 @@ func test_from_dict_rejects_bad_ruler_data_in_plain_language() -> void:
 		var army: Dictionary = d.armies[0]
 		army.commander = {"type_id": "ever_regent", "current_hp": 22, "owner": "kingdom"}
 	_rejects(ruler_as_commander, "Rulers are not commanders")
+
+
+func test_heavy_tithes_for_the_clans_weak_builds_is_a_proposal_and_off() -> void:
+	assert_false(RulerRules.tithed_clans, "off: nothing in the game sets it")
+	var crown := RulerRules.presets_for("kingdom")
+	var moot := RulerRules.preset_build("clan_moot")
+	var played := {"beasts": RulerRules.preset_build("blood_of_the_fang")}
+	RulerRules.tithed_clans = true
+	for want in [["beast_god_unbound", 6], ["blood_of_the_fang", 1]]:
+		assert_true(RulerRules.preset_build(want[0]).mandates.has("heavy_tithes"), "%s takes Heavy Tithes" % want[0])
+		assert_eq(RulerRules.build_errors("beasts", want[0]), [], "%s is still legal" % want[0])
+		assert_eq(RulerRules.kept_after(want[0]), want[1], "%s keeps less" % want[0])
+		var p: Dictionary = RulerRules.presets_for("beasts").filter(func(x): return x.id == want[0])[0]
+		assert_eq(p.mandates, RulerRules.preset_build(want[0]).mandates, "the build screen's list agrees")
+	assert_eq(RulerRules.presets_for("kingdom"), crown, "the Crown's are as they were")
+	assert_eq(RulerRules.preset_build("clan_moot"), moot, "and Clan Moot")
+	var text := RulesCodex.text("build_presets")
+	assert_true(text.contains("the Great Thornmane with Heavy Tithes, keeping 6"), "the Codex says so")
+	assert_true(text.contains("Iron Discipline, Drilled Ranks and Heavy Tithes, keeping 1"), "for both")
+	var s := GameState.with_rulers(7, played, [])
+	assert_eq(Array(s.find_faction("beasts").mandates), ["iron_discipline", "drilled_ranks"], "a game's recorded build is its own")
+	RulerRules.tithed_clans = false
+	assert_false(RulesCodex.text("build_presets").contains("keeping 6"), "off again: as it was")

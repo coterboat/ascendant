@@ -1537,12 +1537,22 @@ static func text(id: String) -> String:
 	return text_for(id, shown_factions, shown_map)
 
 
+const TITHED_CLANS_TEXT := [
+	["one keeps all its power", "one keeps all or most of its power"],
+	["the Great Thornmane, no mandates", "the Great Thornmane with Heavy Tithes, keeping 6"],
+	["Iron Discipline and Drilled Ranks, keeping 5", "Iron Discipline, Drilled Ranks and Heavy Tithes, keeping 1"],
+]
+
+
 ## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
 ## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
 ## Maps: on any map but the default (`map_id`), the forts list is that map's own forts and capitals (MapRegistry.forts).
 static func text_for(id: String, factions: Array, map_id: String = "") -> String:
 	var t := String(entry(id).get("text", ""))
+	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
+		for change in TITHED_CLANS_TEXT:
+			t = t.replace(change[0], change[1])
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t
