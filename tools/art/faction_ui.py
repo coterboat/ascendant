@@ -146,10 +146,10 @@ def edge(faction):
         img = Image.new("RGBA", (n, 48), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         wax = (0xCF, 0xC6, 0xB4)
-        d.rectangle((6, 3, n - 7, 4), fill=wax + (140,))
-        for x, h, a, w in ((10, 8, 150, 1), (22, 4, 110, 1), (31, 12, 160, 2), (47, 5, 120, 1), (58, 3, 100, 1), (70, 9, 150, 1), (83, 5, 120, 2), (100, 7, 140, 1)):
+        d.rounded_rectangle((5, 2, n - 6, 5), radius=2, fill=wax + (150,))  # the pooled edge
+        for x, h, a, w in ((13, 8, 165, 3), (36, 10, 175, 3), (55, 5, 140, 2), (79, 9, 170, 3), (98, 6, 150, 2)):  # five fat runs, none past 5 logical px
             d.rounded_rectangle((x - w, 3, x + w, 3 + h), radius=w, fill=wax + (a,))
-            d.ellipse((x - w - 1, 3 + h - 2, x + w + 1, 3 + h + 2), fill=wax + (a,))
+            d.ellipse((x - w - 1, 3 + h - 3, x + w + 1, 3 + h + 2), fill=wax + (a,))
         d.rectangle((4, 42, n - 5, 44), fill=(0, 0, 0, 90))
     img.save(os.path.join(OUT, faction, "edge.png"))
 
