@@ -140,6 +140,8 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	if not ai_switch.is_empty():
 		AIPlayer.guard = "" if ai_switch == "off" else ai_switch
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
+	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
+	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play
@@ -276,7 +278,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		var forced: Array = options.get("builds", [])
 		for i in seat_factions.size():
 			var fid := str(seat_factions[i])
-			var rolled := AIPlayer.choose_build(null, fid, rngs[i])  # the seat RNG's first draw, as in AISeat
+			var rolled := AIPlayer.choose_build(null, fid, rngs[i], seat_factions.size())  # the seat RNG's first draw, as in AISeat
 			var pick = forced[i] if i < forced.size() else ""
 			if (pick is String and pick.is_empty()) or pick == null:
 				builds[fid] = rolled

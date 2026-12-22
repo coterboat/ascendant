@@ -456,6 +456,13 @@ func relayout() -> void:
 	layout_changed.emit()
 
 
+## The opponent plaque keeps to two rows: while the land win's line shows, the rivals' tags give it their row. With three the plaque came
+## down over the system row's last buttons (two newcomers, 12-22).
+func fit_opponents() -> void:
+	for under in opponent_slot.find_children("Under", "HBoxContainer", true, false):
+		under.visible = not land_label.visible
+
+
 ## UI-CLUTTER (#238): the tray and the seal keep inside the bottom band left of an open Chronicle: the tray's strip gets what the band
 ## leaves beside the seal (less the tray's own padding and gold), and shows the tokens that fit. It ran off the window's left edge before.
 func _fit_tray(band_w: float) -> void:

@@ -773,7 +773,11 @@ func announce_losses() -> String:
 		lines.append(String(l.text))
 	var text := "%s Its income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines) if lost.size() == 1 \
 		else "%s Their income and recruits are theirs now; the turn report and the Chronicle say how." % " ".join(lines)
-	show_notice("Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size(), text)
+	var title := "Province lost" if lost.size() == 1 else "%d provinces lost" % lost.size()
+	if turn_notice_up():
+		_add_notice(title, text)  # newcomer round 20: it wiped the notice before it, a rival one turn from winning by land
+	else:
+		show_notice(title, text)
 	_mark_turn_notice()
 	var own := session.state_for(fid).find_faction(fid)
 	if own != null and lost.any(func(l): return String(l.province) == own.capital):
@@ -1093,7 +1097,7 @@ func announce_transformation() -> String:
 
 ## The land win: while a faction holds the two thirds, each turn start says who wins when, and what stops it (LandWin.countdown), once
 ## per seat and turn, with the war horn when it is a rival. Before that, once each time a faction comes within LandWin.NEAR of the share,
-## that it is close (Forecast.land_alert, on the person's own view). Returns the notice's text, or "".
+## that it is close, and every turn a rival stays one province short (Forecast.land_alert, on the person's own view). Returns the notice's text, or "".
 var _land_noticed := {}
 var _land_close := {}  # "<faction id>|<session>" -> the faction last said to be close, until nobody is
 
@@ -1108,7 +1112,9 @@ func announce_land() -> String:
 	if c.is_empty():
 		_land_close.erase(seat_key)
 		return ""
-	if _land_noticed.has(key) or (String(c.stage) == "close" and String(_land_close.get(seat_key, "")) == String(c.faction)):
+	# newcomer round 21: a rival one province short is said every turn it stays so, not only on the way there
+	var one_short := not bool(c.mine) and LandWin.land(map.state, String(c.faction)) >= LandWin.need(map.state) - 1
+	if _land_noticed.has(key) or (String(c.stage) == "close" and not one_short and String(_land_close.get(seat_key, "")) == String(c.faction)):
 		return ""
 	_land_noticed[key] = true
 	_land_close[seat_key] = String(c.faction)
@@ -2413,6 +2419,7 @@ func _refresh_opponent_labels() -> void:
 		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
 		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
 		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
+	hud.fit_opponents()
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
 		var name_label := stack.find_child("OpponentName", true, false) as Label

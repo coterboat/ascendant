@@ -79,6 +79,13 @@ func test_the_screen_says_close_once_and_the_count_with_the_horn() -> void:
 	assert_true(game.announce_land().contains("If they hold 12"), "close, said")
 	game._land_noticed.clear()  # as on the next turn
 	assert_eq(game.announce_land(), "", "and not again while it stays so")
+	_give(game.session._state, CLANS, 11)
+	game.session._fog_cache = {}
+	game.map.state = game.session.state_for(CROWN)
+	assert_true(game.announce_land().contains("They hold 11"), "one province short: said")
+	game._land_noticed.clear()
+	assert_true(game.announce_land().contains("They hold 11"), "and said again each turn it stays so")
+	game._land_noticed.clear()
 	_give(game.session._state, CLANS, 12)
 	game.session._state.land_held = {CLANS: 1}
 	game.session._fog_cache = {}
@@ -86,9 +93,57 @@ func test_the_screen_says_close_once_and_the_count_with_the_horn() -> void:
 	var horns := game.horn_plays
 	assert_true(game.announce_land().contains("Take a province from them"), "then the count")
 	assert_eq(game.horn_plays, horns + 1, "with the war horn")
+	# the plaque keeps to two rows, so it never comes down over the system row
+	var hud := game.map.table()
+	game._refresh_opponents()
+	assert_true(hud.land_label.visible, "the line shows")
+	var tags := hud.opponent_slot.find_children("Under", "HBoxContainer", true, false)
+	assert_eq(tags.size(), 2)
+	assert_true(tags.all(func(t): return not t.visible), "the tags give the line their row")
+	hud.land_label.visible = false
+	hud.fit_opponents()
+	assert_true(tags.all(func(t): return t.visible), "and come back when the line goes")
 	game.free()
 	Board3D.active_map = was_map
 	Board3D._terrain = was_land
+
+
+func test_losing_land_does_not_wipe_the_warning() -> void:
+	# Newcomer round 20: a rival stood one province short, a province was lost the same turn, and only the loss was on screen.
+	var was_map := Board3D.active_map
+	var was_land: RefCounted = Board3D._terrain
+	Board3D.active_map = NOON
+	Board3D._terrain = null
+	var game := load(GAME_SCENE).instantiate() as GameScreen
+	game.autosave_enabled = false
+	var s := _state()
+	_give(s, CLANS, 12)
+	s.land_held = {CLANS: 1}
+	var session := GameSession.new(s, THREE, SEED, StubBattleResolver.new(), {CLANS: "normal", WAKE: "normal"})
+	assert_eq(game.load_game(SaveGame.make(session, SaveGame.computer_snapshot(AISeat.new(session, SEED), session), SaveGame.MANUAL, "Land", 0)), "")
+	game.session._report_turn = 1
+	game.session._report = [{"type": "captured", "phase": "capture", "provinces": ["goldmead"], "factions": [CLANS, CROWN], "armies": [], "cause": "",
+		"numbers": {"income": 9, "is_capital": false}, "text": "The Thornmane Clans captured Goldmead from the Aurel Crown.", "codex": "capture"}]
+	game._on_notice_ok()
+	game._land_noticed.clear()
+	game._losses_noticed.clear()
+	game.announce_turn_start()
+	assert_true(game.notice_title.text.contains("unless they lose land") and game.notice_title.text.contains("Province lost"), game.notice_title.text)
+	assert_true(game.notice_label.text.contains("Take a province from them"), game.notice_label.text)
+	game.free()
+	Board3D.active_map = was_map
+	Board3D._terrain = was_land
+
+
+func test_the_results_headline_says_by_land() -> void:
+	var s := _state()
+	_give(s, CLANS, 12)
+	s.land_held = {CLANS: 2}
+	var v := VictoryCheck.summary(s, THREE, VictoryCheck.check(s, THREE), 2, 2, 0)
+	var screen := VictoryScreen.new()
+	screen.show_victory(v, s, THREE)
+	assert_eq(screen.headline_label.text, "Thornmane Clans wins by land")
+	screen.free()
 
 
 func test_how_to_play_knows_both_ways_to_win() -> void:

@@ -530,7 +530,9 @@ static func choose_branch(game_seed: int, seat: int, preset_id: String, faction_
 ## screen (BuildScreen.computer_preset), AISeat and the autoplay all pick through here, so the presets
 ## on screen and the computer's builds are the same data. `state_or_faction` may be the GameState, the
 ## Faction or null; the presets come from data/build_presets.gd. {} (and no draw) for a faction without presets.
-static func choose_build(state_or_faction, faction_id: String, rng: SeededRNG) -> Dictionary:
+## `seats` is how many factions the game has: in games of three a rolled preset is swapped by three_seat_builds, after the draw, so the
+## seat's dice are the same either way.
+static func choose_build(state_or_faction, faction_id: String, rng: SeededRNG, seats: int = 2) -> Dictionary:
 	var fid := faction_id
 	if fid.is_empty() and state_or_faction is Faction:
 		fid = state_or_faction.id
@@ -539,7 +541,17 @@ static func choose_build(state_or_faction, faction_id: String, rng: SeededRNG) -
 	var presets := RulerRules.presets_for(fid)
 	if presets.is_empty() or rng == null:
 		return {}
-	return RulerRules.preset_build(String(presets[rng.randi_range(0, presets.size() - 1)].id))
+	var rolled := String(presets[rng.randi_range(0, presets.size() - 1)].id)
+	if seats >= EliminationRules.MIN_SEATS:
+		rolled = String(three_seat_builds.get(rolled, rolled))
+	return RulerRules.preset_build(rolled)
+
+
+## A proposal for the owner, off (docs/cloud-run-1222-landwin.md, "Why the Clans fall behind"): which preset a computer plays in a game of
+## three instead of the one it rolled, {rolled preset id: played preset id}. Set it to CLANS_PLAY_MOOT and the Clans' computer plays Clan
+## Moot whenever it rolls Blood of the Fang: 25.8 to 29.2% of 120 games, both rivals and every seat in band. People's builds never change.
+const CLANS_PLAY_MOOT := {"blood_of_the_fang": "clan_moot"}
+static var three_seat_builds := {}
 
 
 ## The preset `faction_id` plays (BuildPresetData, with "faction"): the one whose ruler and pre-game
