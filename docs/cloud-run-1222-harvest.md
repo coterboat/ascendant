@@ -12,11 +12,11 @@ the same dice under each rule, so what differs is the design. Staged for the pic
 | picture | shows | what is still wrong |
 |---|---|---|
 | `1_today_vs_reaping.jpg` | two rise today, nine under the Reaping | nothing on the map says it happened: only the army is bigger |
-| `2_today_vs_unburied.jpg` | nine dead lie there, and the card says what a quiet turn raises and costs | the chip is small at whole-map zoom |
-| `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners greyed out | the greyed buttons still show a price, and the reason is only on hover |
-| `4_unburied_raise.jpg` | the army stays a quiet turn: five rise for 20 gold, four are left | the raise has no picture of its own on the board, only a smaller count and a bigger army |
-| `5_unburied_burial.jpg` | the Crown's card says how to bury; a turn later the field is clear | burying is automatic, so a player may do it without knowing (the corner plaque is wrong: the seat was swapped for the picture) |
-| `6_chart.jpg` | the designs after tuning, 60 games of three each | seeds 1-60 only, and games of three only: one on one is in the table; the Reaping was never tuned; the shaded 15-25 is this lane's reading of "about 20%" |
+| `2_today_vs_unburied.jpg` | nine dead lie there, and the card says what a quiet turn raises and costs | the card needs six lines to say it, and pushes the armies off the bottom |
+| `3_today_vs_procession.jpg` | the recruit list: Wickwardens and Gleaners say "they only rise", with no price | two dead rows sit at the top of the list all game |
+| `4_procession_raise.jpg` | the army stays a quiet turn: seven rise for 28 gold, two as Gleaners; the map says "7 rose" beside "2 dead" | the mark is a small word and icon, not a moment: no crows lift, nobody stands up |
+| `5_procession_burial.jpg` | the Crown's card says how to bury; a turn later the map says "9 buried" | burying is automatic, so a player may do it without knowing (the corner plaque says "vs Aurel Crown" because the seat was swapped for the picture) |
+| `6_chart.jpg` | the designs' shares and win rates, games of three and one on one | the shaded 15-25 is this lane's reading of "about 20%" |
 
 ## HANDOFF (kept current)
 
@@ -308,7 +308,7 @@ The rich build comes down (15 to 11); Half-Death's don't go up (8, 8 and 9; 10 u
 30-game screens along the way moved by 10 points for changes that should have done the opposite; nothing here was decided on less than 60 games
 except the drafts that failed by miles and the ablation above.
 
-## The fresh player (`docs/cloud-run-1222-harvest-player.md`)
+## The fresh player (`docs/cloud-run-1222-harvest-player1.md`)
 
 An agent that had never seen the code played the Procession (step 2's version: free, and the dead kept on the Wake) as Half-Death against the
 Crown computer, Twin Isle, and won on turn 13. One game, and the Crown never attacked, so it says nothing about the faction under pressure.
