@@ -19,6 +19,7 @@ class_name DeadData
 ##   "quiet"           ...true: they rise only in a turn with no battle there, as they are buried only in one
 ##   "keep_stage"      ...the stage of the Candlewake's own mark at which the dead of a province keep for good
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
+##   "levy"            how many more rise a turn with Tallow Levy, whose cheaper Wickwardens mean nothing where none can be bought
 ##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none
 const RULES := {
 	# (a) "if it's too low, just give them more after a battle"
@@ -32,24 +33,29 @@ const RULES := {
 	# (b) "have corpses stay around and use those as resources"
 	"unburied": {
 		"name": "the Unburied",
-		"short": "The fallen of every battle lie where they fell. The Candlewake raise them by standing there; a rival buries them the same way.",
+		"short": "The fallen of every battle lie where they fell. The Candlewake raise them by ending a quiet turn there, a rival buries them the same way, and Wickwardens can't be bought.",
 		"unit": "wickwardens",
-		"lie": 4,
+		"lie": 3,
+		"quiet": true,
 		"raise": 3,
 		"ruler_raise": [1, 1, 2, 2],
 		"keep_stage": "wake_line",
+		"no_buy": ["wickwardens"],
+		"levy": 1,
 	},
 	# (c) "they can't recruit and they can only raise"
 	"procession": {
 		"name": "the Procession",
 		"short": "The Candlewake can't buy Wickwardens or Gleaners: their line only rises, from the unburied and from their own land.",
 		"unit": "wickwardens",
-		"lie": 4,
-		"raise": 3,
-		"ruler_raise": [1, 1, 2, 2],
+		"lie": 3,
+		"quiet": true,
+		"raise": 4,
+		"ruler_raise": [2, 2, 3, 3],
 		"keep_stage": "wake_line",
 		"no_buy": ["wickwardens", "gleaners"],
-		"risen": {"every": 2},
+		"levy": 1,
+		"risen": {"every": 3},
 	},
 }
 

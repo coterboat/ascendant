@@ -84,6 +84,8 @@ static func mandate_data(mandate_id: String) -> Dictionary:
 			return m
 	for m in MandateData.PREVIEW_MANDATES:  # CW-2: the mandates of the factions behind a preview
 		if m.id == mandate_id:
+			if mandate_id == "tallow_levy" and not DeadRules.levy_text(RulesCodex.shown_harvest).is_empty():
+				return m.merged({"effect": DeadRules.levy_text(RulesCodex.shown_harvest)}, true)  # 12-22: only its words, for the screens
 			return m
 	for m in MandateData.TEST_MANDATES:  # M5-11: the balance check's do-nothing mandate (on no list anyone picks from)
 		if m.id == mandate_id:

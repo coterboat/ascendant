@@ -148,10 +148,12 @@ static func keeps(state: GameState, province_id: String, e: int) -> bool:
 
 
 ## How many of the dead rise in `province_id` in one turn where an army of the raiser ends it: the rule's "raise", more where its living
-## ruler with Harvest stands (by its ability rank), and the Swelling's (§6.3). `ruler_at` moves the ruler for a forecast.
+## ruler with Harvest stands (by its ability rank), Tallow Levy's ("levy"), and the Swelling's (§6.3). `ruler_at` moves the ruler for a forecast.
 static func raise_limit(state: GameState, province_id: String, ruler_at: String = "") -> int:
 	var fid := raiser(state)
 	var out := int(rule(state).get("raise", 0)) + AscensionRules.effect_int(state, fid, "harvest_bonus")
+	if RulerRules.has_mandate(state, fid, "tallow_levy"):
+		out += int(rule(state).get("levy", 0))
 	if _harvests(state, fid):
 		var army := RulerRules.ruler_army(state, fid)
 		if army != null and (ruler_at if not ruler_at.is_empty() else army.location) == province_id:
@@ -258,6 +260,8 @@ static func codex_text(rule_id: String, id: String) -> String:
 				+ " An army of anyone else that ends its turn there without a battle buries them all. In the open they are gone after %d turns, and a new battle there starts the count again; on the Candlewake's own Wake, from the Wake-Line on, they keep." % int(r.lie) \
 				+ " The Candlewake's own fallen are spent wax and leave no body; nor do rulers or summoned creatures." \
 				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
+		"mandate_tallow_levy":
+			return "" if levy_text(rule_id).is_empty() else "Candlewake mandate, 3 power. %s" % levy_text(rule_id)
 		"ability_harvest":
 			if r.has("lie"):
 				return "Half-Death's province ability. Where Half-Death ends its turn, more of the dead that lie there rise: %d to %d more a turn, by its ability rank, on top of the %d any army of theirs raises. See The unburied." % [
@@ -265,6 +269,13 @@ static func codex_text(rule_id: String, id: String) -> String:
 			return "Half-Death's province ability. In a battle Half-Death fought and won, one of the dead rises for every %d enemy fallen (every %d with 6 or more kept power), instead of one for every %d." % [
 				int(r.ruler_per[0]), int(r.ruler_per[3]), int(r.per)]
 	return ""
+
+
+## Tallow Levy's effect in words under design `rule_id` (RulerRules.mandate_data, display only), or "" where it keeps the game's own.
+static func levy_text(rule_id: String) -> String:
+	var n := int(DeadData.row(rule_id).get("levy", 0))
+	return "" if n <= 0 else "%d more of the unburied dead rise%s where an army of yours raises them each turn (Wickwardens can't be bought in this game)." % [n,
+		"s" if n == 1 else ""]
 
 
 ## Half-Death's ability in words under design `rule_id` at ability rank `rank` (RulerRules.ability_text and ability_short): {"text",

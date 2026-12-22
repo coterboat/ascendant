@@ -686,6 +686,7 @@ static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
 
 
 func _open_builds() -> void:
+	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
 		build_screen.finished.connect(_on_builds_finished)

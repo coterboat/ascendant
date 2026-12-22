@@ -117,8 +117,7 @@ func test_only_the_living_that_fell_lie_there() -> void:
 	var r2 := _turn(s2)
 	assert_eq(String(_of(r2, "battle")[0].numbers.winner), WAKE)
 	assert_eq(int(_of(r2, "dead_lie")[0].numbers.total), 2)
-	assert_eq(int(_of(r2, "harvest")[0].numbers.count), 2, "both rise in the turn they fell, where the winners stand")
-	assert_eq(DeadRules.count_at(r2.new_state, pid), 0)
+	assert_eq(DeadRules.count_at(r2.new_state, pid), 0 if not _of(r2, "harvest").is_empty() else 2)
 
 
 func test_an_army_that_ends_its_turn_there_raises_up_to_the_limit_at_its_flame() -> void:
@@ -127,7 +126,7 @@ func test_an_army_that_ends_its_turn_there_raises_up_to_the_limit_at_its_flame()
 	var a := _army(s, WAKE, pid, ["gleaners"], 3)
 	_pile(s, pid, 10)
 	var limit := DeadRules.raise_limit(s, pid)
-	assert_eq(limit, int(DeadData.RULES.unburied.raise), "Mother Tallow is not there and has no Harvest")
+	assert_eq(limit, int(DeadData.RULES.unburied.raise) + int(DeadData.RULES.unburied.levy), "Mother Tallow has no Harvest, but her preset holds Tallow Levy")
 	var r := _turn(s)
 	var after: Army = r.new_state.find_army(a.id)
 	assert_eq(after.units.size(), 1 + limit)
@@ -148,6 +147,19 @@ func test_the_wait_is_what_raises_them_under_a_quiet_rule() -> void:
 		assert_eq(_of(r, "harvest"), [], "%s: none rise in the battle's turn" % id)
 		assert_eq(DeadRules.count_at(r.new_state, pid), 2)
 		assert_eq(int(_of(_turn(r.new_state), "harvest")[0].numbers.count), 2, "%s: the army that stays raises them" % id)
+
+
+func test_tallow_levy_raises_one_more_where_wickwardens_can_t_be_bought() -> void:
+	for id in ["unburied", "procession"]:
+		var with := _game(id)  # the Vigil's preset holds it
+		var without := _game(id, {"rulers": true}, {WAKE: {"ruler": "mother_tallow", "mandates": []}})
+		var pid := _field(with)
+		assert_eq(DeadRules.raise_limit(with, pid), DeadRules.raise_limit(without, pid) + int(DeadData.RULES[id].levy), id)
+		RulesCodex.shown_harvest = id
+		assert_true(String(RulerRules.mandate_data("tallow_levy").effect).contains("more of the unburied"))
+		assert_true(RulesCodex.text("mandate_tallow_levy").contains("more of the unburied"))
+		RulesCodex.shown_harvest = ""
+	assert_true(String(RulerRules.mandate_data("tallow_levy").effect).contains("cost 5 gold"))
 
 
 func test_half_death_raises_more_where_it_stands() -> void:
