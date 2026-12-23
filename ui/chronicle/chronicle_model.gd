@@ -294,6 +294,9 @@ const TABLE := {
 	"host_grew": {
 		"default": ["abroad", "province_seen", "needs_you", "The host at {place} grows", "{row}", "i"],
 	},
+	"landmark_rested": {
+		"default": ["realm", "province_seen", "fought", "An army rested at the landmark of {place}", "{row}", "i"],
+	},
 	"landmark_found": {
 		"you": ["land", "province_taken", "needs_you", "A landmark found at {place}", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "needs_you", "{Who} found a landmark at {place}", "{row}", "i"],
