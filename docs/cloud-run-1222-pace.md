@@ -219,6 +219,79 @@ it (no gold piles up, 88-97% reach their transformation). It is in the picker so
 it is not a game to judge the factions by. To make it balanced, the Clans' and the Candlewake's Oath and transformation would need
 to pay earlier, or the Crown's tier I nodes later: a design question, not a pace number.
 
+### Standard with Heavy Tithes for the Clans (the director's ask)
+
+The land lane's proposal (`ASCENDANT_BUILDS=tithes`: the Clans' two weak builds also take Heavy Tithes), at Standard, the same 120
+seeds. Rows: `docs/bench-1222/pace/standard-clans-tithes/`.
+
+| | Standard | Standard, the Clans tithed |
+|---|---|---|
+| Crown / Clans / Candlewake | 36.7% / 24.2% / 36.7% | 34.2% / **34.2%** / 30.8% |
+| median length; decided; over 40 turns; at the cap | 25; 15; 11; 3 | 26; 14; 13; 1 |
+| Clans wins by build | | Beast-God Unbound 20 of 44, Clan Moot 11 of 37, Blood of the Fang 10 of 39 |
+
+Everyone is in band. The Clans gain 10 points, the Crown gives 2.5 and the Candlewake 6. Research turns do not move. It is still off
+here: it is Alex's call (For Alex 7), and the land lane's switch.
+
+### Standard on Highnoon, the 28-province map, with Varied neutrals (the director's ask)
+
+Played on a scratch merge of the neutrals lane (e0aaf19) into this branch, not pushed: `ASCENDANT_MAP3=highnoon
+ASCENDANT_NEUTRALS=varied`, 60 games of three, seeds 1-60. Rows: `docs/bench-1222/pace/standard-highnoon-varied/`.
+
+| | Noonfork (18), Standard | Highnoon (28), Varied, Standard |
+|---|---|---|
+| median length; a quarter over; longest; at the cap | 25; 30; 60; 3 of 120 | **31**; 39; 55; 0 of 60 |
+| games over 40 turns | 9% | 18% |
+| decided (median turn) | 15 | 17 |
+| Crown / Clans / Candlewake | 36.7% / 24.2% / 36.7% | **53.3%** / **15.0%** / 31.7% |
+| ends: land / last standing | 112 / 5 | 49 / 11 |
+| the tree the winner holds at the end (median) | 12 of 13 | 13 of 13; 89% of winners finish it |
+| path first: path done; everything | 12; 27 | 11; 24 |
+| battles a game (median) | 20 | 33 |
+| turns with no battle anywhere, in the last third | 53% | 38% |
+| neutral land nearly gone (2 provinces or fewer free) | turn 8 | turn 27 (and in only 71% of games) |
+| the winner holds half the map; is within 2 of the land win | turn 15.5; 17 | turn 23; 26 |
+| the first capital falls | turn 22, in 48% of games | turn 22, in 77% |
+
+- **How close to 40:** 31 turns, nine short. It is a better game on the way: half again as many battles, fewer dead turns at the end,
+  no game stuck at the cap.
+- **It is not balanced:** the Crown wins over half and the Clans 15%. I have no Quick row on this map, so I cannot say the pace does
+  it; on Noonfork the pace moved nobody. That is the neutrals lane's to settle.
+- **More land is more research.** On 28 provinces the winner finishes the whole tree at Standard by turn 24 of 31. On this map
+  Standard's spells are too cheap again; Long's spell prices (25 / 45 / 70) or the tech-tree lane's deeper tree is what fits it.
+- **Which one lever closes the gap.** I tried the land share: three quarters (21 of 28) instead of two thirds, 30 games. Median 34.5
+  turns against 31 on the same seeds, so +3.5; but the decided turn does not move (17.5 both), turns with no battle in the last
+  third go from 40% to 43%, and 2 of 30 games reach the cap. It buys mop-up, not contest. The contest ends at turn 17 on both maps,
+  whatever their size: a leader, once ahead on land, stays ahead. What would move that is something that drags on the leader
+  (upkeep, levies on fresh conquests), which are the harvest and province-defense lanes' rules, not the map's size. Of the three
+  named: **the land share is the cheapest and the only one measured, and it gets to about 35**; stronger neutrals would add turns
+  against neutrals, who already last to turn 27; income I was told to leave alone. None of the three alone reaches 40 with the
+  extra turns being good ones.
+
+### Highnoon: is it the map or the pace, and does the Clans' fix carry (the director's second ask)
+
+Same scratch merge (neutrals e0aaf19), same 60 seeds, Varied neutrals. Rows: `docs/bench-1222/pace/quick-highnoon-varied/` and
+`standard-highnoon-varied-clans-tithes/`.
+
+| Highnoon, Varied | Quick | Standard | Standard, the Clans tithed |
+|---|---|---|---|
+| Crown / Clans / Candlewake | **55.0%** / 25.0% / 20.0% | **53.3%** / 15.0% / 31.7% | 41.7% / 31.7% / 26.7% |
+| median length; over 40 turns; at the cap | 31.5; 10; 0 | 31; 11; 0 | 32; 8; 0 |
+| decided (median turn) | 22 | 17 | 19 |
+| battles a game; no-battle turns in the last third | 32.5; 37% | 33; 38% | 33.5; 36% |
+| path first: everything done; winners who finish | turn 20-21; 98% | turn 24-26; 89% | |
+| Crown wins from seat 1 / 2 / 3 | 11 / 12 / 10 | 12 / 11 / 9 | 7 / 7 / 11 |
+
+- **It is the map, not the pace.** The Crown wins 55% at Quick and 53% at Standard. Length is the same too (31.5 and 31).
+- **It is the Crown, not its corner or its seat.** The neutrals lane's `tools/balance/land_fairness.gd` gives the three corners the
+  same numbers (capitals 6-6-6 apart, 3 moves to a Noonmark, 41 gold within two moves under strength 10, the same easiest first
+  step), each faction always starts in its own corner, and the Crown wins as often from every place in the turn order.
+- **What the pace does on this map is move wins between the other two:** Clans 15 and Candlewake 12 at Quick, 9 and 19 at Standard.
+  40 of 60 seeds keep their winner, so this is within what reshuffling does, but it points the same way as Noonfork's two-win slip.
+- **The decided turn is 22 at Quick and 17 at Standard** here. I do not have an explanation I would stand behind; it is a median of 60.
+- **The Clans' fix carries:** 15.0% to 31.7%. It takes the Crown from 53.3% to 41.7%, still a win or two over the band, and leaves
+  the Candlewake at 26.7%. A comparison row: Alex has since chosen a different Clans buff (healing after a won battle).
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
