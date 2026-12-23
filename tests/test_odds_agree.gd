@@ -258,7 +258,7 @@ func test_the_army_a_merge_empties_cant_march_and_says_why() -> void:
 	var map := _map(s2)
 	map.select_army("kingdom-9")
 	var board := (map.cards.holder.get_child(0) as ArmyCard).muster_board
-	assert_true(board != null and board.merge_button.tooltip_text.contains("can still march this turn"), board.merge_button.tooltip_text if board else "")
+	assert_true(board != null and board.merge_button.tooltip_text.replace("\n", " ").contains("this turn and everyone goes"), board.merge_button.tooltip_text if board else "")
 	assert_eq(map.queue_muster(MusterOrder.merge("kingdom-9", "kingdom-1")), "")
 	assert_true(map.status_text.begins_with("Merged into ") and map.status_text.contains("everyone goes"), map.status_text)
 	map.free()

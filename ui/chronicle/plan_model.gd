@@ -57,7 +57,55 @@ static func sentence(c: OrdersController, index: int) -> Dictionary:
 	return {"index": index, "number": number, "realm": number == 0, "class": cls, "title": String(OrderMarks.CLASS_NAME.get(cls, "Order")),
 		"icon": String(OrderMarks.CLASS_ICON.get(cls, "orders")), "text": text, "head": head, "forecast": forecast, "risky": risky,
 		"tip": OrderMarks.tip(c, index), "codex": TooltipText.codex_for(c.order_codex_kind(index), c.order_breakdown(index)),
-		"place": OrderMarks.place_of(c, index)}
+		"place": OrderMarks.place_of(c, index), "gold": int(c._recruit_result_at(index).get("cost", 0)) if o is RecruitOrder else 0}
+
+
+## Playtest note 5 part 2 (12-22): the lines the page draws. The same recruit ordered several times at one place is one line,
+## "Recruit Crossbowmen ×2 · 20 gold" (the gold is the sum), numbered by all of them ("2–3"). Every other order is its own line. A ROW is
+## its first sentence with "count", "indexes" and "numbers" (all of the group's), "span" (the numbers in words: "2–3", "2, 5"; "" for one)
+## and "head" rewritten for a group. The sentences themselves are untouched: one an order.
+static func rows(list: Array) -> Array:
+	var out := []
+	var at := {}  # group key -> index into out
+	for s in list:
+		var key := "%s|%s" % [String(s.get("head", "")), String(s.get("place", ""))]
+		if String(s.get("class", "")) == "recruit" and at.has(key):
+			var g: Dictionary = out[int(at[key])]
+			g["count"] = int(g.count) + 1
+			(g.indexes as Array).append(int(s.index))
+			(g.numbers as Array).append(int(s.number))
+			g["gold"] = int(g.gold) + int(s.get("gold", 0))
+			continue
+		var row: Dictionary = (s as Dictionary).duplicate()
+		row["count"] = 1
+		row["indexes"] = [int(s.index)]
+		row["numbers"] = [int(s.number)]
+		row["span"] = ""
+		if String(s.get("class", "")) == "recruit":
+			at[key] = out.size()
+		out.append(row)
+	for row in out:
+		if int(row.count) < 2:
+			continue
+		var head := String(row.head)
+		var tail := head.get_slice(" · ", head.get_slice_count(" · ") - 1)
+		row["head"] = "%s ×%d · %s" % [head.left(head.length() - tail.length() - 3), int(row.count), "%d gold" % int(row.gold) if int(row.gold) > 0 else tail]
+		row["span"] = span(row.numbers)
+		row["tip"] = "%s\n\nOrders %s: the same order %d times, %d gold in all. The cross takes one back." % [TooltipText.capped(String(row.tip), TooltipText.MAX_LINES - 3), String(row.span), int(row.count), int(row.gold)]
+	return out
+
+
+## Order numbers in words: [2, 3, 4] is "2–4", [2, 5] is "2, 5", [2, 3, 6] is "2–3, 6".
+static func span(numbers: Array) -> String:
+	var parts := []
+	var i := 0
+	while i < numbers.size():
+		var j := i
+		while j + 1 < numbers.size() and int(numbers[j + 1]) == int(numbers[j]) + 1:
+			j += 1
+		parts.append(str(int(numbers[i])) if j == i else "%d–%d" % [int(numbers[i]), int(numbers[j])])
+		i = j + 1
+	return ", ".join(parts)
 
 
 ## The first sentence of `text`: up to the first full stop outside brackets that is followed by a space and a capital letter or a digit

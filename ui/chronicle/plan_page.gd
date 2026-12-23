@@ -61,7 +61,7 @@ func show_plan(plan: Dictionary, review: String, seal_on: bool, seal_tip: String
 		r.queue_free()
 	rows = []
 	var sentences: Array = plan.get("sentences", [])
-	for s in sentences:
+	for s in PlanModel.rows(sentences):  # note 5 part 2: the same recruit several times is one line
 		var row := _row(s)
 		list_box.add_child(row)
 		rows.append(row)
@@ -156,6 +156,7 @@ func _row(s: Dictionary) -> PanelContainer:
 	row.add_theme_stylebox_override("panel", _row_style())
 	row.tooltip_text = String(s.tip)
 	row.set_meta("index", int(s.index))
+	row.set_meta("indexes", s.get("indexes", [int(s.index)]))
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -174,6 +175,17 @@ func _row(s: Dictionary) -> PanelContainer:
 		badge.name = "Number"
 		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(badge)
+		if int(s.get("count", 1)) > 1:  # a group: its first number on the badge, the rest in words ("2–3")
+			badge.tooltip_text = "Orders %s" % String(s.span)
+			var more := Label.new()
+			more.name = "Span"
+			more.text = String(s.span).substr(str(int(s.number)).length())
+			more.add_theme_font_override("font", UiFonts.number())
+			more.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+			more.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
+			more.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(more)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL

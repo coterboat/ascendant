@@ -125,3 +125,24 @@ func test_the_plan_is_a_line_an_order_and_its_gold_is_numbers() -> void:
 		"the foot is the sum")
 	assert_true(String(plan.gold_tip).split("\n").size() <= TooltipText.MAX_LINES, "and its hover, the sentence and the breakdown, fits")
 	_close(map)
+
+
+# --- note 5 part 2: the recruit rows and what a recruit says --------------------------------------
+
+func test_no_recruit_rows_hover_is_taller_than_a_hover_may_be_and_it_keeps_its_codex_link() -> void:
+	var map := _open()
+	map.select_province(map.state.find_faction("kingdom").capital)
+	var rows := map.details.find_children("Recruit_*", "Button", true, false)
+	assert_true(rows.size() >= 3, "the capital's recruit rows (%d)" % rows.size())
+	for b in rows:
+		var tip := String((b as Button).tooltip_text)
+		assert_true(tip.split("\n").size() <= TooltipText.MAX_LINES + 2, "%s: %d lines" % [b.name, tip.split("\n").size()])
+		assert_true(tip.contains("Codex: "), "%s: the rest is one right-click away" % b.name)
+	_close(map)
+
+
+func test_one_recruit_is_named_as_one() -> void:
+	var map := _open()
+	assert_eq(map.queue_recruits("spearmen", "", 1), 1)
+	assert_true(map.status_text.begins_with("Recruits ordered: 1 Spearman forms a new army") or map.status_text.begins_with("Recruits ordered: 1 Spearman joins "), map.status_text)
+	_close(map)

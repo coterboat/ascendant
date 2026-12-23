@@ -1259,14 +1259,14 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	var where := RulerRules.current_name(state, viewing_faction_id) if ruler != null else (place.name if place != null else (
 		state.find_province(f.capital).name if f != null and state.find_province(f.capital) != null else "your capital"))
 	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f != null else null
-	var what := "%d %s" % [done, ut.name if ut != null else unit_type_id]
+	var what := TooltipText.unit_count(done, ut.name if ut != null else unit_type_id)  # "1 Spearman", "3 Spearmen"
 	if done == 0:
 		status_text = _gold_sum(reason)
 	else:
-		status_text = ("Recruits ordered: %s join %s when the turn ends." % [what, where]) if ruler != null \
-			else ("Recruits ordered: %s join you at %s when the turn ends." % [what, where])
+		status_text = ("Recruits ordered: %s %s %s when the turn ends." % [what, "joins" if done == 1 else "join", where]) if ruler != null \
+			else ("Recruits ordered: %s %s you at %s when the turn ends." % [what, "joins" if done == 1 else "join", where])
 		if ruler == null and not forms.is_empty():
-			status_text = "Recruits ordered: %s form %s." % [what, forms]
+			status_text = "Recruits ordered: %s %s %s." % [what, "forms" if done == 1 else "form", forms]
 		if done < n and not reason.is_empty():
 			status_text += " The next: %s" % _gold_sum(reason)
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
