@@ -203,22 +203,23 @@ func test_it_grows_a_level_every_few_quiet_turns_up_to_the_natural_level() -> vo
 	var s := _game()
 	_own(s, "westwatch", CROWN, 0)
 	var seen := []
-	for i in DefenseData.GROW_TURNS * DefenseData.NATURAL + 2:
+	for i in DefenseData.GROW_TURNS * 2 + 2:
 		s = _turn(s).new_state
 		seen.append(s.find_province("westwatch").defense)
 	assert_eq(seen[DefenseData.GROW_TURNS - 2], 0)
 	assert_eq(seen[DefenseData.GROW_TURNS - 1], 1)
-	assert_eq(seen[DefenseData.GROW_TURNS * 2 - 1], 2)
+	assert_eq(seen[DefenseData.GROW_TURNS * 2 - 1], mini(2, DefenseData.NATURAL))
 	assert_eq(seen.back(), DefenseData.NATURAL, "and no further by itself")
 
 
 func test_the_card_says_when_it_grows() -> void:
 	var s := _game()
-	var p := _own(s, "westwatch", CROWN, 1)
+	var low := DefenseData.NATURAL - 1
+	var p := _own(s, "westwatch", CROWN, low)
 	p.defense_wait = DefenseData.GROW_TURNS - 1
 	assert_eq(DefenseRules.turns_to_grow(s, p), 1)
-	assert_eq(DefenseRules.next_level(s, p), 2)
-	assert_eq(DefenseRules.line(s, p), "Watch 1 of %d · 2 next turn" % DefenseData.CAP)
+	assert_eq(DefenseRules.next_level(s, p), low + 1)
+	assert_eq(DefenseRules.line(s, p), "Watch %d of %d · %d next turn" % [low, DefenseData.CAP, low + 1])
 	p.defense = DefenseData.NATURAL
 	p.defense_wait = 0
 	assert_eq(DefenseRules.line(s, p), "Watch %d of %d" % [DefenseData.NATURAL, DefenseData.CAP])
@@ -308,16 +309,16 @@ func test_each_faction_names_its_levy_and_they_fight_the_same() -> void:
 
 func test_the_march_forecast_names_the_levy_and_gives_odds_against_it() -> void:
 	var s := _game()
-	_own(s, "westwatch", CROWN, DefenseData.NATURAL)
+	_own(s, "westwatch", CROWN, 2)
 	var raider := _army(s, CLANS, "stonegate", 2)
 	var fc := Forecast.move(s, CLANS, MoveOrder.new(raider.id, "westwatch"))
 	assert_true(fc.ok)
-	assert_true(String(fc.text).contains("the Westwatch Watch (%d levies)" % DefenseData.NATURAL), fc.text)
+	assert_true(String(fc.text).contains("the Westwatch Watch (%d levies)" % 2), fc.text)
 	assert_true(fc.enemy_present, "there is someone to fight")
 	assert_false(fc.would_capture, "no longer a free capture")
 	var odds := Forecast.battle_odds(s, CLANS, [raider.id], "westwatch")
 	assert_true(odds.ok)
-	assert_eq(int(odds.levy), DefenseData.NATURAL)
+	assert_eq(int(odds.levy), 2)
 	s.find_province("westwatch").defense = 0
 	assert_true(Forecast.move(s, CLANS, MoveOrder.new(raider.id, "westwatch")).would_capture, "with no levy it is the free capture it was")
 	assert_false(Forecast.battle_odds(s, CLANS, [raider.id], "westwatch").ok)
@@ -427,16 +428,18 @@ func test_the_computer_counts_a_levy_before_it_walks_in() -> void:
 
 func test_the_shield_on_the_map_says_the_level_and_what_it_will_be() -> void:
 	var s := _game()
-	var p := _own(s, "westwatch", CROWN, 1)
+	var low := DefenseData.NATURAL - 1
+	var p := _own(s, "westwatch", CROWN, low)
 	p.defense_wait = DefenseData.GROW_TURNS - 1
 	var chip := DefenseChip.make(s, "westwatch", CROWN)
-	assert_eq(chip.label.text, "1 > 2", "it grows next turn")
+	assert_eq(chip.label.text, "%d > %d" % [low, low + 1], "it grows next turn")
 	assert_true(chip.tooltip_text.contains("%d gold" % DefenseData.COST))
 	chip.free()
 	p.defense_wait = 0
 	chip = DefenseChip.make(s, "westwatch", CROWN, 1)
-	assert_eq(chip.label.text, "1 > 2", "a raise is queued")
+	assert_eq(chip.label.text, "%d > %d" % [low, low + 1], "a raise is queued")
 	chip.free()
+	p.defense = 1
 	chip = DefenseChip.make(s, "westwatch", CLANS)
 	assert_eq(chip.label.text, "1", "a rival is shown what stands there now")
 	chip.free()

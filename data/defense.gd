@@ -6,7 +6,7 @@ class_name DefenseData
 ## Every province a faction owns keeps a levy: `level` weak defenders who never leave it. A level is one fighter.
 
 ## The level a province reaches by itself, and the most gold can raise it to.
-const NATURAL := 2
+const NATURAL := 1
 const CAP := 4
 ## Turns in a row with nothing happening there (no battle, no enemy army) for one level of natural growth.
 const GROW_TURNS := 3
