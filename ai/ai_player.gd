@@ -1445,7 +1445,7 @@ func _missing_health(armies: Array) -> float:
 func _note_rest(g: Dictionary, to: String) -> String:
 	_stats["rests"] = int(_stats.get("rests", 0)) + 1
 	_note("%s: %s there %s missing %d%% of their health." % ["Resting at %s" % _province_name(to) if to == g.loc else "Falling back to %s to mend" % _province_name(to),
-		_count_text(g.armies), "is" if g.armies.size() == 1 else "are", roundi(100.0 * _missing_health(g.armies))])
+		_count_text(g.armies), "is" if g.armies.size() == 1 else "are", PortableMath.round_i(100.0 * _missing_health(g.armies))])
 	return to
 
 

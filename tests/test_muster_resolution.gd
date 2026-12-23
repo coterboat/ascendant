@@ -24,6 +24,10 @@ func _magic_game() -> GameState:
 
 # --- no new phase ---------------------------------------------------------------------------------------
 
+## 12-23 (MendRules): resting comes with the income.
+const REST_WORDS := ", and then armies that rested mend"
+
+
 func test_the_phase_lists_and_the_codex_phase_order_are_unchanged() -> void:
 	assert_eq(TurnResolver.PHASES, ["sacrifice", "orders", "movement", "battles", "capture", "recruitment", "income", "rulers"])
 	assert_eq(TurnResolver.PATH_PHASES, ["sacrifice", "orders", "movement", "battles", "capture", "recruitment", "income", "research", "rulers"])
@@ -36,7 +40,8 @@ func test_the_phase_lists_and_the_codex_phase_order_are_unchanged() -> void:
 	assert_true(text.contains(PHASE_SENTENCE), "the codex gains its one sentence")
 	# Three seats (card ASC-3WAY-1209) add one sentence of their own: the elimination step, last of a game of three's turn.
 	assert_true(text.contains(ELIMINATION_SENTENCE), "the codex names the elimination step")
-	assert_eq(text.replace(PHASE_SENTENCE, "").replace(ELIMINATION_SENTENCE, "").sha256_text(), PHASE_ORDER_HASH_BEFORE_ARM1,
+	assert_true(text.contains(REST_WORDS), "and the resting")
+	assert_eq(text.replace(PHASE_SENTENCE, "").replace(ELIMINATION_SENTENCE, "").replace(REST_WORDS, "").sha256_text(), PHASE_ORDER_HASH_BEFORE_ARM1,
 		"and everything else in the entry is byte for byte what it was")
 	# Every muster event says it happened in the orders phase.
 	var s := Kit.game()

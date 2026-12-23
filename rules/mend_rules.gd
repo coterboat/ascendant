@@ -28,7 +28,7 @@ static func has(state: GameState, lever: String) -> bool:
 
 ## What a fighter with `max_hp` mends at `pct` percent, rounded up.
 static func gain(max_hp: int, pct: int) -> int:
-	return ceili(float(max_hp * pct) / 100.0) if pct > 0 else 0
+	return (max_hp * pct + 99) / 100 if pct > 0 else 0
 
 
 static func _fort(p: Province) -> bool:
