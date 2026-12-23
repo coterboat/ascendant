@@ -1052,7 +1052,7 @@ const ENTRIES := {
 		"title": "Research: Deep",
 		"text": "A new-game setting, off unless you pick it. A faction that has a deep tree researches it in place of today's path and Magic tab: 28 nodes, 4 of Common Lore and four roads of 6. A road is an Opening, two Works, an Oath, a Becoming and a Height. An Opening needs nothing; a Work needs its road's Opening; an Oath needs its Opening and one of its Works; a Becoming needs its Oath; a Height needs its Becoming and both Works. You swear one Oath: it closes the Oath, Becoming and Height of your other three roads for the rest of the game, and their Openings and Works stay open. The road you swore says who you are, and everyone is told when you swear it."
 			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
-			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it."
+			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it. These prices are for a land of 18 provinces: on a bigger land there is more to hold, so every price, the Oath track's too, is multiplied by its provinces over 18 (half again on 27)."
 			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
 			+ " Each faction's own source has its own page (Deeds and sources).",
 	},

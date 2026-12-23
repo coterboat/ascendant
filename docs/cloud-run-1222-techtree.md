@@ -197,6 +197,25 @@ single-currency build stays selectable as "Research: Deep".
 - Everything here is one map. On the 28-province map the pace lane sees winners finish today's tree by turn 24, so both price
   tables need a per-land answer; Long's rows are the stand-in.
 
+### Since the two-track bench (12-23, later)
+
+- **The shared balance check** (`tools/balance/check.py`, the pace lane's, merged in). CHECK tier, two tracks retuned
+  (`--rules "ASCENDANT_RESEARCH=tracks"`), **Noonfork only**, 30 games, so plus or minus 17: Crown 30%, Clans 23%, Candlewake
+  47%; median 24.5 turns, 0 at the cap, 6.5 rival battles a game, 0 problems. Nothing there differs from today's game beyond luck.
+- **"Battles fell" is withdrawn.** My tracer counted them per seat; the shared tool's count for two tracks is 6.5 a game, no lower
+  than today's. Until one tool measures both rows it is not a finding.
+- **Prices scale with the land.** Deep and Oath-track prices are for 18 provinces; on a bigger land every one is multiplied by
+  provinces / 18 (`DeepResearch.land_price`; half again on 27), said in the picker's hover and the Codex. Built because the pace
+  lane sees 89% of winners finish today's tree by turn 24 on the 28-province map.
+- **Why the Crown wins the bigger map** (arithmetic on the pace lane's cached rows, sent to the director and the harvest lane):
+  it earns about 11 gold a province from the first ten turns on both maps, the Clans 7.4, the Candlewake 6.4. Its path's
+  per-province gold is only about a sixth of that, so capping or tapering Market Charters and the tithe would move its peak income
+  2-4 gold in 100. The measured lever is per-province income for the Clans (the pace lane's Heavy Tithes run on the 28-province
+  map: Clans 15% to 32%, Crown 53% to 42%, of 60 games).
+- **Landmarks agreed with the neutrals lane:** a lore site pays 3 research a turn, a deed site 1 of the deed currency
+  (`Faction.renown`, paid only in a two-track game), a record-keeping Free Hold a find of 10; three teaching sites with three
+  picks each are reserved by id and do nothing yet.
+
 ### Bench (single currency)
 
 Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: `docs/bench-1222/techtree/`.

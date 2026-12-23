@@ -715,3 +715,23 @@ func test_glory_cannot_be_hoarded_and_remembrance_is_a_tide() -> void:
 	assert_eq(String(DeepResearch.oath_step(ready, WAKE, 1).done), oath, "at the mark the step is taken")
 	assert_eq(wf.renown, 10, "and nothing is spent")
 	assert_eq(wf.oath_target, _w("Golden Wake"))
+
+
+func test_a_bigger_land_costs_more_in_proportion() -> void:
+	var s := _tracks()
+	assert_true(s.provinces.size() <= DeepResearch.LAND_BASE, "the default map is no bigger than the land the prices were set on")
+	assert_eq(DeepResearch.land_price(s, 35), 35, "so its prices are the table's")
+	var big := _tracks()
+	while big.provinces.size() < 27:
+		var p := Province.new()
+		p.id = "extra_%d" % big.provinces.size()
+		p.name = p.id
+		big.provinces.append(p)
+	assert_eq(DeepResearch.land_price(big, 20), 30, "27 provinces: half again")
+	assert_eq(DeepResearch.land_price(big, 35), 55, "to the nearest 5 (52.5)")
+	assert_eq(DeepResearch.land_price(big, 10, 1), 15, "the Oath track to the nearest 1")
+	assert_eq(AscensionRules.price(big, CROWN, _id("Dawn Chapels")), 30)
+	assert_eq(DeepResearch.mark(big, CROWN, _id("Oath of the Forge")), 15)
+	assert_eq(DeepResearch.land_words(27), "50% more")
+	assert_eq(DeepResearch.land_words(18), "")
+	assert_true(RulesCodex.text("deep_research").contains("provinces over 18"))

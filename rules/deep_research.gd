@@ -206,6 +206,27 @@ static func _prices(pace: String) -> Dictionary:
 	return DeepPathData.PRICES.get(PaceData.resolve(pace), DeepPathData.PRICES.quick)
 
 
+## Prices are set for a land of this many provinces (Noonfork). On a bigger land there is more to hold, so more research and
+## more deeds: every research price and every Oath-track price is multiplied by provinces / LAND_BASE (never below 1).
+const LAND_BASE := 18
+
+
+## `price` as a land of this game's size pays it: price x provinces / LAND_BASE on a bigger land, rounded to the nearest
+## `step` (5 for research, 1 for the deed currency); the price itself on a land of LAND_BASE provinces or fewer.
+static func land_price(state: GameState, price: int, step: int = 5) -> int:
+	var n: int = state.provinces.size() if state != null else LAND_BASE
+	if n <= LAND_BASE or price <= 0:
+		return price
+	return maxi(step, int(round(float(price) * n / LAND_BASE / step)) * step)
+
+
+## "half again" for a land of 27 or 28 provinces, "a third again", "twice", or "" on a land that changes no price.
+static func land_words(provinces: int) -> String:
+	if provinces <= LAND_BASE:
+		return ""
+	return "%d%% more" % int(round(100.0 * (provinces - LAND_BASE) / LAND_BASE))
+
+
 ## What `node_id` costs at `pace` before Breadth.
 static func list_price(node_id: String, pace: String = "") -> int:
 	return int(_prices(pace).get(step(node_id), 0))
@@ -231,7 +252,7 @@ static func is_free(state: GameState, faction_id: String, node_id: String) -> bo
 static func price(state: GameState, faction_id: String, node_id: String) -> int:
 	if is_free(state, faction_id, node_id):
 		return 0
-	return list_price(node_id, state.pace) + breadth(state, faction_id)
+	return land_price(state, list_price(node_id, state.pace)) + breadth(state, faction_id)
 
 
 ## The price in lines, for the card's breakdown: [{"label", "value", "note"}], adding up to price().
@@ -239,8 +260,9 @@ static func price_lines(state: GameState, faction_id: String, node_id: String) -
 	if is_free(state, faction_id, node_id):
 		return [{"label": "Your ruler already holds %s" % RulerRules.mandate_name(String(node(node_id).effects.mandate)), "value": 0,
 			"note": "so this costs nothing"}]
-	var lines := [{"label": "%s %s" % [_a(step_name(node_id)), step_name(node_id)], "value": list_price(node_id, state.pace),
-		"note": "its list price at this game's pace"}]
+	var lines := [{"label": "%s %s" % [_a(step_name(node_id)), step_name(node_id)], "value": land_price(state, list_price(node_id, state.pace)),
+		"note": "its price at this game's pace" + (", on a land of %d provinces (%s than on 18)" % [state.provinces.size(),
+			land_words(state.provinces.size())] if state.provinces.size() > LAND_BASE else "")}]
 	var extra := breadth(state, faction_id)
 	if extra > 0:
 		lines.append({"label": "Breadth", "value": extra, "note": "%d for every road you have opened beyond your first (%d opened)" % [
@@ -262,7 +284,7 @@ static func breadth_if_opened(state: GameState, faction_id: String, node_id: Str
 static func tree_total(state: GameState, faction_id: String) -> int:
 	var total := 0
 	for nid in node_ids(faction_id):
-		total += list_price(String(nid), state.pace)
+		total += land_price(state, list_price(String(nid), state.pace))
 	return total
 
 
@@ -736,7 +758,7 @@ static func oath_step(state: GameState, faction_id: String, turn: int) -> Dictio
 	var target := f.oath_target
 	if target.is_empty() or not AscensionRules.check_research(state, faction_id, target).is_empty():
 		return out
-	var cost := oath_price(faction_id, target, state.pace)
+	var cost := land_price(state, oath_price(faction_id, target, state.pace), 1)
 	if mode(faction_id) == "tide":
 		if level(state, faction_id) < mark(state, faction_id, target):
 			return out
@@ -776,10 +798,10 @@ static func level(state: GameState, faction_id: String) -> int:
 static func mark(state: GameState, faction_id: String, node_id: String) -> int:
 	var pace: String = state.pace if state != null else PaceData.STANDARD
 	if mode(faction_id) != "tide":
-		return oath_price(faction_id, node_id, pace)
+		return land_price(state, oath_price(faction_id, node_id, pace), 1)
 	var total := 0
 	for st in OATH_STEPS:
-		total += oath_price(faction_id, road_node(faction_id, road_of(node_id), String(st)), pace)
+		total += land_price(state, oath_price(faction_id, road_node(faction_id, road_of(node_id), String(st)), pace), 1)
 		if String(st) == step(node_id):
 			break
 	return total
@@ -796,7 +818,7 @@ static func trim_hoard(state: GameState, faction_id: String) -> void:
 		target = next_oath_step(state, faction_id)
 	if target.is_empty():
 		target = road_node(faction_id, String(roads(faction_id)[0].id), DeepPathData.OATH)  # no road yet: an Oath's price
-	var most := oath_price(faction_id, target, state.pace)
+	var most := land_price(state, oath_price(faction_id, target, state.pace), 1)
 	f.renown = mini(f.renown, most)
 
 
