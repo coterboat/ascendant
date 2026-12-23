@@ -156,7 +156,9 @@ func test_the_orders_card_and_forecasts_name_the_army() -> void:
 	screen.select_army(crown.id)
 	assert_eq(screen.queue_move(crown.id, "westwatch"), "")
 	var line := screen.details.find_child("OrderLine", true, false) as Label
-	assert_true(line != null and line.text.begins_with(title), line.text if line else "no order line")
+	# playtest note 5 (12-22): the line says what the army is doing ("→ Westwatch · turn 2 · undefended"); its hover names the army
+	assert_true(line != null and line.text == OrderGlance.line(screen.orders, 0), line.text if line else "no order line")
+	assert_true(line != null and line.tooltip_text.replace("\n", " ").contains(title), "the order's hover names the army: %s" % (line.tooltip_text if line else ""))
 	_assert_no_place_names_or_ids(_texts(screen.details) + [screen.preview_move("highcrag")], "orders and preview")
 	screen.show_order(0)  # a click on its tray token: the order's card
 	var listed := screen.details.find_child("OrderLine", true, false) as Label

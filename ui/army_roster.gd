@@ -51,9 +51,6 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 		return out
 	if orders != null and orders.faction_id != viewer:
 		orders = null  # never another seat's orders
-	var marks := {}
-	for m in OrderMarks.marks(orders):
-		marks[int(m.index)] = m
 	for a: Army in board.armies:
 		if a.owner != viewer:
 			continue
@@ -61,7 +58,7 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 		var mine := order_indexes(orders, a.id)
 		var texts := PackedStringArray()
 		for i in mine:
-			texts.append(_order_words(marks.get(i, {})))
+			texts.append(OrderGlance.line(orders, i))  # playtest note 5: the one glance line, as the card, the tray and the Plan say it
 		out.append({
 			"id": a.id,
 			"name": RulerRules._cap(TurnReportText.army_name(board, a.id, a.owner)),
@@ -153,18 +150,6 @@ static func summary(list: Array) -> String:
 	if idle == 0:
 		return "%s · all have orders" % head
 	return "%s · %d without orders" % [head, idle]
-
-
-static func _order_words(m: Dictionary) -> String:
-	var label := String(m.get("label", ""))
-	match String(m.get("class", "")):
-		"march":
-			return "March to %s" % label
-		"ritual":
-			return "Cast %s" % label
-		"":
-			return "An order"
-	return label
 
 
 static func _siege_note(board: GameState, a: Army) -> String:

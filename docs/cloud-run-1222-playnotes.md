@@ -5,12 +5,10 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself).
-- **Queue, in the director's order:** 12 (the slow 4th, 5th... order into one province: profile, share one forecast), 5 (too much text: one
-  glance line, detail on hover, method in the Codex; Plan one line an order), 11 (rival marches shown; a lost fort seen and reported), 2 (army
-  markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
-  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
-  toggle over a besieged fort), and `Review Table.cmd` for Windows.
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map).
+- **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
+  test battles spread over frames), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
+  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane).
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -47,6 +45,197 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 2: what an army is, and who is in it
+
+His words: "I like that I can select armies by clicking on them, above a fort or wherever they are on an area. I just want that to be a
+little bit more obvious, like what those armies are and even who's in them."
+
+**Kept:** an army is still clicked where it stands; no plate changed size or place.
+
+**Built** (`world3d/board_overlay.gd`, the 3D board):
+- **A tag over each army's plate** while the board is zoomed in enough to show its figures (the same switch that swaps the far-zoom stands
+  for the units, so zoomed out to the whole map the plates stand alone as before): the plate's own count, who leads it, and its two most
+  numerous unit types with their numbers: "4 · Knight Captain · 1 Crossbowmen, 1 Knights +1". A ruler's says whose ruler it is.
+  The tags of every army in a province stack above the plates there, top to bottom in the plates' left-to-right order, each edged in its
+  owner's colour and starting with its plate's count, so two armies on one fort are two separate lines and two separate plates to click.
+- **The plate lights under the pointer** (the selection's white border, a lighter fill); the hand cursor and the white selected border were
+  already there. With note 1: your own plates are filled in your colour and wear the orders ring or tick.
+- **The hover is the roster in a short card:** fighters and rough strength, orders, what a click does, every unit type with its number;
+  held to 14 lines with the codex link kept (it was a screen tall).
+- **Rivals:** a rival's army in clear sight has a tag like yours. A glimpse or a remembered ghost has none: its plate says "≈20" and nothing
+  lists units the seat has not counted.
+
+**Garrisons:** this game has no garrison apart from armies; the armies standing in a fort are its garrison. A Free Hold's garrison is an
+army too and gets a tag when seen clearly.
+
+**The two things he praised, left alone and already held by tests:** besieging armies spreading out round the walls
+(`tests/test_board3d_sieges.gd`, the camp ring) and the swap between the stand and the units as the zoom changes
+(`tests/test_board_polish.gd`, the stand switch and its blend). Both files pass on this build; the tags follow the same switch.
+
+Picture: `2_army_tags_before_after.jpg` (the same camera on a fort with the Clans' garrison and two of the Crown's armies: before; after;
+after with the pointer on a plate). Tested: `tests/test_army_tags.gd` (4 new) and 16 plate, board and codex test files.
+Still wrong: "1 Fangthrowers" (a unit's name is already plural, a count of one reads oddly); the tags are text, not unit icons; with four
+or more armies folded behind a "+N" chip only the plates showing have tags; the 2D map has none of this; at the whole-map zoom there are
+no tags by design, so "who is in it" there is the hover or the Armies panel.
+
+## Note 13: the storm toggle over a fort
+
+His words: "When a fort is ready to siege, there should be a big button hanging over the fort that's basically a toggle saying storm at
+the end of this [turn]." And: "that would take all armies that don't have move orders out of the province to automatically go inside and
+attack the fort."
+
+**How storming works today (no rule changed):** a storm is already the FORT's order, not an army's: one `SiegeOrder` for the province, and
+every army of yours there, and every one marching in this turn, takes part. An army you order away keeps its march and is left out. So
+what he asked for is what the rules do; it was reachable only as a "Storm now" tick on an army's card or in the fort panel.
+
+**Built** (`world3d/board_overlay.gd`): one toggle hanging over each fort someone else holds where an army of yours stands, or onto whose
+walls a march of yours is queued. Line one is the state, "Storm at end of turn" or, lit, "Storming at end of turn". Line two is the glance:
+"2 armies · likely win 23/24 · ~4 of 7 fall · walls 3". One click each way, through `MapScreen.set_storm`, the same call as the card's tick,
+so the tray ("1 Storm Stonegate"), the board token, the Plan and the cards agree. Order one of the armies away and it drops out of the
+count and the odds ("1 army · likely loss · ..."); cancel that march and it is back. While the rules refuse a storm the same spot says
+"No storm this turn" with the walls, greyed, and the rules' reason on hover. The odds are worked out while the player rests (note 12's
+pace), never on the click; building the toggle fights nothing.
+
+**The question about other orders:** the only orders that keep an army in the province are a ritual (Cast) and a muster (split, merge);
+neither stops it storming, and the rules count it in. A sally is the garrison's, not the besieger's.
+
+Picture: `13_storm_toggle.jpg` (off, on after one real click, one army ordered away). Tested: `tests/test_storm_toggle.gd` (3 new) and the
+30 plate, board, siege, fort and tray test files. Still wrong: the toggle is on the 3D board only (the 2D map keeps the card's tick); it
+finds a spot clear of the plates but does not grow or shrink with zoom; at the whole-map zoom several besieged forts close together
+would crowd; "storm from turn N" is not said when a storm is refused, only the rules' reason on hover.
+
+## Note 11: rival armies were not seen to march
+
+His words: "I also cannot see enemy armies walk, or march. I can only see mine. So if I have vision of an enemy army going into a certain
+place, I need to be able to see them walk into it. For instance, I had a fort. I saw the army next to me, in the adjoining region. I moved
+all my units out of the fort, and then I lost all vision of the enemy army marching into the fort. I didn't see any animation on my screen."
+
+**His case staged and looked at first** (the Crown holds a fort at Westwatch and sees the Clans at Stonegate; the Crown marches out, the
+Clans march in; with fog and without):
+
+- **The report had it.** The Crown's own report says "Westwatch fell to Thornmane Clans unopposed: its defenders (the Crown's 1st) marched
+  out to Crownkeep, and its army marched in", in a fog game too. So a fort is not lost with nothing said. Not a bug there.
+- **The playback had it too**, in its plan: the Clans' march from Stonegate to Westwatch, then the capture. The figures do walk.
+- **Why he saw nothing** (`11_rival_march_strip.jpg`, top row): (1) with no battle in the turn the camera framed only the viewer's OWN columns,
+  so the rival walking into the fort he had left was in frame by luck; (2) the playback bar and its caption stood over the top of the frame,
+  here exactly over the province the rival marched from; (3) plates are hidden while a turn plays, so a rival's march was a few small figures
+  on a far road with no arrow, while his own marches are the ones he had just drawn arrows for.
+
+**Fixed** (`world3d/board3d.gd`, `world3d/board_overlay.gd`):
+- every march of the playback has an arrow along its road while the Movement phase plays: white for yours (as your queued moves), the
+  owner's colour for a rival's;
+- a province the viewer loses or takes is action for the camera, with the column that walks into it, like a battle is;
+- the action is framed in the part of the board the playback bar and caption leave free.
+
+**The fog rule, as it stands and unchanged** (`FogRules.filter_events`, `Playback._seen_marches`): a rival's march is shown when the province it
+LEFT was in the seat's sight as the turn began (a glimpse is enough). It walks the whole way when the seat sees that faction where it ends,
+else to the border, where it fades. It is drawn from the pooled, rounded sighting, never the true army. A march that starts under the veil is
+never drawn, whatever it walks into: its arrival is a new sighting, and a capture of your land is still reported.
+
+**Not done, and it needs a word from him:** the director asked for a rival seen at the START or the END of its move. The second half (a
+march out of the dark into land you hold or see) is a change to what the fog rule shows, with its fog-proof tests behind it. I have left the
+rule alone and say so here. After losing a province the seat keeps a remembered ghost of what it last saw there ("... turns ago"), as before.
+
+Picture: `11_rival_march_strip.jpg`, three frames of the same turn before, after, and after with fog on. Tested:
+`tests/test_rival_marches.gd` (4 new: the seat is told of the march and the lost fort with fog and without; a march from under the veil is
+not shown; the board has an arrow for every march of the playback and none outside it; the frame holds the province the viewer lost and
+ignores a far capture that is not the viewer's), and the 13 board and playback test files. Still wrong: the caption is translucent over the
+map and can still sit on part of an arrow; at 4x the Movement phase is short; a rival's arrow does not carry its size.
+To see it: any turn in which a rival you can see moves; in his case, empty a fort next to a rival army and end the turn.
+
+## Note 5: too much text (part 1: the glance line, the card, the tray, the Plan, the hovers)
+
+His words: "There's also too much text on the screen. I get what it's trying to do with just telling me exactly what's going to happen...
+there's just a lot of shit on the screen. And it makes sense." And, with his screenshot: "where all of the how-much-detail is there for what
+the Crown's 3rd [at] Crownkeep is doing, that should be like what happens when you hover over. It should be very simple at a glance. I
+should be able to know exactly what that force is doing."
+
+**His screen staged again** (`tools/shots/playnotes_shots.gd`, scene `n5`: the Crown under fog, an army ordered into a neighbour's garrison,
+two recruits, the army's card and the Plan open), counted by the script on the build before and after:
+
+| | before | after |
+|---|---|---|
+| words on the army's card and the Plan together | 528 | 259 |
+| the hover of the army's order line | 53 lines, 530 words | 9 lines, 51 words |
+| the hover of its tray token | 75 lines, 714 words | 7 lines, 40 words |
+
+**The three layers, built once** (`ui/order_glance.gd`, read by the army's card, the tray, the Plan and the Armies panel from the forecasts
+already cached; no test battle is fought for it twice):
+- **At a glance:** one line an order. "→ Rivermarch · turn 2 · likely loss", "Recruit Crossbowmen · 10 gold", "Research: Drillyard · done turn 4",
+  "Cast Bloodrot on Crownkeep", "Split · the Crown's 1st". A verdict to stop for is in red.
+- **On hover:** a card of at most 8 lines: the title, the line, which army and from where, and the march's three glance lines (who you fight,
+  the odds and what they cost, the ground or the caveat that changes the verdict). The codex link under it is where the rule is.
+- **The long paragraph** is the "i" of the march forecast only, and it is cut to 14 lines with "… The rest is in the Codex".
+
+**What changed where:**
+- Army card: the order is the glance line (it was the paragraph). The two standing instructions ("Hover a province next to this army...",
+  "Orders you give here are checked at once...") show in a first game only; their room stays, so nothing moves when a result comes.
+- Hovering the province an army is already ordered to showed, in red, "can't be ordered: it already has a move order". It shows that
+  order's own glance now.
+- Tray tokens and the board's order tokens: the short card on hover. A folded recruit token: its lines and the gold sum.
+- Plan: one line an order, the same line; no second line. The gold foot is "Gold 45 − 20 = 25 · next turn 39", the sentence and the
+  breakdown on its hover. The intro sentence shows in a first game only.
+- `TooltipText.capped`: the cut any long hover gets. `tests/test_text_diet.gd` (6 tests) holds every order's line to one line and 64
+  characters, every order hover to 8 lines, every march forecast's "i" to the cap, on a fog game.
+
+**The setting he saw:** "Review before sealing: Your first game" is not a wordiness setting. It only decides whether End turn opens the Plan
+first (your first game, always, never), and a fresh install starts on "Your first game". There is no wordiness setting; the short form is
+now what everyone gets, and a first game keeps its instruction lines.
+
+**Not done yet, said plainly:**
+- The picture is of a FIRST game, so its card still carries the two instruction lines; past the first game the card is shorter than counted.
+- Identical orders are not grouped in the Plan ("2-3 Recruit Crossbowmen ×2"): each keeps its line and its cross.
+- A Plan row does not expand to the full sentence; the sentence is the march forecast's "i".
+- Lost on purpose, and worth his eye: under fog the long hover listed each guess behind a forecast ("about 12 (9-15)", the spell a rival
+  mage is assumed to cast). On screen now is only the line that changes the verdict ("if they have as many as 20: likely loss"); the rest
+  is the Codex's general entry. If he misses the specifics, the place for them is one more line on the hover card.
+- Not touched yet: the recruit panel, the battle forecast before a storm, the turn report, the province card. The cap is not yet applied
+  to every hover in the game, only to forecasts and orders.
+
+Pictures: `5_text_before_after.jpg` (1600x900, the same staged turn, the order's hover showing on the right), `5_text_large_text.jpg`
+(Large text). Tested: `test_text_diet` (6 new), and 78 test files that read order text, cards, the tray, the Plan or hovers, with these
+expectations changed to the new lines: `test_order_tray` (3), `test_plan_page`, `test_gold_left`, `test_army_view`, `test_army_names_ui`,
+`test_fog_ui`, `test_game_screen` (2), `test_muster_card` (none: its hover keeps the muster's forecast). The batch suite then found four
+more (`test_round17_fixes`, `test_research_panel`, `test_ruler_panel`, `test_map_mandates`), fixed in the next commit: a road move's line
+says its rule and its way ("→ Stonegate (King's Roads, via Westwatch) · turn 2"), a sacrifice's its cost ("· 4 power, keeping 6").
+
+## Note 12: the delay when ordering the fourth, fifth army (a performance bug)
+
+His words: "There's also a lot of delay when I start issuing commands for the fourth, fifth, and so on army, from a certain province to go
+attack the same adjacent province. Not sure what's causing all the churn."
+
+**Profiled before fixing** (headless on this box, a whole game screen on the 3D board; the Crown with six and seven armies of 3 and of 12
+fighters in Crownkeep, each selected, hovered over Rivermarch's garrison and ordered there; battles counted with a new counter,
+`AutoBattleResolver.fights`, and the steps of an order timed one by one):
+
+| step | 1st army | 2nd | 4th | 6th | grows? |
+|---|---|---|---|---|---|
+| the order itself (card, board, tray, Plan, top bar) | about 80 ms, 24 test battles | 80 ms, 0 | 80 ms, 0 | 80 ms, 0 | no |
+| the Plan rebuilt for every order, and every tray hover | 2 ms | 3 ms | 5 ms | 7 ms | no (it reads the cached forecast) |
+| the hover over the target (the march forecast) | 50 test battles | 25, 64 ms | 25, 103 ms | 25, 246 ms | **with the joined force**: the same 25 battles, each one bigger |
+| **the frames after selecting the army** | **288 test battles** | **288** | **288** | **288** | no: it is as bad for the first as for the sixth |
+
+So the suspicion (the forecast recomputed per card, N or N-squared) was not it: the march forecast is already computed once per set of
+armies and shared by the card, the tray, the Plan and the hover. **The churn was the board's quick-odds marks** (the ✓ = ✕ on rival plates,
+ticket 16): selecting an army queued a mark for every rival army in clear sight, 24 test battles each, one rival a frame. With twelve
+garrisons and armies in sight that is 288 battles over the dozen frames after every selection, each frame held for the length of 24 battles:
+about a second at ten frames a second here, exactly while the pointer travels to the province to march to. It is per selection, so the
+fourth and fifth army are where it has become unbearable, not where it starts.
+
+**Fixed** (`world3d/board_overlay.gd`): the marks are worked out only while the player rests: nothing within 250 ms of the pointer moving or
+a button going down, never two within 120 ms, and the rivals the selected army can reach this turn first. After: 0 battles while the pointer
+moves; 48 in the same forty frames when it rests (was 288). The marks' verdicts are the same (the test compares each with the rules' own).
+
+**Not fixed, said plainly:** the hover's own forecast still fights its 25 battles in one go, and they get bigger with every army that
+joins (246 ms for the sixth here, with 12-fighter armies; his PC is faster). Making that never block needs the test battles spread over
+frames with the verdict filling in, which touches every place a forecast is read; it belongs with note 5's glance line, which will read
+the same cache. Not reproduced: anything that grows faster than that. If it is still slow for him after this, the next thing to measure is
+his real game (a save would do).
+
+Tested: `tests/test_forecast_cost.gd` (3 new: the sixth converging order costs no more battles than the first and the order itself none;
+the forecast is the same whoever asks; the marks wait for the pointer and keep their verdicts), `test_strength_at_a_glance`, `test_board3d`,
+`test_fog_board`, `test_autobattle`. No wall-clock assertion: the suite turns those off on a busy machine, so the test counts battles.
 
 ## Note 3: "Round X"
 

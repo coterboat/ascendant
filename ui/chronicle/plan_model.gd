@@ -49,14 +49,11 @@ static func sentence(c: OrdersController, index: int) -> Dictionary:
 		if (bool(odds.get("enemy_present", false)) or bool(odds.get("fog", false))) and line != OrdersController.NO_ENEMY_TEXT and text.contains(line):
 			forecast = first_sentence(line).get_slice(" ⓘ", 0).strip_edges()  # the fog forecast's ⓘ: its guesses are in the tooltip
 			risky = String((odds.get("odds", {}) as Dictionary).get("label", "")) == "likely loss"
-	var head := text if text.length() <= WHOLE else first_sentence(text)
-	if o is ResearchOrder and text.length() > WHOLE:
-		# research: through the sentence that says when it is done (order_text's own words, from the same forecast)
-		var fc := Forecast.research(c.state, c.faction_id, c.orders())
-		if bool(fc.get("ok", false)) and int(fc.get("done_turn", 0)) > 0:
-			head = through_sentence_with(text, "turn %d" % int(fc.done_turn))
-	if not forecast.is_empty() and head.contains(forecast):
-		forecast = ""
+	# Playtest note 5 (12-22): one line an order, the tray's grammar ("→ Thornvale · turn 3 · likely win"); the verdict is in the line, so
+	# there is no second line. The whole sentence is still "text".
+	var head := OrderGlance.line(c, index)
+	forecast = ""
+	risky = risky or OrderGlance.risky(c, index)
 	return {"index": index, "number": number, "realm": number == 0, "class": cls, "title": String(OrderMarks.CLASS_NAME.get(cls, "Order")),
 		"icon": String(OrderMarks.CLASS_ICON.get(cls, "orders")), "text": text, "head": head, "forecast": forecast, "risky": risky,
 		"tip": OrderMarks.tip(c, index), "codex": TooltipText.codex_for(c.order_codex_kind(index), c.order_breakdown(index)),
@@ -108,5 +105,5 @@ static func build(c: OrdersController, state: GameState, viewer: String, report_
 	var g := c.gold_after_recruits()
 	var dead := DeadRules.plan_words(c.view_state(), viewer, c.orders(), int(g.get("gold_after", -1)))  # 12-22: what standing still raises
 	return {"sentences": sentences(c), "checks": checks(state, viewer, report_turn, c.orders()),
-		"gold": String(g.get("text", "")) + ("\n" + dead if not dead.is_empty() else ""),
-		"gold_tip": TooltipText.from_breakdown(c.gold_breakdown())}
+		"gold": OrderGlance.gold_line(c) + ("\n" + dead if not dead.is_empty() else ""),  # note 5: numbers; the sentence is the hover
+		"gold_tip": TooltipText.capped(TooltipText.wrap_text(String(g.get("text", ""))) + "\n\n" + TooltipText.from_breakdown(c.gold_breakdown()))}

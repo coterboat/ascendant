@@ -81,6 +81,11 @@ const STATUS_FONT := 17
 const STATUS_IDLE := "Orders you give here are checked at once, and the result shows on this line."
 
 
+## True during the player's first game (the first-game guide has not been finished or hidden): the cards' standing instructions show.
+static func first_game() -> bool:
+	return not GameSettings.hint_seen(GameSettings.HINT_FIRST_GAME)
+
+
 func add_status(about: Array, reserve: bool = false) -> Label:
 	var has := not map.status_text.is_empty() and map.status_is_about(about)
 	if not has and not reserve:
@@ -88,7 +93,9 @@ func add_status(about: Array, reserve: bool = false) -> Label:
 	var rule := "Orders are checked with the same rules the turn uses, so a refused order would fail at the end of the turn too."
 	# Reserved, the line can be cut short, so its tooltip carries all of it.
 	var tip := TooltipText.plain("Order check", "%s\n\n%s" % [map.status_text, rule] if reserve else rule)
-	var status := add_text(map.status_text if has else STATUS_IDLE, tip if has else "", UiPalette.GILT if has else UiPalette.TEXT_DISABLED)
+	# Playtest note 5 (12-22): the slot's instruction is for a first game; after it the slot keeps its room (nothing moves when a result
+	# comes) and says nothing until there is one.
+	var status := add_text(map.status_text if has else (STATUS_IDLE if first_game() else ""), tip if has else "", UiPalette.GILT if has else UiPalette.TEXT_DISABLED)
 	status.name = "StatusLabel" if has else "StatusSlot"
 	if has:
 		link(status, "order_check")
@@ -193,7 +200,10 @@ func action_button(node_name: String, label: String, icon_name: String, tooltip:
 ## One order's line in `parent`: its text with the forecast, the breakdown as its tooltip, linked to its codex entry. Named
 ## OrderLine, as the side panel's was. Returns the label.
 func add_order_line(parent: Control, index: int) -> Label:
-	var line := add_text(orders.order_texts()[index], TooltipText.from_breakdown(orders.order_breakdown(index)), UiPalette.TEXT_PRIMARY, parent)
+	# Playtest note 5 (12-22): the order in one line ("→ Westwatch · turn 3 · likely win"), a few short lines on hover. It was the whole
+	# paragraph, with the 35-line breakdown as its hover.
+	var line := add_text(OrderGlance.line(orders, index), OrderGlance.tip(orders, index),
+		UiPalette.NEGATIVE.lightened(0.25) if OrderGlance.risky(orders, index) else UiPalette.TEXT_PRIMARY, parent)
 	line.name = "OrderLine"
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	link(line, orders.order_codex_kind(index))
