@@ -143,7 +143,11 @@ func test_each_kind_starts_with_its_roster_and_its_tier() -> void:
 	assert_eq(tiers[NeutralData.NOONWATCH], NeutralData.TIER_MAX, "the Noonwatch is the strongest there is")
 	assert_true(tiers[NeutralData.TOWN] > tiers[NeutralData.DEN] and tiers[NeutralData.DEN] >= tiers[NeutralData.TOLL])
 	assert_eq(s.find_province("thornvale").prize, NeutralData.NOONMARK)
-	assert_eq(s.garrison_at("thornvale").units.size(), int(NeutralData.PRIZES[NeutralData.NOONMARK].guard))
+	assert_eq(s.find_province("thornvale").guard, int(NeutralData.PRIZES[NeutralData.NOONMARK].guard) + 2 * NeutralData.GUARD_NEAR,
+		"two moves from Crownkeep, so two steps deeper than a guard four moves out")
+	assert_eq(s.garrison_at("thornvale").units.size(), s.find_province("thornvale").guard)
+	var far := GameState.create(5, [CROWN, CLANS, "candlewake"], {"independents": true, "neutrals": NeutralData.VARIED}, {}, [], "noonfork")
+	assert_eq(far.garrison_at("hollowcross").units.size(), int(NeutralData.PRIZES[NeutralData.NOONMARK].guard) + NeutralData.GUARD_NEAR, "three moves out on Noonfork")
 	for u in NeutralData.UNIT_TYPES:
 		assert_eq(int(u.attack) % 2, 1, "%s: odd attack (FactionData's breakpoints)" % u.id)
 		var wall := int(u.defense) + (AutoBattleResolver.SHIELD_WALL_DEFENSE if String(u.trait) == "Shield Wall" else 0)
@@ -354,7 +358,8 @@ func test_the_codex_says_the_numbers_the_data_has() -> void:
 	var high: Dictionary = NeutralData.PRIZES[NeutralData.HIGH_NOON]
 	assert_true(noon.contains("%d more gold each turn and, in a game with paths, %d more research" % [int(low.gold), int(low.research)]), noon)
 	assert_true(noon.contains("pays %d gold and %d research" % [int(high.gold), int(high.research)]), noon)
-	assert_true(noon.contains("%d fighters and a Hold Captain; %d at a High Noonmark" % [int(low.guard), int(high.guard)]), noon)
+	assert_true(noon.contains("%d fighters and a Hold Captain, %d more for each move it stands nearer than %d to a capital; %d at a High Noonmark" % [
+		int(low.guard), NeutralData.GUARD_NEAR, NeutralData.GUARD_FAR, int(high.guard)]), noon)
 	for id in NeutralData.PRIZES:
 		var row: Dictionary = NeutralData.PRIZES[id]
 		assert_true(String(row.line).contains("%d more gold and %d more research" % [int(row.gold), int(row.research)]), row.line)

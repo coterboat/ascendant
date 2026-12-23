@@ -38,6 +38,8 @@ const MARKS := {
 	"data/mandates.gd": [13, "safe: mandates by faction; Kindling and Tallow Levy (CW-2, #253) wait behind the preview (PREVIEW_MANDATES), and Tallow Levy's price names the Wickwardens"],
 	"data/marks.gd": [2, "safe: the Candlewake's mark (MarkData) and the unit that rises from it (CW-3): the engine is generic, and only the Candlewake mark the land in this milestone"],
 	"data/map.gd": [10, "safe: the map's two capitals and their neighbours, its description and layout, and the mirror's twin; the Candlewake take whichever is free (FactionData.capitals_for)"],
+	"data/maps/broadmead.gd": [11, "safe: as Noonfork: a test map's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home"],
+	"data/maps/longmarch.gd": [11, "safe: as Noonfork: a test map's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home"],
 	"data/maps/highnoon.gd": [11, "safe: as Noonfork: Highnoon's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home (MapRegistry.home_capital)"],
 	"data/maps/noonfork.gd": [9, "safe: Noonfork's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home (MapRegistry.home_capital)"],
 	"data/map_gen.gd": [3, "safe: a new land keeps the same three fixed capital ids as Noonfork, and the third is the Candlewake's home; every seat gets the same land whoever sits there"],

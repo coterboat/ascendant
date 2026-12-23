@@ -369,7 +369,7 @@ const ENTRIES := {
 	},
 	"noonmarks": {
 		"title": "Noonmarks: the prize provinces",
-		"text": "A Noonmark is a province worth far more than its neighbours. Whoever owns it earns 4 more gold each turn and, in a game with paths, 2 more research; a High Noonmark pays 8 gold and 4 research. The bonus goes to the owner at the turn's end like any income, and moves with the province if a rival takes it. A Noonmark starts under a Noonwatch, the strongest neutral garrison there is (13 fighters and a Hold Captain; 18 at a High Noonmark), which stands again whole at every turn's end, so a starting army cannot take one and wearing it down does not work: it takes one built-up army. When a Noonmark changes hands, everyone is told in the turn report and the Chronicle. See Kinds of neutral holder.",
+		"text": "A Noonmark is a province worth far more than its neighbours. Whoever owns it earns 4 more gold each turn and, in a game with paths, 2 more research; a High Noonmark pays 8 gold and 4 research. The bonus goes to the owner at the turn's end like any income, and moves with the province if a rival takes it. A Noonmark starts under a Noonwatch, the strongest neutral garrison there is (13 fighters and a Hold Captain, 2 more for each move it stands nearer than 4 to a capital; 18 at a High Noonmark), which stands again whole at every turn's end, so a starting army cannot take one and wearing it down does not work: it takes one built-up army. When a Noonmark changes hands, everyone is told in the turn report and the Chronicle. See Kinds of neutral holder.",
 	},
 	# The battle_* entries state AutoBattleResolver's rules, with its numbers taken from its constants.
 	"battle_rounds": {

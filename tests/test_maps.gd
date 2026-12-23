@@ -45,7 +45,7 @@ func _row(map_id: String, pid: String) -> Dictionary:
 # --- the registry ---------------------------------------------------------------------------------
 
 func test_the_registry_lists_the_maps_default_first() -> void:
-	assert_eq(MapRegistry.ids(), ["isle", "noonfork", "highnoon"], "the Twin Isle, then Noonfork, then Highnoon (12-22)")
+	assert_eq(MapRegistry.ids(), ["isle", "noonfork", "highnoon", "longmarch", "broadmead"], "the Twin Isle, Noonfork, Highnoon (12-22), then the two test maps (12-23)")
 	assert_eq(MapRegistry.DEFAULT, "isle", "the old map is the default")
 	assert_eq(MapRegistry.resolve(""), "isle", "'' is the default")
 	assert_true(MapRegistry.has("") and MapRegistry.has("noonfork") and not MapRegistry.has("atlantis"), "has() knows its maps")
