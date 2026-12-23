@@ -187,7 +187,8 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 
 ## The wax itself, drawn as a shape and not as a border: the foot sags in a curve, lower on one side; the sides bulge more the
 ## lower they go; the top is a thin uneven skin; two or three runs of very different length and thickness hang from a panel's foot
-## (a button has none, one or two) and a panel's low corner has slumped into a pool. Each box melts its own way (seeded by its
+## (a button has none, one or two) and a panel's low corner has slumped into a pool. A run is 40 px at most (20 under a short
+## plaque): what hangs under one box can lie over the next one down, so it is kept shorter than the gaps the screens leave. Each box melts its own way (seeded by its
 ## flat) and the same way every time it is drawn. Everything is outside the rect or within 2 px of its edge. Drawn twice: a dark
 ## keyline, then the wax.
 func _wax(item: RID, rect: Rect2, big: bool) -> void:
@@ -220,7 +221,7 @@ func _wax(item: RID, rect: Rect2, big: bool) -> void:
 		var share: float = [1.0, 0.42, 0.18][(i + rng.randi_range(0, 2)) % 3]
 		var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.06, 0.94)
 		var half := (rng.randf_range(2.4, 5.2) if big else rng.randf_range(1.2, 2.3)) * (0.6 + 0.4 * share)
-		runs.append([u, half, share * (rng.randf_range(50.0, 90.0) if big else rng.randf_range(12.0, 24.0)) * grown * soft * squash])
+		runs.append([u, half, share * (rng.randf_range(26.0, 40.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.5) if big else rng.randf_range(10.0, 18.0)) * grown * soft * squash])
 	var x0 := rect.position.x
 	var x1 := rect.end.x
 	var drop: Dictionary = live.get(flat.get_instance_id(), {})
