@@ -8,7 +8,8 @@ under the conditions of the game at the time. Append-only. Schema version **1**.
 - **Who reads it:** `python3 tools/balance/ledger_report.py --by map` (or `day`, `players`, `branch`, `pace`, `officers`,
   `ASCENDANT_UPKEEP`, any condition or switch; `--where key=value` to narrow; `csv` for a spreadsheet).
 - **Commit it with your change.** The file merges by union (`.gitattributes`): on a merge both sides' lines are kept.
-- **Never edit or delete a line.** A wrong line is corrected by a later line with a `note`.
+- **Never edit or delete a line.** A wrong line is corrected by adding the same games again with a note that starts with
+  "corrects": the reader then uses that line for those games.
 - `BALANCE_LEDGER=off` keeps a run out of it (a tool's own tests); `BALANCE_LEDGER=/path` writes elsewhere.
 
 ## A line
@@ -40,6 +41,11 @@ recorder did not write what that number needs.
 winner was never behind on land), `rival_battles` (median a game), `quiet_last_third` (% of late turns with no battle),
 `out_first` (how often each faction was the first to fall), `leader12` (games reaching turn 12, and how many the land leader of
 turn 12 won), `at10` and `at20` (mean land and income by faction at those turns, and how many games reached them), `problems`.
+
+Duels are lines like any other (`players` 2, `label` the pairing, `faction_seat` the split by seat). A line with
+`from_report: true` was read from a filed duel report, not from the games: its wins are whole numbers only where the report's
+rounded share fits exactly one count (else null, with `share_reported`), it has `median_decisive_turns` instead of
+`median_turns`, and everything a report does not hold is null.
 
 ## What the conditions do and do not cover
 

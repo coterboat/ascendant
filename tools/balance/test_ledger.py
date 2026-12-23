@@ -95,6 +95,7 @@ class LedgerTest(unittest.TestCase):
                                        source="backfill", fresh=6), self.path)
         lines = ledger.read_ledger(self.path)
         self.assertEqual(len(ledger_report.unique(lines)), 2, "the same set of games filed twice is counted once")
+        self.assertEqual(ledger_report.unique(lines)[0]["code"], "c0de", "the earliest line of a set is the one kept")
         t = ledger_report.table(lines, "map")
         self.assertIn("| noonfork | 1 | 12 |", t)
         self.assertIn("| highnoon | 1 | 6 |", t)
@@ -113,6 +114,47 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("results.wins.kingdom", head)
         self.assertIn("env.ASCENDANT_PACE", head)
         self.assertEqual(len(out.getvalue().splitlines()), 4)
+
+    def test_a_later_line_that_corrects_wins(self):
+        ledger.append(self.line(fresh=12, code=dict(CODE, code="unknown")), self.path)
+        fixed = ledger.make_line(games(), "highnoon", env={}, code=CODE, when="2026-12-25T10:00:00Z", note="corrects the map", fresh=12)
+        ledger.append(fixed, self.path)
+        lines = ledger.read_ledger(self.path)
+        self.assertEqual(len(lines), 2, "nothing is rewritten")
+        self.assertEqual([l["map"] for l in ledger_report.unique(lines)], ["highnoon"])
+
+    def test_a_duel_report_becomes_a_line_a_pairing(self):
+        text = """### The pair matrix (cwbal; design/CANDLEWAKE.md §9): every system on, independents on, presets pooled, seeds 1-30
+
+| pair / seat order | games | decisive | win share | draws | unfinished | median decisive turns | C3 |
+|---|---|---|---|---|---|---|---|
+| **Aurel Crown - Thornmane Clans** (both orders) | 60 | 59 | Aurel Crown 51% | 0 | 1 | 22 | pass |
+| Aurel Crown first, Thornmane Clans second | 30 | 29 | Aurel Crown 41% | 0 | 1 | 19 | |
+| Thornmane Clans first, Aurel Crown second | 30 | 30 | Aurel Crown 60% | 0 | 0 | 23 | |
+| **Thornmane Clans - Candlewake** (both orders) | 600 | 599 | Thornmane Clans 60% | 0 | 1 | 21.5 | MISS |
+- **C3:** MISS. **Problems** (invariant violations, session and script errors): 0.
+"""
+        rows = ledger.duel_report_results(text)
+        self.assertEqual([r[0] for r in rows], ["kingdom v beasts", "beasts v candlewake"])
+        label, res, seeds, says = rows[0]
+        self.assertEqual((seeds, says), ("1-30", "every system on, independents on, presets pooled"))
+        self.assertEqual(res["wins"], {"kingdom": 30, "beasts": 29}, "41% of 29 is 12, 60% of 30 is 18")
+        self.assertEqual(res["faction_seat"]["kingdom"], {"1": [12, 30], "2": [18, 30]}, "the seat split is kept")
+        self.assertEqual(res["faction_seat"]["beasts"], {"1": [12, 30], "2": [17, 30]})
+        self.assertEqual(res["wins_by_seat"], {"1": 24, "2": 35})
+        self.assertEqual((res["players"], res["games"], res["decisive"], res["unfinished"], res["median_decisive_turns"]), (2, 60, 59, 1, 22.0))
+        for key in ("median_turns", "decided", "rival_battles", "leader12", "at10", "problems"):
+            self.assertIsNone(res[key], "a report does not hold %s" % key)
+        vague = rows[1][1]
+        self.assertEqual(vague["wins"], {"beasts": None, "candlewake": None}, "60% of 599 fits several counts: not guessed")
+        self.assertEqual(vague["share_reported"], {"beasts": 60})
+        line = ledger.report_line(label, res, seeds, says, ledger.UNKNOWN, ledger.UNKNOWN, CODE, "2026-12-23T00:00:00Z", {"path": "x.md"})
+        self.assertTrue(line["from_report"] and line["backfilled"])
+        self.assertEqual(line["conditions"]["report_says"], says)
+        ledger.append(line, self.path)
+        ledger.append(ledger.report_line(rows[1][0], vague, seeds, says, "isle", ledger.UNKNOWN, CODE, "2026-12-23T00:00:00Z", {"path": "x.md"}), self.path)
+        t = ledger_report.table(ledger.read_ledger(self.path), "players")
+        self.assertIn("| 2 | 2 | 660 | 50% of 60 (38-62) | 48% of 60 (36-61) | - |", t, "the vague pairing adds games but no share")
 
     def test_wilson(self):
         lo, hi = ledger.wilson(10, 30)

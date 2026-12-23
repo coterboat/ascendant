@@ -483,6 +483,51 @@ What these tables are not: a verdict. They pool every rule variant anyone tried 
 province-defense and harvest trials whose rows do not say their map; and the 1,927 "problems" there are those lanes' own
 invariant counts in trial builds, as their rows record them.
 
+### Duels in the ledger (12-23, the director's last gap)
+
+Worked from the play branch's head (this branch now holds `claude/ascendant-play-1222` at 7aa2dd32 and the neutrals lane's one
+correcting ledger line; nothing else rides along: tools, data and this log only).
+
+- **The raw duel files were never committed by anyone.** `pairs.gd`'s `.json` results stayed on the lanes' machines; what the
+  repositories hold is its report, a table a pairing with the two seat orders. So the ledger now reads **those reports**
+  (`ledger.duel_report_results`): one line a pairing, `from_report: true`, players 2, the seat split kept. Wins are whole numbers
+  only where the rounded share fits exactly one count of the decisive games (at 30 a seat order it always does); otherwise the
+  share is kept as reported and the wins are null. What a report does not hold (every game's length, decided turn, battles, the
+  problems of one pairing) is null. `median_decisive_turns` is the report's own figure.
+- **Backfilled: 40 pairing lines, 2,400 duels,** from every pair-matrix report under `docs/bench-1222/` on the seven branches.
+  This lane's own 360 duels of the play branch were already in (they were recorded as game rows, not reports).
+- **The map of a duel report is "unknown" unless it is certain:** the report's heading does not name the map. It is `isle` for
+  this lane's report (its log says the Twin Isle) and the commanders lane's `pairs_twin_isle.md` (its name), and the neutrals
+  lane's three `duels-medium` reports carry `land: generated, land_size: medium` with the map itself unknown, since the land
+  family's id is nowhere stated. The other 31 pairing lines keep "unknown" with their folder named.
+- **Maps of the 37 unknown-map lines of games of three:** added where a lane's log says it outright, as correcting lines (the
+  ledger is append-only; the reader uses a later line whose note starts with "corrects"): the 24 tech-tree lines ("Games of
+  three, Noonfork, Standard ... Rows and reports: docs/bench-1222/techtree/") and the 6 `provdef/trace/` lines ("One map:
+  Noonfork ... each row played through the tracer"). The neutrals lane corrected its own. Still unknown, because no log states
+  it: 4 lines of `harvest/before-last-merge/`, 2 at the root of `docs/bench-1222/`, 1 of `provdef/trace-first-ai`.
+
+Every duel on record, by map (`--by map --where players=2`):
+
+| map | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| isle | 16 | 1260 | 50% of 840 (47-54) | 56% of 840 (53-59) | 41% of 840 (37-44) | 23.1 | 25 | 0 |
+| unknown | 34 | 2040 | 50% of 1260 (47-52) | 46% of 1320 (43-49) | 51% of 1500 (48-53) | 22.5 | 43 | - |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games (a duel report gives the median of its decisive games). In duels a share is of all games played, unfinished ones included.
+
+On the Twin Isle by hired commanders (`--by ASCENDANT_OFFICERS --where players=2 --where map=isle`):
+
+| ASCENDANT_OFFICERS | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| - | 4 | 360 | 53% of 240 (47-60) | 48% of 240 (41-54) | 44% of 240 (38-50) | 23.1 | 13 | - |
+| 1 | 9 | 720 | 49% of 480 (44-53) | 61% of 480 (56-65) | 39% of 480 (34-43) | 23.1 | 7 | 0 |
+| unknown | 3 | 180 | 50% of 120 (41-59) | 53% of 120 (44-62) | 42% of 120 (34-51) | 23.0 | 5 | - |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games (a duel report gives the median of its decisive games). In duels a share is of all games played, unfinished ones included.
+
+In a duel table each faction's share is of the duels it played, against either rival, unfinished ones included; the pairing
+itself is each line's `label`.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement

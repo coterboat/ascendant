@@ -34,15 +34,14 @@ def field(line, key):
 
 
 def unique(lines):
-    """Each set of games once (games_hash), the earliest line that holds it."""
-    seen, out = set(), []
+    """Each set of games once (games_hash): the earliest line that holds it, unless a later line's note starts with "corrects"
+    (the ledger is append-only, so a wrong line is put right by a later one), in which case the latest such line."""
+    by_hash = {}
     for line in sorted(lines, key=lambda l: str(l.get("when", ""))):
-        h = (line.get("games_hash"), line.get("map"))
-        if h in seen:
-            continue
-        seen.add(h)
-        out.append(line)
-    return out
+        h = line.get("games_hash")
+        if h not in by_hash or str(line.get("note", "")).startswith("corrects"):
+            by_hash[h] = line
+    return sorted(by_hash.values(), key=lambda l: str(l.get("when", "")))
 
 
 def table(lines, by="map", where=()):
@@ -58,21 +57,24 @@ def table(lines, by="map", where=()):
         games = sum(l["results"]["games"] for l in ls)
         cells = []
         for f in ("kingdom", "beasts", "candlewake"):
-            k = sum(l["results"]["wins"].get(f, 0) for l in ls)
-            n = sum(l["results"]["played"].get(f, 0) for l in ls)
+            counted = [l for l in ls if l["results"]["wins"].get(f) is not None]  # a report whose share fits no one count is left out
+            k = sum(l["results"]["wins"].get(f, 0) for l in counted)
+            n = sum(l["results"]["played"].get(f, 0) for l in counted)
             if n == 0:
                 cells.append("-")
                 continue
             lo, hi = ledger.wilson(k, n)
             cells.append("%.0f%% of %d (%.0f-%.0f)" % (100.0 * k / n, n, 100 * lo, 100 * hi))
-        turns = [(l["results"]["median_turns"], l["results"]["games"]) for l in ls if l["results"].get("median_turns") is not None]
+        turns = [(l["results"].get("median_turns") if l["results"].get("median_turns") is not None else l["results"].get("median_decisive_turns"),
+                  l["results"]["games"]) for l in ls]
+        turns = [(t, n) for t, n in turns if t is not None]
         med = "%.1f" % (sum(t * n for t, n in turns) / sum(n for _t, n in turns)) if turns else "-"
         unf = [l["results"]["unfinished"] for l in ls if l["results"].get("unfinished") is not None]
         prob = [l["results"]["problems"] for l in ls if l["results"].get("problems") is not None]
         out.append("| %s | %d | %d | %s | %s | %s | %s | %s | %s |" % (name, len(ls), games, cells[0], cells[1], cells[2], med,
                                                                      sum(unf) if unf else "-", sum(prob) if prob else "-"))
     out.append("")
-    out.append("Shares are of the games that faction played, with the 95% range. \"median turns\" is the rows' medians weighted by their games.")
+    out.append("Shares are of the games that faction played, with the 95% range. \"median turns\" is the rows' medians weighted by their games (a duel report gives the median of its decisive games). In duels a share is of all games played, unfinished ones included.")
     return "\n".join(out)
 
 
