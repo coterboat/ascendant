@@ -198,12 +198,26 @@ One tune was allowed, and it went on the Crown. Taking the fort limit out afterw
 - **What was traded for the tune:** at Standard the path is as quick as ever, so "everything but the spells by turn 12" still holds.
   What changed is that the spells now last to the end of the game.
 - **The fort limit did nothing for the pace and cost the Clans.** With a citadel at 5 and a keep at 3, bodies and army value were the
-  same turn for turn as at Quick (seeds 1-31: 55 bodies and 685 gold of army at turn 20 at Quick, 55.5 and 705 with the limit): the
-  computers seldom have gold for more recruits than that. The Clans, who buy many cheap bodies, went from 24.2% to 20.0%.
+  same turn for turn as at Quick (31 games of the first cut: a seat has 55 bodies and 685 gold of army at turn 20 at Quick, 55.5 and
+  705 with the limit): the computers seldom have gold for more recruits than that. The Clans, who buy many cheap bodies, went from 24.2% to 20.0%.
 
 ### Long
 
-LONG_BODY
+A short run only: 36 games of three (seeds 1-36), no duels. Rows: `docs/bench-1222/pace/long/`.
+
+| | Quick, the same 36 seeds | Long |
+|---|---|---|
+| Crown / Clans / Candlewake wins | 36% / 28% / 36% | **50%** / **17%** / 31% |
+| median length; decided | 25; 16 | 25; 19 |
+| transformation (computer) | 10-12 | 13-15 |
+| path first: path done; everything | 12; 22 | 16; 35 (a fifth of seats get there) |
+| gold left unspent before income, turn 20 | 4 | 3 |
+
+Long is what "everything but the spells by turn 12" literally asked for: the path lands on turn 16 and the tree is never finished
+in a game of ordinary length. It is out of band, as the cuts above said it would be: the Crown wins half. The computer copes with
+it (no gold piles up, 88-97% reach their transformation). It is in the picker so the slower path and the tighter forts can be felt;
+it is not a game to judge the factions by. To make it balanced, the Clans' and the Candlewake's Oath and transformation would need
+to pay earlier, or the Crown's tier I nodes later: a design question, not a pace number.
 
 ## Merged
 
