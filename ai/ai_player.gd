@@ -1879,9 +1879,10 @@ func _plan_recruits(base: Array) -> Array:
 
 
 ## How many recruits our forts take this turn (SiegeRules.recruit_limit over our forts no enemy stands in), or -1 for "no
-## limit worth planning for": a game without sieges, and Quick, where the computer picks exactly as it did before paces.
+## limit worth planning for": a game without sieges, and a pace whose forts take what Quick's do, where the computer picks exactly
+## as it did before paces.
 func _recruit_slots() -> int:
-	if not _state.sieges or _state.pace.is_empty():
+	if not _state.sieges or PaceData.row(_state.pace).recruits == PaceData.row(PaceData.QUICK).recruits:
 		return -1
 	var n := 0
 	for p in _state.provinces:
