@@ -159,7 +159,7 @@ Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: `doc
 |---|---|---|---|---|---|
 | today's tree (`base/`, d6ad72c, the old Standard) | 38.3 / 20.0 / 39.2 | 27; 20; 3 | 81-100%; 11-13 of 14 | two sides, a coin toss | 6.6 / 5.8 / 6.6 |
 | today's tree, the pace lane's final Standard (its own bench, a6e363c) | 36.7 / 24.2 / 36.7 | 25 | | | |
-| the Crown alone on a deep tree (`deep-crown/`, 42 of 60 games: see below) | 34 / 24 / 40 | 24 | Crown 21%; 8 of 28 | writ 15, march 10, forge 7, dawn 6 | 4.7 |
+| the Crown alone on a deep tree (`deep-crown/`, 60 games, 5f8bac2; 18 of them replayed, see below) | 43.3 / 21.7 / 31.7 | 25; 5; 2 | Crown 21%; 8 of 28 | writ 23, dawn 14, march 12, forge 11 | 5.1 |
 | **the Crown and the Clans on deep trees** (`deep-crown-clans/`, 120 games, 5f8bac2) | **42.5 / 15.8 / 36.7** | 25; 15; 6 | Crown 22%, 9 of 28; a Clans seat 17%, 6 | Crown: writ 42, forge 31, dawn 24, march 22. Clans: moot 34, raid 32, blood 32, grove 20 | 6.0 / 4.8 / 6.0 |
 
 - **The budget holds:** a winner buys about a fifth of the tree by price on today's map; all four roads are taken by both factions.
@@ -170,5 +170,5 @@ Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: `doc
 - **The Clans fight one battle fewer a game.** Wrong direction; watch it in every later row.
 - No violations in 162 deep games.
 - **A mistake of mine:** I reverted the Crown-alone files to a partial commit while tidying, and 18 of its 60 finished games were
-  lost. They are replayed on the same seeds (the row above is updated when they are in). Bench output is now written outside
+  lost. They were replayed on the same seeds (`fill_*.jsonl` beside the first files) and the row above is all 60. Bench output is now written outside
   the repository and copied in when a run is complete.
