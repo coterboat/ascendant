@@ -13,7 +13,7 @@ extends Node
 ##   - Every Control in the tree that carries its own flat box (the panels, cards, chips and tags the screens build by hand from
 ##     UiPalette) has that box wrapped where it stands, as it enters the tree and whenever its theme changes. The original is kept on
 ##     the control (meta "skin_<name>") and put back when the look goes. A control, or any parent of it, with the meta "skin_off"
-##     is left alone (the new game screen's faction pickers, which each preview their faction's look: wear_preview); so is every colour that isn't one of the interface's indigo neutrals (seat and state colours stay).
+##     is left alone (the new game screen's faction pickers, which each preview their faction's look: wear_preview).
 ## No size, margin or text colour changes (SkinBox). The switch is GameSettings.faction_looks (Settings: "Faction looks"), on by
 ## default; off, nothing here runs.
 
@@ -29,6 +29,8 @@ var source: Node = null  # answers skin_faction() -> String
 var faction := ""  # the look applied now ("" for today's interface)
 var themes := {}  # faction id -> Theme (the project theme with that faction's boxes)
 var _plain: Theme = null  # the project theme's own boxes, kept while a look wears it
+var _busy := false  # dress() is at work: the theme changes it makes are its own
+var _walking := false  # the whole tree is being dressed, parents before children
 
 
 func _init() -> void:
@@ -83,6 +85,18 @@ static func click_event() -> String:
 	return String(SkinData.look(shown()).get("click", ""))
 
 
+## For pictures of an alternative only: shows `row` of SkinData.TRIALS in place of `faction_id`'s look ("" for its own again).
+static func set_trial(faction_id: String, row: String) -> void:
+	if row.is_empty():
+		SkinData.trial.erase(faction_id)
+	else:
+		SkinData.trial[faction_id] = row
+	if current != null:
+		current.themes.erase(faction_id)
+		current._wear_theme("")
+		current.faction = ""  # the next frame puts the look on afresh
+
+
 ## Switches every look on or off at once (Settings). Off puts today's interface back on the next frame.
 static func set_enabled(on: bool) -> void:
 	enabled = on
@@ -98,8 +112,18 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 		var flat := SkinBox.flat_of(base.get_stylebox(box_name, &"Button")) if base != null else null
 		if enabled and flat != null and SkinData.has_look(faction_id):
 			button.add_theme_stylebox_override(box_name, SkinBox.wrap(flat, faction_id))
+			for colour_name in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:  # the seat's colour, inked for the face
+				var kept: Dictionary = button.get_meta(&"skin_preview_ink", {})
+				if not kept.has(colour_name) and button.has_theme_color_override(colour_name):
+					kept[colour_name] = button.get_theme_color(colour_name)
+					button.set_meta(&"skin_preview_ink", kept)
+				if kept.has(colour_name):
+					button.add_theme_color_override(colour_name, SkinData.ink(faction_id, "raised", kept[colour_name]))
 		elif button.has_theme_stylebox_override(box_name):
 			button.remove_theme_stylebox_override(box_name)
+			var kept: Dictionary = button.get_meta(&"skin_preview_ink", {})
+			for colour_name in kept:
+				button.add_theme_color_override(colour_name, kept[colour_name])
 
 
 # --- applying a look ------------------------------------------------------------------------------
@@ -130,11 +154,23 @@ func _wear_theme(faction_id: String) -> void:
 		return
 	var plain := _plain_theme()
 	var worn := theme_for(faction_id)
-	for type in plain.get_stylebox_type_list():
-		for box_name in plain.get_stylebox_list(type):
-			var box := (worn if worn != null else plain).get_stylebox(box_name, type)
-			if live.get_stylebox(box_name, type) != box:
-				live.set_stylebox(box_name, type, box)
+	var from := worn if worn != null else plain
+	# Boxes and colours the look has and the shipped theme has not (sliders, drop-down lists) are taken out again when it goes.
+	for other in themes.values() + [plain]:
+		for type in (other as Theme).get_stylebox_type_list():
+			for box_name in (other as Theme).get_stylebox_list(type):
+				if not from.has_stylebox(box_name, type):
+					if live.has_stylebox(box_name, type):
+						live.clear_stylebox(box_name, type)
+				elif not live.has_stylebox(box_name, type) or live.get_stylebox(box_name, type) != from.get_stylebox(box_name, type):
+					live.set_stylebox(box_name, type, from.get_stylebox(box_name, type))
+		for type in (other as Theme).get_color_type_list():
+			for colour_name in (other as Theme).get_color_list(type):
+				if not from.has_color(colour_name, type):
+					if live.has_color(colour_name, type):
+						live.clear_color(colour_name, type)
+				elif not live.has_color(colour_name, type) or live.get_color(colour_name, type) != from.get_color(colour_name, type):
+					live.set_color(colour_name, type, from.get_color(colour_name, type))
 
 
 ## The project theme's boxes as they shipped (a copy taken before any look touched it).
@@ -160,6 +196,26 @@ static func build_theme(base: Theme, faction_id: String) -> Theme:
 				out.set_stylebox(box_name, type, SkinBox.wrap(box, faction_id))
 			elif box is StyleBoxLine and SkinData.is_neutral((box as StyleBoxLine).color):
 				out.set_stylebox(box_name, type, SkinLine.wrap(box, faction_id))
+	# What the shipped theme leaves to the engine's grey: a slider's track and fill, and the list a drop-down opens. They take the
+	# engine's own boxes (so their sizes are the engine's) in the look's colours.
+	var engine := ThemeDB.get_default_theme()
+	var l := SkinData.look(faction_id)
+	var tile: Dictionary = l.tile
+	var raised: Dictionary = l.raised
+	var dark := "raised" if bool(tile.light) and not bool(raised.light) else "tile"  # the list keeps the engine's light ticks: a dark face
+	var list: Dictionary = l[dark]
+	for item in [["slider", "HSlider", raised.ground], ["grabber_area", "HSlider", tile.accent], ["grabber_area_highlight", "HSlider", tile.accent],
+			["panel", "PopupMenu", list.ground], ["hover", "PopupMenu", (list.ground as Color).lightened(0.16)]]:
+		var flat := engine.get_stylebox(item[0], item[1]).duplicate() as StyleBoxFlat if engine != null and engine.has_stylebox(item[0], item[1]) else null
+		if flat != null:
+			flat.bg_color = item[2]
+			flat.border_color = l.border
+			if item[1] == "PopupMenu" and item[0] == "panel":
+				flat.set_border_width_all(2)
+			out.set_stylebox(item[0], item[1], flat)
+	for colour in [["font_color", UiPalette.TEXT_PRIMARY], ["font_hover_color", UiPalette.TEXT_PRIMARY], ["font_disabled_color", UiPalette.TEXT_DISABLED],
+			["font_separator_color", UiPalette.TEXT_SECONDARY], ["font_accelerator_color", UiPalette.TEXT_SECONDARY]]:
+		out.set_color(colour[0], "PopupMenu", SkinData.ink(faction_id, dark, colour[1]))
 	return out
 
 
@@ -172,23 +228,49 @@ func _on_node_added(node: Node) -> void:
 
 
 func _on_theme_changed(c: Control) -> void:
-	if not faction.is_empty() and is_instance_valid(c) and c.is_inside_tree():
+	if not faction.is_empty() and not _busy and is_instance_valid(c) and c.is_inside_tree():
 		dress(c)
 
 
 func _walk(node: Node) -> void:
+	_walking = true
+	_walk_in(node)
+	_walking = false
+
+
+func _walk_in(node: Node) -> void:
 	if node is Control:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
 		dress(node)
 	for child in node.get_children(true):
-		_walk(child)
+		_walk_in(child)
 
 
-## Puts `c`'s own flat boxes into the look on screen, or back as the screen made them when there is none.
+## Puts `c` into the look on screen, or back as its screen made it when there is none: its own flat boxes, then the colours of
+## its text for the face it stands on, then its title font.
 func dress(c: Control) -> void:
 	if _is_off(c):
 		return
+	_busy = true
+	var was := String(c.get_meta(&"skin_kind", ""))
+	_dress_boxes(c)
+	_dress_text(c)
+	_dress_font(c)
+	var now := own_face(c)
+	if now != was:
+		if now.is_empty():
+			c.remove_meta(&"skin_kind")
+		else:
+			c.set_meta(&"skin_kind", now)
+		if not _walking:  # its face changed under its children: their text is read against it
+			for child in c.find_children("*", "Control", true, false):
+				if not _is_off(child):
+					_dress_text(child)
+	_busy = false
+
+
+func _dress_boxes(c: Control) -> void:
 	var off := faction.is_empty()
 	for box_name in BOX_NAMES:
 		var key := StringName("skin_" + box_name)
@@ -203,11 +285,142 @@ func dress(c: Control) -> void:
 				c.remove_meta(key)
 				c.add_theme_stylebox_override(box_name, worn.flat)
 			elif worn.faction != faction:
-				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction, worn.edged))
+				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction, worn.edged, worn.ground, worn.role))
 		elif box is StyleBoxFlat and not off and SkinBox.wants(box):
 			c.set_meta(key, box)
-			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box.
-			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel)))
+			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box. A box with no face of its
+			# own (an outline) takes the accent of the face it stands on. The end-turn seal is the look's showpiece.
+			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
+			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role))
+
+
+## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured
+## chip: text on it is left alone), "" when it draws none.
+func own_face(n: Node) -> String:
+	if n is Control:
+		var c := n as Control
+		for box_name in [&"panel", &"normal"]:
+			if c.has_theme_stylebox_override(box_name):
+				var box := c.get_theme_stylebox(box_name)
+				if box is SkinBox:
+					if not (box as SkinBox).kind.is_empty():
+						return (box as SkinBox).kind
+				elif box is StyleBoxFlat and (box as StyleBoxFlat).draw_center and (box as StyleBoxFlat).bg_color.a > 0.5:
+					return "other"
+		if (c is BaseButton and not (c is Button and (c as Button).flat)) or c is LineEdit:
+			var plain := c.get_theme_stylebox(&"normal")
+			if plain is SkinBox and not (plain as SkinBox).kind.is_empty():
+				return (plain as SkinBox).kind
+	elif n is PopupPanel:  # a tooltip
+		var panel := (n as PopupPanel).get_theme_stylebox(&"panel")
+		if panel is SkinBox:
+			return (panel as SkinBox).kind
+	return ""
+
+
+## The face text in `n` stands on: its own, else its nearest parent's. "" over the map or anything else that is no face.
+func face_under(n: Node) -> String:
+	var at := n
+	while at != null:
+		var kind := own_face(at)
+		if not kind.is_empty():
+			return kind
+		if at is CanvasLayer or (at is Window and not at is PopupPanel):
+			return ""
+		at = at.get_parent()
+	return ""
+
+
+## The colours of `c`'s text and icons for the face it stands on (SkinData.ink): on a light face they are re-inked dark, anywhere
+## else they are the screen's own. What the screen set is kept in the meta "skin_ink" and put back when the look or the face goes.
+func _dress_text(c: Control) -> void:
+	var kept: Dictionary = c.get_meta(&"skin_ink", {})
+	var under := "" if faction.is_empty() else face_under(c)
+	var states := c is BaseButton and not faction.is_empty()  # a button's text stands on a different box in each state
+	if not states and not SkinData.is_light(faction, under) and kept.is_empty():
+		return
+	var outlined := c.get_theme_constant(&"outline_size") > 0  # outlined text is made to sit on a picture: it keeps its colours
+	for colour_name in SkinData.TEXT_NAMES + SkinData.ICON_NAMES:
+		var kind := _state_face(c, colour_name, under) if states else under
+		var light := SkinData.is_light(faction, kind) and not outlined
+		var has := c.has_theme_color_override(colour_name)
+		var entry: Dictionary = kept.get(colour_name, {})
+		var own = null  # the colour the screen itself set, or null for none
+		if has and not (not entry.is_empty() and c.get_theme_color(colour_name).is_equal_approx(entry.set)):
+			own = c.get_theme_color(colour_name)
+		elif not entry.is_empty():
+			own = entry.own
+		if not light:
+			if not entry.is_empty():
+				if own == null:
+					c.remove_theme_color_override(colour_name)
+				else:
+					c.add_theme_color_override(colour_name, own)
+				kept.erase(colour_name)
+			continue
+		var base: Color
+		if own != null:
+			base = own
+		elif not entry.is_empty():
+			base = entry.base
+		elif c.has_theme_color(colour_name):
+			base = c.get_theme_color(colour_name)
+		else:
+			continue
+		var inked := SkinData.ink(faction, kind, base)
+		if inked.is_equal_approx(base) and own == null and entry.is_empty():
+			continue
+		c.add_theme_color_override(colour_name, inked)
+		kept[colour_name] = {"own": own, "base": base, "set": inked}
+	if kept.is_empty():
+		if c.has_meta(&"skin_ink"):
+			c.remove_meta(&"skin_ink")
+	else:
+		c.set_meta(&"skin_ink", kept)
+
+
+## The face a button's text of `colour_name` stands on: the box of that colour's state (a pressed tab may be a panel's colour
+## while the same tab unpressed is a raised one), or the face under the button when that state draws none.
+func _state_face(c: Control, colour_name: StringName, under: String) -> String:
+	var text := String(colour_name)
+	var state := &"normal"
+	if text.contains("hover_pressed"):
+		state = &"hover_pressed"
+	elif text.contains("hover"):
+		state = &"hover"
+	elif text.contains("pressed"):
+		state = &"pressed"
+	elif text.contains("disabled"):
+		state = &"disabled"
+	if c is Button and (c as Button).flat and (state == &"normal" or state == &"disabled"):
+		return face_under(c.get_parent())  # a flat button draws no box until the pointer is on it
+	var box := c.get_theme_stylebox(state)
+	if box is SkinBox:
+		return (box as SkinBox).kind if not (box as SkinBox).kind.is_empty() else face_under(c.get_parent())
+	if box is StyleBoxFlat and (box as StyleBoxFlat).draw_center and (box as StyleBoxFlat).bg_color.a > 0.5:
+		return "other"
+	return face_under(c.get_parent())
+
+
+## A title (text of TITLE_SIZE or more, in the game's own font) is set in the look's display face; its size is the screen's.
+func _dress_font(c: Control) -> void:
+	if not (c is Label or c is Button):
+		return
+	var ours := c.has_meta(&"skin_font")
+	if ours and c.get_theme_font(&"font") != c.get_meta(&"skin_font"):
+		c.remove_meta(&"skin_font")  # the screen gave it a font of its own since: that stands
+		ours = false
+	if c.has_theme_font_override(&"font") and not ours:
+		return
+	var size := c.get_theme_font_size(&"font_size")
+	var want: Font = SkinData.font(faction, size) if size >= SkinData.TITLE_SIZE else null
+	if want == null:
+		if ours:
+			c.remove_theme_font_override(&"font")
+			c.remove_meta(&"skin_font")
+	elif not ours or c.get_meta(&"skin_font") != want:
+		c.add_theme_font_override(&"font", want)
+		c.set_meta(&"skin_font", want)
 
 
 static func _is_off(c: Node) -> bool:

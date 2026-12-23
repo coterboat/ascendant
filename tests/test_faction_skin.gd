@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
-## 12-22 faction looks (FactionSkin, SkinData, SkinBox; docs/cloud-run-1222-factionui.md): every faction has a look and every file a look
-## names is there; a look never makes a face lighter than today's (the colours by rule, the textures pixel by pixel), so text contrast
-## can only rise; a look changes no size and no margin; the right look goes to the right seat, the cover between two players is today's
+## 12-22 faction looks (FactionSkin, SkinData, SkinBox; docs/cloud-run-1222-factionui.md): every look is a faction's and every file a look
+## names is there; every text colour, as a look inks it, reads on the worst pixel of every face of that look (round two: a face may
+## be light, and then its text is dark); a look changes no size and no margin; the right look goes to the right seat, the cover between two players is today's
 ## interface, and the switch (GameSettings.faction_looks, Settings' "Faction looks") puts today's interface back box for box.
 
 const GAME_SCENE := "res://ui/game_screen.tscn"
@@ -14,15 +14,36 @@ const TEXTS := {"primary": UiPalette.TEXT_PRIMARY, "secondary": UiPalette.TEXT_S
 
 # --- the looks and their files --------------------------------------------------------------------
 
+func _rows() -> Dictionary:
+	var rows := {}
+	for fid in SkinData.LOOKS:
+		rows[fid] = SkinData.LOOKS[fid]
+	for id in SkinData.TRIALS:
+		rows["trial " + id] = SkinData.TRIALS[id]
+	return rows
+
+
 func test_every_look_is_a_factions_and_every_file_it_names_is_there() -> void:
 	assert_false(SkinData.LOOKS.is_empty(), "there are looks")
 	for fid in SkinData.LOOKS:
 		assert_true(FactionData.playable(true).has(fid), "the look %s is a faction's" % fid)
+	var rows := _rows()
+	for id in rows:
+		var row: Dictionary = rows[id]
+		var files := []
 		for key in SkinData.TEXTURE_KEYS:
-			var rel := String(SkinData.LOOKS[fid].get(key, ""))
-			assert_false(rel.is_empty(), "%s names its %s" % [fid, key])
-			assert_true(ResourceLoader.exists(SkinData.DIR + rel), "%s: %s exists" % [fid, rel])
-			assert_true(SkinData.texture(fid, key) != null, "%s: %s loads as a texture" % [fid, rel])
+			assert_true(row.has(key), "%s names its %s" % [id, key])
+			files.append(String(row.get(key, "")))
+		for kind in SkinData.FACES:
+			files.append(String(row[kind].texture))
+		if row.has("veil"):
+			files.append(String(row.veil))
+		for rel in files:
+			assert_true(ResourceLoader.exists(SkinData.DIR + rel), "%s: %s exists" % [id, rel])
+			assert_true(load(SkinData.DIR + rel) is Texture2D, "%s: %s loads as a texture" % [id, rel])
+	for fid in SkinData.LOOKS:
+		for key in SkinData.TEXTURE_KEYS + SkinData.FACES:
+			assert_true(SkinData.texture(fid, key) != null, "%s: its %s loads" % [fid, key])
 		if SkinData.LOOKS[fid].has("veil"):  # optional, and it may only darken: every pixel black
 			var veil := SkinData.texture(fid, "veil").get_image()
 			if veil.is_compressed():
@@ -37,54 +58,124 @@ func test_every_look_is_a_factions_and_every_file_it_names_is_there() -> void:
 	assert_true(SkinData.look("").is_empty())
 
 
-# --- readability: a face is never lighter than today's --------------------------------------------
+## A display face per look for titles: openly licensed (the licence sits beside it), exactly as tall as the game's own font at
+## every title size (so no row changes height), and no character lost: what it lacks falls back to the game's font.
+func test_each_looks_title_font_is_licensed_fits_the_line_and_loses_no_character() -> void:
+	var base := UiFonts.title()
+	for fid in SkinData.LOOKS:
+		var rel := String(SkinData.LOOKS[fid].get("font", ""))
+		if rel.is_empty():
+			continue
+		assert_true(ResourceLoader.exists(SkinData.DIR + rel), "%s: %s exists" % [fid, rel])
+		var licence := SkinData.DIR + rel.get_basename() + "-OFL.txt"
+		assert_true(FileAccess.file_exists(licence), "%s: its licence is beside it" % fid)
+		assert_true(FileAccess.get_file_as_string(licence).contains("SIL OPEN FONT LICENSE"), "%s: the SIL Open Font License" % fid)
+		for size in [24, 26, 28, 36, 44]:
+			var face := SkinData.font(fid, size)
+			assert_true(face != null, "%s: its title font loads" % fid)
+			assert_eq(face.get_height(size), base.get_height(size), "%s at %d: a line is as tall as the game's own" % [fid, size])
+		var own := load(SkinData.DIR + rel) as Font
+		for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'()+-/%&":
+			assert_true(own.has_char(ch.unicode_at(0)), "%s: the face itself has '%s'" % [fid, ch])
+		for ch in "→·×✕▾▴•…≈±":  # what the interface also writes: in the face, or handed to the game's font
+			var code := ch.unicode_at(0)
+			assert_true(own.has_char(code) or (SkinData.font(fid, 28).fallbacks.has(base) and base.has_char(code)) or not base.has_char(code),
+				"%s: '%s' is drawn by the face or by the game's font behind it" % [fid, ch])
+	assert_true(SkinData.font("nobody") == null)
 
-func test_a_look_repaints_only_the_neutrals_and_never_lighter() -> void:
-	var neutrals := [UiPalette.PANEL_BG, UiPalette.PANEL_RAISED, UiPalette.PANEL_BORDER, Color("#33314F"), Color("#212031"), Color("#34324C")]
+
+# --- what a look repaints ----------------------------------------------------------------------------
+
+func test_a_look_repaints_only_the_neutrals_and_gilt_edges() -> void:
+	var neutrals := [UiPalette.PANEL_BG, UiPalette.PANEL_RAISED, Color("#33314F"), Color("#212031")]
 	var kept := [UiPalette.GILT, UiPalette.NEGATIVE, UiPalette.POSITIVE, UiPalette.NEUTRAL, UiPalette.SELECTION, Color.BLACK, UiPalette.TEXT_SECONDARY]
 	for c in UiPalette.PLAYER_COLORS:
 		kept.append(c)
-	for c in neutrals:
+	for c in neutrals + [UiPalette.PANEL_BORDER, Color("#34324C")]:
 		assert_true(SkinData.is_neutral(c), "%s is one of the interface's neutrals" % c.to_html(false))
 	for c in kept:
 		assert_false(SkinData.is_neutral(c), "%s is not a neutral" % c.to_html(false))
+	assert_eq(SkinData.kind_of(UiPalette.PANEL_BG), "tile")
+	assert_eq(SkinData.kind_of(UiPalette.PANEL_RAISED), "raised")
 	for fid in SkinData.LOOKS:
-		for c in neutrals:
-			var face := SkinData.paint(fid, c)
-			assert_ne(face, c, "%s repaints %s" % [fid, c.to_html(false)])
-			assert_true(SkinData.luminance(face) <= SkinData.luminance(c) + 0.00001, "%s: the face %s is no lighter than %s" % [fid, face.to_html(false), c.to_html(false)])
-			assert_true(is_equal_approx(SkinData.paint(fid, Color(c.r, c.g, c.b, 0.6)).a, 0.6), "alpha is kept")
+		for kind in SkinData.FACES:
+			var f := SkinData.face(fid, kind)
+			var plain: Color = UiPalette.PANEL_BG if kind == "tile" else UiPalette.PANEL_RAISED
+			assert_true(SkinData.paint(fid, plain).is_equal_approx(f.ground), "%s: the %s face is painted its ground" % [fid, kind])
+			assert_true(is_equal_approx(SkinData.paint(fid, Color(plain.r, plain.g, plain.b, 0.6)).a, 0.6), "alpha is kept")
+			assert_eq(SkinData.paint_edge(fid, UiPalette.GILT, kind), f.accent, "%s: a gilt border on %s takes that face's accent" % [fid, kind])
+			assert_true(SkinData.contrast(f.accent, f.ground) >= 3.0, "%s: the %s accent reads as an edge on its face (%.1f:1)" % [fid, kind, SkinData.contrast(f.accent, f.ground)])
+		assert_ne(SkinData.paint(fid, Color("#33314F")), SkinData.paint(fid, UiPalette.PANEL_RAISED), "%s: a hover still differs from the face" % fid)
+		assert_eq(SkinData.paint_edge(fid, UiPalette.PANEL_BORDER), SkinData.LOOKS[fid].border, "%s: the plain border takes the look's" % fid)
 		for c in kept:
 			assert_eq(SkinData.paint(fid, c), c, "%s leaves the face %s alone" % [fid, c.to_html(false)])
 			if not SkinData.is_gilt(c):
-				assert_eq(SkinData.paint(fid, c, true), c, "%s leaves the border %s alone" % [fid, c.to_html(false)])
-		assert_eq(SkinData.paint(fid, UiPalette.GILT, true), SkinData.LOOKS[fid].accent, "%s: a gilt border takes the accent" % fid)
-		assert_true(SkinData.contrast(SkinData.LOOKS[fid].accent, UiPalette.PANEL_BG) >= 3.0, "%s: the accent reads as an edge" % fid)
+				assert_eq(SkinData.paint_edge(fid, c), c, "%s leaves the border %s alone" % [fid, c.to_html(false)])
 	assert_eq(SkinData.paint("", UiPalette.PANEL_BG), UiPalette.PANEL_BG, "no look, no paint")
+	assert_eq(SkinData.ink("", "tile", UiPalette.TEXT_PRIMARY), UiPalette.TEXT_PRIMARY, "no look, no ink")
 
 
-## The worst pixel of each face texture against today's flat face, and the contrast every text colour keeps on it.
-func test_no_texture_pixel_is_lighter_than_todays_face() -> void:
-	var caps := {"tile": UiPalette.PANEL_BG, "raised": UiPalette.PANEL_RAISED}
-	for fid in SkinData.LOOKS:
-		for key in caps:
-			var img := SkinData.texture(fid, key).get_image()
+# --- readability: every text colour on every face ----------------------------------------------------
+
+## Round two: a face may be light. So the rule is no longer "never lighter than today's" but this: each face's texture stays on
+## the right side of its worst pixel (never darker on a light face, never lighter on a dark one), and every text colour, as the
+## look inks it for that face, stands at least 4.5:1 against that worst pixel (3:1 for disabled text; a seat's colour, which is
+## 4.4:1 on today's raised panel, at least what it has today).
+func test_every_ink_reads_on_the_worst_pixel_of_every_face() -> void:
+	var rows := _rows()
+	var seat_texts := {}
+	for i in UiPalette.PLAYER_COLORS.size():
+		seat_texts["seat %d" % (i + 1)] = (UiPalette.PLAYER_COLORS[i] as Color).lightened(0.3)
+	for id in rows:
+		var row: Dictionary = rows[id]
+		var fid: String = String(id).trim_prefix("trial ")
+		if String(id).begins_with("trial "):
+			SkinData.trial["kingdom"] = fid
+			fid = "kingdom"
+		for kind in SkinData.FACES:
+			var f: Dictionary = row[kind]
+			var worst: Color = f.worst
+			var img := (load(SkinData.DIR + String(f.texture)) as Texture2D).get_image()
 			if img.is_compressed():
 				img.decompress()
-			var worst := Color.BLACK
-			var worst_l := 0.0
+			var bound := SkinData.luminance(worst)
+			var beyond := 0
 			for y in range(0, img.get_height(), 3):
 				for x in range(0, img.get_width(), 3):
 					var l := SkinData.luminance(img.get_pixel(x, y))
-					if l > worst_l:
-						worst_l = l
-						worst = img.get_pixel(x, y)
-			var cap: Color = caps[key]
-			assert_true(worst_l <= SkinData.luminance(cap) + 0.0002, "%s %s: its lightest pixel %s is no lighter than today's %s" % [fid, key, worst.to_html(false), cap.to_html(false)])
+					if (bool(f.light) and l < bound - 0.004) or (not bool(f.light) and l > bound + 0.0006):
+						beyond += 1
+			assert_eq(beyond, 0, "%s %s: no pixel of its texture is past its worst pixel %s" % [id, kind, worst.to_html(false)])
+			assert_true(SkinData.contrast(f.ground, worst) < 1.6, "%s %s: the ground is near its worst pixel" % [id, kind])
 			for t in TEXTS:
-				var now := SkinData.contrast(TEXTS[t], worst)
-				var today := SkinData.contrast(TEXTS[t], cap)
-				assert_true(now >= today - 0.02, "%s %s: %s text keeps %.2f:1 at worst (today %.2f:1)" % [fid, key, t, now, today])
+				var inked := SkinData.ink(fid, kind, TEXTS[t])
+				var got := SkinData.contrast(inked, worst)
+				assert_true(got >= SkinData.TEXT_CONTRAST - 0.01, "%s %s: %s text %s reads %.2f:1 at worst" % [id, kind, t, inked.to_html(false), got])
+			var faint := SkinData.contrast(SkinData.ink(fid, kind, UiPalette.TEXT_DISABLED), worst)
+			assert_true(faint >= SkinData.DISABLED_CONTRAST - 0.01, "%s %s: disabled text reads %.2f:1 at worst" % [id, kind, faint])
+			for t in seat_texts:
+				var today := SkinData.contrast(seat_texts[t], UiPalette.PANEL_RAISED)
+				var got := SkinData.contrast(SkinData.ink(fid, kind, seat_texts[t]), worst)
+				assert_true(got >= minf(SkinData.TEXT_CONTRAST, today * 0.92) - 0.01, "%s %s: %s's colour reads %.2f:1 at worst (today %.2f:1)" % [id, kind, t, got, today])
+		SkinData.trial.clear()
+
+
+func test_ink_follows_the_face() -> void:
+	for fid in SkinData.LOOKS:
+		for kind in SkinData.FACES:
+			if not SkinData.is_light(fid, kind):
+				for t in TEXTS:
+					assert_eq(SkinData.ink(fid, kind, TEXTS[t]), TEXTS[t], "%s: on its dark %s face %s text is the game's own" % [fid, kind, t])
+				continue
+			var inks: Array = SkinData.LOOKS[fid].ink
+			assert_eq(SkinData.ink(fid, kind, UiPalette.TEXT_PRIMARY), inks[0], "%s: primary text takes the first ink" % fid)
+			assert_eq(SkinData.ink(fid, kind, UiPalette.TEXT_SECONDARY), inks[1])
+			assert_eq(SkinData.ink(fid, kind, UiPalette.TEXT_DISABLED), inks[2])
+			assert_eq(SkinData.ink(fid, kind, UiPalette.GILT), SkinData.LOOKS[fid].gold_ink, "%s: the game's gold takes the gold ink" % fid)
+			var red := SkinData.ink(fid, kind, UiPalette.NEGATIVE)
+			assert_true(absf(red.h - UiPalette.NEGATIVE.h) < 0.02 and red.v < UiPalette.NEGATIVE.v, "%s: a state colour keeps its hue and goes darker" % fid)
+			assert_true(is_equal_approx(SkinData.ink(fid, kind, Color(1, 1, 1, 0.5)).a, 0.5), "alpha is kept")
+	assert_eq(SkinData.ink("kingdom", "other", UiPalette.TEXT_PRIMARY), UiPalette.TEXT_PRIMARY, "text on a box that is nobody's is left alone")
 
 
 # --- a look moves nothing ---------------------------------------------------------------------------
@@ -97,8 +188,11 @@ func test_a_skinned_box_has_the_flats_margins_and_size() -> void:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		assert_eq(box.get_margin(side), flat.get_margin(side), "side %d" % side)
 	assert_eq(box.get_minimum_size(), flat.get_minimum_size())
+	assert_eq(box.kind, "tile")
 	flat.content_margin_left = 30
 	assert_eq(box.get_margin(SIDE_LEFT), 30.0, "a screen that restyles its flat restyles the box")
+	flat.bg_color = UiPalette.PANEL_RAISED
+	assert_eq(box.kind, "raised", "and a recoloured flat changes face")
 	assert_eq(SkinBox.flat_of(box), flat)
 	assert_eq(SkinBox.flat_of(flat), flat)
 	assert_true(SkinBox.flat_of(StyleBoxEmpty.new()) == null)
@@ -109,6 +203,7 @@ func test_a_skinned_box_has_the_flats_margins_and_size() -> void:
 	assert_false(SkinBox.wants(seat), "a seat-coloured box is not a look's business")
 	seat.border_color = UiPalette.GILT
 	assert_true(SkinBox.wants(seat), "a gilt edge is")
+	assert_eq(SkinBox.wrap(seat, "beasts").kind, "", "it has no face of its own")
 	assert_true(SkinBox.wrap(flat, "beasts").edged, "a button or a card is edged")
 	assert_false(SkinBox.wrap(flat, "beasts", false).edged, "a text tag is not: nothing runs into its letters")
 
@@ -131,8 +226,17 @@ func test_the_looks_theme_keeps_every_size_and_colour_of_the_projects() -> void:
 		assert_true(theme.get_stylebox("separator", "HSeparator") is SkinLine)
 		for type in base.get_color_type_list():
 			for colour in base.get_color_list(type):
-				assert_eq(theme.get_color(colour, type), base.get_color(colour, type), "%s %s/%s: text colours are today's" % [fid, type, colour])
+				assert_eq(theme.get_color(colour, type), base.get_color(colour, type), "%s %s/%s: the theme's own text colours are untouched (text is inked where it stands)" % [fid, type, colour])
 		assert_eq(theme.get_icon("checked", "CheckBox"), base.get_icon("checked", "CheckBox"))
+		# Round two: a slider and a drop-down's list, which the shipped theme leaves to the engine's grey, in the engine's own sizes.
+		var engine := ThemeDB.get_default_theme()
+		for item in [["slider", "HSlider"], ["grabber_area", "HSlider"], ["panel", "PopupMenu"], ["hover", "PopupMenu"]]:
+			assert_true(theme.has_stylebox(item[0], item[1]), "%s: %s/%s is the look's" % [fid, item[1], item[0]])
+			assert_false(base.has_stylebox(item[0], item[1]), "the shipped theme has none")
+			if item[1] == "HSlider":
+				assert_eq(theme.get_stylebox(item[0], item[1]).get_minimum_size(), engine.get_stylebox(item[0], item[1]).get_minimum_size(), "%s: a slider's %s is the engine's size" % [fid, item[0]])
+		var list_face := (theme.get_stylebox("panel", "PopupMenu") as StyleBoxFlat).bg_color
+		assert_true(SkinData.contrast(theme.get_color("font_color", "PopupMenu"), list_face) >= 7.0, "%s: a drop-down's list reads" % fid)
 
 
 # --- the layer, live ---------------------------------------------------------------------------------

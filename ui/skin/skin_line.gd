@@ -1,8 +1,8 @@
 class_name SkinLine
 extends StyleBox
 ## 12-22 faction looks: a divider as a faction draws it. It stands in for the theme's StyleBoxLine (`line`): the same line in the
-## look's border colour, fading out to both ends, with the look's knot in the middle of any divider long enough to carry one. The
-## line's thickness is still the divider's height, so no layout moves; the knot overhangs a few pixels into the gap around it.
+## look's border colour, with the look's knot in the middle of any divider long enough to carry one. The line's thickness is still
+## the divider's height, so no layout moves; the knot overhangs a few pixels into the gap around it.
 
 const KNOT_MIN_WIDTH := 120.0
 
@@ -22,7 +22,7 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw(to_canvas_item: RID, rect: Rect2) -> void:
-	var col := SkinData.paint(faction, line.color, true)
+	var col := SkinData.paint_edge(faction, line.color)
 	var t := float(line.thickness)
 	var y := rect.position.y + (rect.size.y - t) * 0.5
 	var knot := SkinData.texture(faction, "knot")

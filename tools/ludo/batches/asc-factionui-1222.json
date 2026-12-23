@@ -1,7 +1,7 @@
 {
  "batch": "asc-factionui-1222",
  "date": "2026-12-22",
- "note": "Faction looks (docs/cloud-run-1222-factionui.md): raw art for the interface's per-faction textures and ornaments. Driver: tools/ludo/faction_ui.py (n=1, one job in flight, proxy-injected key). The raws land in assets/ui/skin/_src/ (not imported); tools/art/faction_ui.py cuts, darkens and tiles them into assets/ui/skin/<faction>/.",
+ "note": "Faction looks (docs/cloud-run-1222-factionui.md): raw art for the interface's per-faction textures and ornaments. Driver: tools/ludo/faction_ui.py (n=1, one job in flight, proxy-injected key). The raws land in assets/ui/skin/_src/ (not imported); tools/art/faction_ui.py cuts, darkens and tiles them into assets/ui/skin/<faction>/. Round two (cap raised to 400 by the director): light and stronger faces, and an emblem for each end-turn seal.",
  "blocks": {
   "T": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: ",
   "O": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: "
@@ -102,6 +102,57 @@
    "block": "O",
    "cutout": true,
    "prompt": "one small pale lilac candle flame with a short black wick, a teardrop shape."
+  },
+  {
+   "id": "kingdom_vellum",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "round": 2,
+   "prompt": "aged cream vellum parchment, warm ivory, with soft mottling, fine fibres and a few faint darker stains, like the page of an illuminated manuscript."
+  },
+  {
+   "id": "beasts_bone",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "round": 2,
+   "prompt": "pale carved bone, old ivory, smooth and slightly yellowed, with fine hairline cracks, shallow scratches and worn patches."
+  },
+  {
+   "id": "candlewake_iron",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "round": 2,
+   "prompt": "black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks."
+  },
+  {
+   "id": "kingdom_seal",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "round": 2,
+   "prompt": "a golden royal crown resting on a small crimson velvet cushion with gold tassels, polished gold with blue gems."
+  },
+  {
+   "id": "beasts_seal",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "round": 2,
+   "prompt": "a round war drum of stretched tawny hide with a crimson painted claw mark across it, two bone drumsticks crossed behind it, feathers and fangs tied to its rim."
+  },
+  {
+   "id": "candlewake_seal",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "round": 2,
+   "prompt": "a black wrought iron hand lantern holding one fat pale tallow candle with a pale lilac flame, melted wax running down over the iron."
   }
  ]
 }
