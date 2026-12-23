@@ -50,7 +50,7 @@ that the director asked for (levies off).
 |---|---|---|---|
 | 7 | `claude/ascendant-pace-1222` (first: it carries the shared balance check, `tools/balance/check.py`) | 473dfd1b | none |
 | 8 | `claude/ascendant-harvest-1222` (The Pack Feeds, lower resting rates, a bolder computer) | 339e24e0 | none |
-| 9 | `claude/ascendant-playnotes-1222` (army tags, storm toggle, health next turn, instant merges, Join and Leave the ruler) | da001a39 | 2 files, both "the same lines arrived twice": this branch's side kept |
+| 9 | `claude/ascendant-playnotes-1222` (army tags, storm toggle, health next turn, instant merges, Join and Leave the ruler; then the Merge hover fix and grouped recruits in the Plan) | da001a39, then e701f9d9 | 2 files, both "the same lines arrived twice": this branch's side kept |
 | 10 | `claude/ascendant-commanders-1222` (command size, a ruler leads the unled army it stands with) | fbe623d8 | none |
 | 11 | `claude/ascendant-announce-1222` | 1cad9a2f, then e4d3fb6b | `ui/path_view.gd`: its glance line and the pace's cost, both kept |
 | 12 | `claude/ascendant-provdef-1222` (the Province defence picker) | d65b91ca | `ui/new_game_screen.gd`: its picker taken, my tick box dropped, the picker moved to the Rules row; `DEFAULT` still `false` |
@@ -106,7 +106,10 @@ of a new game, a new event type, a new row of the faction audit), so every one w
 - First full run on the merged tree, before any fix: **2811 passed, 3 failed** in 258 files (the three are items 1 and 2 above).
 - The two reds known from the playnotes lane are green: `test_mvp3_polish` (the system row's order, with "armies") 16 of 16, and no
   test of the gold hover's codex line failed.
-- The count on the pushed head is in HANDOFF.
+- The first push, d17d1887: **2815 passed, 0 failed** in 259 files.
+- The second pass (f92485b9's code, pushed as d2d99675): **2875 passed, 1 failed** in 267 files. The one red was the playnotes lane's own
+  (`test_tooltip_diet`, the Merge button's hover was 9 lines against 8), fixed by its head e701f9d9, merged next as 8b13af1c. On 8b13af1c
+  the 23 test files around that merge were run (212 passed, 0 failed), **not the whole suite again**; that run comes after the benches.
 
 ## B. Pictures (`docs/cloud-run-1222-play-shots/`)
 
