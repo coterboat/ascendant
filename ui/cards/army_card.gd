@@ -131,9 +131,10 @@ func _build_gone() -> void:
 	var name := TurnReportText.army_name(state, target, viewing_faction_id)
 	var number := int(into.number)
 	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
-	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
-		name, number, name, RulerRules._cap(name), number],
-		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+	# Playtest note 10: merged at once, and said so. It read "merges ... when the turn ends ... it can't march on its own this turn".
+	var line := add_text("Merged into %s (order %d in your tray): they are one army now. Give %s its march and everyone goes. To keep them apart, cancel order %d from its token in the tray." % [
+		name, number, name, number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army. It shows on the board at once and costs no turn: the army they became can march this turn. The tray's token %d takes it back until you end the turn." % number),
 		UiPalette.TEXT_PRIMARY)
 	line.name = "MergedLine"
 	link_key(line, "muster")

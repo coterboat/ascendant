@@ -7,8 +7,7 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 - **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98.
 - **Queue, in the director's order:** 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
-  fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 (join, leave, merge, split, on the
-  commanders lane's rules when its instant-merge functions land); the playback caption never on an arrow; the bench's "view does not load: owner's
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 part 2 (the ruler leading an army: Join and Leave in words, on the commanders lane's `OfficerRules`, once its branch is merged here); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
   positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
@@ -50,6 +49,39 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Notes 4 and 10: merging, splitting, and the ruler's army (part 1: the words)
+
+His words: "It's also unintuitive to me how to merge units into my ruler's army and vice versa." And: "Merging armies should be
+instantaneous. You shouldn't have to waste a turn."
+
+**How it works today, written down** (the rules' own text, the code, and the commanders lane's reading agree):
+- Two armies of yours in one province can muster: **split** (the fighters you tick, or the back half, become a new army), **transfer** (drag
+  fighters to the other army), **merge** (everything into the other army), **swap commanders**. All of it is on the army's card under
+  "Armies here".
+- **A muster already costs no turn.** Musters are carried out first when the turn resolves, before any march, and the orders screen plans on
+  the board after them: a split's new army exists at once and can be marched this turn; after a merge the army that was joined marches
+  this turn with everyone in it. Only the army merged IN has no march of its own, because it is no longer a separate army.
+- **Why it felt like a wasted turn:** the words. The button read "Merge all into the Crown's 2nd · no march", its hover "can't march on its
+  own this turn", the status "Merge ordered. X can't march on its own this turn", the card "merges ... when the turn ends".
+- **Recruits** join the armies at the fort they are bought at when the turn ends (a new army there, or the one the card names), and can be
+  merged from the next turn.
+- **The ruler:** on this branch a ruler travels alone; its army takes no units and never musters ("A ruler travels alone: it can't be
+  split, merged or swapped"). So merging units into the ruler's army was impossible, which is why he could not find how. Alex has since
+  said a ruler should be able to do both; that rule is the commanders lane's (`OfficerRules`, on `claude/ascendant-commanders-1222`).
+
+**Done in this part (no rule changed):** the words now say what happens. Button: "Merge into the Crown's 2nd · they march as one". Hover:
+"... at once ... From then on they are one army: the Crown's 2nd can still march this turn, and takes everyone with it. It takes effect
+at once ... It costs no turn." Status: "Merged into the Crown's 2nd: march it and everyone goes." The merged-in army's card: "Merged into
+X (order N in your tray): they are one army now. Give X its march and everyone goes." Trying to march the merged-in army: "X is part of
+Y now ... March Y, which takes everyone with it, or cancel order N to keep them apart." Undo is the order's token in the tray, as before.
+
+**Not done yet:** the ruler leading an army (Join / Leave in words on the card and in the Armies panel) waits on merging the commanders
+lane's branch; a count-or-type picker beyond ticking portraits and dragging; any change to the simultaneous-turn rules (none is needed
+for "instant": the board already shows the armies as they will be).
+
+Tested: the muster, odds, status and newcomer test files, with these expectations changed to the new words: `test_newcomer6_teach`,
+`test_odds_agree`, `test_order_status`, `test_muster_card`.
 
 ## Follow-ups the director asked for (12-23)
 

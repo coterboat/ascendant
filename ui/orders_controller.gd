@@ -477,7 +477,7 @@ func merge_refusal(army_id: String) -> String:
 	if into.is_empty():
 		return ""
 	var name := TurnReportText.army_name(view_state(), String(into.army), faction_id)
-	return "%s merges into %s when the turn ends (order %d), so it can't march on its own this turn: a merge is an order, carried out first when the turn ends. March %s instead, which takes everyone with it, or cancel order %d." % [
+	return "%s is part of %s now (order %d merged them), so it has no march of its own. March %s, which takes everyone with it, or cancel order %d to keep them apart." % [
 		RulerRules._cap(TurnReportText.army_name(state, army_id, faction_id)), name, int(into.number), name, int(into.number)]
 
 
