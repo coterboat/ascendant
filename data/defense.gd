@@ -6,7 +6,7 @@ class_name DefenseData
 ## Every province a faction owns keeps a levy: `level` weak defenders who never leave it. A level is one fighter.
 
 ## The level a province reaches by itself, and the most gold can raise it to.
-const NATURAL := 1
+const NATURAL := 2
 const CAP := 4
 ## Turns in a row with nothing happening there (no battle, no enemy army) for one level of natural growth.
 const GROW_TURNS := 3
@@ -22,7 +22,7 @@ const UNKNOWN := -1
 const ARMY_PREFIX := "levy-"
 
 ## One levy fighter. Attack is odd and defense a multiple of 4, as FactionData's breakpoint rules ask.
-const STATS := {"hp": 6, "attack": 5, "defense": 4, "morale": 7}
+const STATS := {"hp": 6, "attack": 7, "defense": 4, "morale": 7}
 
 ## Each faction's own levy: what the province's levy is called ("the Stonegate Watch") and its fighters. "trait" is a battle trait
 ## all its fighters carry, "" for none. 12-22 bench: with each faction's basic troop's trait (Shield Wall, Berserk, Pall) the Clans
