@@ -247,6 +247,12 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in fog_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
+	var pace_id := str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))  # 12-22: as _seated_start; unset, Quick
+	if not pace_id.is_empty():
+		if not PaceData.exists(pace_id):
+			_error(result, 0, "setup: There is no pace called '%s' in this version of the game." % pace_id)
+			return result
+		start.pace = "" if pace_id == PaceData.QUICK else pace_id
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 

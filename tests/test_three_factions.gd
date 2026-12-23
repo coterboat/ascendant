@@ -235,6 +235,8 @@ func _without_temperaments(config: Dictionary) -> Dictionary:
 	var out := config.duplicate(true)
 	assert_eq(out.get("temperaments"), AISeat.temperaments_for(out.players, out.ai, out.seed), "the computer's style is its seat's roll")
 	out.erase("temperaments")
+	assert_eq(out.get("pace"), PaceData.DEFAULT, "12-22: Quick start plays the default pace")  # the dice themselves are as before
+	out.erase("pace")
 	return out
 
 
