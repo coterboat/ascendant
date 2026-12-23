@@ -445,6 +445,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
 	else:
 		out.append_array(_checked_recruits())
+	_sweep_bands(out)  # 12-23: a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
 	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
 	# Let go of this turn's state; only the notes and counters are kept.
@@ -1839,6 +1840,90 @@ func _seen_fighters(faction_id: String) -> int:
 ## same place, so the two fight as one side with both leaders' command. Never in a province an enemy army stands next to: a split
 ## there could leave half the garrison behind a wall the other half left. One split an army a turn. Returns the orders to add.
 const SPLIT_OVER := 2
+## 12-23 (the harvest lane's finding, docs/bench-1222/candlewake-loss on its branch: the Candlewake's computer stands as 17 small
+## armies in 6 places, and fights most of its battles with no leader and loses them). For a faction that keeps a flame, in a game
+## with hired commanders, last in the plan and on the orders already made (`planned` is changed in place):
+##   never alone  a march of an army with no leader into a province where a rival's army stands is dropped, unless an army of
+##                ours with a leader stands there or marches there too;
+##   sweep        an army with no leader and at most BAND_MAX units, with no march and no enemy army next to it, outside our
+##                capital and forts (their garrisons stay), joins a led host: in the same province by a merge (only when that
+##                does not cool the host), otherwise one step through our own land toward the nearest one.
+## It takes no army out of a fight it would have had beside a leader, and it turns idle bands into marching ones.
+const BAND_MAX := 6
+static var sweep_bands := true
+
+
+func _sweep_bands(planned: Array) -> void:
+	if not sweep_bands or _state == null or not _wick.on or not OfficerRules.in_play(_state) or _level == "easy":
+		return
+	var led := []  # our armies with a leader and units
+	var bands := []
+	for a in TurnResolver._sorted_armies(_state):
+		if a.owner != _fid or a.ruler != null or a.units.is_empty():
+			continue
+		if a.commander != null or OfficerRules.leading_ruler(_state, a) != null:
+			led.append(a)
+		else:
+			bands.append(a)
+	if led.is_empty() or bands.is_empty():
+		return
+	var marches := {}  # army id -> its MoveOrder
+	for o in planned:
+		if o is MoveOrder:
+			marches[o.army_id] = o
+	var led_at := {}  # province id -> true where a led army of ours stands (and stays) or marches
+	for h in led:
+		led_at[String(marches[h.id].to) if marches.has(h.id) else h.location] = true
+	var rivals_at := {}
+	for e in _foes:
+		if e.owner != IndependentData.FACTION_ID:
+			rivals_at[e.location] = true
+	var dropped := 0
+	var swept := 0
+	for b in bands:
+		if marches.has(b.id):
+			var to := String(marches[b.id].to)
+			if rivals_at.has(to) and not led_at.has(to):
+				planned.erase(marches[b.id])
+				marches.erase(b.id)
+				dropped += 1
+			else:
+				continue
+		var here := _state.find_province(b.location)
+		if here == null or b.units.size() > BAND_MAX or (here.owner == _fid and (here.is_capital or here.has_fort or here.fort_level > 0)):
+			continue
+		if _foes.any(func(e): return _d(e.location, b.location) <= 1):
+			continue
+		var host: Army = null
+		for h in led:
+			if marches.has(h.id):
+				continue
+			if host == null or _d(h.location, b.location) < _d(host.location, b.location):
+				host = h
+		if host == null:
+			continue
+		if host.location == b.location:
+			var join := MusterOrder.merge(b.id, host.id)
+			if b.flame >= host.flame and MusterForecast.refusal(_state, _fid, join).is_empty():
+				planned.append(join)
+				swept += 1
+			continue
+		var best := ""
+		var best_d := _d(b.location, host.location)
+		for n in here.neighbors:
+			var p := _state.find_province(String(n))
+			if p == null or p.owner != _fid or _foes.any(func(e): return _d(e.location, String(n)) <= 1):
+				continue
+			if _d(String(n), host.location) < best_d:
+				best = String(n)
+				best_d = _d(String(n), host.location)
+		if not best.is_empty() and TurnResolver.check_move(_state, _fid, MoveOrder.new(b.id, best)).is_empty():
+			planned.append(MoveOrder.new(b.id, best))
+			swept += 1
+	if swept + dropped > 0:
+		_stats["swept"] = swept
+		_note("Gathering the bands: %d of our armies with no leader %s a led host%s." % [swept, "joins or marches toward" if swept == 1 else "join or march toward",
+			"; %d would have marched on a rival alone and stay" % dropped if dropped > 0 else ""])
 static var split_stacks := true
 
 
