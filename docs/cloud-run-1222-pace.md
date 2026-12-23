@@ -219,6 +219,55 @@ it (no gold piles up, 88-97% reach their transformation). It is in the picker so
 it is not a game to judge the factions by. To make it balanced, the Clans' and the Candlewake's Oath and transformation would need
 to pay earlier, or the Crown's tier I nodes later: a design question, not a pace number.
 
+### Standard with Heavy Tithes for the Clans (the director's ask)
+
+The land lane's proposal (`ASCENDANT_BUILDS=tithes`: the Clans' two weak builds also take Heavy Tithes), at Standard, the same 120
+seeds. Rows: `docs/bench-1222/pace/standard-clans-tithes/`.
+
+| | Standard | Standard, the Clans tithed |
+|---|---|---|
+| Crown / Clans / Candlewake | 36.7% / 24.2% / 36.7% | 34.2% / **34.2%** / 30.8% |
+| median length; decided; over 40 turns; at the cap | 25; 15; 11; 3 | 26; 14; 13; 1 |
+| Clans wins by build | | Beast-God Unbound 20 of 44, Clan Moot 11 of 37, Blood of the Fang 10 of 39 |
+
+Everyone is in band. The Clans gain 10 points, the Crown gives 2.5 and the Candlewake 6. Research turns do not move. It is still off
+here: it is Alex's call (For Alex 7), and the land lane's switch.
+
+### Standard on Highnoon, the 28-province map, with Varied neutrals (the director's ask)
+
+Played on a scratch merge of the neutrals lane (e0aaf19) into this branch, not pushed: `ASCENDANT_MAP3=highnoon
+ASCENDANT_NEUTRALS=varied`, 60 games of three, seeds 1-60. Rows: `docs/bench-1222/pace/standard-highnoon-varied/`.
+
+| | Noonfork (18), Standard | Highnoon (28), Varied, Standard |
+|---|---|---|
+| median length; a quarter over; longest; at the cap | 25; 30; 60; 3 of 120 | **31**; 39; 55; 0 of 60 |
+| games over 40 turns | 9% | 18% |
+| decided (median turn) | 15 | 17 |
+| Crown / Clans / Candlewake | 36.7% / 24.2% / 36.7% | **53.3%** / **15.0%** / 31.7% |
+| ends: land / last standing | 112 / 5 | 49 / 11 |
+| the tree the winner holds at the end (median) | 12 of 13 | 13 of 13; 89% of winners finish it |
+| path first: path done; everything | 12; 27 | 11; 24 |
+| battles a game (median) | 20 | 33 |
+| turns with no battle anywhere, in the last third | 53% | 38% |
+| neutral land nearly gone (2 provinces or fewer free) | turn 8 | turn 27 (and in only 71% of games) |
+| the winner holds half the map; is within 2 of the land win | turn 15.5; 17 | turn 23; 26 |
+| the first capital falls | turn 22, in 48% of games | turn 22, in 77% |
+
+- **How close to 40:** 31 turns, nine short. It is a better game on the way: half again as many battles, fewer dead turns at the end,
+  no game stuck at the cap.
+- **It is not balanced:** the Crown wins over half and the Clans 15%. I have no Quick row on this map, so I cannot say the pace does
+  it; on Noonfork the pace moved nobody. That is the neutrals lane's to settle.
+- **More land is more research.** On 28 provinces the winner finishes the whole tree at Standard by turn 24 of 31. On this map
+  Standard's spells are too cheap again; Long's spell prices (25 / 45 / 70) or the tech-tree lane's deeper tree is what fits it.
+- **Which one lever closes the gap.** I tried the land share: three quarters (21 of 28) instead of two thirds, 30 games. Median 34.5
+  turns against 31 on the same seeds, so +3.5; but the decided turn does not move (17.5 both), turns with no battle in the last
+  third go from 40% to 43%, and 2 of 30 games reach the cap. It buys mop-up, not contest. The contest ends at turn 17 on both maps,
+  whatever their size: a leader, once ahead on land, stays ahead. What would move that is something that drags on the leader
+  (upkeep, levies on fresh conquests), which are the harvest and province-defense lanes' rules, not the map's size. Of the three
+  named: **the land share is the cheapest and the only one measured, and it gets to about 35**; stronger neutrals would add turns
+  against neutrals, who already last to turn 27; income I was told to leave alone. None of the three alone reaches 40 with the
+  extra turns being good ones.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement

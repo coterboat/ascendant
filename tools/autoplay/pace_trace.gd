@@ -7,6 +7,7 @@ extends SceneTree
 ##   godot --headless --path . -s tools/autoplay/pace_trace.gd -- --games 60 --seed 1 [--from K --to M] --jsonl OUT.jsonl
 ##     [--strong FACTION]   that faction's seat plays "ai_aggressive" (the stand-in for a competent person), the others "ai"
 ##     [--pace ID]          the pace preset the games play (PaceData); default ASCENDANT_PACE, else the game's default
+##     ASCENDANT_MAP3=<map id>  the games of three on another map for three (as three_way.gd, where a lane has one)
 ##     [--duel A,B]         a game of two on the Twin Isle between those factions instead (seats swap on odd games)
 
 const Simulator := preload("res://tools/autoplay/simulator.gd")
@@ -27,7 +28,8 @@ func _initialize() -> void:
 		_rows = []
 		var seats: Array = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
 		var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true,
-			"map": ThreeWay.MAP, "fog_probe": false, "land_win": true, "on_turn": _on_turn}
+			"map": OS.get_environment("ASCENDANT_MAP3") if not OS.get_environment("ASCENDANT_MAP3").is_empty() else ThreeWay.MAP,
+			"fog_probe": false, "land_win": true, "on_turn": _on_turn}
 		if not duel.is_empty():
 			seats = Array(duel.split(","))
 			if g % 2 == 1:
