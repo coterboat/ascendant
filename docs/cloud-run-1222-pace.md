@@ -268,6 +268,30 @@ ASCENDANT_NEUTRALS=varied`, 60 games of three, seeds 1-60. Rows: `docs/bench-122
   against neutrals, who already last to turn 27; income I was told to leave alone. None of the three alone reaches 40 with the
   extra turns being good ones.
 
+### Highnoon: is it the map or the pace, and does the Clans' fix carry (the director's second ask)
+
+Same scratch merge (neutrals e0aaf19), same 60 seeds, Varied neutrals. Rows: `docs/bench-1222/pace/quick-highnoon-varied/` and
+`standard-highnoon-varied-clans-tithes/`.
+
+| Highnoon, Varied | Quick | Standard | Standard, the Clans tithed |
+|---|---|---|---|
+| Crown / Clans / Candlewake | **55.0%** / 25.0% / 20.0% | **53.3%** / 15.0% / 31.7% | 41.7% / 31.7% / 26.7% |
+| median length; over 40 turns; at the cap | 31.5; 10; 0 | 31; 11; 0 | 32; 8; 0 |
+| decided (median turn) | 22 | 17 | 19 |
+| battles a game; no-battle turns in the last third | 32.5; 37% | 33; 38% | 33.5; 36% |
+| path first: everything done; winners who finish | turn 20-21; 96% | turn 24-26; 89% | |
+| Crown wins from seat 1 / 2 / 3 | 11 / 12 / 10 | 12 / 11 / 9 | 7 / 7 / 11 |
+
+- **It is the map, not the pace.** The Crown wins 55% at Quick and 53% at Standard. Length is the same too (31.5 and 31).
+- **It is the Crown, not its corner or its seat.** The neutrals lane's `tools/balance/land_fairness.gd` gives the three corners the
+  same numbers (capitals 6-6-6 apart, 3 moves to a Noonmark, 41 gold within two moves under strength 10, the same easiest first
+  step), each faction always starts in its own corner, and the Crown wins as often from every place in the turn order.
+- **What the pace does on this map is move wins between the other two:** Clans 15 and Candlewake 12 at Quick, 9 and 19 at Standard.
+  40 of 60 seeds keep their winner, so this is within what reshuffling does, but it points the same way as Noonfork's two-win slip.
+- **The decided turn is 22 at Quick and 17 at Standard** here. I do not have an explanation I would stand behind; it is a median of 60.
+- **The Clans' fix carries:** 15.0% to 31.7%. It takes the Crown from 53.3% to 41.7%, still a win or two over the band, and leaves
+  the Candlewake at 26.7%. A comparison row: Alex has since chosen a different Clans buff (healing after a won battle).
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
