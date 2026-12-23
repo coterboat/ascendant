@@ -793,7 +793,7 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			# M4-3: paths. "paths": the game has them (the report then carries "people"); the rest only
 			# ever change in a battle with path parts, a path trait or Dread Lands.
 			"paths": state is GameState and AscensionRules.has_paths(state), "people": people_of(state, sd.faction),
-			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0, "command_rule": OfficerRules.in_play(state),
+			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0, "command_rule": OfficerRules.in_play(state) and OfficerRules.command_limit, "officers": OfficerRules.in_play(state),
 			"red_harvest": RED_HARVEST_GOLD if state is GameState and RulerRules.has_mandate(state, sd.faction, RED_HARVEST) else 0,
 			"wings_reach": 0.0, "wings_targets": {}, "wings_kills": [], "iron_hits": 0, "healed": 0,
 			# M5-7: magic. Only _setup_magic, in a game with magic, ever changes these.
@@ -1411,7 +1411,7 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		if f.alive and f.cmd:
 			parts["commander"] = COMMANDER_MORALE
 			if f.trait == INSPIRE:
-				parts[INSPIRE] = INSPIRE_MORALE
+				parts[INSPIRE] = OfficerRules.inspire_morale if bool(side.get("officers", false)) else INSPIRE_MORALE  # 12-22: a bench knob, the same number unless a bench sets it
 	var bears := 0
 	for oi in standing:
 		if oi == si:

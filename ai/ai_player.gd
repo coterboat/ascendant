@@ -1896,7 +1896,12 @@ func _plan_recruits(base: Array) -> Array:
 	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
 	# units to lead simply hires the dear kind first.
 	var kinds: Array = []
-	if hire_commanders and OfficerRules.in_play(_state) and not has_cmd:
+	# The command rule: a garrison with more units than its leaders command wants another leader.
+	var stretched := false
+	if has_cmd and OfficerRules.in_play(_state) and OfficerRules.command_limit:
+		stretched = int(OfficerRules.armies_command(_state, base).get("morale", 0)) < 0
+	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched):
+		has_cmd = false
 		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
 		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
 		if not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:

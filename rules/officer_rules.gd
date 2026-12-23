@@ -14,6 +14,11 @@ class_name OfficerRules
 const EVENT_TYPES := ["commander_tended", "commander_fell"]
 const PHASE := "income"
 const CODEX := "hired_commanders"
+## Bench knobs (tools/autoplay/simulator.gd sets them from the environment; a game as played never does): the command rule on or
+## off, Inspire's morale in a game with hired commanders, and prices to try for the old kinds over OfficerData.OLD_COSTS.
+static var command_limit := true
+static var inspire_morale := AutoBattleResolver.INSPIRE_MORALE
+static var cost_trial := {}
 
 
 static func in_play(state) -> bool:
@@ -27,8 +32,8 @@ static func setup(state: GameState) -> void:
 	for f in state.factions:
 		if f.officer_types.is_empty():
 			f.officer_types = make_types(f.id)
-			if f.commander_type != null and OfficerData.OLD_COSTS.has(f.commander_type.id):
-				f.commander_type.cost = int(OfficerData.OLD_COSTS[f.commander_type.id])  # the tuned price, in this game only
+			if f.commander_type != null and (OfficerData.OLD_COSTS.has(f.commander_type.id) or cost_trial.has(f.commander_type.id)):
+				f.commander_type.cost = int(cost_trial.get(f.commander_type.id, OfficerData.OLD_COSTS.get(f.commander_type.id, f.commander_type.cost)))  # the tuned price, in this game only
 	for a in TurnResolver._sorted_armies(state):
 		if a.commander != null and a.commander.given_name.is_empty():
 			var f := state.find_faction(a.owner)

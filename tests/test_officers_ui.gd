@@ -101,7 +101,7 @@ func test_the_army_card_says_who_leads() -> void:
 	var line := _find(map.details, "ArmyLeader") as Label
 	assert_true(line != null)
 	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6" % a.commander.given_name)
-	assert_true(line.tooltip_text.contains("Every 4 units beyond"))
+	assert_true(line.tooltip_text.contains("Every 2 units beyond"))
 	assert_true(line.tooltip_text.contains("+2 morale while it stands"))
 	var ruler := RulerRules.ruler_army(s, CROWN)
 	var home := ruler.location

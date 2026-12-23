@@ -142,6 +142,13 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
+	# 12-22 (commanders' bench): ASCENDANT_COMMAND=0 plays without the command rule; ASCENDANT_INSPIRE=1 and ASCENDANT_WARCHIEF=25 try numbers
+	if OS.get_environment("ASCENDANT_COMMAND") == "0":
+		OfficerRules.command_limit = false
+	if not OS.get_environment("ASCENDANT_INSPIRE").is_empty():
+		OfficerRules.inspire_morale = int(OS.get_environment("ASCENDANT_INSPIRE"))
+	if not OS.get_environment("ASCENDANT_WARCHIEF").is_empty():
+		OfficerRules.cost_trial["warchief"] = int(OS.get_environment("ASCENDANT_WARCHIEF"))
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests
