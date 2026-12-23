@@ -656,28 +656,52 @@ static func deeds(state: GameState, faction_id: String, events: Array, turn: int
 	for p in state.provinces:
 		if p.owner == faction_id and p.owned_since > 0 and turn - p.owned_since == int(row.hold_turns):
 			held += 1
-	var palisades := 0
-	var keeps := 0
-	var wins := 0
+	var count := {"held": held, "palisade": 0, "keep": 0, "home_win": 0, "rival_win": 0, "hold_win": 0, "took": 0, "tempo": 0, "sack": 0,
+		"hot_win": 0, "risen": 0}
+	var recent := false  # a province taken in the two turns before this one
+	for p in state.provinces:
+		if p.owner == faction_id and p.owned_since > 0 and turn - p.owned_since >= 1 and turn - p.owned_since <= 2:
+			recent = true
+	var flame_cap := WickRules.cap(state, faction_id) if WickRules.has_wick(faction_id) else -1
 	for e in events:
 		var type := String(e.get("type", ""))
 		var fids: Array = e.get("factions", [])
 		var n: Dictionary = e.get("numbers", {})
 		if type == "fort_built" and not fids.is_empty() and String(fids[0]) == faction_id:
-			if int(n.get("level", 0)) >= 2:
-				keeps += 1
-			else:
-				palisades += 1
-		elif type == "battle" and String(n.get("winner", "")) == faction_id and String(n.get("defender", "")) == faction_id \
+			count["keep" if int(n.get("level", 0)) >= 2 else "palisade"] += 1
+		elif (type == "battle" or type == "border_battle") and String(n.get("winner", "")) == faction_id \
 				and not e.get("armies", []).any(func(aid): return DefenseData.is_levy(String(aid))):
-			wins += 1
+			if fids.has(IndependentData.FACTION_ID):
+				if turn <= int(row.get("hold_win_until", 0)):
+					count.hold_win += 1
+			else:
+				count.rival_win += 1
+			if type == "battle" and String(n.get("defender", "")) == faction_id:
+				count.home_win += 1
+			for aid in e.get("armies", []):
+				var army := state.find_army(String(aid))
+				if flame_cap > 0 and army != null and army.owner == faction_id and army.flame >= flame_cap:
+					count.hot_win += 1
+					break
+		elif type == "captured" and not fids.is_empty() and String(fids[0]) == faction_id:
+			count.took += 1
+			if recent:
+				count.tempo += 1
+			if fids.size() > 1 and int(n.get("fort_level", 0)) > 0 and not IndependentData.is_independent(String(fids[1])):
+				count.sack += 1
+		elif (type == "risen" or type == "harvest") and not fids.is_empty() and String(fids[0]) == faction_id:
+			count.risen = mini(int(row.get("risen_cap", 1)), int(count.risen) + int(n.get("count", 1)))
+	var words := {"held": ["province held %d turns" % int(row.hold_turns), "provinces held %d turns" % int(row.hold_turns)],
+		"palisade": ["palisade raised", "palisades raised"], "keep": ["keep raised", "keeps raised"],
+		"home_win": ["battle won defending", "battles won defending"], "rival_win": ["battle won against a rival", "battles won against rivals"],
+		"hold_win": ["Free Hold beaten", "Free Holds beaten"], "took": ["province taken", "provinces taken"],
+		"tempo": ["taken hard on the last", "taken hard on the last"], "sack": ["rival's fort taken", "rival's forts taken"],
+		"hot_win": ["battle won at the flame's cap", "battles won at the flame's cap"], "risen": ["turn the dead rose", "turns the dead rose"]}
 	var parts := []
-	for bit in [["held", held, "province held %d turns" % int(row.hold_turns), "provinces held %d turns" % int(row.hold_turns)],
-			["palisade", palisades, "palisade raised", "palisades raised"], ["keep", keeps, "keep raised", "keeps raised"],
-			["home_win", wins, "battle won defending", "battles won defending"]]:
-		if int(bit[1]) > 0 and int(pay.get(String(bit[0]), 0)) > 0:
-			parts.append({"name": "%d %s" % [int(bit[1]), String(bit[2]) if int(bit[1]) == 1 else String(bit[3])],
-				"value": int(bit[1]) * int(pay[String(bit[0])])})
+	for key in count:
+		if int(count[key]) > 0 and int(pay.get(key, 0)) > 0:
+			parts.append({"name": "%d %s" % [int(count[key]), String(words[key][0 if int(count[key]) == 1 else 1])],
+				"value": int(count[key]) * int(pay[key])})
 	var doubled := bool(row.get("behind_double", false)) and behind_on_land(state, faction_id) and not parts.is_empty()
 	if doubled:
 		for part in parts:
@@ -712,14 +736,64 @@ static func oath_step(state: GameState, faction_id: String, turn: int) -> Dictio
 	if target.is_empty() or not AscensionRules.check_research(state, faction_id, target).is_empty():
 		return out
 	var cost := oath_price(faction_id, target)
-	if f.renown < cost:
-		return out
-	f.renown -= cost
+	if mode(faction_id) == "tide":
+		if level(state, faction_id) < mark(state, faction_id, target):
+			return out
+	else:
+		if f.renown < cost:
+			return out
+		f.renown -= cost
 	out.applied = AscensionRules.apply_node(state, faction_id, target, turn)
 	out.done = target
 	out.cost = cost
 	f.oath_target = next_oath_step(state, faction_id)
 	return out
+
+
+static func mode(faction_id: String) -> String:
+	return String(DeepPathData.OATH_TRACK.get(faction_id, {}).get("mode", ""))
+
+
+## The deed currency as it stands for `faction_id`: what is banked, and for a tide the Wake as it stands on top.
+static func level(state: GameState, faction_id: String) -> int:
+	var f := state.find_faction(faction_id)
+	if f == null or not is_tracks(state, faction_id):
+		return 0
+	var out := f.renown
+	if mode(faction_id) == "tide":
+		var row: Dictionary = DeepPathData.OATH_TRACK[faction_id]
+		for p in state.provinces:
+			var m: Dictionary = Dictionary(state.marks.get(p.id, {})).get("mark", {})
+			if p.owner != faction_id or p.id == f.capital or String(m.get("faction", "")) != faction_id:
+				continue
+			var stage := MarkRules.stage_now(state, p.id)
+			out += int(row.get("deep_wake", 0)) if stage >= 3 else (int(row.get("wake_line", 0)) if stage == 2 else 0)
+	return out
+
+
+## What `node_id` needs of the deed currency: its price, and for a tide its mark (the prices up to it added together).
+static func mark(_state: GameState, faction_id: String, node_id: String) -> int:
+	if mode(faction_id) != "tide":
+		return oath_price(faction_id, node_id)
+	var total := 0
+	for st in OATH_STEPS:
+		total += int(DeepPathData.OATH_TRACK[faction_id].prices.get(String(st), 0))
+		if String(st) == step(node_id):
+			break
+	return total
+
+
+## After the turn's deeds are added: a faction that cannot hoard keeps no more than the price of the step it is saving toward
+## (its Oath's, with none chosen).
+static func trim_hoard(state: GameState, faction_id: String) -> void:
+	if not is_tracks(state, faction_id) or mode(faction_id) != "no_hoard":
+		return
+	var f := state.find_faction(faction_id)
+	var target := f.oath_target
+	if target.is_empty():
+		target = next_oath_step(state, faction_id)
+	var most := oath_price(faction_id, target) if not target.is_empty() else int(DeepPathData.OATH_TRACK[faction_id].prices.oath)
+	f.renown = mini(f.renown, most)
 
 
 ## The next step of the faction's sworn road on the Oath track it has not taken, or "".
@@ -740,9 +814,9 @@ static func track_line(state: GameState, faction_id: String) -> String:
 	if not is_tracks(state, faction_id):
 		return ""
 	var f := state.find_faction(faction_id)
-	var head := "%s %d" % [renown_name(faction_id), f.renown]
+	var head := "%s %d" % [renown_name(faction_id), level(state, faction_id)]
 	if not f.oath_target.is_empty():
-		return "%s · %s at %d" % [head, String(node(f.oath_target).name), oath_price(faction_id, f.oath_target)]
+		return "%s · %s at %d" % [head, String(node(f.oath_target).name), mark(state, faction_id, f.oath_target)]
 	if not sworn_road(state, faction_id).is_empty():
 		return "%s · your road is walked" % head
 	return "%s · no Oath chosen" % head

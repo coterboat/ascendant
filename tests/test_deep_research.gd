@@ -673,3 +673,38 @@ func test_the_computer_orders_its_oath_beside_its_research() -> void:
 	var card := PathView.card(two, CROWN, _id("Living Iron"))
 	assert_eq(String(card.currency), "Fealty")
 	assert_eq(int(card.cost), 14)
+
+
+func test_glory_cannot_be_hoarded_and_remembrance_is_a_tide() -> void:
+	var s := _tracks()
+	assert_true(DeepResearch.is_tracks(s, CLANS))
+	var won := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["a", "b"], "numbers": {"winner": CLANS, "defender": CROWN}}
+	var hold := {"type": "battle", "factions": [CLANS, IndependentData.FACTION_ID], "armies": ["a", "b"], "numbers": {"winner": CLANS}}
+	var took := {"type": "captured", "factions": [CLANS, CROWN], "armies": ["a"], "numbers": {"fort_level": 2}}
+	assert_eq(int(DeepResearch.deeds(s, CLANS, [won, hold, took], 3).gain), 3 + 1 + 1 + 5, "a rival beaten 3, a Free Hold 1, a province 1, its fort 5")
+	assert_true(DeepResearch.deeds(s, CLANS, [hold], 11).is_empty(), "a Free Hold pays nothing after turn 10")
+	var f := s.find_faction(CLANS)
+	f.renown = 40
+	DeepResearch.trim_hoard(s, CLANS)
+	assert_eq(f.renown, 8, "Glory above the price of the next step (the Oath's 8) is lost")
+	var crown := s.find_faction(CROWN)
+	crown.renown = 40
+	DeepResearch.trim_hoard(s, CROWN)
+	assert_eq(crown.renown, 40, "Fealty is banked")
+	var w := _wake_state()
+	w.oath_track = true
+	assert_eq(DeepResearch.mode(WAKE), "tide")
+	assert_eq(DeepResearch.level(w, WAKE), 0, "the capital's own Deep Wake does not count")
+	var oath := _w("Oath of the Kept")
+	assert_eq(DeepResearch.mark(w, WAKE, oath), 10)
+	assert_eq(DeepResearch.mark(w, WAKE, _w("Golden Wake")), 24)
+	assert_eq(DeepResearch.mark(w, WAKE, _w("Candlemass")), 54)
+	var ready := AscensionRules.with_nodes(w, WAKE, [_w("Sitting Up Early"), _w("The Sealing")])
+	var wf := ready.find_faction(WAKE)
+	AscensionRules.set_target(ready, WAKE, oath)
+	wf.renown = 9
+	assert_true(String(DeepResearch.oath_step(ready, WAKE, 1).done).is_empty(), "below the mark")
+	wf.renown = 10
+	assert_eq(String(DeepResearch.oath_step(ready, WAKE, 1).done), oath, "at the mark the step is taken")
+	assert_eq(wf.renown, 10, "and nothing is spent")
+	assert_eq(wf.oath_target, _w("Golden Wake"))

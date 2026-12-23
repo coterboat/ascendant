@@ -92,11 +92,25 @@ const OWN := {
 ##   behind_double deeds count double while a rival holds more land than you
 ##   hold_turns, deeds   what pays: "held" for a province you took, once you have held it hold_turns turns; "palisade" and
 ##                 "keep" for a fort you finished; "home_win" for a battle you won as the defender
+##   mode          "" banked; "no_hoard" and "tide" as their rows say
+##   more deeds: "rival_win", "hold_win" (a Free Hold beaten, until turn hold_win_until), "took" (a province your armies took),
+##                 "tempo" (more for one taken within two turns of another), "sack" (a rival's fort taken), "hot_win" (a battle
+##                 won by an army now at its flame's cap), "risen" (a turn when your dead rose, at most risen_cap)
 ##   own_research  false: the faction's own source of research (OWN) does not pay in such a game; its deeds do
 const OATH_TRACK := {
 	"kingdom": {"name": "Fealty", "prices": {"oath": 10, "becoming": 14, "height": 30}, "floor_every": 2, "behind_double": true,
 		"hold_turns": 3, "deeds": {"held": 2, "palisade": 3, "keep": 4, "home_win": 2}, "own_research": false,
 		"text": "Fealty is earned by taking land, holding it and fortifying it: 2 for a province you took, once you have held it 3 turns; 3 for a palisade you finish and 4 for a keep; 2 for a battle you win defending; and 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double."},
+	# "mode": "no_hoard": what is earned above the price of the next step is lost (spend it as it comes).
+	"beasts": {"name": "Glory", "prices": {"oath": 8, "becoming": 12, "height": 30}, "floor_every": 2, "behind_double": true, "mode": "no_hoard",
+		"hold_turns": 3, "hold_win_until": 10, "deeds": {"rival_win": 3, "hold_win": 1, "took": 1, "tempo": 1, "sack": 5}, "own_research": false,
+		"text": "Glory is earned by fighting and taking: 3 for a battle you win against a rival; 1 for a Free Hold you beat, until turn 10; 1 for a province your armies take, and 1 more if you took another in the two turns before; 5 for a rival's fort; and 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double. Glory cannot be hoarded: what you earn above the price of your next step is lost."},
+	# "mode": "tide": never spent. The level is what the deeds have left plus the Wake as it stands ("wake_line" and "deep_wake" for
+	# every province of yours at that stage, the capital not counted); a step is taken while the level stands at its mark, the
+	# prices added up (10, 24, 54).
+	"candlewake": {"name": "Remembrance", "prices": {"oath": 10, "becoming": 14, "height": 30}, "floor_every": 2, "behind_double": true, "mode": "tide",
+		"hold_turns": 3, "risen_cap": 1, "wake_line": 1, "deep_wake": 3, "deeds": {"hot_win": 2, "risen": 1}, "own_research": false,
+		"text": "Remembrance is a tide, never spent: 1 for every province of yours on the Wake-Line and 3 for every one in Deep Wake (your capital aside), as they stand now, added to what your deeds have left: 2 for a battle won by an army burning at its flame's cap, 1 on a turn when your dead rise, and 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double. A step is taken while your Remembrance stands at its mark: 10, 24 and 54."},
 }
 
 const TREES := {

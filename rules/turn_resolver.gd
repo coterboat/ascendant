@@ -2139,6 +2139,7 @@ static func _research_phase(s: GameState, events: Array) -> void:
 		var deeds := DeepResearch.deeds(s, fid, events, turn)  # 12-23 (two tracks): the deed currency, earned before anything is paid
 		if not deeds.is_empty():
 			s.find_faction(fid).renown += int(deeds.gain)
+			DeepResearch.trim_hoard(s, fid)
 			events.append(_event("deeds", "research", [], [fid], [], "deeds", deeds.duplicate(true), DeepResearch.deeds_text(s, fid, deeds), "oath_track"))
 		var step := AscensionRules.research_step(s, fid, turn)
 		events.append(_event("research_gained", "research", [], [fid], [], "research",
