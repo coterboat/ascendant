@@ -177,6 +177,7 @@ const TABLE := {
 	},
 	"construction_started": {"default": ["land", "fort_works", "your_land_minor", "Work begun at {place}", "{row}", "or"]},
 	"construction_halted": {"default": ["land", "fort_works", "your_land_minor", "Work halted at {place}", "{row}", "o"]},
+	"province_contested": {"default": ["land", "fort_works", "your_land", "{place} is contested", "{row}", "o"]},  # design B
 	"defense_raised": {"default": ["land", "fort_works", "your_land_minor", "Defense raised at {place}", "{row}", "or"]},  # 12-22
 	"construction_razed": {
 		"owner": ["land", "fort_works", "your_land", "Works razed at {place}", "{Who} razed what you were building there when they took it.", "o"],
@@ -307,7 +308,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
 	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
-	"defense_raised",  # 12-22 (DefenseRules)
+	"defense_raised", "province_contested",  # 12-22 (DefenseRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",

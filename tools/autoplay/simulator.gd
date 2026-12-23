@@ -130,6 +130,7 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
+	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch, for every game the bench plays
 	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
 	if OS.get_environment("ASCENDANT_MAP") == "new":
 		options = options.duplicate()
@@ -257,6 +258,8 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		start.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
+		start.defense_delay = OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1"
+		start.defense_strong = OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1"
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -285,7 +288,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
-		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
+		"defense": defense_on(options), "defense_delay": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1",
+		"defense_strong": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1",  # 12-22: province defense, by the environment as the land win is
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
 		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),  # 12-22: and hired commanders (OfficerRules)
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
@@ -764,7 +768,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (OfficerRules.in_play(state) and OfficerRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
-				and not (DefenseRules.in_play(state) and type == "defense_raised") \
+				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)

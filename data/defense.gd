@@ -24,14 +24,21 @@ const ARMY_PREFIX := "levy-"
 ## One levy fighter. Attack is odd and defense a multiple of 4, as FactionData's breakpoint rules ask.
 const STATS := {"hp": 6, "attack": 7, "defense": 4, "morale": 7}
 
-## Each faction's own levy: what the province's levy is called ("the Stonegate Watch"), its fighters, and the trait they share
-## with that faction's basic troop. A faction without a row gets DEFAULT.
+## The stronger levy (GameState.defense_strong, off; the owner after the first bench: "we just need to make levies better"): a fighter
+## of a trained regular's grade, so four of them holding the ground are near a starting army in defense, and two beat a lone raider.
+const STRONG_STATS := {"hp": 10, "attack": 9, "defense": 8, "morale": 10}
+
+## Each faction's own levy: what the province's levy is called ("the Stonegate Watch") and its fighters. "trait" is a battle trait
+## all its fighters carry, "" for none. 12-22 bench: with each faction's basic troop's trait (Shield Wall, Berserk, Pall) the Clans
+## won 17% of games of three and the Candlewake 46%: Berserk does nothing for a 6 hit point fighter, the other two work from the
+## first blow. So every levy is the same in battle until a twist is found that is worth the same to each. A faction without a row
+## gets DEFAULT.
 const LEVIES := {
-	"kingdom": {"id": "levy_watch", "name": "Watch", "unit": "Watchmen", "trait": "Shield Wall",
+	"kingdom": {"id": "levy_watch", "name": "Watch", "unit": "Watchmen", "trait": "",
 		"text": "Townsfolk with spears and a horn, who keep the gate while the army is away."},
-	"beasts": {"id": "levy_hearthkin", "name": "Hearthkin", "unit": "Hearthkin", "trait": "Berserk",
+	"beasts": {"id": "levy_hearthkin", "name": "Hearthkin", "unit": "Hearthkin", "trait": "",
 		"text": "The old, the young and the lamed of the clan, who fight for the den they sleep in."},
-	"candlewake": {"id": "levy_tapers", "name": "Tapers", "unit": "Tapers", "trait": "Pall",
+	"candlewake": {"id": "levy_tapers", "name": "Tapers", "unit": "Tapers", "trait": "",
 		"text": "The keepers of the candles left burning in every window, hard to see through their own smoke."},
 }
 const DEFAULT := {"id": "levy_folk", "name": "Levy", "unit": "Levies", "trait": "", "text": "Local folk with what they have to hand."}

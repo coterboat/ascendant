@@ -1118,6 +1118,8 @@ static func _captured_line(e: Dictionary, ctx: Dictionary) -> String:
 			text = "%s fell to %s: %s marched in unopposed (it was neutral)." % [place, fname, who]
 		"undefended_enemy":
 			text = _fell_text(place, pid, fname, previous, who, ctx)
+		"held_a_turn":  # design B of province defense
+			text = "%s fell to %s: %s held it for a turn after beating its levy." % [place, fname, who]
 		_:
 			return ""
 	var income := int(e.get("numbers", {}).get("income", 0))

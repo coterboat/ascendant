@@ -441,6 +441,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers"]:  # 12-22: "officers", hired commanders
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
+	flags["defense_strong"] = (true if game_config.get("defense_strong", false) else false) or args.has("--defense_strong")  # stronger levies, off
+	flags["defense_delay"] = (true if game_config.get("defense_delay", false) else false) or args.has("--defense_delay")  # design B, off
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
 	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`

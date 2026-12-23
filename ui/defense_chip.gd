@@ -73,6 +73,8 @@ func set_raised(state: GameState, raised: int) -> void:
 		return
 	next = DefenseRules.next_level(state, p, raised) if p.owner == _viewer else level
 	label.text = "?" if unknown else (str(level) if next == level else "%d > %d" % [level, next])
+	if not DefenseRules.contester(state, p).is_empty():
+		label.text = "%d !" % level  # design B: its levy is beaten; it falls when the turn ends unless the army is driven out
 	label.add_theme_color_override("font_color", UiPalette.GILT if next > level else UiPalette.TEXT_PRIMARY)
 	var style := get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:

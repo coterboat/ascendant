@@ -1077,8 +1077,9 @@ static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG,
 	var defender: String = holders.keys()[0] if holders.size() == 1 else ""
 	var owner := p.owner
 	var before := levy.units.size() if levy != null else 0
+	DefenseRules._alone_now = levy != null and sides[owner].size() == 1
 	var winner := _fight(s, resolver, rng, "province", [p.id], sides, defender, events)
-	battle_sites[p.id] = true
+	battle_sites[p.id] = "levy" if levy != null else true  # design B reads which battles a levy fought (_capture)
 	if levy != null:
 		var block := DefenseRules.after_battle(s, p, owner, levy, before, winner)
 		for i in range(events.size() - 1, -1, -1):
@@ -1086,6 +1087,7 @@ static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG,
 				events[i].numbers["levy"] = block
 				events[i].text = "%s %s" % [String(events[i].text), String(block.text)]
 				break
+	DefenseRules._alone_now = false
 
 
 ## The battles at a fort in a game with sieges (M3c, §3.9): SiegeRules.next_battle, asked again after each battle
@@ -1259,7 +1261,9 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
-	if DeadRules.on(s):
+	if DefenseRules.no_spoils and DefenseRules._alone_now:
+		pass  # the diagnosis switch: beating a lone levy raises no dead
+	elif DeadRules.on(s):
 		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's
 	else:
 		WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
@@ -1679,17 +1683,32 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			if a.location == p.id:
 				occupants[a.owner] = true
 				army_ids.append(a.id)
+		var claimed := DefenseRules.contester(s, p)  # design B: who beat the levy here last turn
+		if not claimed.is_empty() and (occupants.size() != 1 or not occupants.has(claimed)):
+			p.contested = {}  # driven out, or gone: the claim lapses
+			claimed = ""
 		if occupants.size() != 1:
 			continue
 		var fid: String = occupants.keys()[0]
 		if p.owner == fid or IndependentData.is_independent(fid):
 			continue  # IND-1: a garrison that held keeps its province neutral
+		if DefenseRules.delays(s) and claimed.is_empty() and battle_sites.get(p.id) is String and not p.owner.is_empty():
+			# Design B: the levy was beaten this turn, so the province is contested, not taken.
+			p.contested = {"faction": fid, "turn": s.current_turn + 1}
+			events.append(_event("province_contested", "capture", [p.id], [fid, p.owner], army_ids, "levy_beaten", {"takes_turn": s.current_turn + 2},
+				"%s beat %s. %s is contested: it falls to %s at the end of turn %d if their army still stands there alone. %s keeps it, and its %d gold, until then." % [
+					_faction_name(s, fid), DefenseRules.levy_title(s, p), p.name, _faction_name(s, fid), s.current_turn + 2, _faction_name(s, p.owner), p.income],
+				"province_defense"))
+			continue
 		var previous: String = p.owner
 		p.owner = fid
 		DefenseRules.on_owner_change(s, p)  # 12-22: the conqueror starts from 0
 		var cause: String
 		var how: String
-		if battle_sites.has(p.id):
+		if not claimed.is_empty():
+			cause = "held_a_turn"
+			how = "after holding it for a turn (they beat its levy the turn before)"
+		elif battle_sites.has(p.id):
 			cause = "battle_victory"
 			how = "after winning the battle there"
 		elif previous.is_empty():

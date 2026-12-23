@@ -24,6 +24,9 @@ var lost: Dictionary = {}  # {} or {"faction", "owned_since", "turn"}: who lost 
 
 # --- province defense (12-22, DefenseRules): only in a game with GameState.defense, and only saved there ---
 var defense: int = 0  # the levy's level, 0..DefenseData.CAP; DefenseData.UNKNOWN (-1) in a view that can't see it
+## Design B (DefenseRules.delays, off): {} or {"faction", "turn"}: who beat the levy here and on which turn; it takes the province at
+## the end of the next turn if its army still stands here alone. Saved only when set.
+var contested: Dictionary = {}
 var defense_wait: int = 0  # quiet turns counted toward the next level of natural growth, under DefenseData.GROW_TURNS
 
 func get_description() -> String:
@@ -62,6 +65,8 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 	if with_defense:
 		d["defense"] = defense  # 12-22: only a game with province defense carries the keys
 		d["defense_wait"] = defense_wait
+		if not contested.is_empty():
+			d["contested"] = contested.duplicate()
 	return d
 
 ## Returns null when a field has the wrong type, with a plain-language reason in `errors` (Serial
@@ -90,7 +95,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	if fort_by == null:
 		return null
 	p.fort_by = String(fort_by)
-	for key in ["works", "lost"]:
+	for key in ["works", "lost", "contested"]:
 		var group = Serial.expect(data, key, TYPE_DICTIONARY, errors, who, {})
 		if group == null:
 			return null
