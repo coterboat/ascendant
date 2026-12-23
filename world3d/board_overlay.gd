@@ -147,6 +147,15 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_pointer = (make_input_local(event) as InputEventMouseMotion).position
 		_pointer_ms = Time.get_ticks_msec()
+		if not _drag_army.is_empty():  ## a held plate (notes 4 and 10): followed here, whatever the press rebuilt under the pointer
+			plate_drag_move((event as InputEventMouseMotion).global_position)
+			if _dragging:
+				get_viewport().set_input_as_handled()  ## the board does not turn or slide under a dragged plate
+	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not _drag_army.is_empty():
+		var was := _dragging
+		plate_drag_release((event as InputEventMouseButton).global_position)
+		if was:
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed:
 		_pointer_ms = Time.get_ticks_msec()
 		_drop_plate_focus.call_deferred()
@@ -1297,6 +1306,7 @@ func _build_army_plates() -> void:
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 				board.stop_glide()  ## a press stops a glide where the camera stands, on a plate as on the land beside it
 				board.click_army(aid, true, plate_cycles(aid))
+				plate_drag_press(aid, (e as InputEventMouseButton).global_position)  ## the drag itself is followed in _input
 				pc.accept_event())
 		add_child(pc)
 		_army_plates[a.id] = pc
@@ -1609,6 +1619,138 @@ func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
 	pc.tooltip_text = capped_plate_tip("%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text])
 
 
+# --- playtest notes 4 and 10 (12-22): drag one army's plate onto another of yours in the province, and they are one army ------------
+## The way in a player tries first. The same muster as the card's "Merge into" and the Armies panel's (MapScreen.queue_muster with
+## MusterOrder.merge), so the same refusals, the same tray token and the same undo. A press on a plate still selects its army; the drag
+## starts once the pointer has gone DRAG_START px with the button down. While it is dragged, the plates it can be dropped on wear a
+## ring and a line runs from its plate to the pointer; over one of them the words say what a release does.
+const DRAG_START := 10.0
+var _drag_army := ""  ## the army whose plate is held ("" for none)
+var _drag_from := Vector2.ZERO
+var _drag_at := Vector2.ZERO
+var _dragging := false  ## the pointer has moved far enough: a drag, not a click
+var _drag_targets: Array = []
+
+
+## The armies `aid`'s plate can be dropped on: the viewer's other armies in its province that the rules let it merge into now.
+func merge_targets(aid: String) -> Array:
+	var map: Control = board.map
+	var out := []
+	if map == null or not map.has_method("board_state") or map.get("orders") == null:
+		return out
+	var st: GameState = map.board_state()
+	var a: Army = st.find_army(aid) if st != null else null
+	if a == null or a.owner != String(map.viewing_faction_id):
+		return out
+	for o in st.armies:
+		if o.id != aid and o.owner == a.owner and o.location == a.location \
+				and MusterForecast.refusal(st, a.owner, MusterOrder.merge(aid, o.id)).is_empty():
+			out.append(o.id)
+	return out
+
+
+func plate_drag_press(aid: String, at: Vector2) -> void:
+	_drag_targets = merge_targets(aid)
+	_drag_army = aid if not _drag_targets.is_empty() else ""
+	_drag_from = at
+	_drag_at = at
+	_dragging = false
+
+
+func plate_drag_move(at: Vector2) -> void:
+	if _drag_army.is_empty():
+		return
+	_drag_at = at
+	if not _dragging and at.distance_to(_drag_from) >= DRAG_START:
+		_dragging = true
+	## three armies or more fold behind a "+N" chip: a plate dragged over its group's chip opens the group, as the pointer alone does,
+	## and the group stays open while a plate is held (_process)
+	var key := String(_army_group.get(_drag_army, ""))
+	var chip: Control = _stack_chips.get(key)
+	if _dragging and chip != null and chip.visible and _stack_open != key and chip.get_global_rect().has_point(at):
+		_stack_open = key
+		_stack_open_lead = String(chip.get_meta("lead", ""))
+		_stack_open_rect = Rect2(chip.position, chip.size)
+		_stack_open_at = Vector2(INF, INF)
+		_dirty = true
+	queue_redraw()
+
+
+## The army the dragged plate is over now, "" for none: one of merge_targets whose plate is under `at`.
+func plate_drag_over(at: Vector2) -> String:
+	if not _dragging:
+		return ""
+	for id in _drag_targets:
+		var pc: Control = _army_plates.get(id)
+		if pc != null and pc.visible and pc.get_global_rect().grow(4.0).has_point(at):
+			return String(id)
+	return ""
+
+
+## The release: over a plate it can merge into, the merge is ordered, and the army it went into is selected. Returns that army's id.
+func plate_drag_release(at: Vector2) -> String:
+	var into := plate_drag_over(at)
+	var from := _drag_army
+	_drag_army = ""
+	_dragging = false
+	_drag_targets = []
+	queue_redraw()
+	if into.is_empty():
+		return ""
+	var map: Control = board.map
+	if not String(map.queue_muster(MusterOrder.merge(from, into))).is_empty():
+		return ""
+	map.select_army(into)
+	return into
+
+
+var _drag_label: Label = null
+
+
+func _draw_plate_drag() -> void:
+	if not _dragging or _drag_army.is_empty():
+		if _drag_label != null:
+			_drag_label.visible = false
+		return
+	var inv := get_global_transform().affine_inverse()
+	var over := plate_drag_over(_drag_at)
+	for id in _drag_targets:
+		var pc: Control = _army_plates.get(id)
+		if pc == null or not pc.visible:
+			continue
+		var r := Rect2(inv * pc.get_global_rect().position, pc.get_global_rect().size).grow(3.0)
+		draw_rect(r, UiPalette.SELECTION if String(id) == over else UiPalette.GILT, false, 3.0 if String(id) == over else 2.0)
+	var src: Control = _army_plates.get(_drag_army)
+	var at := inv * _drag_at
+	if src != null:
+		draw_line(inv * src.get_global_rect().get_center(), at, UiPalette.GILT, 2.0, true)
+	var st: GameState = board.map.board_state()
+	var words := "Drop on one of your armies here to merge"
+	if not over.is_empty():
+		words = "Merge into %s" % TurnReportText.army_name(st, over, String(board.map.viewing_faction_id))
+	## the words ride above every plate (a child drawn last), not under them as this overlay's own drawing is
+	if _drag_label == null:
+		_drag_label = Label.new()
+		_drag_label.name = "DragWords"
+		_drag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_drag_label.z_index = 60
+		_drag_label.add_theme_font_override("font", UiFonts.body())
+		_drag_label.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+		_drag_label.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(UiPalette.PANEL_BG, 0.94)
+		sb.border_color = UiPalette.PANEL_BORDER
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		sb.set_content_margin_all(5)
+		_drag_label.add_theme_stylebox_override("normal", sb)
+		add_child(_drag_label)
+	_drag_label.text = words
+	_drag_label.reset_size()
+	_drag_label.position = at + Vector2(16, 14)
+	_drag_label.visible = true
+
+
 ## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
 ## province on a second click where several stand there, and how to march onto it instead.
 func plate_click_note(st: GameState, a: Army) -> String:
@@ -1628,6 +1770,8 @@ func plate_click_note(st: GameState, a: Army) -> String:
 	var mover: Army = map.board_army(map.selected_army_id) if map.has_method("board_army") else null
 	if mover != null and mover.owner == map.viewing_faction_id and mover.location != a.location and a.id != mover.id:
 		lines.append("A click on a plate selects its army. To march your army here, click the land around it.")
+	if a.owner == String(map.viewing_faction_id) and not merge_targets(a.id).is_empty():
+		lines.append("Drag it onto another of your armies here to merge them.")  ## playtest notes 4 and 10
 	if lines.is_empty():
 		return ""
 	return "\n\n" + TooltipText.wrap_text(" ".join(lines))
@@ -1838,7 +1982,7 @@ func _process(_delta: float) -> void:
 	if board == null or not board.prepared or board.map == null or not is_visible_in_tree():
 		return
 	_poll_detail() ## UX-2: a plate's detail follows the mouse, the focus and the selection
-	if not _stack_open.is_empty() and not _stack_open_rect.grow(8.0).has_point(_pointer):
+	if not _stack_open.is_empty() and not _dragging and not _stack_open_rect.grow(8.0).has_point(_pointer):
 		_stack_open = ""  ## the mouse left the opened group: its plates fold behind the chip again
 		_stack_open_lead = ""
 		_dirty = true
@@ -2442,6 +2586,7 @@ func _draw() -> void:
 	if board == null or not board.prepared or board.map == null:
 		return
 	_draw_lens_marks()
+	_draw_plate_drag()
 	for arrow in arrow_plan():
 		_draw_move(String(arrow.army), String(arrow.to), String(arrow.via), bool(arrow.preview))
 	if _playing:

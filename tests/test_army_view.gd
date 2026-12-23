@@ -527,3 +527,67 @@ func test_a_merge_from_the_list_is_one_army_at_once_and_it_marches_the_same_turn
 	assert_true(view.panel.row_of(second.id) != null, "and the list has two rows")
 	map.get_parent().remove_child(map)
 	map.free()
+
+
+## The director (12-23): "the two ways in that a player will try first": a plate dragged onto another of yours in the province merges
+## them; the same muster, the same undo. A drag that ends anywhere else orders nothing; a press and release without moving is a click.
+func test_dragging_a_plate_onto_another_of_yours_merges_them_and_a_drop_elsewhere_does_nothing() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = s.new_army_id("kingdom")
+	second.owner = "kingdom"
+	# the two stand a province from the capital: with the ruler's army they would be three, folded behind a "+2" chip
+	first.location = String(s.find_province(first.location).neighbors[0])
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	s.armies.append(second)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.sync()
+	var o = b.overlay
+	o._process(0.0)
+	assert_true(o.merge_targets(second.id).has(first.id), "the first army is one the second can be dropped on")
+	var rival: Army = s.armies.filter(func(a): return a.owner != "kingdom")[0]
+	assert_eq(o.merge_targets(rival.id), [], "a rival's plate is not yours to drag")
+	assert_true(String((o._army_plates[second.id] as Control).tooltip_text).replace("\n", " ").contains("Drag it onto another of your armies here to merge them"), "the plate's hover says so")
+	# the plates are laid out over frames; here they are stood side by side by hand
+	for pair in [[first.id, Vector2(300, 200)], [second.id, Vector2(360, 200)]]:
+		var plate := o._army_plates[pair[0]] as Control
+		plate.visible = true
+		plate.position = pair[1]
+		plate.size = Vector2(44, 26)
+	var from: Vector2 = (o._army_plates[second.id] as Control).get_global_rect().get_center()
+	var onto: Vector2 = (o._army_plates[first.id] as Control).get_global_rect().get_center()
+	# a press and a release in place: a click, nothing ordered
+	o.plate_drag_press(second.id, from)
+	assert_eq(o.plate_drag_release(from), "")
+	assert_eq(map.orders.orders().size(), 0, "a click orders nothing")
+	# dragged off into the open and let go: nothing
+	o.plate_drag_press(second.id, from)
+	o.plate_drag_move(from + Vector2(0, 300))
+	assert_true(o._dragging, "past the threshold it is a drag")
+	assert_eq(o.plate_drag_over(from + Vector2(0, 300)), "")
+	assert_eq(o.plate_drag_release(from + Vector2(0, 300)), "")
+	assert_eq(map.orders.orders().size(), 0, "dropped on nothing, nothing is ordered")
+	# onto the other plate
+	o.plate_drag_press(second.id, from)
+	o.plate_drag_move(onto)
+	assert_eq(o.plate_drag_over(onto), first.id, "over the other plate")
+	assert_eq(o.plate_drag_release(onto), first.id)
+	assert_eq(map.orders.orders().size(), 1, "one order")
+	var order := map.orders.orders()[0] as MusterOrder
+	assert_true(order != null and order.kind == MusterOrder.MERGE and order.from_army == second.id and order.to_army == first.id, "the same merge the card orders")
+	assert_false(o._army_plates.has(second.id), "at once the board has one plate")
+	assert_eq(map.selected_army_id, first.id, "and the army they became is selected, ready for its march")
+	map.cancel_order(0)
+	assert_true(o._army_plates.has(second.id), "the same undo")
+	map.get_parent().remove_child(map)
+	map.free()
