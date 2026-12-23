@@ -178,6 +178,25 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 				continue
 			if MusterForecast.refusal(board, viewer, MusterOrder.merge(army.id, other.id)).is_empty():
 				merges.append({"id": other.id, "name": TurnReportText.army_name(board, other.id, viewer), "fighters": Forecast.fighters_of(other) + Forecast.fighters_of(army)})
+	# The director, through the commanders lane (12-23): an army that marches IN this turn can't be merged with until it has arrived
+	# (musters come before marches; the rules' refusal is "different_province"). The row says so instead of offering nothing:
+	# each army of yours ordered to march to where this one stands, and each standing where this one is ordered to march.
+	var later := []
+	if army.ruler == null:
+		var going := ""
+		for o in map.orders.orders():
+			if o is MoveOrder and o.army_id == army.id:
+				going = String(o.to)
+		for o in map.orders.orders():
+			if o is MoveOrder and o.army_id != army.id and String(o.to) == army.location and going.is_empty():
+				var comer: Army = board.find_army(o.army_id)
+				if comer != null and comer.owner == viewer and comer.ruler == null and comer.location != army.location:
+					later.append({"id": comer.id, "name": TurnReportText.army_name(board, comer.id, viewer)})
+		if not going.is_empty():
+			for other: Army in board.armies:
+				if other.owner == viewer and other.id != army.id and other.ruler == null and other.location == going \
+						and not map.orders.orders().any(func(o): return o is MoveOrder and o.army_id == other.id):
+					later.append({"id": other.id, "name": TurnReportText.army_name(board, other.id, viewer)})
 	# The director (12-23): Split from the list, with a picker. The army's fighters by kind (never its engines: the card's stepper sends
 	# those), for an army of two or more that is not a ruler's own. The split itself is the card's order (a transfer to a new army).
 	var kinds := []
@@ -195,7 +214,7 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 			(by[u.type.id].indices as Array).append(i)
 		if fighters < 2:
 			kinds = []
-	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges, "kinds": kinds}
+	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges, "kinds": kinds, "later": later}
 
 
 ## Split the fighters picked in the list off into a new army: the card's own order (MusterOrder.transfer to ""), so the new army

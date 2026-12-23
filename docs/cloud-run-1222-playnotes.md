@@ -63,6 +63,9 @@ Engines are not in the picker (the card's stepper sends those); a ruler's own ar
 Picture: `10_split_from_panel_strip.jpg` (real pointer). Tested: `tests/test_army_view.gd` (23, two new).
 **The 2D map** (cb0e94c+1): its army badges follow the queued musters as the 3D plates do: merged is one badge with everyone, a split
 two, a cancel back; only the viewer's own badges are rebuilt (`ProvinceRegion.show_own_armies`). Tested in `tests/test_army_view.gd` (24).
+**An army marching in** (the commanders lane, from the director): musters come before marches, so a merge with an army that arrives
+this turn waits a turn. The Armies panel now says so under the row, greyed: "Merge into the Crown's 3rd: joins when it arrives · next
+turn" (from both armies' rows), with the reason on hover. No rule changed.
 **Not built:** dragging a badge on the 2D map; picking individual wounded fighters (the picker takes from the back of each
 kind; the card's portraits pick exactly).
 
