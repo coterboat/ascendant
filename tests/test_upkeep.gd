@@ -38,6 +38,24 @@ func test_the_three_shapes_cost_what_they_say() -> void:
 	assert_eq(UpkeepRules.cost(s, CROWN, 10 + 4 * land + 6), 3)
 
 
+func test_by_worth_it_weighs_soldiers_by_their_price() -> void:
+	var s := _game("worth:100:50:2")
+	var spear := TurnResolver.recruitable_type(s.find_faction(CROWN), "spearmen")
+	_host(s, 20)
+	var worth := UpkeepRules.size(s, CROWN)
+	var a: Army = s.armies.filter(func(x): return x.owner == CROWN and x.ruler == null)[0]
+	assert_eq(worth, a.units.reduce(func(t, u): return t + u.type.cost, 0) + (a.commander.type.cost if a.commander != null else 0))
+	assert_eq(UpkeepRules.weight(s, spear), spear.cost)
+	for row in [[100, 0], [150, 2], [175, 4], [200, 6], [250, 12]]:
+		assert_eq(UpkeepRules.cost(s, CROWN, row[0]), row[1], "worth %d" % row[0])
+	assert_eq(int(TurnResolver.income_of(s, CROWN).gross) - int(TurnResolver.income_of(s, CROWN).total), mini(UpkeepRules.cost(s, CROWN, worth), int(TurnResolver.income_of(s, CROWN).gross)))
+	s.find_faction(CROWN).gold = 100
+	var orders := [RecruitOrder.new("spearmen"), RecruitOrder.new("knights")]
+	var fc := Forecast.gold_after_recruits(s, CROWN, orders)
+	assert_eq(TurnResolver.resolve(s, {CROWN: orders}, 5).new_state.find_faction(CROWN).gold, int(fc.gold_next_turn), "recruits count at their price")
+	assert_true(UpkeepRules.rule_text(s.upkeep).contains("first 100 gold's worth"), UpkeepRules.rule_text(s.upkeep))
+
+
 func test_it_comes_off_the_income_and_never_off_the_treasury() -> void:
 	var s := _game("curve:4:5:1")
 	_host(s, 12)

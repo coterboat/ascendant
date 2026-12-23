@@ -70,7 +70,7 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 static func _upkeep_line(lines: Array, state: GameState, faction_id: String, inc: Dictionary) -> void:
 	var paid := int(inc.modifiers.get(UpkeepRules.KEY, 0))
 	if paid < 0:
-		lines.append(_line("Upkeep", paid, "%d fighters, %d of them free" % [UpkeepRules.fighters(state, faction_id), UpkeepRules.allowance(state, faction_id)]))
+		lines.append(_line("Upkeep", paid, "%d %s, %d of it free" % [UpkeepRules.size(state, faction_id), "gold of soldiers" if UpkeepRules.by_worth(state) else "fighters", UpkeepRules.allowance(state, faction_id)]))
 
 
 ## The one-sentence rule behind an income modifier (RulerRules.province_income_parts' "key").

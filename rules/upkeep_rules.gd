@@ -6,6 +6,8 @@ class_name UpkeepRules
 ## THE RULE is a string kept in GameState.upkeep ("" none: every game from before it, and `-- --upkeep=off`), so that a save plays on as it began:
 ##   "curve:FREE:STEP:RATE"  the first FREE fighters are free. The next STEP of them cost RATE gold a turn for the lot, the STEP after that
 ##                           2 x RATE, then 3 x RATE, and so on
+##   "worth:FREE:STEP:RATE"  the same curve, but over what the armies cost to hire instead of how many they are. By heads it fell twice as hard on a
+##                           faction of many cheap soldiers: the Candlewake won 2 and 1 of 30 games on Highnoon under the steeper curves, 9 without
 ##   "flat:FREE:PER"         1 gold a turn for every PER fighters past FREE
 ##   "land:HOME:EACH:PER"    HOME fighters are free and EACH more for every province you own; 1 gold a turn for every PER past that
 ##
@@ -17,7 +19,7 @@ const NONE := ""
 const DEFAULT := ""
 const CODEX := "upkeep"
 const KEY := "upkeep"  # its line in TurnResolver.income_of's modifiers (negative)
-const KINDS := {"curve": 3, "flat": 2, "land": 3}
+const KINDS := {"curve": 3, "worth": 3, "flat": 2, "land": 3}
 
 
 ## `rules` as GameState.upkeep keeps it ("off" and "" are none), or null when it is no rule of this game.
@@ -37,6 +39,28 @@ static func on(state: GameState) -> bool:
 	return state != null and not state.upkeep.is_empty()
 
 
+## Whether this game's rule weighs armies by what they cost to hire.
+static func by_worth(state: GameState) -> bool:
+	return on(state) and state.upkeep.begins_with("worth:")
+
+
+## What one more fighter of type `ut` adds to size(): its hire price (its type's, before any discount), or 1.
+static func weight(state: GameState, ut: UnitType) -> int:
+	return ut.cost if by_worth(state) else 1
+
+
+## How big the armies of `faction_id` are, as this game's rule counts: their worth in gold, or their fighters.
+static func size(state: GameState, faction_id: String) -> int:
+	if not by_worth(state):
+		return fighters(state, faction_id)
+	var n := 0
+	for a in state.armies:
+		if a.owner == faction_id:
+			for u in a.units + ([a.commander] if a.commander != null else []):
+				n += 0 if u.type.summoned else u.type.cost
+	return n
+
+
 ## The fighters of `faction_id` that count.
 static func fighters(state: GameState, faction_id: String) -> int:
 	var n := 0
@@ -46,7 +70,7 @@ static func fighters(state: GameState, faction_id: String) -> int:
 	return n
 
 
-## The fighters `faction_id` keeps for nothing.
+## The size `faction_id` keeps for nothing (fighters, or gold of worth: size()).
 static func allowance(state: GameState, faction_id: String) -> int:
 	if not on(state):
 		return 0
@@ -54,33 +78,35 @@ static func allowance(state: GameState, faction_id: String) -> int:
 	return int(p[1]) + (int(p[2]) * state.provinces.filter(func(q): return q.owner == faction_id).size() if p[0] == "land" else 0)
 
 
-## What `n` fighters cost a turn, before the cap at the income.
+## What armies of size `n` cost a turn, before the cap at the income.
 static func cost(state: GameState, faction_id: String, n: int) -> int:
 	if not on(state):
 		return 0
 	var p := state.upkeep.split(":")
 	var over := maxi(0, n - allowance(state, faction_id))
-	if p[0] == "curve":
+	if p[0] == "curve" or p[0] == "worth":
 		var step := int(p[2])
 		var whole := over / step
 		return int(p[3]) * (whole * (whole + 1) / 2) + int(p[3]) * (whole + 1) * (over % step) / step
 	return over / int(p[p.size() - 1])
 
 
-## Everything a screen needs to say about `faction_id`'s upkeep this turn: {"fighters", "free", "due" (what they cost), "paid" (no more than `income`),
-## "income" (before upkeep), "more" (what `adding` more fighters would add to "due"), "text" (a sentence)}. `extra`: fighters on their way (queued recruits).
+## Everything a screen needs to say about `faction_id`'s upkeep this turn: {"size" (size(), `extra` included), "free", "unit" ("gold of soldiers" or
+## "fighters": what size and free count), "fighters", "due" (what they cost), "paid" (no more than `income`), "income" (before upkeep), "more" (what `adding`
+## more would add to "due"), "text" (a sentence)}. `extra` is the size on its way (queued recruits: the sum of their weight()), `adding` the size asked about
+## (one unit: weight(state, its type)).
 static func forecast(state: GameState, faction_id: String, extra: int = 0, adding: int = 1) -> Dictionary:
-	var n := fighters(state, faction_id) + extra
+	var n := size(state, faction_id) + extra
 	var gross := int(TurnResolver.income_of(state, faction_id, {}, extra).gross)
 	var due := cost(state, faction_id, n)
-	var out := {"fighters": n, "free": allowance(state, faction_id), "due": due, "paid": mini(due, gross), "income": gross,
-		"more": cost(state, faction_id, n + adding) - due, "text": ""}
+	var out := {"size": n, "free": allowance(state, faction_id), "unit": "gold of soldiers" if by_worth(state) else "fighters", "fighters": fighters(state, faction_id),
+		"due": due, "paid": mini(due, gross), "income": gross, "more": cost(state, faction_id, n + adding) - due, "text": ""}
 	if not on(state):
 		return out
 	if due <= 0:
-		out.text = "%d of the %d fighters you keep for nothing." % [n, out.free]
+		out.text = "Your armies are small enough to cost nothing (%d of %d %s)." % [n, out.free, out.unit]
 	else:
-		out.text = "%d fighters, %d of them free: %d gold a turn." % [n, out.free, due]
+		out.text = "Your armies, %d %s with %d free, cost %d gold a turn." % [n, out.unit, out.free, due]
 		if due > gross:
 			out.text += " That is more than you earn, so this turn brings no gold. Nobody deserts, and your treasury is untouched."
 	return out
@@ -92,6 +118,9 @@ static func rule_text(rules: String) -> String:
 	match p[0]:
 		"curve":
 			return "Your first %s fighters are free. The next %s cost %s gold a turn, the %s after that %d, then %d, and so on." % [p[1], p[2], p[3], p[2], 2 * int(p[3]), 3 * int(p[3])]
+		"worth":
+			return "The first %s gold's worth of soldiers cost nothing to keep. The next %s gold's worth cost %s gold a turn, the %s after that %d, then %d, and so on." % [
+				p[1], p[2], p[3], p[2], 2 * int(p[3]), 3 * int(p[3])]
 		"flat":
 			return "Every %s fighters past your first %s cost 1 gold a turn." % [p[2], p[1]]
 		"land":
