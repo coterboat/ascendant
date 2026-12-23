@@ -10,6 +10,8 @@
 # "off", "guard", "guard_even"; unset, as the game ships) and ASCENDANT_LANDPLAY (the race for land: "off" is 12-21's play, "hold").
 # ASCENDANT_BUILDS=tithes: the Clans' two weak presets also take Heavy Tithes; moot: AIPlayer.CLANS_PLAY_MOOT (both off as shipped).
 # ASCENDANT_MAP=new plays every game on a new land made from its seed; ASCENDANT_LAND=1 plays games of three with the win by land.
+# 12-22: ASCENDANT_NEUTRALS=varied|shuffled plays every game with that set of neutral holders (NeutralData); ASCENDANT_MAP3=highnoon
+# plays the games of three on that map instead of Noonfork. tools/autoplay/prize_stats.py reads when the prize provinces fell.
 # Each slice is its own process writing its own file, so a run can be stopped and resumed (finished slices are skipped) and the
 # reports (OUTDIR/three_way.md, OUTDIR/pairs.md, OUTDIR/diag.md) do not depend on how the slices were scheduled.
 set -u
