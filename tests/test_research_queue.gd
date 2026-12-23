@@ -296,3 +296,28 @@ func test_research_this_with_a_queue_puts_the_node_first_and_keeps_the_rest() ->
 	assert_eq(AscensionRules.research_queue(again.session.state(), CROWN), ["crown_charters", "crown_stables"], "a saved game holds the queue")
 	game.free()
 	again.free()
+
+
+func test_the_chip_with_the_longest_then_still_fits_the_top_bar() -> void:
+	var top := preload("res://tests/test_table_hud.gd").new()
+	for pair in [[CROWN, CLANS], [CLANS, CROWN], ["candlewake", CLANS]]:
+		var fid := String(pair[0])
+		var game := load(GAME_SCENE).instantiate() as GameScreen
+		game.start_game({"players": pair, "seed": 21, "paths": true, "magic": true})
+		var names := AscensionRules.node_ids(fid).filter(func(nid): return AscensionRules.is_ordinary(nid) and (AscensionRules.node_data(nid).requires as Array).is_empty())
+		var longest_oath := ""
+		for side in AscensionRules.branches_for(fid):
+			var oath := String(AscensionRules.branch_data(side).oath)
+			if AscensionRules.node_name(oath).length() > AscensionRules.node_name(longest_oath).length() or longest_oath.is_empty():
+				longest_oath = oath
+		assert_eq(game.research_hud.queue_plan([names[1], names[0], longest_oath]), "")
+		game.session._state.find_faction(fid).researched.append({"node": names[1], "turn": 0})  # so the Oath is next
+		game.session._fog_cache = {}
+		game.map.state = game.session.state_for(fid)
+		assert_eq(game.research_hud.queue_plan([names[0], longest_oath]), "")
+		game._update_hud()
+		assert_true(game.research_hud.chip.text.ends_with("then: %s" % AscensionRules.node_name(longest_oath)), game.research_hud.chip.text)
+		top._assert_fits(game.map, "%s with '%s'" % [fid, game.research_hud.chip.text.replace("\n", " / ")])
+		game.free()
+	for f in top.get_failures():
+		fail(f)

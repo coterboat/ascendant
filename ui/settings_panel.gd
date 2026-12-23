@@ -47,6 +47,7 @@ var window_picker: OptionButton
 var scale_picker: OptionButton
 var watch_picker: OptionButton  # "Off" / "On": watch my battles at the start of each turn (M3-5)
 var review_picker: OptionButton  # UX-5: review orders before sealing: Your first game / Always / Never
+var herald_picker: OptionButton  # 12-22: the announcement panels: All / Major only / Off (HeraldSettings)
 var board_picker: OptionButton  # "3D world" / "2D map" (M3a.1)
 var speed_picker: OptionButton  # 1x / 2x / 4x: a turn's playback on the 3D board
 var volume_sliders := {}  # GameSettings volume key -> HSlider (0 to 100)
@@ -87,6 +88,7 @@ func open(game_settings: GameSettings = null) -> void:
 	board_picker.select(GameSettings.BOARDS.find(settings.board))
 	speed_picker.select(GameSettings.PLAYBACK_SPEEDS.find(settings.playback_speed))
 	review_picker.select(ChronicleSettings.REVIEWS.find(ChronicleSettings.load_from(settings.path).review))
+	herald_picker.select(Herald.MODES.find(HeraldSettings.load_from(settings.path).mode))
 	for key in volume_sliders:
 		_show_volume(key)
 	mute_toggle.set_pressed_no_signal(settings.muted)
@@ -129,6 +131,20 @@ func set_review(mode: String) -> bool:
 		return false
 	review_picker.select(ChronicleSettings.REVIEWS.find(mode))
 	var why := cs.save()
+	error_label.text = why
+	error_label.visible = not why.is_empty()
+	return why.is_empty()
+
+
+## 12-22: which announcement panels come up at the start of a turn. Saved at once in the [herald] section of the same file.
+func set_announcements(mode: String) -> bool:
+	if settings == null:
+		return false
+	var hs := HeraldSettings.load_from(settings.path)
+	if not hs.set_mode(mode):
+		return false
+	herald_picker.select(Herald.MODES.find(mode))
+	var why := hs.save()
 	error_label.text = why
 	error_label.visible = not why.is_empty()
 	return why.is_empty()
@@ -328,6 +344,9 @@ func _build() -> void:
 	review_picker = _picker("ReviewPicker", ChronicleSettings.REVIEWS.map(func(m): return String(PlanPage.REVIEW_NAMES[m])))
 	review_picker.item_selected.connect(func(i: int): set_review(String(ChronicleSettings.REVIEWS[i])))
 	_row(box, "Review orders", review_picker, PlanPage.review_tooltip())
+	herald_picker = _picker("HeraldPicker", Herald.MODES.map(func(m): return String(Herald.MODE_NAMES[m])))  # 12-22
+	herald_picker.item_selected.connect(func(i: int): set_announcements(String(Herald.MODES[i])))
+	_row(box, "Announcements", herald_picker, TooltipText.plain("Announcements", Herald.MODE_HELP))
 	box.add_child(_label("SoundLabel", "Sound", 26, UiPalette.GILT))
 	for key in GameSettings.VOLUME_BUSES:
 		_volume_row(box, String(key))

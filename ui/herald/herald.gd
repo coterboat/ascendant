@@ -1,0 +1,378 @@
+class_name Herald
+extends RefCounted
+## 12-22, the owner's ask ("little announcement panels like how the old Total War games work... if something noteworthy happens, I would
+## like to see a little modal pop up in the middle of the screen"): which events of a turn earn a panel, and what each panel says. Pure
+## code: no nodes, no session. Like ChronicleModel it reads only the VIEWER'S report (GameSession.turn_report_for, already filtered for
+## fog) and the state as the viewer sees it, so a panel can never say what the Chronicle could not.
+##
+## A PANEL is a Dictionary:
+##   id        "t<turn>.<rule key>.<event index>": told once per seat
+##   key       the rule's key in RULES; tier "major" or "minor" (the setting: All / Major only / Off)
+##   rank      lower first: the order several panels of one turn are shown in
+##   tone      "good", "bad" or "": the medallion's ring
+##   title     a few words; lines  one or two short sentences, never more (the owner's loudest note: too much text on screen)
+##   image     a NoticeArt medallion key (the painted round images the Chronicle already has), kind its fallback
+##   portrait  {} or {"unit": type id, "faction"} / {"ruler": ruler type id, "name"}: a painted card beside the text
+##   sound     a GameAudio event ("" for none)
+##   action    "" or "map" (Show me: the map centres on `province`), "battle" (Show me: `battle`'s report), "research" (Choose next)
+##   chronicle the Chronicle card that holds the detail ("t<turn>.e<index>"; "" for none): Read more opens it
+##
+## ADDING AN EVENT IS ONE LINE in RULES: [event type, variant, tier, rank, tone, image, sound, title, line 1, line 2, action]. {names} are
+## filled from fields() (the event's own numbers and the names in the viewer's state); a line whose {name} has no value is dropped, so a
+## rebuilt fog event (which holds only its safe numbers) can only say less, never something wrong. variant() picks the row: who it
+## happened to, and what kind of place. An event with no row, or whose variant is "", makes no panel: an ordinary battle or province
+## stays in the report.
+
+const MODES := ["all", "major", "off"]
+const MODE_NAMES := {"all": "All", "major": "Major only", "off": "Off"}
+const MODE_HELP := "Small panels in the middle of the screen when something noteworthy happens: a path sworn, research done, a capital or fort taken or lost, a ruler slain, a rival out of the game. They come after the turn has played out, one at a time. Major only leaves out research and forts. Off leaves it all to the Chronicle."
+const MAX_LINES := 2
+const MAX_LINE := 100  # characters: a line this long still fits the panel in two rows
+
+##            event type      variant          tier     rank tone    image             sound                title, line 1, line 2, action
+const RULES := [
+	["land",          "rival_count",   "major",  0, "bad",  "province_lost",  "war_horn",          "{who} win by land {when}", "They hold {land} of {of} provinces and need {need}.", "Take {take} from them to stop it.", ""],
+	["land",          "mine_count",    "major",  1, "good", "province_taken", "",                  "You win by land {when}", "You hold {land} of {of} provinces and need {need}.", "{spare_line}", ""],
+	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
+	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
+	["captured",      "capital_lost",  "major",  5, "bad",  "province_lost",  "capital_captured",  "{province} has fallen", "{taker} took your capital.", "You cannot recruit until you retake it.", "map"],
+	["captured",      "capital_taken", "major",  6, "good", "province_taken", "capital_captured",  "{province} is yours", "You took the capital of {loser}.", "They cannot recruit until they retake it.", "map"],
+	["ruler_died",    "own",           "major", 10, "bad",  "ruler_fallen",   "ruler_death",       "{name} has fallen", "Your ruler died in battle{at}.", "{successor_line}", "battle"],
+	["ruler_died",    "rival",         "major", 11, "good", "ruler_fallen",   "ruler_death",       "{name} is slain", "The ruler of {faction} died in battle{at}.", "{successor_line}", "battle"],
+	["land",          "rival_close",   "major", 15, "bad",  "province_seen",  "",                  "{who} are close to a win by land", "They hold {land} of {of} provinces and need {need}.", "", ""],
+	["land",          "mine_close",    "major", 16, "good", "province_taken", "",                  "You are close to a win by land", "You hold {land} of {of} provinces and need {need}.", "", ""],
+	["captured",      "fort_lost",     "major", 20, "bad",  "province_lost",  "",                  "The {fort} at {province} is lost", "{taker} holds it now.", "", "map"],
+	["oath_sworn",    "own",           "major", 30, "good", "oath_sworn",     "research_complete", "{node_ref} is sworn", "{gives}", "Next: {next_name}. {next_brings}", "research"],
+	["transformed",   "own",           "major", 31, "good", "transformed",    "research_complete", "You are {people}", "{brings}", "{rule_line}", ""],
+	["ritual_cast",   "rival_greater", "major", 40, "bad",  "ritual_cast",    "",                  "{faction} cast {ritual}", "A greater working of {school}{until}.", "", "map"],
+	["ritual_seen",   "rival_greater", "major", 40, "bad",  "ritual_cast",    "",                  "{faction} cast {ritual}", "A greater working of {school}{until}.", "", "map"],
+	["transformed",   "rival",         "major", 45, "",     "transformed",    "",                  "{faction} are {people} now", "{their_brings}", "", ""],
+	["captured",      "fort_taken",    "minor", 50, "good", "province_taken", "",                  "The {fort} at {province} is yours", "It recruits for you from turn {recruit_from}.", "", "map"],
+	["battle",        "commander_lost","minor", 55, "bad",  "army_lost",      "",                  "Your {commander} is slain", "{army} was destroyed at {province}.", "", "battle"],
+	["battle",        "commander_slain","minor",56, "good", "battle_won",     "",                  "A rival {commander} is slain", "You destroyed the army it led at {province}.", "", "battle"],
+	["research_done", "own",           "minor", 60, "good", "research_done",  "research_complete", "{node} researched", "{gives}", "{next_line}", "{next_action}"],
+	["oath_sworn",    "rival",         "minor", 70, "",     "oath_sworn",     "",                  "{faction} swore {node_ref}", "They are on the way to becoming {people}.", "", ""],
+]
+const ACTION_NAMES := {"map": "Show me", "battle": "Show me", "research": "Choose next"}
+const ACTION_HELP := {
+	"map": "Close this and centre the map on where it happened.",
+	"battle": "Close this and open the battle's report.",
+	"research": "Close this and open the research panel to pick what comes next.",
+}
+
+
+## The panels of `report` for `viewer`, in the order to show them. `state` is the viewer's own view now. opts: "before" (the viewer's
+## view at the start of the turn: who led an army that is gone), "land" (Forecast.land_alert on the viewer's view, {} for none).
+static func build(report: Dictionary, state: GameState, viewer: String, opts: Dictionary = {}) -> Array:
+	var out := []
+	if state == null or state.find_faction(viewer) == null:
+		return out
+	var events: Array = report.get("events", [])
+	var turn := int(report.get("turn", 0))
+	var ctx := {"state": state, "viewer": viewer, "turn": turn, "events": events, "before": opts.get("before", null)}
+	for i in events.size():
+		var e: Dictionary = events[i]
+		var item := _panel(String(e.get("type", "")), e, i, ctx)
+		if not item.is_empty():
+			out.append(item)
+	var land: Dictionary = opts.get("land", {})
+	if not land.is_empty():
+		var item := _panel("land", {"type": "land", "numbers": land, "factions": [String(land.get("faction", ""))]}, -1, ctx)
+		if not item.is_empty():
+			item.id = "t%d.land.%s" % [state.current_turn, String(item.variant)]  # a state of the board, told each turn it stands
+			out.append(item)
+	out.sort_custom(func(a, b): return int(a.rank) < int(b.rank) if int(a.rank) != int(b.rank) else String(a.id) < String(b.id))
+	return out
+
+
+## The panels the setting lets through: "all" every one, "major" the major ones, "off" none.
+static func for_mode(items: Array, mode: String) -> Array:
+	match mode:
+		"all":
+			return items.duplicate()
+		"major":
+			return items.filter(func(it): return String(it.tier) == "major")
+	return []
+
+
+## Whether the setting `mode` shows panels of rule `key` (any variant): what the game screen asks before saying the same thing again
+## in a turn-start notice.
+static func covers(mode: String, type: String) -> bool:
+	for r in RULES:
+		if String(r[0]) == type and (mode == "all" or (mode == "major" and String(r[2]) == "major")):
+			return true
+	return false
+
+
+static func _row(type: String, variant_key: String) -> Array:
+	for r in RULES:
+		if String(r[0]) == type and String(r[1]) == variant_key:
+			return r
+	return []
+
+
+static func _panel(type: String, e: Dictionary, index: int, ctx: Dictionary) -> Dictionary:
+	var v := variant(e, ctx)
+	var row := _row(type, v)
+	if row.is_empty():
+		return {}
+	var f := fields(e, v, ctx)
+	var title := _fill(String(row[7]), f)
+	if title.is_empty():
+		return {}
+	var lines := []
+	for text in [row[8], row[9]]:
+		var line := _fill(String(text), f)
+		if not line.is_empty():
+			lines.append(line)
+	var action := _fill(String(row[10]), f)
+	var province := String(f.get("province_id", ""))
+	var battle: Dictionary = f.get("battle", {})
+	if action == "battle" and battle.is_empty():
+		action = "map"
+	if action == "map" and province.is_empty():
+		action = ""
+	return {"id": "t%d.%s.%d" % [int(ctx.turn), String(row[1]) if type == "land" else "%s_%s" % [type, String(row[1])], index],
+		"key": type, "variant": v, "tier": String(row[2]), "rank": int(row[3]), "tone": String(row[4]), "image": String(row[5]),
+		"kind": String(ChronicleModel.IMAGES.get(String(row[5]), {}).get("kind", "realm")), "sound": String(row[6]),
+		"title": Serial.cap(title), "lines": lines, "portrait": f.get("portrait", {}), "action": action,
+		"action_text": String(ACTION_NAMES.get(action, "")), "province": province, "battle": battle,
+		"faction": String(f.get("faction_id", "")),
+		"chronicle": "t%d.e%d" % [int(ctx.turn), index] if index >= 0 else ""}
+
+
+## Which row of an event type tells it to the viewer; "" for none (not noteworthy, or not theirs to be told).
+static func variant(e: Dictionary, ctx: Dictionary) -> String:
+	var viewer: String = ctx.viewer
+	var state: GameState = ctx.state
+	var factions: Array = e.get("factions", [])
+	var first := String(factions[0]) if not factions.is_empty() else ""
+	var n: Dictionary = e.get("numbers", {})
+	match String(e.get("type", "")):
+		"research_done":
+			return "own" if first == viewer else ""  # a rival's research is its own business
+		"oath_sworn", "transformed":
+			return "own" if first == viewer else "rival"
+		"ruler_died":
+			return "own" if first == viewer else "rival"
+		"faction_out":
+			if first == viewer:
+				return ""  # you are out: the game says so itself
+			return "by_you" if String(n.get("by", "")) == viewer else "by_rival"
+		"captured":
+			var loser := String(factions[1]) if factions.size() > 1 else ""
+			if first != viewer and loser != viewer:
+				return ""
+			var side := "taken" if first == viewer else "lost"
+			if bool(n.get("is_capital", false)):
+				# three seats or more: the capital's fall puts its faction out, and that panel says it
+				return "" if EliminationRules.in_play(state) else "capital_" + side
+			if int(n.get("fort_level", 0)) > 0 and not loser.is_empty():
+				return "fort_" + side
+			return ""
+		"ritual_cast", "ritual_seen":
+			if first == viewer or first.is_empty():
+				return ""
+			return "rival_greater" if String(MagicRules.spell_data(String(n.get("ritual", ""))).get("tier", "")) == "III" else ""
+		"battle", "border_battle":
+			var led := _commander_lost(e, ctx)
+			if led.is_empty():
+				return ""
+			return "commander_lost" if String(led.owner) == viewer else "commander_slain"
+		"land":
+			return "%s_%s" % ["mine" if bool(n.get("mine", false)) else "rival", String(n.get("stage", ""))]
+	return ""
+
+
+## A commander that fell with its army in battle `e`, from the viewer's view at the start of the turn: {"owner", "name", "army"}, the
+## viewer's own first; {} when none did (or the view held no commander: under fog a rival's is only told when it was seen).
+## The commanders lane (claude/ascendant-commanders-1222) gives commanders names: when it lands, "name" is where its name goes.
+static func _commander_lost(e: Dictionary, ctx: Dictionary) -> Dictionary:
+	var before: GameState = ctx.before
+	if before == null or not (e.get("factions", []) as Array).has(ctx.viewer):
+		return {}
+	var best := {}
+	for aid in e.get("numbers", {}).get("destroyed", []):
+		var army := before.find_army(String(aid))
+		if army == null or army.commander == null:
+			continue
+		var found := {"owner": army.owner, "name": String(army.commander.type.name), "army": String(aid)}
+		if army.owner == ctx.viewer:
+			return found
+		if best.is_empty():
+			best = found
+	return best
+
+
+## The {names} of an event's row, as text. Only what the event and the viewer's own state hold.
+static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
+	var state: GameState = ctx.state
+	var viewer: String = ctx.viewer
+	var n: Dictionary = e.get("numbers", {})
+	var factions: Array = e.get("factions", [])
+	var first := String(factions[0]) if not factions.is_empty() else ""
+	var provinces: Array = e.get("provinces", [])
+	var out := {"faction_id": first}
+	if state.find_faction(first) != null:
+		out["faction"] = EliminationRules.the_name(state, first)
+		out["who"] = out.faction
+	if not provinces.is_empty():
+		var p := state.find_province(String(provinces[0]))
+		if p != null:
+			out["province_id"] = p.id
+			out["province"] = p.name
+			out["at"] = " at %s" % p.name
+	match String(e.get("type", "")):
+		"research_done", "oath_sworn", "transformed":
+			_research_fields(out, n, first, v, ctx)
+		"ruler_died":
+			out["name"] = String(n.get("name", ""))
+			if not String(n.get("ruler", "")).is_empty():
+				out["portrait"] = {"ruler": String(n.get("ruler", "")), "name": String(n.get("name", ""))}
+			if int(n.get("successor_turn", 0)) > 0:
+				out["successor_line"] = "%s successor arrives at the end of turn %d." % ["Your" if v == "own" else "Their", int(n.successor_turn)]
+			out["battle"] = _battle_at(ctx.events, String(out.get("province_id", "")))
+			if not out.has("at"):
+				out["at"] = ""
+		"faction_out":
+			var cap := state.find_province(String(n.get("capital", "")))
+			if cap != null:
+				out["capital"] = cap.name
+				out["province_id"] = cap.id
+			if state.find_faction(String(n.get("by", ""))) != null:
+				out["by"] = Serial.cap(EliminationRules.the_name(state, String(n.by)))
+			var left := EliminationRules.standing(state).filter(func(fid): return String(fid) != viewer)
+			if left.size() == 1:
+				out["left_line"] = "Now it is you against %s." % EliminationRules.the_name(state, String(left[0]))
+		"captured":
+			var loser := String(factions[1]) if factions.size() > 1 else ""
+			if state.find_faction(first) != null:
+				out["taker"] = Serial.cap(EliminationRules.the_name(state, first))
+			if state.find_faction(loser) != null:
+				out["loser"] = EliminationRules.the_name(state, loser)
+			if int(n.get("fort_level", 0)) > 0:
+				out["fort"] = SiegeRules.level_word(int(n.fort_level))
+			if int(n.get("recruit_from", 0)) > 0:
+				out["recruit_from"] = str(int(n.recruit_from))
+			out["battle"] = _battle_at(ctx.events, String(out.get("province_id", "")))
+		"ritual_cast", "ritual_seen":
+			var spell := MagicRules.spell_data(String(n.get("ritual", "")))
+			if not spell.is_empty():
+				out["ritual"] = String(spell.name)
+				out["school"] = MagicRules.school_name(String(spell.get("school", "")))
+			out["until"] = ", in effect through turn %d" % int(n.until_turn) if int(n.get("until_turn", 0)) > 0 else ""
+		"battle", "border_battle":
+			var led := _commander_lost(e, ctx)
+			if not led.is_empty():
+				out["commander"] = String(led.name)
+				out["army"] = Serial.cap(TurnReportText.army_name(ctx.before, String(led.army), viewer))
+				out["battle"] = e
+		"land":
+			var of := state.provinces.size()
+			var land := LandWin.land(state, first)
+			var need := LandWin.need(state)
+			var c := LandWin.countdown(state, viewer)
+			out["land"] = str(land)
+			out["of"] = str(of)
+			out["need"] = str(need)
+			if not c.is_empty():
+				out["when"] = "when this turn ends" if int(c.turn) == state.current_turn + 1 else "when turn %d ends" % int(c.turn)
+				var spare := int(c.spare)
+				out["take"] = "a province" if spare + 1 == 1 else "%d provinces" % (spare + 1)
+				out["spare_line"] = "Lose none: one more lost than taken starts the count again." if spare == 0 else "You can lose %d and still win." % spare
+	return out
+
+
+static func _research_fields(out: Dictionary, n: Dictionary, fid: String, v: String, ctx: Dictionary) -> void:
+	var state: GameState = ctx.state
+	var nid := String(n.get("node", ""))
+	if AscensionRules.node_data(nid).is_empty():
+		return
+	out["node"] = AscensionRules.node_name(nid)
+	out["node_ref"] = AscensionRules.node_ref(nid)
+	var side := String(n.get("branch", ""))
+	if not side.is_empty():
+		out["people"] = AscensionRules.branch_ref(side)
+	if AscensionRules.is_oath(nid):
+		out["gives"] = _after_first_sentence(String(AscensionRules.node_data(nid).get("text", "")))
+		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
+		out["next_name"] = AscensionRules.node_name(next)
+		out["next_brings"] = brings(fid, next, {}, "", false)
+	elif AscensionRules.node_kind(nid) == PathData.TRANSFORMATION:
+		var renamed: Dictionary = n.get("renamed", {})
+		out["brings"] = brings(fid, nid, renamed, String(n.get("new_unit", "")), false)
+		out["their_brings"] = brings(fid, nid, renamed, String(n.get("new_unit", "")), true)
+		var rule := AscensionRules.province_rule_data(String(n.get("province_rule", "")))
+		if not rule.is_empty():
+			out["rule_line"] = "New rule on your land: %s." % String(rule.get("name", ""))
+		var new_unit := String(n.get("new_unit", ""))
+		if not new_unit.is_empty():
+			out["portrait"] = {"unit": new_unit, "faction": fid}
+	else:
+		out["gives"] = String(AscensionRules.node_data(nid).get("text", ""))
+	if v == "own" and not AscensionRules.is_oath(nid):
+		var target := AscensionRules.research_target(state, fid)
+		if not target.is_empty():
+			out["next_line"] = "Next: %s." % AscensionRules.node_name(target)
+			out["next_action"] = ""
+		elif not AscensionRules.all_complete(state, fid):
+			out["next_line"] = "Nothing is queued behind it."
+			out["next_action"] = "research"
+		else:
+			out["next_action"] = ""
+	elif not out.has("next_action"):
+		out["next_action"] = ""
+
+
+## What a transformation brings, in the owner's example's words: "Knights become Iron Knights. The Iron Colossus joins your roster."
+## From the event's own numbers (`renamed` {type id: {"from", "to"}}, `new_unit`), or, for one not done yet, from the node's data.
+static func brings(fid: String, nid: String, renamed: Dictionary, new_unit: String, theirs: bool) -> String:
+	var fx := AscensionRules.node_effects(nid)
+	var parts := []
+	if renamed.is_empty():
+		for type_id in fx.get("rename", {}):
+			parts.append("%s become %s." % [AscensionRules.base_unit_name(fid, String(type_id)), String(fx.rename[type_id])])
+	else:
+		var ids := renamed.keys()
+		ids.sort()
+		for type_id in ids:
+			parts.append("%s become %s." % [String(renamed[type_id].get("from", "")), String(renamed[type_id].get("to", ""))])
+	var unit_id := new_unit if not new_unit.is_empty() else String(fx.get("new_unit", ""))
+	var unit_name := String(AscensionRules.new_unit_data(unit_id).get("name", ""))
+	if not unit_name.is_empty():
+		var plural := unit_name.ends_with("s") and not unit_name.ends_with("us") and not unit_name.ends_with("ss")  # Seraphs join; the Iron Colossus joins
+		parts.append("%s%s %s %s." % ["" if plural else "The ", unit_name, "join" if plural else "joins", "their army" if theirs else "your roster"])
+	return " ".join(parts)
+
+
+## The battle fought at `province_id` in these events ({} for none): what a ruler's death or a capture's Show me opens.
+static func _battle_at(events: Array, province_id: String) -> Dictionary:
+	if province_id.is_empty():
+		return {}
+	for e in events:
+		if String(e.get("type", "")) in ["battle", "border_battle"] and (e.get("provinces", []) as Array).has(province_id) \
+				and e.get("numbers", {}).has("report"):
+			return e
+	return {}
+
+
+static func _after_first_sentence(text: String) -> String:
+	var at := text.find(". ")
+	return text.substr(at + 2) if at >= 0 else text
+
+
+## `template` with every {name} filled from `f`; "" when one has no value (the line is dropped, never shown half-filled).
+static func _fill(template: String, f: Dictionary) -> String:
+	var out := template
+	var from := out.find("{")
+	while from >= 0:
+		var to := out.find("}", from)
+		if to < 0:
+			break
+		var key := out.substr(from + 1, to - from - 1)
+		if not f.has(key):
+			return ""
+		var value := String(f[key])
+		out = out.substr(0, from) + value + out.substr(to + 1)
+		from = out.find("{", from + value.length())
+	return out.strip_edges()

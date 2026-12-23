@@ -163,6 +163,7 @@ var lenses_button: Button  # a placeholder for UX-7: the lenses
 var results_button: Button  # only once the game is over: it takes the seal's place
 var ruler_button: Button  # M2-6: opens the ruler panel; only in a game with rulers
 var research_hud: ResearchHud  # M4-4: the research chip, the research panel and the lock-in preview
+var herald_hud: HeraldHud  # 12-22: the announcement panels (a path sworn, a capital taken, a ruler slain), after the turn has played
 var first_game_guide: FirstGameGuide  # MVP-1 (#141): the card with the first turn's three steps (turn 1 of a first game)
 var report_overlay: Control
 var report_panel: TurnReportPanel
@@ -723,6 +724,8 @@ func _show_current_player(play: bool = true) -> void:
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
+	if herald_hud != null:
+		herald_hud.begin()  # 12-22: the noteworthy news comes as a centred panel (announce(), last); its own notices stay down
 	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
@@ -734,6 +737,13 @@ func announce_turn_start() -> void:
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
 	announce_first_contact()  # newcomer round 7: a card of its own, after whatever notice is up
+	if herald_hud != null:
+		herald_hud.announce()
+
+
+## 12-22: an announcement panel tells news of this event type this turn (HeraldHud.covers), so its turn-start notice stays down.
+func _heralded(type: String) -> bool:
+	return herald_hud != null and herald_hud.covers(type)
 
 
 ## Newcomer round 5 (start of turn: the notice, the Chronicle and the playback, 3-4 dismissals; "Province lost" up while the playback was
@@ -867,7 +877,7 @@ func announce_ruler_lost() -> String:
 	if int(report.get("turn", 0)) <= 0 or _rulers_lost_noticed.has(key):
 		return ""
 	var n := ruler_lost_notice(report.get("events", []), session.state_for(fid), fid)
-	if n.is_empty():
+	if n.is_empty() or _heralded("ruler_died"):  # 12-22: an announcement panel says it
 		return ""
 	_rulers_lost_noticed[key] = true
 	_add_notice(String(n.title), String(n.text))
@@ -1087,7 +1097,7 @@ func announce_transformation() -> String:
 		if factions.is_empty() or String(factions[0]) != fid:
 			continue
 		var n := AscensionRules.transformation_notice(e)
-		if n.is_empty():
+		if n.is_empty() or _heralded("transformed"):  # 12-22: an announcement panel says it
 			continue
 		_transformations_noticed[key] = true
 		_add_notice(String(n.title), String(n.text))
@@ -1118,7 +1128,8 @@ func announce_land() -> String:
 		return ""
 	_land_noticed[key] = true
 	_land_close[seat_key] = String(c.faction)
-	_add_notice(String(c.title), String(c.text))
+	if herald_hud == null or not herald_hud.take_land(c):  # 12-22: an announcement panel says it instead, when Settings show them
+		_add_notice(String(c.title), String(c.text))
 	if String(c.stage) == "count" and not bool(c.mine):
 		sound_war_horn()
 	return String(c.text)
@@ -1145,7 +1156,7 @@ func announce_rivals_out() -> String:
 		var factions: Array = e.get("factions", [])
 		took = took or (factions.size() > 1 and String(factions[1]) == fid)
 		lines.append(String(e.get("text", "")))
-	if lines.is_empty():
+	if lines.is_empty() or _heralded("faction_out"):  # 12-22: an announcement panel says it
 		return ""
 	_outs_noticed[key] = true
 	var left := session.standing_players().filter(func(other): return String(other) != fid)
@@ -1933,6 +1944,8 @@ func _update_hud() -> void:
 	refresh_watch_markers()
 	if research_hud:
 		research_hud.refresh()  # M4-4: the chip, and the research panel follows the seat
+	if herald_hud:
+		herald_hud.refresh()  # 12-22: an announcement panel follows the seat too
 	if chronicle_hud:
 		chronicle_hud.refresh()  # UX-6: the Chronicle follows the seat (a hotseat handoff clears it) and the needs
 	if plan_hud:
@@ -2175,6 +2188,7 @@ func _build_hud() -> void:
 	hud.opponent_slot.add_child(opponent_box)
 	hud.compact_changed.connect(func(_on): _refresh_opponent_labels())
 	research_hud = ResearchHud.new(self)  # M4-4: the research chip (paths games only)
+	herald_hud = HeraldHud.new(self)  # 12-22: the announcement panels
 
 
 ## The opponent plaque (top right, §1.3): every rival with its banner, emblem and name, a tag under them ("Computer (Normal)" for the
