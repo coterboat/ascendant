@@ -189,6 +189,9 @@ var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
 var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
+## 12-22: whether the game this screen starts plays province defense (DefenseRules). No box: the screen is full at 1600x900
+## (tests/test_screens_fit.gd), so the one switch is DefenseRules.DEFAULT; set_all_systems(false), the basic game, turns it off.
+var defense := DefenseRules.DEFAULT
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -202,6 +205,7 @@ var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -283,9 +287,35 @@ func config() -> Dictionary:
 		out["land_win"] = true
 	if officers_on():
 		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
+	if pace() != PaceData.QUICK and pace_matters():
+		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
+	if defense_on():
+		out["defense"] = true  # 12-22: province defense (DefenseRules)
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
+func pace() -> String:
+	return PaceData.DEFAULT if pace_picker == null or pace_picker.selected < 0 else String(PaceData.ORDER[pace_picker.selected])
+
+
+## Whether the pace changes anything in the game as ticked: it sets research costs (paths) and forts' recruits (sieges). Without
+## either the picker is greyed and the config carries no pace.
+func pace_matters() -> bool:
+	return paths_on() or sieges_on()
+
+
+## Picks pace `id`; "" or a name that isn't one picks Quick, the pace of every game from before paces.
+func set_pace(id: String) -> void:
+	pace_picker.select(PaceData.ORDER.find(PaceData.resolve(id)))
+	_refresh()
+
+
+## The pace picker's tooltip: one line a preset.
+static func pace_tooltip() -> String:
+	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return PaceData.line(id))))
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
@@ -454,8 +484,11 @@ func prefill(last_game: Dictionary) -> void:
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
+	if last_game.has("players"):
+		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
+		set_defense(true if last_game.get("defense", DefenseRules.DEFAULT) else false)  # 12-22: a game from before the rule gets the default
 	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
 		set_officers(last_game.get("officers", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
@@ -666,6 +699,14 @@ func set_land_win(on: bool) -> void:
 	land_win_toggle.set_pressed_no_signal(on)
 
 
+func set_defense(on: bool) -> void:
+	defense = on
+
+
+func defense_on() -> bool:
+	return defense
+
+
 func land_win_on() -> bool:
 	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
 
@@ -684,6 +725,7 @@ func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
 	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
+	defense = on and DefenseRules.DEFAULT  # 12-22: off with the rest is the basic game as it always was
 	_refresh()
 
 
@@ -739,6 +781,9 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
 	out["healing"] = MendData.default_rules()
+	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
+	if DefenseRules.DEFAULT:
+		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
 	return out
 
 
@@ -749,6 +794,7 @@ static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
 
 
 func _open_builds() -> void:
+	PaceData.shown = pace()  # 12-22: the Codex quotes the picked pace's numbers
 	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
@@ -840,6 +886,9 @@ func _refresh() -> void:
 		paths_toggle.set_pressed_no_signal(false)  # M4-1: paths need rulers
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
+	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
+	if pace_picker != null:
+		pace_picker.disabled = not pace_matters()
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1308,6 +1357,17 @@ func _build() -> void:
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
 
+	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seed's row, which has the room at 1280x720 (it costs no height); a line a preset in its tooltip
+	pace_picker = OptionButton.new()
+	pace_picker.name = "PacePicker"
+	pace_picker.add_theme_font_size_override("font_size", 16)
+	for id in PaceData.ORDER:
+		pace_picker.add_item("Pace: %s" % PaceData.pace_name(id))
+	pace_picker.select(PaceData.ORDER.find(PaceData.DEFAULT))
+	pace_picker.tooltip_text = CodexLink.with_link(pace_tooltip(), "pace")
+	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
+	pace_picker.item_selected.connect(func(_i): _refresh())
+	seed_row.add_child(pace_picker)
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
 	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)

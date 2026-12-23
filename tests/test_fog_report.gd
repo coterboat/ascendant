@@ -151,6 +151,13 @@ func test_every_event_type_follows_the_audience_table() -> void:
 		for v in [CROWN, CLANS, "candlewake"]:
 			_expect(e, v, FogRules.filter_events([e], v, three, three), three)
 		types[String(e.type)] = true
+	# 12-22 (province defense): a paid raise is its owner's alone; a rival reads the new level off the province where it sees it.
+	var levied := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true}, {}, [])
+	var raised := TurnResolver.resolve(levied, {CROWN: [DefendOrder.new(levied.find_faction(CROWN).capital)]}, 8)
+	for e in raised.events.filter(func(e): return String(e.type) == "defense_raised"):
+		for v in Kit.SEATS:
+			_expect(e, v, FogRules.filter_events([e], v, levied, raised.new_state), levied)
+		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)
 	for t in ["army_moved", "battle", "captured", "recruited", "income"]:

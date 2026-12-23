@@ -595,7 +595,7 @@ static func recruit_limit(state: GameState, province_id: String, faction_id: Str
 		if o is RecruitOrder and not o.is_with_ruler() and f != null \
 				and SiegeRules.recruit_place(state, f, TurnResolver.recruit_at(state, f, o)) == p.id:
 			ordered += 1
-	var limit := SiegeRules.recruit_limit(p.fort_level)
+	var limit := SiegeRules.recruit_limit(p.fort_level, state.pace)
 	var desc := "%s takes %d recruits a turn (%s). Ordered: %d. Troops, commanders and siege engines all count. %s" % [p.name, limit,
 		SiegeRules.level_word(p.fort_level), ordered, RulesCodex.text("recruit_at_forts")]
 	var out := _coded(_make("Recruits at %s" % p.name, desc, [_line(SiegeRules.level_name(p.fort_level), limit, "recruits a turn")],

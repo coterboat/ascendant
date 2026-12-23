@@ -407,7 +407,7 @@ func number_gaps() -> Array:
 
 ## The orders paid from gold in the recruitment phase, in the order given: recruits and (M3c) Fortify orders.
 func paid_orders() -> Array:
-	return orders().filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	return orders().filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 
 
 ## Where army `id` goes when the turn ends, by your queued musters: {"army": the army it ends up in, on the board the card reads,
@@ -894,6 +894,8 @@ func order_text(index: int) -> String:
 		return MusterRules.order_text(muster_board_before(index), faction_id, o)
 	if o is FortifyOrder:  # M3c
 		return fortify_text(index)
+	if o is DefendOrder:  # 12-22
+		return defend_text(index)
 	if o is SiegeOrder:  # M3c
 		return siege_order_text(o)
 	if o is ResearchOrder:  # M4-4: the research target, with its forecast (only its own player sees it)
@@ -976,6 +978,8 @@ func order_breakdown(index: int) -> Dictionary:
 		return Breakdown.research_progress(state, faction_id, orders())
 	if o is FortifyOrder:  # M3c
 		return fortify_breakdown(index)
+	if o is DefendOrder:  # 12-22
+		return defend_breakdown(index)
 	if o is SiegeOrder:  # M3c
 		return siege_order_breakdown(o)
 	if o is SpellbookOrder:  # M5-5: one line per spell switched on, in order
@@ -1018,6 +1022,8 @@ func order_codex_kind(index: int) -> String:
 		return "cast_order"
 	if o is FortifyOrder:  # M3c
 		return "fortify_order"
+	if o is DefendOrder:  # 12-22
+		return "province_defense"
 	if o is SiegeOrder:  # M3c
 		return "storm_order" if o.is_storm() else "sally_order"
 	if o is MoveOrder:
@@ -1306,6 +1312,51 @@ func queue_fortify(province_id: String) -> String:
 	return _queue(FortifyOrder.new(province_id))
 
 
+## 12-22 (province defense): queues a Defend order for `province_id`. "" or the rules' reason.
+func queue_defend(province_id: String) -> String:
+	return _queue(DefendOrder.new(province_id))
+
+
+## The index of the queued Defend order for `province_id`, or -1.
+func defend_index(province_id: String) -> int:
+	var list := orders()
+	for i in list.size():
+		if list[i] is DefendOrder and list[i].province == province_id:
+			return i
+	return -1
+
+
+## Why a Defend order for `province_id` can't be queued now ("" when it can): the rules' check and the gold your orders leave.
+func defend_reason(province_id: String) -> String:
+	var paid := orders().filter(func(x): return x is RecruitOrder or x is FortifyOrder or x is DefendOrder)
+	var last: Dictionary = TurnResolver.price_recruits(state, faction_id, paid + [DefendOrder.new(province_id)], null,
+		MagicRules.queued_gold(state, faction_id, orders())).results.back()
+	return "" if last.ok else String(last.reason)
+
+
+## The order line of the Defend order at `index`.
+func defend_text(index: int) -> String:
+	var d: DefendOrder = orders()[index]
+	var r := _recruit_result_at(index)
+	if not r.ok:
+		return "Not raised: %s" % String(r.reason)
+	var p := state.find_province(d.province)
+	return "Raise defense at %s: %s %d next turn, for %d gold (%d gold left)." % [_province_name(d.province), DefenseData.levy_name(faction_id),
+		DefenseRules.next_level(state, p, 1), int(r.cost), int(r.gold_after)]
+
+
+func defend_breakdown(index: int) -> Dictionary:
+	var d: DefendOrder = orders()[index]
+	var r := _recruit_result_at(index)
+	if not r.ok:
+		return _bd("Raise defense", String(r.reason), [], "Gold spent", 0)
+	var b := _bd("Raise defense at %s" % _province_name(d.province), "%s %s" % [DefenseRules.detail(state, state.find_province(d.province)), RulesCodex.text("province_defense")],
+		[_line("Gold before this order", int(r.gold_after) + int(r.cost), ""),
+		_line("One level of the %s" % DefenseData.levy_name(faction_id), -int(r.cost), "paid with your recruits, in the order given")], "Gold left after it", int(r.gold_after))
+	b["codex"] = "province_defense"
+	return b
+
+
 ## The index of the queued Fortify order for `province_id`, or -1.
 func fortify_index(province_id: String) -> int:
 	var list := orders()
@@ -1431,7 +1482,7 @@ func recruit_places() -> Array:
 	for p in forts:
 		var n := int(counts.get(p.id, 0))
 		var check := SiegeRules.check_recruit_at(view, faction_id, p.id, f.unit_types[0], n)
-		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit(p.fort_level),
+		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit(p.fort_level, view.pace),
 			"ok": check.is_empty(), "code": String(check.get("code", "")), "reason": String(check.get("reason", ""))})
 	return out
 
@@ -1546,7 +1597,7 @@ func _recruit_result_at(index: int) -> Dictionary:
 	var list := orders()
 	var k := 0
 	for i in index:
-		if list[i] is RecruitOrder or list[i] is FortifyOrder:  # M3c: Fortify orders are paid in the same list
+		if list[i] is RecruitOrder or list[i] is FortifyOrder or list[i] is DefendOrder:  # M3c: Fortify orders are paid in the same list
 			k += 1
 	return gold_after_recruits().results[k]
 

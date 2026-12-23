@@ -84,6 +84,11 @@ var upkeep: String = ""
 ## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules): three kinds a faction, named, with a rising price.
 ## Saved only when true, so every other game saves as before.
 var officers: bool = false
+## 12-22 (docs/cloud-run-1222-pace.md): the pace this game plays (a PaceData.PRESETS id): what research costs and how many recruits a
+## fort takes a turn. "" is Quick, the numbers every game had before paces, and only another pace is saved, so older saves load at Quick.
+var pace: String = ""
+## 12-22: province defense (DefenseRules): every owned province keeps a levy. Saved only when true, with each province's level.
+var defense: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -166,7 +171,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false)
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -205,12 +210,12 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false)
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false) -> GameState:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false, pace_id: String = "") -> GameState:
 	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
 	if with_officers:
@@ -220,11 +225,18 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
 			return null
 		state.harvest = harvest_rule
+	if not pace_id.is_empty():
+		if not PaceData.exists(pace_id):
+			_report(errors, "There is no pace called '%s' in this version of the game." % pace_id)
+			return null
+		state.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if on.independents and not state.setup_independents(errors):
 		return null
 	if on.fog and not state.setup_fog(errors):
 		return null
 	state.land_win = on.land_win and EliminationRules.in_play(state)
+	if on.defense:
+		DefenseRules.setup(state)  # 12-22: province defense, last: every owner is seated by now
 	return state
 
 
@@ -255,7 +267,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win"]:
+	for key in ["sieges", "independents", "fog", "land_win", "defense"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -754,6 +766,9 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not DeadRules.validate(self, errors):
 		ok = false
+	for msg in DefenseRules.problems(self):  # 12-22: province defense
+		_report(errors, msg)
+		ok = false
 	if not _validate_views(errors):
 		ok = false
 	return ok
@@ -799,7 +814,7 @@ func _living_rulers_on_map(errors) -> bool:
 func to_dict() -> Dictionary:
 	var province_dicts := []
 	for p in provinces:
-		province_dicts.append(p.to_dict(sieges))
+		province_dicts.append(p.to_dict(sieges, defense))
 
 	var faction_dicts := []
 	for f in factions:
@@ -853,6 +868,10 @@ func to_dict() -> Dictionary:
 		d["healing"] = healing  # 12-23: only a game with resting carries the key
 	if not upkeep.is_empty():
 		d["upkeep"] = upkeep
+	if not pace.is_empty():
+		d["pace"] = pace  # 12-22: only a game at another pace than Quick carries the key
+	if defense:
+		d["defense"] = true  # 12-22: only a game with province defense carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -880,7 +899,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents", "land_win"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null
@@ -1000,6 +1019,13 @@ static func from_dict(data, errors = null) -> GameState:
 		return null
 	state.harvest = String(harvest_rule)
 	state.officers = data.get("officers", false) == true  # 12-22: games with hired commanders
+	var pace_id = Serial.expect(data, "pace", TYPE_STRING, errors, WHO, "")  # 12-22: games at another pace than Quick
+	if pace_id == null:
+		return null
+	if not String(pace_id).is_empty() and not PaceData.exists(String(pace_id)):
+		_report(errors, "%s plays at a pace called '%s', which this version of the game doesn't have." % [WHO, pace_id])
+		return null
+	state.pace = "" if String(pace_id) == PaceData.QUICK else String(pace_id)
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

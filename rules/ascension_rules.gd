@@ -119,8 +119,11 @@ static func node_name(node_id: String) -> String:
 	return String(node_data(node_id).get("name", "an unknown node"))
 
 
-static func node_cost(node_id: String) -> int:
-	return int(node_data(node_id).get("cost", 0))
+## What `node_id` costs in research at `pace` (GameState.pace; PaceData prices a node by its kind, and "" is Quick, the node's own
+## "cost"). A rule passes the pace of the state it resolves; a screen with no state at hand passes PaceData.shown.
+static func node_cost(node_id: String, pace: String = "") -> int:
+	var n := node_data(node_id)
+	return PaceData.research_cost(pace, PaceData.research_key(n), int(n.get("cost", 0)))
 
 
 static func node_kind(node_id: String) -> String:
@@ -405,7 +408,7 @@ static func node_state(state: GameState, faction_id: String, node_id: String) ->
 	if not missing.is_empty():
 		var first := String(missing[0])
 		return _st(NEEDS, "needs_prerequisite", "%s needs %s first. %s costs %d research; you have %d and gain %d a turn." % [
-			_cap(node_ref(node_id)), node_ref(first), _cap(node_ref(first)), node_cost(first), f.research_points,
+			_cap(node_ref(node_id)), node_ref(first), _cap(node_ref(first)), node_cost(first, state.pace), f.research_points,
 			int(research_rate(state, faction_id).rate)])
 	var any := int(n.get("requires_any", 0))
 	if any > 0:
@@ -493,7 +496,7 @@ static func carry_on(state: GameState, faction_id: String) -> String:
 			rank = 1
 		if rank < 0:
 			continue
-		var key := [rank, node_cost(nid), i]
+		var key := [rank, node_cost(nid, state.pace), i]
 		if best.is_empty() or _key_less(key, best_key):
 			best = nid
 			best_key = key
@@ -548,7 +551,7 @@ static func road_need(state: GameState, faction_id: String, side: String) -> Dic
 			var costs := []
 			for nid in node_ids(faction_id):
 				if is_ordinary(nid) and not has_node(state, faction_id, nid):
-					costs.append(node_cost(nid))
+					costs.append(node_cost(nid, state.pace))
 			costs.sort()
 			var sum := 0
 			for i in mini(missing, costs.size()):
@@ -557,12 +560,12 @@ static func road_need(state: GameState, faction_id: String, side: String) -> Dic
 				"note": "the Oath needs any two ordinary nodes first"})
 			parts.append("ordinary %d" % sum)
 			need += sum
-		lines.append({"label": node_name(oath), "value": node_cost(oath), "note": "the lock-in"})
-		parts.append("Oath %d" % node_cost(oath))
-		need += node_cost(oath)
-	lines.append({"label": node_name(trans), "value": node_cost(trans), "note": "the transformation"})
-	parts.append("%d" % node_cost(trans))
-	need += node_cost(trans)
+		lines.append({"label": node_name(oath), "value": node_cost(oath, state.pace), "note": "the lock-in"})
+		parts.append("Oath %d" % node_cost(oath, state.pace))
+		need += node_cost(oath, state.pace)
+	lines.append({"label": node_name(trans), "value": node_cost(trans, state.pace), "note": "the transformation"})
+	parts.append("%d" % node_cost(trans, state.pace))
+	need += node_cost(trans, state.pace)
 	return {"need": need, "lines": lines, "parts": parts}
 
 
@@ -759,7 +762,7 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	if target.is_empty() or not check_research(state, faction_id, target).is_empty():
 		_sell_research(state, f, out)  # M5-5: with nothing left to research, research becomes gold
 		return out
-	var cost := node_cost(target)
+	var cost := node_cost(target, state.pace)
 	if f.research_points < cost:
 		return out
 	f.research_points -= cost
@@ -1024,7 +1027,7 @@ static func sworn_text(state: GameState, faction_id: String, node_id: String) ->
 	var next := String(branch_data(side).get("transformation", ""))
 	var f := state.find_faction(faction_id)
 	if f != null and f.research_target == next:
-		var n := eta(node_cost(next), f.research_points, int(research_rate(state, faction_id).rate))
+		var n := eta(node_cost(next, state.pace), f.research_points, int(research_rate(state, faction_id).rate))
 		text += " Researching next: %s, %s." % [node_name(next), "at this pace never" if n < 0
 			else "about %s" % _count(n, "turn", "turns")]
 	return text
@@ -1573,7 +1576,7 @@ static func after_research(state: GameState, faction_id: String, orders: Array =
 		target = queued.node_id
 	if target.is_empty() or node_kind(target) != PathData.TRANSFORMATION or not check_research(state, faction_id, target).is_empty():
 		return state
-	if f.research_points + int(research_rate(state, faction_id).rate) < node_cost(target):
+	if f.research_points + int(research_rate(state, faction_id).rate) < node_cost(target, state.pace):
 		return state
 	var copy := state.deep_copy([])
 	if copy == null:

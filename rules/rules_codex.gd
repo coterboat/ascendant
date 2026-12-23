@@ -214,6 +214,22 @@ const ENTRIES := {
 		"title": "Empty forts",
 		"text": "A fort with nobody inside falls to the first army that walks in, as any province does, with its level and its walls as they are; any construction there is razed. Its new owner can recruit there from " + FortData.CAPTURE_WAIT_WORDS[FortData.CAPTURE_WAIT] + ". If its owner's army and an enemy arrive together, they meet in the open and the winner holds it. A fort only delays an enemy if someone holds it.",
 	},
+	# 12-22 (province defense): DefenseRules, numbers from DefenseData
+	"province_defense": {
+		"title": "Province defense",
+		"text": "Every province you own keeps a levy of up to %d weak defenders who never leave it:" % DefenseData.CAP
+			+ " it grows to %d by itself," % DefenseData.NATURAL + " %d gold raises it by 1, and whoever takes the province starts from 0." % DefenseData.COST
+			+ " The number on a province's shield is its defense: that many levy fighters (%d hit points," % DefenseData.STATS.hp
+			+ " attack %d," % DefenseData.STATS.attack + " defense %d," % DefenseData.STATS.defense + " morale %d each)." % DefenseData.STATS.morale
+			+ " When an enemy army marches in they fight on your side and hold the ground, beside any army of yours there or alone, so they get the terrain's bonus. Every levy fighter that falls is a level lost, the survivors are whole again next turn, and if you lose the battle the level is 0."
+			+ " A province gains a level for every %d turns in a row with no battle and no enemy army there," % DefenseData.GROW_TURNS
+			+ " up to %d;" % DefenseData.NATURAL + " land you hold when the game starts begins at %d." % DefenseData.START
+			+ " Raise defense on a province's card adds a level for %d gold," % DefenseData.COST
+			+ " one level a turn in each province, up to %d. It is paid with your recruits, from the same gold, and stands from the next turn." % DefenseData.CAP
+			+ " At a fort, in a game with forts and sieges, it is walls or levy, never both: the levy fights only when no army of yours is there, in the open before the fort, and the walls do nothing for it."
+			+ " Each faction's levy has its own name and the trait of that faction's basic troop; a province's card names it. Mandates and paths leave a levy alone."
+			+ " Under fog of war you see a rival province's defense where you see the province; elsewhere its shield shows a question mark, and forecasts assume %d." % DefenseData.NATURAL,
+	},
 	"trait_siege_engine": {
 		"title": "Siege Engine",
 		"text": FortData.ENGINE_RULE
@@ -653,6 +669,11 @@ const ENTRIES := {
 	"land_win": {
 		"title": "Winning by land",
 		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. Everyone is told when a faction comes within two provinces of it. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
+	},
+	# 12-22 (docs/cloud-run-1222-pace.md): data/pace.gd. text_for writes the three lines from the table (pace_text).
+	"pace": {
+		"title": "Pace of play",
+		"text": "The pace is picked on the new game screen and holds for the whole game. It sets two things: what research costs, and how many recruits a fort takes a turn.",
 	},
 	# Newcomer round 6: ui/standings.gd, GameSession.rival_battles
 	"standings": {
@@ -1623,6 +1644,61 @@ const TITHED_CLANS_TEXT := [
 ]
 
 
+## 12-22 (docs/cloud-run-1222-pace.md): every phrase of the entries that quotes a number the pace sets (PaceData), as a format
+## string and the numbers it takes: a research key, a fort level's recruits ("r1"-"r3"), or a sum (pace_numbers). The entries are
+## written with Quick's numbers; paced() rewrites each phrase with the shown pace's. tests/test_pace.gd checks that no entry quotes
+## a number these phrases miss.
+const PACE_PHRASES := [
+	["path, tier I, %d research", ["tier1"]], ["path, tier II, %d research", ["tier2"]], ["path, Oath, %d research", ["oath"]],
+	["transformation, %d research", ["transformation"]], ["spell, tier I, %d research", ["spell_I"]],
+	["ritual, tier II, %d research", ["spell_II"]], ["mastery node, %d research", ["mastery"]], ["tier III, %d research", ["spell_III"]],
+	["two tier I nodes (%d research each), two tier II nodes (%d each", ["tier1", "tier2"]], ["is an Oath (%d)", ["oath"]],
+	["a transformation (%d)", ["transformation"]], ["%d research in all", ["path_total"]], ["An Oath costs %d research", ["oath"]],
+	["A transformation costs %d research", ["transformation"]], ["(tier I, %d research)", ["spell_I"]], ["(tier II, %d)", ["spell_II"]],
+	["the mastery node (%d)", ["mastery"]], ["(tier III, %d)", ["spell_III"]],
+	["A whole school is %d research; everything a faction can learn is %d.", ["school", "arcana_total"]],
+	["Each costs %d research and needs its school's ritual", ["spell_III"]],
+	["%d recruits a turn, troops only", ["r1"]], ["and takes %d, commanders and siege engines too;", ["r2"]], ["walls and takes %d.", ["r3"]],
+	["%d recruits a turn, commanders and siege engines included,", ["r2"]], ["%d recruits a turn, and", ["r3"]],
+	["all counting: a palisade %d, a keep %d, a citadel %d.", ["r1", "r2", "r3"]],
+]
+
+
+## The numbers PACE_PHRASES takes at `pace`: PaceData's research costs by key, "r1"-"r3" (a palisade's, a keep's and a citadel's
+## recruits a turn), and the sums the entries quote: "path_total" (the 6 nodes a faction can finish), "school" (one school's four
+## nodes) and "arcana_total" (both schools, with the one greater working a faction can learn).
+static func pace_numbers(pace: String) -> Dictionary:
+	var out: Dictionary = Dictionary(PaceData.row(pace).research).duplicate()
+	for level in [1, 2, 3]:
+		out["r%d" % level] = PaceData.recruits(pace, level)
+	out["path_total"] = 2 * int(out.tier1) + 2 * int(out.tier2) + int(out.oath) + int(out.transformation)
+	out["school"] = int(out.spell_I) + int(out.spell_II) + int(out.mastery) + int(out.spell_III)
+	out["arcana_total"] = 2 * int(out.school) - int(out.spell_III)
+	return out
+
+
+## The "pace" entry: its opening, the pace this game plays, and each pace's one line from the table (PaceData.line).
+static func pace_text(opening: String, pace: String) -> String:
+	var lines := PackedStringArray([opening, "This game plays at %s. The first picks (tier I nodes and tier I spells) cost the same at every pace, and so does a palisade's %d recruits a turn; what changes is the deep end of the tree and the bigger forts." % [
+		PaceData.pace_name(pace), PaceData.recruits(pace, 1)]])
+	for id in PaceData.ORDER:
+		lines.append(PaceData.line(id))
+	return "\n".join(lines)
+
+
+## Entry text `t` with every number the pace sets as `pace` has it (PACE_PHRASES); `t` itself at Quick, the numbers it is written in.
+static func paced(t: String, pace: String) -> String:
+	if PaceData.resolve(pace) == PaceData.QUICK or t.is_empty():
+		return t
+	var quick := pace_numbers(PaceData.QUICK)
+	var now := pace_numbers(pace)
+	for row in PACE_PHRASES:
+		var was: String = String(row[0]) % Array(row[1]).map(func(k): return quick[k])
+		if t.contains(was):
+			t = t.replace(was, String(row[0]) % Array(row[1]).map(func(k): return now[k]))
+	return t
+
+
 ## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
 ## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
@@ -1631,6 +1707,9 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	var t := DeadRules.codex_text(shown_harvest, id)
 	if t.is_empty():
 		t = String(entry(id).get("text", ""))
+	t = paced(t, PaceData.shown)  # 12-22: research costs and recruit limits as the shown game's pace has them
+	if id == "pace":
+		t = pace_text(t, PaceData.shown)
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
