@@ -44,7 +44,10 @@ func test_every_pace_prices_every_node_and_fort() -> void:
 	assert_true(PaceData.exists(PaceData.DEFAULT))
 	for pace in PaceData.ORDER:
 		var row: Dictionary = PaceData.PRESETS[pace]
-		assert_false(String(row.name).is_empty() or String(row.line).is_empty(), "%s has a name and its one line" % pace)
+		assert_false(String(row.name).is_empty(), "%s has a name" % pace)
+		assert_true(PaceData.line(pace).begins_with("%s: " % row.name) and not PaceData.line(pace).contains("\n"), "and one line")
+		var n := RulesCodex.pace_numbers(pace)
+		assert_eq(PaceData.tree_total(pace), int(n.path_total) + int(n.arcana_total), "the line's sum is the Codex's")
 		assert_eq(Array(row.recruits).size(), FortData.LEVELS.size(), "%s: a number for every fort level" % pace)
 		for nid in _all_nodes():
 			assert_true(Dictionary(row.research).has(PaceData.research_key(AscensionRules.node_data(nid))), "%s prices %s" % [pace, nid])
@@ -176,11 +179,16 @@ func test_the_codex_quotes_the_shown_pace() -> void:
 		var stale := RegEx.new()
 		stale.compile("\\b(15|20|25|30|70|100|115) research\\b")
 		for id in RulesCodex.ENTRIES:
+			if id == "pace":
+				continue  # the pace's own page quotes every pace
 			var t := RulesCodex.text(id)
 			var m := stale.search(t)
 			if m != null and not [int(n.tier1), int(n.tier2), int(n.oath), int(n.transformation), int(n.spell_II), int(n.mastery), int(n.spell_III),
 					int(n.path_total), int(n.school), int(n.arcana_total)].has(int(m.get_string(1))):
 				fail("%s at %s still says '%s'" % [id, pace, m.get_string()])
+		assert_true(RulesCodex.text("pace").contains("This game plays at %s." % PaceData.pace_name(pace)))
+		for id in PaceData.ORDER:
+			assert_true(RulesCodex.text("pace").contains(PaceData.line(id)), "the pace page has %s's line" % id)
 	PaceData.shown = was
 
 
@@ -190,7 +198,7 @@ func test_the_new_game_screen_picks_the_pace() -> void:
 	assert_eq(screen.pace_picker.item_count, PaceData.ORDER.size())
 	assert_eq(screen.pace_picker.get_item_text(screen.pace_picker.selected), "Pace: %s" % PaceData.pace_name(PaceData.DEFAULT))
 	assert_eq(screen.config().get("pace"), PaceData.DEFAULT)
-	assert_eq(screen.pace_picker.tooltip_text, NewGameScreen.pace_tooltip())
+	assert_eq(screen.pace_picker.tooltip_text, CodexLink.with_link(NewGameScreen.pace_tooltip(), "pace"))
 	for pace in PaceData.ORDER:
 		assert_true(NewGameScreen.pace_tooltip().contains("%s:" % PaceData.pace_name(pace)), "the tooltip has %s's one line" % pace)
 	screen.set_pace(PaceData.QUICK)

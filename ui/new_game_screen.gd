@@ -295,7 +295,7 @@ func set_pace(id: String) -> void:
 
 ## The pace picker's tooltip: one line a preset.
 static func pace_tooltip() -> String:
-	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return String(PaceData.PRESETS[id].line))))
+	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return PaceData.line(id))))
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
@@ -1245,16 +1245,6 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
-	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seats' heading (it costs no height); a line a preset in its tooltip
-	pace_picker = OptionButton.new()
-	pace_picker.name = "PacePicker"
-	pace_picker.add_theme_font_size_override("font_size", 16)
-	for id in PaceData.ORDER:
-		pace_picker.add_item("Pace: %s" % PaceData.pace_name(id))
-	pace_picker.select(PaceData.ORDER.find(PaceData.DEFAULT))
-	pace_picker.tooltip_text = pace_tooltip()
-	pace_picker.item_selected.connect(func(_i): _refresh())
-	seats_head.add_child(pace_picker)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)
@@ -1312,6 +1302,17 @@ func _build() -> void:
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
 
+	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seed's row, which has the room at 1280x720 (it costs no height); a line a preset in its tooltip
+	pace_picker = OptionButton.new()
+	pace_picker.name = "PacePicker"
+	pace_picker.add_theme_font_size_override("font_size", 16)
+	for id in PaceData.ORDER:
+		pace_picker.add_item("Pace: %s" % PaceData.pace_name(id))
+	pace_picker.select(PaceData.ORDER.find(PaceData.DEFAULT))
+	pace_picker.tooltip_text = CodexLink.with_link(pace_tooltip(), "pace")
+	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
+	pace_picker.item_selected.connect(func(_i): _refresh())
+	seed_row.add_child(pace_picker)
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
 	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)

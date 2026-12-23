@@ -17,6 +17,7 @@ func _screen() -> NewGameScreen:
 	if screen:
 		assert_true(screen.set_seat_kind(2, "human"))
 		screen.set_all_systems(false)
+		screen.set_pace(PaceData.QUICK)  # 12-22: these tests pin the basic game's config; test_pace.gd has the pace's key
 	return screen
 
 

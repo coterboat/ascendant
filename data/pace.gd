@@ -21,15 +21,15 @@ const ORDER := [QUICK, STANDARD, LONG]
 ## Research keys: a path node's kind (PathData: tier1, tier2, oath, transformation), and for the arcana (MagicData.ARCANA)
 ## "spell_" + its tier (I, II, III) or "mastery". Recruits: by fort level 0-3 (no fort, palisade, keep, citadel).
 const PRESETS := {
-	"quick": {"name": "Quick", "line": "Quick: the tree is done by the middle of the game, and a citadel takes 8 recruits a turn.",
+	"quick": {"name": "Quick",
 		"research": {"tier1": 10, "tier2": 15, "oath": 20, "transformation": 30,
 			"spell_I": 10, "spell_II": 15, "mastery": 20, "spell_III": 25},
 		"recruits": [0, 2, 4, 8]},
-	"standard": {"name": "Standard", "line": "Standard: the first picks are as quick, the deep ones cost up to twice as much, and a citadel takes 5 recruits a turn.",
+	"standard": {"name": "Standard",
 		"research": {"tier1": 10, "tier2": 20, "oath": 30, "transformation": 50,
 			"spell_I": 10, "spell_II": 20, "mastery": 30, "spell_III": 45},
 		"recruits": [0, 2, 3, 5]},
-	"long": {"name": "Long", "line": "Long: the deep picks cost more than twice as much, and a citadel takes 4 recruits a turn.",
+	"long": {"name": "Long",
 		"research": {"tier1": 10, "tier2": 25, "oath": 40, "transformation": 70,
 			"spell_I": 10, "spell_II": 25, "mastery": 40, "spell_III": 60},
 		"recruits": [0, 2, 3, 4]},
@@ -52,6 +52,21 @@ static func exists(pace: String) -> bool:
 
 static func row(pace: String) -> Dictionary:
 	return PRESETS[resolve(pace)]
+
+
+## The research a faction can spend in all at `pace`: the 6 path nodes it can finish (one side of the fork) and its arcana (both
+## schools, with the one greater working its Oath leaves open).
+static func tree_total(pace: String) -> int:
+	var r: Dictionary = row(pace).research
+	return 2 * int(r.tier1) + 2 * int(r.tier2) + int(r.oath) + int(r.transformation) \
+		+ 2 * (int(r.spell_I) + int(r.spell_II) + int(r.mastery)) + int(r.spell_III)
+
+
+## The pace in one line, from its own numbers: "Standard: a transformation costs 50 research and the whole tree 305; a citadel
+## takes 5 recruits a turn."
+static func line(pace: String) -> String:
+	return "%s: a transformation costs %d research and the whole tree %d; a citadel takes %d recruits a turn." % [pace_name(pace),
+		research_cost(pace, "transformation", 0), tree_total(pace), recruits(pace, 3)]
 
 
 ## "Quick", "Standard", "Long".
