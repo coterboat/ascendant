@@ -57,6 +57,7 @@ func test_the_shape_of_a_tree() -> void:
 			assert_true(PathData.PATHS.get(fid, {}).get("nodes", []).all(func(old): return String(old.id) != nid), "%s is no id of today's path" % nid)
 			assert_false(String(n.text).is_empty() or String(n.short).is_empty(), "%s says what it does, in full and in short" % nid)
 			assert_true(String(n.short).split(" ").size() <= 6, "%s: its card's line is six words at most (%s)" % [nid, n.short])
+			assert_true(String(n.short).length() <= 23, "%s: its card's line fits the card, 23 letters at most (%s)" % [nid, n.short])
 			assert_true(RulesCodex.ENTRIES.has(String(n.codex)), "%s has a Codex page" % nid)
 			assert_true(not Dictionary(n.effects).is_empty() or not Array(n.grants).is_empty(), "%s does something" % nid)
 			for g in n.grants:
