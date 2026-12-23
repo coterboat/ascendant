@@ -1,0 +1,134 @@
+{
+ "batch": "asc-landmarks",
+ "rid_prefix": "asclm",
+ "cap": 300.0,
+ "note": "12-23: pictures for the landmarks' announcement panels and plates and portraits for the guardian hosts' new fighters (docs/cloud-run-1222-neutrals.md). Candidates for the Review Table batch review/landmarks; nothing here is in the game until the owner judges it.",
+ "style": {
+  "image": "",
+  "art_style": "Cel-Shaded"
+ },
+ "assets": [
+  {
+   "id": "lm_noonmark",
+   "kind": "image",
+   "out": "review/landmarks/landmark/noonmark.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a Noonmark: a tall plain stone pillar on a hilltop where the land runs out into glowing pale outline and flat raw colour, as if the painting stopped mid-stroke, a thin pale ribbon of light rising from its top toward a low golden sun. Setting: a warm golden-hour sky, the sun low and held still.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_halfway",
+   "kind": "image",
+   "out": "review/landmarks/landmark/halfway.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Halfway Mountain: a single great mountain whose upper half is unfinished, ending in glowing pale drawn outlines against the sky, a thin ribbon of light rising from the unfinished peak. Setting: a warm golden-hour sky, the sun low and held still.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_counting_stones",
+   "kind": "image",
+   "out": "review/landmarks/landmark/counting_stones.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Counting Stones: a ring of nine weathered grey standing stones on a green hilltop, each with a row of carved tally notches, long evening shadows between them. Setting: a warm golden-hour sky, the sun low and held still.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_moot_ground",
+   "kind": "image",
+   "out": "review/landmarks/landmark/moot_ground.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Old Moot Ground: a trampled forest clearing ringed by old oaks, a great flat speaking-stone in the middle, antlers and fern garlands hung on poles around it, no people. Setting: a deep green forest under an amber evening sky.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_barrowfield",
+   "kind": "image",
+   "out": "review/landmarks/landmark/barrowfield.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Barrowfield: a field of low grassy burial mounds, each with a small unlit candle stub and a plain marker stone on top, one mound in front with a single pale lilac flame. Setting: an ochre dusk sky over low hills.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_ledger",
+   "kind": "image",
+   "out": "review/landmarks/landmark/ledger.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a hold's ledger: a thick old leather-bound account book lying open on a rough wooden table beside a quill and a tallow lamp, its pages full of neat tally marks and small drawn symbols (no readable writing). Setting: a plain timber hall interior with one bright window.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_noonstone",
+   "kind": "image",
+   "out": "review/landmarks/landmark/noonstone.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: a buried noonstone: a half-dug pit in a ploughed field with a rounded stone in it that glows warm gold from within, a spade left standing in the earth beside it. Setting: a warm golden-hour sky, the sun low and held still.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "lm_elk_run",
+   "kind": "image",
+   "out": "review/landmarks/landmark/elk_run.png",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a bright sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, the outer edge kept plain sky, no ring, no border, no frame, no text, no letters, no badge. Subject: the Elk-run: a narrow worn trail through tall ferns and birches with three great elk crossing it in single file, the lead one with wide antlers. Setting: a misty green forest in golden evening light.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "host_last_marshal",
+   "kind": "image",
+   "out": "review/landmarks/host/last_marshal.png",
+   "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded slate grey background. Subject: the Last Marshal, an old weathered human captain of free militia, grey braided beard, a dented plain steel helm with a short slate-grey horsehair crest, undyed wool cloak over old mail, stern calm eyes, a sun-shaped bronze cloak pin. No crown, no gold armour.",
+   "style": false,
+   "aspect": "ar_3_4",
+   "augment": false,
+   "type": "portrait"
+  },
+  {
+   "id": "host_old_antler",
+   "kind": "image",
+   "out": "review/landmarks/host/old_antler.png",
+   "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded slate grey background. Subject: Old Antler, a huge ancient bull elk seen head and neck, silver-grey muzzle, enormous many-tined antlers hung with strands of moss and one fern garland, one scarred eyelid, calm and dangerous.",
+   "style": false,
+   "aspect": "ar_3_4",
+   "augment": false,
+   "type": "portrait"
+  },
+  {
+   "id": "host_stonewardens",
+   "kind": "image",
+   "out": "review/landmarks/host/stonewardens.png",
+   "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded slate grey background. Subject: a Stonewarden, a stocky hill militia fighter in a grey wool hood and a boiled-leather jerkin, carrying a tall plain wooden shield painted with a ring of nine small white dots, a short spear over the shoulder.",
+   "style": false,
+   "aspect": "ar_3_4",
+   "augment": false,
+   "type": "portrait"
+  },
+  {
+   "id": "host_barrow_watch",
+   "kind": "image",
+   "out": "review/landmarks/host/barrow_watch.png",
+   "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded slate grey background. Subject: a Barrow Watch fighter, a gaunt elderly villager in a long undyed wool coat and a slate-grey scarf, holding an unlit lantern on a pole and a billhook, solemn face.",
+   "style": false,
+   "aspect": "ar_3_4",
+   "augment": false,
+   "type": "portrait"
+  },
+  {
+   "id": "host_archive_keepers",
+   "kind": "image",
+   "out": "review/landmarks/host/archive_keepers.png",
+   "prompt": "Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, face in the upper half of the frame, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded slate grey background. Subject: an Archive Keeper, a wiry middle-aged scribe-militiaman in an ink-stained apron over a quilted coat, a sling at the belt and a satchel of scroll cases on the back, sharp watchful eyes.",
+   "style": false,
+   "aspect": "ar_3_4",
+   "augment": false,
+   "type": "portrait"
+  }
+ ]
+}
