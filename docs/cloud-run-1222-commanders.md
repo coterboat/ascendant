@@ -235,6 +235,23 @@ changed no rule here; I sent the playnotes lane the functions to build drag-and-
 **Casters:** the three caster commanders are built behind their own box, unticked (`docs/cloud-run-1222-commanders-casters.md`,
 its first paragraph says what is and is not built). The four new spells are not.
 
+**The computer and command size (12-23).** The trace showed the rule did not shape the computer: largest armies of 31 to 53 units,
+one Candlewake host of 160, under leaders who command 6 to 10. The 160 is not raised dead: it is 152 bought Combwardens, 62 of
+them recruited into one army at the capital 8 a turn, then gathered with 18 other bands on turn 28 by the Candlewake computer's own
+"gather the host" rule (`ai/ai_wick.gd`), which predates command size. Taught, crudely (`AIPlayer._split_to_command`, off with
+`ASCENDANT_SPLIT=0`): where one of its armies stands more than 2 over its leader's command and a commander of its own waits unled
+in the same province, that commander takes as many units as it commands and marches with the stack to the same place; never beside
+an enemy army. 30 games of three on **Noonfork only** each way (Highnoon is on the play branch, not this one, so it was not run):
+
+| Noonfork, 30 games | wins Crown / Clans / Candlewake | army-turns over their leader's command | largest army, median / most |
+|---|---|---|---|
+| before | 10 / 11 / 9 | Crown 23%, Clans 34%, Candlewake 20% | Crown 16 / 65, Clans 27 / 66, Candlewake 17 / 162 |
+| with splitting | 11 / 10 / 9 | Crown 20%, Clans 30%, Candlewake 17% | Crown 15 / 33, Clans 27 / 66, Candlewake 16 / 79 |
+
+A real but small move: the worst stacks are halved, the typical army is the same, nobody's win count moved, 0 problems. It splits
+only when a commander happens to be waiting; it does not yet hire one *for* a stack in the field, and the Candlewake's host-gathering
+still ignores command. Those are the next two steps if this is the direction.
+
 **Does a merge show at once? (the director's check, `tests/test_officers_ui.gd`, last test.)** Yes, in the state the screens draw
 from: the moment a merge is ordered, `MapScreen.board_state()` has one army with the summed fighters, the Armies panel's rows have
 one row for it with "Leads 8/6: 2 over, -1 morale in battle", the army joined takes a march that same turn and arrives with

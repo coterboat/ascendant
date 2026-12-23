@@ -307,3 +307,33 @@ func test_an_ordered_merge_is_one_army_at_once_and_marches_this_turn() -> void:
 	# until next turn (musters come before marches).
 	var away := Kit.army(s, CROWN, to, ["spearmen"])
 	assert_eq(String(MusterForecast.refusal(s, CROWN, MusterOrder.merge(away.id, a.id)).code), "different_province")
+
+
+## 12-23: the computer and the command rule. A stack over its leader's command, with a commander waiting unled beside it, is
+## split to that commander's command, and the two march together.
+func test_the_computer_splits_a_stack_to_a_waiting_commander() -> void:
+	var s := GameState.create(11, [CROWN, CLANS], {"rulers": true, "officers": true})
+	var big := Kit.crown(s)
+	for i in 9:
+		big.units.append(Unit.new(s.find_faction(CROWN).unit_types[0], CROWN))
+	assert_eq(OfficerRules.leads_text(s, big), "Leads 12/6: 6 over, -3 morale in battle")
+	var spare := Kit.army(s, CROWN, big.location, [], "knight_captain")
+	s.find_faction(CROWN).gold = 0
+	var orders := AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5))
+	var splits: Array = orders.filter(func(o): return o is MusterOrder)
+	assert_eq(splits.size(), 1, "one split")
+	assert_eq(splits[0].from_army, big.id)
+	assert_eq(splits[0].to_army, spare.id)
+	assert_eq(splits[0].units.size(), 6, "as many as the waiting Captain commands")
+	var moves := {}
+	for o in orders:
+		if o is MoveOrder:
+			moves[o.army_id] = o.to
+	if moves.has(big.id):
+		assert_eq(moves.get(spare.id, ""), moves[big.id], "and it marches where the stack marches")
+	var r := TurnResolver.resolve(s, {CROWN: orders}, TurnResolver.seed_for_turn(s))
+	assert_true(r.events.filter(func(e): return e.type == "order_rejected").is_empty(), "every order stands")
+	# without a waiting commander, or with the switch off, it leaves the stack alone
+	AIPlayer.split_stacks = false
+	assert_true(AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5)).filter(func(o): return o is MusterOrder).is_empty())
+	AIPlayer.split_stacks = true
