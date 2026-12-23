@@ -183,7 +183,7 @@ func refresh() -> void:
 		if _hold_state == map.state and not _hold_orders.is_empty():
 			hold_all()  ## an order: no plate moves under the pointer for it (ticket 17)
 		_hold_orders = given
-	var sig := "%s|%s|%s|%s|%s" % [map.state.get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered),
+	var sig := "%s|%s|%s|%s|%s" % [(map.board_state() if map.has_method("board_state") else map.state).get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered),
 		_orders_sig(map)]
 	if sig != _army_sig and not _playing:
 		_army_sig = sig
@@ -1227,7 +1227,7 @@ func _build_army_plates() -> void:
 		(c as Node).queue_free()
 	_stack_chips.clear()
 	var map: Control = board.map
-	var st: GameState = map.state
+	var st: GameState = map.board_state() if map.has_method("board_state") else map.state  # note 10: the armies as the queued musters leave them
 	var seats: Array = map.seat_order()
 	for a in st.armies:
 		var seat: int = UiPalette.seat_index(st, a.owner, seats)

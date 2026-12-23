@@ -47,6 +47,7 @@ func _init(p_map: Control) -> void:
 	panel.next_idle_pressed.connect(func(): next_idle(1))
 	panel.march_chosen.connect(_march)
 	panel.cancel_chosen.connect(_cancel)
+	panel.merge_chosen.connect(_merge)
 	panel.destination_hovered.connect(_hover_destination)
 	panel.destination_left.connect(func(): map.leave_preview())
 	panel.rivals_toggled.connect(func(_on: bool): refresh())
@@ -167,7 +168,16 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 	var mine := []
 	for i in ArmyRoster.order_indexes(map.orders, army.id):
 		mine.append({"index": i, "text": OrderGlance.line(map.orders, i), "tip": OrderGlance.line(map.orders, i)})
-	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army)}
+	# Playtest notes 4 and 10: merging from the list, one click, through the map's own muster order. Each other army of yours standing
+	# here that the rules let this one merge into (MusterForecast.refusal: never a ruler's own, never across provinces).
+	var merges := []
+	if army.ruler == null:
+		for other: Army in board.armies:
+			if other.owner != viewer or other.id == army.id or other.location != army.location:
+				continue
+			if MusterForecast.refusal(board, viewer, MusterOrder.merge(army.id, other.id)).is_empty():
+				merges.append({"id": other.id, "name": TurnReportText.army_name(board, other.id, viewer), "fighters": Forecast.fighters_of(other) + Forecast.fighters_of(army)})
+	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges}
 
 
 ## Playtest note 4 (12-22: "how to merge units into my ruler's army and vice versa"), in a game with hired commanders (the commanders
@@ -218,6 +228,14 @@ func _march(army_id: String, province_id: String) -> void:
 		return
 	map.leave_preview()
 	map.queue_move(army_id, province_id)  # the reason it was refused, if it was, shows on the army's card (MapScreen.status_text)
+
+
+## Merges the selected army into `into`, at once (MapScreen.queue_muster: the board shows one army from this moment, and the
+## selection follows it).
+func _merge(army_id: String, into: String) -> void:
+	if map.orders == null or String(map.selected_army_id) != army_id:
+		return
+	map.queue_muster(MusterOrder.merge(army_id, into))
 
 
 func _cancel(index: int) -> void:

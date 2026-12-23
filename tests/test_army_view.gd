@@ -479,3 +479,51 @@ func test_no_ruler_lines_in_a_game_without_hired_commanders() -> void:
 	assert_true((view._actions(map.board_state(), "kingdom").get("ruler", {}) as Dictionary).is_empty(), "the rule is off: nothing about joining a ruler")
 	assert_true(view.panel.list.find_children("Ruler_*", "Button", true, false).is_empty() and view.panel.list.find_child("RulerLine", true, false) == null, "and no line for it")
 	_close(map)
+
+
+# --- merging is at once (playtest notes 4 and 10) ------------------------------------------------------
+
+func test_a_merge_from_the_list_is_one_army_at_once_and_it_marches_the_same_turn() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = s.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	s.armies.append(second)
+	var together := Forecast.fighters_of(first) + Forecast.fighters_of(second)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.sync()
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose(second.id)
+	var button := view.panel.list.find_child("Merge_%s" % first.id.validate_node_name(), true, false) as Button
+	assert_true(button != null, "the selected army's row offers the merge, in words")
+	assert_true(button.text.begins_with("Merge into ") and button.text.contains("%d together" % together), "with what they come to: %s" % button.text)
+	button.pressed.emit()
+	# at once, everywhere
+	assert_true(view.panel.row_of(second.id) == null and view.panel.row_of(first.id) != null, "the list has one row for them")
+	assert_true(view.panel.text().contains(TooltipText.count(together, "fighter")), "with the fighters of both")
+	assert_false(b.overlay._army_plates.has(second.id), "the board has one plate: the merged army's own is gone")
+	assert_eq(b.overlay.plate_text(map.board_state(), map.board_state().find_army(first.id)), str(together), "and it counts everyone")
+	assert_false(b.armies.armies.has(second.id), "one formation stands there")
+	assert_eq(map.selected_army_id, first.id, "the selection follows to the army they became")
+	# and it marches this turn
+	var to := String(s.find_province(first.location).neighbors[0])
+	assert_eq(map.queue_move(first.id, to), "", "the merged army takes its march in the same turn")
+	# undo splits them back
+	map.cancel_order(1)
+	map.cancel_order(0)
+	assert_true(b.overlay._army_plates.has(second.id) and b.armies.armies.has(second.id), "cancelling the merge stands the two armies again, plate and figures")
+	assert_true(view.panel.row_of(second.id) != null, "and the list has two rows")
+	map.get_parent().remove_child(map)
+	map.free()

@@ -14,6 +14,7 @@ signal rival_chosen(army_id: String)
 signal next_idle_pressed
 signal march_chosen(army_id: String, province_id: String)
 signal cancel_chosen(order_index: int)
+signal merge_chosen(army_id: String, into_id: String)
 signal destination_hovered(army_id: String, province_id: String)
 signal destination_left
 signal rivals_toggled(on: bool)
@@ -283,6 +284,18 @@ func _action_box(actions: Dictionary) -> Control:
 			mb.mouse_entered.connect(func(): destination_hovered.emit(army, pid))
 			mb.mouse_exited.connect(func(): destination_left.emit())
 			flow.add_child(mb)
+	for mg in actions.get("merges", []):
+		var into := String(mg.id)
+		var gb := Button.new()
+		gb.name = "Merge_%s" % into.validate_node_name()
+		gb.text = "Merge into %s · %d together" % [String(mg.name), int(mg.fighters)]
+		gb.focus_mode = Control.FOCUS_NONE
+		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gb.clip_text = true
+		gb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+		gb.tooltip_text = TooltipText.wrap_text("At once: one army of %d fighters, on the board and in this list from now. It can still march this turn, and it costs no turn. Its token in the tray takes it back." % int(mg.fighters))
+		gb.pressed.connect(func(): merge_chosen.emit(army, into))
+		box.add_child(gb)
 	var ruler: Dictionary = actions.get("ruler", {})
 	if not ruler.is_empty():  # playtest note 4: joining and leaving the ruler, in words (ArmyView._ruler_actions)
 		var said := _label("RulerLine", String(ruler.get("text", "")), UiPalette.TYPE_SMALL, UiPalette.GILT)

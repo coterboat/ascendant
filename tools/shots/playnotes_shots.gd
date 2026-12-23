@@ -310,3 +310,41 @@ func _scene_n9() -> void:
 	game.map.board.focus_on("stonegate", true, game.map.board.framing_area())
 	await create_timer(4.0).timeout
 	await _shot("fort")
+
+
+## Scene n10 (notes 4 and 10, merging is at once): two of the Crown's armies in its capital. Frame 1: two plates, two rows. Frame 2: one
+## real click on "Merge into ..." in the Armies panel: one plate with the summed count, one row, one roster. Frame 3: the merged army
+## given its march in the same turn.
+func _scene_n10() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var first: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = st.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	await _key(KEY_R)
+	var view = game.map.army_view
+	view.choose(second.id)
+	game.map.disarm_move()
+	await create_timer(3.0).timeout
+	await _shot("1_two")
+	var button := view.panel.list.find_child("Merge_%s" % first.id.validate_node_name(), true, false) as Button
+	print("INFO merge button ", button != null, " ", button.text if button != null else "")
+	if button == null:
+		return
+	await _click(button.get_global_rect().get_center())
+	_motion(Vector2(900, 760))
+	await create_timer(3.0).timeout
+	print("INFO after the click: selected ", game.map.selected_army_id, " orders ", game.map.orders.orders().size(), " rows ", view.rows().size())
+	await _shot("2_merged")
+	game.map.queue_move(first.id, String(st.find_province(first.location).neighbors[0]))
+	game.map.select_army(first.id)
+	game.map.disarm_move()
+	await create_timer(3.0).timeout
+	await _shot("3_marching")

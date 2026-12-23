@@ -5,7 +5,7 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel).
 - **Queue, in the director's order:** 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
   fog guesses as one line on the hover card; the forecast's test battles spread over frames); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
@@ -49,6 +49,26 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Notes 4 and 10, part 2: a merge looks done the moment it is ordered
+
+The director's word (12-23): "rewording is not enough ... the merge must LOOK done the moment he orders it."
+
+**Built (no rule changed; a muster was already carried out first in the turn):**
+- the 3D board now stands the armies as the queued musters leave them (`MapScreen.board_state()`, the same board the orders screen
+  already planned on). Order a merge and at once there is one plate with both counts and one formation; order a split and the new army
+  stands as a second plate at once; cancel the muster and the board goes back;
+- the Armies panel has a button under the selected army for each army it can merge with: "Merge into the Crown's 1st · 7 together".
+  One click; the panel then has one row, the merged army is selected, its card shows one roster, and its "March to" buttons are right
+  there, so the march is the next click, in the same turn;
+- undo is the "× Merge" order under the row, the tray's chip, or "Cancel muster" on the card.
+
+Picture: `10_merge_at_once_strip.jpg` (two armies; one click; marching, same turn). Tested: `tests/test_army_view.gd` (21, one new: merge
+from the list, one row, marches the same turn, cancel splits it back) and 64 board, muster, fog and playback files, 632 passed.
+
+**Not built:** dragging one plate onto another on the map (the panel button and the card's drag are the ways in); a picker for which
+fighters split off from the panel (the card's Split has it); "Leads 7/6" shows on the card only in a game with commanders switched on
+(the commanders lane's flag), and the picture's game has it off; the 2D map still shows armies as they stood at turn start.
 
 ## Notes 4 and 10: merging, splitting, and the ruler's army (part 1: the words)
 
