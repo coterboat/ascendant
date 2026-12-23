@@ -4,6 +4,30 @@ Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6,
 **The headline numbers were measured on that lane's ef4b5eb; 50 of 50 games replayed after the final merge came out identical. Win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
 tables say what they were measured on.
 
+## Handoff, 12-23
+
+**On by default** (New game and Quick start; old saves play on without the healing)
+- Resting: 10% of full health a turn in your own fort, the same every second turn on your own open land. Off: `-- --healing=off`. Numbers: `data/mending.gd`.
+- The Pack Feeds: a Clans army that wins a battle mends 10% at once, on top of Lick Wounds. The Crown's and the Candlewake's small extras are 5%. All go off with the healing.
+- A captured fort recruits after 1 turn, not 2. No switch: `FortData.CAPTURE_WAIT`.
+- The computer rests only an army that has lost about two thirds of its health, and never its main army beside its target.
+
+**Built, off**
+
+| what | in the game | on the bench | why off |
+|---|---|---|---|
+| Upkeep | "Upkeep: on" on the New game screen, or `-- --upkeep=on` | `ASCENDANT_UPKEEP=on` | on the play branch the turn-12 land leader wins only 47% without it; 60 games with it showed no effect |
+| The Taken Field | "Harvest: the Taken Field", beside the Candlewake preview box | `ASCENDANT_HARVEST=taken` | no effect shown in 60 games, and the Candlewake are in band (31% of 240) |
+| The Procession, its dearer form, the Unburied, the Reaping | the same picker | `ASCENDANT_HARVEST=procession`, `procession_dear`, `unburied`, `reaping` | the choice is yours, below |
+
+**Yours to decide**
+1. The Procession: may the Candlewake's Wickwardens and Gleaners only rise from the dead, never be bought?
+2. If yes: does one in three of the dead rise as Gleaners?
+3. Is "The Pack Feeds" the right name?
+4. The order-numbers wording for `design/UX_WAR_TABLE.md` (e2da733): merge it? The game already plays it that way.
+
+**Not done:** no person has played the healing, the fort wait or upkeep for this log, and this lane ran no duels on them. Duels with hired commanders are the commanders lane's.
+
 ## 12-23: your rules from tonight's play
 
 **Healing, on.** Rest a turn in your own fort and each wounded fighter gets back a tenth of its full health; on your own open land the same, but only every second turn. Resting
