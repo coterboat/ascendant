@@ -148,3 +148,49 @@ same winners, lengths and falls). Rows: `docs/bench-1222/provdef/`. Luck moves a
   computer's land; and the factions' levies differ in name only.
 
 **Duels:** (filled in when they finish)
+
+## Design note: what would make a levy change a decision (not built)
+
+The director's ask after the bench, for Alex: today a lone levy never holds, so it is a tax and not a defense, and it shortens
+games; he wants garrisons as one way to a longer back-and-forth game of about 40 turns. Three ways, each on its own.
+
+**A. The levy only fights beside an army.** No army there, no levy: an empty province is walked into again. With an army
+there, the levy is 2-4 extra fighters on the defender's side. The decision it makes: *where do I leave a small army?* A two-unit
+picket in a level-4 province becomes a six-fighter defence holding the ground, which a raiding party can't take and a main army
+must come for. Expect: the trace's "beside an army" column goes from 0.1 battles a game to several, and some of them held;
+captures of garrisoned land cost real losses; games longer by a few turns, because pickets that today die for nothing hold. The
+gap Alex first felt (a scout takes an empty province for free) comes back, though, so it wants B with it. Risk: it rewards the
+side with spare armies, which is the leader.
+
+**B. A levy delays the capture by a turn.** The attacker fights the levy as today; if it wins, the province is *contested*, not
+taken: it changes hands at the end of the next turn if the attacker still stands there. The owner sees it in the turn report and
+has one turn to answer: march back, or let it go. The decision it makes is on both sides: the raider must stay a turn deep in
+enemy land instead of taking three provinces in three turns, and the owner has a real "do I come back for this" each time.
+Expect: this is the one that should lengthen games. Captures of rival land per turn roughly halve, the land win's two-turn hold
+gets harder to reach by a sweep, and a lone levy "holding" (the province not lost) becomes common where an army is within one
+move. I would look for a median near 30 and fewer wins by land with nobody put out. Risks: the Clans, who win by tempo, pay it
+most (see below), so it should come with their fix; and stalemates, so bench the unfinished count. Cost to build: one field on
+the province (who contests it, since when), one more line in the forecast, one marker on the plate.
+
+**C. Levels 3 and 4 only at forts and prize provinces.** Open land stops at the natural 2 and can't be paid higher; a fort, a
+capital or one of the neutrals lane's prize provinces can be raised to 4, and there the levy *does* man the walls (with an army
+inside or alone), ending "walls or levy, never both". The decision it makes: *which few places do I harden?* Five gold in a
+keep becomes a real purchase, because a wall multiplies a weak fighter. Expect: little change to open-field captures, sieges
+of raised forts a turn or two longer, the capital guard needed less. It is the smallest change and the most likely to pass the
+bands as they are, but it does the least for a 40-turn game by itself. Risk: the impregnable stack the first brief warned
+about, so cap what a levy adds to a storm.
+
+**My pick to take to Alex: B, with C's "open land stops at 2".** B is the only one where the levy buys the defender time, and
+time to answer is what a back-and-forth game is made of.
+
+**Why the Clans are the faction every slowing rule hurts** (this lane: 25.8 to 17.5%; the harvest lane's healing and one-turn
+fort wait: to 16.7%). What I can show: their troops have the lowest defense in the game (Tuskers 4, Fangthrowers 5, against the
+Crown's 7-9), so anything that makes them fight one more small battle per capture costs them the most hit points; a levy's
+attack hits a Tusker about as often as a War Bear hits a Spearman. What I believe and have not measured: they win by tempo.
+Their two weak builds keep power on the ruler and field a small fast host that must take land early and often (Raiding Parties
+pays per capture, Warband Muster recruits where the ruler stands), while the Crown and the Candlewake win by out-building.
+A rule that adds a fixed cost per capture, or gives everyone free healing or faster reinforcement, taxes the side that makes the
+most captures and helps the sides that sit and grow. If that is right the fix belongs in the Clans' kit, not in each rule: the
+land lane's Heavy Tithes proposal (`RulerRules.tithed_clans`, 25.8 to 34.2% before any of tonight's rules) is the one already
+built; a kit answer in their own character would be captures that pay back hit points (a feast after a won battle) or levies
+that break rather than fight a Clans host. Not tried here.

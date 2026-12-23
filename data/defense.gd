@@ -22,7 +22,7 @@ const UNKNOWN := -1
 const ARMY_PREFIX := "levy-"
 
 ## One levy fighter. Attack is odd and defense a multiple of 4, as FactionData's breakpoint rules ask.
-const STATS := {"hp": 6, "attack": 7, "defense": 4, "morale": 7}
+const STATS := {"hp": 6, "attack": 5, "defense": 4, "morale": 7}
 
 ## Each faction's own levy: what the province's levy is called ("the Stonegate Watch") and its fighters. "trait" is a battle trait
 ## all its fighters carry, "" for none. 12-22 bench: with each faction's basic troop's trait (Shield Wall, Berserk, Pall) the Clans
