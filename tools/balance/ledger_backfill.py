@@ -14,6 +14,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ledger
 
 
+# The pace lane's own folders under docs/bench-1222/pace/, with the switches its log (docs/cloud-run-1222-pace.md) states for each.
+# A folder not listed (tried/, strong-seat/, income-parts/) keeps "unknown".
+PACE_FOLDERS = {
+    "quick": {"ASCENDANT_PACE": "quick"}, "standard": {"ASCENDANT_PACE": "standard"}, "long": {"ASCENDANT_PACE": "long"},
+    "standard-clans-tithes": {"ASCENDANT_PACE": "standard", "ASCENDANT_BUILDS": "tithes"},
+    "standard-highnoon-varied-clans-tithes": {"ASCENDANT_PACE": "standard", "ASCENDANT_BUILDS": "tithes", "ASCENDANT_NEUTRALS": "varied", "ASCENDANT_MAP3": "highnoon"},
+    "quick-highnoon-varied": {"ASCENDANT_PACE": "quick", "ASCENDANT_NEUTRALS": "varied", "ASCENDANT_MAP3": "highnoon"},
+    "play-branch-check": {"ASCENDANT_PACE": "standard", "ASCENDANT_OFFICERS": "1"},
+    "play-branch-120": {"ASCENDANT_PACE": "standard", "ASCENDANT_OFFICERS": "1"},
+    "play-branch-duels": {"ASCENDANT_PACE": "standard", "ASCENDANT_OFFICERS": "1"},
+}
+
+
 def git(*args, raw=False):
     r = subprocess.run(("git",) + args, cwd=ledger.ROOT, capture_output=True)
     return r.stdout if raw else r.stdout.decode().strip()
@@ -84,6 +97,9 @@ def main(refs):
                 # the pace lane's own rows (docs/cloud-run-1222-pace.md): pace_trace.gd before it stamped the map
                 map_id = "highnoon" if "highnoon" in path else ("noonfork" if three else "isle")
                 note = "map from the pace lane's log"
+            if parts[:3] == ["docs", "bench-1222", "pace"] and len(parts) > 4 and PACE_FOLDERS.get(parts[3]) is not None:
+                env = dict(PACE_FOLDERS[parts[3]])  # the switches the pace lane's log states for its own folders
+                note = "map and switches from the pace lane's log"
             if parts[:4] == ["docs", "bench-1222", "pace", "big-map"] and parts[-1].startswith("highnoon_"):
                 env = slug_env(parts[-1][len("highnoon_"):].split(".")[0])  # filed under check.py's own folder name
             line = ledger.make_line(games, map_id, env=env, tier=tier, source="backfill", code=code, when=when, note=note,
