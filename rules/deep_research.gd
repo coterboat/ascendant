@@ -217,14 +217,14 @@ static func land_price(state: GameState, price: int, step: int = 5) -> int:
 	var n: int = state.provinces.size() if state != null else LAND_BASE
 	if n <= LAND_BASE or price <= 0:
 		return price
-	return maxi(step, int(round(float(price) * n / LAND_BASE / step)) * step)
+	return maxi(step, PortableMath.round_i(float(price) * n / LAND_BASE / step) * step)
 
 
 ## "half again" for a land of 27 or 28 provinces, "a third again", "twice", or "" on a land that changes no price.
 static func land_words(provinces: int) -> String:
 	if provinces <= LAND_BASE:
 		return ""
-	return "%d%% more" % int(round(100.0 * (provinces - LAND_BASE) / LAND_BASE))
+	return "%d%% more" % PortableMath.round_i(100.0 * (provinces - LAND_BASE) / LAND_BASE)
 
 
 ## What `node_id` costs at `pace` before Breadth.
