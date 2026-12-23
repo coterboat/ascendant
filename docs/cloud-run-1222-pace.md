@@ -140,7 +140,70 @@ that means until you hover; in a game nothing on the top bar says which pace you
 
 ## The bench
 
-BENCH_BODY
+Games of three: Noonfork, seeds 1-120, every system on, the land win on, Normal in every seat, no province defense. Duels: the
+Twin Isle, the six seat orders, seeds 1-30 each (`bench.sh pairs`). Rows and full reports: `docs/bench-1222/pace/`.
+
+| games of three | Quick | Standard |
+|---|---|---|
+| Crown / Clans / Candlewake wins | 35.8% / 25.8% / 37.5% | 36.7% / **24.2%** / 36.7% |
+| median length; a quarter over; at the 60-turn cap | 25; 33; 1 | 25; 30; 3 |
+| games over 40 turns | 18 | 11 |
+| decided (median turn) | 16 | 15 |
+| ends: land / last standing / cap | 110 / 9 / 1 | 112 / 5 / 3 |
+| the winner's transformation; half the tree; everything | 11; 11; 22 | 11; 12; 27 |
+| winners who finish the tree | 70% | 40% |
+| path first: path done; everything | 12; 22 | 12; 27 |
+| first fight with a rival (the winner) | turn 13 | turn 13 |
+| army at turn 5 / 12 / 20 (winner) | 176 / 445 / 822 | 175 / 445 / 869 |
+| gold left unspent before income, turn 20 (all seats, median) | 4 | 3 |
+| same winner as Quick on the same seed | | 91 of 120 |
+| problems (invariants, errors) | 0 | 0 |
+
+| duels, 60 games a pair | Quick (`bench-1222/merged/pairs_shipped.md`) | Standard |
+|---|---|---|
+| Crown against Clans: Crown wins | 53% | 53% |
+| Crown against Candlewake: Crown wins | 42% | 41% |
+| Clans against Candlewake: Clans win | 37% (a miss of that bench's 40-60) | 45% |
+| unfinished at turn 60 | 1 / 0 / 3 | 1 / **6** / 2 |
+| median decisive game | 20 / 22 / 20 | 20 / 23 / 20.5 |
+
+**Does a slower pace favour a faction?** Slower *spells* do not: every share is within two wins of Quick's. A slower *path* favours
+the Crown strongly (below). Fewer recruits a fort favours nobody but costs the Clans.
+
+**The Clans are one win under the band at Standard: 29 of 120 (24.2%), against 31 at Quick (25.8%).** They sat on the floor before
+(the land lane's log says the same), and 2 wins in 120 is nothing a pace does; but 24.2 is under 25 and I am saying so. My tune was
+spent on the Crown. The fix that exists is the land lane's Heavy Tithes proposal (For Alex 7).
+
+**Six Crown against Candlewake duels do not end by turn 60 at Standard** (none at Quick). The greater workings come later, and those
+two can sit behind their forts. It is 6 of 60; I have not chased it.
+
+**The computer copes.** It leaves no more gold unspent at Standard than at Quick at any turn (table), 98-99% of seats reach their
+transformation, and nothing stalls: games of three at the cap, 3 of 120.
+
+### The cuts tried (rows in `docs/bench-1222/pace/tried/`)
+
+One tune was allowed, and it went on the Crown. Taking the fort limit out afterwards is recorded here too.
+
+| cut | Oath / transformation | ritual / mastery / greater working | forts | games | Crown | Clans | Candlewake | Quick's Crown on the same seeds |
+|---|---|---|---|---|---|---|---|---|
+| first | 35 / 60 (tier II 20) | 20 / 35 / 50 | 2 / 3 / 5 | 58 | 46.6% | 24.1% | 25.9% | 36% |
+| second | 30 / 50 (tier II 20) | 20 / 30 / 45 | 2 / 3 / 5 | 48 | **58.3%** | 14.6% | 27.1% | 44% |
+| the tune: the path as Quick | 20 / 30 | 20 / 35 / 55 | 2 / 3 / 5 | 120 | 38.3% | **20.0%** | 39.2% | 35.8% |
+| **kept: and the forts as Quick** | 20 / 30 | 20 / 35 / 55 | 2 / 4 / 8 | 120 | 36.7% | 24.2% | 36.7% | 35.8% |
+
+- **A dearer path leans to the Crown.** It puts the transformation at turn 14-17 instead of 10-12, and computer games are decided
+  around turn 12-16. The Crown is paid by its tier I nodes (Market Charters); the Clans and the Candlewake by their Oath and
+  transformation. Twelve games with only the research changed showed the same lean (Crown 6, Clans 4, Candlewake 1, where Quick
+  gave 3, 2 and 6).
+- **What was traded for the tune:** at Standard the path is as quick as ever, so "everything but the spells by turn 12" still holds.
+  What changed is that the spells now last to the end of the game.
+- **The fort limit did nothing for the pace and cost the Clans.** With a citadel at 5 and a keep at 3, bodies and army value were the
+  same turn for turn as at Quick (seeds 1-31: 55 bodies and 685 gold of army at turn 20 at Quick, 55.5 and 705 with the limit): the
+  computers seldom have gold for more recruits than that. The Clans, who buy many cheap bodies, went from 24.2% to 20.0%.
+
+### Long
+
+LONG_BODY
 
 ## Merged
 
