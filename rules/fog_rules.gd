@@ -680,10 +680,57 @@ static func view_state(state: GameState, viewer: String, memory: Dictionary = {}
 	return build_view(state, viewer, memory, intel).view
 
 
+## The bench's "the view of X does not load" (12-23; about one game of three in four): a remembered army (seen at Gloamwood on turn 9)
+## stayed in the view after a newer sighting put the province's owner there (its ruler, turn 19). An owner's army and another faction's
+## stand in one province only as a siege, and a siege needs a fort and is recorded; this province had neither, so the view was not a
+## possible board, GameState refused it, and the seat was handed no view at all. What the viewer knows settles it: where both sides
+## would stand with no siege the view can show, the remembered armies of the side seen longer ago are gone (they left or fell; had they
+## stayed there would be a siege). Only remembered stand-ins (FogData.MEMORY) are ever dropped, never an army in sight or the
+## viewer's own, and nothing of the true state is read that the view does not already carry (owners, forts, and a siege it shows).
+static func possible_stand_ins(state: GameState, viewer: String, ins: Array) -> Array:
+	if state == null or not state.sieges or ins.is_empty():
+		return ins
+	var drop := {}
+	for p in state.provinces:
+		if p.owner.is_empty():
+			continue
+		var newest := {true: -1, false: -1}  # the owner's side, the other side: the latest turn either was known there
+		var here := []
+		for s in ins:
+			if String(s.location) == p.id:
+				here.append(s)
+				var side: bool = String(s.owner) == p.owner
+				newest[side] = maxi(int(newest[side]), _stand_in_turn(state, s))
+		if here.is_empty():
+			continue
+		for a in state.armies:
+			if a.location == p.id and a.owner == viewer:
+				newest[viewer == p.owner] = state.current_turn  # the viewer's own army is there now
+		if int(newest[true]) < 0 or int(newest[false]) < 0:
+			continue  # one side only: nothing to settle
+		if p.fort_level > 0 and p.siege_since > 0:
+			continue  # a siege the view shows: both sides belong
+		var gone: bool = int(newest[true]) < int(newest[false])  # the side seen longer ago (a tie: the outsiders)
+		for s in here:
+			if (String(s.owner) == p.owner) == gone and String((s.get("note", {}) as Dictionary).get("level", "")) == FogData.MEMORY \
+					and _stand_in_turn(state, s) < state.current_turn:
+				drop[String(s.id)] = true
+	if drop.is_empty():
+		return ins
+	return ins.filter(func(s): return not drop.has(String(s.id)))
+
+
+static func _stand_in_turn(state: GameState, s: Dictionary) -> int:
+	var note: Dictionary = s.get("note", {})
+	if String(note.get("level", "")) != FogData.MEMORY:
+		return state.current_turn
+	return int(note.get("turn", state.current_turn))
+
+
 ## view_state with what went into it: {"view": GameState, "sight": sight(), "stand_ins": stand_ins()}.
 static func build_view(state: GameState, viewer: String, memory: Dictionary = {}, intel: Dictionary = {}) -> Dictionary:
 	var view_sight := sight(state, viewer)
-	var ins := stand_ins(state, viewer, view_sight, memory)
+	var ins := possible_stand_ins(state, viewer, stand_ins(state, viewer, view_sight, memory))
 	var truth := state.to_dict()
 	var d := {}
 	# Provinces: their public fields. A construction site is seen where the province is in sight.
