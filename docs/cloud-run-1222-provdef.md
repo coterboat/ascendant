@@ -35,8 +35,8 @@ Each is a choice, my pick, and how to undo it.
 1. **Keep it on while it fails the band?** With the rule the Clans win 17.5% of computer games of three and the Candlewake 45%.
    I left it on because you asked for it and wanted to feel it, and the miss is between computers. **My pick: play it, and don't
    merge it to the others' branches as "on" until the Clans are back over 25%.** Off: `DefenseRules.DEFAULT = false`. The next thing
-   I would try is levy attack 5, not 7 (the Clans' troops have defense 4-5 and take the most from every levy they walk through), then
-   natural level 1.
+   I would try (attack 5, then natural level 1) was tried and did nothing. The one after that: a won battle against a levy alone
+   feeds no flame and raises no dead (see "Reading it").
 2. **A level is a fighter, not a bonus.** "Defense 2" means two levy fighters stand there (6 hit points, attack 7, defense 4; a Crown
    Spearman is 8 / 9 / 7). I picked this over "+N defense to armies there" because it also answers the empty province, and you can
    watch it in the battle. Undo: there is no half-way; turn the rule off (`DefenseRules.DEFAULT = false`).
@@ -126,6 +126,11 @@ same winners, lengths and falls). Rows: `docs/bench-1222/provdef/`. Luck moves a
 | with it, first computer (`on-first-ai`) | 47.5 / **15.0** / 37.5 | 29.2 / 42.5 / 28.3 | 23 | 25.2 | 113 | 58 | 69 | 0 |
 | ...computer buys only where a levy could hold (`on-ai-tuned`) | 35.8 / **16.7** / **45.8** | 32.5 / 34.2 / 31.7 | 23.5 | 26.1 | 104 | 51 | 83 | 2 |
 | ...and identical levies, **as it stands** (`on`) | 35.8 / **17.5** / **45.0** | 30.0 / 35.0 / 33.3 | 23 | 26.5 | 105 | 55 | 77 | 2 |
+| round 1 the director allowed: levy attack 5, not 7 (`on-attack5`) | 35.8 / **18.3** / **42.5** | 28.3 / 38.3 / 30.0 | 24.5 | 27.2 | 104 | 46 | 86 | 3 |
+| round 2: and natural level 1, not 2 (`on-attack5-natural1`) | 37.5 / **17.5** / **43.3** | 26.7 / 40.0 / 31.7 | 25 | 27.3 | 104 | 48 | 85 | 2 |
+
+Four tunes in all: two of mine (one more than the brief gave), then the two the director allowed. None brought the Clans back, so
+the numbers are back as designed (attack 7, natural 2: the "as it stands" row).
 
 **What the levies did, first computer** (`defense_trace.gd`, 24 games, a game, per faction; `trace-first-ai`):
 
@@ -144,6 +149,12 @@ same winners, lengths and falls). Rows: `docs/bench-1222/provdef/`. Luck moves a
 - **That tax is not even.** The Clans pay it most and the Candlewake least. What I checked: it is not the computer's spending
   (fixed: the Crown came back to 35.8, the Clans did not) and not the traits. What I have not checked, and think it is: the Clans'
   troops have defense 4-5 against a levy's attack 7, they heal least, and they expand by many small captures.
+- **A weaker or smaller levy changes nothing** (rounds 1 and 2), so the cause is not how hard a levy hits. **The likeliest cause
+  now, read in the code and not measured:** every levy is a battle the attacker is sure to win, and the Candlewake are the
+  faction that is paid for winning battles. A won battle relights an army's flame, their computer already hunts garrisons as
+  "fuel" for it (`AIWick._fuel_for`, `capture_bonus`: it reads the same list a levy now sits in), and Half-Death's Harvest raises
+  the dead after a won battle. A levy on every rival province is a field of cheap fuel. The Clans are who they take it from.
+  The test: one bench with levy battles giving no flame and no Harvest. Not run; I was out of rounds.
 - **What I traded with the tunes:** the computer now rarely buys levies, so a person will mostly meet the natural 2 on a
   computer's land; and the factions' levies differ in name only.
 
