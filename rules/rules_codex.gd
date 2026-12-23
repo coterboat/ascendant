@@ -12,6 +12,10 @@ const _WAKE_ROW := MarkData.ROWS.candlewake
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
+## 12-22: the hired commanders' kinds (OfficerData), whose prices "hired_commanders" reads.
+const _CROWN_KINDS := OfficerData.KINDS.kingdom
+const _CLANS_KINDS := OfficerData.KINDS.beasts
+const _WAKE_KINDS := OfficerData.KINDS.candlewake
 
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
 const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
@@ -256,6 +260,34 @@ const ENTRIES := {
 	"commander": {
 		"title": "Commander",
 		"text": "The leader of an army: the Knight Captain for the Aurel Crown, the Warchief for the Thornmane Clans. An army has at most one, and it is not counted among the army's units. In battle it fights from the back line, so enemies reach it only after every unit in front of it has fallen. While it stands, its side gets extra morale and the commander's own trait: Inspire or Pack Leader.",
+	},
+	# --- 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules). The numbers are OfficerData's.
+	"hired_commanders": {
+		"title": "Hiring commanders",
+		"text": "In a game with Hired commanders (a box on the new game screen) a commander is a named person you hire for gold where you recruit: at your capital, and with forts at any keep or citadel you own. The recruit list has a row for them above the units.\n"
+			+ "One leads each army. An army has one commander or none, and a ruler's army is the ruler alone: no units and no commander join it. An army without a commander moves and fights like any other; it only lacks what a leader gives.\n"
+			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
+			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % FactionData.FACTIONS[0].commander.cost + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
+			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % FactionData.FACTIONS[1].commander.cost + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
+			+ " Candlewake: the Pallbearer (%d, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick).\n" % _WAKE_KINDS[1].cost
+			+ "The price rises. Your first %d living commanders cost their list price;" % OfficerData.FREE + " every living commander beyond that makes the next one %d gold dearer, and the price's hover shows it." % OfficerData.STEP + " You hire at most %d a turn.\n" % OfficerData.HIRES_A_TURN
+			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
+			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
+	},
+	"trait_baggage_train": {
+		"faction": "kingdom",
+		"title": "Baggage Train (the Lord Marshal)",
+		"text": OfficerData.MARCH_TRAITS["Baggage Train"].text + " It works anywhere on the map, in the last steps of the turn. It heals units only: not the Lord Marshal, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_lick_wounds": {
+		"faction": "beasts",
+		"title": "Lick Wounds (the Packmother)",
+		"text": OfficerData.MARCH_TRAITS["Lick Wounds"].text + " A battle on a border counts. It heals units only: not the Packmother, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_trimmed_wick": {
+		"faction": "candlewake",
+		"title": "Trimmed Wick (the Wick-Trimmer)",
+		"text": OfficerData.MARCH_TRAITS["Trimmed Wick"].text + " In the Wick step a quiet turn outside a harbour would drop the flame by 1; under a Wick-Trimmer it stops at %d." % OfficerData.TRIM_FLOOR + " It lifts nothing above that, and it ends when the Wick-Trimmer falls or leaves the army. A trait of the march: it changes no battle.",
 	},
 	"units": {
 		"title": "Units",

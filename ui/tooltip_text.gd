@@ -190,8 +190,9 @@ static func _unit_trait(state: GameState, faction_id: String, unit_type_id: Stri
 		for ut in f.unit_types:
 			if ut.id == unit_type_id:
 				return ut.trait_id
-		if f.commander_type != null and f.commander_type.id == unit_type_id:
-			return f.commander_type.trait_id
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == unit_type_id:
+				return kind.trait_id
 	var sm := MagicRules.summon_data(unit_type_id)
 	if not sm.is_empty():
 		return String(sm.get("trait", ""))

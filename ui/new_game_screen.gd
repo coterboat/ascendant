@@ -119,6 +119,10 @@ const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out o
 ## The land win (LandWin): a rule of its own for games of three. Whether a new one starts with it ticked: docs/cloud-run-1221.md has the
 ## numbers, and the choice is the owner's (one word here changes it).
 const LAND_WIN_DEFAULT := true
+## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules), ticked by default on this branch: the owner asked
+## for them. false here is the main line's game.
+const OFFICERS_DEFAULT := true
+const OFFICERS_LINE := "Hired commanders: three kinds a people, named, hired for gold where you recruit"
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -184,6 +188,7 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -274,6 +279,8 @@ func config() -> Dictionary:
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
 		out["land_win"] = true
+	if officers_on():
+		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -447,6 +454,8 @@ func prefill(last_game: Dictionary) -> void:
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
+	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
+		set_officers(last_game.get("officers", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -657,6 +666,15 @@ func set_land_win(on: bool) -> void:
 
 func land_win_on() -> bool:
 	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
+
+
+## 12-22: ticks or clears "Hired commanders" (OfficerRules).
+func set_officers(on: bool) -> void:
+	officers_toggle.set_pressed_no_signal(on)
+
+
+func officers_on() -> bool:
+	return officers_toggle.button_pressed
 
 
 ## Ticks or clears every system box at once: cleared is the basic game (config() adds no system key).
@@ -1242,6 +1260,14 @@ func _build() -> void:
 	land_win_toggle.visible = false
 	box.add_child(land_win_toggle)
 	CodexLink.attach(land_win_toggle, LandWin.CODEX, codex_requested.emit)
+	officers_toggle = CheckBox.new()  # 12-22
+	officers_toggle.name = "OfficersToggle"
+	officers_toggle.text = OFFICERS_LINE
+	officers_toggle.add_theme_font_size_override("font_size", 16)
+	officers_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Hired commanders", RulesCodex.text(OfficerRules.CODEX)), OfficerRules.CODEX)
+	officers_toggle.set_pressed_no_signal(OFFICERS_DEFAULT)
+	box.add_child(officers_toggle)
+	CodexLink.attach(officers_toggle, OfficerRules.CODEX, codex_requested.emit)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"

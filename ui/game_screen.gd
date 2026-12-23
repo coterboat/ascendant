@@ -437,7 +437,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers"]:  # 12-22: "officers", hired commanders
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	for arg in args:
