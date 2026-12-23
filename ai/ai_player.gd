@@ -1854,8 +1854,9 @@ const BAND_MAX := 6
 ## The fewest units an unled army has to be for a commander to be sent to it.
 const HOST_MIN := 6
 static var sweep_bands := true
-## Whether a people that keeps a flame hires a leader whenever more of its armies are unled than led (ASCENDANT_WICKHIRE=0: off).
-static var wick_hires := true
+## Whether a people that keeps a flame hires a leader whenever more of its armies are unled than led. OFF: measured on 24 duels it
+## raised their hires from 2.8 to 6.6 a game (23% of recruit gold) and won them nothing. ASCENDANT_WICKHIRE=1 turns it on for a bench.
+static var wick_hires := false
 
 
 func _sweep_bands(planned: Array) -> void:

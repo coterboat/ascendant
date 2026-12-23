@@ -288,6 +288,24 @@ it is not more passive by those two measures; 0 problems. At these sizes (30 gam
 not a finding, and on Noonfork alone they did not move. Not measured: their armies and places at turn 20, and battles fought with
 no leader; those need the harvest lane's recorder.
 
+**Do hired commanders sink the Candlewake in duels? No (12-23).** The worry was that with commanders on the Candlewake lose both
+duels at about 64% where without them they won. I chased it three ways and then measured the premise.
+
+- *Facts* (`tools/autoplay/leader_trace.gd`, 24 Crown v Candlewake duels): the Candlewake hire 2.8 commanders a game (7% of their
+  recruit gold), fight 74% of their battles against the Crown with a leader present, win 38 of 79 of those and 0 of 28 without one;
+  at turn 20 they are 11.1 armies, 2.1 with a commander, in 4.6 places. The Crown hires 4.2 (13%), fights 86% led, wins 63 of 92.
+- *Tried, on the same seeds:* gathering the bands (60 duels: Crown 66%, against 65% before); a commander crossing from a small army
+  to their biggest unled host (66%, the very same games won); hiring whenever most armies are unled (hires 2.8 to 6.6 a game,
+  commanders at turn 20 from 2.1 to 4.2, result 11 v 12 against 10 v 13); the Knight Captain's Inspire at +1 on top (9 v 13).
+  None moved it.
+- *The premise:* on the play branch with this branch merged, the same recorder and the same 60 seeds, **commanders off: the Crown
+  wins 32 of 56 decisive duels (57%); commanders on: 33 of 50 (66%).** On the 46 seeds that were decisive in both arms it is 30
+  against 31. The "20 points" came from setting check.py's 60 seeds against a 30-game row from another lane's tree. Commanders are
+  worth about one game in 46 here; the Crown is ahead of the Candlewake in duels on this build with or without them, and the seat
+  decides a great deal (Crown seated first 24-6, Candlewake first 15-15 in the integration lane's row).
+- *What is on:* band gathering and leader-to-host stay on (they are how one would play, and gathering had a hint of help in games of
+  three). The extra hiring is **off** (`AIPlayer.wick_hires`): it tripled their spending on leaders for nothing.
+
 **Does a merge show at once? (the director's check, `tests/test_officers_ui.gd`, last test.)** Yes, in the state the screens draw
 from: the moment a merge is ordered, `MapScreen.board_state()` has one army with the summed fighters, the Armies panel's rows have
 one row for it with "Leads 8/6: 2 over, -1 morale in battle", the army joined takes a march that same turn and arrives with
