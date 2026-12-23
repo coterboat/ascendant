@@ -582,12 +582,165 @@ static func set_target(state: GameState, faction_id: String, node_id: String) ->
 	var f := state.find_faction(faction_id)
 	if f != null and has_paths(state):
 		f.research_target = node_id
+		f.research_queue.erase(node_id)  # the node at the front is no longer waiting behind it
+
+
+# --- the research queue (12-22, the owner's ask: "queue up research in case your research spills over") ------------
+# Research was never lost (§2.2: the pool keeps what a node leaves over). What was missing: when a node was done the
+# target stood empty until the player chose again. The queue is the list of nodes to research after the target, in
+# order; the research phase that completes a node makes the next one the target at once (advance_queue), so the pool
+# that is left over is already saving toward it. Nothing about the pace changes: still one pool, one node at a time, at
+# most one node done a turn. Private like the target: no event names it, and FogRules drops it from a rival's view.
+
+## The node ids queued after the faction's target, in order. Private to that faction.
+static func research_queue(state: GameState, faction_id: String) -> Array:
+	var f: Faction = state.find_faction(faction_id) if has_paths(state) else null
+	return f.research_queue.duplicate() if f else []
+
+
+## "Arbalests, Market Charters": the names of `ids`, for a sentence.
+static func queue_names(ids: Array) -> String:
+	return ", ".join(ids.map(func(nid): return node_name(String(nid))))
+
+
+## {} when `queue` may wait behind `target` as the faction's research queue, otherwise {"code", "reason"}. Each node, in
+## order, must be researchable once the target and everything ahead of it are done: so a node may be queued behind its own
+## prerequisite, a transformation behind its Oath, and nothing behind an Oath that closes it. No node twice.
+static func check_queue(state: GameState, faction_id: String, target: String, queue: Array) -> Dictionary:
+	if queue.is_empty():
+		return {}
+	# What will be researched by the time each queued node's turn comes: what is done now, the target, and the queue ahead of it;
+	# and the side sworn by then. The same tests as node_state, on that future, without copying the game.
+	var done := {}
+	for r in researched(state, faction_id):
+		done[String(r)] = true
+	var sworn := branch(state, faction_id)
+	var ahead := [target]
+	done[target] = true
+	if is_oath(target):
+		sworn = String(node_data(target).branch)
+	for q in queue:
+		var nid := String(q)
+		if ahead.has(nid):
+			return {"code": "queued_twice", "reason": "%s is already in your research queue." % _cap(node_ref(nid))}
+		var now := node_state(state, faction_id, nid)
+		if now.state == RESEARCHED or (now.state == CLOSED and String(now.code) != "closed"):
+			return {"code": "queue_" + String(now.code), "reason": String(now.reason)}  # done, or not a node of this faction's game
+		var n := node_data(nid)
+		var opener := String(n.get("oath_branch", ""))
+		if not sworn.is_empty() and ((not String(n.branch).is_empty() and String(n.branch) != sworn) or (not opener.is_empty() and opener != sworn)):
+			return {"code": "queue_closed", "reason": String(now.reason) if now.state == CLOSED
+				else "%s can't wait there in your research queue: the Oath ahead of it in the queue closes it." % _cap(node_ref(nid))}
+		var code := ""
+		for r in n.requires:
+			if not done.has(String(r)):
+				code = "queue_needs_prerequisite"
+		var any := int(n.get("requires_any", 0))
+		if code.is_empty() and any > 0:
+			var ordinary := 0
+			for id in done:
+				if is_ordinary(String(id)):
+					ordinary += 1
+			if ordinary < any:
+				code = "queue_needs_two"
+		if not code.is_empty():
+			return {"code": code, "reason": "%s can't wait there in your research queue: what it needs is not researched and not ahead of it in the queue. %s" % [
+				_cap(node_ref(nid)), String(now.reason)]}
+		ahead.append(nid)
+		done[nid] = true
+		if is_oath(nid):
+			sworn = String(n.branch)
+	return {}
+
+
+## The whole ResearchOrder rule: its target (check_research) and, when the order sets one, its queue (check_queue).
+static func check_research_order(state: GameState, faction_id: String, order: ResearchOrder) -> Dictionary:
+	var check := check_research(state, faction_id, order.node_id)
+	if check.is_empty() and order.sets_queue:
+		check = check_queue(state, faction_id, order.node_id, order.queue)
+	return check
+
+
+## Sets what the faction researches after its target. The orders phase calls it after check_research_order.
+static func set_queue(state: GameState, faction_id: String, queue: Array) -> void:
+	var f := state.find_faction(faction_id)
+	if f != null and has_paths(state):
+		f.research_queue = []
+		for nid in queue:
+			if String(nid) != f.research_target and not f.research_queue.has(String(nid)):
+				f.research_queue.append(String(nid))
+
+
+## The research phase's queue step: drops queued nodes that are done, closed or now the target; then, if the faction has no
+## target it can research, the first queued node it can research becomes the target. Returns that node, or "".
+static func advance_queue(state: GameState, faction_id: String) -> String:
+	var f: Faction = state.find_faction(faction_id) if has_paths(state) else null
+	if f == null or f.research_queue.is_empty():
+		return ""
+	var has_target := not f.research_target.is_empty() and check_research(state, faction_id, f.research_target).is_empty()
+	var kept := []
+	var started := ""
+	for q in f.research_queue:
+		var nid := String(q)
+		var st := String(node_state(state, faction_id, nid).state)
+		if nid == f.research_target or st == RESEARCHED or st == CLOSED:
+			continue
+		if not has_target and st == AVAILABLE:
+			f.research_target = nid
+			has_target = true
+			started = nid
+			continue
+		kept.append(nid)
+	f.research_queue = kept
+	return started
+
+
+## The faction's research plan as it will stand once `orders` are in: [target, then the queue], [] with nothing chosen. The
+## queued ResearchOrder in `orders` (if it passes) sets the target, and the queue when it carries one. Own screens only.
+static func plan(state: GameState, faction_id: String, orders: Array = []) -> Array:
+	var f: Faction = state.find_faction(faction_id) if has_paths(state) else null
+	if f == null:
+		return []
+	var target := f.research_target
+	var queue := f.research_queue.duplicate()
+	var o := queued_research(orders)
+	if o != null and check_research_order(state, faction_id, o).is_empty():
+		target = o.node_id
+		queue = o.queue.duplicate() if o.sets_queue else queue
+	var out := []
+	if not target.is_empty() and not has_node(state, faction_id, target):
+		out.append(target)
+	for nid in queue:
+		if not out.has(String(nid)) and not has_node(state, faction_id, String(nid)):
+			out.append(String(nid))
+	return out
+
+
+## The plan with `node_id` first: the rest of plan(state, faction_id, orders) waits behind it, in order, less whatever could not
+## wait there (a node that needed one now behind it, a side the node's Oath closes).
+static func plan_with_head(state: GameState, faction_id: String, node_id: String, orders: Array = []) -> Array:
+	var out := [node_id]
+	for nid in plan(state, faction_id, orders):
+		if String(nid) != node_id and check_queue(state, faction_id, node_id, out.slice(1) + [nid]).is_empty():
+			out.append(String(nid))
+	return out
+
+
+## {} when `node_id` may join the end of plan(state, faction_id, orders), otherwise {"code", "reason"}.
+static func check_enqueue(state: GameState, faction_id: String, node_id: String, orders: Array = []) -> Dictionary:
+	var now := plan(state, faction_id, orders)
+	if now.is_empty():
+		return check_research(state, faction_id, node_id)
+	if now.has(node_id):
+		return {"code": "queued_twice", "reason": "%s is already in your research queue." % _cap(node_ref(node_id))}
+	return check_queue(state, faction_id, String(now[0]), now.slice(1) + [node_id])
 
 
 ## One faction's research phase, applied to `state` in place, for the turn `turn` (1-based): the pool
 ## gains research_rate; then, if the target is paid for, its cost is paid and it is done (apply_node).
 ## At most one node a turn. The target then becomes empty, except after an Oath: its transformation
 ## becomes the target at once. Points left over stay in the pool, and so do points gained with no target.
+## 12-22: with a research queue (research_queue), the next queued node becomes the target in the same phase (advance_queue).
 ## Returns {"faction", "rate", "short", "gained_short" (research_rate's), "parts", "pool_before", "gained", "pool_after",
 ## "target_before", "done" (node id or ""), "cost", "sworn" (the branch an Oath swore, or ""), "target_after", "applied"
 ## (apply_node's result, or {})}. Nothing happens without paths ({"rate": 0, "done": ""}).
@@ -598,6 +751,7 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	var rate := research_rate(state, faction_id)
 	var before := f.research_points
 	f.research_points += int(rate.rate)
+	advance_queue(state, faction_id)  # 12-22: nothing chosen (or a target an Oath closed) and something queued: it starts now
 	var target := f.research_target
 	var out := {"faction": faction_id, "rate": int(rate.rate), "short": rate.short, "gained_short": rate.gained_short,
 		"parts": rate.parts.duplicate(true), "pool_before": before, "gained": int(rate.rate), "pool_after": f.research_points,
@@ -616,6 +770,7 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	if is_oath(target):
 		out.sworn = String(node_data(target).branch)
 		f.research_target = String(branch_data(out.sworn).get("transformation", ""))
+	advance_queue(state, faction_id)  # 12-22: the next queued node starts in the same phase; the pool left over is already its
 	out.pool_after = f.research_points
 	out.target_after = f.research_target
 	_sell_research(state, f, out)
@@ -1569,7 +1724,8 @@ static func validate(state: GameState, errors = null) -> bool:
 	for f in state.factions:
 		var name := f.faction_name if not f.faction_name.is_empty() else "A faction"
 		if not state.paths:
-			if f.research_points != 0 or not f.research_target.is_empty() or not f.researched.is_empty() or not f.path_branch.is_empty():
+			if f.research_points != 0 or not f.research_target.is_empty() or not f.researched.is_empty() or not f.path_branch.is_empty() \
+					or not f.research_queue.is_empty():
 				_report(errors, "%s has research, but this game has no paths." % name)
 				ok = false
 			for ut in f.unit_types:
@@ -1587,6 +1743,11 @@ static func validate(state: GameState, errors = null) -> bool:
 		if f.research_points < 0:
 			_report(errors, "%s has %d research saved, but research is never below 0." % [name, f.research_points])
 			ok = false
+		for q in f.research_queue:  # 12-22: only nodes it could ever research wait in the queue
+			var qn := node_data(String(q))
+			if qn.is_empty() or String(qn.faction) != f.id:
+				_report(errors, "%s has '%s' in its research queue, which is not on its path." % [name, String(q)])
+				ok = false
 		var seen := {}
 		var last_turn := 0
 		var oaths := []

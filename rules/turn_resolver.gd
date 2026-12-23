@@ -906,6 +906,8 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					continue
 				research_given = order.node_id
 				AscensionRules.set_target(s, fid, order.node_id)
+				if order.sets_queue:
+					AscensionRules.set_queue(s, fid, order.queue)  # 12-22: what comes after it
 			else:
 				events.append(_rejected_event(s, fid, order,
 					_reject("unknown_order", "That is not an order this game knows. Orders are moves and recruits."), "orders"))
@@ -2039,7 +2041,7 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 static func _check_research_order(s: GameState, fid: String, order: ResearchOrder, given: String) -> Dictionary:
 	if not given.is_empty() and AscensionRules.has_paths(s):
 		return _reject("second_research", "You already gave a research order this turn, for %s. Only one research order counts each turn: choosing another replaces it before you end the turn." % AscensionRules.node_name(given))
-	return AscensionRules.check_research(s, fid, order.node_id)
+	return AscensionRules.check_research_order(s, fid, order)
 
 
 ## The research phase (§2.2), for each faction in id order: the pool gains this turn's research (5 for the

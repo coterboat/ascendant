@@ -809,6 +809,7 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 	if state.paths:
 		c["research_points"] = 0
 		c["research_target"] = ""
+		c.erase("research_queue")  # private, like the target
 		c["researched"] = known_nodes(known)
 		c["path_branch"] = f.get("path_branch", "")
 	if state.magic:

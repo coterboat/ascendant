@@ -575,6 +575,33 @@ func queue_research(node_id: String) -> String:
 	return queue_order(ResearchOrder.new(node_id))
 
 
+## 12-22 research queue: the current player's whole research plan in one order: `plan`[0] becomes the target and the rest
+## waits behind it, in order (ResearchOrder.for_plan; AscensionRules.check_research_order). "" when accepted. An empty plan
+## is refused: research always saves toward something once it has started.
+func queue_research_plan(plan: Array) -> String:
+	if plan.is_empty():
+		return "A research plan needs at least one thing to research."
+	return queue_order(ResearchOrder.for_plan(plan))
+
+
+## The current player's research plan as it stands with the orders given so far: [target, then the queue] (AscensionRules.plan).
+func research_plan() -> Array:
+	if _phase != Phase.ORDERS:
+		return []
+	return AscensionRules.plan(_state, current_player(), current_orders())
+
+
+## Adds `node_id` to the end of the current player's research plan. "" when accepted, otherwise why not.
+func enqueue_research(node_id: String) -> String:
+	var why := _not_ordering("queue research")
+	if not why.is_empty():
+		return why
+	var check := AscensionRules.check_enqueue(_state, current_player(), node_id, current_orders())
+	if not check.is_empty():
+		return String(check.reason)
+	return queue_research_plan(research_plan() + [node_id])
+
+
 func queue_move(army_id: String, to: String) -> String:
 	return queue_order(MoveOrder.new(army_id, to))
 
