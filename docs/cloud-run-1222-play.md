@@ -10,11 +10,11 @@ was merged, what broke and was fixed, what was looked at, and what was not.
 |---|---|---|---|
 | Resting and mending (healing) | **on**, with each faction's lever | start with `-- --healing=off` | `data/mending.gd`: a lever's `"on"`; `MendData.default_rules()` |
 | A captured fort recruits after | **1 turn** | none | `data/forts.gd` `CAPTURE_WAIT` |
-| Hired commanders | **on** (the box is ticked) | New game, bottom row: "Hired commanders" | `ui/new_game_screen.gd` `OFFICERS_DEFAULT` |
-| Pace | **Standard** | New game, bottom row: "Pace" (Quick, Standard, Long) | `data/pace.gd` `DEFAULT` |
+| Hired commanders (Clans prices retuned, f512594a) | **on** (the box is ticked) | New game, bottom Rules group: "Hired commanders" | `ui/new_game_screen.gd` `OFFICERS_DEFAULT` |
+| Pace | **Standard** | New game, the seed's row: "Pace" (Quick, Standard, Long) | `data/pace.gd` `DEFAULT` |
 | Faction looks | **on** | Settings: "Faction looks" | `ui/settings_store.gd` `faction_looks` |
 | Announcement panels | **All** | Settings: "Announcements" (All, Major only, Off) | `ui/herald/herald_settings.gd` `default_mode` |
-| Province defence (levies) | **off** (the picker starts on "Province defence: off") | New game, bottom row: the picker; or `-- --defense` | `rules/defense_rules.gd` `DEFAULT` |
+| Province defence (levies) | **off** (the picker starts on "Defence: off") | New game, bottom Rules group: the picker; or `-- --defense` | `rules/defense_rules.gd` `DEFAULT` |
 | Levies that delay a capture ("contested") | **off** | the same picker: "contested" | the game's flag `defense_delay`; the bench: `ASCENDANT_DEFENSE_DELAY=1` |
 | Stronger levies | **off** | the same picker: "strong levies" | the game's flag `defense_strong`; the bench: `ASCENDANT_DEFENSE_STRONG=1` |
 | Neutrals (who holds the unowned land) | **Free Holds**, the game as it ships | New game: the picker beside Independents ("Neutrals: Free Holds / Varied / Shuffled") | `ui/new_game_screen.gd` `NEUTRALS_DEFAULT` |
@@ -24,7 +24,9 @@ was merged, what broke and was fixed, what was looked at, and what was not.
 | Win by land (games of three) | **on** | New game: "Win by land" (shows with three seats) | `ui/new_game_screen.gd` `LAND_WIN_DEFAULT` |
 | Candlewake (preview) | **off** | New game: "Candlewake (preview)" | never saved; a rematch ticks it again |
 | Harvest design (the Candlewake's dead) | **as it is** (none) | New game, with the preview ticked: "Harvest" | `-- --harvest=<id>` |
-| Army upkeep | **off** | `-- --upkeep=<rule>` | `rules/upkeep_rules.gd` `DEFAULT` |
+| Army upkeep | **off** | New game, bottom Rules group: "Upkeep: off / on"; or `-- --upkeep=on` | `rules/upkeep_rules.gd` `DEFAULT` (`TRIAL` is what "on" means) |
+| Caster commanders | **off** (the box is not ticked) | New game, bottom Rules group: "Casters" | `ui/new_game_screen.gd` `CASTERS_DEFAULT` |
+| Research (the tech tree's length) | **Short**, today's tree | New game, the seed's row: "Research: Short / Deep / Two tracks" | the bench: `ASCENDANT_RESEARCH=deep|tracks` |
 | The six systems (rulers, paths, forts, magic, fog, independents) | **on** | New game: the six boxes | `NewGameScreen.default_systems()` |
 
 Quick start plays the same defaults as the New game screen (hired commanders added to it here; it had the pace and healing already).
@@ -57,7 +59,16 @@ that the director asked for (levies off).
 | 13 | `claude/ascendant-factionui-1222` (painted wax for the Candlewake) | 3cfa9399 | `ui/skin/faction_skin.gd`: its new box code with the no-crest mark kept |
 | 14 | `claude/ascendant-neutrals-1222` (varied neutrals, Highnoon), **on the director's word of 06:04** | 413b02be | 10 files, all keep-both; `GameState._finish` now takes harvest, healing, upkeep, commanders, pace and neutrals |
 
-Not merged, by the director's word: `claude/ascendant-techtree-1222` (its pickers are off by default; it can come last), `claude/ascendant-landwin-1222`.
+**The third and fourth passes (12-23, 07:20 to 08:35 UTC).** Each lane's newest head at the time, in this order: commanders f95aff6b,
+playnotes cb0e94c6, neutrals 74b3eacb (Longmarch and Broadmead), factionui 164b809d, techtree f4056d5b, playnotes 7d431a3c, announce
+b890f899, commanders **f512594a** (the Clans' commander prices retuned), factionui 76b5453b, playnotes 7b551b0f, harvest **df71f305**
+(the Upkeep picker and the "taken" harvest design, both off), techtree 1e880257 then **c2fdfead** (Research: Two tracks), playnotes
+**36976194** (a seat's fog view no longer fails to load). Conflicts, all keep-both: `GameState` (casters; the systems list),
+`simulator.gd`'s flags, `ui/new_game_screen.gd` (each lane's control), `rules/province.gd` (guard beside defense),
+`rules/wick_rules.gd` (the Vigil-Keeper and deep research's shelter), `rules/turn_resolver.gd` `_fight` (the no-spoils switch outside,
+the harvest lane's "beside" inside, as that lane wrote it), `tools/faction_audit.gd` (`rules/rules_codex.gd` is 86).
+
+Not merged: `claude/ascendant-landwin-1222`.
 
 **How the conflicts were settled.** Every one was two lanes adding a line at the same place (a new field of the game's state, a new flag
 of a new game, a new event type, a new row of the faction audit), so every one was settled by keeping both. No lane's line was dropped.
@@ -100,6 +111,31 @@ of a new game, a new event type, a new row of the faction audit), so every one w
    needs a computer before and after the person, so it only shows with three seats. Fixed in `GameScreen._advance`;
    `tests/test_middle_seat.gd` plays three turns from each seat and fails without the fix.
 
+## What the later passes broke, and the fixes
+
+- **The Rules row twice outgrew a 1280 window** (the Casters box, then the Upkeep picker). Now: the seed's row holds Seed, New seed,
+  "Research: Short", "Pace: Standard" and Map (the two pickers that set how long research takes sit together); the bottom Rules group
+  holds Hired commanders, Casters, "Defence: off" and "Upkeep: off", in a box with a tighter gap. The defence picker's entries read
+  "Defence: ..." instead of "Province defence: ..." to save 80 px. Pictures `setup_*.jpg`.
+- **`test_portable_round` went red with the tech tree** (`rules/deep_research.gd` called `round()` twice). Both calls go through
+  `PortableMath.round_i`; that lane made the same change on its branch (c2fdfead).
+- **The looks lane's self-drawn-ink test** flagged the Armies panel's order pip; it stands on its own disc and is in that test's list.
+- **The gold line with the Chronicle open** is fixed (see For Alex, 4b).
+
+## Benches on the play branch (tools/balance/check.py's recorder; Standard; resting with The Pack Feeds on; no levies, no upkeep)
+
+| row | result | read |
+|---|---|---|
+| Twin Isle duels, 60 a pair, hired commanders on, **before** the Clans' price retune (ab5dbedd) | Crown v Clans: Crown 36%. Crown v Candlewake: Crown 58%. Clans v Candlewake: Clans 63% | the Clans won about 64% of either duel |
+| the same **after** the retune (89d41cb6's rules) | Crown v Clans: Crown **45%** (27 of 60). Crown v Candlewake: Crown **65%** (39 of 60). Clans v Candlewake: Clans **63%** (38 of 60). 0 problems | Crown-Clans is in the 40-60 band; **the Candlewake now lose both their duels at about 64%**. The commanders lane's own bench read 52 and 60 on those two; the seeds and seat rotation differ |
+| Highnoon, Varied neutrals, hired commanders on, land win on, 60 games (ab5dbedd) | Crown 40 / Clans 42 / Candlewake 18; median 31 turns, decided turn 21, rival battles 11 a game, quiet last-third turns 39%, 0 problems | against the pace lane's row without commanders (53 / 15 / 32, decided 17): commanders move about 27 points to the Clans there |
+
+Not run here: the 120-game Noonfork row of the first brief (the pace lane's CHECK on ab5dbedd read 38 / 37 / 23 pooled); the
+Highnoon row with upkeep and strong levies (the harvest lane played upkeep itself: 43 / 33 / 23 pooled; provdef plays its own);
+any row on the final head's rules. **"FogRules.view_state ... no siege is recorded":** it did not appear in any of the 300
+recorded games above (0 problems in every row) nor in the six whole games played on the screen; the playnotes lane found and fixed
+its cause (36976194), which is merged.
+
 ## A. Compile check and the suite (Godot 4.5.1)
 
 - `tools/compile_check.gd`: 727 scripts, 0 failed.
@@ -109,7 +145,9 @@ of a new game, a new event type, a new row of the faction audit), so every one w
 - The first push, d17d1887: **2815 passed, 0 failed** in 259 files.
 - The second pass (f92485b9's code, pushed as d2d99675): **2875 passed, 1 failed** in 267 files. The one red was the playnotes lane's own
   (`test_tooltip_diet`, the Merge button's hover was 9 lines against 8), fixed by its head e701f9d9, merged next as 8b13af1c. On 8b13af1c
-  the 23 test files around that merge were run (212 passed, 0 failed), **not the whole suite again**; that run comes after the benches.
+  the 23 test files around that merge were run (212 passed, 0 failed), not the whole suite again.
+- The third pass, 4e3e9134: **2920 passed, 1 failed** in 270 files (the tech tree's `round()`, fixed in 89dbd9ec).
+- The final head: compile check 759 scripts, 0 failed; the whole-suite count is the last line of HANDOFF.
 
 ## B. Pictures (`docs/cloud-run-1222-play-shots/`)
 
@@ -123,12 +161,13 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 | `2_army_card` | the army card: "Led by Ser Rohese Dunmore, Knight Captain", Split, Merge all, Swap commanders, Give commander | an empty band above the army's name (the room the status line takes when there is one); the Candlewake's card is long, "Armies here" is under the fold |
 | `3_armies_panel` | the Armies panel (R) with a march given from it, the order in the row, the token in the tray | fixed here: the unselected row. Still: the small strength icon on the Clans' bone row is pale |
 | `4_recruit_hire_row`, `4b_recruit_hired` | "Hire a commander to lead an army (one a turn)" and the three kinds with prices; after a hire the three grey out | the fourth recruit row is cut by the card's foot (it scrolls) |
-| `5_research_queue` | the research screen: Researching, "In queue: 1st / 2nd", the Then list with Up, Dn, X | the dotted trim of the Candlewake's small buttons runs through the top of "What it brings" |
-| `6_plan` | the Plan: three orders as sentences, the gold sum, the seal | **with the Chronicle open, the top-left plaque's "Gold 125 left of 160 (+14 per turn) the Ever-Regent..." runs under the rivals' plaque and is cut** |
+| `5_research_queue` | the research screen with the announce lane's pictures on the cards, the queue ("In queue: 1st / 2nd", Then with Up, Dn, X) and the Roads | the Oath cards' "Queue... (preview first)" is the longest button on the screen |
+| `6_plan` | the Plan: three orders as sentences, the gold sum, the seal | fixed since the first push: the gold line no longer runs under the rivals' plaque |
 | `7_announcement` | an announcement panel ("Drillyard researched", the game's own, not staged) in the look | it comes up over an open card, which is what a modal does |
 | `8_chronicle` | the turn's news in the Chronicle | nothing new |
 | `9_battle` | a battle in the look, the Why panel open | the Candlewake's fighters are still the code-drawn white figures (their art waits in the Review Table) |
 | `three_looks_3_armies_panel`, `three_looks_4_recruit_hire_row`, `three_looks_7_announcement`, `three_looks_9_battle` (one file each, no faction prefix) | the same screen in the Crown's, the Clans' and the Candlewake's look, side by side | small: for telling the looks apart, not for reading text |
+| `drag_merge_1_dragging`, `_2_dropped`, `_3_marching`, and `drag_merge_strip` (the playnotes lane's scene n10d) | one army's plate dragged onto another: the merge shows at once, "Leads 6/6 units", and the merged army marches the same turn | the Twin Isle, two seats; the Crown's look only |
 | `setup_1_newgame_as_it_opens`, `setup_2_newgame_three_seats`, `setup_3_newgame_pace_list` | the New game screen: as it opens, with three seats and the preview, and the pace list open | with three seats the body scrolls (the map preview is under the fold), as before tonight |
 
 ## C. Played
@@ -146,6 +185,8 @@ battle. This box draws with a software renderer: colours are brighter than a rea
   | the Candlewake (seat 3) | turn 30 | the Crown | 16 | 0 | 0 |
 
   The hand is no player (it recruits, hires, marches on the nearest land that is not its own); the point is that nothing errors.
+  **Again on the final head (8141ade9, with the fog fix), fog on:** the Crown to turn 22, the Clans to turn 29 (out), the Candlewake
+  to turn 20; 0 refused End turns, 0 script errors, 11 / 4 / 13 announcement panels.
 - **"FogRules.view_state ... no siege is recorded":** see the bench note below.
 
 ## What was not checked
@@ -159,7 +200,7 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 
 ## HANDOFF (kept current)
 
-- **Head and suite:** see the last line of this section.
+- **Head and suite:** see the last line of this section. Pictures were retaken on c11f5722 (every lane's final head but the fog fix).
 - **Rolling integration:** when a lane pushes, `git fetch origin <branch>`, `git merge --no-ff FETCH_HEAD`, record the head in the table
   above, `tools/test_parallel.sh` (about 35 minutes with 4 jobs), retake the affected pictures
   (`tools/shots/integration_shots.gd`, then JPEGs into `docs/cloud-run-1222-play-shots/`), push.
