@@ -9,14 +9,14 @@ Measured on the 4-core cloud box, Godot 4.5.1, all four cores busy (a game alone
 | | a game | a game turn |
 |---|---|---|
 | game of three on Noonfork (18 provinces) | 19 s (median game 25 turns) | 0.7 s |
-| game of three on Highnoon (28 provinces) | about 38 s (median game 31 turns) | about 1.2 s |
+| game of three on Highnoon (28 provinces) | 44 s (median game 31 turns) | 1.3 s |
 | duel on the Twin Isle | about 15 s (most 5-10 s; a long Candlewake game 80 s) | |
 
 | tier | what it plays | process-minutes | minutes on the clock, 4 cores |
 |---|---|---|---|
 | **SMOKE** | 12 games of three, the first map | 3.7 (measured) | **1.5** (measured) |
-| **CHECK** | 30 games of three on every map of the set | 9.4 a Noonfork (measured); about 19 a Highnoon; about 45 for three maps | 3-5 a map; **about 12** for three maps |
-| **FULL** | 120 games of three on every map, 60 duels a pair | about 215 for three maps and the duels | **about an hour** |
+| **CHECK** | 30 games of three on every map of the set | 9.4 a Noonfork, 21.8 a Highnoon (both measured); about 50 for three maps | 4 a Noonfork, 6.5 a Highnoon; **about 15** for three maps |
+| **FULL** | 120 games of three on every map, 60 duels a pair | about 250 for three maps and the duels (not yet run) | **a little over an hour** |
 
 A game already played is not played again (see "The cache"): a second SMOKE on the same code takes 0.05 s.
 So compute is cheap. What costs is a lane waiting on a serial run, and a table nobody can compare with another lane's.
