@@ -66,7 +66,11 @@ Staged on the real screens by `tools/shots/commander_shots.gd` (Noonfork, the Cr
 | `3_hire_queued_kingdom.jpg` | a Lord Marshal ordered: the row greys (one a turn), the tray says "Lord Marshal", the card says it forms a new army | the capital's army already had a leader, so he arrives **alone** as his own army and you must give him units yourself; the board's badge says "+1 unit" for a commander |
 | `4_muster_merge_kingdom.jpg` | the Marshal's army, Armies here: Merge all, Swap commanders, the new Give commander (greyed: the other army has a leader), and the merge's forecast ending "One leads each army: Ser Rohese Dunmore leads on, and Marshal Sabine Aldous stays behind here as an army of its own." | the forecast is a wall of words before that line; the greyed Give button's reason is only in its hover |
 
-Not pictured: the Clans' and Candlewake's rows (same code, their names), the board marker's hover ("…, led by Ser Rohese Dunmore, Knight
+| `5_caster_hire_row.jpg` | with Casters ticked: four kinds to hire, the Sunstone Magister (40 gold) among them | four buttons are tight: the names take two lines; all four wear the same borrowed face |
+| `6_caster_army_card.jpg` | an army under a Magister: "Led by Magister Sabine Aldous, Sunstone Magister · Leads 3/3" and "Casts Sunlance · Mastery 1"; the card gains "Cast a ritual…" | the leader line wraps to two lines |
+| `7_caster_battle_bolt.jpg` | the battle viewer, round 1: "First spell: the Sunstone Magister cast Sunlance on the War Bear for 5 sure damage" (4, +1 for mastery) | the Magister is a plain robed figure in the second rank; nothing on the field marks it as the leader |
+
+(5 to 7 are from `tools/shots/caster_shots.gd`.) Not pictured: the Clans' and Candlewake's rows (same code, their names), the board marker's hover ("…, led by Ser Rohese Dunmore, Knight
 Captain"), the playnotes lane's Armies panel (its leader column now gives the name), the new game screen's box (end of the seed's row).
 
 ## What the repo already had (found before designing)
