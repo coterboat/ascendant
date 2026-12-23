@@ -606,6 +606,8 @@ func _add_danger(a: Army, box: Control) -> void:
 ## The deferred half of _add_danger: works the danger out and writes it into the line ("No enemy army next to it could beat it here." when
 ## there is none, so the line stays where it is).
 func _fill_danger() -> void:
+	if not is_instance_valid(map) or is_queued_for_deletion():  # a deferred call can outlive its card and map (leaving a game): reading `state` then crashes
+		return
 	if danger_line == null or not is_instance_valid(danger_line) or state == null:
 		return
 	var a := state.find_army(_danger_army)

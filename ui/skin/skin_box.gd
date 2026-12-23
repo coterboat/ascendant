@@ -133,7 +133,7 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		_nine(to_canvas_item, rect, frame, SkinData.FRAME_MARGIN, 1.0)
 	_hang(to_canvas_item, rect, "cap", SkinData.FRAME_MARGIN * s * 0.6, 1.0)
 	var crest := SkinData.texture(faction, "crest")
-	if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+	if crest != null and not ["plain", "bare"].has(role) and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
 		var size := crest.get_size() * s
 		# It hangs on the middle of the top edge, under whatever the panel holds: a little above the panel, the rest inside its margin.
 		var at := Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * SkinData.CREST_OVERHANG)
@@ -224,7 +224,7 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(rect.position - size * Vector2(0.62, 0.5), size), emblem.get_rid())
 	elif big:
 		var crest := SkinData.texture(faction, "crest")
-		if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+		if crest != null and not ["plain", "bare"].has(role) and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
 			var size := crest.get_size() * s
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * 0.55), size), crest.get_rid())
 	# A wick is lit on whatever is chosen (the game's gilt border) and on the button under the pointer or the finger: a flame on
@@ -238,7 +238,7 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 			Vector2(rect.end.x - 3, rect.position.y + reach), Vector2(rect.position.x + 3, rect.position.y + reach)]),
 			PackedColorArray([Color(warm, light.a), Color(warm, light.a), Color(warm, 0.0), Color(warm, 0.0)]))
 		var flame := SkinData.texture(faction, "knot")
-		if flame != null:
+		if flame != null and not ["plain", "bare"].has(role):
 			var size := flame.get_size() * s * (1.9 if big else 1.55)  # about 26 px tall on a button: seen at play size
 			var seed_no := float(flat.get_instance_id() % 97)
 			size.y *= 1.0 + 0.16 * sin(float(clock_ms) * 0.021 + seed_no) + 0.07 * sin(float(clock_ms) * 0.047 + seed_no * 2.0)
@@ -296,7 +296,7 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	var foot := SkinData.texture(faction, "wax_foot")
 	var drip := SkinData.texture(faction, "wax_drip")
 	var fh := 0.0
-	if big:
+	if big and role != "bare":
 		fh = rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) * (0.3 + 0.7 * grown)
 		var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
 		if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
@@ -321,7 +321,7 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 		if pool != null and lands.y > 0.0 and grown > 0.6:
 			var pw := rng.randf_range(40.0, 58.0) * (grown - 0.6) / 0.4
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lands.x - pw * 0.5, lands.y - 3.0, pw, pw * 0.3), pool.get_rid(), false, tint)
-	else:
+	elif not big:
 		var sags := rng.randf() < 0.26
 		var where: float = [0.0, 0.5, 1.0][rng.randi_range(0, 2)]
 		var sw := minf(rect.size.x / 3.0, rng.randf_range(54.0, 90.0))

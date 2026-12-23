@@ -66,7 +66,6 @@ const SOURCE := "breakdown_source"  # meta: the rules call that made it, [functi
 const RULE := "rule_codex"  # meta: a line of rule text (its numbers are the rule itself), and its codex key
 ## Spent power pips take the colour of their mandate's area; kept pips are gilt (§4).
 const AREA_COLORS := {"battle": Color("#C8664F"), "units": Color("#6F94D6"), "economy": Color("#78B36A"), "map": Color("#A980C8")}
-const AREA_NAMES := {"battle": "battle", "units": "units", "economy": "economy", "map": "the map"}
 const EMPTY_PIP := Color("#34324C")
 const STATS := ["hp", "attack", "defense", "cost"]
 const STAT_HEADS := {"hp": "Hit points", "attack": "Attack", "defense": "Defense", "cost": "Cost"}
@@ -798,8 +797,7 @@ func _mandate_tooltip(mid: String, errors: Array) -> String:
 	lines.append("")
 	var changes := _change_lines(mid)
 	if changes.is_empty():
-		lines.append(TooltipText.wrap_text("It changes no unit numbers for the %s: it works in %s." % [
-			f.faction_name if f else "faction", AREA_NAMES.get(String(md.area), "the game")]))
+		lines.append(TooltipText.wrap_text("No fighter's hit points, attack, defense or price change with it."))
 	else:
 		lines.append("What it changes for the %s:" % (f.faction_name if f else "faction"))
 		for c in changes:

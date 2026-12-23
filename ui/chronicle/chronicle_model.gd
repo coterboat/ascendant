@@ -760,11 +760,13 @@ static func facts_of(e: Dictionary, variant_key: String, f: Dictionary, ctx: Dic
 		"vassal_joined":
 			if variant_key == "you":
 				out["province"] = 1
+			else:
+				out["seen_capture"] = _first_faction(e)  # players, round 1: "Clans +1 province" while the map showed two
 		"recruited":
 			out["units"] = TurnReportText._recruit_names(e, ctx.state).map(func(n): return _bare(String(n)))
 		"ruler_died":
 			if variant_key == "you":
-				out["army_lost"] = 1
+				out["ruler_army"] = 1  # summary: an army lost only when no battle card has counted it
 	return out
 
 
@@ -936,7 +938,7 @@ static func danger_needs(state: GameState, viewer: String) -> Array:
 			var text := String(d.text)
 			if bool(d.ruler):
 				text += " " + Forecast.ruler_loss_short(state, viewer)
-			out.append({"key": "danger.%s.%s" % [String(pid), String(d.faction)], "kind": "danger", "text": text, "province": String(pid),
+			out.append({"key": "danger.%s.%s" % [String(pid), String(d.faction)], "kind": "danger", "text": text, "short": String(d.get("text_short", d.text)), "province": String(pid),
 				"codex": "battle_odds", "variant": "danger"})
 	return out
 
@@ -1061,6 +1063,7 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 	var won := 0
 	var lost := 0
 	var armies := 0
+	var ruler_armies := 0
 	var provinces := 0
 	var lost_places := []
 	var units := []
@@ -1073,6 +1076,7 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 			"lost":
 				lost += 1
 		armies += int(facts.get("army_lost", 0))
+		ruler_armies += int(facts.get("ruler_army", 0))
 		provinces += int(facts.get("province", 0))
 		if not String(facts.get("lost_place", "")).is_empty():
 			lost_places.append(String(facts.lost_place))
@@ -1081,6 +1085,8 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 		var rival := String(facts.get("seen_capture", ""))
 		if not rival.is_empty():
 			abroad[rival] = int(abroad.get(rival, 0)) + 1
+	if lost == 0:  # players, round 1: "3 armies lost" by a player who had two; the battle's own count already has the fallen ruler's
+		armies += ruler_armies
 	var chips := []
 	if won > 0:
 		chips.append({"text": "%d %s won" % [won, "battle" if won == 1 else "battles"], "tone": "good", "tip": "Battles you fought and won this turn."})
@@ -1102,14 +1108,14 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 	for fid in factions:
 		var n := int(abroad[fid])
 		chips.append({"text": "%s +%d %s" % [_short_name(state, String(fid)), n, "province" if n == 1 else "provinces"], "tone": "",
-			"tip": "Provinces a rival took that you saw."})
+			"tip": "Provinces a rival took, or that swore fealty to it, that you saw."})
 	var gold := {}
 	for e in report.get("events", []):
 		if String(e.get("type", "")) == "income" and _first_faction(e) == viewer:
 			var n: Dictionary = e.get("numbers", {})
 			if n.has("gold_before") and n.has("gold_after"):
-				gold = {"text": "Gold %d → %d, +%d a turn" % [int(n.gold_before), int(n.gold_after), int(n.get("income", 0))],
-					"tip": "Your gold at the start of the income phase and after it, and what your provinces pay each turn."}
+				gold = {"text": "Gold %d → %d, +%d income" % [int(n.gold_before), int(n.gold_after), int(n.get("income", 0))],
+					"tip": "Your gold at the start of the income phase and after it, and what your provinces paid last turn. The number at the top left is what they pay next."}
 	return {"chips": chips, "gold": gold, "empty": chips.is_empty() and gold.is_empty()}
 
 

@@ -501,7 +501,7 @@ func test_the_summary_line_counts_what_happened() -> void:
 	assert_true(texts.has("+2 provinces"), "Wildmoor and Deepwood: %s" % [texts])
 	assert_false(sum.gold.is_empty(), "the gold line")
 	var income: Variant = t.report.events.filter(func(e): return e.type == "income" and e.factions[0] == CROWN)[0]
-	assert_eq(sum.gold.text, "Gold %d → %d, +%d a turn" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 a turn")
+	assert_eq(sum.gold.text, "Gold %d → %d, +%d income" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 income")
 	var rival := ChronicleModel.summary(ChronicleModel.build(t.report, t.state, CLANS), t.report, t.state, CLANS)
 	var rt: Variant = rival.chips.map(func(c): return String(c.text))
 	assert_true(rt.has("1 battle won"), "the Clans: %s" % [rt])

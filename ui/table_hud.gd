@@ -178,6 +178,7 @@ func add_system_button(id: String, button: Button) -> Button:
 			system_row.remove_child(old)
 		old.queue_free()
 	_system[id] = button
+	button.set_meta(FactionSkin.NO_CREST_META, true)  # no flame over the realm plaque's gold line, just above (players, round 1)
 	button.focus_mode = Control.FOCUS_NONE
 	_give_icon(id, button)
 	if button.get_parent() != system_row:

@@ -1587,6 +1587,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
+	if map.move_armed() and map.hover_panel != null and map.hover_panel.visible:
+		# Players, round 1 (all three): choosing where to march, the hover box covered the provinces to choose from. The forecast is in the
+		# card; the box says only what the place is (its first two paragraphs).
+		return "\n".join(overlay.province_tooltip(pid).split("\n\n").slice(0, 2)).replace("Click for its card; double-click to glide there.", "").strip_edges()
 	return BoardOverlay.without_marks(overlay.province_tooltip(pid))  # newcomer round 17: it hid the neighbours; the plate and the "?" keep the marks
 
 

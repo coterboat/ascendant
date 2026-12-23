@@ -175,17 +175,8 @@ func _row(s: Dictionary) -> PanelContainer:
 		badge.name = "Number"
 		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(badge)
-		if int(s.get("count", 1)) > 1:  # a group: its first number on the badge, the rest in words ("2–3")
+		if int(s.get("count", 1)) > 1:  # a group: its first number on the badge, all of them in its hover (players, round 1: "4 –5 Recruit Tuskers ×2" read as a sum)
 			badge.tooltip_text = "Orders %s" % String(s.span)
-			var more := Label.new()
-			more.name = "Span"
-			more.text = String(s.span).substr(str(int(s.number)).length())
-			more.add_theme_font_override("font", UiFonts.number())
-			more.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
-			more.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
-			more.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			more.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			line.add_child(more)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL

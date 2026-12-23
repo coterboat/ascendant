@@ -1550,13 +1550,27 @@ func _want_odds_mark(st: GameState, a: Army) -> void:
 		return
 	if Vision.is_memory(a) or (Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR):
 		return
-	var key := odds_key(st, mine, a)
+	var key := odds_key(st, mine, a) + "|" + ",".join(odds_party(mine.id, a.location))
 	if _odds_marks.has(key):
 		_apply_odds_mark(a.id, String(_odds_marks[key]), mine)
 		return
 	if not _odds_queue.any(func(j): return j[2] == key):
 		_odds_queue.append([mine.id, a.id, key])
 	_drain_odds.call_deferred()
+
+
+## Your armies whose march to `to` the mark speaks for: the selected one and every one already ordered there, as the march's own forecast
+## counts them (OrdersController._odds_for). Players, round 1 (two of three): the card said "likely win" and the mark on the same garrison "✕",
+## because the mark sent the selected army alone.
+func odds_party(mine_id: String, to: String) -> Array:
+	var ids := [mine_id]
+	var orders = board.map.get("orders")
+	if orders is OrdersController:
+		for o in (orders as OrdersController).orders():
+			if o is MoveOrder and o.to == to and not ids.has(o.army_id):
+				ids.append(o.army_id)
+	ids.sort()
+	return ids
 
 
 static func odds_key(st: GameState, mine: Army, a: Army) -> String:
@@ -1623,7 +1637,7 @@ func _work_one_odds() -> bool:
 	var rival: Army = st.find_army(String(job[1])) if st != null else null
 	if mine == null or rival == null or board.map.selected_army_id != mine.id:
 		return true
-	var odds := Forecast.battle_odds(st, mine.owner, [mine.id], rival.location)
+	var odds := Forecast.battle_odds(st, mine.owner, odds_party(mine.id, rival.location), rival.location)
 	if bool(odds.get("ok", false)) and odds.has("label"):
 		_odds_marks[String(job[2])] = String(odds.label)
 		_apply_odds_mark(rival.id, String(odds.label), mine)
@@ -1644,6 +1658,9 @@ func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(pc.get_child(0) as Control).add_child(mark)
 	var who := TurnReportText.army_name(board.map.state, mine.id, mine.owner)
+	var party := odds_party(mine.id, String(board.map.state.find_army(rival_id).location)).size() if board.map.state.find_army(rival_id) != null else 1
+	if party > 1:
+		who += " and the %s already ordered there" % ("army" if party == 2 else "%d armies" % (party - 1))
 	pc.tooltip_text = capped_plate_tip("%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text])
 
 

@@ -88,8 +88,36 @@ static func _rituals_text(state: GameState, fid: String) -> String:
 	return text
 
 
+## The card's own words, a line a term: what to do about it. The numbers (lines()) are each line's hover, the rest is its codex page.
+## Players, round 1: "a wall of about 200 words before I've seen the map". A term with no line here (Rising and falling) is in the
+## Flame line's hover.
+static func glances(state: GameState, fid: String) -> Dictionary:
+	var f := state.find_faction(fid)
+	return {
+		"Flame": "a win feeds an army's flame, a turn without a battle starves it. A high flame hits harder.",
+		"Guttering": "at flame 0 an army bleeds until it wins.",
+		"Harbours": "to rest without losing flame, wait in a fort of yours%s." % (" or on land of yours that has turned to wax" if MarkRules.has_marks(fid) else ""),
+		"The Wake": "land you hold turns to wax, and later the dead rise there to fight for you.",
+		"The dead rise": "win a battle and some of the fallen join you.",
+		"The unburied": "the fallen lie where they fell, for you to raise.",
+		"Rituals": "map magic, cast by %s." % (RulerRules._cap(RulerRules.current_name(state, fid)) if f != null and f.has_ruler() \
+			and not (MagicRules.ruler_magic(f.ruler_type).get("schools", []) as Array).is_empty() else "your mages"),
+	}
+
+
 static func bbcode(state: GameState, fid: String) -> String:
 	var rows := PackedStringArray()
-	for l in lines(state, fid):
-		rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(l.text).replace("[", "[lb]")])
+	var all := lines(state, fid)
+	var short := glances(state, fid)
+	for l in all:
+		var term := String(l.term)
+		if not short.has(term):
+			continue
+		var full := String(l.text)
+		if term == "Flame":
+			for other in all:
+				if String(other.term) == "Rising and falling":
+					full += " " + RulerRules._cap(String(other.text))
+		rows.append("[url=%s]%s[/url]: [hint=%s]%s[/hint]" % [String(l.key), term, TooltipText.wrap_text(RulerRules._cap(full)).replace("[", "(").replace("]", ")"),
+			String(short[term])])
 	return "\n".join(rows)

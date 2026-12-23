@@ -296,7 +296,8 @@ func _refresh_column() -> void:
 	column.show_state({"cards": cards, "summary": summary if not seat.is_empty() else {}, "sort": settings.sort, "hidden": settings.hidden,
 		"counts": counts, "hidden_count": everything.size() - list.size(), "dismissed_count": _dismissed_now().size(),
 		"auto_open": settings.auto_open, "empty": _empty_text(), "highlight": battle_highlight if not seat.is_empty() else {}})
-	markers.set_markers(markers_now if column.visible else [])
+	# Players, round 1 (two of three): on the Plan the board wore the news's numbers and the orders' numbers at once, in the same gilt discs.
+	markers.set_markers(markers_now if column.visible and column.current_tab() != "plan" else [])
 
 
 func _dismissed_now() -> Array:

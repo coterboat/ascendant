@@ -382,7 +382,9 @@ static func _research_fields(out: Dictionary, n: Dictionary, fid: String, v: Str
 			out["next_line"] = "Next: %s." % AscensionRules.node_name(target)
 			out["next_action"] = ""
 		elif not AscensionRules.all_complete(state, fid):
-			out["next_line"] = "Nothing is queued behind it."
+			# players, round 1: "Nothing is queued behind it" stood beside the chip's "Research: Forest Stride · auto"
+			var on := AscensionRules.carry_on(state, fid)
+			out["next_line"] = "Nothing is queued behind it." if on.is_empty() else "Unless you choose: %s next." % AscensionRules.node_name(on)
 			out["next_action"] = "research"
 		else:
 			out["next_action"] = ""

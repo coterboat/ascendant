@@ -559,7 +559,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	for ut in kinds:
 		var b := Button.new()
 		b.name = "Hire_%s" % ut.id.validate_node_name()
-		b.text = "%s\n%d gold" % [ut.name, orders.recruit_cost(ut.id)]
+		b.text = "%s\n%d gold\nleads %d" % [ut.name, orders.recruit_cost(ut.id), int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER))]  # players, round 1: the one thing to choose by
 		var fc: Dictionary = Forecast.recruit_at(view, viewing_faction_id, ut.id, at, orders.orders()) if state.sieges \
 			else Forecast.recruit(view, viewing_faction_id, ut.id, orders.orders())
 		var refused: bool = place_ok and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
@@ -573,6 +573,10 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 			if not hire_refused:
 				hire_refused = true  # one line for the row: the kinds share their reasons (one a turn; nowhere to lead)
 				notes.append(_add_reason.bind(ut, String(fc.reason)))
+		elif not fc.ok:  # players, round 1 (two of three): the unit rows greyed for want of gold and the commanders beside them did not
+			b.disabled = true
+			tip = refused_tip("Not enough gold for %s %s" % ["an" if "AEIOU".contains(ut.name.left(1)) else "a", ut.name],
+				"Needs %d gold: %s." % [orders.recruit_cost(ut.id), orders.spendable_sum()], tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id, false)
 		# three to a row: the face above, then the name and the price, whole
@@ -582,7 +586,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		b.add_theme_constant_override("icon_max_width", 40)
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", UiPalette.GILT)
-		b.custom_minimum_size = Vector2(0, 92 if kinds.size() <= 3 else 108)
+		b.custom_minimum_size = Vector2(0, 110 if kinds.size() <= 3 else 126)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if kinds.size() > 3 else TextServer.AUTOWRAP_OFF  # four to a row: a long name takes two lines
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link(b, OfficerRules.CODEX)
@@ -615,4 +619,4 @@ var hire_refused := false
 ## A commander kind in a line: "+2 morale while it stands · Inspire: +2 morale".
 static func hire_line(ut: UnitType) -> String:
 	var short := OfficerRules.trait_short(ut.trait_id)
-	return "+%d morale while it stands · %s%s" % [AutoBattleResolver.COMMANDER_MORALE, ut.trait_id, ": %s" % short if not short.is_empty() else ""]
+	return "Leads %d units · +%d morale while it stands · %s%s" % [int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER)), AutoBattleResolver.COMMANDER_MORALE, ut.trait_id, ": %s" % short if not short.is_empty() else ""]

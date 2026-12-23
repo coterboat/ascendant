@@ -401,8 +401,8 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 	var out := PackedStringArray()
 	for side in report.get("sides", []):
 		var fid := String(side.get("faction", ""))
-		if fid == viewer or fid.is_empty():
-			continue
+		if fid == viewer or fid.is_empty() or fid == IndependentData.FACTION_ID:  # everyone knows the neutral garrisons, fog or no fog:
+			continue  # "You hadn't seen this army of the Free Holds" was eleven lines of a seven-turn game (players, round 1)
 		var truth := {}
 		var names := {}
 		for u in side.get("roster", {}).get("units", []):

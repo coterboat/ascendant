@@ -1979,6 +1979,8 @@ static func cost_words(odds: Dictionary) -> String:
 	if c.is_empty() or String(odds.get("label", "")) == "likely loss":
 		return ""
 	var fell := int(c.fell)
+	if fell == 0 and int(c.get("most", 0)) > 0:  # players, round 1: "no fighter falls", and one did
+		return "if you win, most likely no fighter falls, at worst %d (you lose about %d%% of your hit points; the wounded stay wounded)" % [int(c.most), int(c.hp_pct)]
 	if fell == 0:
 		return "if you win, no fighter falls (you lose about %d%% of your hit points; the wounded stay wounded)" % int(c.hp_pct)
 	return "if you win, %s (you lose about %d%% of your hit points)" % [fall_words(fell, int(c.fighters)), int(c.hp_pct)]
@@ -1995,6 +1997,8 @@ static func cost_short(odds: Dictionary) -> String:
 	if cost_words(odds).is_empty():
 		return ""
 	var fell := int(odds.cost.fell)
+	if fell == 0 and int(odds.cost.get("most", 0)) > 0:
+		return "0 to %d %s" % [int(odds.cost.most), "falls" if int(odds.cost.most) == 1 else "fall"]
 	return "no fighter falls" if fell == 0 else "~%d of %d %s %s" % [fell, int(odds.cost.fighters),
 		"fighter" if int(odds.cost.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
 

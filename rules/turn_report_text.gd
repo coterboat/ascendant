@@ -740,7 +740,7 @@ static func _rejected_recruit(e: Dictionary, order: Dictionary, index: int, fid:
 	var had := -1
 	if code == "not_enough_gold":
 		# The reason was written when the recruit was paid for, with that moment's price and gold (TurnResolver.check_recruit).
-		var m := RegEx.create_from_string("^(.+) cost (\\d+) gold, but you only have (\\d+) gold left\\.$").search(reason)
+		var m := RegEx.create_from_string("^(.+) costs? (\\d+) gold, but you only have (\\d+) gold left\\.$").search(reason)
 		if m != null:
 			unit = m.get_string(1)
 			cost = int(m.get_string(2))
@@ -803,7 +803,7 @@ static func _recruit_order_name(index: int, unit: String, fid: String, at: Strin
 
 
 static func _rejected_unit_name(e: Dictionary, s: GameState) -> String:
-	var m := RegEx.create_from_string("^(.+) cost \\d+ gold, but you only have \\d+ gold left\\.$").search(String(e.get("reason", "")))
+	var m := RegEx.create_from_string("^(.+) costs? \\d+ gold, but you only have \\d+ gold left\\.$").search(String(e.get("reason", "")))
 	if m != null:
 		return m.get_string(1)
 	return _unit_type_name(s, String(e.order.get("unit_type", "")))

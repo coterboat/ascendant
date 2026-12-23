@@ -1153,6 +1153,7 @@ func _build() -> void:
 	tree_holder.add_child(links)
 	tree_holder.move_child(links, 0)  # under the cards
 	tree_box.resized.connect(links.queue_redraw)
+	tree_box.sort_children.connect(func(): links.queue_redraw.call_deferred())  # a tab's new cards take their places a frame later (players, round 1: broken lines)
 	var side_panel := PanelContainer.new()
 	side_panel.name = "Sidebar"
 	side_panel.custom_minimum_size = Vector2(SIDEBAR_WIDTH, 0)

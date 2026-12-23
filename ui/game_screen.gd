@@ -1035,11 +1035,13 @@ func announce_dangers() -> String:
 	var ruler_cost := Forecast.ruler_loss_short(seen, fid)
 	var lines := []
 	for n in needs:
-		var t := String(n.text)
-		if not ruler_cost.is_empty() and t.ends_with(" " + ruler_cost):
-			t = t.trim_suffix(" " + ruler_cost) + " Your ruler fights there."
+		# Players, round 1: two dangers in full were a wall of about 120 words over the province card. A line each, the short one the army
+		# card says; the numbers, the ranges and the kinds are in the Chronicle's Needs you.
+		var t := String(n.get("short", n.text)).replace(" could attack here.", " could attack %s." % seen.find_province(String(n.province)).name)
+		if not ruler_cost.is_empty() and String(n.text).ends_with(" " + ruler_cost):
+			t += " Your ruler fights there."
 		lines.append(t)
-	var text := "%s\nMove armies in or out before you end the turn. What it costs: the Chronicle's Needs you." % " ".join(lines)
+	var text := "%s\nMove armies in or out before you end the turn. All the numbers: the Chronicle's Needs you." % "\n".join(lines)
 	var title := WarHorn.headline(horns)
 	_add_notice(title if not title.is_empty() else "Danger at %s" % RulerRules._and_list(places), text)
 	if not title.is_empty():
@@ -1238,6 +1240,11 @@ func _announce_out_watch() -> void:
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
 func _add_notice(title: String, text: String) -> void:
 	_bind()
+	if _notice_offer == "skip_playback":  # news outranks the offer: it steps down and is made on a turn with nothing to tell (players, round 1:
+		GameSettings.reset_hint(SKIP_OFFER_HINT)  # "Skip playbacks? · War horn ..." in one card, and its button gone)
+		_skip_streak = SKIP_OFFER_AFTER
+		notice_panel.visible = false
+		_notice_offer = ""
 	if notice_panel.visible and not _fog_hint_up and not _primer_up and not notice_label.text.is_empty():
 		var horn := not notice_title.tooltip_text.is_empty()  # the war horn's notice, stacked on: its headline keeps its hover
 		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
@@ -2832,7 +2839,7 @@ func _build_notice() -> void:
 	notice_links.add_theme_color_override("default_color", UiPalette.TEXT_PRIMARY)
 	notice_links.add_theme_color_override("meta_color", UiPalette.LINK)
 	notice_links.meta_clicked.connect(func(meta: Variant): open_codex(String(meta)))
-	notice_links.tooltip_text = TooltipText.plain("Your people", "Click a word to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.tooltip_text = TooltipText.plain("Your people", "Hover a line for its numbers, or click a word to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
 	notice_links.visible = false
 	column.add_child(notice_links)
 
@@ -3033,6 +3040,8 @@ func note_playback(skipped: bool) -> bool:
 	_skip_streak += 1
 	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
+	if turn_notice_up():
+		return false  # not on top of the turn's news: the next quiet turn
 	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
 	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)
 	_notice_offer = "skip_playback"

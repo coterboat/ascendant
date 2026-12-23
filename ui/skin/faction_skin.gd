@@ -21,11 +21,13 @@ const BOX_NAMES: Array[StringName] = [&"panel", &"normal", &"hover", &"pressed",
 	&"tab_selected", &"tab_unselected", &"tab_hovered", &"grabber", &"grabber_highlight", &"grabber_pressed", &"scroll", &"separator"]
 const OFF_META := &"skin_off"
 ## 12-23 (the play branch), three more marks a screen may leave for the look, all set before the control enters the tree:
-##   "skin_no_crest" on a panel: no crest on its top edge (its title runs under where the crest would hang)
+##   "skin_no_foot" beside "skin_no_crest" on a panel: no wax hangs from its foot (a row of buttons stands right under it)
+##   "skin_no_crest" on a panel or button: no crest (or lit flame) on its top edge (words stand where it would hang)
 ##   "skin_picture" on a button: its icon is a picture (a portrait), not a glyph, and is never re-inked
 ##   "skin_over" on a control, a BaseButton: the control's words lie over that button without being its children (a row whose
 ##               button fills it); they are inked for the button's face (its pressed one when it is pressed), not the panel's
 const NO_CREST_META := &"skin_no_crest"
+const NO_FOOT_META := &"skin_no_foot"
 const PICTURE_META := &"skin_picture"
 const OVER_META := &"skin_over"
 
@@ -155,23 +157,30 @@ static func set_enabled(on: bool) -> void:
 	enabled = on
 
 
+const PREVIEW_BOXES := {&"font_color": &"normal", &"font_hover_color": &"hover", &"font_pressed_color": &"pressed", &"font_focus_color": &"normal",
+	&"font_hover_pressed_color": &"hover_pressed"}
+
+
 ## Shows a faction's look on one button, whatever look is on screen (the new game screen's faction pickers, before any game): its
 ## normal, hover and pressed boxes become the theme's buttons as `faction_id` draws them. "" or a faction without a look, or looks
 ## switched off, gives the button back its own boxes. The button is marked "skin_off", so the layer itself leaves it alone.
 static func wear_preview(button: Control, faction_id: String) -> void:
 	button.set_meta(OFF_META, true)
 	var base := ThemeDB.get_project_theme()
-	for box_name in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+	for box_name in [&"hover", &"pressed", &"hover_pressed", &"normal"]:  # normal last: the inks below then read every state's own box
 		var flat := SkinBox.flat_of(base.get_stylebox(box_name, &"Button")) if base != null else null
 		if enabled and flat != null and SkinData.has_look(faction_id):
 			button.add_theme_stylebox_override(box_name, SkinBox.wrap(flat, faction_id))
-			for colour_name in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:  # the seat's colour, inked for the face
+			for colour_name in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:  # the seat's colour, inked for the face
 				var kept: Dictionary = button.get_meta(&"skin_preview_ink", {})
 				if not kept.has(colour_name) and button.has_theme_color_override(colour_name):
 					kept[colour_name] = button.get_theme_color(colour_name)
 					button.set_meta(&"skin_preview_ink", kept)
 				if kept.has(colour_name):
-					button.add_theme_color_override(colour_name, SkinData.ink(faction_id, "raised", kept[colour_name]))
+					# each state's text on its own box: the Crown's held-down box is vellum while its button is blue (players, round 1:
+					# "white on parchment, barely readable" in the open picker)
+					var on := button.get_theme_stylebox(PREVIEW_BOXES[colour_name])
+					button.add_theme_color_override(colour_name, SkinData.ink(faction_id, (on as SkinBox).kind if on is SkinBox else "raised", kept[colour_name]))
 		elif button.has_theme_stylebox_override(box_name):
 			button.remove_theme_stylebox_override(box_name)
 			var kept: Dictionary = button.get_meta(&"skin_preview_ink", {})
@@ -270,9 +279,23 @@ static func build_theme(base: Theme, faction_id: String) -> Theme:
 			if item[1] == "PopupMenu" and item[0] == "panel":
 				flat.set_border_width_all(2)
 			out.set_stylebox(item[0], item[1], flat)
+	# The Codex's list of entries had no box of its own: brown ink on the engine's grey (players, round 1: "barely readable").
+	for item in [["panel", list.ground], ["selected", (list.ground as Color).lightened(0.2)], ["selected_focus", (list.ground as Color).lightened(0.2)],
+			["hovered", (list.ground as Color).lightened(0.1)]]:
+		var row := engine.get_stylebox(item[0], "ItemList").duplicate() as StyleBoxFlat if engine != null and engine.has_stylebox(item[0], "ItemList") else null
+		if row != null:
+			row.bg_color = item[1]
+			out.set_stylebox(item[0], "ItemList", row)
 	for colour in [["font_color", UiPalette.TEXT_PRIMARY], ["font_hover_color", UiPalette.TEXT_PRIMARY], ["font_disabled_color", UiPalette.TEXT_DISABLED],
 			["font_separator_color", UiPalette.TEXT_SECONDARY], ["font_accelerator_color", UiPalette.TEXT_SECONDARY]]:
 		out.set_color(colour[0], "PopupMenu", SkinData.ink(faction_id, dark, colour[1]))
+	for state in ["normal", "read_only"]:
+		var field := engine.get_stylebox(state, "LineEdit").duplicate() as StyleBoxFlat if engine != null and engine.has_stylebox(state, "LineEdit") else null
+		if field != null and not base.has_stylebox(state, "LineEdit"):
+			field.bg_color = list.ground
+			out.set_stylebox(state, "LineEdit", field)
+	for colour in [["font_color", UiPalette.TEXT_PRIMARY], ["font_hovered_color", UiPalette.TEXT_PRIMARY], ["font_selected_color", UiPalette.GILT]]:
+		out.set_color(colour[0], "ItemList", SkinData.ink(faction_id, dark, colour[1]))
 	return out
 
 
@@ -285,6 +308,18 @@ func _hook_button(b: BaseButton) -> void:
 	b.mouse_entered.connect(_on_button_warm.bind(b, true))
 	b.mouse_exited.connect(_on_button_warm.bind(b, false))
 	b.button_up.connect(_on_button_let_go.bind(b))
+	b.toggled.connect(func(_on: bool): _redress_words(b))
+
+
+## The words standing on a toggle are read against the box of its new state.
+func _redress_words(b: BaseButton) -> void:
+	if not is_instance_valid(b) or b.get_child_count() == 0 or _is_off(b):
+		return
+	_busy = true
+	for child in b.find_children("*", "Control", true, false):
+		if not _is_off(child):
+			_dress_text(child)
+	_busy = false
 
 
 ## The look on now has something that moves (a melting look, or one with a "motion") and the player has not asked for stillness.
@@ -415,7 +450,7 @@ func _dress_boxes(c: Control) -> void:
 			# own (an outline) takes the accent of the face it stands on. The end-turn seal is the look's showpiece.
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
 			if role.is_empty() and c.has_meta(NO_CREST_META):
-				role = "plain"  # 12-23: a panel whose own title runs across the middle of its top edge hangs no crest there
+				role = "bare" if c.has_meta(NO_FOOT_META) else "plain"  # 12-23: a panel whose own title runs across the middle of its top edge hangs no crest there
 			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)
 			fresh.quiet = hush and fresh.kind == "raised"
 			c.add_theme_stylebox_override(box_name, fresh)
@@ -445,9 +480,12 @@ func _on_panel_shown(c: Control) -> void:
 ## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured
 ## chip: text on it is left alone), "" when it draws none.
 func own_face(n: Node) -> String:
+	if not faction.is_empty() and (n is ItemList or (n is LineEdit and not n.has_theme_stylebox_override(&"normal"))):
+		return "other"  # build_theme gives a list and a text field their own dark box and light text
 	if n is Control:
 		var c := n as Control
-		for box_name in [&"panel", &"normal"]:
+		# a toggle that is held down stands on its pressed box, and so does the word on it (players, round 1: the battle's "Why" tab)
+		for box_name in [&"panel", &"pressed" if c is BaseButton and (c as BaseButton).toggle_mode and (c as BaseButton).button_pressed else &"normal"]:
 			if c.has_theme_stylebox_override(box_name):
 				var box := c.get_theme_stylebox(box_name)
 				if box is SkinBox:

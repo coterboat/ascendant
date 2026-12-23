@@ -579,6 +579,20 @@ func swap_seats() -> void:
 	_refresh()
 
 
+var _picks_shown := []  ## each seat's pick at the last _refresh: what a seat had before the person changed it
+
+
+## A person picked a faction for seat `i` (0-based) from its list. When another seat in the game had it, the two trade, so there is no
+## error to clear by hand (players, round 1: "Why not just swap?").
+func _take_faction(i: int) -> void:
+	var was := int(_picks_shown[i]) if i < _picks_shown.size() else -1
+	if i < seat_count() and was >= 0 and was < seat_pickers[i].item_count:
+		for j in seat_count():
+			if j != i and seat_pickers[j].selected == seat_pickers[i].selected:
+				seat_pickers[j].select(was)
+	_refresh()
+
+
 ## Sets the faction of `seat` (1-based). Returns false, changing nothing, for an unknown seat or faction.
 func select_faction(seat: int, faction_id: String) -> bool:
 	var index := faction_ids().find(faction_id)
@@ -1011,6 +1025,7 @@ func _refresh() -> void:
 		pace_picker.disabled = not pace_matters()
 	if research_picker != null:
 		research_picker.disabled = not paths_on()
+	_picks_shown = seat_pickers.map(func(p): return p.selected)
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1382,9 +1397,9 @@ func _build() -> void:
 		picker.name = "FactionPicker"
 		picker.custom_minimum_size = Vector2(320, 44)
 		picker.add_theme_font_size_override("font_size", 22)
-		picker.item_selected.connect(func(_index: int): _refresh())
+		picker.item_selected.connect(func(_index: int): _take_faction(i))
 		# The picked faction reads in the seat's colour, the colour it will have in the game.
-		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			picker.add_theme_color_override(state_name, UiPalette.seat_color(i).lightened(0.3))
 		row.add_child(picker)
 		seat_pickers.append(picker)
@@ -1452,7 +1467,7 @@ func _build() -> void:
 	swap_button.text = "Swap seats"
 	swap_button.custom_minimum_size = Vector2(170, 38)
 	swap_button.add_theme_font_size_override("font_size", 18)
-	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer. With three players, every faction moves one seat on."
+	swap_button.tooltip_text = TooltipText.plain("Swap seats", "Player 1 and Player 2 trade factions; each seat keeps its colour and its player. With three players, every faction moves one seat on.")
 	swap_button.pressed.connect(swap_seats)
 	seats_head.add_child(swap_button)
 

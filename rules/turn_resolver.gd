@@ -360,7 +360,7 @@ static func check_recruit(state: GameState, faction_id: String, order, gold_avai
 			return _reject("needs_mark_stage", poured)
 	var price := RulerRules.recruit_price(state, faction_id, ut)
 	if price > gold_available:
-		return _reject("not_enough_gold", "%s cost %d gold, but you only have %d gold left." % [ut.name, price, gold_available])
+		return _reject("not_enough_gold", "%s %s %d gold, but you only have %d gold left." % [ut.name, "cost" if ut.name.ends_with("s") or ut.name.ends_with("men") else "costs", price, gold_available])
 	return {}
 
 
