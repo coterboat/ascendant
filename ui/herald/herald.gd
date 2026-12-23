@@ -12,6 +12,7 @@ extends RefCounted
 ##   tone      "good", "bad" or "": the medallion's ring
 ##   title     a few words; lines  one or two short sentences, never more (the owner's loudest note: too much text on screen)
 ##   image     a NoticeArt medallion key (the painted round images the Chronicle already has), kind its fallback
+##   node      "" or the Oath or transformation it is about: the panel shows that node's picture (PathArt), the research screen's own
 ##   portrait  {} or {"unit": type id, "faction"} / {"ruler": ruler type id, "name"}: a painted card beside the text
 ##   sound     a GameAudio event ("" for none)
 ##   action    "" or "map" (Show me: the map centres on `province`), "battle" (Show me: `battle`'s report), "research" (Choose next)
@@ -137,7 +138,7 @@ static func _panel(type: String, e: Dictionary, index: int, ctx: Dictionary) -> 
 		"kind": String(ChronicleModel.IMAGES.get(String(row[5]), {}).get("kind", "realm")), "sound": String(row[6]),
 		"title": Serial.cap(title), "lines": lines, "portrait": f.get("portrait", {}), "action": action,
 		"action_text": String(ACTION_NAMES.get(action, "")), "province": province, "battle": battle,
-		"faction": String(f.get("faction_id", "")),
+		"faction": String(f.get("faction_id", "")), "node": String(f.get("node_id", "")),
 		"chronicle": "t%d.e%d" % [int(ctx.turn), index] if index >= 0 else ""}
 
 
@@ -289,6 +290,8 @@ static func _research_fields(out: Dictionary, n: Dictionary, fid: String, v: Str
 	if AscensionRules.node_data(nid).is_empty():
 		return
 	out["node"] = AscensionRules.node_name(nid)
+	if AscensionRules.is_oath(nid) or AscensionRules.node_kind(nid) == PathData.TRANSFORMATION:
+		out["node_id"] = nid  # its picture is the research screen's (PathArt), so the moment matches the tree
 	out["node_ref"] = AscensionRules.node_ref(nid)
 	var side := String(n.get("branch", ""))
 	if not side.is_empty():

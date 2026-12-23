@@ -12,6 +12,8 @@ extends Control
 ## breakdown in the tooltip (meta "breakdown"), and every line links its codex entry.
 
 signal confirmed(node_id: String)
+## 12-22: the player confirmed, on this preview, that the Oath goes into the research queue (show_for with `to_queue`).
+signal queue_confirmed(node_id: String)
 signal closed
 signal codex_requested(key: String)
 
@@ -42,10 +44,24 @@ func _init() -> void:
 
 
 ## Shows the preview of the side `node_id` is on, for `fid`, with `orders` (the faction's queued orders).
-func show_for(state: GameState, fid: String, node_id: String, orders: Array = []) -> void:
+## `to_queue` (12-22): the preview is the confirmation of queueing this Oath. An Oath is for the rest of the game, so it never goes
+## into the research queue without this screen: the button reads "Queue the Oath" and emits queue_confirmed.
+func show_for(state: GameState, fid: String, node_id: String, orders: Array = [], to_queue: bool = false) -> void:
 	data = PathView.preview(state, fid, node_id, orders)
+	queue_node = node_id if to_queue and bool(data.get("ok", false)) else ""
 	_fill(state, fid)
+	if not queue_node.is_empty():
+		var check := AscensionRules.check_enqueue(state, fid, queue_node, orders)
+		confirm_button.text = "Queue the Oath"
+		confirm_button.disabled = not check.is_empty()
+		confirm_button.tooltip_text = TooltipText.plain("Queue the Oath", "Puts %s at the end of your research queue. It is sworn when its turn comes, with no further question, and from then %s is closed for the rest of the game. Until then you can take it out of the queue. %s" % [
+			AscensionRules.node_ref(queue_node), AscensionRules.branch_ref(String(data.get("other", ""))), RulesCodex.text("lock_in")])
+		reason_label.text = String(check.reason) if not check.is_empty() else "Queued, it is sworn when its turn comes. You can take it out of the queue until then."
+		reason_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if not check.is_empty() else UiPalette.TEXT_SECONDARY)
 	visible = true
+
+
+var queue_node := ""  # the Oath this preview would queue ("" when it previews an order, as always)
 
 
 func close() -> void:
@@ -407,6 +423,9 @@ func _build() -> void:
 	confirm_button.add_theme_font_size_override("font_size", 18)
 	confirm_button.add_theme_color_override("font_color", UiPalette.GILT)
 	confirm_button.pressed.connect(func():
-		if data.get("ok", false) and data.get("can_confirm", false):
+		if not queue_node.is_empty():
+			if not confirm_button.disabled:
+				queue_confirmed.emit(queue_node)
+		elif data.get("ok", false) and data.get("can_confirm", false):
 			confirmed.emit(String(data.target)))
 	row.add_child(confirm_button)

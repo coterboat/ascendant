@@ -140,11 +140,10 @@ func test_every_card_shows_its_node_state_with_the_plain_reason() -> void:
 				if not String(st.reason).is_empty():
 					assert_true(state_label.tooltip_text.contains(TooltipText.wrap_text(String(st.reason)).split("\n")[0]), "%s's state explains why: %s" % [nid, st.reason])
 				if st.state == AscensionRules.CLOSED:
-					var why := _label_in(panel, nid, "Reason")
-					assert_true(why != null and why.visible, "a closed node shows its reason on the card")
-					if why:
-						assert_eq(why.text, String(st.reason))
-						assert_true(why.text.begins_with("Closed: you swore"), why.text)
+					# 12-22 (too much text): the card says "Closed"; why is one hover away, on the state line and on the name
+					assert_eq(state_label.text, "Closed")
+					assert_true(String(st.reason).begins_with("Closed: you swore"), String(st.reason))
+					assert_true(_label_in(panel, nid, "Name").tooltip_text.replace("\n", " ").contains(String(st.reason).left(40)), "a closed node's reason is on its name's hover")
 				var can: bool = st.state == AscensionRules.AVAILABLE
 				assert_eq(panel.buttons.has(nid) and not panel.buttons[nid].disabled and panel.buttons[nid].text != "What it brings", can,
 					"%s can be chosen exactly when it is available" % nid)

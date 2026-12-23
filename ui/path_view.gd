@@ -83,6 +83,15 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 		"colour": String(AscensionRules.branch_data(side).get("colour", ""))}
 	var st := AscensionRules.node_state(view, fid, nid)
 	var done_turn := AscensionRules.researched_turn(view, fid, nid)
+	# 12-22 (too much text): what the card's face says. "short": one effect line (a transformation: what it brings; an Oath: its
+	# rule, without "Swears to..."). "glance": state and cost in one line. Everything else is the card's hover.
+	var short := String(out.effect)
+	if AscensionRules.node_kind(nid) == PathData.TRANSFORMATION:
+		short = Herald.brings(fid, nid, {}, "", not own)
+	elif out.is_oath:
+		short = Herald._after_first_sentence(short)
+	out["short"] = short if own else their(short)
+	out["glance"] = "Not researched"
 	if not own:
 		out.effect = their(String(out.effect))
 		out.detail = out.effect
@@ -92,11 +101,13 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 			AscensionRules.RESEARCHED:
 				out.state = AscensionRules.RESEARCHED
 				out.state_line = "Researched on turn %d" % done_turn
+				out.glance = "Researched, turn %d" % done_turn
 				out.breakdown = cost_breakdown(nid, "They finished it at the end of turn %d." % done_turn)
 			AscensionRules.CLOSED:
 				out.state = AscensionRules.CLOSED
 				out.reason = their_closed_reason(view, fid)
 				out.state_line = "Closed: they swore the other Oath"
+				out.glance = "Closed"
 				out.breakdown = cost_breakdown(nid, String(out.reason))
 			_:
 				out.state = "unresearched"
@@ -112,13 +123,18 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))]
 			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason))
 			out.number_text = "%d research, paid" % cost
+			out.glance = "Researched, turn %d" % done_turn
 		AscensionRules.CLOSED:
 			out.state_line = "Closed for the rest of the game"
+			out.glance = "Closed"
 			out.detail = out.effect
 			out.breakdown = cost_breakdown(nid, out.reason)
 			out.number_text = "%d research" % cost
 		AscensionRules.NEEDS:
 			out.state_line = _needs_line(view, fid, nid)
+			var any := int(n.get("requires_any", 0))
+			var needs := String(out.state_line) if String(st.code) != "needs_two" else "Needs %d more nodes" % maxi(1, any - ordinary_done(view, fid))
+			out.glance = needs
 			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
 			out.breakdown = cost_breakdown(nid, out.reason)
 			out.number_text = "%d research" % cost
@@ -129,6 +145,8 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
 			out.breakdown = Breakdown.research_progress(state, fid, orders, nid)
 			out.number_text = "%d research · %s" % [cost, eta_words(int(fc.eta), int(fc.done_turn), view.current_turn)]
+			var when := "never" if int(fc.eta) < 0 else ("this turn" if int(fc.eta) == 1 else "turn %d" % int(fc.done_turn))
+			out.glance = "%s%s" % ["Researching · " if out.state == AscensionRules.RESEARCHING else "Done ", when]
 			if out.state == AscensionRules.RESEARCHING:
 				out.state_line = "Researching%s" % (" (chosen this turn)" if out.queued else "")
 				out.can_research = false
