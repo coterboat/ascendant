@@ -390,6 +390,12 @@ func preview_move(province_id: String) -> String:
 	if orders and army and army.owner == viewing_faction_id and army.location != province_id \
 			and state.find_province(province_id) != null:
 		var glance := MoveGlance.build(orders, army.id, province_id)
+		# Playtest note 5 (12-22): hovering the province an army is already ordered to showed "can't be ordered: it already has a move
+		# order" in red. It shows that order's own glance instead.
+		for i in orders.orders().size():
+			var queued = orders.orders()[i]
+			if queued is MoveOrder and queued.army_id == army.id and queued.to == province_id:
+				glance = MoveGlance.for_order(orders, i)
 		text = String(glance.full)
 		hover_panel.show_glance(glance, request_codex)
 	if text.is_empty():
@@ -1075,9 +1081,7 @@ func _update_realm_plaque() -> void:
 	# Without a faction (game over, spectator) the gold label is hidden, so the plaque has no empty gap.
 	gold_label.visible = f != null
 	if f:
-		var g := Breakdown.gold(state, viewing_faction_id)
 		_update_gold_label()
-		CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)
 	else:
 		gold_label.text = ""
 		gold_label.tooltip_text = ""
@@ -1414,6 +1418,7 @@ func _update_gold_label() -> void:
 	else:
 		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
 		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+	CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)  # the hover ends with its codex entry, whichever it is
 
 
 ## An accepted order (`reason` empty): order_queued, then `follow` (march, recruit) just after it.
