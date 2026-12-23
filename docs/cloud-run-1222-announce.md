@@ -180,3 +180,6 @@ research pool so the Oath falls on turn 3; pictures 6 and 7 are four made-up eve
   `tools/compile_check.gd`: 685 scripts, 0 failed. Baseline was 2,650; the 33 new tests are this lane's.
 - The run before it failed 2 (`test_screens_fit`): the new Settings row made the settings panel too tall at 1280x720. The row moved
   to the right-hand column (under the battle settings) and the run above is the one after that.
+- After section C (path pictures, the card cut, the Oath preview): **2,689 passed, 0 failed, 246 of 246 files**. The run before it
+  failed 2, both mine: Close moved between the path tab and the Magic tab (the banner made one header taller; the header now keeps
+  one height), and a fit test measured the footer line that is gone.
