@@ -247,6 +247,8 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in fog_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
+	if defense_on(options):
+		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -263,12 +265,19 @@ static func _legacy_seats(seat_factions: Array) -> bool:
 ## GameScreen.starting_state builds it: GameState.create with the systems `options` asks for and each seat's build rolled with
 ## AIPlayer.choose_build, the first draw of its policy RNG (as AISeat rolls it), or forced by "builds". null, with the reasons
 ## filed in `result`, when the game can't be built (a faction that can't play a system yet says so).
+## 12-22: whether a game plays province defense (DefenseRules): `options` {"defense": bool}, else ASCENDANT_DEFENSE=1. Off when
+## neither says so, whatever the game's own default is, so every recorded game and fixture replays as it was recorded.
+static func defense_on(options: Dictionary) -> bool:
+	return true if options.get("defense", OS.get_environment("ASCENDANT_DEFENSE") == "1") else false
+
+
 static func _seated_start(game_seed: int, seat_factions: Array, options: Dictionary, rngs: Array, result: Dictionary) -> GameState:
 	var magic: bool = options.get("magic", false)
 	var paths: bool = options.get("paths", false) or magic
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
+		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST")))}  # 12-22: the bench plays a harvest design by the environment
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
@@ -730,6 +739,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
+				and not (DefenseRules.in_play(state) and type == "defense_raised") \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
@@ -750,7 +760,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			if numbers.has("red_harvest"):
 				var winner := str(numbers.get("winner", ""))
 				harvested[winner] = int(harvested.get(winner, 0)) + int(numbers.red_harvest)
-		elif (type == "recruited" or type == "construction_started") and not fids.is_empty():
+		elif (type == "recruited" or type == "construction_started" or type == "defense_raised") and not fids.is_empty():
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("cost", 0))  # M3c: Fortify orders are paid too
 		elif type == "harvest" and not fids.is_empty():  # 12-22: the dead raised for gold (DeadRules)
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
