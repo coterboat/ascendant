@@ -148,6 +148,10 @@ func _run() -> void:
 		var g := _play(40, NeutralRules.LANDMARK_FOUND)
 		if int(g.first) > 0:
 			var d: GameScreen = await _open(g.record, int(g.first), String(g.by))
+			d._on_notice_ok()
+			d.herald_hud._loaded_turn = 0  # a loaded game does not repeat its turn's panels; the picture wants the one the finder saw
+			d.herald_hud.announce()
+			await _frames(30)
 			await _shot("found")
 			d.free()
 	quit(0)
