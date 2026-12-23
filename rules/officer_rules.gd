@@ -31,7 +31,7 @@ static func setup(state: GameState) -> void:
 	state.officers = true
 	for f in state.factions:
 		if f.officer_types.is_empty():
-			f.officer_types = make_types(f.id)
+			f.officer_types = make_types(f.id, state.casters)
 			for kind in f.officer_types:
 				if cost_trial.has(kind.id):
 					kind.cost = int(cost_trial[kind.id])  # a bench's trial price
@@ -45,9 +45,12 @@ static func setup(state: GameState) -> void:
 
 
 ## The UnitTypes of OfficerData.KINDS for `faction_id`.
-static func make_types(faction_id: String) -> Array:
+static func make_types(faction_id: String, with_caster: bool = false) -> Array:
 	var out := []
-	for k in OfficerData.kinds(faction_id):
+	var rows: Array = OfficerData.kinds(faction_id).duplicate()
+	if with_caster and OfficerData.CASTERS.has(faction_id):
+		rows.append(OfficerData.CASTERS[faction_id])  # 12-23: the caster kind, in a game with casters
+	for k in rows:
 		var ut := UnitType.new()
 		ut.id = k.id
 		ut.name = k.name
@@ -57,7 +60,7 @@ static func make_types(faction_id: String) -> Array:
 		ut.morale = k.morale
 		ut.cost = k.cost
 		ut.trait_id = k.trait
-		ut.trait_description = trait_text(String(k.trait))
+		ut.trait_description = trait_text(String(k.trait)) + (OfficerData.VIGIL_TEXT if String(k.id) == OfficerData.KEEPS_VIGIL else "")
 		ut.is_commander = true
 		out.append(ut)
 	return out
@@ -86,12 +89,16 @@ static func kind(faction: Faction, type_id: String) -> UnitType:
 static func trait_text(trait_id: String) -> String:
 	if OfficerData.is_march_trait(trait_id):
 		return String(OfficerData.MARCH_TRAITS[trait_id].text)
+	if trait_id == OfficerData.CASTER:
+		return OfficerData.CASTER_TEXT
 	return String(AutoBattleResolver.TRAIT_TEXT.get(trait_id, ""))
 
 
 static func trait_short(trait_id: String) -> String:
 	if OfficerData.is_march_trait(trait_id):
 		return String(OfficerData.MARCH_TRAITS[trait_id].short)
+	if trait_id == OfficerData.CASTER:
+		return "casts like a mage, at mastery +%d" % OfficerData.CASTER_MASTERY
 	return String(AutoBattleResolver.TRAIT_SHORT.get(trait_id, ""))
 
 
@@ -103,6 +110,9 @@ static func line(type_id: String) -> String:
 		for k in OfficerData.KINDS[fid]:
 			if String(k.id) == type_id:
 				return String(k.line)
+	for fid in OfficerData.CASTERS:
+		if String(OfficerData.CASTERS[fid].id) == type_id:
+			return String(OfficerData.CASTERS[fid].line)
 	return ""
 
 
@@ -287,6 +297,36 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 	return String(e.get("text", ""))
 
 
+# --- caster commanders (12-23) ------------------------------------------------------------------------------
+
+## Whether `ut` is a caster commander (OfficerData.CASTERS).
+static func is_caster(ut: UnitType) -> bool:
+	return ut != null and ut.is_commander and ut.trait_id == OfficerData.CASTER
+
+
+## The morale a standing commander of type `ut` gives its side: a caster's CASTER_MORALE, any other's the battle rules' 2.
+static func leader_morale(ut: UnitType) -> int:
+	return OfficerData.CASTER_MORALE if is_caster(ut) else AutoBattleResolver.COMMANDER_MORALE
+
+
+## Whether `army`'s commander keeps the Vigil in the field (the Vigil-Keeper): its flame does not fall on a quiet turn.
+static func keeps_vigil(army: Army) -> bool:
+	return army != null and army.commander != null and army.commander.type != null and army.commander.type.id == OfficerData.KEEPS_VIGIL
+
+
+## "Casts Sunlance · Mastery 1" for an army a caster commander leads ("Casts nothing yet · Mastery 1" before a battle spell is
+## researched); "" for any other army.
+static func casts_text(state: GameState, army: Army) -> String:
+	if army == null or army.commander == null or not is_caster(army.commander.type):
+		return ""
+	var best := 0
+	for school in MagicRules.schools(army.owner):
+		best = maxi(best, int(MagicRules.mastery_bonus(state, army.owner, String(school), MagicRules.COMMANDER).value))
+	var spells: Array = MagicRules.battle_spells(state, army.owner, MagicRules.COMMANDER)
+	var first := "nothing yet" if spells.is_empty() else String(MagicRules.spell_data(String(spells[0])).get("name", spells[0]))
+	return "Casts %s · Mastery %d" % [first, best]
+
+
 # --- a ruler at the head of an army (12-22, Alex: "They should be able to do both") --------------------------
 
 ## The army `faction_id`'s ruler leads, or null when it rides alone: the first army of its own (by id) standing in the ruler's
@@ -413,6 +453,10 @@ static func command_rule() -> String:
 ## The officers half of validate(): only a game with the switch may hold the extra kinds.
 static func validate(state: GameState, errors = null) -> bool:
 	var ok := true
+	if state.casters and not (state.officers and state.magic):
+		if errors is Array:
+			errors.append("This game has caster commanders, which need hired commanders and magic.")
+		ok = false
 	if not state.officers:
 		for f in state.factions:
 			if not f.officer_types.is_empty():

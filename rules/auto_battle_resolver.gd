@@ -941,7 +941,7 @@ static func _fighter(side_idx: int, army: Army, unit: Unit, is_cmd: bool, is_rul
 	var t: String = unit.type.trait_id
 	var tier := 0
 	if is_cmd:
-		tier = 2
+		tier = 1 if OfficerRules.is_caster(unit.type) else 2  # 12-23: a caster commander stands with the mages
 	elif is_ruler:
 		tier = 1 if RulerRules.battle_rank(unit.type.id) == "second" else 0
 	elif t == VOLLEY or t == MAGE:
@@ -1409,7 +1409,7 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 	var parts := {}
 	for f in side.fighters:
 		if f.alive and f.cmd:
-			parts["commander"] = COMMANDER_MORALE
+			parts["commander"] = maxi(int(parts.get("commander", 0)), OfficerRules.leader_morale(f.type))  # 2; a caster commander's 1
 			if f.trait == INSPIRE:
 				parts[INSPIRE] = OfficerRules.inspire_morale if bool(side.get("officers", false)) else INSPIRE_MORALE  # 12-22: a bench knob, the same number unless a bench sets it
 	var bears := 0
@@ -1797,6 +1797,7 @@ static func _setup_magic(sides: Array, ctx: Dictionary, env: Dictionary, state: 
 		var faction := state.find_faction(fid)
 		var rm := MagicRules.ruler_magic(faction.ruler_type) if faction != null else {}
 		var by_kind := {MagicRules.MAGE: MagicRules.battle_spells(state, fid, MagicRules.MAGE),
+			MagicRules.COMMANDER: MagicRules.battle_spells(state, fid, MagicRules.COMMANDER),
 			MagicRules.RULER: MagicRules.battle_spells(state, fid, MagicRules.RULER)}
 		for f in s.fighters:
 			var kind := ""
@@ -1804,6 +1805,8 @@ static func _setup_magic(sides: Array, ctx: Dictionary, env: Dictionary, state: 
 				kind = MagicRules.RULER
 			elif not f.cmd and not f.ruler and MagicRules.is_mage(f.type):
 				kind = MagicRules.MAGE
+			elif f.cmd and OfficerRules.is_caster(f.type):
+				kind = MagicRules.COMMANDER  # 12-23
 			if kind.is_empty():
 				continue
 			var known: Array = by_kind[kind]

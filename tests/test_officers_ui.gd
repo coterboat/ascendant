@@ -265,3 +265,45 @@ func test_the_hire_row_says_where_a_hire_goes_and_the_codex_quotes_this_games_pr
 	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Warchief 24"))
 	RulesCodex.shown_officers = false
 	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 28"))
+
+
+## Alex: "Merging armies should be instantaneous. You shouldn't have to waste a turn." A merge, once ordered, is one army on the board
+## the screens plan on and in the Armies panel's rows, with the summed count and its command line; the army joined marches the same
+## turn with everyone; cancelling the merge splits them back. What still waits a turn is said at the end.
+func test_an_ordered_merge_is_one_army_at_once_and_marches_this_turn() -> void:
+	var s := _game(true)
+	RulerRules.ruler_army(s, CROWN).location = s.find_province("crownkeep").neighbors[1]  # away, so the Captain's army is the only led one
+	var a := Kit.crown(s)
+	var b := Kit.army(s, CROWN, "crownkeep", ["spearmen", "spearmen", "spearmen", "spearmen", "spearmen"])
+	var map := _map(s)
+	assert_eq(ArmyRoster.rows(map.board_state(), CROWN, map.orders).filter(func(r): return r.province_id == "crownkeep").size(), 2)
+	assert_eq(map.orders.queue_muster(MusterOrder.merge(b.id, a.id)), "")
+	var board: GameState = map.board_state()
+	assert_true(board.find_army(b.id) == null, "the army merged in is gone from the planning board at once")
+	assert_eq(board.find_army(a.id).units.size(), 8, "and its fighters are in the army joined")
+	var rows: Array = ArmyRoster.rows(board, CROWN, map.orders).filter(func(r): return r.province_id == "crownkeep")
+	assert_eq(rows.size(), 1, "one row in the Armies panel")
+	assert_eq(int(rows[0].fighters), 9, "eight units and the Captain")
+	assert_true(String(rows[0].leader).contains("Leads 8/6: 2 over, -1 morale in battle"), String(rows[0].leader))
+	# it marches this turn, with everyone, in one order
+	var to: String = s.find_province("crownkeep").neighbors[0]
+	assert_eq(map.orders.queue_move(a.id, to), "")
+	var after: GameState = TurnResolver.resolve(s, {CROWN: map.orders.orders()}, TurnResolver.seed_for_turn(s)).new_state
+	if after.find_army(a.id) != null:
+		assert_eq(after.find_army(a.id).location, to, "the merged army arrived the same turn")
+		assert_true(after.find_army(a.id).units.size() >= 5, "with the fighters that merged in")
+	# the army merged in has no march of its own, and says so
+	assert_false(map.orders.merge_refusal(b.id).is_empty())
+	# undo: cancel the merge and they are two again
+	var merge_at := -1
+	for i in map.orders.orders().size():
+		if map.orders.orders()[i] is MusterOrder:
+			merge_at = i
+	map.orders.cancel(merge_at)
+	assert_true(map.board_state().find_army(b.id) != null, "cancelled, the two armies stand apart again")
+	assert_eq(map.board_state().find_army(a.id).units.size(), 3)
+	map.free()
+	# What still waits: armies muster only where they both START the turn. An army that marches in this turn can't be merged with
+	# until next turn (musters come before marches).
+	var away := Kit.army(s, CROWN, to, ["spearmen"])
+	assert_eq(String(MusterForecast.refusal(s, CROWN, MusterOrder.merge(away.id, a.id)).code), "different_province")

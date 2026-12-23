@@ -569,7 +569,8 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		b.add_theme_constant_override("icon_max_width", 40)
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", UiPalette.GILT)
-		b.custom_minimum_size = Vector2(0, 92)
+		b.custom_minimum_size = Vector2(0, 92 if kinds.size() <= 3 else 108)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if kinds.size() > 3 else TextServer.AUTOWRAP_OFF  # four to a row: a long name takes two lines
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link(b, OfficerRules.CODEX)
 		var type_id: String = ut.id

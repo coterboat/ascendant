@@ -1,4 +1,15 @@
-# Caster commanders and casting rulers: design, one page (not built)
+# Caster commanders and casting rulers: design, one page (the commanders are built; the new spells are not)
+
+**Built, 12-23, behind the new game screen's "Casters" box (unticked; it needs Hired commanders and Magic), `ASCENDANT_CASTERS=1`
+for benches:** one caster commander a people, the **Sunstone Magister**, the **Briar-Seer** and the **Vigil-Keeper** (Alex's name),
+40 gold, command 3, +1 morale, second rank. Each casts its people's researched battle spells every round and its rituals, as a mage
+does, at **mastery +1** (Alex: "mastery is good"). The army card says "Casts Sunlance · Mastery 1". The Vigil-Keeper leans into the
+ruler's Vigil, as he asked: it keeps the Vigil in the field, so its army's flame does not fall on a quiet turn (this stands in for
+Bank the Flame below, as a standing trait, not a ritual). The computer hires one once it knows two spells and has gold to spare:
+in 12 smoke games on Noonfork, about one game in ten, 0 problems. Tests: `tests/test_caster_commanders.gd`.
+**Not built:** the four new spells (Bank the Flame as a ritual, Call the Fallen, Consecrate, Blood Scent), mastery scaling for
+Kindle, and any change to which rulers cast. **Not benched** beyond the smoke run, so the box stays unticked.
+My two picks he has not ruled on are data: `OfficerData.CASTER_MORALE` (1) and Call the Fallen (not built).
 
 Lane COMMANDERS, 12-22. For Alex's asks: "spellcaster specific commanders, heroes ... as well as faction leaders, be able to cast
 spells, and then the better spellcaster they are, the better those spells are" and "each faction with their mechanics having unique
@@ -27,7 +38,7 @@ smallest: it is a poor leader), +1 morale instead of +2, stands in the second ra
 |---|---|---|---|
 | Aurel Crown | **Sunstone Magister** | Sun, Law | An adept of the sunstone who has taken a field command. |
 | Thornmane Clans | **Briar-Seer** | Wild, Blood | She reads the thorn and the blood, and the warband follows where she points. |
-| Candlewake | **Taper-Reader** | Wick, Wax | It reads the hour left in every candle, and spends it. |
+| Candlewake | **Vigil-Keeper** (was Taper-Reader) | Wick, Wax | One who keeps the Vigil in the field: the watch over the flame that the ruler keeps at the Long Vigil. |
 
 **2. The number is mastery, shown everywhere as "Mastery 0-3".** A mage casts at 0, a caster commander at **1**, rulers as today.
 The mastery node and the transformation still add 1 each, to everyone, capped at 3. No experience: a caster gets better only by what

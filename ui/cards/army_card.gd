@@ -945,3 +945,9 @@ func _add_leader(a: Army, box: Control) -> void:
 	l.name = "ArmyLeader"
 	l.add_theme_font_size_override("font_size", 15)
 	link(l, OfficerRules.CODEX)
+	var casts := OfficerRules.casts_text(state, a)  # 12-23: a caster commander: "Casts Sunlance · Mastery 1"
+	if not casts.is_empty():
+		var c := add_text(casts, TooltipText.plain(casts, "%s Mastery makes the same spells stronger: your research raises it, to +3 at most." % a.commander.type.trait_description), UiPalette.GILT, box)
+		c.name = "ArmyCaster"
+		c.add_theme_font_size_override("font_size", 15)
+		link(c, "caster_commanders")

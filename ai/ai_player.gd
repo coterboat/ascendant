@@ -1922,7 +1922,16 @@ func _plan_recruits(base: Array) -> Array:
 		has_cmd = false
 		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
 		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
-		if not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
+		var casters: Array = all.filter(func(k): return OfficerRules.is_caster(k))
+		all = all.filter(func(k): return not OfficerRules.is_caster(k))
+		# 12-23: a caster commander, once two spells are known and no army of ours has one, with gold to spare
+		if not casters.is_empty() and MagicRules.known_spells(_state, _fid).size() >= 2 and gold - _price(casters[0]) >= OFFICER_RICH \
+				and units.size() >= OFFICER_UNITS and not _state.armies.any(func(a): return a.owner == _fid and a.commander != null and OfficerRules.is_caster(a.commander.type)):
+			out.append(casters[0])
+			units.append(_recruit_unit(casters[0]))
+			gold -= _price(casters[0])
+			has_cmd = true
+		elif not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
 			out.append(dear[0])
 			units.append(_recruit_unit(dear[0]))
 			gold -= _price(dear[0])

@@ -81,6 +81,8 @@ var harvest: String = ""
 ## What each province got is on the province (Province.hold, Province.prize), so nothing is dealt again on load.
 var neutrals: String = ""
 var dead: Dictionary = {}
+## 12-23: caster commanders (OfficerData.CASTERS), in a game with hired commanders and magic. Saved only when true.
+var casters: bool = false
 ## 12-23: resting and mending (MendData: "" none, "rest", or "rest" and its levers). Saved only when set; a new game sets it.
 var healing: String = ""
 ## 12-23: what armies cost each turn (UpkeepRules), "" for nothing. Saved only when set.
@@ -227,6 +229,7 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
 	if with_officers:
+		state.casters = bool(on.get("casters", false)) and state.magic  # 12-23: before setup, which reads it
 		OfficerRules.setup(state)  # 12-22: hired commanders, before the Free Holds are seated (they hire nobody)
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
 		if DeadData.row(harvest_rule).is_empty():
@@ -280,7 +283,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong"]:
+	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong", "casters"]:  # 12-23: "casters", caster commanders
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -879,6 +882,8 @@ func to_dict() -> Dictionary:
 		d["land_held"] = land_held.duplicate()
 	if MarkRules.in_play(self):
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
+	if casters:
+		d["casters"] = true  # 12-23
 	if officers:
 		d["officers"] = true  # 12-22: only a game with hired commanders carries the key
 	if not neutrals.is_empty():
@@ -1045,6 +1050,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if harvest_rule == null:
 		return null
 	state.harvest = String(harvest_rule)
+	state.casters = data.get("casters", false) == true  # 12-23
 	state.officers = data.get("officers", false) == true  # 12-22: games with hired commanders
 	var pace_id = Serial.expect(data, "pace", TYPE_STRING, errors, WHO, "")  # 12-22: games at another pace than Quick
 	if pace_id == null:

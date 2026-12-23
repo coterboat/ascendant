@@ -21,7 +21,7 @@ const HIRES_A_TURN := 1
 ## every 4 over, at most 3: tools/balance/command_duel.gd showed that moved no battle (a stack of 12 under one Captain won 37% with
 ## the rule and 37% without), so it is 1 for every 2, at most 4: a Captain's whole gift (his +2 and Inspire's +2) is gone at 8 over.
 const COMMAND := {"banneret": 4, "fang_sworn": 4, "pallbearer": 4, "knight_captain": 6, "warchief": 6, "lamplighter": 6,
-	"lord_marshal": 8, "packmother": 8, "wick_trimmer": 8}
+	"lord_marshal": 8, "packmother": 8, "wick_trimmer": 8, "sunstone_magister": 3, "briar_seer": 3, "vigil_keeper": 3}
 const COMMAND_CHEAP := 4
 const COMMAND_USUAL := 6
 const COMMAND_DEAR := 8
@@ -78,6 +78,26 @@ const KINDS := {
 ## (OfficerRules.setup). The 12-22 bench: at 35 the Knight Captain, whose Inspire doubles a leader's morale, won the Crown 62% of
 ## its duels and the Clans fell to 21% of games of three; so the Captain is dearer and the Clans' leaders cheaper.
 const OLD_COSTS := {"knight_captain": 45, "warchief": 30}
+## Caster commanders (12-23, docs/cloud-run-1222-commanders-casters.md; Alex: "spellcaster specific commanders ... the better
+## spellcaster they are, the better those spells are"). Only a game with GameState.casters (which needs hired commanders and magic)
+## has them. One a people: it casts its people's researched battle spells every round and its rituals, exactly as a mage does
+## (MagicRules' caster kind "commander"), at CASTER_MASTERY where a mage has 0; it fights from the second rank, gives its side
+## CASTER_MORALE instead of a commander's 2, and commands 3. The Vigil-Keeper also keeps the Vigil in the field: its army's flame
+## does not fall on a quiet turn (OfficerRules.keeps_vigil), the ruler's Vigil at the scale of one army.
+const CASTER := "Caster"
+const CASTER_MASTERY := 1
+const CASTER_MORALE := 1
+const CASTER_TEXT := "Casts a spell from your spellbook every round instead of attacking, like a mage, and casts your rituals, at mastery +%d where a mage has +0." % CASTER_MASTERY + " Fights from the second rank. Gives its side +%d morale, not a commander's +2." % CASTER_MORALE
+const VIGIL_TEXT := " Keeps the Vigil in the field: its army's flame does not fall on a quiet turn. (The ruler's Vigil is another thing: it lifts the flame of every army in the ruler's province.)"
+const CASTERS := {
+	"kingdom": {"id": "sunstone_magister", "name": "Sunstone Magister", "hp": 16, "attack": 7, "defense": 5, "morale": 10, "cost": 40, "trait": CASTER,
+		"line": "An adept of the sunstone who has taken a field command."},
+	"beasts": {"id": "briar_seer", "name": "Briar-Seer", "hp": 16, "attack": 7, "defense": 4, "morale": 10, "cost": 40, "trait": CASTER,
+		"line": "She reads the thorn and the blood, and the warband follows where she points."},
+	"candlewake": {"id": "vigil_keeper", "name": "Vigil-Keeper", "hp": 14, "attack": 7, "defense": 5, "morale": 10, "cost": 40, "trait": CASTER,
+		"line": "One who keeps the Vigil in the field: the watch over the flame that the ruler keeps at the Long Vigil."},
+}
+const KEEPS_VIGIL := "vigil_keeper"
 ## The Codex line of the commander each faction already has.
 const OLD_LINES := {
 	"knight_captain": "A captain of the Crown's knights. The line stands straighter while one is behind it.",
@@ -87,7 +107,7 @@ const OLD_LINES := {
 
 const NAMES := {
 	"kingdom": {
-		"address": {"banneret": "Ser %s", "knight_captain": "Ser %s", "lord_marshal": "Marshal %s"},
+		"address": {"banneret": "Ser %s", "knight_captain": "Ser %s", "lord_marshal": "Marshal %s", "sunstone_magister": "Magister %s"},
 		"names": ["Aldric Vane", "Maud Harrow", "Osric Bellamy", "Ysolde Marche", "Godwin Thorpe", "Elsbeth Crane", "Roland Ashby",
 			"Hale Wymond", "Edric Stannard", "Linnet Garrow", "Piers Holloway", "Avice Corbet", "Tobias Fenn", "Rohese Dunmore",
 			"Lambert Sayle", "Cecily Thackeray", "Warin Lisle", "Emeline Rooke", "Baldric Mowbray", "Sabine Aldous"],

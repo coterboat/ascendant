@@ -89,6 +89,8 @@ static func unit_faction(unit_type_id: String) -> String:
 		for fid in OfficerData.KINDS:  # 12-22: hired commanders' kinds
 			for k in OfficerData.KINDS[fid]:
 				_unit_factions[String(k.id)] = String(fid)
+		for fid in OfficerData.CASTERS:
+			_unit_factions[String(OfficerData.CASTERS[fid].id)] = String(fid)
 		for ut in IndependentData.UNIT_TYPES:  # IND-2 (#161): the Free Holds' garrison units and their Hold Captain
 			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		_unit_factions[String(IndependentData.COMMANDER.id)] = IndependentData.FACTION_ID
@@ -124,6 +126,9 @@ static func portrait(unit_type_id: String, faction_id: String = "") -> Texture2D
 
 ## 12-22: the faction whose hired-commander kind (OfficerData.KINDS) `unit_type_id` is, or "".
 static func _officer_kind(unit_type_id: String) -> String:
+	for fid in OfficerData.CASTERS:  # 12-23: the caster kinds
+		if String(OfficerData.CASTERS[fid].id) == unit_type_id:
+			return String(fid)
 	for fid in OfficerData.KINDS:
 		for k in OfficerData.KINDS[fid]:
 			if String(k.id) == unit_type_id:
@@ -275,6 +280,9 @@ static func _unit_name(unit_type_id: String) -> String:
 		for k in OfficerData.KINDS[fid]:
 			if String(k.id) == unit_type_id:
 				return String(k.name)
+	for fid in OfficerData.CASTERS:
+		if String(OfficerData.CASTERS[fid].id) == unit_type_id:
+			return String(OfficerData.CASTERS[fid].name)
 	return unit_type_id.capitalize()
 
 

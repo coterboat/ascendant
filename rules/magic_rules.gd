@@ -62,6 +62,8 @@ const ENCHANTMENT_KINDS := ["blessing", "ward", "curse", "global", "sight"]
 const ENCHANTMENT_KEYS := ["id", "ritual", "faction", "kind", "province", "armies", "cast_turn", "until_turn", "bonus", "ending"]
 const MAGE := "mage"
 const RULER := "ruler"
+## 12-23 (OfficerRules.is_caster): a caster commander. It casts what a mage casts, at OfficerData.CASTER_MASTERY.
+const COMMANDER := "commander"
 ## The mandate that lets a mage's army pay for rituals in blood (§7.1).
 const TITHE_OF_BLOOD := "tithe_of_blood"
 const FOREST := "forest"
@@ -396,6 +398,9 @@ static func casters(state: GameState, army: Army) -> Array:
 	for u in army.units:
 		if is_mage(u.type) and u.current_hp > 0:
 			out.append({"kind": MAGE, "unit": u, "type": u.type.id, "name": u.type.name, "schools": schools(army.owner), "battle": true})
+	if army.commander != null and OfficerRules.is_caster(army.commander.type) and army.commander.current_hp > 0:  # 12-23: a caster commander
+		out.append({"kind": COMMANDER, "unit": army.commander, "type": army.commander.type.id, "name": OfficerRules.short_name(army.commander),
+			"schools": schools(army.owner), "battle": true})
 	if army.ruler != null:
 		var f := state.find_faction(army.owner)
 		var rm := ruler_magic(f.ruler_type) if f != null else {}
@@ -444,6 +449,8 @@ static func mastery_bonus(state: GameState, faction_id: String, school: String, 
 		else:
 			parts.append({"key": PART_RANK, "name": "%s's schools" % Serial.cap(RulerRules.current_name(state, faction_id)), "value": 0,
 				"note": "%s is not of its schools" % school_name(school)})
+	elif caster_kind == COMMANDER:
+		parts.append({"key": PART_MAGE, "name": "a caster commander", "value": OfficerData.CASTER_MASTERY, "note": "a caster commander starts at +%d" % OfficerData.CASTER_MASTERY})
 	else:
 		parts.append({"key": PART_MAGE, "name": "a mage", "value": int(MagicData.MASTERY.mage), "note": "a mage starts at +0"})
 	var aligned := String(school_data(school).get("aligned_branch", ""))
