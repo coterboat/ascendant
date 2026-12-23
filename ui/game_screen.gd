@@ -712,6 +712,13 @@ func _advance() -> void:
 	if session.human_seats() > 0:
 		computer.play(session)
 		_check_turn_start()  # a computer in the last seat resolved the turn
+		# 12-23 (the play branch): the computer stops when a turn resolves, so that the turn start is saved before any computer plans
+		# the next one. With a computer in the last seat and another in the first (a person in the middle seat of a game of three),
+		# the first seat is due again: it plays now. Before, the screen fell into "Watching" and the person's next End turn ended that
+		# computer's turn for it, with no orders.
+		if session.phase() == GameSession.Phase.ORDERS and session.is_computer_turn():
+			computer.play(session)
+			_check_turn_start()
 	match session.phase():
 		GameSession.Phase.HANDOFF:
 			_show_handoff()

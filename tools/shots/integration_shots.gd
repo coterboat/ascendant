@@ -182,6 +182,7 @@ func _run() -> void:
 
 	# 7: an announcement panel
 	await _end_turn()
+	print("after the turn: people at the table ", game.session.human_seats(), ", fallen ", game.session.fallen_order(), ", watching ", game.is_watching(), ", game over ", game.session.is_over())
 	if not game.herald_hud.is_up():
 		var s := game.session.state_for(me)
 		game.herald_hud._ensure_panel()
