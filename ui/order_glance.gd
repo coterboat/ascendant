@@ -26,6 +26,8 @@ static func line(c: OrdersController, index: int) -> String:
 	var label := String(m.get("label", ""))
 	if o is MoveOrder:
 		var parts := ["→ %s" % _place(c, o.to)]
+		if o.is_road_move():  # two provinces in a turn: by which rule, and through where
+			parts[0] += " (%s, via %s)" % [c.road_rule_name(o.army_id, o.to, o.via), _place(c, o.via)]
 		var f := c._move_forecast_at(index)
 		if bool(f.get("ok", false)):
 			parts.append("turn %d" % int(f.arrival_turn))
@@ -54,9 +56,10 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is ResearchOrder:
 		var fc := Forecast.research(c.state, c.faction_id, list)
 		var done := " · done turn %d" % int(fc.done_turn) if bool(fc.get("ok", false)) and int(fc.get("done_turn", 0)) > 0 else ""
-		return "Research %s%s" % [label, done]
+		return "Research: %s%s" % [label, done]
 	if o is SacrificeOrder:
-		return "Sacrifice · %s" % label
+		var cost := RulerRules.sacrifice_cost(o.mandate_id)
+		return "Sacrifice for %s · %d power, keeping %d" % [label, cost, RulerRules.kept_power(c.state, c.faction_id) - cost]
 	return label if not label.is_empty() else String(OrderMarks.CLASS_NAME.get(String(m.get("class", "")), "Order"))
 
 
