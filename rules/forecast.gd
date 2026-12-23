@@ -989,7 +989,7 @@ static func research_plan(state: GameState, faction_id: String, orders: Array = 
 	var pool := AscensionRules.research_points(view, faction_id)
 	var turns := 0
 	for nid in AscensionRules.plan(view, faction_id, orders):
-		var cost := AscensionRules.node_cost(String(nid))
+		var cost := AscensionRules.node_cost(String(nid), view.pace)
 		var n := AscensionRules.eta(cost, pool, rate)
 		if n < 0 or turns < 0:
 			turns = -1

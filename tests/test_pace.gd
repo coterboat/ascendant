@@ -137,6 +137,19 @@ func test_research_costs_what_the_pace_says() -> void:
 		assert_eq(int(PathView.card(s, CROWN, "crown_oath_dawn").cost), 20 if pace.is_empty() else int(std.oath), "the card's price")
 
 
+## The research queue's forecast (the announce lane's) adds up the pace's prices.
+func test_the_research_queue_forecast_reads_the_pace() -> void:
+	for pace in ["", PaceData.STANDARD]:
+		var s := _state(pace)
+		AscensionRules.set_target(s, CROWN, "crown_drillyard")
+		AscensionRules.set_queue(s, CROWN, ["crown_arbalests"])
+		var plan := Forecast.research_plan(s, CROWN)
+		assert_eq(plan.size(), 2)
+		assert_eq(int(plan[1].cost), AscensionRules.node_cost("crown_arbalests", s.pace), "the queued node at %s" % PaceData.pace_name(pace))
+		var rate := int(AscensionRules.research_rate(s, CROWN).rate)
+		assert_eq(int(plan[1].eta), int(ceil(float(10 + int(plan[1].cost)) / rate)), "both nodes, one after the other")
+
+
 ## A citadel takes the pace's recruits a turn: the order past the limit is refused, and the breakdown says the limit.
 func test_a_fort_takes_what_the_pace_says() -> void:
 	for pace in ["", PaceData.STANDARD, PaceData.LONG]:
