@@ -279,7 +279,7 @@ Same scratch merge (neutrals e0aaf19), same 60 seeds, Varied neutrals. Rows: `do
 | median length; over 40 turns; at the cap | 31.5; 10; 0 | 31; 11; 0 | 32; 8; 0 |
 | decided (median turn) | 22 | 17 | 19 |
 | battles a game; no-battle turns in the last third | 32.5; 37% | 33; 38% | 33.5; 36% |
-| path first: everything done; winners who finish | turn 20-21; 96% | turn 24-26; 89% | |
+| path first: everything done; winners who finish | turn 20-21; 98% | turn 24-26; 89% | |
 | Crown wins from seat 1 / 2 / 3 | 11 / 12 / 10 | 12 / 11 / 9 | 7 / 7 / 11 |
 
 - **It is the map, not the pace.** The Crown wins 55% at Quick and 53% at Standard. Length is the same too (31.5 and 31).
