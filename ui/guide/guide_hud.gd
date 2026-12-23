@@ -1,0 +1,348 @@
+class_name GuideHud
+extends Node
+## 12-23 (docs/cloud-run-1223-firstgame.md): the guide of the guided first games on the game screen: it keeps GuideScript told of what the
+## player does, shows the step due on GuideCard and points at the thing with GuidePointer. In any other game it is idle, and the old
+## first-game card (FirstGameGuide) has its place.
+##
+## It gives no order and changes no rule. Hooks in GameScreen: _bind makes it, start_game and load_game call begin(), _update_hud calls
+## refresh(), _show_victory calls ended(). Between those it looks again a few times a second, since a selection, a march being picked
+## and an open panel are no events of the game.
+##
+## The guide's place (what is done and skipped) is kept in the settings file's [first_game] section, so a loaded game goes on with it.
+
+const SECTION := "first_game"
+const LOOK_S := 0.15
+const LAYER := 14  # over GameScreen's Overlays (10), under the announcement panels (15) and the handoff cover (20)
+
+var game: GameScreen
+var script_: GuideScript = null  # null in a game that is not guided
+var card: GuideCard
+var layer: CanvasLayer
+var pointer: GuidePointer
+var farewell: GuideFarewell = null
+var _did := {}
+var _turn := 0
+var _facts := {}
+var _wait := 0.0
+var _scrolled := ""
+var _shown := ""
+
+
+func _init(p_game: GameScreen) -> void:
+	name = "GuideHud"
+	game = p_game
+	card = GuideCard.new()
+	card.skip_pressed.connect(skip_step)
+	card.stop_pressed.connect(stop)
+	card.resume_pressed.connect(resume)
+	card.why_pressed.connect(_on_why)
+	game.map.add_over_table(card)
+	layer = CanvasLayer.new()
+	layer.name = "GuideLayer"
+	layer.layer = LAYER
+	add_child(layer)
+	pointer = GuidePointer.new()
+	layer.add_child(pointer)
+
+
+func guided() -> bool:
+	return script_ != null
+
+
+## A game begins on this screen. `loaded`: a save, whose guide goes on from the settings file.
+func begin(loaded: bool = false) -> void:
+	script_ = null
+	_did = {}
+	_turn = 0
+	_shown = ""
+	card.visible = false
+	pointer.clear()
+	if farewell != null:
+		farewell.visible = false
+	var s := game.session
+	if s == null or s.phase() == GameSession.Phase.INVALID:
+		return
+	var humans := s.players().filter(func(f): return not s.is_computer(f))
+	var scenario := FirstGameSetup.scenario_of(s.state_for(String(humans[0])), humans) if humans.size() == 1 else ""
+	game.map.table().hang("guide", card if not scenario.is_empty() else game.first_game_guide)
+	if scenario.is_empty():
+		return
+	script_ = GuideScript.new(scenario)
+	if loaded:
+		script_.restore(_load())
+	game.plan_hud.first_game = false  # one lesson at a time: End turn ends the turn here
+
+
+## The tray's line in a guided game: what wins it. The card says what to do now.
+func goal_line() -> String:
+	return String(FirstGameData.CARD.goal).format(script_.names(_look_quietly()))
+
+
+func _look_quietly() -> Dictionary:
+	return {"state": game.map.state, "fid": game.session.current_player()}
+
+
+## The panel that opens a guided game, once, on turn 1.
+func welcome() -> void:
+	if not guided() or game.session.turn_number() != 1 or game.herald_hud == null:
+		return
+	var row: Dictionary = FirstGameData.WELCOME.get(script_.scenario, {})
+	if row.is_empty():
+		return
+	refresh()
+	var names := script_.names(_facts)
+	game.herald_hud.present_own([{"id": "guide.welcome", "key": "guide", "title": String(row.title).format(names),
+		"lines": Array(row.lines).map(func(l): return String(l).format(names)), "image": String(row.image), "kind": "news", "tone": "good",
+		"sound": "", "action": "", "chronicle": ""}])
+
+
+func skip_step() -> void:
+	var s := script_.current(_facts) if guided() else {}
+	if s.is_empty():
+		return
+	script_.skip(String(s.id))
+	_save()
+	refresh()
+
+
+func stop() -> void:
+	if guided():
+		script_.stopped = true
+		_save()
+		refresh()
+
+
+func resume() -> void:
+	if guided():
+		script_.stopped = false
+		_save()
+		refresh()
+
+
+func _on_why() -> void:
+	var s := script_.current(_facts) if guided() else {}
+	if not String(s.get("codex", "")).is_empty():
+		game.open_codex(String(s.codex))
+
+
+## Looks at the game, ticks what was done, and shows the step due.
+func refresh() -> void:
+	if not guided():
+		return
+	_facts = _look()
+	if _facts.is_empty():
+		card.visible = false
+		pointer.clear()
+		return
+	if not script_.note(_facts).is_empty():
+		_save()
+	if script_.stopped:
+		card.show_stopped()
+		pointer.clear()
+		return
+	var s := script_.current(_facts)
+	var before := card.say_label.text
+	if s.is_empty():
+		card.show_step(script_.idle_words(_facts), "", script_.count(), false, false)
+	else:
+		card.show_step(script_.words(s, _facts), script_.words(s, _facts, "more"), script_.count(), true, not String(s.get("codex", "")).is_empty())
+	if card.say_label.text != before:
+		game.map.table().queue_layout()
+	_shown = String(s.get("id", ""))
+	_point()
+
+
+## The step on the card now ("" while idle, stopped or not guided).
+func showing() -> String:
+	return _shown if guided() and card.visible and not script_.stopped else ""
+
+
+## The guided game is over: the last steps tick, the card goes, and the farewell card comes over the victory screen.
+func ended() -> void:
+	if not guided():
+		return
+	var s := game.session
+	var fid := String(s.players().filter(func(f): return not s.is_computer(f))[0])
+	var facts := {"state": s.state_for(fid), "fid": fid, "turn": s.turn_number(), "over": true,
+		"events": s.turn_report_for(fid).get("events", [])}
+	script_.note(facts)
+	_save()
+	card.visible = false
+	pointer.clear()
+	GameSettings.mark_hint_seen(GameSettings.HINT_FIRST_GAME)  # the first full game after this one needs no first-turn card
+	if farewell == null:
+		farewell = GuideFarewell.new()
+		farewell.play_requested.connect(func(who: String): game._switch(SceneFlow.make_game(NewGameScreen.full_game_config(who))))
+		farewell.lesson_requested.connect(func(id: String): game._switch(SceneFlow.make_game(FirstGameSetup.config(id))))
+		farewell.title_requested.connect(func(): game._go_to_title())
+		game.overlays.add_child(farewell)
+	farewell.show_for(script_.scenario, String(s.victory().get("winner", "")) == fid, script_.names(facts))
+	game._raise(farewell)
+
+
+func _process(delta: float) -> void:
+	if not guided():
+		return
+	_wait += delta
+	if _wait >= LOOK_S:
+		_wait = 0.0
+		refresh()
+	elif card.visible and pointer.visible:
+		_point()
+
+
+## The facts GuideScript reads, or {} while the player is not giving orders (the turn plays out, a computer's turn, the end).
+func _look() -> Dictionary:
+	var s := game.session
+	if s == null or s.phase() != GameSession.Phase.ORDERS or s.is_computer_turn() or game.map.state == null or game.map.orders == null \
+			or (game.map.board != null and game.map.board.is_playing()):
+		return {}
+	var turn := s.turn_number()
+	if turn != _turn:
+		_turn = turn
+		_did = {}
+	if game.battle_host.visible or game.battle_viewer.visible:
+		_did["watched"] = true
+	if game.chronicle_hud.is_open():
+		_did["chronicle"] = true
+	var fid := s.current_player()
+	return {"state": game.map.state, "board": game.map.board_state(), "fid": fid, "turn": turn, "orders": s.current_orders(),
+		"events": s.turn_report_for(fid).get("events", []) if turn > 1 else [], "army": game.map.selected_army_id,
+		"province": game.map.selected_province_id, "marching": game.map.cards.marching, "gold": int(game.map.orders.gold_after_recruits().gold_after),
+		"did": _did}
+
+
+# --- the pointer ----------------------------------------------------------------------------------------
+
+func _point() -> void:
+	if not is_inside_tree() or _facts.is_empty() or _busy():
+		pointer.clear()
+		return
+	pointer.still = bool(BattleFx.settings().get("reduced_motion", false)) if not pointer.visible else pointer.still
+	var top := game._top_overlay()
+	var list: Array = script_.points(_shown, _facts) if not _shown.is_empty() else []
+	if list.is_empty() and script_.idle(_facts) == "ordered" and _shown.is_empty():
+		list = [["seal", "", "seal"]]
+	var panel := game.research_hud.panel if game.research_hud != null else null
+	if panel != null and top == panel and not ["research", "queue"].has(_shown):
+		list = [["close_research", "", "close"]]
+	for p in list:
+		var spot := _spot(String(p[0]), String(p[1]), top)
+		if not spot.is_empty():
+			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)))
+			return
+	pointer.clear()
+
+
+## Something covers the table that the guide has nothing to say about: a battle, an announcement, the menu.
+func _busy() -> bool:
+	if game.herald_hud != null and game.herald_hud.is_up():
+		return true
+	var top := game._top_overlay()
+	return top != null and (game.research_hud == null or top != game.research_hud.panel)
+
+
+## {"rect", "round"} of a thing on the screen now, or {} when it isn't there.
+func _spot(kind: String, arg: String, top: Control) -> Dictionary:
+	if top != null and not ["pick", "queue", "close_research"].has(kind):
+		return {}
+	match kind:
+		"province":
+			var at: Vector2 = game.watch_markers.point_of(arg)
+			return {"rect": Rect2(at - Vector2(30, 30), Vector2(60, 60)), "round": true} if at.x > -9999.0 else {}
+		"army":
+			return _army_spot(arg)
+		"card":
+			return _control_spot(game.map.cards.find_child(arg, true, false) as Control)
+		"storm":
+			return _control_spot(game.map.cards.find_child("StormNowToggle", true, false) as Control)
+		"seal":
+			return _control_spot(game.end_turn_button)
+		"research":
+			return _control_spot(game.research_hud.chip)
+		"watch":
+			for b in game.watch_markers.buttons():
+				if (b as Control).is_visible_in_tree():
+					return _control_spot(b)
+		"pick":
+			return _first_of(game.research_hud.panel.buttons) if top != null else {}
+		"queue":
+			return _first_of(game.research_hud.panel.queue_buttons) if top != null else {}
+		"close_research":
+			return _control_spot(game.research_hud.panel.close_button)
+	return {}
+
+
+func _army_spot(id: String) -> Dictionary:
+	var board = game.map.board
+	if board != null and board.overlay != null and board.overlay.has_method("army_plate_rect"):
+		var r: Rect2 = board.overlay.army_plate_rect(id)
+		if r.size.x > 0.0:
+			return {"rect": r}
+	var a := game.map.board_army(id)
+	return _spot("province", a.location, null) if a != null else {}
+
+
+## The first button of a {node: button} set that can be pressed and is in view; when none is in view, the first is scrolled there.
+func _first_of(set_: Dictionary) -> Dictionary:
+	var first: Control = null
+	for key in set_:
+		var b := set_[key] as Button
+		if b == null or not is_instance_valid(b) or b.disabled or not b.is_visible_in_tree() or AscensionRules.is_oath(String(key)):
+			continue
+		var r := _seen_rect(b)
+		if r.size.y >= b.size.y * 0.8:
+			return {"rect": r}
+		if first == null:
+			first = b
+	return _control_spot(first)
+
+
+func _control_spot(c: Control) -> Dictionary:
+	if c == null or not is_instance_valid(c) or not c.is_visible_in_tree() or (c is BaseButton and (c as BaseButton).disabled):
+		return {}
+	var r := _seen_rect(c)
+	if r.size.y >= c.size.y * 0.6 and r.size.x > 4.0:
+		return {"rect": r}
+	var key := "%s|%d" % [c.name, c.get_instance_id()]
+	if _scrolled != key:  # once a target, so the player's own scrolling is never fought
+		_scrolled = key
+		var up := c.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			(up as ScrollContainer).ensure_control_visible(c)
+	return {}
+
+
+## The part of `c` its scroll boxes leave in view.
+static func _seen_rect(c: Control) -> Rect2:
+	var r := c.get_global_rect()
+	var up := c.get_parent()
+	while up is Control:
+		if up is ScrollContainer or (up as Control).clip_contents:
+			r = r.intersection((up as Control).get_global_rect())
+		up = up.get_parent()
+	return r
+
+
+# --- kept between sittings --------------------------------------------------------------------------------
+
+func _save() -> void:
+	var cfg := ConfigFile.new()
+	var path := GameSettings.default_path
+	var existed := FileAccess.file_exists(path)
+	if existed:
+		cfg.load(path)
+	GameSettings.stamp_new_file(cfg, existed)
+	cfg.set_value(SECTION, "guide", script_.to_dict())
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	cfg.save(path)
+
+
+func _load() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(GameSettings.default_path) != OK:
+		return {}
+	var d = cfg.get_value(SECTION, "guide", {})
+	return d if d is Dictionary else {}

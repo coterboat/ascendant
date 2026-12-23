@@ -1839,6 +1839,15 @@ func army_plate_rects() -> Array:
 	return out
 
 
+## 12-23: where army `id`'s plate shows on the screen, or its place's "+N" chip while the plate is folded into it (GuideHud points at it);
+## Rect2() when neither shows.
+func army_plate_rect(id: String) -> Rect2:
+	var c = _army_plates.get(id)
+	if is_instance_valid(c) and (c as Control).is_visible_in_tree():
+		return (c as Control).get_global_rect()
+	return Rect2()
+
+
 ## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
 func army_plate_at(global: Vector2) -> String:
 	var found := ""
