@@ -26,7 +26,7 @@ FACTIONS = ["kingdom", "beasts", "candlewake"]
 NAMES = {"kingdom": "Crown", "beasts": "Clans", "candlewake": "Candlewake"}
 PAIRS = [("kingdom", "beasts"), ("kingdom", "candlewake"), ("beasts", "candlewake")]
 # The map set, in order: maps made for three. A lane that adds a fixed map for three adds its MapRegistry id here.
-MAPS = ["noonfork", "highnoon"]
+MAPS = ["noonfork", "highnoon", "longmarch", "broadmead"]
 DUEL_MAP = "isle"
 BAND3 = (0.25, 0.40)   # a faction's share of games of three
 BAND2 = (0.40, 0.60)   # the first-named faction's share of a pair's decisive duels

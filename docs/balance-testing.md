@@ -113,8 +113,9 @@ key once) rather than writing a second recorder.
 
 ## The map set
 
-`MAPS` at the top of `check.py`, in order: **Noonfork**, **Highnoon** (the neutrals lane's; skipped, and named, in a tree that does
-not have it). A lane that adds a fixed map for three adds its id there; CHECK and FULL then play it. Duels are on the Twin Isle,
+`MAPS` at the top of `check.py`, in order: **Noonfork**, then the neutrals lane's **Highnoon** (28 provinces), **Longmarch** (21,
+a ring of gate towns) and **Broadmead** (28 poor provinces, plains-heavy); each is skipped, and named, in a tree that does not
+have it. All four are wheels: three alike thirds. A lane that adds a fixed map for three adds its id there; CHECK and FULL then play it. Duels are on the Twin Isle,
 which seats two.
 
 - **Turn order is rotated:** game g seats the factions in the g-th of the six orders, so every faction plays every seat equally.
