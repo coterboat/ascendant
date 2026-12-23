@@ -146,7 +146,9 @@ func marks_state() -> GameState:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_pointer = (make_input_local(event) as InputEventMouseMotion).position
+		_pointer_ms = Time.get_ticks_msec()
 	elif event is InputEventMouseButton and event.pressed:
+		_pointer_ms = Time.get_ticks_msec()
 		_drop_plate_focus.call_deferred()
 
 
@@ -1169,15 +1171,48 @@ func _drain_odds() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			break
-		_work_one_odds()
+		if odds_may_work(Time.get_ticks_msec()):
+			_work_one_odds()
+			_odds_worked_ms = Time.get_ticks_msec()
 	_odds_busy = false
+
+
+## Playtest note 12 (12-22, the owner: "a lot of delay when I start issuing commands for the fourth, fifth, and so on army ... not sure
+## what's causing all the churn"). Measured: selecting an army queued a mark for every rival army in sight, 24 test battles each, one
+## rival a frame: 288 battles over the dozen frames after EVERY selection, each of those frames held for the length of 24 battles,
+## just when the pointer is on its way to the province to march to. The marks are a help, never needed for the click, so they are
+## worked out only while the player rests: not within ODDS_REST_MS of the pointer moving or a button going down, and never two within
+## ODDS_GAP_MS of each other (the frames between stay whole). The rivals the selected army can reach this turn come first.
+const ODDS_REST_MS := 250
+const ODDS_GAP_MS := 120
+var _pointer_ms := 0  ## when the pointer last moved or pressed (Time.get_ticks_msec)
+var _odds_worked_ms := 0  ## when a quick-odds job last finished
+
+
+## Whether a queued quick-odds job may be worked at time `now_ms`: the pointer has rested and the last job is a little while back.
+func odds_may_work(now_ms: int) -> bool:
+	return now_ms - _pointer_ms >= ODDS_REST_MS and now_ms - _odds_worked_ms >= ODDS_GAP_MS
+
+
+## The queue index of the job to work next: the first whose rival stands where the selected army is or next to it (a march this turn
+## can meet it), else the first queued.
+func next_odds_job() -> int:
+	var st: GameState = board.map.state
+	var mine: Army = st.find_army(String(board.map.selected_army_id)) if st != null else null
+	var here: Province = st.find_province(mine.location) if mine != null else null
+	if here != null:
+		for i in _odds_queue.size():
+			var rival: Army = st.find_army(String(_odds_queue[i][1]))
+			if rival != null and (rival.location == here.id or here.neighbors.has(rival.location)):
+				return i
+	return 0
 
 
 ## One queued rival's quick odds, worked out and marked. False when nothing was queued.
 func _work_one_odds() -> bool:
 	if _odds_queue.is_empty():
 		return false
-	var job: Array = _odds_queue.pop_front()
+	var job: Array = _odds_queue.pop_at(next_odds_job())
 	var st: GameState = board.map.state
 	var mine: Army = st.find_army(String(job[0])) if st != null else null
 	var rival: Army = st.find_army(String(job[1])) if st != null else null

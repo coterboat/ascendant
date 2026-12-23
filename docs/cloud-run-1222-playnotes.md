@@ -5,8 +5,8 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself).
-- **Queue, in the director's order:** 12 (the slow 4th, 5th... order into one province: profile, share one forecast), 5 (too much text: one
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army).
+- **Queue, in the director's order:** 5 (too much text: one
   glance line, detail on hover, method in the Codex; Plan one line an order), 11 (rival marches shown; a lost fort seen and reported), 2 (army
   markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
   `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
@@ -47,6 +47,43 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 12: the delay when ordering the fourth, fifth army (a performance bug)
+
+His words: "There's also a lot of delay when I start issuing commands for the fourth, fifth, and so on army, from a certain province to go
+attack the same adjacent province. Not sure what's causing all the churn."
+
+**Profiled before fixing** (headless on this box, a whole game screen on the 3D board; the Crown with six and seven armies of 3 and of 12
+fighters in Crownkeep, each selected, hovered over Rivermarch's garrison and ordered there; battles counted with a new counter,
+`AutoBattleResolver.fights`, and the steps of an order timed one by one):
+
+| step | 1st army | 2nd | 4th | 6th | grows? |
+|---|---|---|---|---|---|
+| the order itself (card, board, tray, Plan, top bar) | about 80 ms, 24 test battles | 80 ms, 0 | 80 ms, 0 | 80 ms, 0 | no |
+| the Plan rebuilt for every order, and every tray hover | 2 ms | 3 ms | 5 ms | 7 ms | no (it reads the cached forecast) |
+| the hover over the target (the march forecast) | 50 test battles | 25, 64 ms | 25, 103 ms | 25, 246 ms | **with the joined force**: the same 25 battles, each one bigger |
+| **the frames after selecting the army** | **288 test battles** | **288** | **288** | **288** | no: it is as bad for the first as for the sixth |
+
+So the suspicion (the forecast recomputed per card, N or N-squared) was not it: the march forecast is already computed once per set of
+armies and shared by the card, the tray, the Plan and the hover. **The churn was the board's quick-odds marks** (the ✓ = ✕ on rival plates,
+ticket 16): selecting an army queued a mark for every rival army in clear sight, 24 test battles each, one rival a frame. With twelve
+garrisons and armies in sight that is 288 battles over the dozen frames after every selection, each frame held for the length of 24 battles:
+about a second at ten frames a second here, exactly while the pointer travels to the province to march to. It is per selection, so the
+fourth and fifth army are where it has become unbearable, not where it starts.
+
+**Fixed** (`world3d/board_overlay.gd`): the marks are worked out only while the player rests: nothing within 250 ms of the pointer moving or
+a button going down, never two within 120 ms, and the rivals the selected army can reach this turn first. After: 0 battles while the pointer
+moves; 48 in the same forty frames when it rests (was 288). The marks' verdicts are the same (the test compares each with the rules' own).
+
+**Not fixed, said plainly:** the hover's own forecast still fights its 25 battles in one go, and they get bigger with every army that
+joins (246 ms for the sixth here, with 12-fighter armies; his PC is faster). Making that never block needs the test battles spread over
+frames with the verdict filling in, which touches every place a forecast is read; it belongs with note 5's glance line, which will read
+the same cache. Not reproduced: anything that grows faster than that. If it is still slow for him after this, the next thing to measure is
+his real game (a save would do).
+
+Tested: `tests/test_forecast_cost.gd` (3 new: the sixth converging order costs no more battles than the first and the order itself none;
+the forecast is the same whoever asks; the marks wait for the pointer and keep their verdicts), `test_strength_at_a_glance`, `test_board3d`,
+`test_fog_board`, `test_autobattle`. No wall-clock assertion: the suite turns those off on a busy machine, so the test counts battles.
 
 ## Note 3: "Round X"
 
