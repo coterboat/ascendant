@@ -761,6 +761,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["fog"] = true
 	if state.independents:
 		d["independents"] = true
+	if state.casters:
+		d["casters"] = true  # 12-23
 	if state.officers:
 		d["officers"] = true  # 12-22: hired commanders: the rule is public; a rival's commander is shown by its kind, never named
 	if state.land_win:

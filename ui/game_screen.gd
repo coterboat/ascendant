@@ -437,7 +437,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers"]:  # 12-22: "officers", hired commanders
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters"]:  # 12-22: "officers", hired commanders
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off

@@ -226,6 +226,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["upkeep"] = state.upkeep
 	if state.land_win:
 		config["land_win"] = true
+	if state.casters:
+		config["casters"] = true  # 12-23
 	if state.officers:
 		config["officers"] = true  # 12-22: a rematch keeps hired commanders
 	if state.map_id != MapRegistry.DEFAULT:

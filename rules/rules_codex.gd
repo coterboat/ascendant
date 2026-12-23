@@ -278,10 +278,16 @@ const ENTRIES := {
 			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
 			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
 	},
+	"caster_commanders": {
+		"title": "Caster commanders",
+		"text": "In a game with Casters ticked (it needs Hired commanders and Magic) each people can hire one more kind of commander: a caster. The Aurel Crown's is the Sunstone Magister, the Thornmane Clans' the Briar-Seer; a third people's is on its own page. A caster commander costs %d gold" % OfficerData.CASTERS.kingdom.cost + " and commands only %d units." % OfficerData.COMMAND.sunstone_magister + " " + OfficerData.CASTER_TEXT
+			+ " Mastery is how good a caster is, from +0 to +3, and it makes the same spells stronger: a bolt deals 1 more damage a point, Dawn Blessing heals 4 more, Call the Pack calls 1 more wolf. A mage casts at +0, a caster commander at +%d," % OfficerData.CASTER_MASTERY + " a ruler at its ability rank minus 1 in its own schools; a school's mastery node and your people's transformation each add 1 for every caster. Nobody gains mastery by experience: research raises it. An army's card says what its caster does: \"Casts Sunlance · Mastery 1\". A caster commander and mages in one army each cast at their own mastery.",
+	},
 	"hired_commanders_wake": {
 		"faction": "candlewake",
 		"title": "The Candlewake's commanders",
 		"text": "In a game with Hired commanders (see Hiring commanders) the Candlewake hire three kinds: the Pallbearer (%d gold, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick)." % _WAKE_KINDS[1].cost
+			+ " With Casters ticked they also hire the Vigil-Keeper (%d gold): a caster commander (see Caster commanders) who keeps the Vigil in the field." % OfficerData.CASTERS.candlewake.cost + " Its army's flame does not fall on a quiet turn. The ruler's Vigil is another thing: Mother Tallow's lifts the flame of every army in her province."
 			+ " A commander never cools the army it joins, and its own blows don't follow the flame: only the regulars fight at flame minus 1.",
 	},
 	"trait_baggage_train": {

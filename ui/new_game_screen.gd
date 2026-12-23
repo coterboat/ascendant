@@ -123,6 +123,8 @@ const LAND_WIN_DEFAULT := true
 ## for them. false here is the main line's game.
 const OFFICERS_DEFAULT := true
 const OFFICERS_LINE := "Hired commanders"
+## 12-23: caster commanders, unticked until they are benched.
+const CASTERS_DEFAULT := false
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -189,6 +191,7 @@ var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
 var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
+var casters_toggle: CheckBox  # 12-23: caster commanders; counts only with hired commanders and magic
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -281,6 +284,8 @@ func config() -> Dictionary:
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
 		out["land_win"] = true
+	if casters_on():
+		out["casters"] = true  # 12-23
 	if officers_on():
 		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
 	if map_id() != MapRegistry.DEFAULT:
@@ -458,6 +463,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_land_win(last_game.get("land_win", false) == true)
 	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
 		set_officers(last_game.get("officers", false) == true)
+		casters_toggle.set_pressed_no_signal(last_game.get("casters", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -679,11 +685,17 @@ func officers_on() -> bool:
 	return officers_toggle.button_pressed
 
 
+## 12-23: caster commanders: only with hired commanders and magic both ticked.
+func casters_on() -> bool:
+	return casters_toggle.button_pressed and officers_on() and magic_on()
+
+
 ## Ticks or clears every system box at once: cleared is the basic game (config() adds no system key).
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
 	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
+	casters_toggle.set_pressed_no_signal(on and CASTERS_DEFAULT)
 	_refresh()
 
 
@@ -1332,6 +1344,14 @@ func _build() -> void:
 		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
 	seed_row.add_child(officers_toggle)  # 12-22
+	casters_toggle = CheckBox.new()  # 12-23
+	casters_toggle.name = "CastersToggle"
+	casters_toggle.text = "Casters"
+	casters_toggle.add_theme_font_size_override("font_size", 16)
+	casters_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Caster commanders", RulesCodex.text("caster_commanders")), "caster_commanders")
+	casters_toggle.set_pressed_no_signal(CASTERS_DEFAULT)
+	seed_row.add_child(casters_toggle)
+	CodexLink.attach(casters_toggle, "caster_commanders", codex_requested.emit)
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS

@@ -249,6 +249,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 				_error(result, 0, "setup: %s" % e)
 			return result
 	if options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"):
+		start.casters = start.magic and bool(options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"))  # 12-23
 		OfficerRules.setup(start)  # 12-22: hired commanders, by the option or the bench's environment
 	if options.get("independents", false):
 		var ind_errors := []
@@ -285,7 +286,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
-		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1")}  # 12-22: and hired commanders (OfficerRules)
+		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),
+		"casters": options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1")}  # 12-23: caster commanders  # 12-22: and hired commanders (OfficerRules)
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
 		return null
