@@ -604,7 +604,7 @@ const ENTRIES := {
 	"rest_hunt": {
 		"faction": "beasts",
 		"title": _LEVERS.hunt.name,
-		"text": "One rule of resting that is theirs alone: " + _LEVERS.hunt.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.hunt.pct,
+		"text": "The Clans' own way to mend: " + _LEVERS.hunt.text + " Each wounded fighter gets back %d%% of its full health, rounded up. It adds to whatever else heals them, and the battle report says how much it was. See Rest." % _LEVERS.hunt.pct,
 	},
 	"rest_warm_wax": {
 		"faction": "candlewake",
