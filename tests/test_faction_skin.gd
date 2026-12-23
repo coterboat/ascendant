@@ -201,7 +201,8 @@ func test_self_drawn_text_and_marks_ask_for_their_ink() -> void:
 	var own_ground := {"province_region.gd": "the 2D map", "map_screen.gd": "the 2D map", "map_preview.gd": "the new game screen's map (no look there)",
 		"art.gd": "portrait and banner plates, on their own picture", "battle_card.gd": "a battle card draws its own face", "battle_effects.gd": "over the battle's picture",
 		"battle_strength_bar.gd": "outlined, over the battle's picture", "battle_backdrop.gd": "the battle's picture", "notice_medallion.gd": "on its own disc",
-		"number_badge.gd": "on its own gilt disc", "chronicle_markers.gd": "on its own gilt disc", "unit_strip.gd": "a frame round a portrait"}
+		"number_badge.gd": "on its own gilt disc", "chronicle_markers.gd": "on its own gilt disc", "unit_strip.gd": "a frame round a portrait",
+		"army_panel.gd": "the order pip, on its own keylined disc (12-23, the play branch)"}
 	var rx := RegEx.new()
 	rx.compile("draw_(string|multiline_string|line|rect|circle|arc|polyline|colored_polygon|dashed_line)\\(")
 	var loose := []
