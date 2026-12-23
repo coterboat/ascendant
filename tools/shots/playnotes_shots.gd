@@ -105,3 +105,58 @@ func _words(node: Node) -> int:
 	for c in node.get_children():
 		n += _words(c)
 	return n
+
+
+## Scene n11 (note 11, rival marches): the owner's case staged in a two-seat game: the Crown holds a fort at Westwatch and sees the Clans'
+## army next door at Stonegate; the Crown marches out, the Clans march in. Frames of the turn playing out for the Crown's seat, taken
+## every 0.5 s from where the camera stood (--fog for a fog game; the whole map first, F).
+func _scene_n11() -> void:
+	var fog := OS.get_cmdline_user_args().has("--fog")
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true, "fog": fog})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var ww := st.find_province("westwatch")
+	ww.owner = "kingdom"
+	ww.fort_level = 1
+	ww.has_fort = true
+	ww.walls = SiegeRules.walls_max(1)
+	var mine: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	mine.location = "westwatch"
+	var foe: Army = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	st.find_province("stonegate").owner = "beasts"
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	await _key(KEY_F)
+	await create_timer(2.0).timeout
+	await _shot("0_before")
+	print("INFO queue ", game.map.queue_move(mine.id, "crownkeep"))
+	game.end_turn_button.pressed.emit()
+	await _frames(10)
+	if game.plan_hud.is_showing():
+		game.plan_hud.page.seal_button.pressed.emit()
+	await _frames(10)
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	await _frames(20)
+	print("INFO seat ", game.session.current_player(), " queue ", game.map.queue_move(foe.id, "westwatch"))
+	game.end_turn_button.pressed.emit()
+	await _frames(10)
+	if game.plan_hud.is_showing():
+		game.plan_hud.page.seal_button.pressed.emit()
+	await _frames(10)
+	print("INFO handoff ", game.handoff.visible, " seat ", game.session.current_player(), " turn ", game.session.state().current_turn)
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	var t0 := Time.get_ticks_msec()
+	for i in 60:
+		await process_frame
+		await process_frame
+		var b = game.map.board
+		if b == null or (i > 3 and not b._playing):
+			break
+		var cap: Dictionary = b.overlay.caption_now()
+		root.get_texture().get_image().save_png(out.path_join("n11_%s_f%02d.png" % [tag, i]))
+		print("INFO frame %d at %d ms: %s %s k=%.2f" % [i, Time.get_ticks_msec() - t0, String(cap.get("caption", "")), String(cap.get("detail", "")), float(cap.get("k", 0.0))])
+	await create_timer(1.0).timeout
+	await _shot("after")
+	print("INFO report rows: ", game.session.turn_report_for("kingdom").events.map(func(e): return String(e.get("type", ""))))

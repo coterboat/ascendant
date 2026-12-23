@@ -5,9 +5,9 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`.
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed).
 - **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
-  test battles spread over frames), 11 (rival marches shown; a lost fort seen and reported), 2 (army
+  test battles spread over frames), 2 (army
   markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
   `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
   toggle over a besieged fort).
@@ -48,6 +48,45 @@ Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expec
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
 
+## Note 11: rival armies were not seen to march
+
+His words: "I also cannot see enemy armies walk, or march. I can only see mine. So if I have vision of an enemy army going into a certain
+place, I need to be able to see them walk into it. For instance, I had a fort. I saw the army next to me, in the adjoining region. I moved
+all my units out of the fort, and then I lost all vision of the enemy army marching into the fort. I didn't see any animation on my screen."
+
+**His case staged and looked at first** (the Crown holds a fort at Westwatch and sees the Clans at Stonegate; the Crown marches out, the
+Clans march in; with fog and without):
+
+- **The report had it.** The Crown's own report says "Westwatch fell to Thornmane Clans unopposed: its defenders (the Crown's 1st) marched
+  out to Crownkeep, and its army marched in", in a fog game too. So a fort is not lost with nothing said. Not a bug there.
+- **The playback had it too**, in its plan: the Clans' march from Stonegate to Westwatch, then the capture. The figures do walk.
+- **Why he saw nothing** (`11_rival_march_strip.jpg`, top row): (1) with no battle in the turn the camera framed only the viewer's OWN columns,
+  so the rival walking into the fort he had left was in frame by luck; (2) the playback bar and its caption stood over the top of the frame,
+  here exactly over the province the rival marched from; (3) plates are hidden while a turn plays, so a rival's march was a few small figures
+  on a far road with no arrow, while his own marches are the ones he had just drawn arrows for.
+
+**Fixed** (`world3d/board3d.gd`, `world3d/board_overlay.gd`):
+- every march of the playback has an arrow along its road while the Movement phase plays: white for yours (as your queued moves), the
+  owner's colour for a rival's;
+- a province the viewer loses or takes is action for the camera, with the column that walks into it, like a battle is;
+- the action is framed in the part of the board the playback bar and caption leave free.
+
+**The fog rule, as it stands and unchanged** (`FogRules.filter_events`, `Playback._seen_marches`): a rival's march is shown when the province it
+LEFT was in the seat's sight as the turn began (a glimpse is enough). It walks the whole way when the seat sees that faction where it ends,
+else to the border, where it fades. It is drawn from the pooled, rounded sighting, never the true army. A march that starts under the veil is
+never drawn, whatever it walks into: its arrival is a new sighting, and a capture of your land is still reported.
+
+**Not done, and it needs a word from him:** the director asked for a rival seen at the START or the END of its move. The second half (a
+march out of the dark into land you hold or see) is a change to what the fog rule shows, with its fog-proof tests behind it. I have left the
+rule alone and say so here. After losing a province the seat keeps a remembered ghost of what it last saw there ("... turns ago"), as before.
+
+Picture: `11_rival_march_strip.jpg`, three frames of the same turn before, after, and after with fog on. Tested:
+`tests/test_rival_marches.gd` (4 new: the seat is told of the march and the lost fort with fog and without; a march from under the veil is
+not shown; the board has an arrow for every march of the playback and none outside it; the frame holds the province the viewer lost and
+ignores a far capture that is not the viewer's), and the 13 board and playback test files. Still wrong: the caption is translucent over the
+map and can still sit on part of an arrow; at 4x the Movement phase is short; a rival's arrow does not carry its size.
+To see it: any turn in which a rival you can see moves; in his case, empty a fort next to a rival army and end the turn.
+
 ## Note 5: too much text (part 1: the glance line, the card, the tray, the Plan, the hovers)
 
 His words: "There's also too much text on the screen. I get what it's trying to do with just telling me exactly what's going to happen...
@@ -66,7 +105,7 @@ two recruits, the army's card and the Plan open), counted by the script on the b
 
 **The three layers, built once** (`ui/order_glance.gd`, read by the army's card, the tray, the Plan and the Armies panel from the forecasts
 already cached; no test battle is fought for it twice):
-- **At a glance:** one line an order. "→ Rivermarch · turn 2 · likely loss", "Recruit Crossbowmen · 10 gold", "Research Drillyard · done turn 4",
+- **At a glance:** one line an order. "→ Rivermarch · turn 2 · likely loss", "Recruit Crossbowmen · 10 gold", "Research: Drillyard · done turn 4",
   "Cast Bloodrot on Crownkeep", "Split · the Crown's 1st". A verdict to stop for is in red.
 - **On hover:** a card of at most 8 lines: the title, the line, which army and from where, and the march's three glance lines (who you fight,
   the odds and what they cost, the ground or the caveat that changes the verdict). The codex link under it is where the rule is.
@@ -100,7 +139,9 @@ now what everyone gets, and a first game keeps its instruction lines.
 Pictures: `5_text_before_after.jpg` (1600x900, the same staged turn, the order's hover showing on the right), `5_text_large_text.jpg`
 (Large text). Tested: `test_text_diet` (6 new), and 78 test files that read order text, cards, the tray, the Plan or hovers, with these
 expectations changed to the new lines: `test_order_tray` (3), `test_plan_page`, `test_gold_left`, `test_army_view`, `test_army_names_ui`,
-`test_fog_ui`, `test_game_screen` (2), `test_muster_card` (none: its hover keeps the muster's forecast).
+`test_fog_ui`, `test_game_screen` (2), `test_muster_card` (none: its hover keeps the muster's forecast). The batch suite then found four
+more (`test_round17_fixes`, `test_research_panel`, `test_ruler_panel`, `test_map_mandates`), fixed in the next commit: a road move's line
+says its rule and its way ("→ Stonegate (King's Roads, via Westwatch) · turn 2"), a sacrifice's its cost ("· 4 power, keeping 6").
 
 ## Note 12: the delay when ordering the fourth, fifth army (a performance bug)
 

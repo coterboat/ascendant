@@ -2076,6 +2076,7 @@ func _draw() -> void:
 	for arrow in arrow_plan():
 		_draw_move(String(arrow.army), String(arrow.to), String(arrow.via), bool(arrow.preview))
 	if _playing:
+		_draw_play_marches()
 		for c in board.armies.clashes_now():
 			_draw_clash(board.project3(c["at"] + Vector3(0, 10, 0)), float(c["k"]), String(c["label"]))
 	## a compass whenever the view is turned (the close-up looks in through the gate)
@@ -2300,6 +2301,7 @@ var _play_owners := {}  # province id -> owner id, the captures the playback has
 
 func begin_playback(plan: Dictionary, after: GameState) -> void:
 	_playing = true
+	_play_marches = (plan.get("marches", []) as Array).duplicate(true)
 	_play_owners = {}
 	_built_for = null  # the plates' warning marks (cut off, the fort chip, an heir countdown) as the turn starts: marks_state
 	refresh()
@@ -2316,6 +2318,7 @@ func begin_playback(plan: Dictionary, after: GameState) -> void:
 
 func end_playback() -> void:
 	_playing = false
+	_play_marches = []
 	_play_owners = {}
 	_built_for = null  # the marks catch up with the turn's end (the board's refresh after the playback rebuilds them)
 	if board.map != null and board.map.state != null:
@@ -2324,6 +2327,58 @@ func end_playback() -> void:
 	_caption.visible = false
 	_army_sig = ""
 	queue_redraw()
+
+
+## Playtest note 11 (12-22, the owner: "I also cannot see enemy armies walk, or march. I can only see mine."): every march of the turn
+## being played, the rivals' the seat was shown included (Playback.plan's "marches": under fog, only those the seat's own report
+## holds), as an arrow along its road in its owner's colour while the Movement phase plays. The figures did walk; with the plates
+## hidden during a playback, a rival's small column on a far road was easy to miss. Your own are white, as your queued moves are.
+var _play_marches: Array = []
+
+
+## [{"owner", "from", "to", "to_border", "points": PackedVector2Array in this overlay's pixels}] for the marches drawn now ([] outside
+## the Movement phase of a playback).
+func play_march_arrows() -> Array:
+	var out := []
+	if not _playing or _play_marches.is_empty() or board == null or not board.prepared:
+		return out
+	var now: Dictionary = board.armies.phase_now()
+	if not ["movement", "rituals", ""].has(String(now.get("key", ""))):
+		return out
+	var t = board.wv.terrain
+	for m in _play_marches:
+		var hops: Array = m.get("hops", [])
+		if hops.size() < 2 or t.index_of(hops[0]) < 0 or t.index_of(hops[hops.size() - 1]) < 0:
+			continue
+		var pts := PackedVector2Array()
+		for pid in hops:
+			pts.append(board.project(t.centre_of(pid), 1.5))
+		if bool(m.get("to_border", false)):
+			pts[pts.size() - 1] = pts[pts.size() - 2].lerp(pts[pts.size() - 1], 0.5)  # it was seen as far as the border
+		out.append({"owner": String(m.get("owner", "")), "from": String(hops[0]), "to": String(hops[hops.size() - 1]),
+			"to_border": bool(m.get("to_border", false)), "points": _trim(pts, 26.0, 26.0)})
+	return out
+
+
+func _draw_play_marches() -> void:
+	var map: Control = board.map
+	var seats: Array = map.seat_order()
+	var me := String(map.viewing_faction_id)
+	for a in play_march_arrows():
+		var pts: PackedVector2Array = a.points
+		if pts.size() < 2:
+			continue
+		var col: Color = ARROW if String(a.owner) == me else UiPalette.owner_color(map.state, String(a.owner), seats).lightened(0.25)
+		var tip: Vector2 = pts[pts.size() - 1]
+		var dir: Vector2 = (tip - pts[pts.size() - 2]).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var base: Vector2 = tip - dir * 20.0
+		var shaft := pts.slice(0, pts.size() - 1)
+		shaft.append(base)
+		draw_polyline(shaft, ARROW_HALO, 12.0, true)
+		draw_polyline(shaft, col, 6.0, true)
+		draw_colored_polygon(PackedVector2Array([tip + dir * 3.0, base + side * 15.0, base - side * 15.0]), ARROW_HALO)
+		draw_colored_polygon(PackedVector2Array([tip, base + side * 11.0, base - side * 11.0]), col)
 
 
 ## The turn's phases on the playback bar ("Movement  ›  [Battles]  ›  Recruits", the one playing now in
