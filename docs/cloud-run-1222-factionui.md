@@ -4,8 +4,8 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is bb2d417 (the director's three fixes to the painted wax); after it only this log and the pictures.
-- **Suite:** **2,662 pass: 2,661 passed in the full run (244 of 244 files) and the one that failed there, `test_plate_anchors` (map name plates, nothing of this lane's), passed twice when rerun alone on the same commit; the full run shared the machine with my picture-taking, so I read it as load, not proof** on bb2d417 with `tools/test_parallel.sh` on a clean worktree. Compile check 685 scripts, 0 failed.
+- **Head:** the last code commit is a2bbfe4 (motion for the Crown and the Clans, a pointer per look), on top of bb2d417 (the director's three fixes to the painted wax); after it only this log and the pictures.
+- **Suite:** **2,663 passed, 0 failed (all 244 files)** on a2bbfe4 with `tools/test_parallel.sh` on a clean worktree and nothing else running (this lane now adds 13 tests). On bb2d417 the full run had one failure, `test_plate_anchors` (map name plates, not this lane's), while I was taking pictures on the same machine; it passed twice alone there and passes in this run. Compile check 685 scripts, 0 failed.
 - **Where the three looks stand:**
   - **Crown: decided** (Alex): vellum panels, blue plaques.
   - **Clans:** round two plus quiet outlined buttons on a bone card and the pale-on-pale fixes (the director: "exactly right, keep them").
@@ -22,6 +22,13 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
   - **Light and motion** as the pass before: a wavering flame and its light on what is chosen or under the pointer; a panel's wax runs
     down into place in 0.65 s when it appears; a button let go swells and recovers in 0.7 s; every 2.6 to 5.2 s a drop swells under
     one panel and falls. All off under the reduced-motion setting.
+  - **Motion for the Crown and the Clans (a2bbfe4):** each look names a `motion` and SkinBox draws it on a box's edge, never over
+    its words. Crown, "glint": a pale gleam runs once along the top edge of a panel as it opens (0.6 s) and of a button as it is
+    let go (0.45 s), and every 1.8 s along the button under the pointer. Clans, "ember": the bottom edge glows like a coal, flaring
+    as a panel opens or a button is let go and breathing slowly under the pointer. Off under the reduced-motion setting.
+  - **A pointer per look (a2bbfe4):** the ordinary arrow's shape, 32 px, hot spot on its point, in gilt with a navy edge (Crown),
+    bone with a blooded point (Clans), tallow with a lit point (Candlewake). Drawn by `tools/art/faction_ui.py`, not generated; set
+    when the look is applied and given back to the system on neutral screens. Only the arrow: the other pointer shapes are the system's.
   - **Measured:** the one-panel test scene draws a frame in 16 to 20 ms on this box's software renderer while everything on it is
     redrawn every frame (about 30 frames a second in the capture, 36 frames in 0.9 s: `r6_candlewake_live.gif`). A whole game screen
     here is still about a frame a second, for reasons that are the 3D board's, not the look's.
@@ -32,10 +39,9 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
     the 3 px a lip overhangs at the sides, and whatever is scrolled past its top or bottom (which should be clipped).
   - **Titles off level:** skipped by agreement (it moves a control). **Closing by slumping:** not done (a closed panel is hidden at once).
   - **Battle viewer pictures:** with the integration lane and the unproven `--battle` tool.
-  - **Motion and cursor for the Crown and the Clans:** not started.
 - **Unverified:** the painted pieces are stretched, not nine-sliced: on a very wide panel the foot's painted drips smear sideways, and on
   a short plaque it is squashed; I looked at the menu, the province card, the top bar and the test scene, not every panel. One box's wax can lie over the box below (foot and drip together hang at most
-  about 60 px under a tall panel, 25 under a short plaque). Nobody has played with it. And as before: press sounds unheard, no real
+  about 60 px under a tall panel, 25 under a short plaque). Nobody has played with it. The pointers have been seen only as pictures: a screenshot does not hold the system's cursor, so nobody has seen one in use, at its size on a real desktop, or on a high-density screen. The Crown's and Clans' motion has been seen only as held frames in the test scene, never at speed and never in a real game. And as before: press sounds unheard, no real
   graphics card, no whole game played in a look.
 - **Tools:** `tools/shots/skin_shots.gd --faction=melt_demo` (motion strip, frame time, real-time frames), `--battle` (unproven), the rest as before.
 
@@ -46,6 +52,14 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 | `r7_candlewake_menu_2x.jpg` | the game menu in a real game, twice life size: a short spill at the top left corner and a long one at the top right, each ending in a bulb; one button of five with a sag at its right end; a run leaving the curtain | the sag is 14 px deep because the gap between buttons is: it reads as a slump, but a small one. The long spill is a stretched picture and its neck is thin for its length |
 | `r7_candlewake_1_map.jpg`, `r7_candlewake_4_menu.jpg` | today / before the fixes (a538750) / now, at play size, with a full-size corner under each | at play size the spills are 11 to 19 px wide: the long one reads, the short one is easy to miss. The top bar's small plaques have a pool each, which is many pools |
 | `r7_candlewake_2_chronicle.jpg`, `_3_report`, `_5_settings` | the same for the other screens | on the turn report a pool sits at the right end of the strip above the Close button, beside the panel, not under anything. Settings is 1,240 px wide and its foot curtain is smeared sideways (stretched, not nine-sliced: waits for Alex) |
+
+### Motion and pointers (a2bbfe4)
+
+| pictures | what it shows | what is still wrong |
+|---|---|---|
+| `r7_kingdom_motion_strip.jpg` | the Crown in the test scene, three rows of held frames: the panel opening, the pointer on "Save game", "Quit to title" let go | the gleam is a 3 to 4 px line: it shows on the gold frame and is faint on a blue button's top edge. On the panel it crosses the top of the hanging seal |
+| `r7_beasts_motion_strip.jpg` | the Clans, the same three rows | the coal is a 2 px orange line with a little light under it: clear on the panel's foot as it opens, modest on a button |
+| `r7_pointers_8x.jpg` | the three pointers at eight times and at life size, on sea blue and on vellum | the Crown's navy edge disappears on the sea (its gold carries it); never seen in use |
 
 ## Painted wax: pictures (files starting `r6_`)
 
