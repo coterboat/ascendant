@@ -1514,24 +1514,18 @@ func _build_independents_row(box: Container) -> void:
 	# 12-22: which neutral holders the game has, under the box's line
 	neutrals_picker = OptionButton.new()
 	neutrals_picker.name = "NeutralsPicker"
-	neutrals_picker.add_theme_font_size_override("font_size", 15)
-	neutrals_picker.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	neutrals_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	neutrals_picker.add_theme_font_size_override("font_size", 14)
 	for id in NeutralData.SETS:
 		neutrals_picker.add_item("Neutrals: %s" % String(NeutralData.SET_NAMES[id]))
 		neutrals_picker.get_popup().set_item_tooltip(neutrals_picker.item_count - 1, TooltipText.wrap_text(String(NeutralData.SET_LINES[id])))
 	neutrals_picker.select(maxi(0, NeutralData.SETS.find(NEUTRALS_DEFAULT)))
 	neutrals_picker.item_selected.connect(func(_i): _refresh_neutrals())
-	# beside the box, on its row, so the screen keeps its height (it fits 1600x900 without scrolling)
-	var cell := independents_toggle.get_parent()
-	var head := HBoxContainer.new()
-	head.name = "IndependentsHead"
-	head.add_theme_constant_override("separation", 14)
-	cell.remove_child(independents_toggle)
-	cell.add_child(head)
-	cell.move_child(head, 0)
-	head.add_child(independents_toggle)
-	head.add_child(neutrals_picker)
+	# at the right end of the box's own row, laid over it, so the screen keeps its height (it fits 1600x900 without scrolling) and
+	# the box stays its cell's own child
+	independents_toggle.add_child(neutrals_picker)
+	neutrals_picker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	neutrals_picker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	neutrals_picker.grow_vertical = Control.GROW_DIRECTION_BOTH
 	CodexLink.attach(neutrals_picker, NeutralRules.CODEX, codex_requested.emit)
 	_refresh_neutrals()
 
