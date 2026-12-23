@@ -16,6 +16,11 @@ and research about half of it at most in an ordinary game.
   `tools/autoplay/research_trace.gd` plays and writes a line a game (every node with its turn, research gained, battles);
   `tools/autoplay/research_report.py LABEL files...` makes the tables. Four processes of 30 games take about 35 minutes.
 - **Phase 2, the build behind "Research: Deep":** see "The build" below (kept current as it lands).
+- **Where it stands (12-23, last):** head merged onto `claude/ascendant-play-1222` ab5dbedd; both pickers default to Short. Two
+  tracks has its column on the research panel and a like-for-like row beside the Short baseline (the last section before
+  "Bench"). Waiting for Alex, not built: Master Works, deed-opened steps, the landmark node, the sidebar merge with the
+  announce lane. Not done here: the whole suite on the merged tree (last whole run was before the merge: 2,749 passed, 4
+  failed, all four since fixed and their files passing), and deed counts in `pace_trace.gd`.
 - **Asked and not yet answered when the design was written:** the caster lane's design page, the maps lane's prize provinces, the
   harvest lane's healing and upkeep hooks. The note's "Hooks" section says what was assumed; it changes first if they differ.
 
@@ -232,6 +237,49 @@ single-currency build stays selectable as "Research: Deep".
 - **Landmarks agreed with the neutrals lane:** a lore site pays 3 research a turn, a deed site 1 of the deed currency
   (`Faction.renown`, paid only in a two-track game), a record-keeping Free Hold a find of 10; three teaching sites with three
   picks each are reserved by id and do nothing yet.
+
+### The Oath track on the panel, the same-tool baseline, the Candlewake on big maps (12-23, last)
+
+- **The panel's second column** (28e95d4b). In a two-track game the research panel's right column carries the Oath track under
+  what is being researched: "Fealty: 6 held" (for the Candlewake "Remembrance stands at 7", since a tide is never spent), the
+  three steps on a line each with their price ("Oath of the Forge · 6 of 10" with a bar for the one chosen, "Living Iron · 14",
+  "The Iron Law · 30"; before a road is chosen the bare steps, "Oath · 10"), and the deed that would pay next, picked from the
+  land as it stands ("Hold Ashford 2 more turns: +2 Fealty", "Raise a palisade: +3 Fealty", "Win a battle against a rival: +3
+  Glory", "Bring Greywater to the Wake-Line: +1 Remembrance"; doubled while a rival holds more land). How the currency is
+  earned in full is on hover and in the Codex (`deeds_<faction>`). `DeepResearch.oath_column` and `next_deed` are the pure
+  part; `ResearchPanel._oath_column` draws it. Pictures, looked at, at 1280x720: `docs/cloud-run-1222-techtree-shots/`
+  `panel_3_tracks_crown.jpg`, `panel_3_tracks_clans.jpg`, `panel_3_tracks_candlewake.jpg`. I first drew it as a strip under the
+  tree; it read as a footnote, so it moved beside the research it sits next to in the player's head.
+  *Undo:* delete the three lines in `_fill_sidebar` that call `_oath_column`.
+- **The same-tool baseline, side by side.** Both rows are `tools/balance/check.py check`, 30 games a map, the same seeds,
+  Standard, hired commanders on (`ASCENDANT_OFFICERS=1`), resting and mending on, levies and upkeep off. The Short row is the
+  pace lane's, on `claude/ascendant-play-1222` at ab5dbedd (its `docs/bench-1222/pace/play-branch-check/`, taken, not replayed).
+  The two-track row is this branch at 28e95d4b, which is ab5dbedd plus this lane (`--rules "ASCENDANT_RESEARCH=tracks
+  ASCENDANT_OFFICERS=1"`, rows in `balance-cache/d1361eaae9a9/`). A share of 30 is plus or minus 17, of 60 plus or minus 12.
+
+  | | research | Crown / Clans / Candlewake | median; decided | rival battles; quiet late turns | at the cap; problems |
+  |---|---|---|---|---|---|
+  | Noonfork, 30 | Short | 37% / 37% / 23% | 27; 18 | 8; 50% | 0; 0 |
+  | Noonfork, 30 | Two tracks | 27% / 33% / 37% | 24.5; 12 | 5; 56% | 1; 0 |
+  | Highnoon, 30 | Short | 40% / 37% / 23% | 32; 23 | 13; 36% | 1 of the 60; 0 |
+  | Highnoon, 30 | Two tracks | 37% / 30% / 33% | 32.5; 22 | 10; 41% | 0; 0 |
+  | **pooled, 60** | Short | **38% / 37% / 23%** | 30.5; 20 | 10; 43% | 1; 0 |
+  | **pooled, 60** | Two tracks | **32% / 32% / 35%** | 29; 18 | 9; 48% | 1; 0 |
+
+  What it says, and no more: **two tracks does not break the game Alex plays tomorrow.** All three factions are between 27%
+  and 37% on both maps, games are the same length, nothing errors. The Candlewake read 35% of 60 against 23% of 60, which is
+  the one gap near the edge of luck (the ranges are 23-47 and 14-35); it is a thing to look for in a FULL run, not a finding.
+  What to watch: on Noonfork two-track games are decided earlier (turn 12 against 18) with fewer fights between rivals (5 a
+  game against 8) and more quiet late turns. Thirty games cannot say whether that is the tree or the draw.
+- **My earlier two-track rows had hired commanders off** (the 33/20/47 and 40/20/37 above, at e7d14ea9): the Clans' 20% there
+  was the game without commanders, which the pace lane found mended by them. Those rows stand as measured and are not the ones
+  to set beside the Short baseline. The first try at this row stalled for 20 minutes on a stale class cache in my bench
+  worktree and played nothing; a worktree moved to a new head needs `godot --headless --import` before a bench.
+- **The Candlewake on big maps, one line, design only:** nothing in either tree helps them where the land is wide, because
+  their Wake grows a province at a time while a rival's income grows by the province. Best candidate: Remembrance for breadth
+  of the dead, 1 for every province of theirs where the dead have risen at least once (counted as the land stands, like the
+  Wake-Line's 1, so it grows with the map and is lost with the province), so a wide Candlewake reaches its Becoming on the same
+  turn as a tall one. Second candidate: the Wake's upkeep free in provinces beyond the sixth. Neither is built or measured.
 
 ### Bench (single currency)
 
