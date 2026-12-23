@@ -46,6 +46,11 @@ static func play(g: int, first_seed: int) -> Dictionary:
 	var fought := []  # per turn: whether any battle was fought anywhere
 	var claims := {}  # design B: province id -> the owner whose levy was beaten there last turn
 	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		if state == null:
+			if OS.get_environment("DBG") == "1":
+				for e in events:
+					print("DBG ", _turn, " ", e.get("type"), " ", e.get("provinces"), " ", e.get("factions"), " ", e.get("armies"), " ", e.get("cause"), " ", String(e.get("text", "")).left(160))
+			return  # the resolved state did not validate; the simulator records the error
 		flags["defense"] = state.defense
 		flags["strong"] = state.defense_strong
 		flags["delay"] = state.defense_delay

@@ -327,7 +327,7 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 
 ## Design B: what winning buys, for the march forecast. "" in a game without it.
 static func delay_line(state: GameState, p: Province) -> String:
-	if not delays(state) or p == null:
+	if not delays(state) or p == null or p.fort_level > 0:  # a fort's walls are its delay
 		return ""
 	return "Beat it and %s is contested: it is yours at the end of the turn after, if your army still stands there alone." % p.name
 

@@ -581,6 +581,14 @@ func test_design_b_the_computer_stays_to_take_what_it_contests() -> void:
 	assert_true(String(fc.text).contains("contested"), fc.text)
 
 
+func test_design_b_a_fort_is_not_delayed_twice() -> void:
+	var s := _delay_game()
+	var p := _own(s, "westwatch", CROWN, 1)
+	assert_true(DefenseRules.delay_line(s, p).contains("contested"))
+	p.fort_level = 1
+	assert_eq(DefenseRules.delay_line(s, p), "", "its walls are the delay: beating the levy inside takes it")
+
+
 # --- stronger levies, off by default ---------------------------------------------------------------------------
 
 func test_stronger_levies_are_off_unless_asked_for_and_then_a_full_levy_stops_a_small_raid() -> void:

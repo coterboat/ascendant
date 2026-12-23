@@ -1669,7 +1669,7 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 		var fid: String = occupants.keys()[0]
 		if p.owner == fid or IndependentData.is_independent(fid):
 			continue  # IND-1: a garrison that held keeps its province neutral
-		if DefenseRules.delays(s) and claimed.is_empty() and battle_sites.get(p.id) is String and not p.owner.is_empty():
+		if DefenseRules.delays(s) and claimed.is_empty() and battle_sites.get(p.id) is String and not p.owner.is_empty() and p.fort_level <= 0:
 			# Design B: the levy was beaten this turn, so the province is contested, not taken.
 			p.contested = {"faction": fid, "turn": s.current_turn + 1}
 			events.append(_event("province_contested", "capture", [p.id], [fid, p.owner], army_ids, "levy_beaten", {"takes_turn": s.current_turn + 2},

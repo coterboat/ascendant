@@ -208,6 +208,8 @@ static func _rise(state: GameState, province_id: String, e: int, events: Array) 
 	var p := state.find_province(province_id)
 	if mark.is_empty() or p == null or p.owner != String(mark.faction):
 		return
+	if not DefenseRules.contester(state, p).is_empty():
+		return  # 12-22, the delay design: another faction's army holds this land for now, so nobody rises under it
 	var fid := String(mark.faction)
 	var risen := risen_rule(state, fid)
 	if risen.is_empty():
