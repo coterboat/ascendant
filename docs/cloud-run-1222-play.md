@@ -29,6 +29,12 @@ was merged, what broke and was fixed, what was looked at, and what was not.
 | Research (the tech tree's length) | **Short**, today's tree | New game, the seed's row: "Research: Short / Deep / Two tracks" | the bench: `ASCENDANT_RESEARCH=deep|tracks` |
 | The six systems (rulers, paths, forts, magic, fog, independents) | **on** | New game: the six boxes | `NewGameScreen.default_systems()` |
 
+**Not merged, ready to try:** the commanders lane's later work on `claude/ascendant-commanders-1222` (final head d4b587a; f512594a is what
+is merged here): the computer splitting an overstretched stack further, the Candlewake computer gathering its leaderless bands, a leader
+sent to a host, the caster's face. By the director's decision it stays on its own branch: that lane's clean row showed commanders are not
+what decides the Candlewake's duel. **The duel balance of record** is the pace lane's 120 duels a pairing on this branch (ab217c77, hired
+commanders on): Crown v Clans, Crown 40%; Crown v Candlewake, Crown 55%; Clans v Candlewake, Clans 63% (see "Benches" below).
+
 Quick start plays the same defaults as the New game screen (hired commanders added to it here; it had the pace and healing already).
 Anything a lane left off is still off. No rule, number or computer-play default was changed here except the two rows in bold-off above
 that the director asked for (levies off).
@@ -215,8 +221,8 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 - Before that, e589f6b3: 2952 passed, 0 failed in 272 files, compile check 763 / 0. It is 7db95a85 (code 8141ade9, 2940 / 0)
   plus the neutrals lane's Landmarks head bb11056b ("Neutrals: Landmarks", a fourth setting of the picker beside Independents; off). Pictures were retaken on c11f5722
   (every lane's final head but the fog fix).
-- **Waiting, not merged:** commanders 21ba583 (the Candlewake's computer gathers its leaderless bands). It arrived after the director
-  closed the branch to all but reds; its own check read Noonfork 43 / 37 / 20.
+- **Not merged, ready to try:** the commanders lane's work after f512594a (its branch, final head d4b587a); see the note under the switch table.
+- **Nothing else is coming tonight** (the director, 13:01 UTC). The rolling integration ends here.
 - **Rolling integration:** when a lane pushes, `git fetch origin <branch>`, `git merge --no-ff FETCH_HEAD`, record the head in the table
   above, `tools/test_parallel.sh` (about 35 minutes with 4 jobs), retake the affected pictures
   (`tools/shots/integration_shots.gd`, then JPEGs into `docs/cloud-run-1222-play-shots/`), push.
