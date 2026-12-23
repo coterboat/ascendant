@@ -92,10 +92,11 @@ def summarize(games):
                 faction_seat[f][str(k + 1)][0] += 1
     have_finished = all("finished" in g for g in games)
     out_first = None
-    if any("fallen" in g for g in games):
+    if any(isinstance(g.get("fallen"), list) for g in games):
         out_first = {f: 0 for f in factions}
         for g in games:
-            fallen = sorted(g.get("fallen") or [], key=lambda o: o.get("turn", 0))
+            fallen = sorted([o for o in (g.get("fallen") if isinstance(g.get("fallen"), list) else []) if isinstance(o, dict)],
+                            key=lambda o: o.get("turn", 0))
             if fallen and fallen[0].get("faction") in out_first:
                 out_first[fallen[0]["faction"]] += 1
     traced = [g for g in games if g.get("rows") and isinstance(g["rows"][0], dict)

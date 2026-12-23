@@ -74,11 +74,21 @@ def main(refs):
             if parts[0] == "balance-cache":
                 name = parts[-1].split(".")[0]
                 map_id = "isle" if "-" in name else name
-            for g in games:
-                if len(g["seats"]) == 2 and map_id == ledger.UNKNOWN and "map" not in g:
-                    map_id = ledger.UNKNOWN
-            line = ledger.make_line(games, map_id, env=env, tier=tier, source="backfill", code=code, when=when,
-                                    origin={"ref": ref, "path": path, "when_is": "the commit that last touched the file"})
+            note = ""
+            three = all(len(g["seats"]) == 3 for g in games)
+            if map_id == ledger.UNKNOWN and three and all("race" in g for g in games):
+                # three_way.gd's rows: until the neutrals lane gave it ASCENDANT_MAP3 (and a "map" key in every row) its only map
+                # was Noonfork, a constant of the tool
+                map_id, note = "noonfork", "map from the tool: three_way.gd played only Noonfork when its rows carried no map"
+            if map_id == ledger.UNKNOWN and parts[:3] == ["docs", "bench-1222", "pace"]:
+                # the pace lane's own rows (docs/cloud-run-1222-pace.md): pace_trace.gd before it stamped the map
+                map_id = "highnoon" if "highnoon" in path else ("noonfork" if three else "isle")
+                note = "map from the pace lane's log"
+            if parts[:4] == ["docs", "bench-1222", "pace", "big-map"] and parts[-1].startswith("highnoon_"):
+                env = slug_env(parts[-1][len("highnoon_"):].split(".")[0])  # filed under check.py's own folder name
+            line = ledger.make_line(games, map_id, env=env, tier=tier, source="backfill", code=code, when=when, note=note,
+                                    origin={"ref": ref, "path": path, "folder": "/".join(parts[2:-1]) if parts[0] == "docs" else "/".join(parts[:-1]),
+                                            "when_is": "the commit that last touched the file"})
             if ledger.append(line, os.environ.get("BALANCE_LEDGER") or None):
                 added += 1
     print("backfill: %d lines added from %d files; %d files skipped (not rows of games with seats and a winner)" % (added, len(seen), len(skipped)))
