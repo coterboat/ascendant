@@ -399,7 +399,7 @@ func set_map(id: String) -> bool:
 		return false
 	var idx := MapRegistry.ids().find(want)
 	if idx < 0:  # a new land: its kind in the picker, and the seed it is made from
-		idx = MapRegistry.ids().size() + MapGen.KINDS.find(MapGen.seats_of(want))
+		idx = MapRegistry.ids().size() + MapGen.offered().find(MapGen.kind_of(want))
 		seed_edit.text = str(MapGen.seed_of(want))
 	map_picker.select(idx)
 	_on_map_picked()
@@ -449,7 +449,8 @@ func map_id() -> String:
 	if map_picker == null or map_picker.selected < 0:
 		return MapRegistry.DEFAULT
 	if new_land():
-		return MapGen.id_for(int(map_picker.get_item_metadata(map_picker.selected)), _seed_value())
+		var kind := String(map_picker.get_item_metadata(map_picker.selected))  # "2", "3m": seats, then the size
+		return MapGen.id_for(kind.left(1).to_int(), _seed_value(), kind.substr(1))
 	return String(map_picker.get_item_metadata(map_picker.selected))
 
 
@@ -1531,10 +1532,10 @@ func _build() -> void:
 		map_picker.add_item(MapRegistry.display_name(id))
 		map_picker.set_item_metadata(map_picker.item_count - 1, id)
 		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(MapRegistry.description(id)))
-	for kind in MapGen.KINDS:  # M6: a land made from the seed
-		map_picker.add_item("New land for %s" % ["two", "three"][kind - 2])
+	for kind in MapGen.offered():  # M6: a land made from the seed; 12-23: small (as always), medium or large
+		map_picker.add_item(MapGen.kind_name(kind))
 		map_picker.set_item_metadata(map_picker.item_count - 1, kind)
-		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text(NEW_LAND_LINE))
+		map_picker.get_popup().set_item_tooltip(map_picker.item_count - 1, TooltipText.wrap_text("%s provinces. %s" % [MapGen.kind_provinces(kind), NEW_LAND_LINE]))
 	map_picker.select(0)
 	map_picker.item_selected.connect(func(_index: int):
 		_on_map_picked()

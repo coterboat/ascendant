@@ -89,8 +89,10 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
-		"by_land": r.get("by_land", false), "race": race, "prizes": r.get("prizes", []), "mended": int(r.get("mended", 0)),  # 12-22: the simulator's log of the prize provinces
-		"map": String(options.map), "neutrals": OS.get_environment("ASCENDANT_NEUTRALS"),
+		"by_land": r.get("by_land", false), "race": race, "prizes": r.get("prizes", []), "hosts": r.get("hosts", []), "sites": r.get("sites", {}), "mended": int(r.get("mended", 0)),  # 12-22: the simulator's log of the prize provinces
+		"map": String(options.map) if not OS.get_environment("ASCENDANT_MAP").begins_with("new") \
+			else MapGen.id_for(3, first_seed + g, OS.get_environment("ASCENDANT_MAP").trim_prefix("new").trim_prefix("-")),  # 12-23: the new land it was played on (the simulator made it)
+		"neutrals": OS.get_environment("ASCENDANT_NEUTRALS"),
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
 		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead, "strong": strong,
@@ -176,7 +178,8 @@ static func report(rows: Array) -> String:
 	if not lengths.is_empty():
 		median = lengths[lengths.size() / 2] if lengths.size() % 2 == 1 else (lengths[lengths.size() / 2 - 1] + lengths[lengths.size() / 2]) / 2.0
 	var md := "## Three-way games on %s%s (computer at Normal in every seat, every system on)\n\n" % [
-		MapRegistry.display_name(String(rows[0].get("map", MAP))), ", neutrals: %s" % String(rows[0].neutrals) if not String(rows[0].get("neutrals", "")).is_empty() else ""]
+		{"new": "a new land each (small)", "new-m": "a new land each (medium)", "new-l": "a new land each (large)"}.get(OS.get_environment("ASCENDANT_MAP"),
+			MapRegistry.display_name(String(rows[0].get("map", MAP)))), ", neutrals: %s" % String(rows[0].neutrals) if not String(rows[0].get("neutrals", "")).is_empty() else ""]
 	md += "- **Games:** %d (seeds %d-%d), every seat order of the three factions in turn; %d finished, %d unfinished at the turn cap.\n" % [
 		n, int(rows[0].seed), int(rows[-1].seed), n - unfinished, unfinished]
 	md += "- **Median length:** %s turns (finished games; min %s, max %s).\n" % [str(median), str(lengths[0]) if not lengths.is_empty() else "-",

@@ -8,7 +8,14 @@ sort of random map generation mechanics would look like."
 
 ## HANDOFF (kept current)
 
-- **Latest (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
+- **Latest (12-23, fourth brief):** the play branch (c11f572) is merged into this lane; landmarks pay deeds in a two-tracks game; a
+  find is a panel for its finder; new lands come in three sizes. See "12-23, fourth brief" below. **Suite:** on the merge (bb11056) the whole suite, 2,947 passed, 0 failed. On the
+  bigger lands (3e225ed and the two commits after it) the whole suite again: 2,949 passed, 2 failed, both the new game screen
+  30 pixels too wide at 1280 x 720 because of the picker's longer entries; the entries were shortened and the 34 test files that
+  use the new game screen or the generator were run again on the final tree: 438 passed, 0 failed. Compile check 762 scripts, 0 failed.
+  **Final tree (cfb3e92, the Noonmarks moved and the large wheel thinned): the whole suite, one clean run, 2,952 passed, 0 failed,
+  271 files.** After it only this log and pictures 16-19 changed.
+- **Earlier (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
 - **State:** built, playable, pushed, **off by default**. As a rule it does what was asked: with the new neutrals games of three run a
   little longer (median 27 turns on Noonfork, 25 today), the first Noonmark's guard is broken around turn 17 and never by turn 8 there, and
   Noonmarks then change hands more than twice a game. **It fails the balance band as measured between computers:** the Clans win
@@ -19,6 +26,8 @@ sort of random map generation mechanics would look like."
 - **To see it:** New game. Under "Independents" set the small picker to "Neutrals: Varied". Start. Every neutral province has pips
   under its name (1 to 4) and Thornvale and Wildmoor wear a gilt sun. Click one for its line. For the big map pick "Highnoon" in Map
   (it needs the Candlewake box ticked for a third player, or play it with two).
+- **To see the bigger lands:** New game, Map: "Medium land, two" (or "Large land, three", and so on; "New land for two" is the small one of always). "New seed" makes another.
+  Set Neutrals to Varied or Landmarks for holders and Noonmarks on it.
 - **Next, if picked up:** (1) the Clans: bench again once Alex has decided on the Clans' build fix and the pace and provdef lanes are
   merged; nothing in this lane's data alone moved them (see For Alex 1 for the pair of changes that came nearest). (2) Highnoon favours the Crown and starves the Candlewake: see For Alex 2.
   (3) The announce lane hooks `prize_taken`. (4) Art for the four new fighters, if Alex wants them to look their part.
@@ -90,7 +99,7 @@ Each is a choice, my pick, and how to undo it.
 9. **Random maps: you already had a generator; it now places the kinds and the Noonmarks too.** See "Random maps" and
    `10_three_new_lands_varied.jpg`. "Shuffled" in the picker deals the kinds differently each game on the same map
    (`11_twin_isle_varied_and_two_shuffles.jpg`). On generated lands the Noonmark falls too early in about one game in eight, so
-   treat "New land" with Varied as something to look at, not yet to balance by. Bigger generated lands are not built.
+   treat "New land" with Varied as something to look at, not yet to balance by. Bigger generated lands: built 12-23, see the fourth brief.
 10. **The land win on Highnoon is the same two thirds: 19 of 28.** 102 of 120 computer games there ended by land. I did not move it.
 
 ## What exists (what I found before building)
@@ -450,8 +459,7 @@ pooled (2 maps)         60 games | Crown 48% (out, could be luck), Clans 15% (ou
   order book, saves, the resolver, the computer and the card. Not tonight.
 - **Teaching sites** (the Drowned Archive, the Halfway Mountain's pick): they wait for the tech tree lane's lists. The rows carry
   an empty `teaches`.
-- **Deed currency**: the Moot Ground and the Barrowfield record `deed: 1`, but this branch has no Fealty, Glory or Remembrance to
-  pay into. They pay 2 gold meanwhile.
+- ~~Deed currency~~: built on the merged tree (fourth brief): the two sites pay 1 deed a turn in a two-tracks game.
 - **The map events with a choice** (a ledger for sale), the **Long Eye** (sight), the **Old Mill**, the **Moot Hall**, **Old Antler**
   (a host that appears when the Elk-run is found), and **the Crown's Reliquary** (last on purpose: the Crown needs nothing more yet).
 - **Changed from the design:** the Moot Ground gives the Clans healing, not Elkhorn recruits; the Barrowfield gives the Candlewake a
@@ -470,9 +478,9 @@ fighter wears a Free Holds figure until Alex has judged them.
 
 | picture | shows | what is still wrong |
 |---|---|---|
-| `12_landmarks_barrowfield_card.jpg` | the Twin Isle with landmarks: suns on six provinces; Stonegate's card: the Barrow Watch and the Barrowfield | taken before two fixes: the name read "the Stonegate the Barrow Watch", and the two facts ran together in one paragraph |
-| `13_landmarks_noonmark_card.jpg` | Thornvale: a Noonwatch of 17 and a captain that mends by halves; the Sun-Nail's 4 gold and 3 research | same paragraph; the garrison row at the bottom is cut by the card's height |
-| `14_landmark_found_turn.jpg` | the Clans' turn 2 after they took Bloodfen and found its ledger | **nothing on this screen says a ledger was found**: it is a Chronicle card behind the count of 7. The discovery needs the announce lane's panel |
+| `12_landmarks_barrowfield_card.jpg` (retaken on the merged tree) | the Twin Isle with landmarks; Stonegate's card: "Barrow Watch, strength 3 of 4: half its losses mend each turn." then "The Barrowfield: +2 gold a turn; Candlewake armies resting here gain a flame." | the owner line still reads "held by the Stonegate Barrow Watch" (the garrison's name carries the province's); the garrison is "7 units and a Hold Captain" in grey above, so the card says who holds it twice |
+| `13_landmarks_noonmark_card.jpg` (retaken) | Thornvale: a Noonwatch of 17, strength 4 of 4, mends by halves; the Sun-Nail's 4 gold and 3 research on its own line | the same doubled holder line; "Armies here" is cut by the card's height |
+| `14_landmark_found_turn.jpg` (retaken) | the Clans' turn 2: the panel "You found a hold's ledger / Found at Bloodfen, after the battle there. / It gives you 10 research, once." | the picture is the panel as the finder sees it when the turn plays; a loaded game does not repeat it, so the tool asked for it by hand. The panel's art is the province medallion (no landmark painting is accepted yet) |
 | `15_new_game_landmarks.jpg` | the picker on "Neutrals: Landmarks" | one small picker now carries four settings |
 
 ### For Alex, landmarks
@@ -484,7 +492,174 @@ fighter wears a Free Holds figure until Alex has judged them.
 3. **Small hosts feed nobody.** A Candlewake army that beats a Free Hold, a Toll Company or a Den relights no flame and raises no
    dead. This is the provdef lane's finding. It only holds in a Landmarks game. My pick: keep; if the Candlewake feel starved early, a Den is the first to give spoils back.
 4. **Thirteen pictures are waiting for your verdict** in the Review Table (`review/landmarks`). None is in the game.
-5. **Discoveries are quiet until the announce lane's panel carries them** (picture 14).
+5. ~~Discoveries are quiet until the announce lane's panel carries them.~~ Done on the merged tree: picture 14.
+6. **Should a ruler or commander be able to search a province?** The design has a "Search: 1 turn" button on their card in a
+   province that can hold something, and a sealed stair under the Halfway Mountain that only a search opens. It is a new order:
+   the order book, saves, the resolver, the computer and the card all learn it. My pick: yes, but after the landmarks have been
+   played once without it; a find by battle or by holding already works. Not built.
+7. **Bigger new lands are in the picker; which size should a first game on one be?** Medium (24) plays a median 32 turns
+   between computers, large (30 or 32) 38, and two large games in thirty were not over at turn 60. My pick: medium for a first
+   look; large when you want the long game you asked for. A large land for three is 30 provinces, not 32: the 3D map draws at
+   most 32 and three alike parts cannot make 32. Lifting that limit (to 64) is a change to the map's textures and shaders that I
+   did not make.
+8. **Should the map have events of its own?** Four were designed. One is in, as a rule and not as an event: "the guard is
+   restless" (a strong host nobody has broken grows from turn 12). Not built: the shepherds' tale (tells one faction where a
+   hidden landmark lies), a ledger for sale (pay 15 gold for 10 research, or refuse), and Old Antler (a host that appears when the
+   Elk-run is found). The ledger would be the first time the game asks a player a question between turns. My pick: build the
+   tale and Old Antler first, and decide on the choice after seeing them.
+
+## 12-23, fourth brief: the merge onto the play branch, deeds, the find's panel, and bigger new lands
+
+### 1. Merged onto the play branch
+
+`claude/ascendant-play-1222` (c11f572: this lane's 74b3eac, the announce lane, the tech tree's two tracks, the shared check) is
+merged into this lane. Three conflicts, each resolved by keeping both sides: `rules/province.gd` (loading `grown`, then the
+levy's fields), `rules/turn_resolver.gd` `_fight` (a host with no spoils, then the levy diagnosis switch, then the harvest as the
+play branch has it), `ui/chronicle/chronicle_model.gd` (the event list). **Whole suite on the merge (bb11056): 2,947 passed, 0
+failed, 271 files.** The integration lane has that head.
+
+- **A find is not silent.** The announce lane's rows for this lane's events were already on the play branch and read this lane's
+  numbers. Added: a find that pays every turn says so on its finder's panel ("It gives you +3 gold a turn."), and a broken
+  host's name carries its article ("You broke the Last Marshal's host"). Others see the minor row only if they saw the find (the
+  fog table decides). Picture 14.
+- **Deeds.** In a game with Research set to Two tracks, the Old Moot Ground and the Barrowfield pay their owner 1 Fealty, Glory or
+  Remembrance a turn in place of their 2 gold, as one more part of the tech tree lane's own deeds line (so the turn report names
+  the site). In every other game they pay 2 gold as before. The card says "+1 Glory a turn" to its owner and "+1 of your deed
+  currency a turn" while nobody owns it; the Codex entry says it. Tested (`tests/test_landmarks.gd`).
+- **Files of other lanes touched, a line or a few each:** `rules/deep_research.gd` (`deeds()` appends
+  `NeutralRules.deed_parts`), `ui/herald/herald.gd` (the find's second line), `tools/autoplay/three_way.gd` (a row and a report
+  name the new land they were played on).
+
+### 2. The check on the merged tree: Landmarks on against off
+
+Shared check tier, 30 games a map, Standard pace, commanders on (`ASCENDANT_OFFICERS=1`), mending as a new game has it, land win;
+code 47c9b02dd29c (bb11056). Reports: `docs/bench-1222/neutrals/check-merged-landmarks-on.txt`, `-off.txt`.
+
+| | Noonfork: Crown / Clans / Candlewake | Highnoon | pooled (60) | median turns, decided | problems |
+|---|---|---|---|---|---|
+| Landmarks on | 63 / 17 / 20 | 43 / 33 / 23 | 53 / 25 / 22 | 29.5, 20 | 0 |
+| off (Varied) | 43 / 23 / 33 | 50 / 23 / 27 | 47 / 23 / 30 | 28, 19.5 | 0 |
+
+- **The Clans: 15 of 60 on, 14 of 60 off.** No change from landmarks. On the merged tree they are at 23-25%, up from 15% on this
+  lane's own branch (commanders and the Clans' feeding on a win came with the merge).
+- **The hit point ledger fix holds:** 0 problems with landmarks on (it was 1).
+- **Followed up in 4 below: it was luck.** The one number to watch was Noonfork with landmarks on, the Crown 19 of 30 (13 with them off), the Candlewake 6 (10). At 30
+  games that can be luck and the tool says so for the Candlewake. I have not looked for the cause. If it is real, the first
+  suspects are what only the Crown turns to account on Noonfork's landmarks: 3 research a turn on a Noonmark (was 2) and the
+  Counting Stones.
+
+### 3. Bigger new lands: small, medium, large
+
+**What it is.** The Map picker's "New land" now comes in six: for two or three players, small (14-16 or 18-21 provinces, the land of
+always), medium (24) and large (32 for two; **30 for three**). The same generator makes them, so every seat's part is the same
+land mirrored or turned: same terrain, gold, forts and roads. A size is one row of numbers (`MapGen.SHAPES`): provinces a part, how
+far apart rival capitals may be, forts a part, the board's size, and how hard it looks for room.
+
+| size | provinces | rival capitals apart | forts a seat besides the capital | board |
+|---|---|---|---|---|
+| small, two / three | 14-16 / 18-21 | 5-6 | 1 | 1000 x 600 / 790 x 625 |
+| medium, two / three | 24 / 24 | 7 / 6-7 | 2 / 1 | 1200 x 720 / 860 x 675 |
+| large, two / three | 32 / 30 | 7 or 9 / 6-8 | 3 / 2 | 1340 x 820 / 1070 x 858 |
+
+- **Why 30 and not 32 for three:** every province texture on the 3D map is 32 columns wide (`Vision.WIDTH`), so 33 cannot be
+  drawn, and 32 does not divide into three alike parts. 30 is ten a seat. A 31st in the middle (a hub, as Highnoon has) is the
+  way to get nearer; not built.
+- **A small land is exactly the land it was:** the two pinned lands still make the same provinces (`tests/test_map_gen.gd`), so
+  saved games on new lands are untouched. A bigger land's id carries its size after the seats (`wilds2m-41`, `wilds3l-41`); four
+  of them are pinned too.
+- **Forts by rule:** the first as always (two or three moves out, on the way to a rival); each further fort two moves or more
+  from every capital and fort, its own twins across the seam included. **Holders and Noonmarks by rule**, the same rule as on
+  every map (`NeutralData.plan`): one Noonmark a seat, guarded by distance.
+- **It makes a land every time:** 30 of 30 seeds at each size, under a fifth of a second a land.
+- **Bench switch:** `ASCENDANT_MAP=new-m` or `new-l` (every game on its own land, as `new` does for small).
+
+**Fairness** (`tools/balance/land_fairness.gd -- new2m:1 ... new3l:3`, Varied): three seeds a size. Every seat's column is the same
+on every land, which is the point of making one part and repeating it.
+
+| map | neutrals | provinces, roads | capitals apart | Noonmarks | per seat: moves to a Noonmark / gold within 2 moves / strength on it / easiest first step / plains-forest-hills within 2, within 4 |
+|---|---|---|---|---|---|
+| The Far Holm (wilds2m-1) | varied (12 hold, 2 toll, 2 den, 4 town, 2 noonwatch) | 24, 32 | 7 | 2 | 4 / 51 / 14 / 1 / 1-2-4, 2-5-5; 4 / 51 / 14 / 1 / 1-2-4, 2-5-5 |
+| The Far Strand (wilds2m-2) | varied (14 hold, 2 toll, 2 den, 2 town, 2 noonwatch) | 24, 32 | 7 | 2 | 4 / 45 / 12 / 2 / 2-2-2, 2-6-5; 4 / 45 / 12 / 2 / 2-2-2, 2-6-5 |
+| The High Reach (wilds2m-3) | varied (12 hold, 2 toll, 2 den, 4 town, 2 noonwatch) | 24, 31 | 7 | 2 | 4 / 43 / 11 / 1 / 1-1-4, 1-4-8; 4 / 43 / 11 / 1 / 1-1-4, 1-4-8 |
+| The Grey Fells (wilds3m-1) | varied (9 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 24, 30 | 7-7-7 | 3 | 4 / 29 / 8 / 1 / 1-1-2, 1-3-5; 4 / 29 / 8 / 1 / 1-1-2, 1-3-5; 4 / 29 / 8 / 1 / 1-1-2, 1-3-5 |
+| The Windward Vale (wilds3m-2) | varied (9 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 24, 30 | 7-7-7 | 3 | 3 / 32 / 8 / 2 / 2-0-2, 2-5-2; 3 / 32 / 8 / 2 / 2-0-2, 2-5-2; 3 / 32 / 8 / 2 / 2-0-2, 2-5-2 |
+| The Hollow Holm (wilds3m-3) | varied (9 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 24, 30 | 6-6-6 | 3 | 4 / 32 / 8 / 1 / 2-0-2, 3-3-5; 4 / 32 / 8 / 1 / 2-0-2, 3-3-5; 4 / 32 / 8 / 1 / 2-0-2, 3-3-5 |
+| The Lost Marches (wilds2l-1) | varied (18 hold, 2 toll, 2 den, 6 town, 2 noonwatch) | 32, 42 | 9 | 2 | 4 / 48 / 12 / 1 / 1-2-4, 2-6-7; 4 / 48 / 12 / 1 / 1-2-4, 2-6-7 |
+| The Broken Downs (wilds2l-2) | varied (18 hold, 2 toll, 2 den, 6 town, 2 noonwatch) | 32, 42 | 9 | 2 | 5 / 52 / 14 / 1 / 2-3-2, 4-5-5; 5 / 52 / 14 / 1 / 2-3-2, 4-5-5 |
+| The Lost Strand (wilds2l-3) | varied (18 hold, 2 toll, 2 den, 6 town, 2 noonwatch) | 32, 42 | 7 | 2 | 5 / 53 / 14 / 2 / 2-3-2, 2-7-5; 5 / 53 / 14 / 2 / 2-3-2, 2-7-5 |
+| The Lost Marches (wilds3l-1) | varied (15 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 30, 39 | 8-8-8 | 3 | 4 / 33 / 9 / 2 / 2-1-1, 2-5-4; 4 / 33 / 9 / 2 / 2-1-1, 2-5-4; 4 / 33 / 9 / 2 / 2-1-1, 2-5-4 |
+| The Far Reach (wilds3l-2) | varied (15 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 30, 39 | 7-7-7 | 3 | 4 / 29 / 8 / 1 / 1-1-2, 2-4-6; 4 / 29 / 8 / 1 / 1-1-2, 2-4-6; 4 / 29 / 8 / 1 / 1-1-2, 2-4-6 |
+| The Sundered Strand (wilds3l-3) | varied (15 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 30, 39 | 8-8-8 | 3 | 4 / 30 / 8 / 2 / 1-2-1, 1-5-4; 4 / 30 / 8 / 2 / 1-2-1, 1-5-4; 4 / 30 / 8 / 2 / 1-2-1, 1-5-4 |
+
+**No seat is sunk** (30 lands a size, each from its own seed, Varied, land win, commanders on, Standard pace):
+
+| | games | finished | median turns | wins by seat | out first, by seat | earliest a seat went out | by faction: Crown / Clans / Candlewake (duels: the first-named's share) | problems |
+|---|---|---|---|---|---|---|---|---|
+| medium, three (24) | 30 | 30 | 32.5 | 9 / 12 / 7 (2 draws) | 10 / 10 / 8 | turn 10 | 47 / 30 / 17 % | 0 |
+| large, three (30) | 30 | 28 (2 at the 60-turn cap) | 38.5 | 7 / 8 / 13 | 11 / 11 / 5 | turn 10 | 20 / 43 / 30 % | 0 |
+| medium, two (24) | 60 duels on 30 lands | 59 | 21 to 28 by pair | first seat 31 of 57 decisive | | | Crown-Clans 39%, Crown-Candlewake 60%, Clans-Candlewake 63% | 0 |
+| large, two (32) | 60 duels on 30 lands | 59 | 22 to 35 by pair | first seat 25 of 58 decisive | | | Crown-Clans 37%, Crown-Candlewake 60%, Clans-Candlewake 74% | 0 |
+
+- **No seat is sunk.** In games of three every seat wins between 7 and 13 of 30 and goes out first between 5 and 11 times; nobody
+  is out before turn 10. In duels the first seat wins 54% on medium lands and 43% on large. The spread between seats (7 against
+  13 on large lands for three) is what 30 games give by chance; the lands themselves are the same for every seat.
+- **The games are longer, as asked:** a game of three runs a median 32.5 turns on a medium land and 38.5 on a large one (25-27
+  on Noonfork), and two of thirty large games were still going at the bench's 60-turn cap.
+- **The first Noonmark** falls at a median turn 13 (medium) and 14 (large); by turn 8 in 1 and 2 games of 30.
+- **Not mine to fix, but new: on bigger new lands the factions change places.** The Clans, lowest on every fixed map, win 43% of
+  games of three on large lands and beat both others one on one (61-63% against the Crown, 63-74% against the Candlewake); the
+  Crown wins 20% of games of three on large lands. Thirty games a row: a lead, not a finding.
+- Reports: `docs/bench-1222/neutrals/new-lands-medium-three.md`, `-large-three.md`, `-medium-duels.md`, `-large-duels.md`.
+
+**After the director's note (12-23, cfb3e92): the Noonmarks moved and the large wheel thinned.**
+- On every land made from a seed, each seat's Noonmark now stands in its own part: nearer its own capital than any other, three
+  moves out as Noonfork's are (else four, else two), not on a fort, and never beside another Noonmark or beside a province that
+  touches one (`NeutralData._own_part`). Fixed maps keep the rule they had. Over 48 lands (8 seeds a size): every land has one a
+  seat, all 2 to 4 moves out, two in three or more exactly 3 (`tests/test_map_gen.gd`). The fairness rows above were made before
+  this; with it every "moves to a Noonmark" is 3 on the ten lands I printed again.
+- The large land for three keeps the inner 30% of its radius empty (`"hollow": 0.3` on its row), so its provinces are spread
+  round a middle with no roads across. It still makes a land on 30 of 30 seeds, capitals 7 or 8 apart.
+- **Not re-measured:** the 30-land bench rows above were played with the Noonmarks at the seam and the full middle. I did not
+  play them again after this change.
+
+**Pictures**
+
+| picture | shows | what is still wrong |
+|---|---|---|
+| `16_new_land_medium_for_two.jpg` (retaken) | a medium land for two (wilds2m-1), 24 provinces, Varied: each seat's Noonmark in its own far corner (Quillscar, Willowfell), a Noonwatch of 16, three moves from its capital | the seam in the middle now holds only small holds (3 and 6), so the first meeting of the two sides is over cheap land |
+| `17_new_land_medium_for_three.jpg` (retaken) | a medium land for three (wilds3m-1), 24 provinces: the three Noonmarks (Wrenfell, Willowscar, Hazeltor) each in their own third, none beside another | plates crowd around Crownkeep; the End turn button's crest touches the coast under Fangridge |
+| `18_new_land_large_for_two.jpg` (retaken) | a large land for two (wilds2l-1), 32 provinces, with an inland sea; the Noonmarks at Rushweald and Rookholt, each in its own half's south | at this zoom a plate is small; it is the same camera fit as every map |
+| `19_new_land_large_for_three.jpg` (retaken) | a large land for three (wilds3l-1), 30 provinces, its middle left empty; Noonmarks at Marllea, Cinderacre and Thistleacre, one a third | better, not clean: the empty middle is under the fog at the start so it reads as dark land, and a few strength badges still touch a neighbour's plate (the 8 over Otterhold, the 5 by Crowweald) |
+| `20_new_game_land_sizes.jpg` | the new game screen on "Large land, three", its picture and its line | six entries for new lands make the Map picker eleven long; the entries are short ("Medium land, two") because the screen has no width to spare at 1280 x 720 |
+
+### 4. The Noonfork number, followed up: 60 more games on and off, the same seeds (31-90)
+
+The check had the Crown at 19 of 30 on Noonfork with landmarks on, 13 with them off. Sixty more games each way on the merged
+tree (three_way, land win, commanders on, Standard; the rows now record who broke which host and what each faction's landmarks
+pay it at turns 10 and 20; read with `tools/autoplay/landmark_stats.py`). Reports: `docs/bench-1222/neutrals/noonfork-merged-landmarks-*-seeds31-90.md`.
+
+| seeds 31-90 | Crown | Clans | Candlewake | median turns | problems |
+|---|---|---|---|---|---|
+| Landmarks on | 29 (48%) | 9 (15%) | 21 (35%), 1 draw | 28 | 0 |
+| off (Varied) | 30 (50%) | 12 (20%) | 18 (30%) | 30 | 0 |
+
+- **The Crown's 63% was luck.** On the next 60 seeds landmarks do not help the Crown (29 against 30). Over all 90 games it is
+  53% on, 48% off. The same seed has the same winner on and off in 29 of 60 games, so landmarks do change who wins, just not toward one side.
+- **The Crown does not get the Noonmark first.** With landmarks on a Noonwatch is first broken at a median turn 22 by the Crown
+  and turn 22 by the Candlewake (51 and 53 Noonwatches broken in 60 games), turn 24 by the Clans (18). Knights do not break it cheaper or sooner.
+- **The Clans are out of the landmark game, and that is the finding.** What a faction's landmarks pay it a turn, on average:
+
+| | turn 10: gold, research | turn 20: gold, research | holds any landmark at turn 20 |
+|---|---|---|---|
+| Crown | 3.6, 0.8 | 6.4, 2.6 | 54 of 57 games |
+| Candlewake | 3.8, 0.9 | 5.4, 1.9 | 51 of 57 |
+| Clans | 1.5, 0.8 | 1.2, 0.5 | 20 of 57 |
+
+  The Old Moot Ground, the Clans' own site (it heals their armies), is first taken by the Crown 62 times, the Candlewake 53 and
+  the Clans 28 (three stand on Noonfork). Its Den falls at a median turn 4 to the Crown and to the Clans, turn 9 to the Candlewake.
+  The Clans take the fewest of every landmark, their own included, and hold less at turn 20 than at turn 10.
+- With landmarks off the same shape shows in the Noonmarks alone: held at turn 20 by the Crown in 25 games, the Candlewake 19, the Clans 6.
+- **Not fixed, as told.** What I would try first if asked: nothing on the landmarks; this is the Clans not expanding after turn 4, which the provdef and faction lanes already have.
 
 ## The design as it was sent (12-23; what was built of it is the section above)
 

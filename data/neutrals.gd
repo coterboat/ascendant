@@ -162,6 +162,7 @@ static func look(unit_type_id: String) -> String:
 ##   a Toll Company the poorest province next to a capital, when a capital has another neutral neighbour left for a first step.
 ##   a Wildkin Den  the richest forest two moves or more from every capital.
 ##   Free Holds     everything else.
+## On a land made from a seed (12-23) the Noonmark stands in each seat's own part instead: see _own_part.
 ## "shuffled" deals the Noonmark among the provinces that tie for most contested, the Toll Company among a capital's neighbours
 ## and the Den among the forests, by the seed.
 static func plan(map_id: String, rows: Array, set_id: String, seed_value: int = 0) -> Dictionary:
@@ -215,7 +216,10 @@ static func plan(map_id: String, rows: Array, set_id: String, seed_value: int = 
 	var kind_of := {}
 	# the Noonmark
 	var best := order.filter(func(c): return info[c].d1 >= 2)
-	if not best.is_empty():
+	var inner: Array = _own_part(order, info, classes, by_id) if MapGen.is_id(map_id) else []
+	if not inner.is_empty():  # 12-23, a land made from a seed: each seat's Noonmark in its own part, not side by side at the seam
+		kind_of[inner[rng.randi_range(0, inner.size() - 1)] if rng != null else inner[0]] = NOONWATCH
+	elif not best.is_empty():
 		var even: int = best.map(func(c): return int(info[c].even)).min()
 		best = best.filter(func(c): return int(info[c].even) == even)
 		var pick: String
@@ -254,6 +258,31 @@ static func plan(map_id: String, rows: Array, set_id: String, seed_value: int = 
 			if k == NOONWATCH:
 				out[pid]["guard"] = int(PRIZES[NOONMARK].guard) + GUARD_NEAR * maxi(0, GUARD_FAR - int(info[c].d1))
 	return out
+
+
+## 12-23: on a land made from a seed, the classes a Noonmark may stand on, best first: nearer its own capital than any other,
+## no twin of it next to it or sharing a neighbour with it (so two seats' Noonmarks are never side by side), three moves from its
+## capital as Noonfork's are (else four, else two), no fort; among those the one deepest in its own part, then the most roads.
+## [] when the land has no such province (the rule of every map then picks).
+static func _own_part(order: Array, info: Dictionary, classes: Dictionary, by_id: Dictionary) -> Array:
+	var apart := func(c: String) -> bool:
+		for a in classes[c]:
+			for b in classes[c]:
+				if a != b and (by_id[a].neighbors.has(b) or by_id[a].neighbors.any(func(n): return by_id[b].neighbors.has(n))):
+					return false
+		return true
+	var mine := order.filter(func(c): return int(info[c].even) >= 1 and not bool(info[c].fort) and apart.call(c))
+	for d in [3, 4, 2]:
+		var at := mine.filter(func(c): return int(info[c].d1) == d)
+		if not at.is_empty():
+			at.sort_custom(func(a, b):
+				if info[a].even != info[b].even:
+					return info[a].even > info[b].even
+				if info[a].roads != info[b].roads:
+					return info[a].roads > info[b].roads
+				return order.find(a) < order.find(b))
+			return at
+	return []
 
 
 ## Moves from `from` to every province it reaches, over the rows' roads.

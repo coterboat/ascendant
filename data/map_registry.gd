@@ -144,7 +144,8 @@ static func land_extent(map_id: String) -> Vector2:
 	var wheel = WHEELS.get(resolve(map_id))
 	if wheel != null and "EXTENT" in wheel:
 		return wheel.EXTENT
-	return Vector2(1200, 800)
+	var board: Vector2 = MapGen.make(map_id).get("board", Vector2.ZERO)  # 12-23: a medium or large new land needs more room than the board of always
+	return Vector2(maxf(1200.0, board.x + 220.0), maxf(800.0, board.y + 200.0))
 
 
 ## {province id: centre} in the design space.

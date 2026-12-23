@@ -132,9 +132,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		options: Dictionary = {}) -> Dictionary:
 	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch, for every game the bench plays
 	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
-	if OS.get_environment("ASCENDANT_MAP") == "new":
+	var land := OS.get_environment("ASCENDANT_MAP")  # 12-23: "new-m", "new-l": a medium or a large one
+	if land == "new" or land == "new-m" or land == "new-l":
 		options = options.duplicate()
-		options["map"] = MapGen.id_for(seat_factions.size(), game_seed)
+		options["map"] = MapGen.id_for(seat_factions.size(), game_seed, land.trim_prefix("new").trim_prefix("-"))
 	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
@@ -444,9 +445,21 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		for e in events:  # 12-22 (NeutralRules): each prize province taken, and the garrisons that mended
 			if str(e.get("type", "")) == NeutralRules.PRIZE_TAKEN:
 				result["prizes"] = result.get("prizes", []) + [{"turn": turn, "faction": str(e.factions[0]), "province": str(e.provinces[0]),
-					"first": bool(e.numbers.first), "guard": bool(e.numbers.guard)}]
+					"first": bool(e.numbers.first), "guard": bool(e.numbers.guard), "site": str(e.numbers.get("landmark", e.numbers.get("prize", "")))}]
 			elif str(e.get("type", "")) == NeutralRules.MENDED:
 				result["mended"] = int(result.get("mended", 0)) + 1
+			elif str(e.get("type", "")) == NeutralRules.HOST_BROKEN:  # 12-23: who broke which strong host, and when
+				result["hosts"] = result.get("hosts", []) + [{"turn": turn, "faction": str(e.factions[0]), "province": str(e.provinces[0]), "host": str(e.numbers.host)}]
+		if (turn == 10 or turn == 20) and NeutralRules.in_play(state):  # 12-23: what each faction's prizes and landmarks pay it a turn, at turns 10 and 20
+			var held := {}
+			for p in state.provinces:
+				var pay := NeutralRules.pays(state, p)
+				if not pay.is_empty() and state.find_faction(p.owner) != null and not IndependentData.is_independent(p.owner):
+					var row: Array = held.get(p.owner, [0, 0, []])
+					held[p.owner] = [int(row[0]) + int(pay.gold), int(row[1]) + int(pay.research), row[2] + [p.landmark if not p.landmark.is_empty() else p.prize]]
+			var sites: Dictionary = result.get("sites", {})
+			sites[str(turn)] = held
+			result["sites"] = sites
 		var on_turn: Callable = options.get("on_turn", Callable())
 		if on_turn.is_valid():
 			on_turn.call(turn, turn_start, state, events)  # a diagnostic's look at the resolved turn (watch.gd, game_story.gd); nothing changes
