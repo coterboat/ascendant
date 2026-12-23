@@ -184,6 +184,7 @@ func _row(r: Dictionary) -> Control:
 	b.pressed.connect(func(): army_chosen.emit(id))
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.set_meta(&"skin_over", b)  # 12-23: the words lie over the button, not in it: a faction look inks them for the button's face (FactionSkin)
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 8)
 	for side in ["top", "bottom"]:

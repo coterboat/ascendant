@@ -20,6 +20,14 @@ extends Node
 const BOX_NAMES: Array[StringName] = [&"panel", &"normal", &"hover", &"pressed", &"hover_pressed", &"disabled", &"focus", &"read_only",
 	&"tab_selected", &"tab_unselected", &"tab_hovered", &"grabber", &"grabber_highlight", &"grabber_pressed", &"scroll", &"separator"]
 const OFF_META := &"skin_off"
+## 12-23 (the play branch), three more marks a screen may leave for the look, all set before the control enters the tree:
+##   "skin_no_crest" on a panel: no crest on its top edge (its title runs under where the crest would hang)
+##   "skin_picture" on a button: its icon is a picture (a portrait), not a glyph, and is never re-inked
+##   "skin_over" on a control, a BaseButton: the control's words lie over that button without being its children (a row whose
+##               button fills it); they are inked for the button's face (its pressed one when it is pressed), not the panel's
+const NO_CREST_META := &"skin_no_crest"
+const PICTURE_META := &"skin_picture"
+const OVER_META := &"skin_over"
 
 static var current: FactionSkin = null
 ## Off: no look is ever applied (the settings panel sets it from GameSettings.faction_looks; tests may too).
@@ -291,6 +299,8 @@ func _dress_boxes(c: Control) -> void:
 			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box. A box with no face of its
 			# own (an outline) takes the accent of the face it stands on. The end-turn seal is the look's showpiece.
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
+			if role.is_empty() and c.has_meta(NO_CREST_META):
+				role = "plain"  # 12-23: a panel whose own title runs across the middle of its top edge hangs no crest there
 			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role))
 
 
@@ -322,6 +332,12 @@ func own_face(n: Node) -> String:
 func face_under(n: Node) -> String:
 	var at := n
 	while at != null:
+		if at.has_meta(OVER_META):
+			var over = at.get_meta(OVER_META)
+			if over is BaseButton and is_instance_valid(over):
+				var box := (over as BaseButton).get_theme_stylebox(&"pressed" if (over as BaseButton).button_pressed else &"normal")
+				if box is SkinBox and not (box as SkinBox).kind.is_empty():
+					return (box as SkinBox).kind
 		var kind := own_face(at)
 		if not kind.is_empty():
 			return kind
@@ -341,6 +357,8 @@ func _dress_text(c: Control) -> void:
 		return
 	var outlined := c.get_theme_constant(&"outline_size") > 0  # outlined text is made to sit on a picture: it keeps its colours
 	for colour_name in SkinData.TEXT_NAMES + SkinData.ICON_NAMES:
+		if SkinData.ICON_NAMES.has(colour_name) and c.has_meta(PICTURE_META):
+			continue
 		var kind := _state_face(c, colour_name, under) if states else under
 		var light := SkinData.is_light(faction, kind) and not outlined
 		var has := c.has_theme_color_override(colour_name)

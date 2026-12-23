@@ -258,6 +258,7 @@ func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> 
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, ROW_PORTRAIT.y + 10)
 	b.icon = Art.face(Art.unit_portrait(state, faction_id, unit_type_id))
+	b.set_meta(&"skin_picture", true)  # 12-23: a portrait, not a glyph: a look with light buttons must not ink it dark (FactionSkin)
 	b.expand_icon = false
 	b.add_theme_constant_override("icon_max_width", int(ROW_PORTRAIT.x))
 	b.add_theme_constant_override("h_separation", 12)

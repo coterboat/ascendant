@@ -99,7 +99,7 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if frame != null:
 		_nine(to_canvas_item, rect, frame, SkinData.FRAME_MARGIN, 1.0)
 	var crest := SkinData.texture(faction, "crest")
-	if crest != null and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+	if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
 		var size := crest.get_size() * s
 		# It hangs on the middle of the top edge, under whatever the panel holds: a little above the panel, the rest inside its margin.
 		var at := Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * SkinData.CREST_OVERHANG)
