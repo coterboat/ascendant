@@ -191,11 +191,13 @@ func _run() -> void:
 			# The look's motion, as six frames a tenth of a second apart: the menu opens again and melts down into place.
 			game.close_menu()
 			await create_timer(0.4).timeout
+			SkinBox.melt_ms = 7000  # slowed eleven times for the strip: this box renders about a frame a second
 			game.open_menu()
 			for i in 6:
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(out.path_join("%s_9_melt_%d.png" % [faction, i]))
-				await create_timer(0.11).timeout
+				await create_timer(0.13).timeout
+			SkinBox.melt_ms = 650
 			print("shot ", faction, " 9_melt")
 		game.open_settings()
 		await _shot("5_settings", state)

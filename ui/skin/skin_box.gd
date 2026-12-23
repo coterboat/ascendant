@@ -16,6 +16,7 @@ var kind := ""  # "tile", "raised" or "" (no texture: the flat isn't a neutral f
 var born_ms := -1  # when this box began to melt into place (FactionSkin sets it for a new panel); -1: it has
 ## What moves, for a melting look. FactionSkin keeps the clock and redraws the few controls concerned; nothing here ticks by itself.
 static var clock_ms := 0
+static var melt_ms := 650  # how long a new panel takes to melt into place (a picture tool may slow it)
 static var live := {}  # a flat's instance id -> {"x": 0 to 1 along its foot, "start": ms}: a drop forming there and falling
 var _paint: StyleBoxFlat
 var _quiet: StyleBoxFlat
@@ -181,7 +182,7 @@ func _wax(item: RID, rect: Rect2, big: bool) -> void:
 	rng.seed = hash(flat.get_instance_id()) ^ (int(rect.size.x) * 7919 + int(rect.size.y) * 104729)
 	var k := 1.5 if big else 1.0
 	var soft := 1.3 if _shade < 0.95 or _shade > 1.05 else 1.0  # a pressed or hovered box gives a little more
-	var grown := 1.0 if born_ms < 0 else clampf(float(clock_ms - born_ms) / 650.0, 0.0, 1.0)
+	var grown := 1.0 if born_ms < 0 else clampf(float(clock_ms - born_ms) / float(melt_ms), 0.0, 1.0)
 	var blobs: Array = []  # [centre, radius]
 	var runs: Array = []  # [x, half width, length]
 	var x := rect.position.x + 5.0
@@ -199,7 +200,7 @@ func _wax(item: RID, rect: Rect2, big: bool) -> void:
 		y += maxf(rl, rr) * rng.randf_range(1.2, 2.6)
 	x = rect.position.x + 3.0
 	while x < rect.end.x - 3.0:  # the foot: fat, sagging
-		var r := rng.randf_range(2.2, 4.2) * k * soft
+		var r := rng.randf_range(2.2, 4.2) * k * soft * (0.45 + 0.55 * grown)
 		blobs.append([Vector2(x, rect.end.y + r - 2.0), r])
 		x += r * rng.randf_range(0.9, 1.5)
 	# under the lumps, one unbroken coat along every edge (thin on top, thick at the foot): wax, not a string of beads

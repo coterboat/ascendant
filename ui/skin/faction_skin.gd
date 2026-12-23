@@ -73,10 +73,10 @@ func _move() -> void:
 	SkinBox.clock_ms = now
 	for i in range(_moving.size() - 1, -1, -1):
 		var c = _moving[i][0]
+		if is_instance_valid(c):
+			(c as Control).queue_redraw()  # and once more as it ends, so it is left drawn in its finished state
 		if not is_instance_valid(c) or now > int(_moving[i][1]):
 			_moving.remove_at(i)
-		else:
-			(c as Control).queue_redraw()
 	if _drop_on != 0 and _moving.is_empty():
 		SkinBox.live.erase(_drop_on)
 		_drop_on = 0
@@ -363,15 +363,28 @@ func _dress_boxes(c: Control) -> void:
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
 			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)
 			fresh.quiet = hush and fresh.kind == "raised"
-			if not still and not _walking and box_name == &"panel" and fresh.kind == "tile" and bool(SkinData.look(faction).get("melt", false)):
-				fresh.born_ms = Time.get_ticks_msec()  # a panel that has just opened melts down into place
-				_moving.append([c, fresh.born_ms + 700])
 			c.add_theme_stylebox_override(box_name, fresh)
+			if box_name == &"panel" and fresh.kind == "tile":
+				if not c.visibility_changed.is_connected(_on_panel_shown):
+					c.visibility_changed.connect(_on_panel_shown.bind(c))
+				if not _walking:
+					_on_panel_shown(c)
 	if lent.is_empty():
 		if c.has_meta(&"skin_lent"):
 			c.remove_meta(&"skin_lent")
 	else:
 		c.set_meta(&"skin_lent", lent)
+
+
+## A panel that has just come on screen, in a melting look: its wax runs down into place (SkinBox.born_ms), over two thirds of a
+## second. Nothing under the reduced-motion setting, and nothing in any other look.
+func _on_panel_shown(c: Control) -> void:
+	if still or faction.is_empty() or not is_instance_valid(c) or not c.is_visible_in_tree() or not bool(SkinData.look(faction).get("melt", false)):
+		return
+	var box := c.get_theme_stylebox(&"panel") if c.has_theme_stylebox_override(&"panel") else null
+	if box is SkinBox and (box as SkinBox).kind == "tile":
+		(box as SkinBox).born_ms = Time.get_ticks_msec()
+		_moving.append([c, (box as SkinBox).born_ms + SkinBox.melt_ms + 100])
 
 
 ## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured
