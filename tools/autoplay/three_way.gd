@@ -221,7 +221,7 @@ static func prizes_report(rows: Array) -> String:
 		str(firsts[-1]) if not firsts.is_empty() else "-", early, never, _pct(never, with.size())]
 	md += "- **Guards broken:** %d in all (%.1f a game); a Noonmark then changed hands %d times; the first was broken by: %s; by the game's winner in %d of %d.\n" % [
 		broken, float(broken) / with.size(), retaken, ", ".join(parts), winner_first, firsts.size()]
-	md += "- **Garrisons that mended after an attack that failed:** %d.\n" % mended
+	md += "- **Garrisons that mended (after an attack that failed, or a ritual's wounds):** %d.\n" % mended
 	return md
 
 

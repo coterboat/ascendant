@@ -4,12 +4,13 @@
 Prints one markdown row per group (the map and neutrals of a .jsonl, the cell of a pairs file): games, who won, median length,
 the turn the first Noonwatch was broken (median, earliest), games where it was by turn 8, games where none fell, how often a
 prize changed hands afterwards, and garrisons that mended after a failed attack."""
-import json, sys, statistics, collections
+import json, re, sys, statistics, collections
 
 def rows_of(path):
     text = open(path).read()
     if path.endswith(".jsonl"):
         return [("3w", json.loads(l)) for l in text.splitlines() if l.strip().startswith("{")]
+    text = re.sub(r"(?m)^(-?\d+):", r'"\1":', text)  # pairs.gd saves with var_to_str: a number may be a key
     data = json.loads(text)
     rows = data.get("results", data) if isinstance(data, dict) else data
     return [("pair", r) for r in rows if isinstance(r, dict)]
