@@ -214,8 +214,17 @@ func _row(r: Dictionary) -> Control:
 	top.name = "Top"
 	var status := String(r.order_text) + ("" if String(r.note).is_empty() else " (%s)" % String(r.note))
 	var under := _line(lines, "Where", "%s · %s" % [String(r.province), status], UiPalette.TYPE_SMALL, UiPalette.GILT if bool(r.idle) else UiPalette.POSITIVE,
-		"Strength", "strength %d" % int(r.strength), UiPalette.TEXT_SECONDARY)
+		"Strength", str(int(r.strength)), UiPalette.TEXT_SECONDARY)
 	under.name = "Under"
+	var icon := TextureRect.new()  # the strength icon before its number: the words left no room for the orders at Large text
+	icon.name = "StrengthIcon"
+	icon.texture = UiIcons.icon("strength", UiIcons.SIZE_SMALL)
+	icon.modulate = UiPalette.TEXT_SECONDARY
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.add_child(icon)
+	under.move_child(icon, 1)
+	under.add_theme_constant_override("separation", 4)
 	return row
 
 
