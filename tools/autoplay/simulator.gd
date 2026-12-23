@@ -734,6 +734,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
+				and not (MendRules.on(state) and type == "mended") \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
