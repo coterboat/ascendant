@@ -768,6 +768,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif (type == "ritual_cast" or type == "ritual_turned_aside") and not fids.is_empty():  # M5-6: rituals paid in gold
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
+		elif type == NeutralRules.HOST_BROKEN and not fids.is_empty():  # 12-23: a guardian host's strongbox
+			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("strongbox", 0))
 		elif type == "research_sold" and not fids.is_empty():  # M5-5: research sold for gold
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 	if prev != null:

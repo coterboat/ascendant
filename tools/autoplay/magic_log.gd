@@ -244,6 +244,8 @@ static func hp_ledger(prev: GameState, state: GameState, events: Array, tally: D
 					_add(net, String(h.get("army", "")), int(h.get("after", 0)) - int(h.get("before", 0)))
 			"blessing_healed":
 				_add(net, String(n.get("army", "")), int(n.get("total", 0)))
+			"landmark_rested":  # 12-23 (NeutralRules): an army whole again on a landmark that speaks to its people
+				_add(net, String(n.get("army", "")), int(n.get("total", 0)))
 			"curse_bit":
 				for t in n.get("taken", []):
 					_add(net, String(t.get("army", "")), int(t.get("to", 0)) - int(t.get("from", 0)))

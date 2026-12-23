@@ -235,7 +235,7 @@ static func battle_facts(events: Array) -> Dictionary:
 		var destroyed: Array = e.get("numbers", {}).get("destroyed", [])
 		for aid in e.get("armies", []):
 			fought[String(aid)] = true
-			if not destroyed.has(aid):
+			if not destroyed.has(aid) and not bool(e.get("numbers", {}).get("no_spoils", false)):  # 12-23: a host with no spoils is no win
 				won[String(aid)] = true
 				if String(e.type) == "battle" and not Array(e.get("provinces", [])).is_empty():
 					var at: Array = won_at.get(String(aid), [])

@@ -78,6 +78,10 @@ func _samples(s: GameState) -> Array:
 	with.call("hold_mended", ["thornvale"], [], ["free-thornvale"], {"kind": "noonwatch", "healed": 2, "returned": 3, "fighters": 14}, "neutrals")
 	with.call("prize_taken", ["thornvale"], [CLANS, CROWN], ["beasts-1"], {"prize": "noonmark", "name": "the Sun-Nail", "first": false, "guard": false,
 		"turn": 4}, "noonmarks")
+	with.call("host_broken", ["highcrag"], [CLANS], ["beasts-1"], {"host": "toll", "name": "Toll Company", "tier": 1, "strongbox": 12, "spoils": false}, "neutrals")
+	with.call("host_grew", ["thornvale"], [], ["free-thornvale"], {"host": "noonwatch", "name": "Noonwatch", "fighters": 15, "grown": 1}, "neutrals")
+	with.call("landmark_rested", ["deepwood"], [CLANS], ["beasts-1"], {"landmark": "moot_ground", "army": "beasts-1", "total": 9, "flame": 0}, "landmarks")
+	with.call("landmark_found", ["rivermarch"], [CLANS], [], {"landmark": "ledger", "name": "a hold's ledger", "how": "battle", "research": 10, "turn": 4}, "landmarks")
 	return out
 
 

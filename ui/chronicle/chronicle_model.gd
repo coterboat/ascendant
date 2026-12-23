@@ -287,6 +287,17 @@ const TABLE := {
 	"hold_mended": {
 		"default": ["abroad", "province_seen", "fought", "The holders of {place} mended", "{row}", "i"],
 	},
+	"host_broken": {
+		"you": ["land", "province_taken", "fought", "You broke the host at {place}", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "fought", "{Who} broke the host at {place}", "{row}", "i"],
+	},
+	"host_grew": {
+		"default": ["abroad", "province_seen", "needs_you", "The host at {place} grows", "{row}", "i"],
+	},
+	"landmark_found": {
+		"you": ["land", "province_taken", "needs_you", "A landmark found at {place}", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "needs_you", "{Who} found a landmark at {place}", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -302,7 +313,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
-	"hold_mended", "prize_taken",  # 12-22 (NeutralRules)
+	"hold_mended", "prize_taken", "host_broken", "host_grew", "landmark_found", "landmark_rested",  # 12-22, 12-23 (NeutralRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
@@ -496,7 +507,7 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
 		"land_lead", "land_broken":
 			return "you" if factions.has(viewer) else "rival"
-		"prize_taken":
+		"prize_taken", "host_broken", "landmark_found":
 			return "you" if mine else "rival"
 		"faction_out":
 			if mine:

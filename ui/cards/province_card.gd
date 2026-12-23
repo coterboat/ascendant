@@ -191,9 +191,13 @@ func _add_facts(p: Province) -> void:
 	# 12-22 (NeutralRules): one line for the kind of holder, its strength and trait, and the province's prize
 	var neutral_line := NeutralRules.line(state, p)
 	if not neutral_line.is_empty():
-		var neutral_key := NeutralRules.PRIZE_CODEX if not p.prize.is_empty() and garrison == null else NeutralRules.CODEX
+		var neutral_key := NeutralRules.CODEX
+		if NeutralRules.hosts(state):
+			neutral_key = NeutralRules.LANDMARK_CODEX
+		elif not p.prize.is_empty() and garrison == null:
+			neutral_key = NeutralRules.PRIZE_CODEX
 		var neutral_label := add_text(neutral_line, TooltipText.plain(RulesCodex.entry(neutral_key).title, "%s\n\n%s" % [NeutralRules.line(state, p, true), RulesCodex.text(neutral_key)]),
-			UiPalette.GILT if not p.prize.is_empty() else UiPalette.TEXT_SECONDARY)
+			UiPalette.GILT if NeutralRules.has_site(p) else UiPalette.TEXT_SECONDARY)
 		neutral_label.name = "NeutralLabel"
 		link_key(neutral_label, neutral_key)
 	# Terrain, capital and fort explain themselves with their codex entries' own words.
