@@ -442,6 +442,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
+	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
 	for arg in args:
 		if arg.begins_with("--harvest="):

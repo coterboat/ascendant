@@ -52,14 +52,14 @@ static func next_level(state: GameState, p: Province, raised: int = 0) -> int:
 	if not in_play(state) or p == null or p.owner.is_empty():
 		return now
 	var out := mini(DefenseData.CAP, now + raised)
-	if now < DefenseData.NATURAL and p.defense_wait + 1 >= DefenseData.GROW_TURNS:
+	if now < DeepResearch.levy_natural(state, p.owner) and p.defense_wait + 1 >= DefenseData.GROW_TURNS:
 		out = mini(DefenseData.CAP, out + 1)
 	return out
 
 
 ## Turns until `p` grows a level by itself if nothing happens there (1 = at the end of this turn); 0 when it won't.
 static func turns_to_grow(state: GameState, p: Province) -> int:
-	if not in_play(state) or p == null or p.owner.is_empty() or level(state, p) >= DefenseData.NATURAL:
+	if not in_play(state) or p == null or p.owner.is_empty() or level(state, p) >= DeepResearch.levy_natural(state, p.owner):
 		return 0
 	return maxi(1, DefenseData.GROW_TURNS - p.defense_wait)
 
@@ -177,7 +177,7 @@ static func after_battle(state: GameState, p: Province, owner: String, levy_army
 ## A province changed hands (or lost its owner): the levy is gone and the wait starts again.
 static func on_owner_change(state: GameState, p: Province) -> void:
 	if in_play(state) and p != null:
-		p.defense = 0
+		p.defense = DeepResearch.levy_capture_start(state, p.owner) if not p.owner.is_empty() else 0  # 12-22: March Law; else 0
 		p.defense_wait = 0
 
 
@@ -198,7 +198,7 @@ static func grow_step(state: GameState, battle_sites: Dictionary) -> void:
 			p.defense_wait = 0
 		elif battle_sites.has(p.id) or foreign.has(p.id):
 			p.defense_wait = 0
-		elif p.defense < DefenseData.NATURAL:
+		elif p.defense < DeepResearch.levy_natural(state, p.owner):
 			p.defense_wait += 1
 			if p.defense_wait >= DefenseData.GROW_TURNS:
 				p.defense += 1

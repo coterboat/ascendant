@@ -255,6 +255,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		start.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
+	start.deep_research = deep_on(options) and start.paths  # 12-22: Research: Deep, as GameState.create sets it
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -273,6 +274,11 @@ static func _legacy_seats(seat_factions: Array) -> bool:
 ## filed in `result`, when the game can't be built (a faction that can't play a system yet says so).
 ## 12-22: whether a game plays province defense (DefenseRules): `options` {"defense": bool}, else ASCENDANT_DEFENSE=1. Off when
 ## neither says so, whatever the game's own default is, so every recorded game and fixture replays as it was recorded.
+## 12-22: whether a game plays Research: Deep (DeepResearch): `options` {"deep_research": bool}, else ASCENDANT_RESEARCH=deep.
+static func deep_on(options: Dictionary) -> bool:
+	return true if options.get("deep_research", OS.get_environment("ASCENDANT_RESEARCH") == "deep") else false
+
+
 static func defense_on(options: Dictionary) -> bool:
 	return true if options.get("defense", OS.get_environment("ASCENDANT_DEFENSE") == "1") else false
 
@@ -284,6 +290,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
 		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
+		"deep_research": deep_on(options),  # 12-22: Research: Deep, by the environment too
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
 	if not str(options.get("tithe", "")).is_empty():
@@ -880,7 +887,7 @@ static func _check_sieges(prev: GameState, state: GameState, events: Array) -> A
 				out.append({"check": "recruited_at_cut_off", "detail": "%s recruited at %s, which was cut off at the start of the turn." % [fid, pid]})
 			if before.owner != fid or (before.owned_since > 0 and before.owned_since + FortData.CAPTURE_WAIT >= prev.current_turn + 1):
 				out.append({"check": "recruited_too_soon", "detail": "%s recruited at %s, which it had not held since the start of the previous turn." % [fid, pid]})
-			if int(per_fort[key]) > SiegeRules.recruit_limit(before.fort_level, prev.pace):
+			if int(per_fort[key]) > SiegeRules.recruit_limit_for(prev, before.owner, before.fort_level):
 				out.append({"check": "fort_limit_exceeded", "detail": "%s recruited %d at %s, a level %d fort." % [fid, per_fort[key], pid, before.fort_level]})
 	for p in state.provinces:
 		var before := prev.find_province(p.id)

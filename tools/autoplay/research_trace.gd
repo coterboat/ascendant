@@ -59,6 +59,8 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 		if land > 0:
 			row.gained += rate
 		row.nodes = f.researched.map(func(e): return [String(e.node), int(e.get("turn", 0))])
+		row["deep"] = DeepResearch.is_deep(state, fid)
+		row["own_nodes"] = f.researched.filter(func(e): return not DeepResearch.is_deep(state, fid) or DeepResearch.is_node(String(e.node))).size()
 		var spent := 0
 		for e in f.researched:
 			spent += _cost_paid(state, fid, e)
@@ -75,27 +77,20 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 				_per[String(fid)]["hold" if hold else "rival"] += 1
 
 
-## What the faction paid for a researched entry: the price recorded with it (the deep tree's rising prices), else the node's price.
-static func _cost_paid(state: GameState, _fid: String, entry: Dictionary) -> int:
-	if entry.has("paid"):
-		return int(entry.paid)
+## What the faction paid for a researched entry, at list price (Breadth is not recorded with the entry). A node of today's tree
+## that came with a deep node cost nothing.
+static func _cost_paid(state: GameState, fid: String, entry: Dictionary) -> int:
+	if DeepResearch.is_deep(state, fid) and not DeepResearch.is_node(String(entry.node)):
+		return 0
 	return AscensionRules.node_cost(String(entry.node), state.pace)
 
 
-## Everything the faction could ever research in this game, at list price: its tree (the deep tree, in a deep game) and, in today's
-## game, PaceData.tree_total.
+## Everything the faction could ever research in this game, at list price: its deep tree where it researches one, else
+## PaceData.tree_total.
 static func _tree_total(state: GameState, fid: String) -> int:
-	if state.get("deep_research") == true and ClassDB.class_exists("Object") and _has_deep():
-		return int(load("res://rules/deep_research.gd").tree_total(state, fid))
-	return PaceData.tree_total(state.pace)
+	return DeepResearch.tree_total(state, fid) if DeepResearch.is_deep(state, fid) else PaceData.tree_total(state.pace)
 
 
-static func _has_deep() -> bool:
-	return ResourceLoader.exists("res://rules/deep_research.gd")
-
-
-## The identity path the faction is on, in a deep game ("" in today's game, or before it has one).
+## The identity path the faction is on: its sworn road on a deep tree, else the side of today's fork ("" before its Oath).
 static func _identity(state: GameState, fid: String) -> String:
-	if state.get("deep_research") == true and _has_deep():
-		return String(load("res://rules/deep_research.gd").identity(state, fid))
-	return AscensionRules.branch(state, fid)
+	return DeepResearch.sworn_road(state, fid) if DeepResearch.is_deep(state, fid) else AscensionRules.branch(state, fid)

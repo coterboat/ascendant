@@ -71,10 +71,37 @@ static func queued_node(orders: Array) -> String:
 ## the faction's numbers now), "eta", "done_turn", "number_text" (cost and ETA), "breakdown" (behind
 ## number_text), "codex", "can_research", "is_oath", "queued", "colour"}.
 static func card(state: GameState, fid: String, nid: String, orders: Array = [], own: bool = true) -> Dictionary:
+	var out := _card(state, fid, nid, orders, own)
+	if not DeepResearch.is_node(nid):
+		return out
+	# 12-22 (Research: Deep): a deep node's card adds its step, its road and the short line the small card shows; its effect is
+	# the node's own sentence, and a card that is not open to research explains its price with Breadth.
+	var n := DeepResearch.node(nid)
+	var road := DeepResearch.road(fid, String(n.road))
+	out["step"] = String(n.step)
+	out["road"] = String(n.road)
+	out["short"] = String(n.short)
+	out["colour_html"] = String(road.get("colour", ""))
+	out["is_deep_oath"] = String(n.step) == DeepPathData.OATH
+	out.detail = String(n.text) if own else their(String(n.text))
+	if out.is_deep_oath:
+		out.detail += " " + DeepResearch.closes_text(fid, nid)
+	var opens := DeepResearch.breadth_if_opened(state, fid, nid) if own else 0
+	out["opens_breadth"] = opens
+	if opens > 0 and String(out.state) != AscensionRules.RESEARCHED:
+		out.detail += " It opens another road: everything you research after it costs %d more (Breadth)." % opens
+	if not bool(out.can_research) and String(out.state) != AscensionRules.RESEARCHING:
+		out.breakdown = {"title": "Cost of %s" % String(n.name), "description": String(out.breakdown.get("description", "")),
+			"lines": DeepResearch.price_lines(state, fid, nid), "total_label": "Research it costs",
+			"total": DeepResearch.price(state, fid, nid), "codex": "deep_research"}
+	return out
+
+
+static func _card(state: GameState, fid: String, nid: String, orders: Array = [], own: bool = true) -> Dictionary:
 	var view := view_state(state, fid, orders) if own else state
 	var n := AscensionRules.node_data(nid)
 	var name := AscensionRules.node_name(nid)
-	var cost := AscensionRules.node_cost(nid, state.pace)
+	var cost := AscensionRules.price(state, fid, nid)
 	var side := String(n.get("branch", ""))
 	var out := {"node": nid, "name": name, "kind": AscensionRules.node_kind(nid), "kind_name": AscensionRules.kind_name(nid),
 		"cost": cost, "branch": side, "state": "", "state_line": "", "reason": "", "effect": String(n.get("text", "")),
@@ -109,7 +136,7 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	match out.state:
 		AscensionRules.RESEARCHED:
 			out.state_line = "Researched on turn %d" % done_turn
-			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))]
+			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))] if not DeepResearch.is_node(nid) else String(n.get("text", ""))
 			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason), state.pace)
 			out.number_text = "%d research, paid" % cost
 		AscensionRules.CLOSED:
@@ -148,6 +175,26 @@ static func columns(state: GameState, fid: String, orders: Array = [], own: bool
 				col.cards.append(card(state, fid, nid, orders, own))
 		out.append(col)
 	return out
+
+
+## 12-22 (Research: Deep): the deep tree as rows, for a faction that researches one: the Common Lore, then a row a road.
+## [{"road" ("" for the Common Lore), "title", "identity", "kind" ("transformation" | "great_work" | ""), "colour" (html),
+## "sworn" (this is the road the faction swore), "codex", "cards": [card]}].
+static func deep_rows(state: GameState, fid: String, orders: Array = [], own: bool = true) -> Array:
+	var tree := DeepResearch.tree(fid)
+	var view := view_state(state, fid, orders) if own else state
+	var sworn := DeepResearch.sworn_road(view, fid)
+	var rows := [{"road": "", "title": "Common Lore", "identity": "open to every road", "kind": "", "colour": "", "sworn": false,
+		"codex": "deep_research", "cards": []}]
+	for n in tree.get("common", []):
+		rows[0].cards.append(card(state, fid, String(n.id), orders, own))
+	for r in tree.get("roads", []):
+		var row := {"road": String(r.id), "title": String(r.name), "identity": String(r.identity), "kind": String(r.kind),
+			"colour": String(r.colour), "sworn": sworn == String(r.id), "codex": String(r.codex), "cards": []}
+		for n in r.nodes:
+			row.cards.append(card(state, fid, String(n.id), orders, own))
+		rows.append(row)
+	return rows
 
 
 ## "done at the end of this turn", "done at the end of turn 7 (3 turns)", "never at this pace".

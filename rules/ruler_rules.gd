@@ -802,7 +802,9 @@ static func mandates(state: GameState, faction_id: String) -> Array:
 
 
 static func has_mandate(state: GameState, faction_id: String, mandate_id: String) -> bool:
-	return mandates(state, faction_id).has(mandate_id)
+	if mandates(state, faction_id).has(mandate_id):
+		return true
+	return DeepResearch.granted_mandates(state, faction_id).has(mandate_id)  # 12-22: a mandate's rule by research (King's Highways)
 
 
 ## The name of the faction's current ruler ("King Corvane I"), or "" without one.
@@ -1120,6 +1122,7 @@ static func price_mods(state: GameState, faction_id: String, ut: UnitType) -> Ar
 			out.append({"mandate": mid, "key": AutoBattleResolver.MANDATE_PREFIX + mid, "name": md.name,
 				"value": int(fixed[ut.id]) - ut.cost})
 	out.append_array(AscensionRules.price_parts(state, faction_id, ut))
+	out.append_array(DeepResearch.price_parts(state, faction_id, ut))  # 12-22: the deep nodes' prices (commanders, engines)
 	return out
 
 
@@ -1717,7 +1720,7 @@ static func validate_factions(state: GameState, errors = null) -> bool:
 		if pre_game > RulerData.POWER_POOL and not state.view_relaxes(f.id):
 			_report(errors, "%s chose mandates worth %d power before the game, more than the pool of %d." % [name, pre_game, RulerData.POWER_POOL])
 			ok = false
-		elif f.kept_power > RulerData.POWER_POOL - pre_game - spent and not state.view_relaxes(f.id):
+		elif f.kept_power > RulerData.POWER_POOL - pre_game - spent + DeepResearch.power_granted(state, f.id) and not state.view_relaxes(f.id):
 			_report(errors, "%s has %d kept power, but its mandates and sacrifices leave at most %d. Kept power never goes up." % [
 				name, f.kept_power, maxi(0, RulerData.POWER_POOL - pre_game - spent)])
 			ok = false

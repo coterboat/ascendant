@@ -201,6 +201,7 @@ var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any ga
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
+var research_picker: OptionButton  # 12-22: "Research: Today's" or "Research: Deep" (DeepResearch); today's unless picked
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -282,9 +283,22 @@ func config() -> Dictionary:
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if defense_on():
 		out["defense"] = true  # 12-22: province defense (DefenseRules)
+	if deep_research():
+		out["deep_research"] = true  # 12-22: Research: Deep (DeepResearch); no key is the game as it was
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## 12-22 (docs/design-notes/tech-trees-1222.md): whether Research: Deep is picked. It needs paths, as the pace's research does.
+func deep_research() -> bool:
+	return research_picker != null and research_picker.selected == 1 and not research_picker.disabled
+
+
+func set_deep_research(on: bool) -> void:
+	if research_picker != null:
+		research_picker.select(1 if on else 0)
+		_refresh()
 
 
 ## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
@@ -476,6 +490,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
+		set_deep_research(true if last_game.get("deep_research", false) else false)  # 12-22: a rematch plays the same research
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
@@ -867,6 +882,8 @@ func _refresh() -> void:
 	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
 	if pace_picker != null:
 		pace_picker.disabled = not pace_matters()
+	if research_picker != null:
+		research_picker.disabled = not paths_on()
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1338,6 +1355,17 @@ func _build() -> void:
 	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
 	pace_picker.item_selected.connect(func(_i): _refresh())
 	seed_row.add_child(pace_picker)
+	# 12-22 (docs/design-notes/tech-trees-1222.md): the research tree, beside the pace. Today's unless Deep is picked.
+	research_picker = OptionButton.new()
+	research_picker.name = "ResearchPicker"
+	research_picker.add_theme_font_size_override("font_size", 16)
+	research_picker.add_item("Research: Today's")
+	research_picker.add_item("Research: Deep")
+	research_picker.select(0)
+	research_picker.tooltip_text = CodexLink.with_link("Today's: the path and the Magic tab as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.", "deep_research")
+	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
+	research_picker.item_selected.connect(func(_i): _refresh())
+	seed_row.add_child(research_picker)
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
 	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)

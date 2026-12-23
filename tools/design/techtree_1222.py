@@ -32,7 +32,7 @@ TREES = {
             ("Field Surgeons", "Your wounded heal a quarter of their hit points each turn in a fort of yours (a tenth without this), and a tenth anywhere else on your own land.", "small", "mending"),
             ("Quartermasters", "Troops standing in your forts cost no upkeep, and every fort takes 1 more recruit a turn.", "hook", "supply"),
             ("Captains' Commissions", "Three commanders before the price rises (two without this), and a Banneret can be hired at a palisade.", "hook", "command"),
-            ("Beacon Towers", "Each fort of yours sees two provinces out, and you are told the turn before when an army can reach a province of yours.", "small", "watch"),
+            ("Beacon Towers", "Under fog of war, every province you own sees two provinces out (one without this).", "small", "watch"),
         ]),
         "roads": [
             road("dawn", "the Dawn Road", "the Dawn Crown", "#d9a520", "transformation", [
@@ -46,7 +46,7 @@ TREES = {
             road("forge", "the Forge Road", "the Iron Crown", "#6f7f8f", "transformation", [
                 ("Remount Stables", "Knights cost 4 gold less.", "today"),
                 ("Wardens of Law", "Teaches Shield of Law. Sunstone Adepts can be recruited.", "today"),
-                ("Siege Foundry", "Siege Rams cost 10 gold (18 without this), and a ram counts for every 3 troops beside it (5 without this).", "small"),
+                ("Siege Foundry", "Siege Rams cost 8 gold (18 without this).", "small"),
                 ("Oath of the Forge", "Swears the Forge Road. Deep Mines: every hills province you own earns 4 more gold.", "today"),
                 ("Living Iron", "Your people change: Knights become Iron Knights, the Iron Colossus joins the roster, and your wounded in your forts heal to full each turn (the Forges).", "today"),
                 ("The Iron Law", "Teaches the ritual Sanctum Ward and the greater working Bastion, and every caster of yours gains Law Mastery.", "today"),
@@ -60,12 +60,12 @@ TREES = {
                 ("Lords Lieutenant", "Commanders never get dearer however many you keep, and each one's army may hold 2 more units.", "hook"),
             ]),
             road("march", "the Road of Marches", "the Marcher Crown", "#a0522d", "great_work", [
-                ("March Wardens", "A palisade costs 20 gold and is built in 1 turn (30 gold and 2 turns without this).", "small"),
+                ("March Wardens", "A palisade costs 10 gold (30 without this).", "small"),
                 ("Drillyard", "Spearmen +3 maximum hit points.", "today"),
                 ("Arbalests", "Crossbowmen +2 attack.", "today"),
                 ("Oath of the March", "Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after (3 turns without this), and land you capture starts with a Watch of 2.", "small"),
-                ("The Ring of Keeps", "Your people stay as they are. A keep can be raised to a citadel (80 gold, 4 turns), and every keep and citadel of yours has 3 more wall strength.", "small"),
-                ("The Royal Ordnance", "Your sieges deal twice their damage each turn, and walls you take stand repaired at once.", "small"),
+                ("The Ring of Keeps", "Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does.", "small"),
+                ("The King's Own", "Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. Free if your ruler already holds it.", "today"),
             ]),
         ],
     },

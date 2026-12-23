@@ -1047,6 +1047,35 @@ const ENTRIES := {
 	# block. The numbers match data/paths.gd; tests/test_research.gd checks them. M4-2 adds the rules of the
 	# transformations (blood_levy, raiding_parties, forest_stride, hallowed_land, the_forges, wild_spreads,
 	# dread_lands) and M4-3 the new traits.
+	# 12-22 (docs/design-notes/tech-trees-1222.md): Research: Deep, a proposal behind a new-game switch. The numbers are DeepPathData's.
+	"deep_research": {
+		"title": "Research: Deep",
+		"text": "A new-game setting, off unless you pick it. A faction that has a deep tree researches it in place of today's path and Magic tab: 28 nodes, 4 of Common Lore and four roads of 6. A road is an Opening, two Works, an Oath, a Becoming and a Height. An Opening needs nothing; a Work needs its road's Opening; an Oath needs its Opening and one of its Works; a Becoming needs its Oath; a Height needs its Becoming and both Works. You swear one Oath: it closes the Oath, Becoming and Height of your other three roads for the rest of the game, and their Openings and Works stay open. The road you swore says who you are, and everyone is told when you swear it."
+			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
+			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it."
+			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
+			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. A faction without a deep tree yet researches today's path in the same game.",
+	},
+	"road_crown_dawn": {
+		"faction": "kingdom",
+		"title": "The Dawn Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Dawn Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Dawn Chapels: Teaches Sunlance. Sunstone Adepts can be recruited. Work, The Dawn Office: Teaches the ritual Dawn Blessing: one army heals every turn while it lasts. Work, Hospitallers: An army of yours that fought no battle this turn heals a tenth of its regular units' maximum hit points wherever it stands, on enemy land too. Oath, Oath of the Dawn: Swears the Dawn Road. Tithe of Light: your capital earns 1 gold for every province you own. Becoming, Celestial Host: Your people change: Spearmen become Sunspears, Seraphs join the roster, and your wounded heal 3 hit points a turn on your land (Hallowed Land). Height, The Noon Choir: Teaches the greater working Sunburst, and every caster of yours gains Sun Mastery.",
+	},
+	"road_crown_forge": {
+		"faction": "kingdom",
+		"title": "The Forge Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Iron Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Remount Stables: Knights cost 4 gold less. Work, Wardens of Law: Teaches Shield of Law. Sunstone Adepts can be recruited. Work, Siege Foundry: Siege Rams cost 8 gold (18 without this). Oath, Oath of the Forge: Swears the Forge Road. Deep Mines: every hills province you own earns 4 more gold. Becoming, Living Iron: Your people change: Knights become Iron Knights, the Iron Colossus joins the roster, and your wounded in your forts heal to full each turn (the Forges). Height, The Iron Law: Teaches the ritual Sanctum Ward and the greater working Bastion, and every caster of yours gains Law Mastery.",
+	},
+	"road_crown_writ": {
+		"faction": "kingdom",
+		"title": "The Road of Writs",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Chartered Crown. It keeps your people as they are. Its six steps, in order: Opening, Market Charters: Every plains province you own earns 2 more gold. Work, King's Highways: Your armies can move two provinces in a turn inside your own land, as with the mandate King's Roads. It costs nothing if your ruler already holds King's Roads. Work, Watch Rolls: Every fort of yours earns 3 more gold (tolls), and in a game with province defense the Watch in your provinces grows to 3 by itself (2 without this). Oath, Oath of the Writ: Swears the Road of Writs. The King's Peace: every province you own with no enemy army next to it earns 2 more gold. Becoming, The Great Charter: Your people stay as they are, and your ruler gains 3 kept power (never above 10): strength for the ruler in person, or a mandate by sacrifice. Height, Lords Lieutenant: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_crown_march": {
+		"faction": "kingdom",
+		"title": "The Road of Marches",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Marcher Crown. It keeps your people as they are. Its six steps, in order: Opening, March Wardens: A palisade costs 10 gold (30 without this). Work, Drillyard: Spearmen +3 maximum hit points. Work, Arbalests: Crossbowmen +2 attack. Oath, Oath of the March: Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after, and in a game with province defense land you capture starts with a Watch of 2. Becoming, The Ring of Keeps: Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does. Height, The King's Own: Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. It costs nothing if your ruler already holds Drilled Ranks.",
+	},
 	"research": {
 		"title": "Research",
 		"text": "In a game with paths, every faction researches one node of its path at a time. Research points come from land: 5 a turn for your capital and 1 for every other province you own. They go into one pool, and when the pool holds the cost of your research target, the node is done and its effects start. You choose the target with a research order, and it stays until the node is done or you change it. Switching costs nothing and spare points are never lost. Every node shows how many turns it would take before you pick it. In a game with magic the same pool also pays for the arcana, your faction's spells and mastery (the Magic tab), and once nothing at all is left to research, research is sold for gold.",

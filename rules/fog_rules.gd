@@ -86,7 +86,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 	var out := []
 	for p in _sorted_provinces(state):
 		if p.owner == viewer:
-			out.append({"kind": "owned", "province": p.id, "range": int(FogData.SIGHT.owned), "why": "", "army": "", "scout": ""})
+			out.append({"kind": "owned", "province": p.id, "range": DeepResearch.owned_sight(state, viewer, int(FogData.SIGHT.owned)), "why": "", "army": "", "scout": ""})
 	for p in _sorted_provinces(state):
 		if p.owner == viewer and p.has_fort:
 			out.append({"kind": "fort", "province": p.id, "range": int(FogData.SIGHT.fort), "why": "", "army": "", "scout": ""})
@@ -784,6 +784,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			d["dead"] = DeadRules.dead_copy(state.dead)
 	if state.defense:
 		d["defense"] = true  # 12-22: a rule of the game
+	if state.deep_research:
+		d["deep_research"] = true  # 12-22: a rule of the game
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true

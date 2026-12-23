@@ -989,7 +989,7 @@ static func research_plan(state: GameState, faction_id: String, orders: Array = 
 	var pool := AscensionRules.research_points(view, faction_id)
 	var turns := 0
 	for nid in AscensionRules.plan(view, faction_id, orders):
-		var cost := AscensionRules.node_cost(String(nid), view.pace)
+		var cost := AscensionRules.price(view, faction_id, String(nid))
 		var n := AscensionRules.eta(cost, pool, rate)
 		if n < 0 or turns < 0:
 			turns = -1
@@ -1053,7 +1053,7 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	var check := AscensionRules.check_research(view, faction_id, target)
 	out.target = target
 	out.name = AscensionRules.node_name(target)
-	out.cost = AscensionRules.node_cost(target, view.pace)
+	out.cost = AscensionRules.price(view, faction_id, target)
 	if not check.is_empty():
 		out.code = check.code
 		out.reason = check.reason
@@ -1075,6 +1075,10 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	var when := "this turn" if n == 1 else "turn %d, in %s" % [out.done_turn, _count(n, "turn")]
 	out.text = "%s %s, so it is done at the end of %s. From turn %d, %s. Capturing or losing a province changes the pace by %d a turn." % [
 		head, gain, when, out.done_turn + 1, AscensionRules.effect_preview(view, faction_id, target), int(PathData.RESEARCH.province)]
+	if DeepResearch.step(target) == DeepPathData.OATH:  # 12-22: a deep Oath: what it closes, said before it is chosen
+		out.text += " " + DeepResearch.closes_text(faction_id, target) + " Nothing is closed until it is done: until then you can change your research freely."
+	elif DeepResearch.breadth_if_opened(view, faction_id, target) > 0:
+		out.text += " It opens another road: everything you research after it costs %d more (Breadth)." % DeepResearch.breadth_if_opened(view, faction_id, target)
 	if AscensionRules.is_oath(target):
 		var side := String(AscensionRules.node_data(target).branch)
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
@@ -1643,7 +1647,7 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 	out.gold_left = int(r.gold_after)
 	out.stands = turn + turns
 	out.recruit_from = turn + turns + 1
-	out.recruits = SiegeRules.recruit_limit(to, view.pace)
+	out.recruits = SiegeRules.recruit_limit_for(view, faction_id, to)
 	out.walls = walls
 	out.text = "%s at %s: %d gold now (%d left after your recruits). Built at the end of turn %d if no enemy army stands there; you can recruit %d a turn there from turn %d. Walls %d: against a raid they hold %s, against %d or more troops %s, and they give +%d defense only if stormed. You can build one fort at a time." % [
 		SiegeRules.level_name(to), p.name, out.cost, out.gold_left, out.stands, out.recruits, out.recruit_from, walls,
