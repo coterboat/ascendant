@@ -878,6 +878,7 @@ func _build() -> void:
 	var head := HBoxContainer.new()
 	head.name = "Head"
 	head.add_theme_constant_override("separation", 12)
+	head.custom_minimum_size.y = BANNER_SIZE.y  # the same height on every tab, banner or none: Close never moves under the pointer
 	box.add_child(head)
 	banner_slot = CenterContainer.new()
 	banner_slot.name = "PathBanner"
