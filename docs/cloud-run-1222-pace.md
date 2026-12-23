@@ -327,6 +327,47 @@ neutrals e0aaf19; rows `docs/bench-1222/pace/income-parts/`); Noonfork's 12 SMOK
   band, because the Clans' soldiers are cheaper and the Candlewake raise theirs. What changes on 28 provinces is that everything
   paid per province grows with the map and the capital's flat 12 does not.
 
+### Big maps: two candidate fixes (the director's last ask)
+
+Both are switches of the bench only, off as the game ships, with tests (`tests/test_big_map_proposals.gd`):
+`ASCENDANT_TITHES=flat5` (**A**: Heavy Tithes and Tithe of Light pay in full on a faction's first five provinces and half beyond;
+Royal Court is a flat sum where the King stands, so there was nothing to flatten) and `ASCENDANT_WAKE=free6` (the Wake costs the
+Candlewake no gold before turn 6). **B** is the Clans' two weak builds tithed (the land lane's switch) with the free Wake.
+Highnoon: 60 games, Varied neutrals, Standard, the scratch merge. Noonfork: 30 games on this branch. Rows and the tool's own lines:
+`docs/bench-1222/pace/big-map/`, `balance-cache/`.
+
+**How far to trust these:** a share of 60 games is known to within 12 points, and two rows of 60 differ for real only beyond 17.
+A share of 30 is known to within 17.
+
+| Highnoon, 60 games | Crown / Clans / Candlewake | income a province at turn 10 | at turn 20 | median; decided | rival battles; quiet late turns |
+|---|---|---|---|---|---|
+| as it is | 53 / 15 / 32 | 10.7 / 7.9 / 8.1 | 10.8 / 8.6 / 8.6 | 31; 17 | 11; 38% |
+| **A** flat tithes | 58 / 12 / 28 | 10.4 / 7.9 / 8.0 | 10.3 / 8.6 / 8.5 | 33.5; 22 | 11; 37% |
+| the Clans tithed (earlier row) | 42 / 32 / 27 | 10.8 / 9.2 / 8.0 | 10.8 / 10.1 / 8.6 | 32; 19 | 12; 36% |
+| **B** the Clans tithed, the Wake free to turn 6 | 47 / 32 / 22 | 10.8 / 9.1 / 8.0 | 10.7 / 10.0 / 8.7 | 32; 21.5 | 12; 37% |
+| **A** and the free Wake | 43 / 32 / 22 | 10.5 / 7.9 / 7.9 | 10.5 / 8.5 / 8.3 | 31; 21 | 10; 40% |
+
+| Noonfork, 30 games | Crown / Clans / Candlewake | median; decided |
+|---|---|---|
+| as it is | 33 / 27 / 37 | 24.5; 16 |
+| A | 50 / 27 / 23 | 25.5; 16.5 |
+| B | 33 / 40 / 27 | 28; 18 |
+| A and the free Wake | 40 / 27 / 33 | 25; 13.5 |
+
+- **A does almost nothing, because it trims almost nothing.** Holding 7 provinces at turn 10 and 9 at turn 20, "half beyond five"
+  takes 2 gold a turn from the Crown at turn 10 and 6 at turn 20, of 70 and 100. The Crown's share does not fall. To bite it would
+  have to start at three provinces or take in the terrain payers too (Market Charters, Deep Mines), which are the larger half
+  of the Crown's path gold. I did not run that.
+- **Tithing the Clans works on the big map too:** 32% in both rows that have it, 9.1 gold a province instead of 7.9.
+- **The free Wake does not help the Candlewake:** 22% in both rows that have it, 27-32% in the rows without. Their income at turn 10
+  is the same either way; four gold a turn for five turns is not what holds them back here.
+- **With the Clans mended, the Crown is still at 42-47% and the Candlewake are the low ones.** Nothing here fixes that.
+- **The rows scatter as much as the fixes move.** The last row has no Clans fix at all and shows the Clans at 32%, against 15% and
+  12% in the two other rows without one. That is 60 games doing what 60 games do. Only "the Clans tithed" is seen twice.
+- **Noonfork** stays in band under B. Under A the Crown reads 50% of 30, which at 30 games cannot be told from 33%.
+- **Stale-game warning:** none of these trees has the Clans' mend-on-a-win, upkeep, resting, levies, or research priced by map
+  size. Each of those moves the same numbers.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
