@@ -32,6 +32,9 @@ static func setup(state: GameState) -> void:
 	for f in state.factions:
 		if f.officer_types.is_empty():
 			f.officer_types = make_types(f.id)
+			for kind in f.officer_types:
+				if cost_trial.has(kind.id):
+					kind.cost = int(cost_trial[kind.id])  # a bench's trial price
 			if f.commander_type != null and (OfficerData.OLD_COSTS.has(f.commander_type.id) or cost_trial.has(f.commander_type.id)):
 				f.commander_type.cost = int(cost_trial.get(f.commander_type.id, OfficerData.OLD_COSTS.get(f.commander_type.id, f.commander_type.cost)))  # the tuned price, in this game only
 	for a in TurnResolver._sorted_armies(state):

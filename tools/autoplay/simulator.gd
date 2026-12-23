@@ -150,6 +150,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		OfficerRules.inspire_morale = int(OS.get_environment("ASCENDANT_INSPIRE"))
 	if not OS.get_environment("ASCENDANT_WARCHIEF").is_empty():
 		OfficerRules.cost_trial["warchief"] = int(OS.get_environment("ASCENDANT_WARCHIEF"))
+	for pair in OS.get_environment("ASCENDANT_COSTS").split(",", false):  # "warchief=35,fang_sworn=20": trial prices by kind
+		if pair.contains("="):
+			OfficerRules.cost_trial[pair.get_slice("=", 0)] = int(pair.get_slice("=", 1))
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests

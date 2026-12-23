@@ -230,7 +230,28 @@ changed no rule here; I sent the playnotes lane the functions to build drag-and-
 under it saying where a hire goes ("A hire will lead the Crown's 4th." or "Every army here has a leader: a hire waits here as an
 army of his own."); the pictures are retaken at the tuned prices; the Muster Grounds Codex line quotes this game's prices.
 
-SECOND_BENCH
+**The second bench, Noonfork only** (computer at Normal, every system, win by land, 120 games of three on seeds 1-120, duels 60 a
+pair; rows in `docs/bench-1222/commanders/stage2-*`). This build has the harvest lane's resting and mending on, which moved the
+baseline, so "off" was replayed. One map: the pace lane's Highnoon numbers are nothing like Noonfork's, so treat these as provisional.
+
+| Noonfork | threes: Crown / Clans / Candlewake (25-40%) | battles between players a game | Crown v Clans (40-60%) | Crown v Candlewake | Clans v Candlewake |
+|---|---|---|---|---|---|
+| **off** (no hired commanders) | 40.8 / **16.7** / 42.5 | 8.4 | Crown 52% | Crown 49% | Clans 48% |
+| **on**, with the command rule (the branch) | 38.3 / 25.0 / 35.0 | 8.1 | Crown **37%** (miss) | Crown 52% | Clans **67%** (miss) |
+| on, without the command rule | 35.8 / 25.0 / 38.3 | 8.3 | not run | not run | not run |
+
+- **In games of three commanders now help:** resting alone drops the Clans to 16.7%; with hired commanders they are back at 25.0% and
+  all three are inside the band.
+- **In duels they make the Clans too strong:** Crown v Clans goes from 52% to 37% for the Crown, Clans v Candlewake from 48% to 67%
+  for the Clans. The Clans' commanders are the cheap ones after my first tuning pass (Warchief 30, Fang-Sworn 15), which was done
+  before resting existed.
+- **The command rule barely moves computer games** (the two "on" rows are within luck of each other): the computer rarely builds a
+  stack big enough to pay. It is a rule for the player's doom-stack, and the duel table above is its evidence.
+- **No balance pass was run on this.** I started one (the Clans' commanders back to their design prices) and stopped it when the
+  director relayed that Alex has chosen a different Clans fix (the pack feeds after a won battle, sized by the harvest lane) and that
+  long benches per tweak are to stop. Median length is 25 turns in all three rows. Quiet late turns were not measured.
+- **Simulator problems: 0** in all three rows.
+
 
 ## What is not done
 
