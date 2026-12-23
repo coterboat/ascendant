@@ -72,6 +72,7 @@ func test_a_fort_mends_more_than_open_land_and_a_siege_camp_nothing() -> void:
 	fort.commander.current_hp = 1
 	var land := _army(s, CROWN, _open(s, CROWN), ["spearmen", "knights"])
 	var camp := _army(s, CROWN, s.find_faction(CLANS).capital, ["spearmen", "knights"])
+	s.current_turn = 2
 	s.find_province(camp.location).siege_since = 1
 	var r := _turn(s)
 	assert_true(SiegeRules.is_besieged(r.new_state, camp.location), "it besieges")
