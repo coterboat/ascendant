@@ -782,6 +782,8 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out.merge(default_systems())
 	out["healing"] = MendData.default_rules()
 	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
+	if OFFICERS_DEFAULT:
+		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
 	if DefenseRules.DEFAULT:
 		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
 	return out

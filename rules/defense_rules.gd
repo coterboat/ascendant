@@ -19,7 +19,7 @@ class_name DefenseRules
 ## exactly as before. DEFAULT is what a new game gets when its config doesn't say (GameScreen.starting_state).
 
 ## Whether a new game plays province defense when its config doesn't say. The lane's one switch.
-static var DEFAULT := true
+static var DEFAULT := false  # the play branch (12-23): off until its balance is right; flip here to have new games play levies
 
 ## A diagnosis switch (12-22, off): a battle won against a levy standing alone is no victory to feed on. It relights no flame
 ## (WickRules.battle_facts), raises no dead (TurnResolver._fight) and is no fuel to the computer (AIWick). The bench sets it with
