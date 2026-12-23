@@ -222,6 +222,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["harvest"] = state.harvest  # 12-22: the harvest design the game plays
 	if not state.healing.is_empty():
 		config["healing"] = state.healing  # 12-23: resting and mending
+	if not state.upkeep.is_empty():
+		config["upkeep"] = state.upkeep
 	if state.land_win:
 		config["land_win"] = true
 	if state.map_id != MapRegistry.DEFAULT:

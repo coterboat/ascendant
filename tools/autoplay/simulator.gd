@@ -307,6 +307,10 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 	if not start.set_healing(MendData.default_rules() if mending.is_empty() and options.get("independents", false) and options.get("magic", false) else mending):
 		_error(result, 0, "setup: no healing rule '%s'." % mending)
 		return result
+	var army_costs := str(options.get("upkeep", OS.get_environment("ASCENDANT_UPKEEP")))  # as "healing": UpkeepRules.DEFAULT with every system on, or a rule, or "off"
+	if not start.set_upkeep(UpkeepRules.DEFAULT if army_costs.is_empty() and options.get("independents", false) and options.get("magic", false) else army_costs):
+		_error(result, 0, "setup: no upkeep rule '%s'." % army_costs)
+		return result
 	var sieges: bool = options.get("sieges", false)
 	var siege_log := siege_log_new()
 	var magic: bool = options.get("magic", false)

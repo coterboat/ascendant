@@ -624,7 +624,9 @@ static func _carrier_room(state: GameState, faction_id: String, place: String, c
 ## M3c, in a game with sieges (§3.3, §12): a cut-off province pays its owner nothing (its parts carry
 ## "cut_off"), and its base income goes to the besieging faction, under the key BESIEGED_PREFIX + its id in
 ## both "modifiers" and "by_province", so base plus every modifier is still the total on both sides.
-static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}) -> Dictionary:
+## 12-23, in a game with upkeep (UpkeepRules): what the armies cost comes off, as the negative modifier UpkeepRules.KEY; "gross" is the income before
+## it. `extra_fighters` counts recruits on their way, for a forecast.
+static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_fighters: int = 0) -> Dictionary:
 	var total := 0
 	var base := 0
 	var by_province := {}
@@ -646,7 +648,10 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
-	return {"total": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
+	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.fighters(state, faction_id) + extra_fighters)) if UpkeepRules.on(state) else 0
+	if upkeep > 0:
+		modifiers[UpkeepRules.KEY] = -upkeep
+	return {"total": total - upkeep, "gross": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
 
 
 ## The key of a besieged province's income line on the besieger's side (M3c).
@@ -2017,9 +2022,11 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 	for key in inc.modifiers:  # M4: the path's income lines (Market Charters, Tithe of Light, ...)
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
+	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	var kept := "" if upkeep <= 0 else "Upkeep took %d of the %d." % [upkeep, int(inc.gross)]
 	if parts.is_empty():
-		return ""
-	return "That includes %s." % " and ".join(parts)
+		return kept
+	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]
 
 
 # --- research (M4-1, #66; design/M4_ASCENSION.md §2.2, §7) -----------------------------------------

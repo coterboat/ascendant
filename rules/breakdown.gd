@@ -54,6 +54,7 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 				bits.append("%s %d" % [m.name, int(m.value)])
 			note = " + ".join(bits)
 		lines.append(_line("Income from %s" % _province_name(state, pid), income.by_province[pid], note))
+	_upkeep_line(lines, state, faction_id, income)
 	var desc := "%s Gold next turn assumes you recruit nothing and no provinces change hands. %s" % [
 		Faction.describe("gold"), RulesCodex.text("income")]
 	if state.sieges:  # M3c: cut-off and besieged provinces, on both sides
@@ -63,6 +64,13 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 	elif not income.modifiers.is_empty():
 		desc += " %s" % TurnResolver.income_modifiers_text(state, faction_id, income, "is now")
 	return _make("Gold of %s" % f.faction_name, desc, lines, "Gold next turn (before recruits)", f.gold + income.total)
+
+
+## 12-23: what the armies cost, as a line of its own.
+static func _upkeep_line(lines: Array, state: GameState, faction_id: String, inc: Dictionary) -> void:
+	var paid := int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	if paid < 0:
+		lines.append(_line("Upkeep", paid, "%d fighters, %d of them free" % [UpkeepRules.fighters(state, faction_id), UpkeepRules.allowance(state, faction_id)]))
 
 
 ## The one-sentence rule behind an income modifier (RulerRules.province_income_parts' "key").
@@ -357,6 +365,7 @@ static func income(state: GameState, faction_id: String, ruler_at: Dictionary = 
 		for m in parts.mods:
 			bits.append("%s %d" % [m.name, int(m.value)])
 		lines.append(_line(_province_name(state, pid), int(inc.by_province[pid]), " + ".join(bits)))
+	_upkeep_line(lines, state, faction_id, inc)
 	var desc := "%s This assumes no provinces change hands." % RulesCodex.text("income")
 	if state.sieges:  # M3c: cut-off and besieged provinces, on both sides
 		for part in [TurnResolver.income_modifiers_text(state, faction_id, inc, "ends the turn"), TurnResolver.siege_income_text(state, faction_id, inc)]:

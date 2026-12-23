@@ -65,7 +65,9 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
-	options["on_turn"] = func(_turn: int, _start: GameState, _state: GameState, events: Array):
+	var curve := []  # 12-23, the snowball: after each turn, for each faction in FACTIONS order, [provinces, its fighters, what they cost, its income]
+	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		curve.append(FACTIONS.map(func(fid): return _standing(state, fid)))
 		for e in events:
 			if String(e.get("type", "")) == LandWin.LEAD:
 				race.holding += 1
@@ -79,11 +81,22 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"by_land": r.get("by_land", false), "race": race,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}),
+		"pairs": r.get("pairs", {}), "curve": curve,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+static func _standing(state: GameState, fid: String) -> Array:
+	var fighters := 0
+	var worth := 0
+	for a in state.armies:
+		if a.owner == fid:
+			for u in a.units + ([a.commander] if a.commander != null else []):
+				fighters += 1
+				worth += u.type.cost
+	return [state.provinces.filter(func(p): return p.owner == fid).size(), fighters, worth, int(TurnResolver.income_of(state, fid).total)]
 
 
 ## Where the regulars of the faction that keeps a flame came from in game `r` (the simulator's Wick log; band W3's count).

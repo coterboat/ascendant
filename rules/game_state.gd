@@ -79,6 +79,8 @@ var harvest: String = ""
 var dead: Dictionary = {}
 ## 12-23: resting and mending (MendData: "" none, "rest", or "rest" and its levers). Saved only when set; a new game sets it.
 var healing: String = ""
+## 12-23: what armies cost each turn (UpkeepRules), "" for nothing. Saved only when set.
+var upkeep: String = ""
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -161,7 +163,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -200,13 +202,13 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "") -> GameState:
-	if state == null or not state.set_healing(healing_rules, errors):
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "") -> GameState:
+	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
 		if DeadData.row(harvest_rule).is_empty():
@@ -228,6 +230,16 @@ func set_healing(rules: String, errors = null) -> bool:
 		_report(errors, "There is no healing rule called '%s' in this version of the game." % rules)
 		return false
 	healing = parsed
+	return true
+
+
+## 12-23: what armies cost in this game (UpkeepRules.parse). False, with why in `errors`, for a rule this game doesn't have.
+func set_upkeep(rules: String, errors = null) -> bool:
+	var parsed = UpkeepRules.parse(rules)
+	if parsed == null:
+		_report(errors, "There is no upkeep rule called '%s' in this version of the game." % rules)
+		return false
+	upkeep = parsed
 	return true
 
 
@@ -830,6 +842,8 @@ func to_dict() -> Dictionary:
 			d["dead"] = DeadRules.dead_copy(dead)
 	if not healing.is_empty():
 		d["healing"] = healing  # 12-23: only a game with resting carries the key
+	if not upkeep.is_empty():
+		d["upkeep"] = upkeep
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -864,6 +878,9 @@ static func from_dict(data, errors = null) -> GameState:
 		state.set(key, flag)
 	var mending = Serial.expect(data, "healing", TYPE_STRING, errors, WHO, "")
 	if mending == null or not state.set_healing(String(mending), errors):
+		return null
+	var army_costs = Serial.expect(data, "upkeep", TYPE_STRING, errors, WHO, "")
+	if army_costs == null or not state.set_upkeep(String(army_costs), errors):
 		return null
 	var land_counts = Serial.expect(data, "land_held", TYPE_DICTIONARY, errors, WHO, {})
 	if land_counts == null:
