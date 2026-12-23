@@ -1,0 +1,121 @@
+{
+ "batch": "cw_portraits_redo",
+ "title": "Candlewake portraits, redo: the Hundred-Wick pulled back, the Tallow Stag more dead",
+ "note": "The two portraits rejected in cw_portraits_alt on 12-22, redone from the same canon pictures with only the note's change. 384x512 webp on the indigo ground, two takes each. Install copies the kept take to assets/portraits/candlewake/, where Art.portrait finds it with no code change.",
+ "items": [
+  {
+   "id": "hundred_wick",
+   "kind": "image",
+   "label": "[alternate, redo] Hundred-Wick, pulled back",
+   "file": "candlewake_units/hundred_wick_t1.webp",
+   "group": "candlewake_units",
+   "text": "Redraw this pulled well back, not a close-up: the whole upper body of the creature in frame with clear indigo space above and beside it, so every one of the hooded wax shells fused into it can be seen and counted, at least six of them, from the tallest hood at its crest down past the shells on its shoulders and flanks to where the wax runs off its waist. Cel-shaded portrait of bright high fantasy: three-quarter view facing left, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Hundred-Wick of the Candlewake, a huge fused mass of poured ivory wax over a soot-black under-body, many hooded hollow shells melted together into one giant body with broad slumped shoulders, each hood an empty black hollow with a small lilac light inside, a crest of many short black wicks with small lilac flames along its head and shoulders, wax running in thick drips. One body, never a pile of heads. No face, no eyes, no skull, no bones, no text.",
+   "takes": [
+    {
+     "file": "candlewake_units/hundred_wick_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this pulled well back, not a close-up: the whole upper body of the creature in frame with clear indigo space above and beside it, so every one of the hooded wax shells fused into it can be seen and counted, at least six of them, from the tallest hood at its crest down past the shells on its shoulders and flanks to where the wax runs off its waist. Cel-shaded portrait of bright high fantasy: three-quarter view facing left, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Hundred-Wick of the Candlewake, a huge fused mass of poured ivory wax over a soot-black under-body, many hooded hollow shells melted together into one giant body with broad slumped shoulders, each hood an empty black hollow with a small lilac light inside, a crest of many short black wicks with small lilac flames along its head and shoulders, wax running in thick drips. One body, never a pile of heads. No face, no eyes, no skull, no bones, no text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/hundred_wick.webp",
+   "meta": {
+    "context": "Redo of a portrait you rejected in cw_portraits_alt on 12-22. Your note: \"needs to be further zoomed out to show all of the different conjoined candlewick entities\". Only the framing: pulled back from the one hood of the old take to the whole fused mass, so each shell shows. Still an alternate on the unjudged Candlewake base (ASC-CW-BASE). In game now: the cut from your concept art that you accepted in cw_from_canon. `0` shows it.",
+    "take_info": {
+     "candlewake_units/hundred_wick_t1.webp": "from the figure in candlewake_host_war.png (the old take's source), the whole figure this time",
+     "candlewake_units/hundred_wick_t2.webp": "from the torso of candlewake_hundred_wick__codex.png (canon; \"codex is great as is\")"
+    },
+    "made_with": "/assets/image/edit, tools/art/cw_portraits_redo.py",
+    "redo_of": "cw_portraits_alt/hundred_wick",
+    "owner_note": "needs to be further zoomed out to show all of the different conjoined candlewick entities",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  },
+  {
+   "id": "tallow_stag",
+   "kind": "image",
+   "label": "[alternate, redo] Tallow Stag, more dead",
+   "file": "candlewake_units/tallow_stag_t1.webp",
+   "group": "candlewake_units",
+   "text": "Keep this picture's framing, antlers, thick outline and colours, and redraw the stag's head and neck as a rotting dead thing risen again: the head drooping low on a sagging neck, the jaw hanging open and slack with long strings of wax, the cheeks caved in, the ears torn and drooping, half the wax of the face sloughed off the soot-black frame. Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Tallow Stag of the Candlewake, the head and shoulders of a great stag made of poured ivory wax over a soot-black frame, wide antlers of dripping wax tipped with small lilac candle flames, hollow sockets where the eyes would be with a small lilac light inside. Make it plainly a dead thing that still walks, menacing, not calm and not at peace: gaunt and sunken, the head hung low and thrust forward, the jaw hanging slack and open with wax dripping from it, the wax of the face and neck cracked and torn away in places so the soot-black frame shows through, the ears ragged, the eye sockets deep empty black pits with only a cold pinprick of lilac light. No living eyes, no pupils, no gentle expression. Not a skull, no bones. No text.",
+   "takes": [
+    {
+     "file": "candlewake_units/tallow_stag_t2.webp",
+     "label": "take 2",
+     "prompt": "Redraw this as a close head-and-shoulders portrait: zoom in so the head fills the upper half of the frame and the shoulders reach the bottom edge, the eyes or the hollow's light at about 38% from the top. Cel-shaded portrait of bright high fantasy: head and shoulders, three-quarter view facing left, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, plain softly graded deep indigo background. Keep the subject as drawn: the Tallow Stag of the Candlewake, the head and shoulders of a great stag made of poured ivory wax over a soot-black frame, wide antlers of dripping wax tipped with small lilac candle flames, hollow sockets where the eyes would be with a small lilac light inside. Make it plainly a dead thing that still walks, menacing, not calm and not at peace: gaunt and sunken, the head hung low and thrust forward, the jaw hanging slack and open with wax dripping from it, the wax of the face and neck cracked and torn away in places so the soot-black frame shows through, the ears ragged, the eye sockets deep empty black pits with only a cold pinprick of lilac light. No living eyes, no pupils, no gentle expression. Not a skull, no bones. No text."
+    }
+   ],
+   "target": "assets/portraits/candlewake/tallow_stag.webp",
+   "meta": {
+    "context": "Redo of a portrait you rejected in cw_portraits_alt on 12-22. Your note: \"this but make it look more dead/undead, it looks too 'at peace'\". Only the mood: the same stag, drawn dead. Gaunt, head low, jaw slack, the wax split over the black frame. Still an alternate on the unjudged Candlewake base (ASC-CW-BASE). In game now: no file; the army card draws a placeholder silhouette, so there is nothing for `0` shows it.",
+    "take_info": {
+     "candlewake_units/tallow_stag_t1.webp": "from the rejected take itself (\"this but...\")",
+     "candlewake_units/tallow_stag_t2.webp": "from the head of candlebeast_tallow_stag__codex.png (canon; the old take's source)"
+    },
+    "made_with": "/assets/image/edit, tools/art/cw_portraits_redo.py",
+    "redo_of": "cw_portraits_alt/tallow_stag",
+    "owner_note": "this but make it look more dead/undead, it looks too 'at peace'",
+    "status": "alternate",
+    "waits_on": "ASC-CW-BASE"
+   }
+  }
+ ],
+ "actions": [
+  {
+   "id": "install",
+   "kind": "install",
+   "label": "Install accepted",
+   "help": "Copy the kept takes to assets/portraits/candlewake/ (then open the project in Godot 4.5 to import them)",
+   "cmd": [
+    "python3",
+    "tools/review/review.py",
+    "apply",
+    "cw_portraits_redo"
+   ],
+   "options": [
+    {
+     "flag": "--dry-run",
+     "label": "Dry run",
+     "type": "bool",
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "regen",
+   "kind": "regen",
+   "label": "Redo rejected",
+   "help": "Roll new takes of every rejected portrait with Ludo, your note added to the prompt (about 1 credit a take)",
+   "cmd": [
+    "python3",
+    "tools/art/cw_portraits_redo.py",
+    "--regen"
+   ],
+   "spends": true,
+   "options": [
+    {
+     "flag": "--takes",
+     "label": "Takes per portrait",
+     "type": "int",
+     "default": 2,
+     "min": 1,
+     "max": 4
+    },
+    {
+     "flag": "--cap",
+     "label": "Stop before this many credits",
+     "type": "int",
+     "default": 30,
+     "min": 1,
+     "max": 60
+    },
+    {
+     "flag": "--dry-run",
+     "label": "Dry run (prints the prompts)",
+     "type": "bool",
+     "default": false
+    }
+   ]
+  }
+ ]
+}
