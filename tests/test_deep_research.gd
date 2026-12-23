@@ -379,7 +379,7 @@ func test_the_computer_draws_a_road_and_walks_it() -> void:
 			var seq := AIPaths.deep_sequence(fid, String(r.id))
 			assert_eq(seq.size(), 4 + 6 + 9, "the plan holds every node a sworn faction can reach")
 			assert_eq(seq.slice(0, 4).map(func(n): return DeepResearch.step(n)), ["opening", "work", "oath", "becoming"], "it goes straight down its road")
-			var state := s
+			var state := s if s.find_faction(fid) != null else _wake_state()
 			for nid in seq:
 				assert_eq(AIPaths.next_node(state, fid, seq), nid, "the plan is in an order the rules allow")
 				state = _with(state, [nid], fid)
@@ -494,3 +494,78 @@ func test_the_clans_own_rules() -> void:
 	for p in s.provinces:
 		owned += int(p.owner == CLANS)
 	assert_eq(int(TurnResolver.income_of(moot, CLANS).total), int(TurnResolver.income_of(lodges, CLANS).total) + owned, "Hearth-Right: a gold for every province")
+
+
+# --- the Candlewake --------------------------------------------------------------------------------
+
+const WAKE := "candlewake"
+
+
+func _w(name: String) -> String:
+	return _id(name, WAKE)
+
+
+func _wake_state() -> GameState:
+	var errors := []
+	var flags := ALL.duplicate()
+	flags.merge({"pace": "standard", "deep_research": true})
+	var s := GameState.create(11, [CROWN, WAKE], flags, {}, errors)
+	assert_eq(errors, [], "a Crown and Candlewake game is created")
+	return s
+
+
+func test_every_node_of_todays_candlewake_path_comes_with_a_deep_node() -> void:
+	for nid in AscensionRules.node_ids(WAKE) + AscensionRules.arcana_ids(WAKE):
+		assert_false(DeepResearch.granted_by(WAKE, nid).is_empty(), "%s comes with a deep node" % nid)
+
+
+func test_the_candlewakes_own_rules() -> void:
+	var s := _wake_state()
+	assert_true(DeepResearch.is_deep(s, WAKE))
+	var f := s.find_faction(WAKE)
+	var rate := AscensionRules.research_rate(s, WAKE)
+	assert_eq(rate.parts.map(func(p): return String(p.key)), ["capital", "provinces", "the_dead_remember", "court"])
+	assert_eq(int(rate.parts[2].value), 1, "the capital stands in Deep Wake from the start: %s" % String(rate.text))
+	var land := ""
+	for p in s.provinces:
+		if p.owner.is_empty() and p.fort_level == 0:
+			p.owner = WAKE
+			land = p.id
+			break
+	assert_false(WickRules.harbour(s, WAKE, land), "fresh land is no harbour")
+	var noon := AscensionRules.with_nodes(s, WAKE, [_w("Lamp-Posts"), _w("Brighter Flare"), _w("Oath of the Lamp"), _w("The Beacon Chain"),
+		_w("Wick-Trimmers"), _w("The Noon That Never Ended")])
+	assert_true(WickRules.harbour(noon, WAKE, land), "the Noon That Never Ended: all your land is a harbour")
+	assert_false(WickRules.harbour(noon, CROWN, land), "and nobody else's")
+	assert_true(RulerRules.has_road_moves(noon, WAKE), "the Lit Way: two provinces through your own land")
+	var led: Army = null
+	for a in noon.armies:
+		if a.owner == WAKE and a.commander != null:
+			led = a
+	assert_true(led != null and DeepResearch.army_sheltered(noon, led), "Wick-Trimmers: a led army keeps its flame")
+	assert_false(DeepResearch.army_sheltered(s, s.find_army(led.id)))
+	var chain := AscensionRules.with_nodes(s, WAKE, [_w("Lamp-Posts"), _w("Brighter Flare"), _w("Oath of the Lamp"), _w("The Beacon Chain")])
+	var cap := chain.find_province(f.capital)
+	for nid in cap.neighbors:
+		var q := chain.find_province(String(nid))
+		if q.owner.is_empty() and q.fort_level == 0:
+			q.owner = WAKE
+			assert_true(WickRules.harbour(chain, WAKE, q.id), "the Beacon Chain: land next to your fort is a harbour")
+			break
+	s.find_faction(WAKE).mandates.erase("kindling")  # whatever the default build holds, this ruler holds no Kindling
+	assert_eq(WickRules.start_flame(s, WAKE), 1)
+	var hot := AscensionRules.with_nodes(s, WAKE, [_w("Lych-Ways"), _w("Thicker Tallow"), _w("Oath of the Procession"), _w("The Long Procession"),
+		_w("Grave-Gleaning"), _w("Nothing Wasted")])
+	assert_eq(WickRules.start_flame(hot, WAKE), 2, "Nothing Wasted: Kindling's rule")
+	assert_eq(int(MarkRules.risen_rule(hot, WAKE).every), 3, "Lych-Ways: every 3 turns")
+	assert_eq(int(MarkRules.risen_rule(s, WAKE).every), int(MarkData.ROWS.candlewake.risen.every))
+	assert_eq(DeepResearch.pour_stage(hot, WAKE, 3), MarkData.stage_index(WAKE, "wake_line"), "the Long Procession: candlebeasts on the Wake-Line")
+	assert_eq(DeepResearch.pour_stage(s, WAKE, 3), 3)
+	var wardens := hot.find_faction(WAKE).unit_types[0]
+	assert_eq(RulerRules.recruit_price(hot, WAKE, wardens), 5, "Death-Duty: Tallow Levy's price")
+	assert_eq(AscensionRules.effect_int(hot, WAKE, "harvest_bonus"), 1, "Grave-Gleaning: every Harvest raises one more")
+	assert_true(hot.validate([]) and noon.validate([]), "the states are valid")
+	var golden := AscensionRules.with_nodes(s, WAKE, [_w("Sitting Up Early"), _w("The Sealing"), _w("Oath of the Kept"), _w("Golden Wake")])
+	assert_eq(AscensionRules.branch(golden, WAKE), "golden_wake")
+	assert_true(MagicRules.knows(golden, WAKE, "wax_skin"))
+	assert_true(golden.validate([]))

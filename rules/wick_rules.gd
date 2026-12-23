@@ -54,7 +54,7 @@ static func in_play(state: GameState) -> bool:
 static func start_flame(state: GameState, faction_id: String) -> int:
 	var out := int(FactionData.row(faction_id).get("wick", {}).get("start", 1))
 	if state != null:
-		for mid in RulerRules.mandates(state, faction_id):
+		for mid in RulerRules.mandates_in_force(state, faction_id):
 			out = maxi(out, int(RulerRules.mandate_data(mid).get("start_flame", 0)))
 	return mini(out, base_cap(faction_id))
 
@@ -64,7 +64,7 @@ static func start_flame(state: GameState, faction_id: String) -> int:
 static func start_words(state: GameState, faction_id: String) -> String:
 	var flame := start_flame(state, faction_id)
 	if state != null:
-		for mid in RulerRules.mandates(state, faction_id):
+		for mid in RulerRules.mandates_in_force(state, faction_id):
 			if int(RulerRules.mandate_data(mid).get("start_flame", 0)) == flame:
 				return "flame %d (%s)" % [flame, RulerRules.mandate_name(mid)]
 	return "flame %d" % flame
@@ -194,7 +194,7 @@ static func wick_step(state: GameState, events: Array, start: GameState = null) 
 		var raised := start != null and before == null
 		var won: bool = facts.won.has(a.id)
 		var pyre := won and start != null and Array(facts.won_at.get(a.id, [])).any(func(pid): return pyre_road(start, a.owner, String(pid)))
-		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location)
+		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location) or DeepResearch.army_sheltered(state, a)
 		var floor := int(floors.get("%s|%s" % [a.owner, a.location], 0))
 		var step := flame_step(state, a.owner, a.flame, won, pyre, sheltered, raised, floor)
 		var why := String(step.why)
@@ -251,6 +251,8 @@ static func harbour(state: GameState, faction_id: String, province_id: String) -
 	if p == null:
 		return false
 	if p.owner == faction_id and (p.has_fort or p.fort_level > 0):
+		return true
+	if DeepResearch.harbour(state, faction_id, province_id):  # 12-22 (Research: Deep): the Lamp Road's harbours
 		return true
 	return MarkRules.harbour(state, faction_id, province_id)
 
@@ -372,7 +374,7 @@ static func forecast_line(state: GameState, army: Army, destination: String = ""
 	var pyre := pyre_road(state, army.owner, where)  # CW-4: the orders' state is the land as the battles begin
 	var won := next_flame(state, army.owner, flame, true, pyre, false, false)
 	var plain := next_flame(state, army.owner, flame, true, false, false, false)
-	var sheltered := harbour(state, army.owner, where)
+	var sheltered := harbour(state, army.owner, where) or DeepResearch.army_sheltered(state, army)
 	var idle := next_flame(state, army.owner, flame, false, false, sheltered, false)
 	var now := str(army.flame) if kindled < 0 else "%d, %d after Kindle" % [army.flame, kindled]
 	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour).%s" % [RulerRules._cap(name), now, won,

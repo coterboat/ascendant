@@ -531,6 +531,14 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 	]
 	if own.has("fort_level"):
 		parts.append({"key": String(own.id), "name": "%s (%d)" % [String(own.name), forts], "value": forts * int(own.per), "note": String(own.text)})
+	elif own.has("mark_stage"):
+		var need := MarkData.stage_index(faction_id, String(own.mark_stage))
+		var deep := 0
+		for p in state.provinces:
+			var mark: Dictionary = Dictionary(state.marks.get(p.id, {})).get("mark", {})
+			if p.owner == faction_id and need > 0 and String(mark.get("faction", "")) == faction_id and MarkRules.stage_now(state, p.id) >= need:
+				deep += 1
+		parts.append({"key": String(own.id), "name": "%s (%d)" % [RulerRules._cap(String(own.name)), deep], "value": deep * int(own.per), "note": String(own.text)})
 	var court := 0
 	var ruler := RulerRules.ruler_army(state, faction_id)
 	if held and ruler != null and ruler.location == f.capital:
@@ -539,6 +547,50 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 		"note": "%d while your ruler ends the turn in your capital" % int(r.court) if court > 0
 			else "your ruler is not in your capital: %d a turn while it is" % int(r.court)})
 	return parts
+
+
+# --- the Candlewake's harbours and dead -----------------------------------------------------------
+
+## Whether `province_id` shelters `faction_id`'s flames by a deep node (WickRules.harbour adds it): land it captured in the last
+## turns (Lamp-Posts), land next to a fort of its own (the Beacon Chain), or any land of its own (the Noon That Never Ended).
+static func harbour(state: GameState, faction_id: String, province_id: String) -> bool:
+	if not is_deep(state, faction_id):
+		return false
+	var p := state.find_province(province_id)
+	if p == null or p.owner != faction_id:
+		return false
+	if has_effect(state, faction_id, "own_land_harbour"):
+		return true
+	var turns := effect_max(state, faction_id, "captured_harbour")
+	if turns > 0 and p.owned_since > 0 and state.current_turn + 1 <= p.owned_since + turns:
+		return true
+	if has_effect(state, faction_id, "fort_ring_harbour"):
+		for nid in p.neighbors:
+			var q := state.find_province(String(nid))
+			if q != null and q.owner == faction_id and q.fort_level > 0:
+				return true
+	return false
+
+
+## Whether `army` keeps its flame on an idle turn wherever it stands (Wick-Trimmers: an army led by a commander).
+static func army_sheltered(state: GameState, army: Army) -> bool:
+	return army != null and army.commander != null and is_deep(state, army.owner) and has_effect(state, army.owner, "commander_harbour")
+
+
+## How often the dead rise for `faction_id` (MarkRules.risen_rule's "every"), with Lych-Ways: the sooner of the two.
+static func risen_every(state: GameState, faction_id: String, every: int) -> int:
+	return mini(every, effect_min(state, faction_id, "risen_every", every)) if is_deep(state, faction_id) else every
+
+
+## The stage number candlebeasts are poured from (MarkRules.pour_reason's `need`), with the Long Procession: the earlier one.
+static func pour_stage(state: GameState, faction_id: String, need: int) -> int:
+	if not is_deep(state, faction_id):
+		return need
+	for nid in _done(state, faction_id):
+		var stage := String(node(String(nid)).get("effects", {}).get("pour_stage", ""))
+		if not stage.is_empty():
+			need = mini(need, MarkData.stage_index(faction_id, stage))
+	return need
 
 
 # --- spoils (the research phase) ------------------------------------------------------------------
@@ -607,7 +659,8 @@ static func heal_step(state: GameState, faction_id: String, fought: Dictionary, 
 	var land_div := effect_min(state, faction_id, "heal_land_div")
 	var idle_div := effect_min(state, faction_id, "heal_idle_div")
 	var win_div := effect_min(state, faction_id, "heal_win_div")
-	if fort_div <= 0 and land_div <= 0 and idle_div <= 0 and win_div <= 0:
+	var harbour_div := effect_min(state, faction_id, "heal_harbour_div")
+	if fort_div <= 0 and land_div <= 0 and idle_div <= 0 and win_div <= 0 and harbour_div <= 0:
 		return {}
 	var out := {"fighters": 0, "total": 0, "provinces": [], "armies": [], "names": [], "healed": []}
 	var sorted: Array = state.armies.duplicate()
@@ -625,6 +678,8 @@ static func heal_step(state: GameState, faction_id: String, fought: Dictionary, 
 			div = idle_div
 		if win_div > 0 and won.has(a.id) and (div <= 0 or win_div < div):
 			div = win_div
+		if harbour_div > 0 and WickRules.harbour(state, faction_id, p.id) and (div <= 0 or harbour_div < div):
+			div = harbour_div
 		if div <= 0:
 			continue
 		for u in a.units:
@@ -650,7 +705,7 @@ static func heal_step(state: GameState, faction_id: String, fought: Dictionary, 
 ## "Field Surgeons: 5 wounded units of the Aurel Crown healed 9 hit points at Crownkeep and Stonegate."
 static func healed_text(state: GameState, faction_id: String, info: Dictionary) -> String:
 	var names := []
-	for key in ["heal_fort_div", "heal_idle_div", "heal_win_div"]:
+	for key in ["heal_fort_div", "heal_idle_div", "heal_win_div", "heal_harbour_div"]:
 		var nid := effect_node(state, faction_id, key)
 		if not nid.is_empty():
 			names.append(String(node(nid).name))

@@ -38,6 +38,13 @@ class_name DeepPathData
 ##     trophy_factor n          the faction's Trophies count n times (and so does their cap)
 ##     swears branch            the node swears that side of today's fork (PathData.BRANCHES) without today's Oath node
 ##     palisade_recruits n      a palisade of yours takes n more recruits a turn
+##     heal_harbour_div n       your wounded regular units heal max hp / n in a harbour (WickRules.harbour)
+##     risen_every n            the dead rise every n turns where they rise (MarkRules.risen_rule), if that is sooner
+##     pour_stage id            candlebeasts are poured from that stage of the Wake on (MarkRules.pour_reason)
+##     captured_harbour n       a province you captured is a harbour for the n turns after (games with forts: owned_since)
+##     commander_harbour        an army led by a commander keeps its flame as if in a harbour
+##     fort_ring_harbour        every province next to a fort of yours is a harbour
+##     own_land_harbour         every province you own is a harbour
 ##   and any effect of today's nodes (PathData: unit, blood_levy, capture_gold, tithe_per_province, ...), which work as they do there
 ##     ruler_power n            the ruler gains n kept power when the node is researched (never above RulerData.POWER_POOL)
 
@@ -71,6 +78,9 @@ const OWN := {
 	# levy), at most "cap" a battle; "fort": research for a rival's fort you take.
 	"beasts": {"id": "trophies", "name": "Trophies", "per_kill": 1, "cap": 5, "fort": 10,
 		"text": "Trophies: 1 research for every enemy fighter lost in a battle you win against a rival (at most 5 a battle), and 10 for a rival's fort you take."},
+	# "mark_stage": `per` research for every province you own whose mark of yours stands at that stage of MarkData or deeper.
+	"candlewake": {"id": "the_dead_remember", "name": "the Dead Remember", "mark_stage": "deep_wake", "per": 1,
+		"text": "The Dead Remember: every province of yours in Deep Wake yields 1 research a turn."},
 }
 
 const TREES := {
@@ -155,6 +165,48 @@ const TREES := {
 				{"id": "d_beasts_oath_of_the_moot", "name": "Oath of the Moot", "step": "oath", "road": "moot", "grants": [], "effects": {"tithe_per_province": 1}, "short": "A gold for every province", "text": "Swears the Moot Road. Hearth-Right: your capital earns 1 gold for every province you own."},
 				{"id": "d_beasts_the_high_moot", "name": "The High Moot", "step": "becoming", "road": "moot", "grants": [], "effects": {"mandate": "iron_discipline"}, "short": "Never break beside a chief", "text": "Your people stay as they are. Your side never breaks while one of your commanders in the battle stands, as with the mandate Iron Discipline. It costs nothing if your ruler already holds Iron Discipline."},
 				{"id": "d_beasts_the_hundred_banners", "name": "The Hundred Banners", "step": "height", "road": "moot", "grants": [], "effects": {"commander_cost_div": 2, "keep_recruits": 2}, "short": "Commanders cost half", "text": "Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn."},
+			]},
+		],
+	},
+	"candlewake": {
+		"common": [
+			{"id": "d_wake_re_pouring", "name": "Re-pouring", "step": "common", "road": "", "grants": [], "effects": {"heal_harbour_div": 5}, "short": "Wounded heal in harbours", "text": "In a harbour, each wounded regular unit of yours heals a fifth of its maximum hit points a turn. Nowhere else: wax does not knit.", "spine": "mending"},
+			{"id": "d_wake_corpse_candles", "name": "Corpse-Candles", "step": "common", "road": "", "grants": [], "effects": {"fort_recruits": 1}, "short": "Forts take 1 more recruit", "text": "Every fort of yours takes 1 more recruit a turn.", "spine": "supply"},
+			{"id": "d_wake_pallbearers", "name": "Pallbearers", "step": "common", "road": "", "grants": [], "effects": {"commander_cost": -10, "commander_fort_level": 1}, "short": "Cheaper Lamplighters, at palisades", "text": "A Lamplighter costs 10 gold less and can be hired at a palisade.", "spine": "command"},
+			{"id": "d_wake_window_lights", "name": "Window-Lights", "step": "common", "road": "", "grants": [], "effects": {"owned_sight": 2}, "short": "Your land sees further", "text": "Under fog of war, every province you own sees two provinces out (one without this).", "spine": "watch"},
+		],
+		"roads": [
+			{"id": "kept", "name": "the Kept Road", "identity": "the Golden Wake", "colour": "#d4a017", "kind": "transformation", "codex": "road_wake_kept", "nodes": [
+				{"id": "d_wake_sitting_up_early", "name": "Sitting Up Early", "step": "opening", "road": "kept", "grants": ["wake_sitting_up_early"], "effects": {}, "short": "Wake-Line a turn sooner", "text": "The Wake-Line comes 1 turn sooner."},
+				{"id": "d_wake_the_sealing", "name": "The Sealing", "step": "work", "road": "kept", "grants": ["wax_skin"], "effects": {}, "short": "Teaches Wax Skin", "text": "Teaches Wax Skin. Chandler's Apprentices can be recruited."},
+				{"id": "d_wake_the_calling_up", "name": "The Calling-Up", "step": "work", "road": "kept", "grants": ["raise_the_snuffed"], "effects": {}, "short": "Teaches Raise the Snuffed", "text": "Teaches the ritual Raise the Snuffed: wax dead fight for you a few turns."},
+				{"id": "d_wake_oath_of_the_kept", "name": "Oath of the Kept", "step": "oath", "road": "kept", "grants": ["wake_oath_kept"], "effects": {}, "short": "The Wake pays gold", "text": "Swears the Kept Road. Meadow Wake: your Wake pays 1 gold where it cost 1, and the Wake-Line comes 1 turn sooner."},
+				{"id": "d_wake_golden_wake", "name": "Golden Wake", "step": "becoming", "road": "kept", "grants": ["wake_golden_wake"], "effects": {}, "short": "Combwardens, Amber Saints, Long Sleep", "text": "Your people change: Wickwardens become Combwardens, Amber Saints join the roster, and the dead rise from the Wake-Line too (the Long Sleep)."},
+				{"id": "d_wake_candlemass", "name": "Candlemass", "step": "height", "road": "kept", "grants": ["candlemass", "wax_mastery"], "effects": {}, "short": "Candlemass and Wax Mastery", "text": "Teaches the greater working Candlemass, and every caster of yours gains Wax Mastery."},
+			]},
+			{"id": "snuffed", "name": "the Snuffed Road", "identity": "the Red Wake", "colour": "#c0392b", "kind": "transformation", "codex": "road_wake_snuffed", "nodes": [
+				{"id": "d_wake_the_drawing", "name": "The Drawing", "step": "opening", "road": "snuffed", "grants": ["draw_the_warmth"], "effects": {}, "short": "Teaches Draw the Warmth", "text": "Teaches Draw the Warmth. Chandler's Apprentices can be recruited."},
+				{"id": "d_wake_hungry_gleaners", "name": "Hungry Gleaners", "step": "work", "road": "snuffed", "grants": ["wake_hungry_gleaners"], "effects": {}, "short": "Gleaners +2 attack", "text": "Gleaners +2 attack."},
+				{"id": "d_wake_the_kindling_rite", "name": "The Kindling Rite", "step": "work", "road": "snuffed", "grants": ["kindle"], "effects": {}, "short": "Teaches Kindle", "text": "Teaches the ritual Kindle: one army gains 1 flame at once."},
+				{"id": "d_wake_oath_of_the_snuffed", "name": "Oath of the Snuffed", "step": "oath", "road": "snuffed", "grants": ["wake_oath_snuffed"], "effects": {}, "short": "Wins at home burn hotter", "text": "Swears the Snuffed Road. Pyre Roads: a win in your own Wake gives +2 flame instead of +1."},
+				{"id": "d_wake_red_wake", "name": "Red Wake", "step": "becoming", "road": "snuffed", "grants": ["wake_red_wake"], "effects": {}, "short": "Red Gleaners, Pyre-Walkers, flame 4", "text": "Your people change: Gleaners become Red Gleaners, Pyre-Walkers join the roster, your flame burns to 4, and every Harvest raises one more (the Swelling)."},
+				{"id": "d_wake_bonfire_night", "name": "Bonfire Night", "step": "height", "road": "snuffed", "grants": ["bonfire_night", "wick_mastery"], "effects": {}, "short": "Bonfire Night and Wick Mastery", "text": "Teaches the greater working Bonfire Night, and every caster of yours gains Wick Mastery."},
+			]},
+			{"id": "procession", "name": "the Procession Road", "identity": "the Long Procession", "colour": "#7d6b8f", "kind": "great_work", "codex": "road_wake_procession", "nodes": [
+				{"id": "d_wake_lych_ways", "name": "Lych-Ways", "step": "opening", "road": "procession", "grants": [], "effects": {"risen_every": 3}, "short": "The dead rise sooner", "text": "In Deep Wake the dead rise every 3 turns (every 5 without this)."},
+				{"id": "d_wake_thicker_tallow", "name": "Thicker Tallow", "step": "work", "road": "procession", "grants": ["wake_thicker_tallow"], "effects": {}, "short": "Wickwardens +3 hit points", "text": "Wickwardens +3 maximum hit points."},
+				{"id": "d_wake_grave_gleaning", "name": "Grave-Gleaning", "step": "work", "road": "procession", "grants": [], "effects": {"harvest_bonus": 1}, "short": "Harvest raises one more", "text": "Every Harvest raises one more."},
+				{"id": "d_wake_oath_of_the_procession", "name": "Oath of the Procession", "step": "oath", "road": "procession", "grants": [], "effects": {"mandate": "tallow_levy"}, "short": "Wickwardens cost 5", "text": "Swears the Procession Road. Death-Duty: Wickwardens cost 5 gold, as with the mandate Tallow Levy. It costs nothing if your ruler already holds Tallow Levy."},
+				{"id": "d_wake_the_long_procession", "name": "The Long Procession", "step": "becoming", "road": "procession", "grants": [], "effects": {"pour_stage": "wake_line"}, "short": "Candlebeasts on the Wake-Line", "text": "Your people stay as they are. Candlebeasts can be poured on the Wake-Line too, not only in Deep Wake."},
+				{"id": "d_wake_nothing_wasted", "name": "Nothing Wasted", "step": "height", "road": "procession", "grants": [], "effects": {"mandate": "kindling"}, "short": "New armies start hot", "text": "Armies you raise from now on, and your recruits, start at flame 2, as with the mandate Kindling. It costs nothing if your ruler already holds Kindling."},
+			]},
+			{"id": "lamp", "name": "the Lamp Road", "identity": "the Lamplit", "colour": "#e0b050", "kind": "great_work", "codex": "road_wake_lamp", "nodes": [
+				{"id": "d_wake_lamp_posts", "name": "Lamp-Posts", "step": "opening", "road": "lamp", "grants": [], "effects": {"captured_harbour": 2}, "short": "Captured land shelters you", "text": "In a game with forts, a province you capture is a harbour for your armies for the 2 turns after you take it."},
+				{"id": "d_wake_brighter_flare", "name": "Brighter Flare", "step": "work", "road": "lamp", "grants": ["wake_brighter_flare"], "effects": {}, "short": "Flare burns 1 more", "text": "A Hundred-Wick's Flare deals 1 more damage to each enemy it burns."},
+				{"id": "d_wake_wick_trimmers", "name": "Wick-Trimmers", "step": "work", "road": "lamp", "grants": [], "effects": {"commander_harbour": true}, "short": "Led armies keep their flame", "text": "An army led by a commander of yours keeps its flame on a turn without a battle, wherever it stands."},
+				{"id": "d_wake_oath_of_the_lamp", "name": "Oath of the Lamp", "step": "oath", "road": "lamp", "grants": [], "effects": {"mandate": "kings_roads"}, "short": "Two provinces through your land", "text": "Swears the Lamp Road. The Lit Way: your armies can move two provinces in a turn inside your own land."},
+				{"id": "d_wake_the_beacon_chain", "name": "The Beacon Chain", "step": "becoming", "road": "lamp", "grants": [], "effects": {"fort_ring_harbour": true}, "short": "Land by a fort shelters", "text": "Your people stay as they are. Every province next to a fort of yours is a harbour."},
+				{"id": "d_wake_the_noon_that_never_ended", "name": "The Noon That Never Ended", "step": "height", "road": "lamp", "grants": [], "effects": {"own_land_harbour": true}, "short": "Your land never cools you", "text": "On your own land your flames never fall: every province you own is a harbour."},
 			]},
 		],
 	},

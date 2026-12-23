@@ -105,6 +105,7 @@ static func risen_rule(state: GameState, faction_id: String) -> Dictionary:
 	if not sleep.is_empty():
 		out["stage"] = MarkData.stage_index(faction_id, String(sleep.get("from", "")))
 		out["every"] = int(sleep.get("every", out.every))
+	out["every"] = DeepResearch.risen_every(state, faction_id, int(out.get("every", 0)))  # 12-22: Lych-Ways
 	return out if int(out.stage) > 0 and int(out.get("every", 0)) > 0 else {}
 
 
@@ -331,7 +332,7 @@ static func is_poured(ut: UnitType) -> bool:
 static func pour_reason(state: GameState, faction_id: String, ut: UnitType, province_id: String) -> String:
 	if not is_poured(ut):
 		return ""
-	var need := MarkData.stage_index(faction_id, ut.mark_stage)
+	var need := DeepResearch.pour_stage(state, faction_id, MarkData.stage_index(faction_id, ut.mark_stage))  # 12-22: the Long Procession
 	var words: Dictionary = MarkData.row(faction_id).get("poured", {})
 	var head := "%s are poured only %s." % [String(words.get("many", ut.name)), String(words.get("where", "in their own mark"))]
 	var p := state.find_province(province_id)

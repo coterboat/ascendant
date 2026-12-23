@@ -239,6 +239,9 @@ const DEEP_LEANS := {
 	"beast_god_unbound": {"to": "blood", "from": "moot"},
 	"clan_moot": {"to": "moot", "from": "grove"},
 	"blood_of_the_fang": {"to": "raid", "from": "grove"},
+	"the_long_procession": {"to": "snuffed", "from": "kept"},
+	"ninth_chandlers_vigil": {"to": "kept", "from": "snuffed"},
+	"harvest_moot": {"to": "procession", "from": "lamp"},
 }
 ## Per road: the terrain round the capital that suits it (two or more such provinces among the capital and its neighbours
 ## raise its weight), and the road it pairs with once its own is walked.
@@ -251,6 +254,10 @@ const DEEP_ROADS := {
 	"blood": {"terrain": "", "pair": "moot"},
 	"raid": {"terrain": "", "pair": "grove"},
 	"moot": {"terrain": "", "pair": "blood"},
+	"kept": {"terrain": "", "pair": "procession"},
+	"snuffed": {"terrain": "", "pair": "lamp"},
+	"procession": {"terrain": "", "pair": "kept"},
+	"lamp": {"terrain": "", "pair": "snuffed"},
 }
 const ROAD_BASE := 2
 const ROAD_LEAN := 3

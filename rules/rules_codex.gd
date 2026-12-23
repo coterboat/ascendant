@@ -1054,7 +1054,7 @@ const ENTRIES := {
 			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
 			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it."
 			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
-			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. The Thornmane Clans' is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. A faction without a deep tree yet researches today's path in the same game.",
+			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. The Thornmane Clans' is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. The Candlewake's is the Dead Remember: 1 for every province of theirs in Deep Wake.",
 	},
 	"road_crown_dawn": {
 		"faction": "kingdom",
@@ -1095,6 +1095,26 @@ const ENTRIES := {
 		"faction": "beasts",
 		"title": "The Moot Road",
 		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Moot Clans. It keeps your people as they are. Its six steps, in order: Opening, War Lodges: A palisade costs 10 gold (30 without this) and takes 1 more recruit a turn. Work, Boar Hide: Tuskers +3 maximum hit points. Work, The Gathering: War Bears cost 6 gold less. Oath, Oath of the Moot: Swears the Moot Road. Hearth-Right: your capital earns 1 gold for every province you own. Becoming, The High Moot: Your people stay as they are. Your side never breaks while one of your commanders in the battle stands, as with the mandate Iron Discipline. It costs nothing if your ruler already holds Iron Discipline. Height, The Hundred Banners: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_wake_kept": {
+		"faction": "candlewake",
+		"title": "The Kept Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Golden Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, Sitting Up Early: The Wake-Line comes 1 turn sooner. Work, The Sealing: Teaches Wax Skin. Chandler's Apprentices can be recruited. Work, The Calling-Up: Teaches the ritual Raise the Snuffed: wax dead fight for you a few turns. Oath, Oath of the Kept: Swears the Kept Road. Meadow Wake: your Wake pays 1 gold where it cost 1, and the Wake-Line comes 1 turn sooner. Becoming, Golden Wake: Your people change: Wickwardens become Combwardens, Amber Saints join the roster, and the dead rise from the Wake-Line too (the Long Sleep). Height, Candlemass: Teaches the greater working Candlemass, and every caster of yours gains Wax Mastery.",
+	},
+	"road_wake_snuffed": {
+		"faction": "candlewake",
+		"title": "The Snuffed Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Red Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, The Drawing: Teaches Draw the Warmth. Chandler's Apprentices can be recruited. Work, Hungry Gleaners: Gleaners +2 attack. Work, The Kindling Rite: Teaches the ritual Kindle: one army gains 1 flame at once. Oath, Oath of the Snuffed: Swears the Snuffed Road. Pyre Roads: a win in your own Wake gives +2 flame instead of +1. Becoming, Red Wake: Your people change: Gleaners become Red Gleaners, Pyre-Walkers join the roster, your flame burns to 4, and every Harvest raises one more (the Swelling). Height, Bonfire Night: Teaches the greater working Bonfire Night, and every caster of yours gains Wick Mastery.",
+	},
+	"road_wake_procession": {
+		"faction": "candlewake",
+		"title": "The Procession Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Long Procession. It keeps your people as they are. Its six steps, in order: Opening, Lych-Ways: In Deep Wake the dead rise every 3 turns (every 5 without this). Work, Thicker Tallow: Wickwardens +3 maximum hit points. Work, Grave-Gleaning: Every Harvest raises one more. Oath, Oath of the Procession: Swears the Procession Road. Death-Duty: Wickwardens cost 5 gold, as with the mandate Tallow Levy. It costs nothing if your ruler already holds Tallow Levy. Becoming, The Long Procession: Your people stay as they are. Candlebeasts can be poured on the Wake-Line too, not only in Deep Wake. Height, Nothing Wasted: Armies you raise from now on, and your recruits, start at flame 2, as with the mandate Kindling. It costs nothing if your ruler already holds Kindling.",
+	},
+	"road_wake_lamp": {
+		"faction": "candlewake",
+		"title": "The Lamp Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Lamplit. It keeps your people as they are. Its six steps, in order: Opening, Lamp-Posts: In a game with forts, a province you capture is a harbour for your armies for the 2 turns after you take it. Work, Brighter Flare: A Hundred-Wick's Flare deals 1 more damage to each enemy it burns. Work, Wick-Trimmers: An army led by a commander of yours keeps its flame on a turn without a battle, wherever it stands. Oath, Oath of the Lamp: Swears the Lamp Road. The Lit Way: your armies can move two provinces in a turn inside your own land. Becoming, The Beacon Chain: Your people stay as they are. Every province next to a fort of yours is a harbour. Height, The Noon That Never Ended: On your own land your flames never fall: every province you own is a harbour.",
 	},
 	"research": {
 		"title": "Research",
