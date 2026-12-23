@@ -223,6 +223,11 @@ single-currency build stays selectable as "Research: Deep".
   Clans' Lick Wounds must not bring "mend after a win" a second time: it becomes "The Pack Feeds mends a fifth" (it raises
   `MendData.PACK_PCT` for them). The Crown's and the Candlewake's mending nodes hook `MendRules.rest`; the supply nodes hook
   `UpkeepRules.allowance`. Until then the three carry the stand-in rules listed above.
+- **Casters, settled by the owner** (the commanders lane): the skill is "mastery" (0-3), as this tree already calls it, and
+  research raises it and unlocks spells, never the number of casters. The Candlewake's caster commander is the Vigil-Keeper,
+  whose signature spell Bank the Flame holds one army's flame from falling. That overlaps the Lamp Road's Wick-Trimmers as built
+  ("an army led by a commander keeps its flame on an idle turn"): when the casters are merged, Wick-Trimmers should become the
+  step that teaches or strengthens Bank the Flame, not a second way to the same thing.
 - **A rule of thumb for every later node:** gold per province held is a snowball on a big map; a flat sum or gold per fort is not.
 - **Landmarks agreed with the neutrals lane:** a lore site pays 3 research a turn, a deed site 1 of the deed currency
   (`Faction.renown`, paid only in a two-track game), a record-keeping Free Hold a find of 10; three teaching sites with three
