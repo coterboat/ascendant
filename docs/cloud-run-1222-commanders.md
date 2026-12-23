@@ -4,7 +4,10 @@ Branch `claude/ascendant-commanders-1222`, from `claude/ascendant-harvest-1222` 
 
 ## HANDOFF (kept current)
 
-- **State:** built, tested, pushed. `claude/ascendant-playnotes-1222` (ddd9a05) is merged in; `claude/ascendant-harvest-1222` had not moved
+- **State:** built, tested, benched, pushed. **Suite on the final head: 2,688 passed, 3 failed of 247 files**: two are the playnotes
+  lane's own (below), one (`test_pointer_pick`) was a probe process that crashed under load and passes when run alone. **The bench breaks a
+  band: the Clans win 22.5% of games of three with commanders on (25.8% off). Read "The bench" before turning this on for good.**
+  `claude/ascendant-playnotes-1222` (ddd9a05) is merged in; `claude/ascendant-harvest-1222` had not moved
   past a52f85e when last fetched; `claude/ascendant-factionui-1222` is not merged here (it merges clean: tried, then left for the director).
 - **The switch:** `GameState.officers`. It is the flag `"officers"` in `GameState.create`, the **Hired commanders** box on the new game
   screen (ticked: `NewGameScreen.OFFICERS_DEFAULT`), `"officers": true` in a game's config and its saves, and `ASCENDANT_OFFICERS=1` for
@@ -29,7 +32,10 @@ Each is a choice I made, my pick, and how to undo it.
 2. **Three kinds a people, not one.** A cheap one, the one you know, a dear one with a trait of the march (the table below). **My pick:** yes,
    but the cheap kinds are the weak part: their trait (Shield Wall, Berserk, Pall) only matters once the line has fallen. *Undo one kind:*
    delete its row in `OfficerData.KINDS`.
-3. **The brake is a rising price, not a cap.** Two at list price, then +10 gold for each living commander you already have, and one hire a
+3. **The balance is not right yet.** With commanders on, the Clans win 22.5% of computer games of three (25.8% off; the floor is 25%),
+   after one pass on prices. **My pick:** play with it on tonight, but do not call it balanced; the next thing to try is in "The bench".
+   *Undo:* untick the box.
+3b. **The brake is a rising price, not a cap.** Two at list price, then +10 gold for each living commander you already have, and one hire a
    turn. **My pick:** this, because a cap is a wall and a price is a decision. *Change:* `OfficerData.FREE`, `STEP`, `HIRES_A_TURN`.
 4. **One leads each army, and a ruler's army is still the ruler alone.** I did not change that a ruler travels alone. If the playnotes
    lane lets units join the ruler, a commander must still be refused there. **My pick:** leave it. Nothing to undo.
@@ -51,7 +57,7 @@ Staged on the real screens by `tools/shots/commander_shots.gd` (Noonfork, the Cr
 
 | picture | shows | what is still wrong |
 |---|---|---|
-| `1_recruit_kingdom.jpg` | the recruit list at Crownkeep: "Hire a commander to lead an army (one a turn)", then Banneret 20, Knight Captain 35, Lord Marshal 45, above the units | the three buttons have no faces and say nothing of what each does until you hover; the row pushes the Siege Ram below the fold |
+| `1_recruit_kingdom.jpg` | the recruit list at Crownkeep: "Hire a commander to lead an army (one a turn)", then Banneret 20, Knight Captain 35, Lord Marshal 45, above the units (taken before the tuning pass: the game now says 45 and 50) | the three buttons have no faces and say nothing of what each does until you hover; the row pushes the Siege Ram below the fold |
 | `2_army_card_kingdom.jpg` | the army's card: "Led by Ser Rohese Dunmore, Knight Captain" in gilt under its members | the members line above still ends "…and Knight Captain", so the leader is said twice |
 | `3_hire_queued_kingdom.jpg` | a Lord Marshal ordered: the row greys (one a turn), the tray says "Lord Marshal", the card says it forms a new army | the capital's army already had a leader, so he arrives **alone** as his own army and you must give him units yourself; the board's badge says "+1 unit" for a commander |
 | `4_muster_merge_kingdom.jpg` | the Marshal's army, Armies here: Merge all, Swap commanders, the new Give commander (greyed: the other army has a leader), and the merge's forecast ending "One leads each army: Ser Rohese Dunmore leads on, and Marshal Sabine Aldous stays behind here as an army of its own." | the forecast is a wall of words before that line; the greyed Give button's reason is only in its hover |
@@ -91,9 +97,9 @@ one whose trait works *between* battles: what a leader does for an army on the m
 
 | | cheap (about 20 gold) | as today | the dear one (about 45) |
 |---|---|---|---|
-| **Aurel Crown** | **Banneret**, Shield Wall. A landed knight under his own small banner. | **Knight Captain**, Inspire | **Lord Marshal**, *Baggage Train*: at the end of a turn in which its army didn't fight, each wounded unit in it heals 2 |
-| **Thornmane Clans** | **Fang-Sworn**, Berserk. A champion sworn to the blood. | **Warchief**, Pack Leader | **Packmother**, *Lick Wounds*: after a battle her army wins, each wounded unit in it heals 3 |
-| **Candlewake** | **Pallbearer**, Pall. It walks behind the host and is hard to hit. | **Lamplighter**, Toll | **Wick-Trimmer**, *Trimmed Wick*: its army's flame never falls below 1, so it never gutters |
+| **Aurel Crown** | **Banneret** (20), Shield Wall. A landed knight under his own small banner. | **Knight Captain** (45 after tuning), Inspire | **Lord Marshal** (50), *Baggage Train*: at the end of a turn in which its army didn't fight, each wounded unit in it heals 2 |
+| **Thornmane Clans** | **Fang-Sworn** (15), Berserk. A champion sworn to the blood. | **Warchief** (30 after tuning), Pack Leader | **Packmother** (40), *Lick Wounds*: after a battle her army wins, each wounded unit in it heals 3 |
+| **Candlewake** | **Pallbearer** (18), Pall. It walks behind the host and is hard to hit. | **Lamplighter** (30), Toll | **Wick-Trimmer** (40), *Trimmed Wick*: its army's flame never falls below 1, so it never gutters |
 
 The cheap ones carry a trait the game already has; the three new traits are rules of the map, not of the battle, so no battle is
 fought differently and the battle report needs no new words. Every commander still gives the +2 morale, the back line and the sight.
@@ -131,4 +137,64 @@ labelled actions (move the commander, Swap commanders, Merge all) and says where
 **7. What holds.** Hot-seat and fog use the same state. A save carries the names and the new kinds only in a game with the switch on, so
 every old save loads and plays by the old rules.
 
-**The bench.** Games of three on seeds 1-120 and the six duels, switch off against on, each faction 25-40% (duels 40-60%).
+## The bench
+
+Computer at Normal in every seat, every system on, win by land on (`ASCENDANT_LAND=1`), capital guard as shipped. Games of three: Noonfork,
+seeds 1-120. Duels: 60 games a pair, seeds 1-30 in both seat orders. Luck moves a rate about 4 points at 120 games and 6 at 60.
+Rows are in `docs/bench-1222/commanders/`. "Off" is the game as it ships: its games of three and Candlewake duels are the harvest lane's
+recorded rows (`docs/bench-1222/harvest/today`; I replayed seeds 1-10 on this build with the switch off and all ten came out identical),
+its Crown-Clans duels were played here.
+
+| | games of three: Crown / Clans / Candlewake (band 25-40%) | median length | Crown v Clans (40-60%) | Crown v Candlewake | Clans v Candlewake |
+|---|---|---|---|---|---|
+| **off** (as it ships) | 35.8 / 25.8 / 37.5 | 25 | Crown 53% | Crown 42% | Clans 37% (miss) |
+| **on, first prices** (Captain and Warchief 35) | 35.8 / **20.8** / **41.7** | 25.5 | Crown **62%** (miss) | Crown **63%** (miss) | Clans 33% (miss) |
+| **on, tuned once** (what is on the branch) | **42.5** / **22.5** / 35.0 | 24.5 | Crown 57% | Crown 54% | Clans 32% (miss) |
+
+**The band breaks, and one tuning pass did not mend it.** Said plainly:
+
+- **First prices:** with every kind at its design price the Crown won its duels 62-63% and the Clans fell to 21% of games of three. The
+  Knight Captain is the reason I could find: Inspire gives +2 morale on top of every commander's +2, so one 35-gold hire is worth +4
+  morale to an army, and the Crown's computer bought 4.5 of them a game.
+- **The one tuning pass** (in games with the switch only; the shipped prices are untouched): Knight Captain 35 → 45, Lord Marshal 45 → 50,
+  Warchief 35 → 30, Fang-Sworn 20 → 15, Packmother 45 → 40.
+- **What it bought:** all three duels moved toward the middle. Crown v Clans and Crown v Candlewake are in band, and Crown v Candlewake is
+  better than the game as it ships (54% against 42%).
+- **What it cost, and what is still broken:** in games of three the **Clans are at 22.5% (27 wins of 120), under the 25% floor**, and the
+  Crown at 42.5% is over a 40% ceiling (inside the bench tool's own 25-42% by half a point). The Clans were one win over the floor before
+  commanders (25.8%), so this is the old Clans weakness made a little worse, not a new one: they fall out first in 26 of 120 games. Clans v
+  Candlewake misses with or without commanders.
+- **I stopped at one pass, as briefed.** What I would try next, in order: the land-win lane's Heavy Tithes for the Clans' two weak builds
+  (`RulerRules.tithed_clans`, built and off, measured there at +8 points for the Clans in games of three); then the Warchief at 25; then
+  the Knight Captain's Inspire at +1 in games with hired commanders.
+- **Snowballing:** median length is the same (24.5 against 25 turns) and 117 of 120 games still end by land, so the rising price does
+  not visibly speed up or slow down a leader. That is all this bench can say about it.
+- **Simulator checks:** 0 invariant violations and 0 errors in the tuned run's 300 games. (The first run flagged 6 "hp_ledger" lines: the
+  simulator's own bookkeeping did not know the march traits' healing. Fixed in `tools/autoplay/magic_log.gd`; the rules were right.)
+
+**What the computer does with them** (`tools/autoplay/commander_trace.gd`, 20 games of three, seeds 1-20, tuned prices, 0 problems):
+
+| | hired a game, by kind | gold on them a game | fell a game | healed by march traits | its armies that had a leader |
+|---|---|---|---|---|---|
+| Aurel Crown | Knight Captain 3.0, Lord Marshal 0.2, Banneret 0.1 | 176 | 1.6 | 0 hp | 22% |
+| Thornmane Clans | Warchief 2.9, Fang-Sworn 0.6 | 136 | 1.5 | 0 hp | 47% |
+| Candlewake | Pallbearer 1.4, Lamplighter 1.1, Wick-Trimmer 0.2 | 92 | 1.1 | 0 hp | 19% |
+
+So the computer hires three or four a game and loses about half of them, but most of its armies still march unled, and it has not once
+healed with a march trait.
+
+## What is not done
+
+- **The march traits are barely measured.** The computer hires the dear kind only when rich, so Baggage Train, Lick Wounds and Trimmed
+  Wick have rules, tests and Codex pages but almost no bench games behind them. A person will be the first to really use them.
+- **The cheap kinds are thin.** Shield Wall, Berserk and Pall on a fighter in the back line do nothing until the line is gone. They are a
+  cheap +2 morale and a name; if that is not enough, give each a small march trait of its own.
+- **A hire where every army is led arrives alone.** He forms his own army and you must move units to him on the Muster board.
+- **The Muster Grounds Codex line still quotes the shipped prices** ("Knight Captain 28"); in a game with hired commanders the hover on
+  the hire button is right and that Codex line is not.
+- **Fog:** a rival's commander is shown by kind, never by name. **Hot-seat:** nothing special was needed; each seat's card names its own.
+- **3D:** the new kinds use whatever figure the board gives an unknown commander id; I did not look at them in a battle.
+- **Two tests fail on this branch that are the playnotes lane's** (they fail on its own head 9dca90c): `test_mvp3_polish` (the Armies
+  button is not in `TableHud.SYSTEM_ORDER`) and `test_codex_links_ui` (the GoldLabel hover does not end with its Codex line).
+- **Godot 4.7:** built and tested on 4.5.1 only. The only editor-written files committed are the `.uid` files 4.5.1 writes beside each
+  new script, as the repo already does.
