@@ -118,6 +118,16 @@ const OATH_TRACK := {
 		"text": "Remembrance is a tide, never spent: 1 for every province of yours on the Wake-Line and 3 for every one in Deep Wake (your capital aside), as they stand now, added to what your deeds have left: 2 for a battle won by an army burning at its flame's cap, 1 on a turn when your dead rise, and 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double. A step is taken while your Remembrance stands at its mark: 10, 24 and 54."},
 }
 
+## 12-23: gold a node pays per province tapers on a deep tree for a faction with a row here, so a bigger land does not pay by
+## the square (the pace lane's income parts: path pay is a third of the Crown's lead by turn 10 and grows with the map).
+##   full        a per-terrain or per-province rule (Market Charters, Deep Mines, the King's Peace) pays in full in the first
+##               `full` provinces it counts, by province id, and half (rounded down) in each one after
+##   tithe_full  a rule that pays the capital for every province (Tithe of Light) counts the first `tithe_full` provinces in
+##               full and each one after as half
+const TAPER := {
+	"kingdom": {"full": 4, "tithe_full": 6},
+}
+
 const TREES := {
 	"kingdom": {
 		"common": [

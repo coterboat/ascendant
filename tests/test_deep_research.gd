@@ -735,3 +735,33 @@ func test_a_bigger_land_costs_more_in_proportion() -> void:
 	assert_eq(DeepResearch.land_words(27), "50% more")
 	assert_eq(DeepResearch.land_words(18), "")
 	assert_true(RulesCodex.text("deep_research").contains("provinces over 18"))
+
+
+func test_the_crowns_gold_for_land_tapers_on_a_deep_tree() -> void:
+	var s := _with(_state(), [_id("Market Charters")])
+	var plain := GameState.create(11, [CROWN, CLANS], ALL, {}, [])
+	var n := 0
+	for i in 7:  # seven plains provinces of the Crown's, whatever the map made them
+		for st in [s, plain]:
+			st.provinces[i].terrain = "plains"
+			st.provinces[i].owner = CROWN
+		n += 1
+	for i in range(7, s.provinces.size()):
+		for st in [s, plain]:
+			if st.provinces[i].terrain == "plains":
+				st.provinces[i].terrain = "hills"
+	var paid := 0
+	for p in s.provinces:
+		for part in AscensionRules.income_parts(s, p):
+			if String(part.key) == "path_crown_charters":
+				paid += int(part.value)
+	assert_eq(paid, 2 * 4 + 1 * (n - 4), "Market Charters: 2 in the first four plains provinces, 1 in each after")
+	assert_eq(DeepResearch.tithe_count(s, CROWN, 10), 6 + 2, "Tithe of Light counts the first six provinces and half the rest")
+	assert_eq(DeepResearch.tithe_count(s, CLANS, 10), 10, "only a faction with a row tapers")
+	assert_eq(DeepResearch.tithe_count(plain, CROWN, 10), 10, "and only on a deep tree")
+	var today := AscensionRules.with_nodes(plain, CROWN, ["crown_charters"])
+	var paid_today := 0
+	for p in today.provinces:
+		for part in AscensionRules.income_parts(today, p):
+			paid_today += int(part.value)
+	assert_eq(paid_today, 2 * n, "today's tree pays as it always did")

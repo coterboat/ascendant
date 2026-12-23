@@ -1119,7 +1119,7 @@ const ENTRIES := {
 	"deeds_kingdom": {
 		"faction": "kingdom",
 		"title": "Deeds and sources: the Aurel Crown",
-		"text": "In a game that plays Research: Deep, the Aurel Crown's own source of research is Scriptoria: 1 for every keep and citadel it holds. In a game that plays Research: Two tracks, Scriptoria pay nothing and its deeds earn Fealty, which is banked: 2 for a province it took, once it has held it 3 turns; 3 for a palisade it finishes and 4 for a keep; 2 for a battle it wins defending; 1 every second turn while it holds its capital. While a rival holds more land, its deeds count double. Its Oath, Becoming and Height cost 10, 14 and 30 Fealty at Standard pace.",
+		"text": "In a game that plays Research: Deep, the Aurel Crown's own source of research is Scriptoria: 1 for every keep and citadel it holds. On a deep tree the Crown's gold for land tapers: Market Charters, Deep Mines and the King's Peace pay in full in the first four provinces they count and half in each one after, and Tithe of Light counts the first six provinces in full and the rest as half. In a game that plays Research: Two tracks, Scriptoria pay nothing and its deeds earn Fealty, which is banked: 2 for a province it took, once it has held it 3 turns; 3 for a palisade it finishes and 4 for a keep; 2 for a battle it wins defending; 1 every second turn while it holds its capital. While a rival holds more land, its deeds count double. Its Oath, Becoming and Height cost 10, 14 and 30 Fealty at Standard pace.",
 	},
 	"deeds_beasts": {
 		"faction": "beasts",

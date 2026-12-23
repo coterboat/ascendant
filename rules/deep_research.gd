@@ -479,9 +479,32 @@ static func income_parts(state: GameState, province: Province) -> Array:
 			if a.owner != fid and near.has(a.location) and not IndependentData.is_independent(a.owner) and not DefenseData.is_levy(a.id):
 				quiet = false
 		if quiet:
-			out.append(_income_part(effect_node(state, fid, "kings_peace"), "the King's Peace", peace,
-				"the King's Peace: no enemy army stands here or next door"))
+			var paid := tapered(state, province, peace, func(_p): return true)
+			out.append(_income_part(effect_node(state, fid, "kings_peace"), "the King's Peace", paid,
+				"the King's Peace: no enemy army stands here or next door" + ("" if paid == peace else " (half: it pays in full in your first %d provinces)" % int(DeepPathData.TAPER[fid].full))))
 	return out
+
+
+## What a per-province rule worth `n` pays in `province` on a deep tree (DeepPathData.TAPER): `n` in the first provinces the
+## owner holds that `counts` (a Callable on a Province) is true for, by id, and half after. `n` itself for a faction with no row.
+static func tapered(state: GameState, province: Province, n: int, counts: Callable) -> int:
+	var row: Dictionary = DeepPathData.TAPER.get(province.owner, {})
+	if row.is_empty() or not is_deep(state, province.owner) or n <= 0:
+		return n
+	var before := 0
+	for p in state.provinces:
+		if p.owner == province.owner and p.id < province.id and counts.call(p):
+			before += 1
+	return n if before < int(row.full) else n / 2
+
+
+## How many provinces a rule that pays the capital for every province counts, of `owned`, on a deep tree: the first tithe_full
+## in full and half of the rest (rounded down). `owned` for a faction with no row.
+static func tithe_count(state: GameState, faction_id: String, owned: int) -> int:
+	var row: Dictionary = DeepPathData.TAPER.get(faction_id, {})
+	if row.is_empty() or not is_deep(state, faction_id):
+		return owned
+	return mini(owned, int(row.tithe_full)) + maxi(0, owned - int(row.tithe_full)) / 2
 
 
 static func _income_part(nid: String, name: String, value: int, note: String) -> Dictionary:

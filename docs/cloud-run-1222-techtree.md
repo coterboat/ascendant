@@ -212,6 +212,13 @@ single-currency build stays selectable as "Research: Deep".
   per-province gold is only about a sixth of that, so capping or tapering Market Charters and the tithe would move its peak income
   2-4 gold in 100. The measured lever is per-province income for the Clans (the pace lane's Heavy Tithes run on the 28-province
   map: Clans 15% to 32%, Crown 53% to 42%, of 60 games).
+- **Corrected by the pace lane's measured income parts** (its 473dfd1): at turn 10 the path pays the Crown 10.2 gold against
+  the Clans' 3.2, a third of the Crown's lead of 22, and more by turn 20 (15.7 against 5.4); Heavy Tithes in two Crown builds is
+  most of the rest. My "a sixth" above was an estimate and holds only at turn 5. So the taper is not cosmetic, and it is built:
+  on a deep tree Market Charters, Deep Mines and the King's Peace pay in full in the first four provinces they count and half
+  after, and Tithe of Light counts the first six provinces in full and the rest as half (`DeepPathData.TAPER`, the Crown only;
+  today's tree is untouched). Not measured: the 28-province map is not in this branch yet.
+- **A rule of thumb for every later node:** gold per province held is a snowball on a big map; a flat sum or gold per fort is not.
 - **Landmarks agreed with the neutrals lane:** a lore site pays 3 research a turn, a deed site 1 of the deed currency
   (`Faction.renown`, paid only in a two-track game), a record-keeping Free Hold a find of 10; three teaching sites with three
   picks each are reserved by id and do nothing yet.

@@ -1013,8 +1013,10 @@ static func income_parts(state: GameState, province: Province) -> Array:
 		var by_terrain: Dictionary = fx.get("income_terrain", {})
 		if by_terrain.has(province.terrain):
 			var n := int(by_terrain[province.terrain])
-			var part := _part(nid, n, "%s: every %s province you own earns %d %s" % [_part_name(nid), province.terrain,
-				absi(n), "more" if n >= 0 else "less"])
+			var full := n
+			n = DeepResearch.tapered(state, province, n, func(p): return p.terrain == province.terrain)  # 12-23: deep trees only
+			var part := _part(nid, n, "%s: every %s province you own earns %d %s%s" % [_part_name(nid), province.terrain,
+				absi(full), "more" if full >= 0 else "less", "" if n == full else " (half here: in full in your first %d)" % int(DeepPathData.TAPER[fid].full)])
 			out.append(part)
 		if fx.has("tithe_per_province") and f != null and province.id == f.capital:
 			var owned := 0
@@ -1022,8 +1024,9 @@ static func income_parts(state: GameState, province: Province) -> Array:
 				if p.owner == fid:
 					owned += 1
 			var per := int(fx.tithe_per_province)
-			out.append(_part(nid, per * owned, "%s: %d gold for each of your %s" % [_part_name(nid), per,
-				_count(owned, "province", "provinces")]))
+			var counted := DeepResearch.tithe_count(state, fid, owned)  # 12-23: deep trees only
+			out.append(_part(nid, per * counted, "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
+				_count(owned, "province", "provinces"), "" if counted == owned else " (the first %d in full, the rest as half)" % int(DeepPathData.TAPER[fid].tithe_full)]))
 	out.append_array(DeepResearch.income_parts(state, province))  # 12-22: the deep nodes' gold (the King's Peace, tolls)
 	return out
 
