@@ -4,32 +4,48 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is a0366ce ("round three"); after it only the picture tools, this log and the pictures.
-- **Suite:** **2,662 passed, 0 failed (all 244 files)** on a0366ce with `tools/test_parallel.sh` on a clean worktree (merged base 2,650;
-  this lane adds 12 tests, one of which runs the 51-check live probe). Compile check 685 scripts, 0 failed (run before round three's last
-  edits; the suite loads every script).
-- **Round three is built** (the director's note of 02:21), in its order:
-  1. **The Candlewake, pushed:** tallow hangs *under* every panel, card and button, outside the box, so it never meets the box's own words;
-     text tags are tallow-pale with dark ink; panels carry a warm glow from their top edge; "selected" is flame amber; a new iron
-     texture replaces the one that read as cobbles; the frame is iron, not lilac. Still dark overall.
-  2. **Pale on pale:** `FactionSkin.ink_here(item, colour)` for anything a screen draws itself. The wall bar, the battle scrubber and
-     legend, the dead chip, the lens chip and legend and the fort glyph now ask it. A test scans every script under `ui/` and fails on
-     any light colour drawn in `_draw` without it, outside twelve named files that draw on a ground of their own (the map, portraits,
-     battle cards).
-  3. **The Clans' Chronicle, calmed:** a button standing on a bone card draws no plaque of its own, only an inked outline.
-- **Not done in round three:**
-  - **The battle viewer is not pictured.** I built the shot (`skin_shots.gd --battle`, a saved late game) and could not get a frame out of
-    it: after the save loads, this box's software renderer takes minutes per hundred frames, with or without the suite running. The
-    battle screens take the look from the same layer and their self-drawn scrubber and legend were patched by reading the code, but
-    **nobody has seen a battle in any look.**
-  - **Panel motion and cursor:** not started, again.
-- **Unverified:** as before (press sounds unheard, no real graphics card, no whole game played), and: the self-drawn sweep was done by
-  reading code and by the test, not by looking at every screen. Forecast, standings, codex, research and the armies panel are built
-  from Labels and Buttons, which the layer inks by itself; I did not open them under a look. The Candlewake's tallow under a button can
-  overlap whatever sits within 9 px below that button.
-- **Tools:** as before, plus `PREFIX=r3_ MID="ROUND TWO" LAST="ROUND THREE" tools/shots/skin_triptychs.py ROUND2_DIR ROUND3_DIR OUT`.
+- **Head:** the last code commit is 5402f1c ("a Candlewake panel melts into place whenever it comes on screen"); after it only this log
+  and the pictures.
+- **Suite:** **2,662 passed, 0 failed (all 244 files)** on 5402f1c with `tools/test_parallel.sh` on a clean worktree (merged base 2,650; this lane adds 12 tests, one of which runs the 51-check live probe).
+- **Alex's word on round two, relayed 02:33 and read by this lane only after round three was pushed (the note was queued an hour):**
+  the vellum Crown with blue is "really, really clean"; the Clans' second round is liked; the Candlewake is the weakest, and "we want it
+  to be like incongruent, like the menu is like melting like it's wax". Acted on:
+  - **Crown decided:** vellum panels, blue plaques. The trial row the other way round is deleted (its five `r2_kingdom_both_*` pictures too).
+  - **Clans left as round two.** Round three's "quiet buttons on a bone card" is switched off again (the mechanism stays, unused; a look
+    turns it on with `"quiet": true` on a face). The wall bar's dark edge and the other pale-on-pale fixes stay.
+  - **Candlewake: the interface is melting wax** (`"melt": true` on its row; `SkinBox._wax`). No straight frame. Every panel, card and
+    button is coated in tallow that swells past its edges in uneven lumps, thin on top and fat at the foot, with runs of different lengths
+    under it and one corner slumped into a pool; each box melts its own way. Tags are tallow-pale. A gilt-bordered panel or button (the end-turn seal, a chosen card) has a
+    small flame on its top edge; a chosen tab only turns flame amber. All of it is drawn outside the box's rect or within 2 px of its edge, so the probe still finds no control
+    moved and no word is covered.
+  - **Motion (Candlewake only; nothing moves under the reduced-motion setting):** a panel's wax runs down into place over 0.65 s
+    whenever it comes on screen; a hovered or pressed button sags a third further; now and then (every 2.6 to 5.2 s) a drop forms under
+    one panel on screen, hangs, lets go and falls; the flame on a chosen thing wavers while anything else is moving.
+- **Not done:**
+  - **Headers set off level:** not done. A title is a control, and turning it would be moving it; the irregularity is all in the wax.
+  - **Buttons "not quite rectangular":** the wax round a button is uneven, but its face is still the rectangle the game draws.
+  - **The battle viewer is not pictured** (see below: this box cannot render the saved late game).
+  - **Motion and cursor for the Crown and the Clans:** not started.
+- **Unverified:** the falling drop and the flame's waver were never seen: this box renders about one frame a second, so only the
+  melt-in was captured, slowed eleven times (`r4_candlewake_melt_strip.jpg`). The melt's cost on a real card is unmeasured: a big panel
+  draws a few hundred small circles when it redraws, and redraws every frame only for the 0.65 s it melts in or the 1.5 s a drop falls.
+  Everything earlier still stands: press sounds unheard, no real graphics card, no whole game played in a look.
+- **Tools:** as before; `skin_shots.gd` also saves six frames of the menu melting in for a melting look.
 
-## Round three: pictures (files starting `r3_`)
+## Melting: pictures (files starting `r4_`)
+
+Today / round three / melting. OpenGL fallback, brighter than a real card.
+
+| pictures | what it shows | what is still wrong |
+|---|---|---|
+| `r4_candlewake_4_menu.jpg` | the menu coated in wax: lumpy rim, runs under the panel and under each button, the right foot slumped | the rim on the top and sides is an even band with lumps, more "piped icing" than melted; the foot is where it reads as wax |
+| `r4_candlewake_1_map.jpg` | the map with a province card: card, top bar, toolbar buttons and the hint plaque all coated | with every small button coated, the toolbar is busy; the wax under toolbar buttons touches the card below by a few pixels |
+| `r4_candlewake_2_chronicle.jpg` | the Chronicle: the column coated and dripping, buttons and tags coated, the chosen tab and sort in flame amber | the cards inside the scrolling list get only a thin coat: the list clips whatever hangs outside them, so they do not drip; no flame sits on the chosen tab (only bordered panels and raised buttons carry one: here that is the end-turn seal) |
+| `r4_candlewake_3_report.jpg`, `r4_candlewake_5_settings.jpg` | the report and Settings | Settings' drop-downs each drip onto the row below |
+| `r4_candlewake_seal.jpg` | the end-turn seal in its pool, lantern on its corner, a flame on top because it is the chosen (gilt-bordered) control | the lantern is still dark against the sea |
+| `r4_candlewake_melt_strip.jpg` | six frames of the menu's foot as it opens: the wax swells and the runs lengthen | slowed eleven times so this box could catch it; in play it takes 0.65 s. The falling drop is not in any picture |
+
+## Round three: pictures (files starting `r3_`; the Candlewake and the Clans' quiet buttons were overtaken by the melting pass)
 
 Today / round two / round three of the same screen. OpenGL fallback: brighter than a real card.
 
