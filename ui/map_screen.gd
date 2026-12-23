@@ -1076,9 +1076,7 @@ func _update_realm_plaque() -> void:
 	gold_label.visible = f != null
 	if f:
 		var g := Breakdown.gold(state, viewing_faction_id)
-		var income: int = g.total - f.gold
-		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
-		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+		_update_gold_label()
 		CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)
 	else:
 		gold_label.text = ""
@@ -1195,7 +1193,7 @@ func queue_recruit(unit_type_id: String) -> String:
 	var before := _orders_about()
 	var forms := new_army_from_recruit(unit_type_id, "")
 	var reason := orders.queue_recruit(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at your capital when the turn ends."
+	status_text = _gold_sum(reason) if not reason.is_empty() else "Recruit ordered: it joins your armies at your capital when the turn ends."
 	if reason.is_empty() and not forms.is_empty():
 		status_text = "Recruit ordered: it forms %s." % forms
 	var f := state.find_faction(viewing_faction_id)
@@ -1259,14 +1257,14 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	var ut: UnitType = TurnResolver.recruitable_type(f, unit_type_id, state) if f != null else null
 	var what := "%d %s" % [done, ut.name if ut != null else unit_type_id]
 	if done == 0:
-		status_text = reason
+		status_text = _gold_sum(reason)
 	else:
 		status_text = ("Recruits ordered: %s join %s when the turn ends." % [what, where]) if ruler != null \
 			else ("Recruits ordered: %s join you at %s when the turn ends." % [what, where])
 		if ruler == null and not forms.is_empty():
 			status_text = "Recruits ordered: %s form %s." % [what, forms]
 		if done < n and not reason.is_empty():
-			status_text += " The next: %s" % reason
+			status_text += " The next: %s" % _gold_sum(reason)
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
 	_status_about(before, about)
 	_order_sound(reason if done == 0 else "", "recruit")
@@ -1278,7 +1276,7 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 func queue_recruit_with_ruler(unit_type_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_recruit_with_ruler(unit_type_id)
-	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins %s at the turn's end, if you hold that province." % \
+	status_text = _gold_sum(reason) if not reason.is_empty() else "Recruit ordered: it joins %s at the turn's end, if you hold that province." % \
 		RulerRules.current_name(state, viewing_faction_id)
 	var ruler := RulerRules.ruler_army(state, viewing_faction_id)
 	_status_about(before, [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [])
@@ -1302,7 +1300,7 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	var forms := new_army_from_recruit(unit_type_id, at)
 	var reason := orders.queue_recruit(unit_type_id, at)
 	var place := state.find_province(at)
-	status_text = reason if not reason.is_empty() else "Recruit ordered: it joins your armies at %s when the turn ends." % (
+	status_text = _gold_sum(reason) if not reason.is_empty() else "Recruit ordered: it joins your armies at %s when the turn ends." % (
 		place.name if place != null else "your capital")
 	if reason.is_empty() and not forms.is_empty():
 		status_text = "Recruit ordered: it forms %s." % forms
@@ -1322,7 +1320,7 @@ func queue_fortify(province_id: String) -> String:
 		status_text = "Fortify ordered: %s at %s, up at the end of turn %d if no enemy is there." % [
 			SiegeRules.fort_phrase(int(fc.level)), state.find_province(province_id).name, int(fc.stands)]
 	else:
-		status_text = reason
+		status_text = _gold_sum(reason)
 	_status_about(before, [about_province(province_id)])
 	_order_sound(reason, "")
 	_orders_changed()
@@ -1392,6 +1390,32 @@ func cancel_order(index: int) -> void:
 	_orders_changed()
 
 
+## Playtest note 8: a refusal for want of gold says its arithmetic after the rules' sentence: "Knights cost 20 gold, but you only have 7
+## gold left. (47 − 40 queued = 7 left.)" Any other reason is returned as it is.
+func _gold_sum(reason: String) -> String:
+	if orders == null or not reason.contains("gold left") or int(orders.spendable().queued) <= 0:
+		return reason
+	return "%s (%s.)" % [reason, orders.spendable_sum()]
+
+
+## The realm plaque's gold: what you hold, or, once orders of yours take gold, what is left to spend first ("Gold 7 left of 47"), the
+## moment an order is queued or cancelled. The gold is not gone until the turn ends, so the treasury stays in the line.
+func _update_gold_label() -> void:
+	var f := state.find_faction(viewing_faction_id) if state != null else null
+	if f == null or gold_label == null:
+		return
+	var g := Breakdown.gold(state, viewing_faction_id)
+	var income: int = g.total - f.gold
+	var spend: Dictionary = orders.spendable() if orders != null and orders.faction_id == viewing_faction_id else {"queued": 0}
+	if int(spend.queued) > 0:
+		gold_label.text = "Gold %d left of %d   (+%d per turn)" % [int(spend.left), int(spend.treasury), income]
+		gold_label.tooltip_text = TooltipText.plain("Gold left to spend this turn", "%s: your queued orders take their gold when the turn ends." % orders.spendable_sum()) \
+			+ "\n\n" + TooltipText.from_breakdown(g)
+	else:
+		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
+		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+
+
 ## An accepted order (`reason` empty): order_queued, then `follow` (march, recruit) just after it.
 func _order_sound(reason: String, follow: String) -> void:
 	if not reason.is_empty():
@@ -1408,6 +1432,7 @@ func _orders_changed() -> void:
 		arrow_layer.queue_redraw()
 	clear_preview()
 	_follow_vanished_army()
+	_update_gold_label()  # playtest note 8: the gold left to spend, at once
 	_update_map_marks()
 	_show_details()
 	if ruler_panel != null and ruler_panel.visible:

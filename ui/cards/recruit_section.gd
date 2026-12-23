@@ -382,6 +382,11 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			if String(fc.code) == "mage_needs_spell":  # newcomer round 6: where to research, too
 				fc.reason = mage_locked_reason(String(fc.reason))
 			tip = refused_tip("Can't recruit %s here" % ut.name, String(fc.reason), tip)
+		elif not fc.ok:
+			# Playtest note 8 (12-22): a unit the gold left can't pay for is greyed, with the sum in its hover, so the click that could only
+			# be refused can't be made. No line is added under the rows for it (nothing moves under the pointer).
+			b.disabled = true
+			tip = refused_tip("Not enough gold for %s" % ut.name, "Needs %d gold: %s." % [orders.recruit_cost(ut.id), orders.spendable_sum()], tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)
 		link(b, "recruit_at" if not SiegeRules.is_engine(ut) else "recruit")
@@ -392,7 +397,10 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.pressed.connect(func(): map.queue_recruit_at(type_id, at))
 		_add_row(b, ut, at)
 		if place.ok:
-			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
+			if b.disabled and String(fc.code) == "not_enough_gold":
+				pass  # its reason is its hover
+			else:
+				notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
 	if every.size() > 1:
 		_add_picker(every)
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
