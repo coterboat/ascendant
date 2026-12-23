@@ -275,6 +275,16 @@ single-currency build stays selectable as "Research: Deep".
   was the game without commanders, which the pace lane found mended by them. Those rows stand as measured and are not the ones
   to set beside the Short baseline. The first try at this row stalled for 20 minutes on a stale class cache in my bench
   worktree and played nothing; a worktree moved to a new head needs `godot --headless --import` before a bench.
+- **Does Glory reach the Becoming late?** (The director's question, read after the column was built; answered from the
+  like-for-like row above, two tracks with hired commanders on.) Median turn of the Becoming, of the games where the seat took
+  one that the tracer can see: **Clans 14.5, Crown 14, Candlewake 12** pooled; Noonfork 10.5 / 12 / 9, Highnoon 16 / 15.5 / 13.
+  The Oath: Clans 5.5, Crown 7.5, Candlewake 6. The Clans are at most 3 turns behind the Candlewake and level with the Crown,
+  under the four-turn line set for a retune, so no price was changed and no further check was run. The Clans' 20% that
+  prompted the question was the row without hired commanders; with them on they are at 32%. Caveat: `pace_trace.gd` sees an
+  Oath or Becoming only on roads that grant one of today's (it reads today's flags), so these medians are of 20-50% of seats;
+  deed counts and deep steps in that tracer are still to do.
+- **`round()` to `PortableMath.round_i`** in `DeepResearch.land_price` and `land_words`, as the integration lane did on the play
+  branch (89dbd9ec), so the next merge does not conflict.
 - **The Candlewake on big maps, one line, design only:** nothing in either tree helps them where the land is wide, because
   their Wake grows a province at a time while a rival's income grows by the province. Best candidate: Remembrance for breadth
   of the dead, 1 for every province of theirs where the dead have risen at least once (counted as the land stands, like the
