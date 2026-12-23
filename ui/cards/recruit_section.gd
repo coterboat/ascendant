@@ -248,12 +248,16 @@ func _add_reason(ut: UnitType, reason: String) -> void:
 
 ## A recruit button: the unit's portrait (its face) at the left, then "Recruit <unit> (<cost> gold)",
 ## on a raised card that lights its border gilt on hover. M5-2: under fog a scout says so on its card.
-func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> void:
+func _style_unit_button(b: Button, unit_type_id: String, faction_id: String, cut := true) -> void:
 	if FogView.active(state):
 		var f := state.find_faction(faction_id)
 		for ut in (f.unit_types if f != null else []):
 			if ut.id == unit_type_id and not FogView.scout_line(ut).is_empty():
 				b.tooltip_text += "\n\n" + TooltipText.wrap_text("%s An army with a scout sees that far." % FogView.scout_line(ut))  # the rest is the codex's
+	# Playtest note 5 part 2 (12-22): a recruit row's hover (the Sunstone Adepts' ran to 35 lines) is held to a hover's length; the codex
+	# link the caller adds next has the rest.
+	if cut:  # not a commander's hire row: its hover is the commanders lane's, with the price rule last
+		b.tooltip_text = TooltipText.capped(b.tooltip_text, TooltipText.MAX_LINES - 2)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, ROW_PORTRAIT.y + 10)
@@ -557,7 +561,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 				hire_refused = true  # one line for the row: the kinds share their reasons (one a turn; nowhere to lead)
 				notes.append(_add_reason.bind(ut, String(fc.reason)))
 		b.tooltip_text = tip
-		_style_unit_button(b, ut.id, f.id)
+		_style_unit_button(b, ut.id, f.id, false)
 		# three to a row: the face above, then the name and the price, whole
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP

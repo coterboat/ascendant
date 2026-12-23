@@ -96,6 +96,26 @@ func _scene_n5() -> void:
 	await _shot("hover")
 
 
+## Scene n5b (note 5 part 2): the capital's card with its recruit rows, then the Plan with the same recruit twice as one line.
+func _scene_n5b() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "independents": true, "rulers": true, "magic": true, "fog": true,
+		"ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	var f := game.map.state.find_faction(_me())
+	game.map.select_province(f.capital)
+	await create_timer(1.0).timeout
+	await _shot("province")
+	print("INFO words: province card %d" % _words(game.map.cards))
+	for b in game.map.details.find_children("Recruit_*", "Button", true, false):
+		print("INFO recruit row: ", (b as Button).text.replace("\n", " / "), " | tip lines ", String((b as Button).tooltip_text).split("\n").size())
+	game.map.queue_recruits("crossbowmen", "", 2)
+	game.map.queue_recruits("spearmen", "", 1)
+	game.plan_hud.open_plan()
+	await create_timer(1.5).timeout
+	await _shot("plan")
+	print("INFO words: Plan %d" % _words(game.plan_hud.page))
+
+
 func _words(node: Node) -> int:
 	var n := 0
 	if node is Control and not (node as Control).is_visible_in_tree():

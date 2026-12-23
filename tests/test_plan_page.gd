@@ -231,7 +231,21 @@ func test_the_sentences_follow_the_trays_numbers_with_the_same_forecasts() -> vo
 		assert_true(String(research[0].head).contains("turn %d" % int(fc.done_turn)), "and the line shows its finish turn: %s" % research[0].head)
 	# the rows the page draws, in that order
 	var rows := _page(game).rows
-	assert_eq(rows.map(func(r): return int(r.get_meta("index"))), want)
+	# playtest note 5 part 2: the two Spearmen recruited at the capital are one line, numbered by both
+	var lines := PlanModel.rows(shown)
+	assert_eq(rows.map(func(r): return int(r.get_meta("index"))), lines.map(func(l): return int(l.index)))
+	var covered := []
+	for r in rows:
+		covered.append_array(r.get_meta("indexes"))
+	assert_eq(covered, want, "every order is on a line, in the tray's order")
+	var twice := lines.filter(func(l): return int(l.count) == 2)
+	assert_eq(twice.size(), 1, "one grouped line")
+	var cost := c.recruit_cost((c.orders()[int(twice[0].index)] as RecruitOrder).unit_type_id)
+	assert_true(String(twice[0].head).contains("×2 · %d gold" % (2 * cost)), "times two, the gold summed: %s" % twice[0].head)
+	assert_eq(String(twice[0].span), "2–3", "numbered by both")
+	var grouped: Control = rows[lines.find(twice[0])]
+	assert_eq((grouped.find_child("Sentence", true, false) as Label).text, String(twice[0].head))
+	assert_eq((grouped.find_child("Span", true, false) as Label).text, "–3")
 	assert_eq(String((rows[0] as Control).tooltip_text).split("\n\nCodex: ")[0], String(shown[0].tip), "a row's tooltip is the token's")
 	assert_eq(_page(game).gold_label.text, OrderGlance.gold_line(c), "the foot: gold after the orders, as numbers (playtest note 5)")
 	assert_true(_page(game).gold_label.tooltip_text.replace("\n", " ").contains(String(c.gold_after_recruits().text).left(40)), "with the sentence on hover")
@@ -255,7 +269,7 @@ func test_the_cross_cancels_the_right_order_and_a_click_focuses_it() -> void:
 	var kept: Array = range(1, c.placed_count() + 2)
 	kept.erase(2)
 	assert_eq(shown.map(func(s): return int(s.number)).filter(func(n): return n > 0), kept, "ticket 01: the other orders keep their numbers (2 is a gap)")
-	assert_eq(_page(game).rows.size(), shown.size(), "the page follows at once")
+	assert_eq(_page(game).rows.size(), shown.size(), "the page follows at once: one recruit left, so a line of its own again")
 	# a click on the first line: its place, its card
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
@@ -265,6 +279,26 @@ func test_the_cross_cancels_the_right_order_and_a_click_focuses_it() -> void:
 	assert_eq(game.map.selected_province_id, OrderMarks.place_of(c, int(_page(game).rows[0].get_meta("index"))), "at its place")
 	game.free()
 	_clean()
+
+
+func test_number_spans_read_as_ranges() -> void:
+	assert_eq(PlanModel.span([2, 3, 4]), "2–4")
+	assert_eq(PlanModel.span([2, 5]), "2, 5")
+	assert_eq(PlanModel.span([2, 3, 6]), "2–3, 6")
+	assert_eq(PlanModel.span([7]), "7")
+
+
+func test_only_the_same_recruit_at_the_same_place_is_grouped() -> void:
+	var a := {"index": 0, "number": 1, "class": "recruit", "head": "Recruit Spearmen · 10 gold", "place": "crownkeep", "gold": 10, "tip": "t"}
+	var b := {"index": 1, "number": 2, "class": "march", "head": "→ Westwatch · turn 2", "place": "westwatch", "gold": 0, "tip": "t"}
+	var c := {"index": 2, "number": 3, "class": "recruit", "head": "Recruit Spearmen · 10 gold", "place": "crownkeep", "gold": 10, "tip": "t"}
+	var d := {"index": 3, "number": 4, "class": "recruit", "head": "Recruit Spearmen · 10 gold", "place": "stonegate", "gold": 10, "tip": "t"}
+	var e := {"index": 4, "number": 5, "class": "march", "head": "→ Westwatch · turn 2", "place": "westwatch", "gold": 0, "tip": "t"}
+	var lines := PlanModel.rows([a, b, c, d, e])
+	assert_eq(lines.map(func(l): return l.indexes), [[0, 2], [1], [3], [4]], "another fort's recruit and two marches stay their own lines")
+	assert_eq(String(lines[0].head), "Recruit Spearmen ×2 · 20 gold")
+	assert_eq(String(lines[0].span), "1, 3")
+	assert_eq(String(a.head), "Recruit Spearmen · 10 gold", "the sentences are untouched")
 
 
 # --- the checks ----------------------------------------------------------------------------------

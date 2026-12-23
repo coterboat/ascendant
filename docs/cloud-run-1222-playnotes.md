@@ -50,6 +50,23 @@ Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expec
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
 
+## Note 5, part 2 (begun): the Plan groups, recruit hovers, muster hovers
+
+- **The Plan groups the same recruit:** two Crossbowmen ordered at one fort are one line, "1–2 Recruit Crossbowmen ×2 · 20 gold" (the gold
+  summed, numbered by both; the cross takes one back). `PlanModel.rows`; the sentences underneath are still one an order.
+- **Recruit rows' hovers** are held to a hover's length with their codex link kept (the Sunstone Adepts' was 35 lines).
+- **One recruit is named as one:** "Recruits ordered: 1 Spearman joins you at Crownkeep" (it said "1 Spearmen join").
+- **The muster hovers** (Merge, Split, Swap) were nine lines after note 10's rewording and failed `tests/test_tooltip_diet.gd` on the pushed
+  heads 4086bf9 and da001a3 (my miss: found by a wider run, not by the files I had run). Now: "Merge everything in this army into your
+  partner army: X (this army) goes into Y. They are one army from then on: march Y this turn and everyone goes. At once, and it costs
+  no turn: the armies you see and order now are the armies after it."
+- **Tried and taken back:** cutting every codex-linked hover to 14 lines in one place. 23 tests failed, rightly: the breakdown hovers
+  ("every number has its breakdown") are the layer where the detail belongs. Hovers are cut where they are prose, one by one.
+
+Picture: `5b_plan_grouped.jpg`. Tested: `tests/test_plan_page.gd` (17, two new), `tests/test_text_diet.gd` (8, two new).
+**Still to do in part 2:** the province card's facts (lean already: 61 words at the capital), the turn report, the storm forecast, a Plan
+row that opens, the hover forecast's test battles spread over frames.
+
 ## Notes 4 and 10, part 2: a merge looks done the moment it is ordered
 
 The director's word (12-23): "rewording is not enough ... the merge must LOOK done the moment he orders it."

@@ -248,7 +248,7 @@ func button_order(kind: String) -> MusterOrder:
 ## Playtest notes 4 and 10 (12-22, the owner: "Merging armies should be instantaneous. You shouldn't have to waste a turn."): it is, and
 ## the words said the opposite. A muster shows on the board at once and costs nobody a turn: the armies as they will be are the ones
 ## you see, select and march now.
-const WHEN := "It takes effect at once: the armies as they will be are the ones you see and order now, and each can still march this turn. It costs no turn. (Its token in the tray takes it back.)"
+const WHEN := "At once, and it costs no turn: the armies you see and order now are the armies after it. (Its token in the tray takes it back.)"
 
 
 func _refresh_buttons() -> void:
@@ -328,8 +328,8 @@ static func merge_label(into: String) -> String:
 ## everyone with it." `into` "" while there is no partner army.
 static func merge_text(this_army: String, into: String) -> String:
 	if into.is_empty():
-		return "Merge everything in this army into another army of yours here, at once. From then on they are one army: it can still march this turn, and takes everyone with it."
-	return "Merge everything in this army into your partner army, at once: %s (this army) goes into %s with everyone in it. From then on they are one army: %s can still march this turn, and takes everyone with it." % [
+		return "Merge everything in this army into another army of yours here. They are one army from then on: march it this turn and everyone goes."
+	return "Merge everything in this army into your partner army: %s (this army) goes into %s. They are one army from then on: march %s this turn and everyone goes." % [
 		this_army, into, into]
 
 
