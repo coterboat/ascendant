@@ -64,6 +64,11 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
+	# ASCENDANT_HEADSTART=GOLD: each faction in turn begins with that much more gold (the seat it sits in turns over with the seed too).
+	var head := int(OS.get_environment("ASCENDANT_HEADSTART"))
+	var ahead: String = FACTIONS[((first_seed + g) / 6) % 3] if head > 0 else ""
+	options["head_start"] = ahead
+	options["head_gold"] = head
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
 	var curve := []  # 12-23, the snowball: after each turn, for each faction in FACTIONS order, [provinces, its fighters, what they cost, its income]
 	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
@@ -81,7 +86,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"by_land": r.get("by_land", false), "race": race,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}), "curve": curve,
+		"pairs": r.get("pairs", {}), "curve": curve, "head": ahead,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),

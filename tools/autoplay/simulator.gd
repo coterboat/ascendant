@@ -311,6 +311,9 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 	if not start.set_upkeep(UpkeepRules.DEFAULT if army_costs.is_empty() and options.get("independents", false) and options.get("magic", false) else army_costs):
 		_error(result, 0, "setup: no upkeep rule '%s'." % army_costs)
 		return result
+	var ahead := str(options.get("head_start", ""))  # 12-23, the snowball: this faction begins with "head_gold" more, standing in for a better player
+	if not ahead.is_empty():
+		start.find_faction(ahead).gold += int(options.get("head_gold", 0))
 	var sieges: bool = options.get("sieges", false)
 	var siege_log := siege_log_new()
 	var magic: bool = options.get("magic", false)
