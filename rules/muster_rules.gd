@@ -384,8 +384,9 @@ static func _type_name(state: GameState, fid: String, type_id: String) -> String
 		for ut in f.unit_types:
 			if ut.id == type_id:
 				return ut.name
-		if f.commander_type != null and f.commander_type.id == type_id:
-			return f.commander_type.name
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == type_id:
+				return kind.name
 		if f.ruler_unit_type != null and f.ruler_unit_type.id == type_id:
 			return f.ruler_unit_type.name
 	return TurnResolver._unit_type_name(state, type_id)

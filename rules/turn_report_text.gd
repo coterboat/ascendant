@@ -1359,7 +1359,7 @@ static func _recruited_line(e: Dictionary, ctx: Dictionary) -> String:
 	var id := String(armies[0])
 	var plural := _plural_word(unit) or many.size() > 1
 	var f := s.find_faction(fid)
-	var is_commander := many.size() <= 1 and f != null and f.commander_type != null and f.commander_type.name == unit
+	var is_commander := many.size() <= 1 and OfficerRules.kinds(f).any(func(kind): return kind.name == unit)  # 12-22: hired commanders' kinds
 	if bool(numbers.get("new_army", false)):
 		text += " %s formed a new army, %s." % ["They" if plural else "It", _name(id, ctx)]
 	elif is_commander:
@@ -1427,7 +1427,10 @@ static func _unit_type_by_name(s: GameState, fid: String, unit_name: String) -> 
 	for ut in f.unit_types:
 		if ut.name == unit_name:
 			return ut
-	return f.commander_type if f.commander_type != null and f.commander_type.name == unit_name else null
+	for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+		if kind.name == unit_name:
+			return kind
+	return null
 
 
 # --- names ----------------------------------------------------------------------------------------

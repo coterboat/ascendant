@@ -1120,6 +1120,7 @@ static func price_mods(state: GameState, faction_id: String, ut: UnitType) -> Ar
 			out.append({"mandate": mid, "key": AutoBattleResolver.MANDATE_PREFIX + mid, "name": md.name,
 				"value": int(fixed[ut.id]) - ut.cost})
 	out.append_array(AscensionRules.price_parts(state, faction_id, ut))
+	out.append_array(OfficerRules.price_part(state, faction_id, ut))  # 12-22: a commander's rising price ([] without hired commanders)
 	return out
 
 

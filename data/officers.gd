@@ -1,0 +1,96 @@
+class_name OfficerData
+## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders, the data. Only a game with GameState.officers reads any of it;
+## every other game has its faction's one commander type (FactionData's "commander") and nothing here.
+##
+## KINDS: the commander types a faction gains beside the one it has, in the same fields FactionData gives a commander, plus
+## "line", its Codex line. "trait" is either a trait the battle rules already have (AutoBattleResolver's) or one of the three
+## march traits below, which are rules of the map (OfficerRules) and change no battle.
+## NAMES: the people. A commander takes the next name on its faction's list when it is hired, from a place the game's seed
+## picks (OfficerRules.next_name); "address" is how each kind is addressed ("Ser %s").
+
+## The price brake: the first FREE living commanders cost their list price; each one beyond makes the next STEP gold dearer.
+const FREE := 2
+const STEP := 10
+## Hires a faction may order in one turn.
+const HIRES_A_TURN := 1
+
+## The march traits. A trait of the map: it does its work at the end of the turn, on the army its commander leads.
+const BAGGAGE_TRAIN := "Baggage Train"
+const LICK_WOUNDS := "Lick Wounds"
+const TRIMMED_WICK := "Trimmed Wick"
+const BAGGAGE_HEAL := 2
+const LICK_HEAL := 3
+const TRIM_FLOOR := 1
+const MARCH_TRAITS := {
+	BAGGAGE_TRAIN: {
+		"text": "At the end of a turn in which its army fought no battle, each wounded unit in that army heals %d hit points, up to its maximum." % BAGGAGE_HEAL,
+		"short": "its army heals %d a quiet turn" % BAGGAGE_HEAL,
+	},
+	LICK_WOUNDS: {
+		"text": "At the end of a turn in which her army won a battle, each wounded unit in that army heals %d hit points, up to its maximum." % LICK_HEAL,
+		"short": "its army heals %d after a win" % LICK_HEAL,
+	},
+	TRIMMED_WICK: {
+		"text": "Its army's flame never falls below %d, so the army never gutters." % TRIM_FLOOR,
+		"short": "its army's flame stays at %d or more" % TRIM_FLOOR,
+	},
+}
+
+const KINDS := {
+	"kingdom": [
+		{"id": "banneret", "name": "Banneret", "hp": 16, "attack": 11, "defense": 9, "morale": 10, "cost": 20, "trait": "Shield Wall",
+			"line": "A landed knight under his own small banner: the cheapest way to see that a second army does not march unled."},
+		{"id": "lord_marshal", "name": "Lord Marshal", "hp": 24, "attack": 11, "defense": 13, "morale": 12, "cost": 45, "trait": BAGGAGE_TRAIN,
+			"line": "The Crown's master of roads and wagons. His army mends on the march, wherever it rests a turn."},
+	],
+	"beasts": [
+		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 20, "trait": "Berserk",
+			"line": "A champion sworn to the blood of the Fang. Cheap, loud, and enough to keep a warband together."},
+		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 45, "trait": LICK_WOUNDS,
+			"line": "She feeds the pack from what it kills. An army that wins under her is whole again sooner."},
+	],
+	"candlewake": [
+		{"id": "pallbearer", "name": "Pallbearer", "hp": 14, "attack": 9, "defense": 8, "morale": 10, "cost": 18, "trait": "Pall",
+			"line": "It walks behind the host under a wax-stiff pall. It asks little, and the dead follow it."},
+		{"id": "wick_trimmer", "name": "Wick-Trimmer", "hp": 20, "attack": 9, "defense": 9, "morale": 12, "cost": 40, "trait": TRIMMED_WICK,
+			"line": "It goes from candle to candle with its shears, all night. No flame it tends goes out."},
+	],
+}
+## The Codex line of the commander each faction already has.
+const OLD_LINES := {
+	"knight_captain": "A captain of the Crown's knights. The line stands straighter while one is behind it.",
+	"warchief": "The head of a warband. Every beast and spear in it strikes harder under the Warchief's eye.",
+	"lamplighter": "It lights a lamp for every enemy that falls, and the host takes heart from the count.",
+}
+
+const NAMES := {
+	"kingdom": {
+		"address": {"banneret": "Ser %s", "knight_captain": "Ser %s", "lord_marshal": "Marshal %s"},
+		"names": ["Aldric Vane", "Maud Harrow", "Osric Bellamy", "Ysolde Marche", "Godwin Thorpe", "Elsbeth Crane", "Roland Ashby",
+			"Hale Wymond", "Edric Stannard", "Linnet Garrow", "Piers Holloway", "Avice Corbet", "Tobias Fenn", "Rohese Dunmore",
+			"Lambert Sayle", "Cecily Thackeray", "Warin Lisle", "Emeline Rooke", "Baldric Mowbray", "Sabine Aldous"],
+	},
+	"beasts": {
+		"address": {},
+		"names": ["Urska Three-Scars", "Brannoch Greyhide", "Vey of the Low Briar", "Torrun Split-Tusk", "Hesk Longstride",
+			"Maruk Bear-Sister", "Odda Red-Paw", "Garn Thornback", "Ilsa Night-Howl", "Krell the Younger", "Sova Ash-Mane",
+			"Drogan Half-Ear", "Yrsa Stone-Tooth", "Fenn of the Nine Hounds", "Hrolla Moss-Eye", "Tavik Burr", "Ansa Wolf-Mother",
+			"Rukh Briar-Born", "Dagna Cold-Nose", "Morrik Antler"],
+	},
+	"candlewake": {
+		"address": {},
+		"names": ["Brother Gutter", "Sister Hush", "Old Snuff", "Brother Tallow-Thumb", "Sister Low-Light", "the Quiet Verger",
+			"Brother Drip", "Sister Ember-Last", "Old Wickless", "Brother Ninefold", "Sister Soot", "the Lean Beadle",
+			"Brother Sconce", "Sister Smoulder", "Old Candle-End", "Brother Pale", "Sister Noon", "the Bent Sexton",
+			"Brother Stub", "Sister Vesper"],
+	},
+}
+
+
+## The kinds `faction_id` gains ([] for a faction with none, such as the Free Holds).
+static func kinds(faction_id: String) -> Array:
+	return KINDS.get(faction_id, [])
+
+
+static func is_march_trait(trait_id: String) -> bool:
+	return MARCH_TRAITS.has(trait_id)

@@ -1821,6 +1821,13 @@ func _seen_fighters(faction_id: String) -> int:
 
 ## Units to recruit this turn, in order, for the army that will stand in the capital after this
 ## turn's moves (`base`, our armies there). Recruits appear there, so they are next turn's garrison.
+## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
+## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
+static var hire_commanders := true
+const OFFICER_RICH := 40
+const OFFICER_UNITS := 4
+
+
 func _plan_recruits(base: Array) -> Array:
 	var cap := _state.find_province(_me.capital)
 	if cap == null or cap.owner != _fid:
@@ -1848,6 +1855,8 @@ func _plan_recruits(base: Array) -> Array:
 				break
 			var pick: UnitType = affordable[_rng.randi_range(0, affordable.size() - 1)]
 			out.append(pick)
+			if pick.is_commander and OfficerRules.in_play(_state):
+				pool.erase(pick)  # 12-22: one hire a turn
 			if _state.magic:
 				garrison.append(_recruit_unit(pick))
 			gold -= _price(pick)
@@ -1866,6 +1875,22 @@ func _plan_recruits(base: Array) -> Array:
 		out.append(cmd)
 		units.append(_recruit_unit(cmd))
 		gold -= _price(cmd)
+		has_cmd = true
+	# 12-22 (OfficerRules): in a game with hired commanders, a garrison nobody leads may hire one this turn. The plain kinds are
+	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
+	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
+	# units to lead simply hires the dear kind first.
+	var kinds: Array = []
+	if hire_commanders and OfficerRules.in_play(_state) and not has_cmd:
+		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
+		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
+		if not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
+			out.append(dear[0])
+			units.append(_recruit_unit(dear[0]))
+			gold -= _price(dear[0])
+			has_cmd = true
+		else:
+			kinds = all.filter(func(k): return not OfficerData.is_march_trait(k.trait_id))
 	var value := _recruit_value(units, foe_units)
 	for _i in 40:
 		var best: UnitType = null
@@ -1877,7 +1902,7 @@ func _plan_recruits(base: Array) -> Array:
 		var sliver: UnitType = null
 		var sliver_gain := 0.0
 		var sliver_value := value
-		for ut in roster:
+		for ut in roster + (kinds if not has_cmd else []):
 			var price := _price(ut)
 			if price > gold or price <= 0:
 				continue
@@ -1905,6 +1930,8 @@ func _plan_recruits(base: Array) -> Array:
 			best_value = sliver_value
 		if best == null:
 			break
+		if best.is_commander:
+			has_cmd = true  # 12-22: one leads the garrison, and one hire a turn
 		out.append(best)
 		units.append(_recruit_unit(best))
 		gold -= _price(best)
@@ -2801,8 +2828,7 @@ func _build_ctx() -> void:
 	var stats := {}
 	for f in _state.factions:
 		var types: Array = f.unit_types.duplicate()
-		if f.commander_type != null:
-			types.append(f.commander_type)
+		types.append_array(OfficerRules.kinds(f))  # 12-22: hired commanders' kinds
 		for ut in types:
 			var st := RulerRules.unit_stats(_state, f.id, ut.id)
 			if st.get("ok", false):

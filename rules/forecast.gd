@@ -670,8 +670,7 @@ static func faction_numbers(state: GameState, faction_id: String, orders: Array 
 			"ability_value": s.ability_value, "ability_effect": RulerRules.ability_effect(f.ruler_type, s.ability_rank)}
 	var units := {}
 	var types: Array = f.unit_types.duplicate()
-	if f.commander_type != null:
-		types.append(f.commander_type)
+	types.append_array(OfficerRules.kinds(f))  # 12-22: hired commanders' kinds
 	for ut in types:
 		var us := RulerRules.unit_stats(state, faction_id, ut.id)
 		units[ut.id] = {"name": us.name, "hp": us.hp, "attack": us.attack, "defense": us.defense, "cost": us.cost}

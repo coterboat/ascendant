@@ -81,6 +81,9 @@ var dead: Dictionary = {}
 var healing: String = ""
 ## 12-23: what armies cost each turn (UpkeepRules), "" for nothing. Saved only when set.
 var upkeep: String = ""
+## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules): three kinds a faction, named, with a rising price.
+## Saved only when true, so every other game saves as before.
+var officers: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -163,7 +166,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false)
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -202,14 +205,16 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false)
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "") -> GameState:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false) -> GameState:
 	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
+	if with_officers:
+		OfficerRules.setup(state)  # 12-22: hired commanders, before the Free Holds are seated (they hire nobody)
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
 		if DeadData.row(harvest_rule).is_empty():
 			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
@@ -745,6 +750,8 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not MarkRules.validate(self, errors):
 		ok = false
+	if not OfficerRules.validate(self, errors):  # 12-22
+		ok = false
 	if not DeadRules.validate(self, errors):
 		ok = false
 	if not _validate_views(errors):
@@ -836,6 +843,8 @@ func to_dict() -> Dictionary:
 		d["land_held"] = land_held.duplicate()
 	if MarkRules.in_play(self):
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
+	if officers:
+		d["officers"] = true  # 12-22: only a game with hired commanders carries the key
 	if not harvest.is_empty():
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
 		if not dead.is_empty():
@@ -942,6 +951,8 @@ static func from_dict(data, errors = null) -> GameState:
 			all_unit_types[ut.id] = ut
 		if f.commander_type:
 			all_unit_types[f.commander_type.id] = f.commander_type
+		for ut in f.officer_types:  # 12-22: hired commanders' kinds
+			all_unit_types[ut.id] = ut
 	# A ruler's stats are not saved: they are rebuilt from its ruler and kept power (RulerRules).
 	for f in state.factions:
 		if not f.has_ruler():
@@ -988,6 +999,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if harvest_rule == null:
 		return null
 	state.harvest = String(harvest_rule)
+	state.officers = data.get("officers", false) == true  # 12-22: games with hired commanders
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

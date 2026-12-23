@@ -8,6 +8,10 @@ var capital: String = ""
 
 var unit_types: Array[UnitType] = []
 var commander_type: UnitType = null
+## 12-22 (OfficerRules): the other commander types this faction can hire, in a game with hired commanders (GameState.officers);
+## empty otherwise, and then neither is saved. `officers_named` counts the names it has given out.
+var officer_types: Array = []
+var officers_named: int = 0
 
 # --- the ruler (M2, #29; design/M2_RULER.md §9). Rules: RulerRules. ---
 # Rulers are opt-in at game setup (GameState.with_rulers): an empty ruler_type means this faction has
@@ -106,6 +110,12 @@ func to_dict(with_path: bool = false, with_magic: bool = false) -> Dictionary:
 		d["bastions"] = bastions.duplicate()
 	if out_turn > 0:
 		d["out"] = {"turn": out_turn, "by": out_by}
+	if not officer_types.is_empty():  # 12-22: only a game with hired commanders carries the keys
+		var kinds := []
+		for ut in officer_types:
+			kinds.append(ut.to_dict())
+		d["officer_types"] = kinds
+		d["officers_named"] = officers_named
 	return d
 
 
@@ -155,6 +165,17 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Fact
 		f.commander_type = UnitType.from_dict(cmd_data, errors, "the commander type of %s" % who)
 		if f.commander_type == null:
 			return null
+
+	if data.has("officer_types"):  # 12-22: a game with hired commanders
+		var kind_list = Serial.expect_dicts(data, "officer_types", errors, who, "commander type")
+		if kind_list == null:
+			return null
+		for i in kind_list.size():
+			var kind := UnitType.from_dict(kind_list[i], errors, "commander type %d of %s" % [i + 1, who])
+			if kind == null:
+				return null
+			f.officer_types.append(kind)
+		f.officers_named = Serial.to_int(data.get("officers_named", 0))
 
 	# A faction without a ruler has no mandates; any in the data are kept so validation can name them.
 	var mandate_list = Serial.expect(data, "mandates", TYPE_ARRAY, errors, who, [])

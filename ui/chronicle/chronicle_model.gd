@@ -206,6 +206,9 @@ const TABLE := {
 	"mended": {"default": ["realm", "healing", "realm_minor", "The wounded mend", "{row}", "or"]},  # 12-23: MendRules
 	"mending": {"default": ["rulers", "healing", "rulers_minor", "Mending Light", "{row}", "or"]},
 	"ruler_healed": {"default": ["rulers", "healing", "rulers_minor", "Your ruler healed", "{row}", "or"]},
+	# 12-22 (OfficerRules): a commander's march trait healed its army; a named commander fell
+	"commander_tended": {"default": ["realm", "healing", "realm_minor", "A commander tended the wounded", "{row}", "or"]},
+	"commander_fell": {"default": ["battles", "ruler_fallen", "army_lost", "A commander has fallen", "{row}", "o"]},
 	"sacrificed": {"default": ["rulers", "sacrifice", "rulers", "{mandate_name} bought", "{ruler_name} gave up {cost} power: kept power {kept_before} to {kept_after}.", "o"]},
 	"ruler_died": {
 		"you": ["rulers", "ruler_fallen", "army_lost", "{name} has fallen", "A successor with {successor_power} kept power is due at the end of turn {successor_turn}.", "io"],
@@ -302,6 +305,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
+	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
