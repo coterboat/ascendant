@@ -633,7 +633,9 @@ func test_the_forecasts_fog_text() -> void:
 	assert_true(preview.contains("Next turn this army will see") or preview.contains("sees nothing new"), "sight in move: %s" % preview)
 	map.select_province(target)
 	var line: Label = map.details.find_child("OrderLine", true, false)
-	assert_true(line != null and _flat(line.tooltip_text).contains("may have more you haven't seen"), "the order line's ⓘ lists the guesses")
+	# playtest note 5 (12-22): the order line's hover is the short card; the guesses are in the sentence (the march forecast's "i")
+	assert_true(line != null and line.text == OrderGlance.line(map.orders, 0), "the order line is the glance")
+	assert_true(_flat(String(map.orders.order_breakdown(0).get("description", ""))).contains("may have more you haven't seen"), "the forecast's own text still lists the guesses")
 	map.free()
 	# Out of sight: no odds.
 	var far := ""

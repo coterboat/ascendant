@@ -616,12 +616,18 @@ static func codex_id_for_trait(trait_id: String) -> String:
 
 # --- the battle -----------------------------------------------------------------------------------
 
+## Playtest note 12 (12-22): how many battles have been fought in this process, real and test alike. Never read by a rule: a test counts
+## what a click costs with it (tests/test_forecast_cost.gd), where a wall-clock budget would fail at random on a busy machine.
+static var fights := 0
+
+
 ## Fights one battle without changing any army. `sides` = [{"faction", "armies"}] sorted by faction
 ## id; `ctx` = {"kind", "defender", "province" (Province or null), "province_ids", "state"}, and
 ## optionally "max_events" (the log's cap, BattleLog.MAX_EVENTS by default; tests lower it).
 ## Returns {"result": BattleResolver result with "report", "sides": internal side records}, plus "log"
 ## (the battle event log, BattleLog's schema) when `record` is true. Recording is passive (M3-1).
 static func fight(sides_in: Array, ctx: Dictionary, rng: SeededRNG, record := false) -> Dictionary:
+	fights += 1
 	var state = ctx.get("state")
 	var kind: String = ctx.get("kind", "province")
 	var province = ctx.get("province")

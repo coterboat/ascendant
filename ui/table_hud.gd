@@ -50,7 +50,7 @@ const ICON_PX := 20
 const KEEP_TEXT := ["research", "magic"]
 
 ## The system row's order, left to right. An id not listed goes just before the Codex.
-const SYSTEM_ORDER := ["research", "magic", "ruler", "chronicle", "report", "lenses", "codex", "help"]
+const SYSTEM_ORDER := ["research", "magic", "ruler", "chronicle", "report", "lenses", "armies", "codex", "help"]
 const PLAQUE_MARGIN := Vector2(8.0, 6.0)
 const SEAL_W := 190.0
 ## #277: the tray's hint reads whole, in HINT_LINES lines at most. It is as wide as its text needs for that (hint_width), from HINT_MIN_W up

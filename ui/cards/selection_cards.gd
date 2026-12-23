@@ -320,7 +320,7 @@ func forecast_h() -> float:
 ## What the slot says while nothing is hovered (and nothing at all while a forecast shows).
 func _set_forecast_hint() -> void:
 	forecast_hint.text = "Hover a province to see what marching there would do, then click it." if marching \
-		else "Hover a province next to this army to see what a march there would do."
+		else ("Hover a province next to this army to see what a march there would do." if CardBase.first_game() else "")  # note 5: a first game's line
 	forecast_hint.visible = forecast_glance == null or not forecast_glance.visible
 
 

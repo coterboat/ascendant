@@ -535,7 +535,7 @@ func play_turn(before: GameState, events: Array, after: GameState) -> bool:
 	armies.play(plan, start, after)
 	decals.begin_play() ## M5-9
 	_pre_play = {"goal": goal.duplicate(), "zoom": zoom}
-	_frame_action(plan)
+	_frame_action(plan, before)
 	_sync_marks()
 	if overlay != null:
 		overlay.begin_playback(plan, after)
@@ -543,10 +543,14 @@ func play_turn(before: GameState, events: Array, after: GameState) -> bool:
 	return true
 
 
+## The height the playback bar and the phase caption take at the top of the framing area (logical pixels).
+const PLAY_CHROME_H := 150.0
+
+
 ## Glides the camera to frame the turn's action: its battles and the columns marching to them; with no
 ## battle, the viewing player's own columns; else every column (the whole map when it all moves). UI-POLISH-1: with the neighbours of
 ## every province in it, so the action is seen in its place, and no closer than ACTION_ZOOM_MAX.
-func _frame_action(plan: Dictionary) -> void:
+func _frame_action(plan: Dictionary, before: GameState = null) -> void:
 	var t = wv.terrain
 	var pts: Array = []
 	var fighting := {}
@@ -563,15 +567,29 @@ func _frame_action(plan: Dictionary) -> void:
 			for aid in fb.get("armies", []):
 				fighting[aid] = true
 	var me: String = map.viewing_faction_id if map != null else ""
+	## Playtest note 11 (12-22: "I moved all my units out of the fort, and then ... I didn't see any animation on my screen"): a province
+	## that changes hands is action too, with the column that walks into it, whoever's it is. With no battle the frame was the
+	## viewer's own columns alone, so a rival marching into the fort they had just left was framed only by luck.
+	## Only the viewer's own changes of hands (a province it lost or took): a rival taking a third party's land far away is not the
+	## viewer's action, and would widen every frame to the whole map.
+	var taken := {}
+	for c in plan.get("captures", []):
+		var was: Province = before.find_province(String(c["province"])) if before != null else null
+		if me.is_empty() or (String(c["owner"]) != me and (was == null or was.owner != me)):
+			continue
+		taken[c["province"]] = true
+		if t.index_of(c["province"]) >= 0:
+			pts.append(t.centre_of(c["province"]))
 	for pass_i in 3:
 		for m in plan["marches"]:
-			var take: bool = (pass_i == 0 and fighting.has(m["army"])) or (pass_i == 1 and m["owner"] == me) or pass_i == 2
+			var into_taken: bool = not (m["hops"] as Array).is_empty() and taken.has((m["hops"] as Array).back())
+			var take: bool = (pass_i == 0 and (fighting.has(m["army"]) or into_taken)) or (pass_i == 1 and m["owner"] == me) or pass_i == 2
 			if not take:
 				continue
 			for pid in m["hops"]:
 				if t.index_of(pid) >= 0:
 					pts.append(t.centre_of(pid))
-		if not pts.is_empty():
+		if not pts.is_empty() and (pass_i > 0 or plan["marches"].any(func(m): return fighting.has(m["army"])) or not plan["battles"].is_empty()):
 			break
 	if pts.is_empty():
 		_action_goal = {}
@@ -587,6 +605,11 @@ func _frame_action(plan: Dictionary) -> void:
 	var z: float = clampf((log(maxf(span, SPAN_NEAR)) - log(_span_fit)) / (log(SPAN_NEAR) - log(_span_fit)), 0.0, ACTION_ZOOM_MAX)
 	zoom = z
 	goal = rig_for(box.get_center(), z)
+	## Playtest note 11: the action is framed in the part of the board the playback bar and its caption leave free (they stand at
+	## the top of the framing area, and stood over the very province the rival marched from).
+	var free := framing_area()
+	if free.has_area() and free.size.y > PLAY_CHROME_H * 2.0:
+		goal = _framed_in(box.get_center(), z, Rect2(free.position + Vector2(0, PLAY_CHROME_H), free.size - Vector2(0, PLAY_CHROME_H)))
 	_action_goal = goal.duplicate()
 	_action_zoom = z
 
@@ -935,6 +958,12 @@ func framing_area() -> Rect2:
 	var r: Rect2 = hud.framing_area()
 	var inv := get_global_transform().affine_inverse()
 	return Rect2(inv * r.position, r.size).intersection(Rect2(Vector2.ZERO, size))
+
+
+## Playtest note 1 (12-22): the focus flash alone, for a pick from the Armies panel: the eye finds the province, the camera stays.
+func flash(province_id: String) -> void:
+	if prepared and wv.terrain.index_of(province_id) >= 0:
+		_flash[province_id] = 1.0
 
 
 ## UI-FIT (#237): a selected province whose centre is outside `area` (the Table's framing area: under the card it opens, a plaque, the

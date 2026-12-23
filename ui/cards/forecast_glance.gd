@@ -99,7 +99,7 @@ func show_glance(g: Dictionary, open_codex: Callable = Callable()) -> void:
 			else (UiPalette.TEXT_PRIMARY if i == 0 else UiPalette.TEXT_SECONDARY)))
 		_lines_box.add_child(l)
 	icon_rect.texture = UiIcons.icon(String(g.get("icon", "march")), ICON_PX)
-	info_button.tooltip_text = TooltipText.wrap_text(full_text)
+	info_button.tooltip_text = TooltipText.capped(TooltipText.wrap_text(full_text))  # playtest note 5: never taller than the window
 	var key := String(g.get("codex", "move"))
 	if open_codex.is_valid():
 		CodexLink.attach(info_button, key, open_codex)
