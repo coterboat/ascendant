@@ -224,7 +224,8 @@ joined. What reads as a wasted turn is the wording ("· no march", "merges when 
 changed no rule here; I sent the playnotes lane the functions to build drag-and-drop on (`OrdersController.queue_muster`,
 `view_state`, `MusterForecast.refusal/of`) and the new refusal code.
 
-**Casters:** design only, `docs/cloud-run-1222-commanders-casters.md`, waiting on four decisions listed at its end.
+**Casters:** the three caster commanders are built behind their own box, unticked (`docs/cloud-run-1222-commanders-casters.md`,
+its first paragraph says what is and is not built). The four new spells are not.
 
 **Also fixed from the first list:** the hire row has faces (the same borrowed portrait for all three kinds of a people) and a line
 under it saying where a hire goes ("A hire will lead the Crown's 4th." or "Every army here has a leader: a hire waits here as an
