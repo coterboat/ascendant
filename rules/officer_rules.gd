@@ -279,6 +279,46 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 	return String(e.get("text", ""))
 
 
+# --- a ruler at the head of an army (12-22, Alex: "They should be able to do both") --------------------------
+
+## The army `faction_id`'s ruler leads, or null when it rides alone: the first army of its own (by id) standing in the ruler's
+## province that has units and no commander. Nothing is stored: who leads is read from the board, so a ruler leads by standing
+## with an unled army and rides alone by marching off without it. One leads each army: an army the ruler leads takes no
+## commander (commander_refusal), and an army with a commander is led by that commander, with the ruler beside it.
+static func ruler_led(state: GameState, faction_id: String) -> Army:
+	if not in_play(state):
+		return null
+	var ruler := RulerRules.ruler_army(state, faction_id)
+	if ruler == null:
+		return null
+	for a in TurnResolver._sorted_armies(state):
+		if a.owner == faction_id and a.location == ruler.location and a.ruler == null and a.commander == null and not a.units.is_empty():
+			return a
+	return null
+
+
+## The ruler's army that leads `army`, or null.
+static func leading_ruler(state: GameState, army: Army) -> Army:
+	if army == null or army.ruler != null or not in_play(state):
+		return null
+	var led := ruler_led(state, army.owner)
+	return RulerRules.ruler_army(state, army.owner) if led != null and led.id == army.id else null
+
+
+## Why `army` takes no commander ("" when it may): its ruler leads it.
+static func commander_refusal(state: GameState, army: Army) -> String:
+	if leading_ruler(state, army) == null:
+		return ""
+	var who := RulerRules.current_name(state, army.owner)
+	return "%s leads %s, and one leads each army. March %s off on its own first, or give the commander to another army." % [
+		RulerRules._cap(who), TurnReportText.army_name(state, army.id, army.owner), who]
+
+
+## The rule in a sentence, for hovers and the Codex.
+static func ruler_rule() -> String:
+	return "Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it, march the ruler alone and they part. A ruler commands %d units. An army the ruler leads takes no commander; an army with a commander is led by the commander, with the ruler fighting beside it as always." % OfficerData.COMMAND_RULER
+
+
 # --- command -----------------------------------------------------------------------------------------
 
 ## How many units a leader commands: a commander by its kind, a ruler COMMAND_RULER.
@@ -342,8 +382,8 @@ static func armies_command(state: GameState, armies: Array) -> Dictionary:
 
 ## "Leads 4/6" for an army on its own; with more units than command, "Leads 9/6: 3 over, no penalty yet" or
 ## "Leads 14/6: 8 over, -2 morale in battle". "" when the rule is off.
-static func leads_text(state: GameState, army: Army) -> String:
-	var c := armies_command(state, [army])
+static func leads_text(state: GameState, army: Army, ruler_army: Army = null) -> String:
+	var c := armies_command(state, [army, ruler_army] if ruler_army != null else [army])
 	if c.is_empty():
 		return ""
 	var head := "%s %d/%d" % ["Leads" if int(c.leaders) > 0 else "Unled, commands", int(c.units), int(c.command)]

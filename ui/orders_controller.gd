@@ -69,6 +69,8 @@ func queue_move(army_id: String, to_province: String) -> String:
 		return merged
 	var garrison := relief_garrison(army_id, to_province)
 	var why := _queue(move_order_for(army_id, to_province))
+	if why.is_empty():
+		_ruler_rides_with(army_id, to_province)  # 12-22: the ruler marches with the army it leads
 	if not why.is_empty() or garrison.is_empty():
 		return why
 	var removed := _removed.duplicate()
@@ -84,6 +86,29 @@ func queue_move(army_id: String, to_province: String) -> String:
 		removed.append_array(_removed)
 	_removed = removed
 	return ""
+
+
+## 12-22 (OfficerRules.ruler_led): when `army_id` is the army this faction's ruler leads and the ruler has no march of its own yet,
+## the ruler is given the same march, as its own order (cancel it to send the army on alone). `ruler_rode` names the ruler's army
+## when that happened, for the card's line; "" otherwise. Marching the ruler's own army never moves the army it leads.
+var ruler_rode := ""
+
+
+func _ruler_rides_with(army_id: String, to_province: String) -> void:
+	ruler_rode = ""
+	var view := view_state()
+	var army := view.find_army(army_id) if view != null else null
+	var ruler := OfficerRules.leading_ruler(view, army) if army != null else null
+	if ruler == null:
+		return
+	for o in orders():
+		if o is MoveOrder and o.army_id == ruler.id:
+			return
+	var removed := _removed.duplicate()
+	if _queue(move_order_for(ruler.id, to_province)).is_empty():
+		ruler_rode = ruler.id
+	removed.append_array(_removed)
+	_removed = removed
 
 
 ## Queues one recruit at the capital, or (M3c, a game with sieges) at the fort `at` names. Returns "" when

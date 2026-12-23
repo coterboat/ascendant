@@ -1818,6 +1818,9 @@ func _plan_recruits(base: Array) -> Array:
 	for a in base:
 		if a.commander != null:
 			has_cmd = true
+	if not has_cmd and OfficerRules.in_play(_state):
+		var our_ruler := RulerRules.ruler_army(_state, _fid)
+		has_cmd = our_ruler != null and our_ruler.location == _me.capital  # 12-22: the ruler leads the unled army it stands with
 	var threatened := _capital_threatened()
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:

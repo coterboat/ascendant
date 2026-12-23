@@ -900,15 +900,21 @@ func _add_leader(a: Army, box: Control) -> void:
 	var text := OfficerRules.led_by(a, RulerRules.current_name(state, a.owner) if a.ruler != null else "")
 	var tip := ""
 	var colour := UiPalette.GILT
+	var ruler_army := OfficerRules.leading_ruler(state, a)
 	if a.ruler != null:
-		tip = "A ruler's army is the ruler alone: no units and no commander join it. One leads each army."
+		var led := OfficerRules.ruler_led(state, a.owner)
+		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
+		tip = OfficerRules.ruler_rule()
+	elif ruler_army != null:
+		text = "Led by %s" % RulerRules.current_name(state, a.owner)
+		tip = OfficerRules.ruler_rule()
 	elif a.commander != null:
 		tip = "%s. %s %s" % [RecruitSection.hire_line(a.commander.type), OfficerRules.trait_text(a.commander.type.trait_id), OfficerRules.line(a.commander.type.id)]
 	else:
 		text = "No commander"
 		colour = UiPalette.TEXT_SECONDARY
 		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
-	var leads := OfficerRules.leads_text(state, a) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
 	if not leads.is_empty():
 		text += " · " + leads
 		tip += " " + OfficerRules.command_rule()
