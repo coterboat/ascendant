@@ -130,6 +130,7 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
+	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch, for every game the bench plays
 	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
 	if OS.get_environment("ASCENDANT_MAP") == "new":
 		options = options.duplicate()
@@ -247,7 +248,6 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in fog_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
-	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
 		start.defense_delay = OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1"
