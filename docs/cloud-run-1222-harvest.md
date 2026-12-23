@@ -4,6 +4,33 @@ Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6,
 **The headline numbers were measured on that lane's ef4b5eb; 50 of 50 games replayed after the final merge came out identical. Win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
 tables say what they were measured on.
 
+## 12-23: your rules from tonight's play
+
+**Healing, on.** Rest a turn in your own fort and each wounded fighter gets back a tenth of its full health; on your own open land the same, but only every second turn. Resting
+means neither marching nor fighting. From a quarter health to whole takes 3 to 8 turns in a fort, twice that outside. Nothing mends in a siege camp, in a besieged fort, under a curse, or in
+a Candlewake army at flame 0. Everything that healed before adds on top and needs no rest. The Free Holds' garrisons never mend. The army's card says what it will mend this turn, or why not
+(`docs/cloud-run-1222-harvest-shots/8_rest.jpg`, staged). Off: `-- --healing=off`. Numbers: `data/mending.gd`.
+
+Each faction has one small extra, 5% of full health: a Crown army led by a commander mends while it besieges; a Clans army that wins a battle mends that turn; a Candlewake army at flame 2 or
+more mends even on the march.
+
+**A captured fort recruits after one turn, on.** Taken on turn 7, it recruits from turn 9. The wait was 2 turns; the report counted the current turn and so said "in 3 turns". Number:
+`FortData.CAPTURE_WAIT`.
+
+**How they play** (computer against computer, games of three, 120 each, win by land on, harvest as shipped; luck moves a win rate about 4 points and battles about half a battle):
+
+| | wins Crown / Clans / Candlewake (25-42%) | rival battles a game | last third: turns without one | median length |
+|---|---|---|---|---|
+| the old game | 35.8 / 25.8 / 37.5 | 9.1 | 53% | 25 |
+| healing 15% / 7%, old fort wait | 37.5 / 20.0 / 40.0 | 7.5 | 59% | 23 |
+| fort wait 1, no healing | 35.3 / 20.2 / 43.7 | 8.1 | 56% | 24 |
+| both, healing 15% / 7% | 40.8 / 16.7 / 42.5 | 8.4 | 56% | 25 |
+| **both, healing as it is now, a bolder computer** | **35.6 / 22.9 / 39.0** | **8.6** | **58%** | 25 |
+
+The Clans are still 2 points under their floor, and the end of a game is no livelier than it was. No duels have been run on any of these yet, and no person or fresh player has tried them for this log.
+
+**Upkeep** is built and off (`rules/upkeep_rules.gd`); its bench is running.
+
 ## What is and is not in this branch (checked 12-22 against every branch on GitHub)
 
 Everything on GitHub is in this branch, except what this table says and the interface-looks lane that started from it tonight (`claude/ascendant-factionui-1222`).

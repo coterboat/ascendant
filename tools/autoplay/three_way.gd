@@ -71,7 +71,9 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	options["head_gold"] = head
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
 	var curve := []  # 12-23, the snowball: after each turn, for each faction in FACTIONS order, [provinces, its fighters, what they cost, its income]
+	var fights := []  # battles each turn, anyone's: a game that goes quiet is a dull one
 	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		fights.append(events.filter(func(e): return WickRules.BATTLE_TYPES.has(String(e.get("type", "")))).size())
 		curve.append(FACTIONS.map(func(fid): return _standing(state, fid)))
 		for e in events:
 			if String(e.get("type", "")) == LandWin.LEAD:
@@ -86,7 +88,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"by_land": r.get("by_land", false), "race": race,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}), "curve": curve, "head": ahead,
+		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),

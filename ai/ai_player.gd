@@ -1380,7 +1380,7 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 			return dead
 	elif _wick.against and _wick.bury_here(g):
 		return here
-	var rest := _rest_step(g, capture)
+	var rest := _rest_step(g, capture, is_main, objective)
 	if not rest.is_empty():
 		return rest
 	if not capture.is_empty():
@@ -1419,15 +1419,24 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 const REST_HURT := 0.5
 const REST_DONE := 0.25
 const REST_REACH := 2
+## How readily it rests: "" never, "wary" the numbers above, "bold" (as it plays: the liveliest of the three with a gentle mending) only when REST_BOLD_HURT is missing, back in the field below REST_BOLD_DONE, and never
+## the main army next door to what it marches on. The owner, 12-23: "never fights a battle it knows it will lose... it will just retreat. Forever and be
+## boring." The bench sets it (ASCENDANT_RESTS).
+const REST_BOLD_HURT := 0.65
+const REST_BOLD_DONE := 0.4
+static var resting := "bold"
 
-func _rest_step(g: Dictionary, capture: String) -> String:
-	if not MendRules.on(_state):
+func _rest_step(g: Dictionary, capture: String, is_main: bool = false, objective: String = "") -> String:
+	if not MendRules.on(_state) or resting.is_empty():
+		return ""
+	var bold := resting == "bold"
+	if bold and is_main and not objective.is_empty() and _d(String(g.loc), objective) <= 1:
 		return ""
 	var hurt := _missing_health(g.armies)
 	var here: String = g.loc
 	var ours := func(pid: String) -> bool: return _state.find_province(pid).owner == _fid and not SiegeRules.is_besieged(_state, pid)
 	var fort := func(pid: String) -> bool: return ours.call(pid) and MendRules._fort(_state.find_province(pid))
-	if hurt < (REST_DONE if fort.call(here) else REST_HURT):
+	if hurt < ((REST_BOLD_DONE if bold else REST_DONE) if fort.call(here) else (REST_BOLD_HURT if bold else REST_HURT)):
 		return ""
 	if not capture.is_empty() and _threats_to(capture).is_empty():
 		return ""

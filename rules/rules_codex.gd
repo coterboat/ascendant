@@ -645,8 +645,8 @@ const ENTRIES := {
 	"rest": {
 		"title": "Rest",
 		"text": "In a turn an army neither marches nor fights, it rests, and each of its wounded units and its commander mend: %d%% of their full health in a fort of yours," % MendData.FORT_PCT
-			+ " %d%% on your own open land, rounded up." % MendData.LAND_PCT
-			+ " So a badly hurt unit needs four or five turns in a fort, and about twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
+			+ " and the same on your own open land but only every second turn. It is rounded up."
+			+ " So a badly hurt unit needs about six turns in a fort, and twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
 			+ " Everything else that heals adds to this and needs no rest: a ruler's own healing, Mending Light, blessings, Feast of Victory, and the paths' Hallowed Land and Forges."
 			+ " The Free Holds' garrisons never mend. An army's card says how much it will mend this turn with your orders as they stand, or why it won't.",
 	},
@@ -658,7 +658,7 @@ const ENTRIES := {
 	"rest_hunt": {
 		"faction": "beasts",
 		"title": _LEVERS.hunt.name,
-		"text": "One rule of resting that is theirs alone: " + _LEVERS.hunt.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.hunt.pct,
+		"text": "The Clans' own way to mend: " + _LEVERS.hunt.text + " Each wounded fighter gets back %d%% of its full health, rounded up. It adds to whatever else heals them, and the battle report says how much it was. See Rest." % _LEVERS.hunt.pct,
 	},
 	"rest_warm_wax": {
 		"faction": "candlewake",
