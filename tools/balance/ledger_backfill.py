@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Backfills the balance ledger from the game rows the lanes filed before it existed (12-22 and 12-23).
 
-   python3 tools/balance/ledger_backfill.py BRANCH [BRANCH ...]      e.g. origin/claude/ascendant-pace-1222
+   python3 tools/balance/ledger_backfill.py BRANCH [BRANCH ...]      game rows; e.g. origin/claude/ascendant-pace-1222
+   python3 tools/balance/ledger_backfill.py duels BRANCH [...]       duel reports (pairs.gd's tables filed as .md): a line a pairing
+   python3 tools/balance/ledger_backfill.py maps                     correcting lines where a lane's log states a map outright
 
 Reads every .jsonl and .jsonl.gz under docs/bench-1222/ and balance-cache/ on each branch, straight from git. A file is one line
 of the ledger; the same file on several branches (the lanes merge each other) is taken once, from the first branch given that
@@ -58,7 +60,82 @@ def slug_env(slug):
     return env
 
 
+# Maps a lane's log states outright for folders whose game rows carry no map. Added as correcting lines (the ledger is
+# append-only): the same games, the map, and a note that says where it is stated.
+STATED_MAPS = [
+    ("docs/bench-1222/techtree/", "noonfork", "docs/cloud-run-1222-techtree.md: \"Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: docs/bench-1222/techtree/\""),
+    ("docs/bench-1222/provdef/trace/", "noonfork", "docs/cloud-run-1222-provdef.md: \"One map: Noonfork. Games of three, seeds 1-120 ... each row played through the tracer\""),
+]
+# Where a duel report's map is certain: the pace lane's own log, or the file's own name. Every other duel report: "unknown".
+REPORT_MAPS = [
+    ("docs/bench-1222/pace/", "isle", {"ASCENDANT_PACE": "standard"}, {}, "map and pace from the pace lane's log (the Twin Isle, Standard)"),
+    ("pairs_twin_isle", "isle", None, {}, "map from the file's name"),
+    ("lineup-play-51d9429/duels-medium", ledger.UNKNOWN, None, {"land": "generated", "land_size": "medium"},
+     "a generated medium land a game, by the file's name and the neutrals lane's word; the land family's id is not stated"),
+]
+
+
+def backfill_reports(refs):
+    """Duel reports (pairs.gd's pair matrix, filed as .md): one line a pairing, from_report true."""
+    seen, added = set(), 0
+    for ref in refs:
+        for entry in git("ls-tree", "-r", ref, "--", "docs/bench-1222").splitlines():
+            meta, path = entry.split("\t", 1)
+            blob = meta.split()[2]
+            if not path.endswith(".md") or blob in seen:
+                continue
+            seen.add(blob)
+            text = git("show", "%s:%s" % (ref, path), raw=True).decode("utf8", "replace")
+            if "The pair matrix" not in text:
+                continue
+            map_id, env, cond, note = ledger.UNKNOWN, ledger.UNKNOWN, {}, ""
+            for needle, m, e, c, n in REPORT_MAPS:
+                if needle in path:
+                    map_id, env, cond, note = m, (e if e is not None else ledger.UNKNOWN), c, n
+            when = git("log", "-1", "--format=%cI", ref, "--", path) or ledger.UNKNOWN
+            code = {"commit": ledger.UNKNOWN, "code": ledger.UNKNOWN, "data_version": ledger.UNKNOWN, "branch": ref.replace("origin/", ""),
+                    "dirty": ledger.UNKNOWN}
+            parts = path.split("/")
+            for label, results, seeds, says in ledger.duel_report_results(text):
+                line = ledger.report_line(label, results, seeds, says, map_id, env, code, when,
+                                          {"ref": ref, "path": path, "folder": "/".join(parts[2:-1]), "when_is": "the commit that last touched the file"},
+                                          extra_conditions=cond, note=note)
+                if ledger.append(line, os.environ.get("BALANCE_LEDGER") or None):
+                    added += 1
+    print("duel reports: %d lines added" % added)
+
+
+def correct_maps(refs):
+    """Correcting lines for game-row files whose map a lane's log states outright (STATED_MAPS)."""
+    have = ledger.read_ledger(os.environ.get("BALANCE_LEDGER") or None)
+    fixed = {l["games_hash"] for l in have if str(l.get("note", "")).startswith("corrects")}
+    added = 0
+    for old in have:
+        path = old.get("origin", {}).get("path", "")
+        if old.get("map") != ledger.UNKNOWN or old.get("from_report") or old["games_hash"] in fixed:
+            continue
+        for prefix, map_id, where in STATED_MAPS:
+            if path.startswith(prefix):
+                ref = old["origin"]["ref"]
+                games = [g for g in rows_of(ref, path) if isinstance(g.get("seats"), list) and "winner" in g]
+                line = ledger.make_line(games, map_id, env=old.get("env"), tier=old.get("tier"), source="backfill", when=old.get("when"),
+                                        code={k: old.get(k) for k in ("commit", "code", "data_version", "branch", "dirty")},
+                                        note="corrects the map of the earlier line for these games; stated in " + where, origin=old["origin"], fresh=len(games))
+                del line["played_now"]
+                with open(os.environ.get("BALANCE_LEDGER") or ledger.LEDGER, "a") as f:
+                    f.write(json.dumps(line, sort_keys=True, separators=(",", ":")) + "\n")
+                fixed.add(old["games_hash"])
+                added += 1
+    print("maps stated in a lane's log: %d correcting lines added" % added)
+
+
 def main(refs):
+    if refs and refs[0] == "duels":
+        backfill_reports(refs[1:])
+        return 0
+    if refs and refs[0] == "maps":
+        correct_maps(refs[1:])
+        return 0
     seen, added, skipped = set(), 0, []
     for ref in refs:
         listing = git("ls-tree", "-r", ref, "--", "docs/bench-1222", "balance-cache").splitlines()

@@ -42,6 +42,11 @@ winner was never behind on land), `rival_battles` (median a game), `quiet_last_t
 `out_first` (how often each faction was the first to fall), `leader12` (games reaching turn 12, and how many the land leader of
 turn 12 won), `at10` and `at20` (mean land and income by faction at those turns, and how many games reached them), `problems`.
 
+Duels are lines like any other (`players` 2, `label` the pairing, `faction_seat` the split by seat). A line with
+`from_report: true` was read from a filed duel report, not from the games: its wins are whole numbers only where the report's
+rounded share fits exactly one count (else null, with `share_reported`), it has `median_decisive_turns` instead of
+`median_turns`, and everything a report does not hold is null.
+
 ## What the conditions do and do not cover
 
 - **Covered by itself:** anything that is a switch of the bench (`env`) or a flag of the game (`conditions`), present or future.

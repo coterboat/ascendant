@@ -199,6 +199,87 @@ def make_line(games, map_id, env=None, tier=UNKNOWN, label="", source="check", c
     return line
 
 
+# --- duel reports (pairs.gd's pair matrix, as the lanes filed it: a table, not the games) ---------------------------------------
+
+REPORT_NAMES = {"Aurel Crown": "kingdom", "Thornmane Clans": "beasts", "Candlewake": "candlewake"}
+
+
+def _count_from_share(pct, n):
+    """The one whole number of wins that a rounded percentage of n games can mean, or None when more than one fits."""
+    fits = [k for k in range(n + 1) if n and int(round(100.0 * k / n)) == pct or (n and int(100.0 * k / n + 0.5) == pct)]
+    fits = sorted(set(fits))
+    return fits[0] if len(fits) == 1 else None
+
+
+def duel_report_results(text):
+    """The pairings of a pair-matrix report (markdown), each as the results half of a line: [(label, results, seeds, says)].
+    A report holds counts and a rounded win share, not the games: wins are set only where the share fits one whole number,
+    and what a report does not hold (length of every game, decided turn, battles) is None."""
+    import re
+    head = re.search(r"### The pair matrix[^:]*: (.*?)(?:, seeds (\d+-\d+))?\s*$", text, re.M)
+    says = head.group(1).strip() if head else UNKNOWN
+    seeds = head.group(2) if head and head.group(2) else UNKNOWN
+    out = []
+    cur = None
+    for raw in text.splitlines():
+        cells = [c.strip() for c in raw.strip().strip("|").split("|")]
+        if len(cells) < 7 or not raw.strip().startswith("|"):
+            continue
+        m = re.match(r"\*\*(.+?) - (.+?)\*\* \(both orders\)", cells[0])
+        share = re.match(r"(.+?) (\d+)%", cells[3])
+        if m and share and m.group(1) in REPORT_NAMES and m.group(2) in REPORT_NAMES:
+            a, b = REPORT_NAMES[m.group(1)], REPORT_NAMES[m.group(2)]
+            games, decisive = int(cells[1]), int(cells[2])
+            cur = {"a": a, "b": b, "games": games, "decisive": decisive, "share": int(share.group(2)), "draws": int(cells[4]),
+                   "unfinished": int(cells[5]), "median": float(cells[6]) if cells[6].replace(".", "").isdigit() else None, "seats": {}}
+            out.append(cur)
+            continue
+        m = re.match(r"(.+?) first, (.+?) second", cells[0])
+        if m and cur and share and m.group(1) in REPORT_NAMES:
+            first = REPORT_NAMES[m.group(1)]
+            who = REPORT_NAMES.get(share.group(1))
+            games, decisive = int(cells[1]), int(cells[2])
+            k = _count_from_share(int(share.group(2)), decisive)
+            cur["seats"][first] = {"games": games, "decisive": decisive, "wins_of": who, "wins": k, "share": int(share.group(2))}
+    res = []
+    for p in out:
+        a, b = p["a"], p["b"]
+        sa, sb = p["seats"].get(a), p["seats"].get(b)  # a seated first; b seated first: both give a's wins
+        wins = None
+        faction_seat = None
+        by_seat = None
+        if sa and sb and sa["wins"] is not None and sb["wins"] is not None and sa["wins_of"] == a and sb["wins_of"] == a:
+            wa1, wa2 = sa["wins"], sb["wins"]
+            wins = {a: wa1 + wa2, b: (sa["decisive"] - wa1) + (sb["decisive"] - wa2)}
+            faction_seat = {a: {"1": [wa1, sa["games"]], "2": [wa2, sb["games"]]},
+                            b: {"1": [sb["decisive"] - wa2, sb["games"]], "2": [sa["decisive"] - wa1, sa["games"]]}}
+            by_seat = {"1": wa1 + (sb["decisive"] - wa2), "2": wa2 + (sa["decisive"] - wa1)}
+        elif _count_from_share(p["share"], p["decisive"]) is not None:
+            k = _count_from_share(p["share"], p["decisive"])
+            wins = {a: k, b: p["decisive"] - k}
+        results = {"games": p["games"], "players": 2, "wins": wins if wins else {a: None, b: None}, "played": {a: p["games"], b: p["games"]},
+                   "wins_by_seat": by_seat, "faction_seat": faction_seat, "decisive": p["decisive"], "draws": p["draws"],
+                   "unfinished": p["unfinished"], "by_land": None, "median_turns": None, "median_decisive_turns": p["median"],
+                   "out_first": None, "problems": None, "decided": None, "rival_battles": None, "quiet_last_third": None,
+                   "leader12": None, "at10": None, "at20": None, "share_reported": {a: p["share"]}}
+        res.append(("%s v %s" % (a, b), results, seeds, says))
+    return res
+
+
+def report_line(label, results, seeds, says, map_id, env, code, when, origin, extra_conditions=None, note=""):
+    """A ledger line for one pairing of a duel report (source "backfill", from_report true)."""
+    cond = {"report_says": says}
+    cond.update(extra_conditions or {})
+    key = json.dumps([label, seeds, results["games"], results["decisive"], results["share_reported"], results["unfinished"],
+                      results["median_decisive_turns"], results["faction_seat"]], sort_keys=True)
+    line = {"v": SCHEMA, "when": when, "source": "backfill", "backfilled": True, "from_report": True, "tier": UNKNOWN, "label": label,
+            "map": map_id, "seeds": seeds, "seat_rotation": "2 seat orders" if results["faction_seat"] else UNKNOWN,
+            "games_hash": "r" + hashlib.sha1(key.encode()).hexdigest()[:15], "env": env, "conditions": cond, "stopped_early": False,
+            "note": note, "origin": origin, "results": results}
+    line.update(code)
+    return line
+
+
 def read_ledger(path=None):
     path = path or LEDGER
     if not os.path.exists(path):
