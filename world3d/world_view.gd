@@ -169,24 +169,24 @@ func _build_ground() -> void:
 			gmat.set_shader_parameter("mean_" + t, _mean_colour(tex))
 	gmat.set_shader_parameter("grain_tex", ImageTexture.create_from_image(plan_of(terrain)["grain"]))
 	gmat.set_shader_parameter("origin", Terrain3D.ORIGIN)
-	gmat.set_shader_parameter("extent", Terrain3D.EXTENT)
+	gmat.set_shader_parameter("extent", terrain.extent)
 	gmat.set_shader_parameter("cell", terrain.cell)
 	_push_sweeps()
 	var pm := PlaneMesh.new()
-	pm.size = Terrain3D.EXTENT
+	pm.size = terrain.extent
 	pm.subdivide_width = terrain.w - 1
 	pm.subdivide_depth = terrain.h - 1
 	ground = MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = pm
 	ground.material_override = gmat
-	var c: Vector2 = Terrain3D.ORIGIN + Terrain3D.EXTENT * 0.5
+	var c: Vector2 = Terrain3D.ORIGIN + terrain.extent * 0.5
 	ground.position = Vector3(c.x, 0.0, c.y)
 	## the ground doesn't shadow itself: the light ramp's bands model the hills (and a vertex-raised
 	## plane in its own shadow map acnes into a dark, dull land); it still receives every shadow
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ground.custom_aabb = AABB(Vector3(-Terrain3D.EXTENT.x * 0.5, terrain.lo - 2.0, -Terrain3D.EXTENT.y * 0.5),
-		Vector3(Terrain3D.EXTENT.x, terrain.hi - terrain.lo + 4.0, Terrain3D.EXTENT.y))
+	ground.custom_aabb = AABB(Vector3(-terrain.extent.x * 0.5, terrain.lo - 2.0, -terrain.extent.y * 0.5),
+		Vector3(terrain.extent.x, terrain.hi - terrain.lo + 4.0, terrain.extent.y))
 	add_child(ground)
 
 
@@ -198,7 +198,7 @@ func _build_water() -> void:
 	wmat.set_shader_parameter("wave_a", _waves(11))
 	wmat.set_shader_parameter("wave_b", _waves(23))
 	wmat.set_shader_parameter("origin", Terrain3D.ORIGIN)
-	wmat.set_shader_parameter("extent", Terrain3D.EXTENT)
+	wmat.set_shader_parameter("extent", terrain.extent)
 	var wm := PlaneMesh.new()
 	wm.size = Vector2(12000, 12000)
 	water = MeshInstance3D.new()
@@ -436,7 +436,7 @@ func set_wake(look: Dictionary) -> void:
 			mat.set_shader_parameter("prop_wake", wake_tex)
 			mat.set_shader_parameter("prop_data_n", gmat.get_shader_parameter("data_n"))
 			mat.set_shader_parameter("prop_origin", Terrain3D.ORIGIN)
-			mat.set_shader_parameter("prop_extent", Terrain3D.EXTENT)
+			mat.set_shader_parameter("prop_extent", terrain.extent)
 			mat.set_shader_parameter("prop_melts", melts)
 			mat.set_shader_parameter("prop_drips", drips)
 			mat.set_shader_parameter("melt_pivot", Vector3(box.get_center().x, box.position.y, box.get_center().z))
@@ -676,7 +676,7 @@ func _wire_prop_fog() -> void:
 		pm.set_shader_parameter("prop_data_n", gmat.get_shader_parameter("data_n"))
 		pm.set_shader_parameter("prop_vision", vision_tex)
 		pm.set_shader_parameter("prop_origin", Terrain3D.ORIGIN)
-		pm.set_shader_parameter("prop_extent", Terrain3D.EXTENT)
+		pm.set_shader_parameter("prop_extent", terrain.extent)
 		pm.set_shader_parameter("prop_look_tone", looks["look_tone"]) ## UX-2: the props wear the ground's looks
 		pm.set_shader_parameter("prop_look_lift", looks["look_lift"])
 		pm.set_shader_parameter("prop_lens", lens_tex) ## UX-7: and its lens
@@ -959,9 +959,9 @@ static func plan_props(t, villages: Array = []) -> Dictionary:
 	var rocks: Array = []
 	var step := 4.6
 	var y := Terrain3D.ORIGIN.y + step * 0.5
-	while y < Terrain3D.ORIGIN.y + Terrain3D.EXTENT.y:
+	while y < Terrain3D.ORIGIN.y + t.extent.y:
 		var x := Terrain3D.ORIGIN.x + step * 0.5
-		while x < Terrain3D.ORIGIN.x + Terrain3D.EXTENT.x:
+		while x < Terrain3D.ORIGIN.x + t.extent.x:
 			var p := Vector2(x + rng.range01(-0.45, 0.45) * step, y + rng.range01(-0.45, 0.45) * step)
 			x += step
 			var c: float = t.coast_at(p)

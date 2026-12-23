@@ -73,6 +73,7 @@ static func create_provinces(map_id: String = "") -> Array[Province]:
 		province.neighbors = p.neighbors.duplicate()
 		province.is_capital = p.is_capital
 		province.has_fort = p.has_fort
+		province.prize = String(p.get("prize", ""))  # 12-22: a map that names its own prizes (NeutralData)
 		provinces.append(province)
 	return provinces
 
