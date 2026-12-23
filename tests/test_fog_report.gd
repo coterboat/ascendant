@@ -42,7 +42,7 @@ func _samples(s: GameState) -> Array:
 		"province_rule": "wild_spreads", "opens_mandate": "deep_roots", "forswears": "", "turn": 9})
 	with.call("wild_spread", ["deepwood"], [CLANS], [], {"province": "deepwood", "from_terrain": "plains", "terrain": "forest", "grown_from": ["wildmoor"]})
 	with.call("fort_built", ["ebonpeak"], [CLANS], [], {"level": 1, "walls": 3, "recruits": 2, "recruit_from": 6, "province": "ebonpeak"})
-	for t in ["order_rejected", "sacrificed", "recruited", "income", "research_gained", "research_done", "mending", "ruler_healed",
+	for t in ["order_rejected", "sacrificed", "recruited", "income", "research_gained", "research_done", "mending", "mended", "ruler_healed",
 			"path_healed", "raided", "walls_repaired", "construction_started", "construction_halted", "storm_called_off",
 			"sally_called_off", "sally_found_nothing", "a_future_event",
 			"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded"]:  # ARM-1 musters: the owner's alone
@@ -158,6 +158,30 @@ func test_every_event_type_follows_the_audience_table() -> void:
 	for e in land_events:
 		for v in [CROWN, CLANS, "candlewake"]:
 			_expect(e, v, FogRules.filter_events([e], v, three, three), three)
+		types[String(e.type)] = true
+	# 12-22 (province defense): a paid raise is its owner's alone; a rival reads the new level off the province where it sees it.
+	var levied := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true}, {}, [])
+	var raised := TurnResolver.resolve(levied, {CROWN: [DefendOrder.new(levied.find_faction(CROWN).capital)]}, 8)
+	for e in raised.events.filter(func(e): return String(e.type) == "defense_raised"):
+		for v in Kit.SEATS:
+			_expect(e, v, FogRules.filter_events([e], v, levied, raised.new_state), levied)
+		types[String(e.type)] = true
+	# Design B (off): beating a levy contests the province; the two it concerns are told.
+	var delayed := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true, "defense_delay": true}, {}, [])
+	var gate := delayed.find_province("westwatch")
+	gate.owner = CROWN
+	gate.defense = 1
+	var raider := Army.new()
+	raider.id = delayed.new_army_id(CLANS)
+	raider.owner = CLANS
+	raider.location = "stonegate"
+	for i in 6:
+		raider.units.append(Unit.new(delayed.find_faction(CLANS).unit_types[0], CLANS))
+	delayed.armies.append(raider)
+	var contested := TurnResolver.resolve(delayed, {CLANS: [MoveOrder.new(raider.id, "westwatch")]}, 8)
+	for e in contested.events.filter(func(e): return String(e.type) == "province_contested"):
+		for v in Kit.SEATS:
+			_expect(e, v, FogRules.filter_events([e], v, delayed, contested.new_state), delayed)
 		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)

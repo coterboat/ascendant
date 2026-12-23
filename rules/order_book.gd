@@ -137,7 +137,7 @@ func clear() -> void:
 ## Whether `order` is a placed order: it has a place on the board and a number (a march, recruit, fortify, storm or sally, ritual,
 ## muster). The realm orders (research, spellbook, mandate: one a turn, no place) have none.
 static func is_placed(order) -> bool:
-	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is SiegeOrder \
+	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is DefendOrder or order is SiegeOrder \
 		or order is CastOrder or order is MusterOrder
 
 
@@ -215,12 +215,12 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 			if o is MoveOrder:
 				ordered[o.army_id] = true
 		return TurnResolver.check_move(board, faction_id, order, ordered)
-	if order is RecruitOrder or order is FortifyOrder:
+	if order is RecruitOrder or order is FortifyOrder or order is DefendOrder:
 		# Recruits and Fortify orders (M3c) share one gold pool, paid in the order given; gold-paid casts (M5-5)
 		# reserve theirs first (the running budget).
 		var recruits := []
 		for o in existing:
-			if o is RecruitOrder or o is FortifyOrder:
+			if o is RecruitOrder or o is FortifyOrder or o is DefendOrder:
 				recruits.append(o)
 		recruits.append(order)
 		var last: Dictionary = TurnResolver.price_recruits(board, faction_id, recruits, null,
@@ -244,7 +244,7 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		return SiegeRules.check_siege_order(board, faction_id, order, moves, given)
 	if order is ResearchOrder:
 		# M4: one per turn, but a new one replaces the queued one (submit), so only the rule is checked here.
-		return AscensionRules.check_research(board, faction_id, order.node_id)
+		return AscensionRules.check_research_order(board, faction_id, order)
 	return {"code": "unknown_order", "reason": "That is not an order this game knows. Orders are moves, recruits, sacrifices and research."}
 
 
@@ -371,6 +371,8 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 		return "Recruit %s at %s" % [unit, TurnResolver._province_name(state, f.capital) if f else "your capital"]
 	if order is FortifyOrder:  # M3c
 		return "Fortify %s" % TurnResolver._province_name(state, order.province)
+	if order is DefendOrder:  # 12-22
+		return "Raise defense at %s" % TurnResolver._province_name(state, order.province)
 	if order is SiegeOrder:  # M3c
 		if order.is_storm():
 			return "Storm of %s" % TurnResolver._province_name(state, order.province)
@@ -379,7 +381,8 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 	if order is SacrificeOrder:
 		return "Sacrifice for %s" % RulerRules.mandate_name(order.mandate_id)
 	if order is ResearchOrder:
-		return "Research %s" % AscensionRules.node_name(order.node_id)
+		return "Research %s" % AscensionRules.node_name(order.node_id) if order.queue.is_empty() \
+			else "Research %s, then %s" % [AscensionRules.node_name(order.node_id), AscensionRules.queue_names(order.queue)]
 	if order is CastOrder:  # M5-5
 		var where := " on %s" % TurnResolver._province_name(state, order.target) if not order.target.is_empty() else ""
 		return "Cast %s%s" % [MagicRules.spell_name(order.ritual), where]
@@ -449,9 +452,15 @@ static func order_from_dict(data: Dictionary, errors = null):
 		"sacrifice":
 			return SacrificeOrder.new(str(data.get("mandate", "")))
 		"research":
-			return ResearchOrder.new(str(data.get("node", "")), bool(data.get("auto", false)))
+			var research := ResearchOrder.new(str(data.get("node", "")), bool(data.get("auto", false)))
+			if data.get("then") is Array:  # 12-22: the queue behind the target
+				research.sets_queue = true
+				research.queue = Serial.to_string_array(data.get("then"))
+			return research
 		"fortify":  # M3c
 			return FortifyOrder.new(str(data.get("province", "")))
+		"defend":  # 12-22: province defense
+			return DefendOrder.new(str(data.get("province", "")))
 		"siege":  # M3c
 			var action := str(data.get("action", ""))
 			var target := str(data.get("province", "")) if action == SiegeOrder.STORM else str(data.get("army", ""))
@@ -513,7 +522,7 @@ func _replace_spellbook(state: GameState, faction_id: String) -> Array:
 ## as the recruitment phase would refuse them. Returns what it dropped, as last_dropped() reports it.
 func _recheck_engines(state: GameState, faction_id: String) -> Array:
 	var all: Array = _orders.get(faction_id, [])
-	var paid := all.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var paid := all.filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 	if paid.is_empty() or not state.sieges:
 		return []
 	var board := RulerRules.state_after_orders(state, faction_id, all)

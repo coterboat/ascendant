@@ -22,6 +22,12 @@ var siege_since: int = 0  # the turn (as players count) the current siege began;
 var owned_since: int = 0  # the turn its owner took it; 0 for owners from the start and for neutral provinces
 var lost: Dictionary = {}  # {} or {"faction", "owned_since", "turn"}: who lost it last, for the retake rule
 
+# --- province defense (12-22, DefenseRules): only in a game with GameState.defense, and only saved there ---
+var defense: int = 0  # the levy's level, 0..DefenseData.CAP; DefenseData.UNKNOWN (-1) in a view that can't see it
+## Design B (DefenseRules.delays, off): {} or {"faction", "turn"}: who beat the levy here and on which turn; it takes the province at
+## the end of the next turn if its army still stands here alone. Saved only when set.
+var contested: Dictionary = {}
+var defense_wait: int = 0  # quiet turns counted toward the next level of natural growth, under DefenseData.GROW_TURNS
 # --- 12-22 (NeutralData, NeutralRules): saved only when set, so every other game saves exactly as before ---
 var hold: String = ""  # the kind of neutral holder it started under ("toll", "den", "town", "noonwatch"; "" a Free Hold)
 var prize: String = ""  # its prize (a NeutralData.PRIZES id: a Noonmark), "" for none
@@ -43,7 +49,7 @@ static func describe(stat: String) -> String:
 
 ## `sieges` (GameState.to_dict passes GameState.sieges) adds the fort and siege fields; without it they are
 ## left out, so a game without sieges saves exactly as before.
-func to_dict(sieges: bool = false) -> Dictionary:
+func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 	var d := {
 		"id": id,
 		"name": name,
@@ -72,6 +78,11 @@ func to_dict(sieges: bool = false) -> Dictionary:
 		d["siege_since"] = siege_since
 		d["owned_since"] = owned_since
 		d["lost"] = lost.duplicate()
+	if with_defense:
+		d["defense"] = defense  # 12-22: only a game with province defense carries the keys
+		d["defense_wait"] = defense_wait
+		if not contested.is_empty():
+			d["contested"] = contested.duplicate()
 	return d
 
 ## Returns null when a field has the wrong type, with a plain-language reason in `errors` (Serial
@@ -100,14 +111,14 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	if fort_by == null:
 		return null
 	p.fort_by = String(fort_by)
-	for key in ["works", "lost"]:
+	for key in ["works", "lost", "contested"]:
 		var group = Serial.expect(data, key, TYPE_DICTIONARY, errors, who, {})
 		if group == null:
 			return null
 		p.set(key, _int_fields(group, ["to", "left", "turn", "owned_since"]))
 	p.guard = Serial.to_int(data.get("guard", 0))
 	p.grown = Serial.to_int(data.get("grown", 0))
-	for key in ["fort_level", "walls", "siege_since", "owned_since"]:
+	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p
 

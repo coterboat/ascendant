@@ -400,6 +400,10 @@ func describe_order(faction_id: String, order) -> String:
 			return "Recruit %s with %s for %d gold." % [ut.name, RulerRules.current_name(board, faction_id), price]
 		var where := TurnResolver.recruit_at(board, faction, order)  # M3c: a recruit at a fort names it
 		return "Recruit %s at %s for %d gold." % [ut.name, TurnResolver._province_name(board, faction.capital if where.is_empty() else where), price]
+	if order is DefendOrder:  # 12-22: province defense
+		var dp := board.find_province(order.province)
+		return "Raise the defense of %s by 1 for %d gold (to %d next turn)." % [TurnResolver._province_name(board, order.province),
+			DefenseData.COST, DefenseRules.next_level(board, dp, 1) if dp != null else 1]
 	if order is FortifyOrder:  # M3c
 		var to := SiegeRules.fortify_level(board, order.province)
 		return "Fortify %s: build %s there for %d gold (%d turns of work)." % [TurnResolver._province_name(board, order.province),
@@ -575,6 +579,33 @@ func queue_research(node_id: String) -> String:
 	return queue_order(ResearchOrder.new(node_id))
 
 
+## 12-22 research queue: the current player's whole research plan in one order: `plan`[0] becomes the target and the rest
+## waits behind it, in order (ResearchOrder.for_plan; AscensionRules.check_research_order). "" when accepted. An empty plan
+## is refused: research always saves toward something once it has started.
+func queue_research_plan(plan: Array) -> String:
+	if plan.is_empty():
+		return "A research plan needs at least one thing to research."
+	return queue_order(ResearchOrder.for_plan(plan))
+
+
+## The current player's research plan as it stands with the orders given so far: [target, then the queue] (AscensionRules.plan).
+func research_plan() -> Array:
+	if _phase != Phase.ORDERS:
+		return []
+	return AscensionRules.plan(_state, current_player(), current_orders())
+
+
+## Adds `node_id` to the end of the current player's research plan. "" when accepted, otherwise why not.
+func enqueue_research(node_id: String) -> String:
+	var why := _not_ordering("queue research")
+	if not why.is_empty():
+		return why
+	var check := AscensionRules.check_enqueue(_state, current_player(), node_id, current_orders())
+	if not check.is_empty():
+		return String(check.reason)
+	return queue_research_plan(research_plan() + [node_id])
+
+
 func queue_move(army_id: String, to: String) -> String:
 	return queue_order(MoveOrder.new(army_id, to))
 
@@ -587,6 +618,11 @@ func queue_recruit(unit_type_id: String) -> String:
 ## sally by `army_id` (tied to the relief army `relief_id` when it is given). "" when accepted.
 func queue_fortify(province_id: String) -> String:
 	return queue_order(FortifyOrder.new(province_id))
+
+
+## 12-22 (games with province defense): queue a Defend order for `province_id`. "" when accepted.
+func queue_defend(province_id: String) -> String:
+	return queue_order(DefendOrder.new(province_id))
 
 
 func queue_storm(province_id: String) -> String:

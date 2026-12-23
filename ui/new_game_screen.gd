@@ -119,9 +119,15 @@ const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out o
 ## The land win (LandWin): a rule of its own for games of three. Whether a new one starts with it ticked: docs/cloud-run-1221.md has the
 ## numbers, and the choice is the owner's (one word here changes it).
 const LAND_WIN_DEFAULT := true
+## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules), ticked by default on this branch: the owner asked
+## for them. false here is the main line's game.
+const OFFICERS_DEFAULT := true
+const OFFICERS_LINE := "Hired commanders"
 ## 12-22 (docs/cloud-run-1222-neutrals.md): the set of neutral holders a new game starts on (a NeutralData.SETS id). "" is the game
 ## as it ships; the owner switches to "varied" in the picker under Independents until he has decided.
 const NEUTRALS_DEFAULT := ""
+## 12-23: caster commanders, unticked until they are benched.
+const CASTERS_DEFAULT := false
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -187,6 +193,19 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
+## 12-22: which province defense (DefenseRules) the game this screen starts plays: DEFENSE_MODES' id. The picker sits on the
+## seed's row (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
+## DefenseRules.DEFAULT says ("levies" or "off"); set_all_systems(false), the basic game, turns it off.
+const DEFENSE_MODES := [
+	["off", "Defence: off", "No levies: an empty province is walked into."],
+	["levies", "Defence: levies", "Every province you own raises a few levy fighters of its own, up to 2, and you can pay 5 gold a level up to 4. They fight whoever marches in."],
+	["strong", "Defence: strong levies", "The same, with tougher levy fighters: a full levy beats a small raid and costs an army real losses."],
+	["delay", "Defence: contested", "Levies, and beating one does not take the province at once: it is contested, and falls a turn later if the attacker still stands there alone."],
+]
+var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
+var defense_picker: OptionButton
+var casters_toggle: CheckBox  # 12-23: caster commanders; counts only with hired commanders and magic
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -201,6 +220,9 @@ var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any ga
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var neutrals_picker: OptionButton  # 12-22: the set of neutral holders (NeutralData.SETS), under the Independents box; NEUTRALS_DEFAULT first shown
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
+var research_picker: OptionButton  # 12-22: "Research: Short" (today's tree) or "Research: Deep" (DeepResearch); Short unless picked
+var upkeep_picker: OptionButton  # 12-23: "Upkeep: off" or "Upkeep: on" (UpkeepRules.TRIAL); off as UpkeepRules.DEFAULT says
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -276,15 +298,71 @@ func config() -> Dictionary:
 		out["independents"] = true
 		if not neutrals().is_empty():
 			out["neutrals"] = neutrals()  # 12-22: only with another set than the game's own, so an old config is what it was
+	if paths_on() or sieges_on() or magic_on() or fog_on() or independents_on():
+		out["healing"] = MendData.default_rules()  # 12-23: the wounded mend when they rest; the bare M1 and M2 games stay byte for byte what they were
+		if upkeep_on():
+			out["upkeep"] = UpkeepRules.TRIAL  # 12-23: only when picked, so a config without it is what it was
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
 		out["land_win"] = true
+	if casters_on():
+		out["casters"] = true  # 12-23
+	if officers_on():
+		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
+	if pace() != PaceData.QUICK and pace_matters():
+		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
+	if defense_on():
+		out["defense"] = true  # 12-22: province defense (DefenseRules)
+		if defense_mode == "strong":
+			out["defense_strong"] = true
+		elif defense_mode == "delay":
+			out["defense_delay"] = true
+	if deep_research():
+		out["deep_research"] = true  # 12-22: Research: Deep (DeepResearch); no key is the game as it was
+	if oath_track():
+		out["oath_track"] = true  # 12-23: Research: Two tracks (the deep trees, the Oath track paid by deeds)
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
 
 
+## 12-22 (docs/design-notes/tech-trees-1222.md): whether Research: Deep is picked. It needs paths, as the pace's research does.
+func deep_research() -> bool:
+	return research_picker != null and research_picker.selected >= 1 and not research_picker.disabled
+
+
+## 12-23: whether Research: Two tracks is picked (it plays the deep trees too).
+func oath_track() -> bool:
+	return research_picker != null and research_picker.selected == 2 and not research_picker.disabled
+
+
+func set_deep_research(on: bool, tracks: bool = false) -> void:
+	if research_picker != null:
+		research_picker.select((2 if tracks else 1) if on else 0)
+		_refresh()
+
+
+## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
+func pace() -> String:
+	return PaceData.DEFAULT if pace_picker == null or pace_picker.selected < 0 else String(PaceData.ORDER[pace_picker.selected])
+
+
+## Whether the pace changes anything in the game as ticked: it sets research costs (paths) and forts' recruits (sieges). Without
+## either the picker is greyed and the config carries no pace.
+func pace_matters() -> bool:
+	return paths_on() or sieges_on()
+
+
+## Picks pace `id`; "" or a name that isn't one picks Quick, the pace of every game from before paces.
+func set_pace(id: String) -> void:
+	pace_picker.select(PaceData.ORDER.find(PaceData.resolve(id)))
+	_refresh()
+
+
+## The pace picker's tooltip: one line a preset.
+static func pace_tooltip() -> String:
+	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return PaceData.line(id))))
 ## 12-22: the set of neutral holders picked (NeutralData.SETS), "" for the game as it ships.
 func neutrals() -> String:
 	return "" if neutrals_picker == null or neutrals_picker.selected < 0 else String(NeutralData.SETS[neutrals_picker.selected])
@@ -468,10 +546,20 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
+	if last_game.has("players"):
+		set_upkeep(not String(last_game.get("upkeep", "")).is_empty())  # 12-23: a rematch keeps the game's choice
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
+	if last_game.has("players"):
+		set_deep_research(true if last_game.get("deep_research", false) else false, true if last_game.get("oath_track", false) else false)  # 12-22: a rematch plays the same research
+		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	set_neutrals(str(last_game.get("neutrals", NEUTRALS_DEFAULT)) if not last_game.is_empty() else NEUTRALS_DEFAULT)  # 12-22: and the same neutrals
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
+	if last_game.has("players"):  # 12-22: a rematch plays the same province defence
+		set_defense_mode(mode_of(last_game))
+	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
+		set_officers(last_game.get("officers", false) == true)
+		casters_toggle.set_pressed_no_signal(last_game.get("casters", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -677,19 +765,81 @@ func independents_on() -> bool:
 	return independents_toggle.button_pressed
 
 
+## 12-23: picks "Upkeep: on" or "Upkeep: off" (UpkeepRules). It counts in any game with a system beyond the rulers, as mending does.
+func set_upkeep(on: bool) -> void:
+	upkeep_picker.select(1 if on else 0)
+	_refresh()
+
+
+func upkeep_on() -> bool:
+	return upkeep_picker != null and upkeep_picker.selected == 1
+
+
+## The upkeep picker's tooltip: the rule, in the numbers it plays.
+static func upkeep_tooltip() -> String:
+	return TooltipText.plain("Upkeep (on trial)", "Off: armies cost nothing to keep. On: big armies cost gold every turn. %s Soldiers are worth what they cost to recruit. It is only ever taken from the turn's income, and nobody deserts." % UpkeepRules.rule_text(UpkeepRules.TRIAL))
+
+
 ## Ticks or clears "Win by land" (LandWin); it counts only with three seats.
 func set_land_win(on: bool) -> void:
 	land_win_toggle.set_pressed_no_signal(on)
+
+
+func set_defense(on: bool) -> void:
+	set_defense_mode("levies" if on else "off")
+
+
+## One of DEFENSE_MODES' ids; anything else is "off".
+func set_defense_mode(mode: String) -> void:
+	defense_mode = "off"
+	for i in DEFENSE_MODES.size():
+		if String(DEFENSE_MODES[i][0]) == mode:
+			defense_mode = mode
+			if defense_picker != null:
+				defense_picker.select(i)
+	if defense_mode == "off" and defense_picker != null:
+		defense_picker.select(0)
+
+
+## The mode a game config plays (its "defense", "defense_strong" and "defense_delay" keys).
+static func mode_of(game_config: Dictionary) -> String:
+	if not game_config.get("defense", false):
+		return "off"
+	if game_config.get("defense_delay", false):
+		return "delay"
+	return "strong" if game_config.get("defense_strong", false) else "levies"
+
+
+func defense_on() -> bool:
+	return defense_mode != "off"
 
 
 func land_win_on() -> bool:
 	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
 
 
+## 12-22: ticks or clears "Hired commanders" (OfficerRules).
+func set_officers(on: bool) -> void:
+	officers_toggle.set_pressed_no_signal(on)
+
+
+func officers_on() -> bool:
+	return officers_toggle.button_pressed
+
+
+## 12-23: caster commanders: only with hired commanders and magic both ticked.
+func casters_on() -> bool:
+	return casters_toggle.button_pressed and officers_on() and magic_on()
+
+
 ## Ticks or clears every system box at once: cleared is the basic game (config() adds no system key).
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
+	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
+	set_defense(on and DefenseRules.DEFAULT)  # 12-22: off with the rest is the basic game as it always was
+	casters_toggle.set_pressed_no_signal(on and CASTERS_DEFAULT)
+	upkeep_picker.select(1 if on and not UpkeepRules.DEFAULT.is_empty() else 0)  # 12-23: the basic game has none
 	_refresh()
 
 
@@ -744,6 +894,14 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	var out := {"players": [human, opponent], "seed": game_seed, "ai": {opponent: DEFAULT_LEVEL}, "builds": builds}
 	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
+	out["healing"] = MendData.default_rules()
+	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
+	if OFFICERS_DEFAULT:
+		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
+	if DefenseRules.DEFAULT:
+		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
+	if not UpkeepRules.DEFAULT.is_empty():
+		out["upkeep"] = UpkeepRules.DEFAULT
 	return out
 
 
@@ -754,7 +912,9 @@ static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
 
 
 func _open_builds() -> void:
+	PaceData.shown = pace()  # 12-22: the Codex quotes the picked pace's numbers
 	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
+	RulesCodex.shown_upkeep = UpkeepRules.TRIAL if upkeep_on() else ""
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
 		build_screen.finished.connect(_on_builds_finished)
@@ -845,6 +1005,11 @@ func _refresh() -> void:
 		paths_toggle.set_pressed_no_signal(false)  # M4-1: paths need rulers
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
+	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
+	if pace_picker != null:
+		pace_picker.disabled = not pace_matters()
+	if research_picker != null:
+		research_picker.disabled = not paths_on()
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -854,6 +1019,9 @@ func _refresh() -> void:
 	var seats := seat_count()
 	for i in seat_boxes.size():
 		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
+	var picked := _all_ids()
+	for i in seat_pickers.size():  # 12-22: each faction picker wears its faction's look (the interface that player will play in)
+		FactionSkin.wear_preview(seat_pickers[i], String(picked[i]) if i < picked.size() else "")
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
 		land_win_toggle.visible = seats > SEAT_COUNT
@@ -1248,6 +1416,14 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
+	# 12-22 (docs/cloud-run-1222-commanders.md): hired commanders; the box sits at the end of the seed's row (below), so the screen grows no taller
+	officers_toggle = CheckBox.new()  # 12-22
+	officers_toggle.name = "OfficersToggle"
+	officers_toggle.text = OFFICERS_LINE
+	officers_toggle.add_theme_font_size_override("font_size", 16)
+	officers_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Hired commanders", RulesCodex.text(OfficerRules.CODEX)), OfficerRules.CODEX)
+	officers_toggle.set_pressed_no_signal(OFFICERS_DEFAULT)
+	CodexLink.attach(officers_toggle, OfficerRules.CODEX, codex_requested.emit)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)
@@ -1304,6 +1480,42 @@ func _build() -> void:
 	new_seed_button.tooltip_text = "Pick a new random seed."
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
+	defense_picker = OptionButton.new()  # 12-22 (docs/cloud-run-1222-provdef.md): which province defence to try
+	defense_picker.name = "DefensePicker"
+	defense_picker.add_theme_font_size_override("font_size", 16)
+	for row in DEFENSE_MODES:
+		defense_picker.add_item(String(row[1]))
+		defense_picker.get_popup().set_item_tooltip(defense_picker.item_count - 1, TooltipText.wrap_text(String(row[2])))
+	defense_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Province defence", RulesCodex.text("province_defense")), "province_defense")
+	defense_picker.item_selected.connect(func(i: int): set_defense_mode(String(DEFENSE_MODES[i][0])))
+	CodexLink.attach(defense_picker, "province_defense", codex_requested.emit)
+	set_defense_mode(defense_mode)
+
+	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seed's row, which has the room at 1280x720 (it costs no height); a line a preset in its tooltip
+	pace_picker = OptionButton.new()
+	pace_picker.name = "PacePicker"
+	pace_picker.add_theme_font_size_override("font_size", 16)
+	for id in PaceData.ORDER:
+		pace_picker.add_item("Pace: %s" % PaceData.pace_name(id))
+	pace_picker.select(PaceData.ORDER.find(PaceData.DEFAULT))
+	pace_picker.tooltip_text = CodexLink.with_link(pace_tooltip(), "pace")
+	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
+	pace_picker.item_selected.connect(func(_i): _refresh())
+	# 12-22 (docs/design-notes/tech-trees-1222.md): the research tree, beside the pace. Today's unless Deep is picked.
+	research_picker = OptionButton.new()
+	research_picker.name = "ResearchPicker"
+	research_picker.add_theme_font_size_override("font_size", 14)
+	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
+	research_picker.add_item("Research: Deep")
+	research_picker.add_item("Research: Two tracks")
+	research_picker.fit_to_longest_item = false  # the row has no room for the longest item at 1280x720; the button is as wide as its pick
+	research_picker.select(0)
+	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.\nTwo tracks (a proposal, the Aurel Crown first): the deep trees, with the Oath, Becoming and Height paid by deeds, not research.\nOn a land of more than 18 provinces, Deep and Two tracks cost more in proportion: half again on 27.", "deep_research")
+	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
+	research_picker.item_selected.connect(func(_i): _refresh())
+	seed_row.add_child(research_picker)  # 12-22/23: on the seed's row, where the pace picker was (the Rules row is full at 1280x720)
+	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seed_row.add_child(pace_picker)  # the play branch: the two pickers that set how long research takes sit together; the Rules row keeps commanders, casters, defence and upkeep
 
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
@@ -1328,6 +1540,13 @@ func _build() -> void:
 		_on_map_picked()
 		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
+	casters_toggle = CheckBox.new()  # 12-23
+	casters_toggle.name = "CastersToggle"
+	casters_toggle.text = "Casters"
+	casters_toggle.add_theme_font_size_override("font_size", 16)
+	casters_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Caster commanders", RulesCodex.text("caster_commanders")), "caster_commanders")
+	casters_toggle.set_pressed_no_signal(CASTERS_DEFAULT)
+	CodexLink.attach(casters_toggle, "caster_commanders", codex_requested.emit)
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1401,6 +1620,26 @@ func _build() -> void:
 	buttons.add_theme_constant_override("separation", 20)
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	frame.add_child(buttons)
+	# 12-23 (the play branch): the three rules a game can be started with besides the six boxes sit together here, on the pinned
+	# row beside Back and Start, which had the room. The pace lane and the commanders lane had each put theirs at an end of the
+	# seed's row; together they crowded it and pushed the panel off a 1280 window, and a row of their own in the body made the
+	# default screen scroll at 1600x900 (tests/test_screens_fit.gd).
+	# The group has a box of its own with a tighter gap than the buttons': with the Casters box and the defence picker the row was
+	# 70 px wider than a 1280 window (tests/test_screens_fit.gd).
+	var rules_box := HBoxContainer.new()
+	rules_box.name = "Rules"
+	rules_box.add_theme_constant_override("separation", 10)
+	buttons.add_child(rules_box)
+	var rules_heading := _label("RulesHeading", "Rules", 20, UiPalette.GILT)
+	rules_box.add_child(rules_heading)
+	rules_box.add_child(officers_toggle)  # 12-22
+	rules_box.add_child(casters_toggle)  # 12-23: the commanders lane's box, beside the rule it belongs to
+	defense_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rules_box.add_child(defense_picker)  # the provdef lane's picker (off, levies, strong levies, contested), moved here from the seed's row
+	var rules_gap := Control.new()
+	rules_gap.name = "RulesGap"
+	rules_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(rules_gap)
 	back_button = Button.new()
 	back_button.name = "BackButton"
 	back_button.text = "Back"
@@ -1409,6 +1648,17 @@ func _build() -> void:
 	back_button.tooltip_text = "Go back without starting a game (Esc)."
 	back_button.pressed.connect(back)
 	buttons.add_child(back_button)
+	upkeep_picker = OptionButton.new()  # 12-23 (docs/cloud-run-1222-harvest.md): the row has the room, and costs the screen no height
+	upkeep_picker.name = "UpkeepPicker"
+	upkeep_picker.add_theme_font_size_override("font_size", 16)
+	upkeep_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	upkeep_picker.add_item("Upkeep: off")
+	upkeep_picker.add_item("Upkeep: on")
+	upkeep_picker.select(0 if UpkeepRules.DEFAULT.is_empty() else 1)
+	upkeep_picker.tooltip_text = CodexLink.with_link(upkeep_tooltip(), UpkeepRules.CODEX)
+	upkeep_picker.item_selected.connect(func(_i): _refresh())
+	CodexLink.attach(upkeep_picker, UpkeepRules.CODEX, codex_requested.emit)
+	rules_box.add_child(upkeep_picker)  # the play branch: with the other rules
 	start_button = Button.new()
 	start_button.name = "StartButton"
 	start_button.text = "Start"

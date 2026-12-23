@@ -66,14 +66,25 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true,
 		"map": OS.get_environment("ASCENDANT_MAP3") if not OS.get_environment("ASCENDANT_MAP3").is_empty() else MAP,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
+	# ASCENDANT_HEADSTART=GOLD: each faction in turn begins with that much more gold (the seat it sits in turns over with the seed too).
+	var head := int(OS.get_environment("ASCENDANT_HEADSTART"))
+	var ahead: String = FACTIONS[((first_seed + g) / 6) % 3] if head > 0 else ""
+	# ASCENDANT_STRONG=1: one faction in turn plays at Normal against two at Easy, the bench's stand-in for a player who is winning.
+	var strong: String = FACTIONS[((first_seed + g) / 6) % 3] if OS.get_environment("ASCENDANT_STRONG") == "1" else ""
+	options["head_start"] = ahead
+	options["head_gold"] = head
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
-	options["on_turn"] = func(_turn: int, _start: GameState, _state: GameState, events: Array):
+	var curve := []  # 12-23, the snowball: after each turn, for each faction in FACTIONS order, [provinces, its fighters, what they cost, its income]
+	var fights := []  # battles each turn, anyone's: a game that goes quiet is a dull one
+	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		fights.append(events.filter(func(e): return WickRules.BATTLE_TYPES.has(String(e.get("type", "")))).size())
+		curve.append(FACTIONS.map(func(fid): return _standing(state, fid)))
 		for e in events:
 			if String(e.get("type", "")) == LandWin.LEAD:
 				race.holding += 1
 			elif String(e.get("type", "")) == LandWin.BROKEN:
 				race.broken += 1
-	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
+	var r := Simulator.play_game(first_seed + g, seats, seats.map(func(fid): return "ai" if strong.is_empty() or fid == strong else "ai_easy"), cap, Callable(), options)
 	var checks := {}
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
@@ -82,11 +93,22 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"map": String(options.map), "neutrals": OS.get_environment("ASCENDANT_NEUTRALS"),
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}),
+		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead, "strong": strong,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+static func _standing(state: GameState, fid: String) -> Array:
+	var fighters := 0
+	var worth := 0
+	for a in state.armies:
+		if a.owner == fid:
+			for u in a.units + ([a.commander] if a.commander != null else []):
+				fighters += 1
+				worth += u.type.cost
+	return [state.provinces.filter(func(p): return p.owner == fid).size(), fighters, worth, int(TurnResolver.income_of(state, fid).total)]
 
 
 ## Where the regulars of the faction that keeps a flame came from in game `r` (the simulator's Wick log; band W3's count).

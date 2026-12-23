@@ -130,6 +130,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), MarkRules.PHASE)
 	if WickRules.in_play(state):
 		out.insert(out.find("income"), WickRules.PHASE)
+	if MendRules.on(state):
+		out.insert(out.find("income") + 1, MendRules.PHASE)
 	if EliminationRules.in_play(state):
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	if LandWin.in_play(state):
@@ -163,9 +165,11 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var clashes := _movement(s, moves, events)
 
 	var battle_sites := {}  # province id -> true where a province battle happened
+	var led := OfficerRules.roll(s)  # 12-22: who leads what as the battles begin ({} without hired commanders)
 	for clash in clashes:
 		_border_battle(s, resolver, rng, clash, events)
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
+	OfficerRules.fallen(s, led, events)  # 12-22: the named commanders the battles took
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
 	_capture(s, battle_sites, events, state)
 	NeutralRules.step(s, events)  # 12-22: games with the kinds of neutral holder only: the garrisons that mend
@@ -174,12 +178,15 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
+	OfficerRules.tend(s, events)  # 12-22: games with hired commanders only: Baggage Train and Lick Wounds heal
 	_income(s, events)
+	MendRules.step(s, events, moved)  # 12-23: games with resting only: who neither marched nor fought mends a little
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
 	_enchantments_phase(s, events)  # M5-6: games with magic only
 	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
 	LandWin.step(s, events)  # games with the land win only: who holds two thirds of the land, for how long
+	DefenseRules.grow_step(s, battle_sites)  # 12-22: games with province defense only: the levies of quiet provinces grow
 
 	s.current_turn += 1
 	return {"new_state": s, "events": events}
@@ -446,6 +453,9 @@ static func recruitable_type(faction: Faction, unit_type_id: String, state: Game
 			return ut
 	if faction.commander_type and faction.commander_type.id == unit_type_id:
 		return faction.commander_type
+	for kind in faction.officer_types:  # 12-22: hired commanders' other kinds (empty without them)
+		if kind.id == unit_type_id:
+			return kind
 	if state != null and state.sieges and String(FortData.engine_for(faction.id).get("id", "")) == unit_type_id:
 		return SiegeRules.engine_type(faction.id)
 	return null
@@ -498,8 +508,17 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 	var at_counts := {}  # M3c: fort province id -> recruits ordered there
 	var carriers := {}  # M3c: fort province id -> {"room": engines it can still take, "army": a non-ruler army is there}
 	var fortified := 0  # M3c: Fortify orders paid
+	var hired := 0  # 12-22: commanders hired in this list (OfficerData.HIRES_A_TURN, in a game with hired commanders)
+	var defended := {}  # 12-22: province id -> Defend orders paid
 	var results := []
 	for order in orders:
+		if order is DefendOrder:
+			var defend := _price_defend(state, faction_id, order, gold, defended, start)
+			if defend.ok:
+				gold = int(defend.gold_after)
+				defended[order.province] = int(defended.get(order.province, 0)) + 1
+			results.append(defend)
+			continue
 		if order is FortifyOrder:
 			var fortify := _price_fortify(state, faction_id, order, gold, fortified, start)
 			if fortify.ok:
@@ -519,6 +538,12 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 		if engine and _carrier_room(state, faction_id, place, carriers, marches) <= 0:
 			check = _reject("engine_no_army", "%s need an army at %s to carry them%s: recruit troops there first, or march an army in. No gold is spent." % [
 				SiegeRules.engine_plural(faction_id), _province_name(state, place), _no_carrier_why(state, faction_id, place, marches)])
+		if check.is_empty() and ut != null and ut.is_commander and OfficerRules.in_play(state):
+			if hired >= OfficerData.HIRES_A_TURN:
+				check = _reject("one_commander_a_turn", "Only %d commander answers your call each turn, and you have already ordered one. Order the %s next turn. No gold is spent." % [
+					OfficerData.HIRES_A_TURN, ut.name])
+			else:
+				hired += 1
 		if check.is_empty():
 			var price := RulerRules.recruit_price(state, faction_id, ut)
 			gold -= price
@@ -543,7 +568,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 				var level := start.find_province(place).fort_level if start.find_province(place) else 0
 				result["fort"] = place
 				result["count"] = at_counts[place]
-				result["limit"] = SiegeRules.recruit_limit(level)
+				result["limit"] = SiegeRules.recruit_limit_for(state, faction_id, level)
 				result["engine"] = engine
 			results.append(result)
 		else:
@@ -591,7 +616,7 @@ static func marches_of(orders: Array) -> Dictionary:
 static func _price_fortify(state: GameState, faction_id: String, order: FortifyOrder, gold: int, fortified: int, start: GameState) -> Dictionary:
 	var check := SiegeRules.check_fortify(state, faction_id, order.province, start, fortified)
 	var to := SiegeRules.fortify_level(start, order.province)
-	var cost := int(SiegeRules.level_data(to).cost)
+	var cost := DeepResearch.fortify_cost(start, faction_id, to)  # 12-22: March Wardens' palisade; else the level's own price
 	if check.is_empty() and cost > gold:
 		check = _reject("not_enough_gold", "%s at %s costs %d gold, but you only have %d gold left." % [SiegeRules.level_name(to),
 			_province_name(state, order.province), cost, gold])
@@ -599,6 +624,19 @@ static func _price_fortify(state: GameState, faction_id: String, order: FortifyO
 		return {"ok": false, "order": order, "at": "", "kind": "fortify", "province": order.province, "code": check.code, "reason": check.reason}
 	return {"ok": true, "order": order, "at": "", "kind": "fortify", "province": order.province, "to": to, "cost": cost,
 		"gold_after": gold - cost}
+
+
+## A Defend order's price (12-22, province defense): its checks (DefenseRules.check_raise, against the start of the turn and, for
+## "still yours", `state`), then the gold. `defended` counts the Defend orders already paid this turn, by province.
+static func _price_defend(state: GameState, faction_id: String, order: DefendOrder, gold: int, defended: Dictionary, start: GameState) -> Dictionary:
+	var check := DefenseRules.check_raise(state, faction_id, order.province, start, defended)
+	var cost := DefenseData.COST
+	if check.is_empty() and cost > gold:
+		check = _reject("not_enough_gold", "Raising the defense of %s costs %d gold, but you only have %d gold left." % [
+			_province_name(state, order.province), cost, gold])
+	if not check.is_empty():
+		return {"ok": false, "order": order, "at": "", "kind": "defend", "province": order.province, "code": check.code, "reason": check.reason}
+	return {"ok": true, "order": order, "at": "", "kind": "defend", "province": order.province, "cost": cost, "gold_after": gold - cost}
 
 
 ## How many more engines `faction_id`'s armies at `place` can carry (M3c, §5), worked out once from `state` and
@@ -623,7 +661,9 @@ static func _carrier_room(state: GameState, faction_id: String, place: String, c
 ## M3c, in a game with sieges (§3.3, §12): a cut-off province pays its owner nothing (its parts carry
 ## "cut_off"), and its base income goes to the besieging faction, under the key BESIEGED_PREFIX + its id in
 ## both "modifiers" and "by_province", so base plus every modifier is still the total on both sides.
-static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}) -> Dictionary:
+## 12-23, in a game with upkeep (UpkeepRules): what the armies cost comes off, as the negative modifier UpkeepRules.KEY; "gross" is the income before
+## it. `extra_size` is what recruits on their way add (UpkeepRules.weight), for a forecast.
+static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_size: int = 0) -> Dictionary:
 	var total := 0
 	var base := 0
 	var by_province := {}
@@ -645,7 +685,10 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
-	return {"total": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
+	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.size(state, faction_id) + extra_size)) if UpkeepRules.on(state) else 0
+	if upkeep > 0:
+		modifiers[UpkeepRules.KEY] = -upkeep
+	return {"total": total - upkeep, "gross": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
 
 
 ## The key of a besieged province's income line on the besieger's side (M3c).
@@ -821,6 +864,7 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 		var research_given := ""  # M4: the node of this faction's research order this turn, if any
 		var spellbook_given := false  # M5-5: whether this faction's spellbook order passed this turn
 		var fortify_given := 0  # M3c: Fortify orders that passed this turn
+		var defend_given := {}  # 12-22: province id -> Defend orders that passed this turn
 		var valid_moves := []  # M3c: this faction's valid move orders, for its siege orders
 		var siege_list := []  # M3c: its storm and sally orders, checked after every move
 		# M5-5 (§6.1, §9): cast orders are checked first, and pin their armies: a pinned army's move is rejected,
@@ -867,6 +911,14 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					continue
 				fortify_given += 1
 				recruits[fid].append(order)
+			elif order is DefendOrder:
+				# 12-22: checked now, paid in the recruitment phase with the recruits, in the order given.
+				var check := DefenseRules.check_raise(s, fid, order.province, null, defend_given)
+				if not check.is_empty():
+					events.append(_rejected_event(s, fid, order, check, "orders"))
+					continue
+				defend_given[order.province] = int(defend_given.get(order.province, 0)) + 1
+				recruits[fid].append(order)
 			elif order is SiegeOrder:
 				siege_list.append(order)  # M3c: checked after every move of this faction, below
 			elif order is SacrificeOrder:
@@ -900,6 +952,8 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					continue
 				research_given = order.node_id
 				AscensionRules.set_target(s, fid, order.node_id)
+				if order.sets_queue:
+					AscensionRules.set_queue(s, fid, order.queue)  # 12-22: what comes after it
 			else:
 				events.append(_rejected_event(s, fid, order,
 					_reject("unknown_order", "That is not an order this game knows. Orders are moves and recruits."), "orders"))
@@ -989,22 +1043,53 @@ static func _province_battles(s: GameState, resolver: BattleResolver, rng: Seede
 	for p in _sorted_provinces(s):
 		if s.sieges and p.fort_level > 0:
 			_fort_battles(s, resolver, rng, p, moved, battle_sites, events, siege_orders)  # M3c
+			_levy_battle(s, resolver, rng, p, false, battle_sites, events)  # 12-22: an empty fort's levy meets whoever is left
 			continue
-		var sides := {}
-		var holders := {}
-		for a in _sorted_armies(s):
-			if a.location != p.id:
-				continue
-			if not sides.has(a.owner):
-				sides[a.owner] = []
-			sides[a.owner].append(a)
-			if not moved.has(a.id):
-				holders[a.owner] = true
-		if sides.size() < 2:
+		_levy_battle(s, resolver, rng, p, true, battle_sites, events, moved)
+
+
+## The battle in a province without a fort (or, `beside` false, the levy's own battle at a fort the owner left empty). Every
+## faction with an army there is a side; the one whose armies all held is the defender. 12-22 (province defense): where another
+## faction's army stands in an owned province with a levy, the levy fights on its owner's side and holds the ground: beside
+## the owner's armies (`beside`), or alone, and at a fort only alone. What is left of it is the province's level; the battle
+## event carries numbers.levy ({"faction", "name", "before", "after", "text"}) and its text ends with that line.
+static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG, p: Province, beside: bool, battle_sites: Dictionary,
+		events: Array, moved: Dictionary = {}) -> void:
+	var sides := {}
+	var holders := {}
+	for a in _sorted_armies(s):
+		if a.location != p.id:
 			continue
-		var defender: String = holders.keys()[0] if holders.size() == 1 else ""
-		_fight(s, resolver, rng, "province", [p.id], sides, defender, events)
-		battle_sites[p.id] = true
+		if not sides.has(a.owner):
+			sides[a.owner] = []
+		sides[a.owner].append(a)
+		if not moved.has(a.id):
+			holders[a.owner] = true
+	var levy: Army = null
+	var foes := sides.keys().filter(func(fid): return fid != p.owner)
+	if not foes.is_empty() and (beside or not sides.has(p.owner)):
+		levy = DefenseRules.levy(s, p.id)
+	if levy != null:
+		if not sides.has(p.owner):
+			sides[p.owner] = []
+		sides[p.owner].append(levy)
+		holders = {p.owner: true}  # the levy never moved: its side holds the ground, whoever else arrived
+	if sides.size() < 2 or (not beside and levy == null):
+		return
+	var defender: String = holders.keys()[0] if holders.size() == 1 else ""
+	var owner := p.owner
+	var before := levy.units.size() if levy != null else 0
+	DefenseRules._alone_now = levy != null and sides[owner].size() == 1
+	var winner := _fight(s, resolver, rng, "province", [p.id], sides, defender, events)
+	battle_sites[p.id] = "levy" if levy != null else true  # design B reads which battles a levy fought (_capture)
+	if levy != null:
+		var block := DefenseRules.after_battle(s, p, owner, levy, before, winner)
+		for i in range(events.size() - 1, -1, -1):
+			if String(events[i].type) == "battle" and Array(events[i].provinces).has(p.id):
+				events[i].numbers["levy"] = block
+				events[i].text = "%s %s" % [String(events[i].text), String(block.text)]
+				break
+	DefenseRules._alone_now = false
 
 
 ## The battles at a fort in a game with sieges (M3c, §3.9): SiegeRules.next_battle, asked again after each battle
@@ -1181,13 +1266,17 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 			text += " Nothing to harvest here: a host this small relights no flame and leaves no dead to raise."
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
+	MendRules.after_win(s, sides, winner, destroyed, events.back())  # 12-23: the Clans feed on a win
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
 	if NeutralRules.no_spoils_battle(s, kind, province_ids, sides):
 		pass  # 12-23: a guardian host with no spoils: nothing to harvest (the battle event's numbers.no_spoils says so to the flame)
-	elif DeadRules.on(s):
-		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's
+	elif DefenseRules.no_spoils and DefenseRules._alone_now:
+		pass  # the diagnosis switch: beating a lone levy raises no dead
 	else:
-		WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
+		if not DeadRules.on(s) or DeadRules.beside(s):
+			WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
+		if DeadRules.on(s):
+			DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's or beside it
 	return winner
 
 
@@ -1552,7 +1641,7 @@ static func _sieges_phase(s: GameState, battle_sites: Dictionary, events: Array)
 						{"to": work.to, "left": work.left, "turns": work.turns}, SiegeRules.works_text(s, work, turn), "construction"))
 			"built":
 				events.append(_event("fort_built", SIEGES_PHASE, [p.id], [String(work.faction)], [], "construction",
-					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit(int(work.to)), "recruit_from": turn + 1},
+					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit_for(s, String(work.get("faction", "")), int(work.to)), "recruit_from": turn + 1},
 					SiegeRules.works_text(s, work, turn), "fort_levels"))
 
 
@@ -1604,16 +1693,32 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array, star
 			if a.location == p.id:
 				occupants[a.owner] = true
 				army_ids.append(a.id)
+		var claimed := DefenseRules.contester(s, p)  # design B: who beat the levy here last turn
+		if not claimed.is_empty() and (occupants.size() != 1 or not occupants.has(claimed)):
+			p.contested = {}  # driven out, or gone: the claim lapses
+			claimed = ""
 		if occupants.size() != 1:
 			continue
 		var fid: String = occupants.keys()[0]
 		if p.owner == fid or IndependentData.is_independent(fid):
 			continue  # IND-1: a garrison that held keeps its province neutral
+		if DefenseRules.delays(s) and claimed.is_empty() and battle_sites.get(p.id) is String and not p.owner.is_empty() and p.fort_level <= 0:
+			# Design B: the levy was beaten this turn, so the province is contested, not taken.
+			p.contested = {"faction": fid, "turn": s.current_turn + 1}
+			events.append(_event("province_contested", "capture", [p.id], [fid, p.owner], army_ids, "levy_beaten", {"takes_turn": s.current_turn + 2},
+				"%s beat %s. %s is contested: it falls to %s at the end of turn %d if their army still stands there alone. %s keeps it, and its %d gold, until then." % [
+					_faction_name(s, fid), DefenseRules.levy_title(s, p), p.name, _faction_name(s, fid), s.current_turn + 2, _faction_name(s, p.owner), p.income],
+				"province_defense"))
+			continue
 		var previous: String = p.owner
 		p.owner = fid
+		DefenseRules.on_owner_change(s, p)  # 12-22: the conqueror starts from 0
 		var cause: String
 		var how: String
-		if battle_sites.has(p.id):
+		if not claimed.is_empty():
+			cause = "held_a_turn"
+			how = "after holding it for a turn (they beat its levy the turn before)"
+		elif battle_sites.has(p.id):
 			cause = "battle_victory"
 			how = "after winning the battle there"
 		elif previous.is_empty():
@@ -1643,7 +1748,7 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array, star
 				text += " " + _fort_capture_text(s, p, fid)
 				numbers["fort_level"] = p.fort_level
 				numbers["walls"] = p.walls
-				numbers["recruit_from"] = maxi(recruit_from_turn(p), s.current_turn + 2)
+				numbers["recruit_from"] = maxi(recruit_from_turn(p, s), s.current_turn + 2)
 		events.append(_event("captured", "capture", [p.id], involved, army_ids, cause, numbers, text, "capture"))
 		if not razed.is_empty():
 			events.append(_event("construction_razed", "capture", [p.id], [fid, String(razed.faction)], army_ids, "captured",
@@ -1677,15 +1782,15 @@ static func _take_fort(s: GameState, p: Province, fid: String, previous: String)
 
 ## The first turn the owner of `p` may recruit there by the wait after a capture (M3c, §2.3): 1 for an owner from
 ## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (a fort taken on turn 7 takes recruits from 9).
-static func recruit_from_turn(p: Province) -> int:
-	return 1 if p.owned_since <= 0 else p.owned_since + FortData.CAPTURE_WAIT + 1
+static func recruit_from_turn(p: Province, s: GameState = null) -> int:
+	return 1 if p.owned_since <= 0 else p.owned_since + (SiegeRules.capture_wait(s, p.owner) if s != null else FortData.CAPTURE_WAIT) + 1
 
 
 ## The captured event's fort clause (§9.4): "It came with its keep (walls 2 of 6): the Thornmane Clans can
 ## recruit there from turn 9." A fort retaken in time can take recruits from next turn.
 static func _fort_capture_text(s: GameState, p: Province, fid: String) -> String:
 	var next := s.current_turn + 2
-	var from := recruit_from_turn(p)
+	var from := recruit_from_turn(p, s)
 	var when := "from turn %d" % from
 	if from <= next:
 		when = "from next turn (%d), since they retook it within %d turns of losing it" % [next, FortData.RETAKE_TURNS]
@@ -1770,6 +1875,9 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 			if String(r.get("kind", "")) == "fortify":
 				_start_works(s, fid, r, events)  # M3c
 				continue
+			if String(r.get("kind", "")) == "defend":
+				_raise_defense(s, fid, r, events)  # 12-22
+				continue
 			var ut := recruitable_type(faction, r.unit_type, s)
 			if SiegeRules.is_engine(ut):
 				_recruit_engine(s, faction, ut, r, events)  # M3c
@@ -1783,6 +1891,8 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 				# CW-2 (§2.1): the army it named is no longer there, so the recruits form a new army, and the report says so.
 				joined = "%s was no longer there to join, so they form a new army: the %s." % [
 					RulerRules._cap(TurnReportText.army_name(s, String(placed.fell_back), fid)), army_label(s, army)]
+			elif ut.is_commander and army.commander != null and not army.commander.given_name.is_empty():  # 12-22: a hired commander is named
+				joined = "%s %s the %s." % [army.commander.given_name, "leads a new army:" if placed.created else "now leads", army_label(s, army)]
 			elif placed.created:
 				joined = "They form a new army: the %s." % army_label(s, army)
 			elif ut.is_commander:
@@ -1838,6 +1948,18 @@ static func _start_works(s: GameState, fid: String, r: Dictionary, events: Array
 		text, "fortify"))
 
 
+## 12-22 (province defense): a paid Defend order raises the province's levy by one level, from the next turn.
+##   defense_raised  recruitment  the province, its new level and the gold. Codex "province_defense".
+static func _raise_defense(s: GameState, fid: String, r: Dictionary, events: Array) -> void:
+	var p := s.find_province(String(r.province))
+	var before := p.defense
+	p.defense = mini(DefenseData.CAP, p.defense + 1)
+	var text := "The %s raised %s from %d to %d for %d gold (%d gold left)." % [_faction_name(s, fid), DefenseRules.levy_title(s, p),
+		before, p.defense, int(r.cost), int(r.gold_after)]
+	events.append(_event("defense_raised", "recruitment", [p.id], [fid], [], "order",
+		{"cost": r.cost, "gold_after": r.gold_after, "from": before, "to": p.defense}, text, "province_defense"))
+
+
 ## M3c (§5): a paid siege engine joins the first army of the faction at its fort that can carry it (a fighter,
 ## not a ruler's army, fewer than FortData.ARMY_ENGINES_MAX engines). price_recruits only accepts it when there
 ## is one.
@@ -1875,13 +1997,15 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	elif not into.is_empty():
 		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
 		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
-				and (not ut.is_commander or named.commander == null):
+				and (not ut.is_commander or (named.commander == null and OfficerRules.leading_ruler(s, named) == null)):
 			army = named
 		else:
 			fell_back = into
 	else:
 		for a in _sorted_armies(s):
 			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
+				if ut.is_commander and OfficerRules.leading_ruler(s, a) != null:
+					continue  # 12-22: the ruler leads that one
 				army = a
 				break
 	if army == null:
@@ -1903,6 +2027,8 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	var max_hp := unit.current_hp
 	if ut.is_commander:
 		army.commander = unit
+		if OfficerRules.in_play(s):
+			unit.given_name = OfficerRules.next_name(s, faction, ut)  # 12-22: a hired commander is a person
 	else:
 		max_hp = RulerRules.unit_max_hp(s, unit)
 		unit.current_hp = AscensionRules.arrival_hp(s, faction.id, ut, max_hp)  # M2-2: the maximum; M4-2: Blood Levy
@@ -2029,9 +2155,11 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 	for key in inc.modifiers:  # M4: the path's income lines (Market Charters, Tithe of Light, ...)
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
+	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	var kept := "" if upkeep <= 0 else "Upkeep %s %d of the %d." % ["took" if ruler_verb == "was" else "takes", upkeep, int(inc.gross)]
 	if parts.is_empty():
-		return ""
-	return "That includes %s." % " and ".join(parts)
+		return kept
+	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]
 
 
 # --- research (M4-1, #66; design/M4_ASCENSION.md §2.2, §7) -----------------------------------------
@@ -2044,7 +2172,7 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 static func _check_research_order(s: GameState, fid: String, order: ResearchOrder, given: String) -> Dictionary:
 	if not given.is_empty() and AscensionRules.has_paths(s):
 		return _reject("second_research", "You already gave a research order this turn, for %s. Only one research order counts each turn: choosing another replaces it before you end the turn." % AscensionRules.node_name(given))
-	return AscensionRules.check_research(s, fid, order.node_id)
+	return AscensionRules.check_research_order(s, fid, order)
 
 
 ## The research phase (§2.2), for each faction in id order: the pool gains this turn's research (5 for the
@@ -2068,12 +2196,35 @@ static func _research_phase(s: GameState, events: Array) -> void:
 		return
 	var turn := s.current_turn + 1  # the turn being resolved, as players count it
 	for fid in _faction_ids(s):
+		var spoils := DeepResearch.spoils(s, fid, events)  # 12-22 (Research: Deep): the Clans' Trophies, before the pool is counted
+		if not spoils.is_empty():
+			s.find_faction(fid).research_points += int(spoils.research)
+			events.append(_event("trophies", "research", [], [fid], [], "trophies", spoils.duplicate(), DeepResearch.spoils_text(s, fid, spoils),
+				"deep_research"))
+		var deeds := DeepResearch.deeds(s, fid, events, turn)  # 12-23 (two tracks): the deed currency, earned before anything is paid
+		if not deeds.is_empty():
+			s.find_faction(fid).renown += int(deeds.gain)
+			DeepResearch.trim_hoard(s, fid)
+			events.append(_event("deeds", "research", [], [fid], [], "deeds", deeds.duplicate(true), DeepResearch.deeds_text(s, fid, deeds), "oath_track"))
 		var step := AscensionRules.research_step(s, fid, turn)
 		events.append(_event("research_gained", "research", [], [fid], [], "research",
 			{"gained": step.gained, "rate": step.rate, "parts": step.parts, "done": step.done},
 			AscensionRules.gained_text(s, fid, step), "research_points"))
 		if not String(step.done).is_empty():
 			_research_done_event(s, fid, step, turn, events)
+			# 12-22 (Research: Deep): today's nodes that came with a deep node tell their own story after it, as if researched:
+			# the Oath sworn, the people changed, the spell learned. They cost nothing.
+			for g in step.applied.get("granted", []):
+				var gid := String(g.node)
+				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
+				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)
+		var oath := DeepResearch.oath_step(s, fid, turn)  # 12-23 (two tracks): the Oath-track step, paid in the deed currency
+		if not String(oath.done).is_empty():
+			_research_done_event(s, fid, {"done": oath.done, "cost": oath.cost, "sworn": "", "applied": oath.applied}, turn, events)
+			for g in oath.applied.get("granted", []):
+				var gid := String(g.node)
+				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
+				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)
 		if step.has("sold"):
 			# M5-5 (design/M5_MAGIC_FOG.md §4): nothing left to research, so the pool was sold for gold. Its own event.
 			var sold: Dictionary = step.sold
@@ -2081,6 +2232,28 @@ static func _research_phase(s: GameState, events: Array) -> void:
 				{"research": int(sold.research), "gold": int(sold.gold), "carried": int(sold.left), "pool": int(sold.pool)},
 				MagicRules.sold_text(s, fid, sold), "research_sold"))
 		_province_rules(s, fid, events)
+		_deep_mending(s, fid, events)
+
+
+## 12-22 (Research: Deep): the mending nodes heal in the research phase (DeepResearch.heal_step), after the transformation's own
+## healing. An army named in one of this turn's battle events fought; the others did not (Hospitallers).
+static func _deep_mending(s: GameState, fid: String, events: Array) -> void:
+	if not DeepResearch.is_deep(s, fid):
+		return
+	var fought := {}
+	var won := {}
+	for e in events:
+		if String(e.get("type", "")).contains("battle"):
+			for aid in e.get("armies", []):
+				fought[String(aid)] = true
+				if String(e.get("numbers", {}).get("winner", "")) == fid:
+					won[String(aid)] = true
+	var healed := DeepResearch.heal_step(s, fid, fought, won)
+	if healed.is_empty():
+		return
+	events.append(_event("path_healed", "research", healed.provinces.duplicate(), [fid], healed.armies.duplicate(), "deep_mending",
+		{"rule": "deep_mending", "amount": 0, "fighters": healed.fighters, "total": healed.total, "healed": healed.healed.duplicate(true)},
+		DeepResearch.healed_text(s, fid, healed), "deep_research"))
 
 
 ## The event for the node `step` completed: oath_sworn, transformed or research_done (see _research_phase).
@@ -2107,7 +2280,10 @@ static func _research_done_event(s: GameState, fid: String, step: Dictionary, tu
 			AscensionRules.transformed_text(s, fid, nid, turn, false), codex))
 	else:
 		var text := MagicRules.done_text(s, fid, nid, turn) if AscensionRules.is_arcana(nid) \
-			else AscensionRules.done_text(s, fid, nid, step.applied)  # M5-5: an arcana node says what it opens
+			else AscensionRules.done_text(s, fid, nid, step.applied)
+		if DeepResearch.is_node(nid):  # 12-22: a deep node says its step, its road and what it does
+			numbers["road"] = DeepResearch.road_of(nid)
+			numbers["step"] = DeepResearch.step(nid)  # M5-5: an arcana node says what it opens
 		if AscensionRules.is_arcana(nid):
 			numbers["own_text"] = MagicRules.done_own_text(s, fid, nid, turn)  # M5-8: the faction's own words (the first spell)
 		events.append(_event("research_done", "research", [], [fid], [], "researched", numbers, text, codex))
@@ -2184,6 +2360,11 @@ static func _rejected_event(s: GameState, fid: String, order, check: Dictionary,
 		desc = "research %s" % node
 		order_dict = order.to_dict()
 		codex = "research_order"
+	elif order is DefendOrder:
+		desc = "raise the defense of %s" % _province_name(s, order.province)  # 12-22
+		provinces = [order.province] if s.find_province(order.province) != null else []
+		order_dict = order.to_dict()
+		codex = "province_defense"
 	elif order is FortifyOrder:
 		# M3c: "fortify Rivermarch (a palisade)".
 		desc = "fortify %s" % _province_name(s, order.province)

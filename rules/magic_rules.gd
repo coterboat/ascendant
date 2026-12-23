@@ -62,6 +62,8 @@ const ENCHANTMENT_KINDS := ["blessing", "ward", "curse", "global", "sight"]
 const ENCHANTMENT_KEYS := ["id", "ritual", "faction", "kind", "province", "armies", "cast_turn", "until_turn", "bonus", "ending"]
 const MAGE := "mage"
 const RULER := "ruler"
+## 12-23 (OfficerRules.is_caster): a caster commander. It casts what a mage casts, at OfficerData.CASTER_MASTERY.
+const COMMANDER := "commander"
 ## The mandate that lets a mage's army pay for rituals in blood (§7.1).
 const TITHE_OF_BLOOD := "tithe_of_blood"
 const FOREST := "forest"
@@ -396,6 +398,9 @@ static func casters(state: GameState, army: Army) -> Array:
 	for u in army.units:
 		if is_mage(u.type) and u.current_hp > 0:
 			out.append({"kind": MAGE, "unit": u, "type": u.type.id, "name": u.type.name, "schools": schools(army.owner), "battle": true})
+	if army.commander != null and OfficerRules.is_caster(army.commander.type) and army.commander.current_hp > 0:  # 12-23: a caster commander
+		out.append({"kind": COMMANDER, "unit": army.commander, "type": army.commander.type.id, "name": OfficerRules.short_name(army.commander),
+			"schools": schools(army.owner), "battle": true})
 	if army.ruler != null:
 		var f := state.find_faction(army.owner)
 		var rm := ruler_magic(f.ruler_type) if f != null else {}
@@ -444,6 +449,8 @@ static func mastery_bonus(state: GameState, faction_id: String, school: String, 
 		else:
 			parts.append({"key": PART_RANK, "name": "%s's schools" % Serial.cap(RulerRules.current_name(state, faction_id)), "value": 0,
 				"note": "%s is not of its schools" % school_name(school)})
+	elif caster_kind == COMMANDER:
+		parts.append({"key": PART_MAGE, "name": "a caster commander", "value": OfficerData.CASTER_MASTERY, "note": "a caster commander starts at +%d" % OfficerData.CASTER_MASTERY})
 	else:
 		parts.append({"key": PART_MAGE, "name": "a mage", "value": int(MagicData.MASTERY.mage), "note": "a mage starts at +0"})
 	var aligned := String(school_data(school).get("aligned_branch", ""))
@@ -777,7 +784,7 @@ static func check_cast(state: GameState, faction_id: String, order, existing: Ar
 	if not knows(state, faction_id, order.ritual):
 		var st := AscensionRules.node_state(state, faction_id, order.ritual)
 		var how := " %s" % String(st.reason) if String(st.state) == AscensionRules.NEEDS else \
-			" Research it in the Magic tab (%d research)." % AscensionRules.node_cost(order.ritual)
+			" Research it in the Magic tab (%d research)." % AscensionRules.node_cost(order.ritual, state.pace)
 		return _refusal("not_known", "You don't know %s yet.%s" % [spell_name(order.ritual), how])
 	var army := state.find_army(order.army_id)
 	if army == null:
@@ -1627,7 +1634,7 @@ static func tithe_first_use(state: GameState, faction_id: String, fog: bool) -> 
 static func reach_cost(state: GameState, faction_id: String, node_id: String) -> int:
 	var total := 0
 	for nid in reach_chain(state, faction_id, node_id):
-		total += AscensionRules.node_cost(String(nid))
+		total += AscensionRules.node_cost(String(nid), state.pace)
 	return total
 
 
@@ -2031,7 +2038,7 @@ static func mage_gate_reason(state: GameState, faction_id: String, ut: UnitType)
 	for school in schools(faction_id):
 		var first := String(school_data(school).nodes[0])
 		firsts.append(spell_name(first))
-	var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0])) if not schools(faction_id).is_empty() else 0
+	var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0]), state.pace) if not schools(faction_id).is_empty() else 0
 	var text := "The %s can be recruited once the %s knows a spell. Research %s (%d research)." % [ut.name if ut else "mages",
 		_faction_display(state, faction_id), _or_list(firsts), cost]
 	var f := state.find_faction(faction_id)
@@ -2105,7 +2112,7 @@ static func how_to_get_mage(state: GameState, faction_id: String) -> String:
 		var firsts := []
 		for school in schools(faction_id):
 			firsts.append(spell_name(String(school_data(school).nodes[0])))
-		var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0])) if not schools(faction_id).is_empty() else 0
+		var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0]), state.pace) if not schools(faction_id).is_empty() else 0
 		return "To get %s, research a spell first (%s, %d research, in the Magic tab), then recruit them %s." % [mage, _or_list(firsts), cost, where]
 	return "To get %s, recruit them %s and cast from their army, or keep them in this one." % [mage, where]
 
@@ -2129,7 +2136,7 @@ static func _gold_left(state: GameState, faction_id: String, existing: Array) ->
 	var f := state.find_faction(faction_id)
 	var spending := []
 	for o in existing:
-		if o is RecruitOrder or o is FortifyOrder:
+		if o is RecruitOrder or o is FortifyOrder or o is DefendOrder:
 			spending.append(o)
 	var recruits := 0
 	if not spending.is_empty():
@@ -2439,6 +2446,7 @@ static func _types(f: Faction) -> Array:
 	for ut in [f.commander_type, f.ruler_unit_type]:
 		if ut != null:
 			out.append(ut)
+	out.append_array(f.officer_types)  # 12-22: hired commanders' kinds
 	return out
 
 

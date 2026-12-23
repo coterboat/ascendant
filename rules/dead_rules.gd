@@ -39,6 +39,11 @@ static func lies(state: GameState) -> bool:
 	return rule(state).has("lie")
 
 
+## Whether Half-Death's own Harvest goes on beside this game's design.
+static func beside(state: GameState) -> bool:
+	return bool(rule(state).get("beside", false))
+
+
 ## How many dead lie in `province_id`.
 static func count_at(state: GameState, province_id: String) -> int:
 	return int(Dictionary(state.dead.get(province_id, {})).get("count", 0)) if state != null else 0
@@ -84,8 +89,13 @@ static func after_battle(state: GameState, kind: String, province_ids: Array, si
 		pid = String(province_ids[1])
 	if lies(state):
 		_lay(state, pid, fell, events)
-	elif winner == raiser(state):
+	elif winner == raiser(state) and (not bool(rule(state).get("abroad", false)) or _beat_a_rival_abroad(state, pid, sides, winner)):
 		_reap(state, pid, fell, standing, events)
+
+
+## Whether `winner` beat another player (not only a Free Hold) in a province it doesn't own.
+static func _beat_a_rival_abroad(state: GameState, province_id: String, sides: Dictionary, winner: String) -> bool:
+	return state.find_province(province_id).owner != winner and sides.keys().any(func(fid): return fid != winner and fid != IndependentData.FACTION_ID)
 
 
 static func _lay(state: GameState, province_id: String, fell: int, events: Array) -> void:
@@ -98,7 +108,7 @@ static func _lay(state: GameState, province_id: String, fell: int, events: Array
 static func _reap(state: GameState, province_id: String, fell: int, standing: Array, events: Array) -> void:
 	var fid := raiser(state)
 	var joins := standing.filter(func(a): return WickRules.carries_flame(a) and state.find_army(a.id) != null)
-	var led := standing.any(func(a): return a.ruler != null) and _harvests(state, fid)
+	var led := not beside(state) and standing.any(func(a): return a.ruler != null) and _harvests(state, fid)
 	var per := int(rule(state).per)
 	if led:
 		per = int(Array(rule(state).ruler_per)[_rank(state, fid) - 1])
@@ -328,6 +338,8 @@ static func province_text(state: GameState, province_id: String, viewer: String 
 ## The primer's line on the design `state` plays: for the Candlewake's own player (`own`), or for whoever faces them.
 static func primer_text(state: GameState, own: bool) -> String:
 	var r := rule(state)
+	if bool(r.get("abroad", false)):
+		return "every battle %s against a rival on land %s raises Wickwardens from the dead, one for every %d." % ["you win" if own else "they win", "you don't own" if own else "they don't own", int(r.per)]
 	if not r.has("lie"):
 		return "every battle %s raises Wickwardens from the enemy dead, more where Half-Death fights." % ("you win" if own else "they win")
 	if own:
@@ -370,6 +382,9 @@ static func codex_text(rule_id: String, id: String) -> String:
 	var more: Array = r.get("ruler_raise", [])
 	match id:
 		"the_dead":
+			if bool(r.get("beside", false)):
+				return "%s: %s One rises for every %d enemy dead, and joins the army that won, at its flame. A battle on the Candlewake's own land raises none, nor does one against only a Free Hold. Their own fallen, rulers and summoned creatures leave no body." % [
+					RulerRules._cap(String(r.name)), String(r.short), int(r.per)]
 			if not r.has("lie"):
 				return "%s: %s One rises for every %d enemy dead, or for every %d where Half-Death fought (every %d with 6 or more kept power)." % [
 					RulerRules._cap(String(r.name)), String(r.short), int(r.per), int(r.ruler_per[0]), int(r.ruler_per[3])]
@@ -386,12 +401,14 @@ static func codex_text(rule_id: String, id: String) -> String:
 				+ (" The Candlewake can't recruit Wickwardens%s for gold: they only rise." % (" or Gleaners" if Array(r.no_buy).size() > 1 else "") if r.has("no_buy") else "")
 		"fighting_the_candlewake":  # the page for whoever faces them: its one sentence about today's Harvest gives way to the rule in play
 			var page := String(RulesCodex.ENTRIES[id].text)
-			return page.replace(RulesCodex.FIGHT_HARVEST, ". And don't leave them the dead: %s See The unburied." % (
+			return page.replace(RulesCodex.FIGHT_HARVEST, (RulesCodex.FIGHT_HARVEST if bool(r.get("beside", false)) else ".") + " And don't leave them the dead: %s See The unburied." % (
 				"the fallen of every battle lie on the map, and an army of theirs that ends a quiet turn there raises them. End a turn there yourself, with no battle, and you bury them all." \
-				if r.has("lie") else "every battle they win raises more of them from your fallen."))
+				if r.has("lie") else "every battle they win on land they don't own raises more of them from your fallen." if bool(r.get("abroad", false)) else "every battle they win raises more of them from your fallen."))
 		"mandate_tallow_levy":
 			return "" if levy_text(rule_id).is_empty() else "Candlewake mandate, 3 power. %s" % levy_text(rule_id)
 		"ability_harvest":
+			if bool(r.get("beside", false)):
+				return ""  # Half-Death's Harvest is the game's own
 			if r.has("lie"):
 				return "Half-Death's province ability. Where Half-Death ends its turn, more of the dead that lie there rise: %d to %d more a turn, by its ability rank, on top of the %d any army of theirs raises. See The unburied." % [
 					int(more[0]), int(more[3]), int(r.raise)]
@@ -411,7 +428,7 @@ static func levy_text(rule_id: String) -> String:
 ## "short"}, or {} where the design leaves the game's own words.
 static func ability_words(rule_id: String, ruler_name: String, rank: int) -> Dictionary:
 	var r := DeadData.row(rule_id)
-	if r.is_empty():
+	if r.is_empty() or bool(r.get("beside", false)):
 		return {}
 	if r.has("lie"):
 		var more := int(r.ruler_raise[rank - 1])

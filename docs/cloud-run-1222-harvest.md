@@ -4,6 +4,75 @@ Branch `claude/ascendant-harvest-1222`, from `claude/ascendant-ai-1217` c5422b6,
 **The headline numbers were measured on that lane's ef4b5eb; 50 of 50 games replayed after the final merge came out identical. Win by land on, the computer playing for land (`hold`), the capital guard on in games of three.** Older
 tables say what they were measured on.
 
+## 12-23: your rules from tonight's play
+
+**Healing, on.** Rest a turn in your own fort and each wounded fighter gets back a tenth of its full health; on your own open land the same, but only every second turn. Resting
+means neither marching nor fighting. From a quarter health to whole takes 3 to 8 turns in a fort, twice that outside. Nothing mends in a siege camp, in a besieged fort, under a curse, or in
+a Candlewake army at flame 0. Everything that healed before adds on top and needs no rest. The Free Holds' garrisons never mend. The army's card says what it will mend this turn, or why not
+(`docs/cloud-run-1222-harvest-shots/8_rest.jpg`, staged). Off: `-- --healing=off`. Numbers: `data/mending.gd`.
+
+The Crown and the Candlewake have one small extra each, 5% of full health: a Crown army led by a commander mends while it besieges; a Candlewake army at flame 2 or
+more mends even on the march.
+
+**The Pack Feeds, on** (the Clans' own, your pick; the name is mine, yours to change). A Clans army that wins a battle mends at once: a tenth of full health for every wounded fighter still
+standing. It adds to a commander's Lick Wounds. The battle report says how much. Number: `MendData.PACK_PCT`. At 20% it won the Clans no more than at 10% (33% and 32% of 60 games).
+
+**A captured fort recruits after one turn, on.** Taken on turn 7, it recruits from turn 9. The wait was 2 turns; the report counted the current turn and so said "in 3 turns". Number:
+`FortData.CAPTURE_WAIT`.
+
+**How they play** (computer against computer, games of three, 120 each, win by land on, harvest as shipped; luck moves a win rate about 4 points and battles about half a battle):
+
+| | wins Crown / Clans / Candlewake (25-42%) | rival battles a game | last third: turns without one | median length |
+|---|---|---|---|---|
+| the old game | 35.8 / 25.8 / 37.5 | 9.1 | 53% | 25 |
+| healing 15% / 7%, old fort wait | 37.5 / 20.0 / 40.0 | 7.5 | 59% | 23 |
+| fort wait 1, no healing | 35.3 / 20.2 / 43.7 | 8.1 | 56% | 24 |
+| both, healing 15% / 7% | 40.8 / 16.7 / 42.5 | 8.4 | 56% | 25 |
+| **both, healing as it is now, a bolder computer** (before The Pack Feeds) | **35.8 / 22.5 / 39.2** | **8.7** | **58%** | 25 |
+
+That table is Noonfork alone. With The Pack Feeds, 60 games (30 on Noonfork, 30 on Highnoon; luck moves a share about 13 points): 33 / 32 / 33, 9.8 rival battles a game, 57% quiet. The
+end of a game is no livelier than it was.
+
+**Upkeep, built, off, yours to try:** "Upkeep: on" on the New game screen, or `-- --upkeep=on`. *The first 400 gold's worth of soldiers cost nothing to keep. The next 150 gold's worth cost 1
+gold a turn, the 150 after that 2, then 3, and so on.* So 550 of soldiers cost 1 gold a turn, 850 cost 6, 1,300 cost 21 and 2,000 cost 62. It comes out of the turn's income and never the
+treasury; nobody deserts; a faction that can't pay earns nothing that turn. Nobody had passed 400 by turn 5 in any test game. The gold's hover, the recruit list, the turn report and the Codex
+say it (`docs/cloud-run-1222-harvest-shots/9_upkeep.jpg`, staged). Numbers: `rules/upkeep_rules.gd`.
+
+60 games a row, 30 on Noonfork and 30 on Highnoon, this branch, computer against computer:
+
+| | turn-12 land leader goes on to win | decided, then to the end | wins Crown / Clans / Candlewake | rival battles | last third: turns without one | median length |
+|---|---|---|---|---|---|---|
+| none | 69% | turn 21, then 10 | 33 / 32 / 33 | 9.8 | 57% | 30 |
+| **on (`worth:400:150:1`)** | **55%** | turn 21, then 8 | 40 / 27 / 32 | 11.5 | 54% | 31 |
+| twice as steep (`worth:400:150:2`) | 51% | turn 18, then 8 | 38 / 25 / 37 | 9.4 | 54% | 28.5 |
+| by heads, not price (`curve:30:10:2`) | 57% | | 48 / 28 / 22, Highnoon 70 / 20 / 7 | | | |
+
+**On tomorrow's game (the play branch ab5dbedd: hired commanders, The Pack Feeds, Standard pace) there is no snowball left at turn 12 for upkeep to slow.** Same maps, 60 games a row; the row
+without is the pace lane's:
+
+| | turn-12 land leader goes on to win | decided | wins Crown / Clans / Candlewake | rival battles | last third: turns without one | median length |
+|---|---|---|---|---|---|---|
+| none | 49% (36-63) | turn 20 | 38 / 37 / 23 | 10 | 43% | 30.5 |
+| on | 43% (30-57) | turn 21 | 43 / 33 / 23 | 10 | 42% | 29 |
+
+So it stays off there on these numbers. They are computers playing computers: whether a person still runs away with it is yours to say, and the switch is there to feel the difference.
+
+In the first table, sixty games can't prove the leader's drop (about 13 points either way on each figure), nor the Crown's rise. Counting heads fell hardest on the Candlewake's many cheap soldiers, so it was dropped.
+
+**Is stomping still fun?** Not asked of a person. The stand-in is one computer at Normal against two at Easy, 60 games each way. The strong one won 55% without upkeep and 47% with it. Once it had
+the most land and an army half again as big as the next, it won 25 of 26 without and 18 of 20 with; from there victory took 5 turns without and 7.5 with, and from a quarter bigger 11.5 either way.
+
+**A lift for the Candlewake, built, off: the Taken Field.** On the play branch they win 7 of 30 games on each map, with as much land and the biggest average army late on. So this pays for a won battle, not
+for land: any army of theirs that beats a rival on land they don't own raises one Wickwarden for every 4 enemy dead. Half-Death's Harvest is unchanged; a win at home or over a Free Hold pays nothing.
+Switch: "Harvest: the Taken Field" beside the preview box, or `ASCENDANT_HARVEST=taken` on the bench. Rows: `docs/bench-1222/taken-field/`, 60 games of three on the play branch, against the pace lane's row without it:
+
+| | wins Crown / Clans / Candlewake | the Candlewake on Noonfork, Highnoon | rival battles | decided |
+|---|---|---|---|---|
+| none | 38 / 37 / 23 | 23%, 23% | 10 | turn 20 |
+| the Taken Field | 37 / 35 / 27 (17-39) | 30%, 23% | 9 | turn 17 |
+
+Two more wins in 60 is no evidence that it helps. It stays off, and no duels were run with it.
+
 ## What is and is not in this branch (checked 12-22 against every branch on GitHub)
 
 Everything on GitHub is in this branch, except what this table says and the interface-looks lane that started from it tonight (`claude/ascendant-factionui-1222`).

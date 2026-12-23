@@ -164,12 +164,35 @@ static func pays(state: GameState, p: Province) -> Dictionary:
 	if not p.landmark.is_empty():
 		var lm := LandmarkData.row(p.landmark)
 		var noon := p.landmark == "noonmark"
-		return {"name": prize_name(state, p) if noon else String(lm.name), "sort": "Noonmark" if noon else "", "gold": int(lm.get("gold", 0)),
-			"research": int(lm.get("research", 0)), "deed": int(lm.get("deed", 0)), "gives": String(lm.gives)}
+		var out := {"name": prize_name(state, p) if noon else String(lm.name), "sort": "Noonmark" if noon else "", "gold": int(lm.get("gold", 0)),
+			"research": int(lm.get("research", 0)), "deed": 0, "gives": String(lm.gives)}
+		var deed := int(lm.get("deed", 0))
+		if deed > 0 and state != null and state.oath_track:  # 12-23: Research: Two tracks: a deed site pays its deed, not its gold
+			var tracked := DeepResearch.is_tracks(state, p.owner)
+			if tracked or state.find_faction(p.owner) == null or IndependentData.is_independent(p.owner):
+				var coin := DeepResearch.renown_name(p.owner) if tracked else "of your deed currency"
+				out.gives = String(lm.gives).replace("+%d gold a turn" % int(out.gold), "+%d %s a turn" % [deed, coin])
+				out.gold = 0
+				out.deed = deed if tracked else 0
+		return out
 	var row := NeutralData.prize(p.prize)
 	if row.is_empty():
 		return {}
 	return {"name": prize_name(state, p), "sort": String(row.name), "gold": int(row.gold), "research": int(row.research), "deed": 0, "gives": ""}
+
+
+## 12-23: the deed currency the landmarks of `faction_id` pay it this turn in a game of two tracks (DeepResearch.deeds adds them to
+## its parts): [{"name", "value"}], one for each deed site it owns.
+static func deed_parts(state: GameState, faction_id: String) -> Array:
+	var out := []
+	if not hosts(state) or not DeepResearch.is_tracks(state, faction_id):
+		return out
+	for p in state.provinces:
+		if p.owner == faction_id and not p.landmark.is_empty():
+			var row := pays(state, p)
+			if int(row.deed) > 0:
+				out.append({"name": String(row.name), "value": int(row.deed)})
+	return out
 
 
 ## Whether `p` has a prize or a landmark (found or on the map).
@@ -299,7 +322,7 @@ static func host_event(s: GameState, p: Province, faction_id: String, army_ids: 
 	if box > 0:
 		text += " Its strongbox held %d gold." % box
 	return TurnResolver._event(HOST_BROKEN, "capture", [p.id], [faction_id], army_ids, "host",
-		{"host": p.hold if not p.hold.is_empty() else HostData.HOLD, "name": garrison_name(p), "tier": t, "strongbox": box, "spoils": spoils(s, p)}, text, CODEX)
+		{"host": p.hold if not p.hold.is_empty() else HostData.HOLD, "name": _the(garrison_name(p)), "tier": t, "strongbox": box, "spoils": spoils(s, p)}, text, CODEX)
 
 
 ## The hit points an army holds, its commander's too.
@@ -354,7 +377,7 @@ static func landmarks_step(s: GameState, battle_sites: Dictionary, events: Array
 		var text := "%s found %s at %s%s: %s." % [TurnResolver._faction_name(s, p.owner), name, p.name,
 			" after the battle there" if how == "battle" else " after holding it %d turns" % int(row.get("hold_turns", 1)), String(row.gives)]
 		events.append(TurnResolver._event(LANDMARK_FOUND, "capture", [p.id], [p.owner], [], how,
-			{"landmark": String(site.id), "name": name, "how": how, "research": found, "turn": turn}, text, LANDMARK_CODEX))
+			{"landmark": String(site.id), "name": name, "how": how, "research": found, "gives": String(row.gives), "turn": turn}, text, LANDMARK_CODEX))
 	for p in TurnResolver._sorted_provinces(s):
 		var row := LandmarkData.row(p.landmark)
 		var extra := String(row.get("extra", ""))

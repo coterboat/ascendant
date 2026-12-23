@@ -248,7 +248,7 @@ func test_the_army_a_merge_empties_cant_march_and_says_why() -> void:
 	var o := OrdersController.new(s, CROWN)
 	assert_eq(o.queue_muster(MusterOrder.merge("kingdom-9", "kingdom-1")), "")
 	var why := o.queue_move("kingdom-9", "westwatch")
-	assert_true(why.contains("can't march on its own this turn") and why.contains("a merge is an order"), why)
+	assert_true(why.contains("has no march of its own") and why.contains("merged them"), why)  # playtest note 10: merged at once, in these words
 	assert_false(why.contains("no such army"), why)
 	assert_eq(String(o.move_forecast("kingdom-9", "westwatch").reason), why, "the forecast says the same")
 	assert_eq(o.queue_move("kingdom-1", "westwatch"), "", "the army it merges into marches, with everyone")
@@ -258,9 +258,9 @@ func test_the_army_a_merge_empties_cant_march_and_says_why() -> void:
 	var map := _map(s2)
 	map.select_army("kingdom-9")
 	var board := (map.cards.holder.get_child(0) as ArmyCard).muster_board
-	assert_true(board != null and board.merge_button.tooltip_text.contains("can't march on its own this turn"), board.merge_button.tooltip_text if board else "")
+	assert_true(board != null and board.merge_button.tooltip_text.replace("\n", " ").contains("this turn and everyone goes"), board.merge_button.tooltip_text if board else "")
 	assert_eq(map.queue_muster(MusterOrder.merge("kingdom-9", "kingdom-1")), "")
-	assert_true(map.status_text.contains("can't march on its own this turn"), map.status_text)
+	assert_true(map.status_text.begins_with("Merged into ") and map.status_text.contains("everyone goes"), map.status_text)
 	map.free()
 
 

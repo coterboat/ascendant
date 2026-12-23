@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" font-family="DejaVu Sans, sans-serif">
+<rect width="1600" height="860" fill="#f6f1e4"/>
+<text x="40" y="52" font-size="30" font-weight="bold" fill="#2b2118">Thornmane Clans: the Old Ways, the deep tree (proposed)</text>
+<text x="40" y="76" font-size="15" fill="#5a4a3a">28 nodes. Swear one Oath: the other three roads close past their Works.</text>
+<text x="40" y="95" font-size="13" fill="#5a4a3a">Their own research: Trophies: 1 research for every enemy fighter slain in a battle you win (at most 5 a battle), and 10 for a fort you take.</text>
+<text x="40" y="128" font-size="17" font-weight="bold" fill="#2b2118">Common Lore</text>
+<text x="40" y="148" font-size="12" fill="#5a4a3a">open to all, 20 each</text>
+<rect x="232" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="420" cy="116" r="5" fill="#3f9f4f"/>
+<text x="241" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Lick Wounds</text>
+<text x="241" y="137" font-size="10.5" fill="#7a6a4a">mending · 20</text>
+<text x="241" y="151.0" font-size="9.6" fill="#3a2f25">After a battle you win, every fighter</text>
+<text x="241" y="162.5" font-size="9.6" fill="#3a2f25">of yours still standing heals a fift…</text>
+<rect x="460" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="648" cy="116" r="5" fill="#3f6fbf"/>
+<text x="469" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Living off the Land</text>
+<text x="469" y="137" font-size="10.5" fill="#7a6a4a">supply · 20</text>
+<text x="469" y="151.0" font-size="9.6" fill="#3a2f25">Your armies standing on land that is</text>
+<text x="469" y="162.5" font-size="9.6" fill="#3a2f25">not yours cost no upkeep.</text>
+<rect x="688" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="876" cy="116" r="5" fill="#3f6fbf"/>
+<text x="697" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Many Chiefs</text>
+<text x="697" y="137" font-size="10.5" fill="#7a6a4a">command · 20</text>
+<text x="697" y="151.0" font-size="9.6" fill="#3a2f25">Three commanders before the price</text>
+<text x="697" y="162.5" font-size="9.6" fill="#3a2f25">rises (two without this), and a…</text>
+<rect x="916" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="1104" cy="116" r="5" fill="#3f9f4f"/>
+<text x="925" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Crows and Runners</text>
+<text x="925" y="137" font-size="10.5" fill="#7a6a4a">watch · 20</text>
+<text x="925" y="151.0" font-size="9.6" fill="#3a2f25">Your armies see two provinces out,</text>
+<text x="925" y="162.5" font-size="9.6" fill="#3a2f25">and you see the size of every army…</text>
+<text x="332.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Opening (I)</text>
+<text x="560.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
+<text x="788.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
+<text x="1016.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Oath</text>
+<text x="1244.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Becoming</text>
+<text x="1472.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Height (III)</text>
+<line x1="902.0" y1="238" x2="902.0" y2="772" stroke="#2b2118" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="908.0" y="208" font-size="13" fill="#2b2118" font-weight="bold">one Oath only: everything right of this line on the other three roads closes</text>
+<rect x="20" y="242" width="1560" height="108" rx="10" fill="#4f8f3f" opacity="0.13"/>
+<text x="34" y="280" font-size="15" font-weight="bold" fill="#2b2118">the Grove Road</text>
+<text x="34" y="300" font-size="12.5" fill="#2b2118">"the Thorn Clans"</text>
+<text x="34" y="318" font-size="11" fill="#5a4a3a">transformation</text>
+<rect x="232" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#4f8f3f" stroke-width="1.6"/>
+<circle cx="420" cy="262" r="5" fill="#8a8a8a"/>
+<text x="241" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Forest Stride</text>
+<text x="241" y="283" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="297.0" font-size="9.6" fill="#3a2f25">Your armies can move two provinces in</text>
+<text x="241" y="308.5" font-size="9.6" fill="#3a2f25">a turn through a forest you own into</text>
+<text x="241" y="320.0" font-size="9.6" fill="#3a2f25">another forest.</text>
+<line x1="432" y1="296.0" x2="460" y2="296.0" stroke="#4f8f3f" stroke-width="4"/>
+<rect x="460" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#4f8f3f" stroke-width="1.6"/>
+<circle cx="648" cy="262" r="5" fill="#8a8a8a"/>
+<text x="469" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Snare-Singers</text>
+<text x="469" y="283" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="297.0" font-size="9.6" fill="#3a2f25">Teaches Briar Snare. Thornmane</text>
+<text x="469" y="308.5" font-size="9.6" fill="#3a2f25">Shamans can be recruited.</text>
+<line x1="660" y1="296.0" x2="688" y2="296.0" stroke="#4f8f3f" stroke-width="4"/>
+<rect x="688" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#4f8f3f" stroke-width="1.6"/>
+<circle cx="876" cy="262" r="5" fill="#8a8a8a"/>
+<text x="697" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">The Pack Calls</text>
+<text x="697" y="283" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="297.0" font-size="9.6" fill="#3a2f25">Teaches the ritual Call the Pack:</text>
+<text x="697" y="308.5" font-size="9.6" fill="#3a2f25">Thornwolves join an army of yours.</text>
+<line x1="888" y1="296.0" x2="916" y2="296.0" stroke="#4f8f3f" stroke-width="4"/>
+<rect x="916" y="250" width="200" height="92" rx="8" fill="#fff3c9" stroke="#4f8f3f" stroke-width="3"/>
+<circle cx="1104" cy="262" r="5" fill="#8a8a8a"/>
+<text x="925" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Grove</text>
+<text x="925" y="283" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="297.0" font-size="9.6" fill="#3a2f25">Swears the Grove Road. Bounty of the</text>
+<text x="925" y="308.5" font-size="9.6" fill="#3a2f25">Wild: every forest province you own</text>
+<text x="925" y="320.0" font-size="9.6" fill="#3a2f25">earns 2 more gold.</text>
+<line x1="1116" y1="296.0" x2="1144" y2="296.0" stroke="#4f8f3f" stroke-width="4"/>
+<rect x="1144" y="250" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#4f8f3f" stroke-width="3"/>
+<circle cx="1332" cy="262" r="5" fill="#8a8a8a"/>
+<text x="1153" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Thorn Wild</text>
+<text x="1153" y="283" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="297.0" font-size="9.6" fill="#3a2f25">Your people change: Fangthrowers</text>
+<text x="1153" y="308.5" font-size="9.6" fill="#3a2f25">become Thornthrowers, Briarwardens</text>
+<text x="1153" y="320.0" font-size="9.6" fill="#3a2f25">join the roster, and one province you</text>
+<text x="1153" y="331.5" font-size="9.6" fill="#3a2f25">own turns to forest each turn (the…</text>
+<line x1="1344" y1="296.0" x2="1372" y2="296.0" stroke="#4f8f3f" stroke-width="4"/>
+<rect x="1372" y="250" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#4f8f3f" stroke-width="1.6"/>
+<circle cx="1560" cy="262" r="5" fill="#8a8a8a"/>
+<text x="1381" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">The Greenwrath Wakes</text>
+<text x="1381" y="283" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="297.0" font-size="9.6" fill="#3a2f25">Teaches the greater working Wake the</text>
+<text x="1381" y="308.5" font-size="9.6" fill="#3a2f25">Greenwrath, and every caster of yours</text>
+<text x="1381" y="320.0" font-size="9.6" fill="#3a2f25">gains Wild Mastery.</text>
+<rect x="20" y="380" width="1560" height="108" rx="10" fill="#b22222" opacity="0.13"/>
+<text x="34" y="418" font-size="15" font-weight="bold" fill="#2b2118">the Blood Road</text>
+<text x="34" y="438" font-size="12.5" fill="#2b2118">"the Blood Clans"</text>
+<text x="34" y="456" font-size="11" fill="#5a4a3a">transformation</text>
+<rect x="232" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#b22222" stroke-width="1.6"/>
+<circle cx="420" cy="400" r="5" fill="#8a8a8a"/>
+<text x="241" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Blood Levy</text>
+<text x="241" y="421" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="435.0" font-size="9.6" fill="#3a2f25">Your regular recruits cost a fifth</text>
+<text x="241" y="446.5" font-size="9.6" fill="#3a2f25">less and arrive missing a fifth of</text>
+<text x="241" y="458.0" font-size="9.6" fill="#3a2f25">their hit points.</text>
+<line x1="432" y1="434.0" x2="460" y2="434.0" stroke="#b22222" stroke-width="4"/>
+<rect x="460" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#b22222" stroke-width="1.6"/>
+<circle cx="648" cy="400" r="5" fill="#8a8a8a"/>
+<text x="469" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Blood-Letters</text>
+<text x="469" y="421" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="435.0" font-size="9.6" fill="#3a2f25">Teaches Bloodbolt. Thornmane Shamans</text>
+<text x="469" y="446.5" font-size="9.6" fill="#3a2f25">can be recruited.</text>
+<line x1="660" y1="434.0" x2="688" y2="434.0" stroke="#b22222" stroke-width="4"/>
+<rect x="688" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#b22222" stroke-width="1.6"/>
+<circle cx="876" cy="400" r="5" fill="#8a8a8a"/>
+<text x="697" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">The Rot-Gift</text>
+<text x="697" y="421" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="435.0" font-size="9.6" fill="#3a2f25">Teaches the ritual Bloodrot: a curse</text>
+<text x="697" y="446.5" font-size="9.6" fill="#3a2f25">that bites an enemy army every turn.</text>
+<line x1="888" y1="434.0" x2="916" y2="434.0" stroke="#b22222" stroke-width="4"/>
+<rect x="916" y="388" width="200" height="92" rx="8" fill="#fff3c9" stroke="#b22222" stroke-width="3"/>
+<circle cx="1104" cy="400" r="5" fill="#3f9f4f"/>
+<text x="925" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of Blood</text>
+<text x="925" y="421" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="435.0" font-size="9.6" fill="#3a2f25">Swears the Blood Road. Red Tithe:</text>
+<text x="925" y="446.5" font-size="9.6" fill="#3a2f25">when you win a battle you take 2 gold</text>
+<text x="925" y="458.0" font-size="9.6" fill="#3a2f25">for every enemy fighter slain.</text>
+<line x1="1116" y1="434.0" x2="1144" y2="434.0" stroke="#b22222" stroke-width="4"/>
+<rect x="1144" y="388" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#b22222" stroke-width="3"/>
+<circle cx="1332" cy="400" r="5" fill="#8a8a8a"/>
+<text x="1153" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Blood Pact</text>
+<text x="1153" y="421" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="435.0" font-size="9.6" fill="#3a2f25">Your people change: Tuskers become</text>
+<text x="1153" y="446.5" font-size="9.6" fill="#3a2f25">Bloodtuskers, Bloodsworn join the</text>
+<text x="1153" y="458.0" font-size="9.6" fill="#3a2f25">roster, and invaders of your land</text>
+<text x="1153" y="469.5" font-size="9.6" fill="#3a2f25">have 1 less morale (Dread Lands).</text>
+<line x1="1344" y1="434.0" x2="1372" y2="434.0" stroke="#b22222" stroke-width="4"/>
+<rect x="1372" y="388" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#b22222" stroke-width="1.6"/>
+<circle cx="1560" cy="400" r="5" fill="#8a8a8a"/>
+<text x="1381" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">The Moon Turns Red</text>
+<text x="1381" y="421" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="435.0" font-size="9.6" fill="#3a2f25">Teaches the greater working Blood</text>
+<text x="1381" y="446.5" font-size="9.6" fill="#3a2f25">Moon, and every caster of yours gains</text>
+<text x="1381" y="458.0" font-size="9.6" fill="#3a2f25">Blood Mastery.</text>
+<rect x="20" y="518" width="1560" height="108" rx="10" fill="#c9822b" opacity="0.13"/>
+<text x="34" y="556" font-size="15" font-weight="bold" fill="#2b2118">the Raid Road</text>
+<text x="34" y="576" font-size="12.5" fill="#2b2118">"the Raiding Clans"</text>
+<text x="34" y="594" font-size="11" fill="#5a4a3a">stays as it is</text>
+<rect x="232" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c9822b" stroke-width="1.6"/>
+<circle cx="420" cy="538" r="5" fill="#8a8a8a"/>
+<text x="241" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Raiding Parties</text>
+<text x="241" y="559" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="573.0" font-size="9.6" fill="#3a2f25">When your armies capture a province,</text>
+<text x="241" y="584.5" font-size="9.6" fill="#3a2f25">you take gold equal to twice its</text>
+<text x="241" y="596.0" font-size="9.6" fill="#3a2f25">income, once.</text>
+<line x1="432" y1="572.0" x2="460" y2="572.0" stroke="#c9822b" stroke-width="4"/>
+<rect x="460" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c9822b" stroke-width="1.6"/>
+<circle cx="648" cy="538" r="5" fill="#8a8a8a"/>
+<text x="469" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Bone Fangs</text>
+<text x="469" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="573.0" font-size="9.6" fill="#3a2f25">Fangthrowers +2 attack.</text>
+<line x1="660" y1="572.0" x2="688" y2="572.0" stroke="#c9822b" stroke-width="4"/>
+<rect x="688" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c9822b" stroke-width="1.6"/>
+<circle cx="876" cy="538" r="5" fill="#3f9f4f"/>
+<text x="697" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Trophy Poles</text>
+<text x="697" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="573.0" font-size="9.6" fill="#3a2f25">Trophies count double: 2 research for</text>
+<text x="697" y="584.5" font-size="9.6" fill="#3a2f25">every enemy fighter slain in a battle</text>
+<text x="697" y="596.0" font-size="9.6" fill="#3a2f25">you win (at most 10 a battle), 20 for</text>
+<text x="697" y="607.5" font-size="9.6" fill="#3a2f25">a fort.</text>
+<line x1="888" y1="572.0" x2="916" y2="572.0" stroke="#c9822b" stroke-width="4"/>
+<rect x="916" y="526" width="200" height="92" rx="8" fill="#fff3c9" stroke="#c9822b" stroke-width="3"/>
+<circle cx="1104" cy="538" r="5" fill="#3f9f4f"/>
+<text x="925" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Raid</text>
+<text x="925" y="559" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="573.0" font-size="9.6" fill="#3a2f25">Swears the Raid Road. Plunder Rights:</text>
+<text x="925" y="584.5" font-size="9.6" fill="#3a2f25">Raiding Parties pays every time you</text>
+<text x="925" y="596.0" font-size="9.6" fill="#3a2f25">take a province, not once, and a</text>
+<text x="925" y="607.5" font-size="9.6" fill="#3a2f25">rival&#x27;s fort pays 20 gold more.</text>
+<line x1="1116" y1="572.0" x2="1144" y2="572.0" stroke="#c9822b" stroke-width="4"/>
+<rect x="1144" y="526" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#c9822b" stroke-width="3"/>
+<circle cx="1332" cy="538" r="5" fill="#3f9f4f"/>
+<text x="1153" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">The Great Raid</text>
+<text x="1153" y="559" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="573.0" font-size="9.6" fill="#3a2f25">Your people stay as they are. Your</text>
+<text x="1153" y="584.5" font-size="9.6" fill="#3a2f25">armies can move two provinces in a</text>
+<text x="1153" y="596.0" font-size="9.6" fill="#3a2f25">turn through land you own into land</text>
+<text x="1153" y="607.5" font-size="9.6" fill="#3a2f25">you do not: a strike two deep.</text>
+<line x1="1344" y1="572.0" x2="1372" y2="572.0" stroke="#c9822b" stroke-width="4"/>
+<rect x="1372" y="526" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#c9822b" stroke-width="1.6"/>
+<circle cx="1560" cy="538" r="5" fill="#3f9f4f"/>
+<text x="1381" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Horn of the Hundred Clans</text>
+<text x="1381" y="559" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="573.0" font-size="9.6" fill="#3a2f25">Each time you take a rival&#x27;s fort, a</text>
+<text x="1381" y="584.5" font-size="9.6" fill="#3a2f25">warband of two Tuskers and a</text>
+<text x="1381" y="596.0" font-size="9.6" fill="#3a2f25">Fangthrower joins you there.</text>
+<rect x="20" y="656" width="1560" height="108" rx="10" fill="#8b6f47" opacity="0.13"/>
+<text x="34" y="694" font-size="15" font-weight="bold" fill="#2b2118">the Moot Road</text>
+<text x="34" y="714" font-size="12.5" fill="#2b2118">"the Moot Clans"</text>
+<text x="34" y="732" font-size="11" fill="#5a4a3a">stays as it is</text>
+<rect x="232" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#8b6f47" stroke-width="1.6"/>
+<circle cx="420" cy="676" r="5" fill="#3f9f4f"/>
+<text x="241" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">War Lodges</text>
+<text x="241" y="697" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="711.0" font-size="9.6" fill="#3a2f25">Every province you have held for 3</text>
+<text x="241" y="722.5" font-size="9.6" fill="#3a2f25">turns takes 1 recruit a turn with no</text>
+<text x="241" y="734.0" font-size="9.6" fill="#3a2f25">fort.</text>
+<line x1="432" y1="710.0" x2="460" y2="710.0" stroke="#8b6f47" stroke-width="4"/>
+<rect x="460" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#8b6f47" stroke-width="1.6"/>
+<circle cx="648" cy="676" r="5" fill="#8a8a8a"/>
+<text x="469" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Boar Hide</text>
+<text x="469" y="697" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="711.0" font-size="9.6" fill="#3a2f25">Tuskers +3 maximum hit points.</text>
+<line x1="660" y1="710.0" x2="688" y2="710.0" stroke="#8b6f47" stroke-width="4"/>
+<rect x="688" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#8b6f47" stroke-width="1.6"/>
+<circle cx="876" cy="676" r="5" fill="#3f9f4f"/>
+<text x="697" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Gathering</text>
+<text x="697" y="697" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="711.0" font-size="9.6" fill="#3a2f25">A commander you hire brings two</text>
+<text x="697" y="722.5" font-size="9.6" fill="#3a2f25">Tuskers with it.</text>
+<line x1="888" y1="710.0" x2="916" y2="710.0" stroke="#8b6f47" stroke-width="4"/>
+<rect x="916" y="664" width="200" height="92" rx="8" fill="#fff3c9" stroke="#8b6f47" stroke-width="3"/>
+<circle cx="1104" cy="676" r="5" fill="#8a8a8a"/>
+<text x="925" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Moot</text>
+<text x="925" y="697" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="711.0" font-size="9.6" fill="#3a2f25">Swears the Moot Road. Hearth-Right:</text>
+<text x="925" y="722.5" font-size="9.6" fill="#3a2f25">every province you own earns 1 more</text>
+<text x="925" y="734.0" font-size="9.6" fill="#3a2f25">gold.</text>
+<line x1="1116" y1="710.0" x2="1144" y2="710.0" stroke="#8b6f47" stroke-width="4"/>
+<rect x="1144" y="664" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#8b6f47" stroke-width="3"/>
+<circle cx="1332" cy="676" r="5" fill="#3f9f4f"/>
+<text x="1153" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The High Moot</text>
+<text x="1153" y="697" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="711.0" font-size="9.6" fill="#3a2f25">Your people stay as they are. Every</text>
+<text x="1153" y="722.5" font-size="9.6" fill="#3a2f25">commander of yours can recruit 1</text>
+<text x="1153" y="734.0" font-size="9.6" fill="#3a2f25">regular unit a turn where it stands,</text>
+<text x="1153" y="745.5" font-size="9.6" fill="#3a2f25">as the Ninth Fang does.</text>
+<line x1="1344" y1="710.0" x2="1372" y2="710.0" stroke="#8b6f47" stroke-width="4"/>
+<rect x="1372" y="664" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#8b6f47" stroke-width="1.6"/>
+<circle cx="1560" cy="676" r="5" fill="#3f6fbf"/>
+<text x="1381" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Hundred Banners</text>
+<text x="1381" y="697" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="711.0" font-size="9.6" fill="#3a2f25">Commanders cost half and never get</text>
+<text x="1381" y="722.5" font-size="9.6" fill="#3a2f25">dearer, and each one&#x27;s army may hold</text>
+<text x="1381" y="734.0" font-size="9.6" fill="#3a2f25">2 more units.</text>
+<text x="40" y="816" font-size="13" fill="#5a4a3a">Prices at Standard pace. Breadth: every road opened beyond your first adds 10 to the price of everything. A typical 40-turn game buys the Common Lore, one road whole and three or four steps of another: 14 of 28.</text>
+<text x="40" y="838" font-size="13" fill="#5a4a3a">Dot: grey = the rule is in the game today, green = a small new rule, blue = grows another lane's system (healing, upkeep, commanders, levies).</text>
+</svg>

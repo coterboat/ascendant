@@ -39,6 +39,8 @@ class_name FogRules
 ##   siege_since                                      seen: kept where the view holds both the owner's armies and
 ##                                                    another faction's (with two factions, every siege is in clear
 ##                                                    sight of both sides)
+##   Province.defense (12-22, DefenseRules)           seen: your own, and a rival's where the province is in clear sight or
+##                                                    glimpsed; DefenseData.UNKNOWN elsewhere. defense_wait: the owner's alone.
 ##   Army.engines                                     seen in clear sight only: the rival's engines in a province are
 ##                                                    pooled and spread over its stand-ins (at most 3 each; a siege
 ##                                                    counts at most FortData.SIEGE.engines_max = 3 anyway). Glimpsed
@@ -84,7 +86,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 	var out := []
 	for p in _sorted_provinces(state):
 		if p.owner == viewer:
-			out.append({"kind": "owned", "province": p.id, "range": int(FogData.SIGHT.owned), "why": "", "army": "", "scout": ""})
+			out.append({"kind": "owned", "province": p.id, "range": DeepResearch.owned_sight(state, viewer, int(FogData.SIGHT.owned)), "why": "", "army": "", "scout": ""})
 	for p in _sorted_provinces(state):
 		if p.owner == viewer and p.has_fort:
 			out.append({"kind": "fort", "province": p.id, "range": int(FogData.SIGHT.fort), "why": "", "army": "", "scout": ""})
@@ -92,7 +94,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 		if a.owner != viewer:
 			continue
 		var s := army_sight(a)
-		out.append({"kind": "army", "province": a.location, "range": int(s.range), "why": String(s.why), "army": a.id,
+		out.append({"kind": "army", "province": a.location, "range": DeepResearch.army_sight(state, viewer, int(s.range)), "why": String(s.why), "army": a.id,
 			"scout": String(s.scout)})
 	for pid in MagicRules.vision_grants(state, viewer):
 		out.append({"kind": "far_sight", "province": String(pid), "range": 0, "why": "", "army": "", "scout": ""})
@@ -380,8 +382,8 @@ static func type_order(state: GameState, fid: String) -> Dictionary:
 	if f != null:
 		for ut in f.unit_types:
 			out[ut.id] = out.size()
-		if f.commander_type != null:
-			out[f.commander_type.id] = out.size()
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			out[kind.id] = out.size()
 	return out
 
 
@@ -703,6 +705,13 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			c["siege_since"] = 0  # set below, once the view's armies are known
 			c["owned_since"] = p.owned_since
 			c["lost"] = p.lost.duplicate()
+		if state.defense:
+			# 12-22 (province defense): your own levies, and a rival's where you see the province; elsewhere unknown.
+			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED
+			c["defense"] = p.defense if known else DefenseData.UNKNOWN
+			c["defense_wait"] = p.defense_wait if String(p.owner) == viewer else 0
+			if p.has("contested"):
+				c["contested"] = p.contested.duplicate()  # design B: public, as who owns a province is
 		provinces.append(c)
 	# Factions: the viewer's whole; each rival's public facts and what the viewer knows.
 	var factions := []
@@ -764,6 +773,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["fog"] = true
 	if state.independents:
 		d["independents"] = true
+	if state.casters:
+		d["casters"] = true  # 12-23
+	if state.officers:
+		d["officers"] = true  # 12-22: hired commanders: the rule is public; a rival's commander is shown by its kind, never named
 	if not state.neutrals.is_empty():
 		d["neutrals"] = state.neutrals  # 12-22
 	if state.land_win:
@@ -774,10 +787,26 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)
 	if MarkRules.in_play(state):
 		d["marks"] = MarkRules.marks_copy(state.marks)  # CW-1: marks and scars are public, like terrain and owners (§3.1)
+	if not state.pace.is_empty():
+		d["pace"] = state.pace  # 12-22: the pace is a rule of the game, the same for everyone
 	if not state.harvest.is_empty():
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
 		if not state.dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(state.dead)
+	if not state.healing.is_empty():
+		d["healing"] = state.healing  # 12-23: a rule of the game, known to all
+	if not state.upkeep.is_empty():
+		d["upkeep"] = state.upkeep
+	if state.defense:
+		d["defense"] = true  # 12-22: a rule of the game
+	if state.defense_delay:
+		d["defense_delay"] = true
+	if state.defense_strong:
+		d["defense_strong"] = true
+	if state.deep_research:
+		d["deep_research"] = true  # 12-22: a rule of the game
+	if state.oath_track:
+		d["oath_track"] = true  # 12-23: a rule of the game
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true
@@ -797,6 +826,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -> Dictionary:
 	var c := {"id": f.id, "name": f.name, "gold": 0, "capital": f.capital, "unit_types": f.unit_types.duplicate(true),
 		"commander_type": f.commander_type.duplicate(true)}
+	for key in ["officer_types", "officers_named"]:  # 12-22: the kinds a rival can hire are public (only a game with hired commanders has the keys)
+		if f.has(key):
+			c[key] = f[key].duplicate(true) if f[key] is Array else f[key]
 	if f.has("ruler_type"):
 		var mandates := known_mandates(known)
 		c["ruler_type"] = f.ruler_type
@@ -810,6 +842,9 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 	if state.paths:
 		c["research_points"] = 0
 		c["research_target"] = ""
+		c.erase("research_queue")  # private, like the target
+		c.erase("renown")  # 12-23: the deed currency and the Oath step being worked toward are private too
+		c.erase("oath_target")
 		c["researched"] = known_nodes(known)
 		c["path_branch"] = f.get("path_branch", "")
 	if state.magic:
@@ -859,8 +894,9 @@ static func _type_hp(state: GameState, fid: String, type_id: String) -> int:
 	var f := state.find_faction(fid)
 	if f == null:
 		return 1
-	if f.commander_type != null and f.commander_type.id == type_id:
-		return f.commander_type.hp
+	for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+		if kind.id == type_id:
+			return kind.hp
 	for ut in f.unit_types:
 		if ut.id == type_id:
 			return ut.hp
@@ -1077,13 +1113,13 @@ static func _survivors(sr: Dictionary) -> Dictionary:
 ## A remembered pool of a battle's survivors (exact counts, hp unknown one by one: -1).
 static func _survivor_pool(state: GameState, fid: String, survivors: Dictionary, turn: int) -> Dictionary:
 	var f := state.find_faction(fid)
-	var cmd_id := f.commander_type.id if f != null and f.commander_type != null else ""
+	var cmd_ids: Array = OfficerRules.kinds(f).map(func(kind): return kind.id)  # 12-22: hired commanders' kinds
 	var units := []
 	var commanders := []
 	var counts := {}
 	var n := 0
 	for k in survivors:
-		if String(k) == cmd_id:
+		if cmd_ids.has(String(k)):
 			for i in int(survivors[k]):
 				commanders.append([k, -1])
 			continue
@@ -1605,8 +1641,9 @@ static func type_name(state: GameState, fid: String, type_id: String) -> String:
 		for ut in f.unit_types:
 			if ut.id == type_id:
 				return ut.name
-		if f.commander_type != null and f.commander_type.id == type_id:
-			return f.commander_type.name
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == type_id:
+				return kind.name
 		if f.ruler_unit_type != null and f.ruler_unit_type.id == type_id:
 			return f.ruler_unit_type.name
 	return TurnResolver._unit_type_name(state, type_id)

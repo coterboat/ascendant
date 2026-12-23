@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" font-family="DejaVu Sans, sans-serif">
+<rect width="1600" height="860" fill="#f6f1e4"/>
+<text x="40" y="52" font-size="30" font-weight="bold" fill="#2b2118">Candlewake: the Pouring, the deep tree (proposed)</text>
+<text x="40" y="76" font-size="15" fill="#5a4a3a">28 nodes. Swear one Oath: the other three roads close past their Works.</text>
+<text x="40" y="95" font-size="13" fill="#5a4a3a">Their own research: The Dead Remember: every province of yours in Deep Wake yields 1 more research.</text>
+<text x="40" y="128" font-size="17" font-weight="bold" fill="#2b2118">Common Lore</text>
+<text x="40" y="148" font-size="12" fill="#5a4a3a">open to all, 20 each</text>
+<rect x="232" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="420" cy="116" r="5" fill="#3f9f4f"/>
+<text x="241" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Re-pouring</text>
+<text x="241" y="137" font-size="10.5" fill="#7a6a4a">mending · 20</text>
+<text x="241" y="151.0" font-size="9.6" fill="#3a2f25">In a harbour, each wounded regular</text>
+<text x="241" y="162.5" font-size="9.6" fill="#3a2f25">unit of yours heals a fifth of its…</text>
+<rect x="460" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="648" cy="116" r="5" fill="#3f6fbf"/>
+<text x="469" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Corpse-Candles</text>
+<text x="469" y="137" font-size="10.5" fill="#7a6a4a">supply · 20</text>
+<text x="469" y="151.0" font-size="9.6" fill="#3a2f25">The risen (the dead raised by</text>
+<text x="469" y="162.5" font-size="9.6" fill="#3a2f25">Harvest, the Wake and Raise the…</text>
+<rect x="688" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="876" cy="116" r="5" fill="#3f6fbf"/>
+<text x="697" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Pallbearers</text>
+<text x="697" y="137" font-size="10.5" fill="#7a6a4a">command · 20</text>
+<text x="697" y="151.0" font-size="9.6" fill="#3a2f25">Three commanders before the price</text>
+<text x="697" y="162.5" font-size="9.6" fill="#3a2f25">rises (two without this), and a…</text>
+<rect x="916" y="104" width="200" height="74" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<circle cx="1104" cy="116" r="5" fill="#3f9f4f"/>
+<text x="925" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Window-Lights</text>
+<text x="925" y="137" font-size="10.5" fill="#7a6a4a">watch · 20</text>
+<text x="925" y="151.0" font-size="9.6" fill="#3a2f25">You see into every province next to</text>
+<text x="925" y="162.5" font-size="9.6" fill="#3a2f25">land of yours on the Wake-Line or in…</text>
+<text x="332.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Opening (I)</text>
+<text x="560.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
+<text x="788.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
+<text x="1016.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Oath</text>
+<text x="1244.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Becoming</text>
+<text x="1472.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">the Height (III)</text>
+<line x1="902.0" y1="238" x2="902.0" y2="772" stroke="#2b2118" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="908.0" y="208" font-size="13" fill="#2b2118" font-weight="bold">one Oath only: everything right of this line on the other three roads closes</text>
+<rect x="20" y="242" width="1560" height="108" rx="10" fill="#d4a017" opacity="0.13"/>
+<text x="34" y="280" font-size="15" font-weight="bold" fill="#2b2118">the Kept Road</text>
+<text x="34" y="300" font-size="12.5" fill="#2b2118">"the Golden Wake"</text>
+<text x="34" y="318" font-size="11" fill="#5a4a3a">transformation</text>
+<rect x="232" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#d4a017" stroke-width="1.6"/>
+<circle cx="420" cy="262" r="5" fill="#8a8a8a"/>
+<text x="241" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Sitting Up Early</text>
+<text x="241" y="283" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="297.0" font-size="9.6" fill="#3a2f25">The Wake-Line comes 1 turn sooner.</text>
+<line x1="432" y1="296.0" x2="460" y2="296.0" stroke="#d4a017" stroke-width="4"/>
+<rect x="460" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#d4a017" stroke-width="1.6"/>
+<circle cx="648" cy="262" r="5" fill="#8a8a8a"/>
+<text x="469" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">The Sealing</text>
+<text x="469" y="283" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="297.0" font-size="9.6" fill="#3a2f25">Teaches Wax Skin. Chandler&#x27;s</text>
+<text x="469" y="308.5" font-size="9.6" fill="#3a2f25">Apprentices can be recruited.</text>
+<line x1="660" y1="296.0" x2="688" y2="296.0" stroke="#d4a017" stroke-width="4"/>
+<rect x="688" y="250" width="200" height="92" rx="8" fill="#fffaf0" stroke="#d4a017" stroke-width="1.6"/>
+<circle cx="876" cy="262" r="5" fill="#8a8a8a"/>
+<text x="697" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">The Calling-Up</text>
+<text x="697" y="283" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="297.0" font-size="9.6" fill="#3a2f25">Teaches the ritual Raise the Snuffed:</text>
+<text x="697" y="308.5" font-size="9.6" fill="#3a2f25">wax dead fight for you a few turns.</text>
+<line x1="888" y1="296.0" x2="916" y2="296.0" stroke="#d4a017" stroke-width="4"/>
+<rect x="916" y="250" width="200" height="92" rx="8" fill="#fff3c9" stroke="#d4a017" stroke-width="3"/>
+<circle cx="1104" cy="262" r="5" fill="#8a8a8a"/>
+<text x="925" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Kept</text>
+<text x="925" y="283" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="297.0" font-size="9.6" fill="#3a2f25">Swears the Kept Road. Meadow Wake:</text>
+<text x="925" y="308.5" font-size="9.6" fill="#3a2f25">your Wake pays 1 gold where it cost</text>
+<text x="925" y="320.0" font-size="9.6" fill="#3a2f25">1, and the Wake-Line comes 1 turn</text>
+<text x="925" y="331.5" font-size="9.6" fill="#3a2f25">sooner.</text>
+<line x1="1116" y1="296.0" x2="1144" y2="296.0" stroke="#d4a017" stroke-width="4"/>
+<rect x="1144" y="250" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#d4a017" stroke-width="3"/>
+<circle cx="1332" cy="262" r="5" fill="#8a8a8a"/>
+<text x="1153" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Golden Wake</text>
+<text x="1153" y="283" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="297.0" font-size="9.6" fill="#3a2f25">Your people change: Wickwardens</text>
+<text x="1153" y="308.5" font-size="9.6" fill="#3a2f25">become Combwardens, Amber Saints join</text>
+<text x="1153" y="320.0" font-size="9.6" fill="#3a2f25">the roster, and the dead rise from</text>
+<text x="1153" y="331.5" font-size="9.6" fill="#3a2f25">the Wake-Line too (the Long Sleep).</text>
+<line x1="1344" y1="296.0" x2="1372" y2="296.0" stroke="#d4a017" stroke-width="4"/>
+<rect x="1372" y="250" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#d4a017" stroke-width="1.6"/>
+<circle cx="1560" cy="262" r="5" fill="#8a8a8a"/>
+<text x="1381" y="269" font-size="12.5" font-weight="bold" fill="#2b2118">Candlemass</text>
+<text x="1381" y="283" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="297.0" font-size="9.6" fill="#3a2f25">Teaches the greater working</text>
+<text x="1381" y="308.5" font-size="9.6" fill="#3a2f25">Candlemass, and every caster of yours</text>
+<text x="1381" y="320.0" font-size="9.6" fill="#3a2f25">gains Wax Mastery.</text>
+<rect x="20" y="380" width="1560" height="108" rx="10" fill="#c0392b" opacity="0.13"/>
+<text x="34" y="418" font-size="15" font-weight="bold" fill="#2b2118">the Snuffed Road</text>
+<text x="34" y="438" font-size="12.5" fill="#2b2118">"the Red Wake"</text>
+<text x="34" y="456" font-size="11" fill="#5a4a3a">transformation</text>
+<rect x="232" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c0392b" stroke-width="1.6"/>
+<circle cx="420" cy="400" r="5" fill="#8a8a8a"/>
+<text x="241" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">The Drawing</text>
+<text x="241" y="421" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="435.0" font-size="9.6" fill="#3a2f25">Teaches Draw the Warmth. Chandler&#x27;s</text>
+<text x="241" y="446.5" font-size="9.6" fill="#3a2f25">Apprentices can be recruited.</text>
+<line x1="432" y1="434.0" x2="460" y2="434.0" stroke="#c0392b" stroke-width="4"/>
+<rect x="460" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c0392b" stroke-width="1.6"/>
+<circle cx="648" cy="400" r="5" fill="#8a8a8a"/>
+<text x="469" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Hungry Gleaners</text>
+<text x="469" y="421" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="435.0" font-size="9.6" fill="#3a2f25">Gleaners +2 attack.</text>
+<line x1="660" y1="434.0" x2="688" y2="434.0" stroke="#c0392b" stroke-width="4"/>
+<rect x="688" y="388" width="200" height="92" rx="8" fill="#fffaf0" stroke="#c0392b" stroke-width="1.6"/>
+<circle cx="876" cy="400" r="5" fill="#8a8a8a"/>
+<text x="697" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">The Kindling Rite</text>
+<text x="697" y="421" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="435.0" font-size="9.6" fill="#3a2f25">Teaches the ritual Kindle: one army</text>
+<text x="697" y="446.5" font-size="9.6" fill="#3a2f25">gains 1 flame at once.</text>
+<line x1="888" y1="434.0" x2="916" y2="434.0" stroke="#c0392b" stroke-width="4"/>
+<rect x="916" y="388" width="200" height="92" rx="8" fill="#fff3c9" stroke="#c0392b" stroke-width="3"/>
+<circle cx="1104" cy="400" r="5" fill="#8a8a8a"/>
+<text x="925" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Snuffed</text>
+<text x="925" y="421" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="435.0" font-size="9.6" fill="#3a2f25">Swears the Snuffed Road. Pyre Roads:</text>
+<text x="925" y="446.5" font-size="9.6" fill="#3a2f25">a win in your own Wake gives +2 flame</text>
+<text x="925" y="458.0" font-size="9.6" fill="#3a2f25">instead of +1.</text>
+<line x1="1116" y1="434.0" x2="1144" y2="434.0" stroke="#c0392b" stroke-width="4"/>
+<rect x="1144" y="388" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#c0392b" stroke-width="3"/>
+<circle cx="1332" cy="400" r="5" fill="#8a8a8a"/>
+<text x="1153" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Red Wake</text>
+<text x="1153" y="421" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="435.0" font-size="9.6" fill="#3a2f25">Your people change: Gleaners become</text>
+<text x="1153" y="446.5" font-size="9.6" fill="#3a2f25">Red Gleaners, Pyre-Walkers join the</text>
+<text x="1153" y="458.0" font-size="9.6" fill="#3a2f25">roster, your flame burns to 4, and</text>
+<text x="1153" y="469.5" font-size="9.6" fill="#3a2f25">every Harvest raises one more (the…</text>
+<line x1="1344" y1="434.0" x2="1372" y2="434.0" stroke="#c0392b" stroke-width="4"/>
+<rect x="1372" y="388" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#c0392b" stroke-width="1.6"/>
+<circle cx="1560" cy="400" r="5" fill="#8a8a8a"/>
+<text x="1381" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Bonfire Night</text>
+<text x="1381" y="421" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="435.0" font-size="9.6" fill="#3a2f25">Teaches the greater working Bonfire</text>
+<text x="1381" y="446.5" font-size="9.6" fill="#3a2f25">Night, and every caster of yours</text>
+<text x="1381" y="458.0" font-size="9.6" fill="#3a2f25">gains Wick Mastery.</text>
+<rect x="20" y="518" width="1560" height="108" rx="10" fill="#7d6b8f" opacity="0.13"/>
+<text x="34" y="556" font-size="15" font-weight="bold" fill="#2b2118">the Procession Road</text>
+<text x="34" y="576" font-size="12.5" fill="#2b2118">"the Long Procession"</text>
+<text x="34" y="594" font-size="11" fill="#5a4a3a">stays as it is</text>
+<rect x="232" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#7d6b8f" stroke-width="1.6"/>
+<circle cx="420" cy="538" r="5" fill="#3f9f4f"/>
+<text x="241" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Lych-Ways</text>
+<text x="241" y="559" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="573.0" font-size="9.6" fill="#3a2f25">In Deep Wake the dead rise every 3</text>
+<text x="241" y="584.5" font-size="9.6" fill="#3a2f25">turns (every 5 without this).</text>
+<line x1="432" y1="572.0" x2="460" y2="572.0" stroke="#7d6b8f" stroke-width="4"/>
+<rect x="460" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#7d6b8f" stroke-width="1.6"/>
+<circle cx="648" cy="538" r="5" fill="#8a8a8a"/>
+<text x="469" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Thicker Tallow</text>
+<text x="469" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="573.0" font-size="9.6" fill="#3a2f25">Wickwardens +3 maximum hit points.</text>
+<line x1="660" y1="572.0" x2="688" y2="572.0" stroke="#7d6b8f" stroke-width="4"/>
+<rect x="688" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#7d6b8f" stroke-width="1.6"/>
+<circle cx="876" cy="538" r="5" fill="#3f9f4f"/>
+<text x="697" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Grave-Gleaning</text>
+<text x="697" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="573.0" font-size="9.6" fill="#3a2f25">An army led by a Lamplighter raises 1</text>
+<text x="697" y="584.5" font-size="9.6" fill="#3a2f25">Wickwarden when it wins a battle</text>
+<text x="697" y="596.0" font-size="9.6" fill="#3a2f25">against a rival&#x27;s army of four or</text>
+<text x="697" y="607.5" font-size="9.6" fill="#3a2f25">more, once a turn. Never from a Free…</text>
+<line x1="888" y1="572.0" x2="916" y2="572.0" stroke="#7d6b8f" stroke-width="4"/>
+<rect x="916" y="526" width="200" height="92" rx="8" fill="#fff3c9" stroke="#7d6b8f" stroke-width="3"/>
+<circle cx="1104" cy="538" r="5" fill="#3f9f4f"/>
+<text x="925" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Procession</text>
+<text x="925" y="559" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="573.0" font-size="9.6" fill="#3a2f25">Swears the Procession Road.</text>
+<text x="925" y="584.5" font-size="9.6" fill="#3a2f25">Death-Duty: when a province of yours</text>
+<text x="925" y="596.0" font-size="9.6" fill="#3a2f25">reaches the Wake-Line, a Wickwarden</text>
+<text x="925" y="607.5" font-size="9.6" fill="#3a2f25">rises there, once.</text>
+<line x1="1116" y1="572.0" x2="1144" y2="572.0" stroke="#7d6b8f" stroke-width="4"/>
+<rect x="1144" y="526" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#7d6b8f" stroke-width="3"/>
+<circle cx="1332" cy="538" r="5" fill="#3f9f4f"/>
+<text x="1153" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">The Long Procession</text>
+<text x="1153" y="559" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="573.0" font-size="9.6" fill="#3a2f25">Your people stay as they are.</text>
+<text x="1153" y="584.5" font-size="9.6" fill="#3a2f25">Candlebeasts can be poured on the</text>
+<text x="1153" y="596.0" font-size="9.6" fill="#3a2f25">Wake-Line too, not only in Deep Wake.</text>
+<line x1="1344" y1="572.0" x2="1372" y2="572.0" stroke="#7d6b8f" stroke-width="4"/>
+<rect x="1372" y="526" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#7d6b8f" stroke-width="1.6"/>
+<circle cx="1560" cy="538" r="5" fill="#3f9f4f"/>
+<text x="1381" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Nothing Wasted</text>
+<text x="1381" y="559" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="573.0" font-size="9.6" fill="#3a2f25">When an army of yours is destroyed,</text>
+<text x="1381" y="584.5" font-size="9.6" fill="#3a2f25">half its Wickwardens rise at your</text>
+<text x="1381" y="596.0" font-size="9.6" fill="#3a2f25">capital two turns later.</text>
+<rect x="20" y="656" width="1560" height="108" rx="10" fill="#e0b050" opacity="0.13"/>
+<text x="34" y="694" font-size="15" font-weight="bold" fill="#2b2118">the Lamp Road</text>
+<text x="34" y="714" font-size="12.5" fill="#2b2118">"the Lamplit"</text>
+<text x="34" y="732" font-size="11" fill="#5a4a3a">stays as it is</text>
+<rect x="232" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#e0b050" stroke-width="1.6"/>
+<circle cx="420" cy="676" r="5" fill="#3f9f4f"/>
+<text x="241" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Lamp-Posts</text>
+<text x="241" y="697" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
+<text x="241" y="711.0" font-size="9.6" fill="#3a2f25">A province you capture is a harbour</text>
+<text x="241" y="722.5" font-size="9.6" fill="#3a2f25">for your armies for the 2 turns after</text>
+<text x="241" y="734.0" font-size="9.6" fill="#3a2f25">you take it.</text>
+<line x1="432" y1="710.0" x2="460" y2="710.0" stroke="#e0b050" stroke-width="4"/>
+<rect x="460" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#e0b050" stroke-width="1.6"/>
+<circle cx="648" cy="676" r="5" fill="#8a8a8a"/>
+<text x="469" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Brighter Flare</text>
+<text x="469" y="697" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="469" y="711.0" font-size="9.6" fill="#3a2f25">A Hundred-Wick&#x27;s Flare deals 1 more</text>
+<text x="469" y="722.5" font-size="9.6" fill="#3a2f25">damage to each enemy it burns.</text>
+<line x1="660" y1="710.0" x2="688" y2="710.0" stroke="#e0b050" stroke-width="4"/>
+<rect x="688" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#e0b050" stroke-width="1.6"/>
+<circle cx="876" cy="676" r="5" fill="#3f6fbf"/>
+<text x="697" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Wick-Trimmers</text>
+<text x="697" y="697" font-size="10.5" fill="#7a6a4a">Work · 35</text>
+<text x="697" y="711.0" font-size="9.6" fill="#3a2f25">An army led by any commander of yours</text>
+<text x="697" y="722.5" font-size="9.6" fill="#3a2f25">never falls below flame 1, so it</text>
+<text x="697" y="734.0" font-size="9.6" fill="#3a2f25">never gutters.</text>
+<line x1="888" y1="710.0" x2="916" y2="710.0" stroke="#e0b050" stroke-width="4"/>
+<rect x="916" y="664" width="200" height="92" rx="8" fill="#fff3c9" stroke="#e0b050" stroke-width="3"/>
+<circle cx="1104" cy="676" r="5" fill="#3f9f4f"/>
+<text x="925" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">Oath of the Lamp</text>
+<text x="925" y="697" font-size="10.5" fill="#7a6a4a">Oath · 30</text>
+<text x="925" y="711.0" font-size="9.6" fill="#3a2f25">Swears the Lamp Road. The Lit Way:</text>
+<text x="925" y="722.5" font-size="9.6" fill="#3a2f25">your armies can move two provinces in</text>
+<text x="925" y="734.0" font-size="9.6" fill="#3a2f25">a turn from one harbour of yours to</text>
+<text x="925" y="745.5" font-size="9.6" fill="#3a2f25">another.</text>
+<line x1="1116" y1="710.0" x2="1144" y2="710.0" stroke="#e0b050" stroke-width="4"/>
+<rect x="1144" y="664" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#e0b050" stroke-width="3"/>
+<circle cx="1332" cy="676" r="5" fill="#3f9f4f"/>
+<text x="1153" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Beacon Chain</text>
+<text x="1153" y="697" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
+<text x="1153" y="711.0" font-size="9.6" fill="#3a2f25">Your people stay as they are. Every</text>
+<text x="1153" y="722.5" font-size="9.6" fill="#3a2f25">province next to a fort of yours is a</text>
+<text x="1153" y="734.0" font-size="9.6" fill="#3a2f25">harbour.</text>
+<line x1="1344" y1="710.0" x2="1372" y2="710.0" stroke="#e0b050" stroke-width="4"/>
+<rect x="1372" y="664" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#e0b050" stroke-width="1.6"/>
+<circle cx="1560" cy="676" r="5" fill="#3f9f4f"/>
+<text x="1381" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Noon That Never Ended</text>
+<text x="1381" y="697" font-size="10.5" fill="#7a6a4a">Height · 90</text>
+<text x="1381" y="711.0" font-size="9.6" fill="#3a2f25">On your own land your flames never</text>
+<text x="1381" y="722.5" font-size="9.6" fill="#3a2f25">fall.</text>
+<text x="40" y="816" font-size="13" fill="#5a4a3a">Prices at Standard pace. Breadth: every road opened beyond your first adds 10 to the price of everything. A typical 40-turn game buys the Common Lore, one road whole and three or four steps of another: 14 of 28.</text>
+<text x="40" y="838" font-size="13" fill="#5a4a3a">Dot: grey = the rule is in the game today, green = a small new rule, blue = grows another lane's system (healing, upkeep, commanders, levies).</text>
+</svg>

@@ -71,10 +71,45 @@ static func queued_node(orders: Array) -> String:
 ## the faction's numbers now), "eta", "done_turn", "number_text" (cost and ETA), "breakdown" (behind
 ## number_text), "codex", "can_research", "is_oath", "queued", "colour"}.
 static func card(state: GameState, fid: String, nid: String, orders: Array = [], own: bool = true) -> Dictionary:
+	var out := _card(state, fid, nid, orders, own)
+	if not DeepResearch.is_node(nid):
+		return out
+	# 12-22 (Research: Deep): a deep node's card adds its step, its road and the short line the small card shows; its effect is
+	# the node's own sentence, and a card that is not open to research explains its price with Breadth.
+	var n := DeepResearch.node(nid)
+	var road := DeepResearch.road(fid, String(n.road))
+	out["step"] = String(n.step)
+	out["road"] = String(n.road)
+	out["short"] = String(n.short)
+	out["colour_html"] = String(road.get("colour", ""))
+	out["is_deep_oath"] = String(n.step) == DeepPathData.OATH
+	out["currency"] = DeepResearch.renown_name(fid) if DeepResearch.paid_by_deeds(state, fid, nid) else ""
+	if not String(out.currency).is_empty():  # 12-23 (two tracks): priced in the deed currency, never in research
+		out.cost = DeepResearch.mark(state, fid, nid)
+		out.eta = 0
+		out.breakdown = {"title": "Cost of %s" % String(n.name), "description": String(DeepPathData.OATH_TRACK[fid].text),
+			"lines": [{"label": "%s %s" % [DeepResearch._a(DeepResearch.step_name(nid)), DeepResearch.step_name(nid)], "value": int(out.cost),
+				"note": "in %s, which your deeds earn; you have %d" % [String(out.currency), DeepResearch.level(state, fid) if own else 0]}],
+			"total_label": "%s it costs" % String(out.currency), "total": int(out.cost), "codex": "oath_track"}
+	out.detail = String(n.text) if own else their(String(n.text))
+	if out.is_deep_oath:
+		out.detail += " " + DeepResearch.closes_text(fid, nid)
+	var opens := DeepResearch.breadth_if_opened(state, fid, nid) if own and String(n.step) == DeepPathData.OPENING else 0
+	out["opens_breadth"] = opens
+	if opens > 0 and String(out.state) != AscensionRules.RESEARCHED:
+		out.detail += " It opens another road: everything you research after it costs %d more (Breadth)." % opens
+	if not bool(out.can_research) and String(out.state) != AscensionRules.RESEARCHING:
+		out.breakdown = {"title": "Cost of %s" % String(n.name), "description": String(out.breakdown.get("description", "")),
+			"lines": DeepResearch.price_lines(state, fid, nid), "total_label": "Research it costs",
+			"total": DeepResearch.price(state, fid, nid), "codex": "deep_research"}
+	return out
+
+
+static func _card(state: GameState, fid: String, nid: String, orders: Array = [], own: bool = true) -> Dictionary:
 	var view := view_state(state, fid, orders) if own else state
 	var n := AscensionRules.node_data(nid)
 	var name := AscensionRules.node_name(nid)
-	var cost := AscensionRules.node_cost(nid)
+	var cost := AscensionRules.price(state, fid, nid)
 	var side := String(n.get("branch", ""))
 	var out := {"node": nid, "name": name, "kind": AscensionRules.node_kind(nid), "kind_name": AscensionRules.kind_name(nid),
 		"cost": cost, "branch": side, "state": "", "state_line": "", "reason": "", "effect": String(n.get("text", "")),
@@ -83,21 +118,32 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 		"colour": String(AscensionRules.branch_data(side).get("colour", ""))}
 	var st := AscensionRules.node_state(view, fid, nid)
 	var done_turn := AscensionRules.researched_turn(view, fid, nid)
+	# 12-22 (too much text): what the card's face says. "short": one effect line (a transformation: what it brings; an Oath: its
+	# rule, without "Swears to..."). "glance": state and cost in one line. Everything else is the card's hover.
+	var short := String(out.effect)
+	if AscensionRules.node_kind(nid) == PathData.TRANSFORMATION:
+		short = Herald.brings(fid, nid, {}, "", not own)
+	elif out.is_oath:
+		short = Herald._after_first_sentence(short)
+	out["short"] = short if own else their(short)
+	out["glance"] = "Not researched"
 	if not own:
 		out.effect = their(String(out.effect))
 		out.detail = out.effect
-		out.breakdown = cost_breakdown(nid)
+		out.breakdown = cost_breakdown(nid, "", state.pace)
 		out.number_text = "%d research" % cost
 		match String(st.state):
 			AscensionRules.RESEARCHED:
 				out.state = AscensionRules.RESEARCHED
 				out.state_line = "Researched on turn %d" % done_turn
-				out.breakdown = cost_breakdown(nid, "They finished it at the end of turn %d." % done_turn)
+				out.glance = "Researched, turn %d" % done_turn
+				out.breakdown = cost_breakdown(nid, "They finished it at the end of turn %d." % done_turn, state.pace)
 			AscensionRules.CLOSED:
 				out.state = AscensionRules.CLOSED
 				out.reason = their_closed_reason(view, fid)
 				out.state_line = "Closed: they swore the other Oath"
-				out.breakdown = cost_breakdown(nid, String(out.reason))
+				out.glance = "Closed"
+				out.breakdown = cost_breakdown(nid, String(out.reason), state.pace)
 			_:
 				out.state = "unresearched"
 				out.state_line = "Not researched"
@@ -109,18 +155,23 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	match out.state:
 		AscensionRules.RESEARCHED:
 			out.state_line = "Researched on turn %d" % done_turn
-			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))]
-			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason))
+			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))] if not DeepResearch.is_node(nid) else String(n.get("text", ""))
+			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason), state.pace)
 			out.number_text = "%d research, paid" % cost
+			out.glance = "Researched, turn %d" % done_turn
 		AscensionRules.CLOSED:
 			out.state_line = "Closed for the rest of the game"
+			out.glance = "Closed"
 			out.detail = out.effect
-			out.breakdown = cost_breakdown(nid, out.reason)
+			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
 			out.number_text = "%d research" % cost
 		AscensionRules.NEEDS:
 			out.state_line = _needs_line(view, fid, nid)
+			var any := int(n.get("requires_any", 0))
+			var needs := String(out.state_line) if String(st.code) != "needs_two" else "Needs %d more nodes" % maxi(1, any - ordinary_done(view, fid))
+			out.glance = needs
 			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
-			out.breakdown = cost_breakdown(nid, out.reason)
+			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
 			out.number_text = "%d research" % cost
 		_:
 			out.can_research = true
@@ -129,6 +180,8 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
 			out.breakdown = Breakdown.research_progress(state, fid, orders, nid)
 			out.number_text = "%d research · %s" % [cost, eta_words(int(fc.eta), int(fc.done_turn), view.current_turn)]
+			var when := "never" if int(fc.eta) < 0 else ("this turn" if int(fc.eta) == 1 else "turn %d" % int(fc.done_turn))
+			out.glance = "%s%s" % ["Researching · " if out.state == AscensionRules.RESEARCHING else "Done ", when]
 			if out.state == AscensionRules.RESEARCHING:
 				out.state_line = "Researching%s" % (" (chosen this turn)" if out.queued else "")
 				out.can_research = false
@@ -148,6 +201,26 @@ static func columns(state: GameState, fid: String, orders: Array = [], own: bool
 				col.cards.append(card(state, fid, nid, orders, own))
 		out.append(col)
 	return out
+
+
+## 12-22 (Research: Deep): the deep tree as rows, for a faction that researches one: the Common Lore, then a row a road.
+## [{"road" ("" for the Common Lore), "title", "identity", "kind" ("transformation" | "great_work" | ""), "colour" (html),
+## "sworn" (this is the road the faction swore), "codex", "cards": [card]}].
+static func deep_rows(state: GameState, fid: String, orders: Array = [], own: bool = true) -> Array:
+	var tree := DeepResearch.tree(fid)
+	var view := view_state(state, fid, orders) if own else state
+	var sworn := DeepResearch.sworn_road(view, fid)
+	var rows := [{"road": "", "title": "Common Lore", "identity": "open to every road", "kind": "", "colour": "", "sworn": false,
+		"codex": "deep_research", "cards": []}]
+	for n in tree.get("common", []):
+		rows[0].cards.append(card(state, fid, String(n.id), orders, own))
+	for r in tree.get("roads", []):
+		var row := {"road": String(r.id), "title": String(r.name), "identity": String(r.identity), "kind": String(r.kind),
+			"colour": String(r.colour), "sworn": sworn == String(r.id), "codex": String(r.codex), "cards": []}
+		for n in r.nodes:
+			row.cards.append(card(state, fid, String(n.id), orders, own))
+		rows.append(row)
+	return rows
 
 
 ## "done at the end of this turn", "done at the end of turn 7 (3 turns)", "never at this pace".
@@ -185,12 +258,12 @@ static func ordinary_done(state: GameState, fid: String) -> int:
 
 ## A node's cost as a breakdown (one line), with `note` as its description: the panel's numbers on cards
 ## that are not open to research (researched, closed, needs) still explain themselves.
-static func cost_breakdown(nid: String, note: String = "") -> Dictionary:
+static func cost_breakdown(nid: String, note: String = "", pace: String = PaceData.shown) -> Dictionary:
 	var desc := note if not note.is_empty() else RulesCodex.text("path_node")
 	return {"title": "Cost of %s" % AscensionRules.node_name(nid), "description": desc,
-		"lines": [{"label": "A %s node" % AscensionRules.kind_name(nid), "value": AscensionRules.node_cost(nid),
+		"lines": [{"label": "A %s node" % AscensionRules.kind_name(nid), "value": AscensionRules.node_cost(nid, pace),
 			"note": "research points, from your land"}],
-		"total_label": "Research it costs", "total": AscensionRules.node_cost(nid), "codex": "path_node"}
+		"total_label": "Research it costs", "total": AscensionRules.node_cost(nid, pace), "codex": "path_node"}
 
 
 ## Why the enemy's other side is closed, in public words: "The Aurel Crown swore the Oath of the Dawn on
@@ -229,6 +302,8 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 		"progress": {}, "target": "", "target_name": "", "cost": 0, "forecast": {}, "target_text": "", "routes": [],
 		"people": AscensionRules.people_name(state, fid), "sworn_text": sworn_text(state, fid, own),
 		"complete": AscensionRules.all_complete(state, fid), "carried": ""}  # M5-5: the arcana too, in a magic game
+	out["rate_glance"] = "%d a turn" % int(rate.total)
+	out["target_glance"] = ""
 	if not own:
 		return out
 	var view := view_state(state, fid, orders)
@@ -242,6 +317,7 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	var pool := AscensionRules.research_points(view, fid)
 	out.pool = pool
 	out.pool_text = "Research saved: %d" % pool
+	out.rate_glance = "%d a turn · %d saved" % [int(rate.total), pool]
 	out.progress = Breakdown.research_progress(state, fid, orders)
 	out.forecast = fc
 	out.target = String(fc.get("target", ""))
@@ -249,6 +325,8 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.cost = int(fc.get("cost", 0))
 	out.target_text = String(fc.get("text", ""))
 	out.carried = String(fc.target) if auto else ""
+	if not String(out.target).is_empty() and bool(fc.get("ok", false)):
+		out.target_glance = "Never at this pace" if int(fc.eta) < 0 else ("Done this turn" if int(fc.eta) == 1 else "Done turn %d, in %d turns" % [int(fc.done_turn), int(fc.eta)])
 	if auto:
 		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
 			String(fc.name), out.target_text]
@@ -280,6 +358,7 @@ static func route(state: GameState, fid: String, side: String) -> Dictionary:
 	var desc := "Everything still to research to become %s, as the board stands now: %s. Capturing or losing a province changes the pace by %d a turn, so this is a guide." % [
 		AscensionRules.branch_ref(side), when, int(PathData.RESEARCH.province)]
 	return {"branch": side, "text": text, "eta": turns, "to_go": to_go,
+		"glance": "%s: %d to go · %s" % [name, to_go, "never" if turns < 0 else eta_short(turns)],
 		"breakdown": {"title": "The road to %s" % AscensionRules.branch_ref(side), "description": desc, "lines": lines,
 			"total_label": "Research still to go", "total": to_go, "codex": "transformation"}}
 
@@ -287,6 +366,13 @@ static func route(state: GameState, fid: String, side: String) -> Dictionary:
 ## "Sworn to the Celestial Host (the Oath of the Dawn, turn 5); became it on turn 8." or "No Oath sworn yet."
 static func sworn_text(state: GameState, fid: String, own: bool) -> String:
 	var side := AscensionRules.branch(state, fid)
+	if DeepResearch.is_deep(state, fid):  # 12-22 (Research: Deep): the road sworn, of four
+		var road := DeepResearch.sworn_road(state, fid)
+		if road.is_empty():
+			return "No Oath sworn yet: all four roads are open. One Oath closes the far half of the other three." if own else "No Oath sworn yet."
+		var oath := DeepResearch.road_node(fid, road, DeepPathData.OATH)
+		return "Sworn to %s (%s, turn %d): %s %s." % [String(DeepResearch.road(fid, road).name), AscensionRules.node_name(oath),
+			AscensionRules.researched_turn(state, fid, oath), "you are" if own else "they are", DeepResearch.identity(state, fid)]
 	if side.is_empty():
 		return "No Oath sworn yet: both sides of the fork are open." if own else "No Oath sworn yet."
 	var oath := String(AscensionRules.branch_data(side).get("oath", ""))
@@ -329,12 +415,98 @@ static func chip(state: GameState, fid: String, orders: Array = [], carried: Str
 	var tip := ""
 	if auto:
 		tip = "You have not picked anything, so when you end the turn your research carries on along the line you researched last: %s. Pick something else in the research panel to change it. An Oath or a transformation is never picked for you." % AscensionRules.node_name(carried)
-	return {"text": "Research: %s\n%d/%d · %s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else ""],
+	var plan := AscensionRules.plan(state, fid, orders)  # 12-22: what is queued behind it
+	var then := " · then: %s" % AscensionRules.node_name(String(plan[1])) if plan.size() > 1 and not auto else ""
+	if not then.is_empty():
+		tip = "Queued after %s: %s. Each starts the turn the one before it is done, and spare points carry over. Open the panel to change the order." % [
+			String(fc.name), AscensionRules.queue_names(plan.slice(1))]
+	return {"text": "Research: %s\n%d/%d · %s%s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else "", then],
 		"breakdown": progress, "attention": false, "carried": carried if auto else "", "tooltip": tip, "codex": "research"}
 
 
 static func _count(n: int, word: String) -> String:
 	return "%d %s" % [n, word if n == 1 else word + "s"]
+
+
+# --- the research queue (12-22) ---------------------------------------------------------------------------------
+
+const ORDINALS := ["1st", "2nd", "3rd"]
+
+
+static func _nth(i: int) -> String:
+	return ORDINALS[i] if i < ORDINALS.size() else "%dth" % (i + 1)
+
+
+## A card's Queue button: {"show", "ok", "text", "title", "tooltip"}. Shown once something is being researched (the plan is not
+## empty), on a node that is not the target, researched or closed: "Queue" when it may wait at the end of the plan, greyed with the
+## rules' reason when it may not; "In queue: 2nd" on a node that already waits.
+static func queue_offer(state: GameState, fid: String, nid: String, orders: Array = []) -> Dictionary:
+	var out := {"show": false, "ok": false, "text": "", "title": "", "tooltip": ""}
+	var plan := AscensionRules.plan(state, fid, orders)
+	if plan.is_empty() or String(plan[0]) == nid:
+		return out
+	var st := String(AscensionRules.node_state(state, fid, nid).state)
+	if st == AscensionRules.RESEARCHED or st == AscensionRules.CLOSED:
+		return out
+	var at := plan.find(nid)
+	if at > 0:
+		out.show = true
+		out.text = "In queue: %s" % _nth(at - 1)
+		out.title = "%s is queued" % AscensionRules.node_name(nid)
+		out.tooltip = "It starts by itself when what is ahead of it is done. Change the order, or take it out, under Then on the right."
+		return out
+	var check := AscensionRules.check_enqueue(state, fid, nid, orders)
+	if not check.is_empty() and st == AscensionRules.NEEDS:
+		return out  # what it needs is neither researched nor queued: the card already says what it needs
+	out.show = true
+	out.ok = check.is_empty()
+	out.text = "Queue"
+	out.title = "Queue %s" % AscensionRules.node_name(nid)
+	out.tooltip = String(check.get("reason", "")) if not out.ok else \
+		"Researched after %s: it starts by itself the turn that is done, and spare points carry over.%s" % [
+			AscensionRules.node_name(String(plan[plan.size() - 1])),
+			" Queued, an Oath is sworn when its turn comes, and closes the other side for good: look at its preview first." if AscensionRules.is_oath(nid) else ""]
+	return out
+
+
+## The sidebar's "Then" rows, one per queued node: [{"node", "name", "text" ("1. Arbalests · turn 9"), "tooltip", "actions":
+## [{"key" ("sooner", "later", "remove"), "text", "title", "tooltip", "plan" (the plan after the click; [] when it can't be done)}]}].
+static func queue_rows(state: GameState, fid: String, orders: Array = []) -> Array:
+	var plan := AscensionRules.plan(state, fid, orders)
+	var fc := Forecast.research_plan(state, fid, orders)
+	var out := []
+	for i in range(1, plan.size()):
+		var nid := String(plan[i])
+		var name := AscensionRules.node_name(nid)
+		var when := "never at this pace" if int(fc[i].eta) < 0 else "about turn %d" % int(fc[i].done_turn)
+		var sooner := plan.duplicate()
+		sooner[i] = plan[i - 1]
+		sooner[i - 1] = nid
+		var later := plan.duplicate()
+		if i + 1 < plan.size():
+			later[i] = plan[i + 1]
+			later[i + 1] = nid
+		else:
+			later = []
+		var removed := plan.duplicate()
+		removed.remove_at(i)
+		var actions := []
+		for act in [["sooner", "Up", "Sooner", "Research %s before %s." % [name, AscensionRules.node_name(String(plan[i - 1]))], sooner],
+				["later", "Dn", "Later", "Research %s after the one below it." % name, later],
+				["remove", "X", "Remove", "Take %s out of the queue. Nothing is lost: research points are one pool." % name, removed]]:
+			var next: Array = act[4]
+			var why := ""
+			if not next.is_empty():
+				var check := AscensionRules.check_research(state, fid, String(next[0]))
+				if check.is_empty():
+					check = AscensionRules.check_queue(state, fid, String(next[0]), next.slice(1))
+				why = String(check.get("reason", ""))
+			actions.append({"key": act[0], "text": act[1], "title": act[2], "tooltip": act[3] if why.is_empty() else why,
+				"plan": next if why.is_empty() else []})
+		out.append({"node": nid, "name": name, "text": "%d. %s · %s" % [i, name, when.trim_prefix("about ")],
+			"tooltip": "%s research. Done %s if your research per turn stays as it is; it starts when %s is done, with the points left over." % [
+				int(fc[i].cost), when, AscensionRules.node_name(String(plan[i - 1]))], "actions": actions})
+	return out
 
 
 ## The turn report's "needs you" line (§9.5): "Pick what to research next: nothing is being researched. ..." when the
@@ -398,12 +570,12 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 		out.header = "Become %s? You swore %s on turn %d, so this is the road you are on: nothing more is closed." % [
 			AscensionRules.branch_ref(side), AscensionRules.node_ref(oath), AscensionRules.researched_turn(before, fid, oath)]
 		out.when = _when_trans(before, trans, trans_fc)
-		out.when_breakdown = Breakdown.research_progress(state, fid, orders, trans) if trans_fc.get("ok", false) else cost_breakdown(trans, String(trans_fc.get("reason", "")))
+		out.when_breakdown = Breakdown.research_progress(state, fid, orders, trans) if trans_fc.get("ok", false) else cost_breakdown(trans, String(trans_fc.get("reason", "")), state.pace)
 	else:
 		out.header = "Swear %s? It leads to %s and closes %s for the rest of the game." % [AscensionRules.node_ref(oath),
 			AscensionRules.branch_ref(side), AscensionRules.branch_ref(other)]
 		out.when = _when_oath(before, fid, oath, side, oath_fc)
-		out.when_breakdown = Breakdown.research_progress(state, fid, orders, oath) if oath_fc.get("ok", false) else cost_breakdown(oath, String(oath_fc.get("reason", "")))
+		out.when_breakdown = Breakdown.research_progress(state, fid, orders, oath) if oath_fc.get("ok", false) else cost_breakdown(oath, String(oath_fc.get("reason", "")), state.pace)
 
 	# 3. You gain.
 	var gain := []
@@ -444,7 +616,7 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 		if not orule.is_empty():
 			bits.append("no %s" % String(AscensionRules.province_rule_data(String(orule.id)).get("name", "")).trim_prefix("the "))
 		lose.append({"text": "%s: %s." % [AscensionRules.node_name(other_trans), ", ".join(bits)], "breakdown": cost_breakdown(other_trans,
-			String(AscensionRules.node_data(other_trans).get("text", ""))), "tooltip": "",
+			String(AscensionRules.node_data(other_trans).get("text", "")), state.pace), "tooltip": "",
 			"codex": String(AscensionRules.node_data(other_trans).get("codex", "transformation"))})
 		var other_opens := String(ofx.get("opens_mandate", ""))
 		if not other_opens.is_empty():
@@ -548,7 +720,7 @@ static func _when_oath(state: GameState, fid: String, oath: String, side: String
 	var text := "Oath: %d research, %s at %d a turn." % [int(fc.cost), eta_words(int(fc.eta), int(fc.done_turn), state.current_turn), rate]
 	var then: Dictionary = fc.get("then", {})
 	if not then.is_empty() and int(then.get("done_turn", -1)) > 0:
-		text += " %s then needs %d more: about turn %d." % [_cap(AscensionRules.branch_ref(side)), AscensionRules.node_cost(trans),
+		text += " %s then needs %d more: about turn %d." % [_cap(AscensionRules.branch_ref(side)), AscensionRules.node_cost(trans, state.pace),
 			int(then.done_turn)]
 	return "%s %s" % [text, lock]
 

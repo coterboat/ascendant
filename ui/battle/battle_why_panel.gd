@@ -67,6 +67,7 @@ var close_button: Button
 
 
 func _init() -> void:
+	set_meta(&"skin_no_crest", true)  # 12-23: its title runs across the top, under where a faction look would hang its crest
 	name = "BattleWhyPanel"
 	size = SIZE
 	custom_minimum_size = SIZE

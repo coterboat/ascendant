@@ -288,8 +288,9 @@ func test_armies_that_go_by_the_same_words_are_counted() -> void:
 # --- 7. Merge says it costs the march ---------------------------------------------------------------
 
 func test_merge_says_which_army_goes_into_which_and_that_it_costs_the_march() -> void:
-	assert_eq(MusterBoard.merge_label("the Crown's 2nd"), "Merge all into the Crown's 2nd · no march")
+	# playtest note 10 (12-22): a merge is at once and costs no turn; the label said "· no march", which read as a turn wasted
+	assert_eq(MusterBoard.merge_label("the Crown's 2nd"), "Merge into the Crown's 2nd · they march as one")
 	var text := MusterBoard.merge_text("the Crown's 3rd", "the Crown's 2nd")
 	assert_true(text.begins_with("Merge everything in this army into your partner army: the Crown's 3rd (this army) goes into the Crown's 2nd"), text)
-	assert_true(text.contains("The Crown's 3rd can't march on its own this turn: only the Crown's 2nd can"), text)
-	assert_true(MusterBoard.merge_text("the Crown's 3rd", "").contains("can't march on its own this turn"))
+	assert_true(text.contains("march the Crown's 2nd this turn and everyone goes"), text)
+	assert_true(MusterBoard.merge_text("the Crown's 3rd", "").contains("march it this turn and everyone goes"))

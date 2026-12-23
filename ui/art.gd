@@ -86,6 +86,11 @@ static func unit_faction(unit_type_id: String) -> String:
 			for u in f.unit_types:
 				_unit_factions[String(u.id)] = String(f.id)
 			_unit_factions[String(f.commander.id)] = String(f.id)
+		for fid in OfficerData.KINDS:  # 12-22: hired commanders' kinds
+			for k in OfficerData.KINDS[fid]:
+				_unit_factions[String(k.id)] = String(fid)
+		for fid in OfficerData.CASTERS:
+			_unit_factions[String(OfficerData.CASTERS[fid].id)] = String(fid)
 		for ut in IndependentData.UNIT_TYPES:  # IND-2 (#161): the Free Holds' garrison units and their Hold Captain
 			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		_unit_factions[String(IndependentData.COMMANDER.id)] = IndependentData.FACTION_ID
@@ -112,7 +117,23 @@ static func portrait(unit_type_id: String, faction_id: String = "") -> Texture2D
 	var fid := faction_id if not faction_id.is_empty() else unit_faction(unit_type_id)
 	if fid.is_empty() or unit_type_id.is_empty():
 		return null
-	return texture(PORTRAIT_PATH % [fid, NeutralData.look(unit_type_id)])  # 12-22: a neutral fighter without art of its own wears a Free Holds portrait
+	var tex := texture(PORTRAIT_PATH % [fid, NeutralData.look(unit_type_id)])  # 12-22: a neutral fighter without art of its own wears a Free Holds portrait
+	if tex == null and _officer_kind(unit_type_id) == fid:
+		# 12-22: a hired commander's kind without art of its own wears its faction's commander's portrait
+		return texture(PORTRAIT_PATH % [fid, String(FactionData.row(fid).commander.id)])
+	return tex
+
+
+## 12-22: the faction whose hired-commander kind (OfficerData.KINDS) `unit_type_id` is, or "".
+static func _officer_kind(unit_type_id: String) -> String:
+	for fid in OfficerData.CASTERS:  # 12-23: the caster kinds
+		if String(OfficerData.CASTERS[fid].id) == unit_type_id:
+			return String(fid)
+	for fid in OfficerData.KINDS:
+		for k in OfficerData.KINDS[fid]:
+			if String(k.id) == unit_type_id:
+				return String(fid)
+	return ""
 
 
 ## A transformation's look of a unit it changes ("spearmen" in "crown_celestial_host": the Sunspears), or
@@ -232,8 +253,9 @@ static func unit_display_name(state: GameState, faction_id: String, unit_type_id
 		for ut in f.unit_types:
 			if ut.id == unit_type_id:
 				return ut.name
-		if f.commander_type != null and f.commander_type.id == unit_type_id:
-			return f.commander_type.name
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == unit_type_id:
+				return kind.name
 	return _unit_name(unit_type_id)
 
 
@@ -254,6 +276,13 @@ static func _unit_name(unit_type_id: String) -> String:
 				return String(u.name)
 		if f.commander.id == unit_type_id:
 			return String(f.commander.name)
+	for fid in OfficerData.KINDS:  # 12-22: hired commanders' kinds
+		for k in OfficerData.KINDS[fid]:
+			if String(k.id) == unit_type_id:
+				return String(k.name)
+	for fid in OfficerData.CASTERS:
+		if String(OfficerData.CASTERS[fid].id) == unit_type_id:
+			return String(OfficerData.CASTERS[fid].name)
 	return unit_type_id.capitalize()
 
 
@@ -261,7 +290,7 @@ static func _is_commander(unit_type_id: String) -> bool:
 	for f in FactionData.rows():
 		if f.commander.id == unit_type_id:
 			return true
-	return false
+	return not _officer_kind(unit_type_id).is_empty()  # 12-22: hired commanders' kinds
 
 
 ## "K" for "King Corvane I", "E" for "the Ever-Regent", "W" for "War Bear": the first capitalised word.

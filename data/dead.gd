@@ -13,6 +13,8 @@ class_name DeadData
 ##   "unit"            the roster id the dead rise as
 ##   "per"             (a rule that raises at once) one rises for every this many dead of a battle the Candlewake won
 ##   "ruler_per"       ...where Half-Death fought, by its ability rank
+##   "abroad"          ...true: only where the army beat a rival player, in a province the Candlewake don't own
+##   "beside"          ...true: Half-Death's own Harvest goes on as the game ships it, and this comes on top
 ##   "lie"             (a rule where the dead stay) the turns the dead lie before they are gone; each new battle there starts it again
 ##   "raise"           ...how many rise in a province in one turn, where an army of the Candlewake ends the turn
 ##   "ruler_raise"     ...how many more where Half-Death stands, by its ability rank
@@ -34,6 +36,16 @@ const RULES := {
 		"unit": "wickwardens",
 		"per": 3,
 		"ruler_per": [2, 2, 1, 1],
+	},
+	# 12-23: the Candlewake read low in games of three once the Clans mended (7 of 30 on each map), with as much land, gold and army as their rivals: what
+	# they lacked was a won battle that pays. Only against a rival, only on land that isn't theirs, so it rewards marching and never sitting.
+	"taken": {
+		"name": "the Taken Field",
+		"short": "Any Candlewake army that beats a rival on land the Candlewake don't own raises Wickwardens from the enemy dead. Half-Death's Harvest is as it was.",
+		"unit": "wickwardens",
+		"per": 4,
+		"abroad": true,
+		"beside": true,
 	},
 	# (b) "have corpses stay around and use those as resources"
 	"unburied": {

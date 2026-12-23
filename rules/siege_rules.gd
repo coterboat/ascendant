@@ -79,8 +79,24 @@ static func damage_look(level: int, walls: int) -> String:
 	return LOOKS[mini(lost, 2)]
 
 
-static func recruit_limit(level: int) -> int:
-	return int(level_data(level).recruits)
+## How many recruits a fort of `level` takes a turn at `pace` (GameState.pace; PaceData.recruits: "" is Quick, FortData's own
+## numbers). A rule passes the pace of the state it resolves.
+static func recruit_limit(level: int, pace: String = "") -> int:
+	return PaceData.recruits(pace, level)
+
+
+## How many recruits a fort of `level` held by `faction_id` takes a turn in this game: recruit_limit at the game's pace, and on a
+## deep research tree what its nodes add (DeepResearch.fort_recruits). Every rule, forecast and screen that knows whose fort it
+## is reads this.
+static func recruit_limit_for(state: GameState, faction_id: String, level: int) -> int:
+	if DeepResearch.is_deep(state, faction_id):
+		return DeepResearch.fort_recruits(state, faction_id, level)
+	return recruit_limit(level, state.pace if state != null else "")
+
+
+## The capture wait for `faction_id` in this game (FortData.CAPTURE_WAIT; March Law shortens it).
+static func capture_wait(state: GameState, faction_id: String) -> int:
+	return DeepResearch.capture_wait(state, faction_id)
 
 
 ## Whether a fort of `level` may recruit `ut`: troops at any fort, commanders and engines at a keep or citadel.
@@ -346,6 +362,22 @@ static func recruit_place(state: GameState, faction: Faction, at: String) -> Str
 	return at
 
 
+## How long `faction_id` still waits before the fort at `province_id` takes its recruits after a capture (12-23, for the screens): {"turns" (turns of orders
+## it still refuses, this one counted; 0 when it recruits now), "from" (the first turn it takes them), "text" (a sentence, "" at 0)}. Only the
+## wait: a siege's cut-off or a fort too small for the unit is check_recruit_at's. Nothing else waits: the walls repair, armies rest and
+## Fortify works from the turn after the capture. A fort you retake within RETAKE_TURNS doesn't wait.
+static func recruit_wait(state: GameState, faction_id: String, province_id: String) -> Dictionary:
+	var out := {"turns": 0, "from": state.current_turn + 1, "text": ""}
+	var p := state.find_province(province_id) if has_sieges(state) else null
+	if p == null or p.fort_level <= 0 or p.owner != faction_id or p.owned_since <= 0:
+		return out
+	var from := TurnResolver.recruit_from_turn(p)
+	if from <= int(out.from):
+		return out
+	return {"turns": from - int(out.from), "from": from, "text": "You took %s on turn %d: it takes recruits from turn %d (%s)." % [p.name, p.owned_since, from,
+		"next turn" if from == int(out.from) + 1 else "in %d turns" % (from - int(out.from))]}
+
+
 ## A recruit of `ut` at the fort in `place` (§2.3), with sieges on. `count_before` is how many recruits that
 ## faction already ordered there this turn; `start` the state the turn started from (`state` itself when
 ## null: every check made before the turn resolves). {} when legal, otherwise {"code", "reason"}. The capital's
@@ -362,18 +394,18 @@ static func check_recruit_at(state: GameState, faction_id: String, place: String
 		return _reject("no_fort_there", "%s has no fort. Recruits are made at a fort you own: your capital, or another fort you hold." % sp.name)
 	if sp.owner != faction_id or now.owner != faction_id:
 		return _reject("fort_not_held", "%s is not yours, so nobody of yours can recruit there; no gold is spent." % sp.name)
-	if sp.owned_since > 0 and sp.owned_since + FortData.CAPTURE_WAIT >= turn:
+	if sp.owned_since > 0 and sp.owned_since + capture_wait(state, faction_id) >= turn:
 		return _reject("fort_just_taken", "You took %s on turn %d: it can take recruits from turn %d." % [sp.name, sp.owned_since,
-			sp.owned_since + FortData.CAPTURE_WAIT + 1])
+			sp.owned_since + capture_wait(state, faction_id) + 1])
 	var cut := cut_off_info(st, place, turn)
 	if bool(cut.cut_off):
 		return _reject("fort_cut_off", "%s is cut off by the %s siege: nobody can recruit there this turn, even if you lift the siege." % [
 			sp.name, RulerRules._possessive(_faction_name(st, String(cut.besieger)))])
-	if not may_recruit(sp.fort_level, ut):
+	if not may_recruit(sp.fort_level, ut) and not (ut != null and ut.is_commander and sp.fort_level >= DeepResearch.commander_fort_level(state, faction_id)):
 		var what := "%s need" % engine_plural(faction_id) if is_engine(ut) else "Commanders need"
 		return _reject("fort_level_too_low", "%s is %s: it recruits troops only. %s a keep or a citadel." % [sp.name,
 			fort_phrase(sp.fort_level), what])
-	var limit := recruit_limit(sp.fort_level)
+	var limit := recruit_limit_for(state, faction_id, sp.fort_level)
 	if count_before >= limit:
 		return _reject("fort_full", "%s has taken %d of its %d recruits this turn (%s)." % [sp.name, count_before, limit,
 			level_word(sp.fort_level)])
@@ -424,7 +456,8 @@ static func fortify_level(state: GameState, province_id: String) -> int:
 
 
 static func fortify_cost(state: GameState, province_id: String) -> int:
-	return int(level_data(fortify_level(state, province_id)).cost)
+	var p := state.find_province(province_id)
+	return DeepResearch.fortify_cost(state, p.owner if p != null else "", fortify_level(state, province_id))
 
 
 ## `faction_id`'s construction site: {"province", "works"}, or {} when it builds nothing.
@@ -933,7 +966,7 @@ static func works_text(state: GameState, info: Dictionary, turn: int) -> String:
 				level_word(to), p.name, int(info.turns) - int(info.left), int(info.turns)]
 		"built":
 			return "The %s finished %s at %s (walls %d of %d). It takes recruits from next turn (%d), %d a turn." % [who, fort_phrase(to), p.name,
-				int(info.walls), walls_max(to), turn + 1, recruit_limit(to)]
+				int(info.walls), walls_max(to), turn + 1, recruit_limit_for(state, String(info.get("faction", "")), to)]
 	return ""
 
 

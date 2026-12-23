@@ -445,3 +445,26 @@ func _raw_ids(battle_log: Dictionary) -> Array:
 	for p in battle_log.provinces:
 		ids[String(p)] = true
 	return ids.keys()
+
+
+## Playtest note 6 (12-22, the owner): "When I click watch for a battle, it should automatically start playing. I shouldn't have to press play."
+func test_a_watched_battle_opens_playing_and_space_still_pauses_it() -> void:
+	var h := _host()
+	assert_true(h.autoplay, "watching plays by itself unless a host says otherwise")
+	assert_eq(h.open([_event("skirmish"), _event("border")]), "", "the battle opens")
+	var c: BattleControls = h.view.controls
+	assert_true(c.player.is_playing(), "and it is already playing")
+	c.player.pause()
+	assert_false(c.player.is_playing(), "pausing still works")
+	c.player.play()
+	assert_true(c.player.is_playing(), "and so does play")
+	assert_true(h.next(), "the next battle of the queue")
+	assert_true((h.view.controls as BattleControls).player.is_playing(), "plays by itself too")
+	h.close()
+	var quiet := _host()
+	quiet.autoplay = false
+	assert_eq(quiet.open([_event("skirmish")]), "", "with autoplay off")
+	assert_false((quiet.view.controls as BattleControls).player.is_playing(), "it waits at the deploy, as it did")
+	quiet.close()
+	h.free()
+	quiet.free()

@@ -259,11 +259,13 @@ func test_same_config_and_orders_give_identical_games() -> void:
 func test_seat_two_never_sees_seat_one_orders() -> void:
 	var game := _game()
 	_order_through_map(game, [["kingdom-1", "westwatch"], ["knights"]])
-	var mine := game.map.orders.order_texts()
+	var mine := Array(game.map.orders.order_texts())
 	assert_eq(mine.size(), 2)
+	for i in 2:
+		mine.append(OrderGlance.line(game.map.orders, i))  # playtest note 5: the lines the card, the tray and the Plan show now
 	assert_eq(_order_rows(game).size(), 2, "seat 1 sees both orders listed")
 	game.map.show_order(0)  # its tray token opens the order's card, which has its line
-	assert_true(_visible_text(game).contains(mine[0]))
+	assert_true(_visible_text(game).contains(mine[2]))
 	game.end_turn_button.pressed.emit()
 	assert_eq(game.map.orders.orders(), [], "nothing to draw while the computer is passed")
 	var cover := _visible_text(game)
@@ -322,10 +324,15 @@ func test_move_into_an_enemy_held_province_shows_forecast_battle_odds() -> void:
 	assert_eq(rows.size(), 1)
 	game.map.show_order(0)  # a click on its tray token opens the order's card: its line, with the forecast
 	var line: Label = game.map.details.find_child("OrderLine", true, false)
-	assert_true(line.text.contains(verdict), line.text)
+	# playtest note 5 (12-22): the line is the glance ("→ Blackwood · turn 4 · likely loss"); the verdict in full and its reasons are the
+	# order's sentence, which the march forecast's "i" shows
+	assert_eq(line.text, OrderGlance.line(game.map.orders, 0), line.text)
+	assert_true(line.text.contains(String(odds.label)), "the line ends with the verdict: %s" % line.text)
+	var sentence: String = game.map.orders.order_text(0)
+	assert_true(sentence.contains(verdict), sentence)
 	for r in odds.reasons:
-		assert_true(said.call(line.text, r), "order line reason: %s" % r)
-	assert_true(line.tooltip_text.replace("\n", " ").contains(odds.text), "the tooltip has the full odds text")
+		assert_true(said.call(sentence, r), "the sentence's reason: %s" % r)
+	assert_true(line.tooltip_text.split("\n").size() <= TooltipText.MAX_LINES, "the hover is a short card")
 	game.free()
 
 

@@ -10,6 +10,8 @@
 # "off", "guard", "guard_even"; unset, as the game ships) and ASCENDANT_LANDPLAY (the race for land: "off" is 12-21's play, "hold").
 # ASCENDANT_BUILDS=tithes: the Clans' two weak presets also take Heavy Tithes; moot: AIPlayer.CLANS_PLAY_MOOT (both off as shipped).
 # ASCENDANT_MAP=new plays every game on a new land made from its seed; ASCENDANT_LAND=1 plays games of three with the win by land.
+# ASCENDANT_PACE: the pace the games play (data/pace.gd: quick, standard, long). Unset, the bench plays the new game screen's default
+# (standard); ASCENDANT_PACE=quick replays every bench row from before paces (12-22 and earlier).
 # 12-22: ASCENDANT_NEUTRALS=varied|shuffled plays every game with that set of neutral holders (NeutralData); ASCENDANT_MAP3=highnoon
 # plays the games of three on that map instead of Noonfork. tools/autoplay/prize_stats.py reads when the prize provinces fell.
 # Each slice is its own process writing its own file, so a run can be stopped and resumed (finished slices are skipped) and the
@@ -22,6 +24,7 @@ WHAT="${*:-3w pairs}"
 GODOT="${GODOT:-/opt/godot/Godot_v4.5.1-stable_linux.x86_64}"
 CELLS="${CELLS:-kingdom>beasts beasts>kingdom kingdom>candlewake candlewake>kingdom beasts>candlewake candlewake>beasts}"
 JOBS="${JOBS:-4}"; GAMES3="${GAMES3:-60}"; SEEDS2="${SEEDS2:-30}"; SEED="${SEED:-1}"; SEED2="${SEED2:-1}"
+export ASCENDANT_PACE="${ASCENDANT_PACE-standard}"   # PaceData.DEFAULT
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 CMDS="$OUT/cmds.txt"; : > "$CMDS"

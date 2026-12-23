@@ -163,6 +163,7 @@ var lenses_button: Button  # a placeholder for UX-7: the lenses
 var results_button: Button  # only once the game is over: it takes the seal's place
 var ruler_button: Button  # M2-6: opens the ruler panel; only in a game with rulers
 var research_hud: ResearchHud  # M4-4: the research chip, the research panel and the lock-in preview
+var herald_hud: HeraldHud  # 12-22: the announcement panels (a path sworn, a capital taken, a ruler slain), after the turn has played
 var first_game_guide: FirstGameGuide  # MVP-1 (#141): the card with the first turn's three steps (turn 1 of a first game)
 var report_overlay: Control
 var report_panel: TurnReportPanel
@@ -231,6 +232,27 @@ func _ready() -> void:
 	if session == null:
 		start_game(default_config())
 	_apply_board_setting()
+	FactionSkin.set_source(self)  # 12-22: the interface wears the look of the faction at the controls (skin_faction)
+
+
+func _exit_tree() -> void:
+	FactionSkin.clear_source(self)
+
+
+## 12-22 faction looks: whose look the interface wears now. The faction of the person at the controls (viewer()); the one person's
+## own once their game against the computer is over; "" behind the handoff cover, in watch mode and once a game for several people
+## is over. It follows viewer(), so it says nothing the handoff cover hasn't: whose turn it is.
+func skin_faction() -> String:
+	if session == null or session.phase() == GameSession.Phase.INVALID:
+		return ""
+	var v := viewer()
+	if session.players().has(v):
+		return v
+	if session.human_seats() == 1 and not is_watching():  # nobody in particular is looking: the one person's game keeps their look
+		for fid in session.players():
+			if not session.is_computer(String(fid)):
+				return String(fid)
+	return ""
 
 
 ## The Crown and the Clans (FactionData.LEGACY_PAIR: a game seats two, CW-0) and a random seed: the basic game, with no
@@ -437,13 +459,27 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters"]:  # 12-22: "officers", hired commanders
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
+	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
+	flags["defense_strong"] = (true if game_config.get("defense_strong", false) else false) or args.has("--defense_strong")  # stronger levies, off
+	flags["defense_delay"] = (true if game_config.get("defense_delay", false) else false) or args.has("--defense_delay")  # design B, off
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
+	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
+	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`
+	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
+	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
+	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
 	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
+		if arg.begins_with("--upkeep="):
+			flags["upkeep"] = arg.trim_prefix("--upkeep=")
+		if arg.begins_with("--healing="):
+			flags["healing"] = arg.trim_prefix("--healing=")
 		if arg.begins_with("--harvest="):
 			flags["harvest"] = arg.trim_prefix("--harvest=")
+		if arg.begins_with("--pace="):
+			flags["pace"] = arg.trim_prefix("--pace=")
 		if arg.begins_with("--neutrals="):
 			flags["neutrals"] = arg.trim_prefix("--neutrals=")
 	if game_config.has("builds"):
@@ -628,7 +664,10 @@ func _set_map_for(faction_id: String) -> void:
 	var st := session.state_for(eyes)
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
+		RulesCodex.shown_officers = st.officers  # 12-22: the Codex quotes the tuned commander prices in such a game
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
+		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
+		RulesCodex.shown_upkeep = st.upkeep  # 12-23
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
@@ -680,6 +719,13 @@ func _advance() -> void:
 	if session.human_seats() > 0:
 		computer.play(session)
 		_check_turn_start()  # a computer in the last seat resolved the turn
+		# 12-23 (the play branch): the computer stops when a turn resolves, so that the turn start is saved before any computer plans
+		# the next one. With a computer in the last seat and another in the first (a person in the middle seat of a game of three),
+		# the first seat is due again: it plays now. Before, the screen fell into "Watching" and the person's next End turn ended that
+		# computer's turn for it, with no orders.
+		if session.phase() == GameSession.Phase.ORDERS and session.is_computer_turn():
+			computer.play(session)
+			_check_turn_start()
 	match session.phase():
 		GameSession.Phase.HANDOFF:
 			_show_handoff()
@@ -726,6 +772,8 @@ func _show_current_player(play: bool = true) -> void:
 
 ## The turn start's notices: a province lost, a danger, research going on by itself, a transformation, the first battle's Watch.
 func announce_turn_start() -> void:
+	if herald_hud != null:
+		herald_hud.begin()  # 12-22: the noteworthy news comes as a centred panel (announce(), last); its own notices stay down
 	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
@@ -737,6 +785,13 @@ func announce_turn_start() -> void:
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
 	announce_first_contact()  # newcomer round 7: a card of its own, after whatever notice is up
+	if herald_hud != null:
+		herald_hud.announce()
+
+
+## 12-22: an announcement panel tells news of this event type this turn (HeraldHud.covers), so its turn-start notice stays down.
+func _heralded(type: String) -> bool:
+	return herald_hud != null and herald_hud.covers(type)
 
 
 ## Newcomer round 5 (start of turn: the notice, the Chronicle and the playback, 3-4 dismissals; "Province lost" up while the playback was
@@ -870,7 +925,7 @@ func announce_ruler_lost() -> String:
 	if int(report.get("turn", 0)) <= 0 or _rulers_lost_noticed.has(key):
 		return ""
 	var n := ruler_lost_notice(report.get("events", []), session.state_for(fid), fid)
-	if n.is_empty():
+	if n.is_empty() or _heralded("ruler_died"):  # 12-22: an announcement panel says it
 		return ""
 	_rulers_lost_noticed[key] = true
 	_add_notice(String(n.title), String(n.text))
@@ -1090,7 +1145,7 @@ func announce_transformation() -> String:
 		if factions.is_empty() or String(factions[0]) != fid:
 			continue
 		var n := AscensionRules.transformation_notice(e)
-		if n.is_empty():
+		if n.is_empty() or _heralded("transformed"):  # 12-22: an announcement panel says it
 			continue
 		_transformations_noticed[key] = true
 		_add_notice(String(n.title), String(n.text))
@@ -1121,7 +1176,8 @@ func announce_land() -> String:
 		return ""
 	_land_noticed[key] = true
 	_land_close[seat_key] = String(c.faction)
-	_add_notice(String(c.title), String(c.text))
+	if herald_hud == null or not herald_hud.take_land(c):  # 12-22: an announcement panel says it instead, when Settings show them
+		_add_notice(String(c.title), String(c.text))
 	if String(c.stage) == "count" and not bool(c.mine):
 		sound_war_horn()
 	return String(c.text)
@@ -1148,7 +1204,7 @@ func announce_rivals_out() -> String:
 		var factions: Array = e.get("factions", [])
 		took = took or (factions.size() > 1 and String(factions[1]) == fid)
 		lines.append(String(e.get("text", "")))
-	if lines.is_empty():
+	if lines.is_empty() or _heralded("faction_out"):  # 12-22: an announcement panel says it
 		return ""
 	_outs_noticed[key] = true
 	var left := session.standing_players().filter(func(other): return String(other) != fid)
@@ -1936,6 +1992,8 @@ func _update_hud() -> void:
 	refresh_watch_markers()
 	if research_hud:
 		research_hud.refresh()  # M4-4: the chip, and the research panel follows the seat
+	if herald_hud:
+		herald_hud.refresh()  # 12-22: an announcement panel follows the seat too
 	if chronicle_hud:
 		chronicle_hud.refresh()  # UX-6: the Chronicle follows the seat (a hotseat handoff clears it) and the needs
 	if plan_hud:
@@ -2111,6 +2169,7 @@ func _bind() -> void:
 	handoff.uncovering.connect(_rebuild_under_cover)  # M5-2: rebuilt while the cover is up
 	handoff.acknowledged.connect(_on_handoff_acknowledged)
 	map.intercept_back = true
+	map.cover_check = _board_covered  # playtest note 1: no R or N of the Armies view under the handoff cover or a modal
 	map.back_requested.connect(open_menu)
 	map.orders_changed.connect(_update_hud)
 	map.codex_requested.connect(open_codex)
@@ -2178,6 +2237,7 @@ func _build_hud() -> void:
 	hud.opponent_slot.add_child(opponent_box)
 	hud.compact_changed.connect(func(_on): _refresh_opponent_labels())
 	research_hud = ResearchHud.new(self)  # M4-4: the research chip (paths games only)
+	herald_hud = HeraldHud.new(self)  # 12-22: the announcement panels
 
 
 ## The opponent plaque (top right, §1.3): every rival with its banner, emblem and name, a tag under them ("Computer (Normal)" for the
@@ -2266,8 +2326,8 @@ func _refresh_opponents() -> void:
 		if f != null and f.out_turn > 0:
 			_mark_out(name_label, tag, banner, state, f)  # three seats: a rival that is out reads as out
 		tag.add_theme_font_size_override("font_size", 15)
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_top = 0
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_bottom = 1
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_top = 0  # the flat itself, whatever look it wears (12-22)
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_bottom = 1
 		# The tag and, in a fog game, the "last seen" line share the row under the name (the plaque is 72 px tall at most).
 		var under := HBoxContainer.new()
 		under.name = "Under"

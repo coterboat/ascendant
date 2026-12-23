@@ -378,6 +378,7 @@ var _foe_cache := {}  # #131: _foe_side's cache of the foe summaries for _recrui
 var _sieges := AISieges.new()
 var _fog := AIFog.new()  # M5-4: stale ghosts, the top of each sighting and scouting in a fog game (ai/ai_fog.gd)
 var _scratch_top: GameState = null  # M5-4: _scratch for the top of the view (the capital's defence), made once per plan
+var _defend: Array = []  # 12-22: the provinces whose levy this plan raises (_plan_defense), [] without province defense
 var _gold_reserved := 0  # M3c: gold set aside for Fortify and engines before the troops are planned (0 without sieges)
 var _magic := AIMagic.new()  # M5-10: the research plan's mages, rituals and Tithe of Blood (ai/ai_magic.gd); nothing runs without magic
 var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the troops (0 without magic)
@@ -417,6 +418,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_recruit_plan = _plan_recruits([])  # a fresh army, for judging next turn's garrison
 	_race.break_claim()  # a rival that wins by land when this turn ends comes before everything
 	_defend_capital()
+	_hold_claims()  # design B of province defense: an army that beat a levy stays a turn to take the province (nothing without it)
 	if _state.sieges:
 		_sieges.defend_forts()  # M3c: our besieged forts (relief, sallies, leaving, holding)
 		_sieges.attack_forts()  # ...and enemy forts (storms, sieges, engines), in place of _strike_capitals
@@ -436,17 +438,20 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	if _state.sieges:
 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
 	_magic.plan()  # M5-10: rituals from the armies that hold anyway, their gold set aside before the troops are planned (nothing without magic)
+	_plan_defense()  # 12-22: levies raised on a threatened border, their gold set aside before the troops are planned (nothing without province defense)
 	if _level != "easy":
 		_recruit_plan = _plan_recruits(_armies_ending_at(_me.capital))
 	_race.march_on()
 	_guard_holds()  # IND-1: no march into a garrison the armies going there together can't beat
 	out.append_array(_checked_moves())
 	out.append_array(_magic.checked(out))  # M5-10: the casts, after the moves they were planned around and before the recruits they were priced for
+	out.append_array(_defend.map(func(pid): return DefendOrder.new(String(pid))))  # 12-22: before the recruits, so their gold is theirs
 	if _state.sieges:
 		out.append_array(_sieges.siege_orders(out))
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
 	else:
 		out.append_array(_checked_recruits())
+	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
 	# Let go of this turn's state; only the notes and counters are kept.
 	_state = null
@@ -459,6 +464,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_ctx = {}
 	_threat_cache = {}
 	_holds = {}
+	_defend = []
 	_arrival = {}
 	_hunt = {}
 	_foe_cache = {}
@@ -606,6 +612,7 @@ func last_plan_stats() -> Dictionary:
 
 func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: String) -> void:
 	_state = state
+	command_on = OfficerRules.in_play(state)  # 12-22
 	_fid = faction_id
 	_rng = rng if rng != null else SeededRNG.new(0)
 	_level = difficulty if DIFFICULTIES.has(difficulty) else "normal"
@@ -686,6 +693,15 @@ func _collect_armies() -> void:
 			_foes.append(a)
 	_mine.sort_custom(func(x, y): return x.id < y.id)
 	_foes.sort_custom(func(x, y): return x.id < y.id)
+	if DefenseRules.in_play(_state):
+		# 12-22 (province defense): a rival province no army stands in is held by its levy, a price on it as a garrison is.
+		# (Where a rival army stands too, Forecast.battle_odds counts the levy beside it.)
+		for p in _state.provinces:
+			if p.owner.is_empty() or p.owner == _fid or _holds.has(p.id) or _foes.any(func(a): return a.location == p.id):
+				continue
+			var levy := DefenseRules.levy_against(_state, p.id, _fid)
+			if levy != null:
+				_holds[p.id] = levy
 	_scratch_top = null
 	_fog.refresh()  # M5-4: the top of the view's sightings (null in a game without fog)
 	_wick.refresh()  # CW-6: every known flame for the rough guess, and our harbours (nothing where no seated faction keeps a flame)
@@ -1368,6 +1384,9 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 			return dead
 	elif _wick.against and _wick.bury_here(g):
 		return here
+	var rest := _rest_step(g, capture, is_main, objective)
+	if not rest.is_empty():
+		return rest
 	if not capture.is_empty():
 		if _skips():
 			return here
@@ -1395,6 +1414,66 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 	if not _hunt.is_empty() and _d(here, String(_hunt.pid)) <= 1:
 		return here  # #94: next to the army we hunt, wait there for the main army
 	return _join(g, main_dest)
+
+
+## 12-23, resting (MendRules; "" in a game without it): where a mauled group goes to mend, or "". One missing REST_HURT of its health or more
+## stays where it stands in a fort of ours, else walks to one within REST_REACH, else stays on our open land; in a fort it stays until less than
+## REST_DONE is missing. Not where a stronger enemy could reach it, not past free land nobody threatens (`capture`), and a Candlewake army only
+## where its flame keeps, since the wait would cost it more than it mends.
+const REST_HURT := 0.5
+const REST_DONE := 0.25
+const REST_REACH := 2
+## How readily it rests: "" never, "wary" the numbers above, "bold" (as it plays: the liveliest of the three with a gentle mending) only when REST_BOLD_HURT is missing, back in the field below REST_BOLD_DONE, and never
+## the main army next door to what it marches on. The owner, 12-23: "never fights a battle it knows it will lose... it will just retreat. Forever and be
+## boring." The bench sets it (ASCENDANT_RESTS).
+const REST_BOLD_HURT := 0.65
+const REST_BOLD_DONE := 0.4
+static var resting := "bold"
+
+func _rest_step(g: Dictionary, capture: String, is_main: bool = false, objective: String = "") -> String:
+	if not MendRules.on(_state) or resting.is_empty():
+		return ""
+	var bold := resting == "bold"
+	if bold and is_main and not objective.is_empty() and _d(String(g.loc), objective) <= 1:
+		return ""
+	var hurt := _missing_health(g.armies)
+	var here: String = g.loc
+	var ours := func(pid: String) -> bool: return _state.find_province(pid).owner == _fid and not SiegeRules.is_besieged(_state, pid)
+	var fort := func(pid: String) -> bool: return ours.call(pid) and MendRules._fort(_state.find_province(pid))
+	if hurt < ((REST_BOLD_DONE if bold else REST_DONE) if fort.call(here) else (REST_BOLD_HURT if bold else REST_HURT)):
+		return ""
+	if not capture.is_empty() and _threats_to(capture).is_empty():
+		return ""
+	var fits := func(pid: String) -> bool: return _safe_at(g.armies, pid) and MagicRules.can_heal(_state, _fid, pid) and (not _wick.on or _wick.keeps_flame(pid))
+	if fort.call(here) and fits.call(here):
+		return _note_rest(g, here)
+	var best := ""
+	for p in _sorted_provinces():
+		if p.id != here and _d(here, p.id) <= REST_REACH and fort.call(p.id) and fits.call(p.id) and (best.is_empty() or _d(here, p.id) < _d(here, best)):
+			best = p.id
+	if not best.is_empty():
+		var step := _road_or_step(here, best, g.armies)
+		if not step.is_empty() and step != here and fits.call(step):
+			return _note_rest(g, step)
+	return _note_rest(g, here) if ours.call(here) and fits.call(here) else ""
+
+
+## The share of its full health the units and commanders of `armies` are missing.
+func _missing_health(armies: Array) -> float:
+	var hp := 0
+	var full := 0
+	for a in armies:
+		for u in MendRules._fighters(a):
+			hp += u.current_hp
+			full += RulerRules.unit_max_hp(_state, u)
+	return 1.0 - float(hp) / float(full) if full > 0 else 0.0
+
+
+func _note_rest(g: Dictionary, to: String) -> String:
+	_stats["rests"] = int(_stats.get("rests", 0)) + 1
+	_note("%s: %s there %s missing %d%% of their health." % ["Resting at %s" % _province_name(to) if to == g.loc else "Falling back to %s to mend" % _province_name(to),
+		_count_text(g.armies), "is" if g.armies.size() == 1 else "are", PortableMath.round_i(100.0 * _missing_health(g.armies))])
+	return to
 
 
 ## The neighbor (or `here`) where the group is safest, judged with the friendly armies that will be
@@ -1771,6 +1850,79 @@ func _seen_fighters(faction_id: String) -> int:
 
 ## Units to recruit this turn, in order, for the army that will stand in the capital after this
 ## turn's moves (`base`, our armies there). Recruits appear there, so they are next turn's garrison.
+## 12-23 (the command rule, OfficerRules.overstretch; Alex: no doom stack under one leader). Last in the plan, on the orders already
+## made: where an army of ours stands more than SPLIT_OVER units over what its leader commands, and a commander of ours waits in the
+## same province with no units (a hire that found every army led), that commander is given as many of the army's units as it
+## commands (never mages or summoned creatures), and if the army marches this turn the commander's new army marches with it, to the
+## same place, so the two fight as one side with both leaders' command. Never in a province an enemy army stands next to: a split
+## there could leave half the garrison behind a wall the other half left. One split an army a turn. Returns the orders to add.
+const SPLIT_OVER := 2
+static var split_stacks := true
+
+
+func _split_to_command(planned: Array) -> Array:
+	var out := []
+	if not split_stacks or _state == null or not OfficerRules.in_play(_state) or not OfficerRules.command_limit or _level == "easy":
+		return out
+	var taken := {}
+	for b in TurnResolver._sorted_armies(_state):
+		if b.owner != _fid or b.ruler != null or b.units.is_empty():
+			continue
+		var can: int = OfficerRules.command_of(b.commander) if b.commander != null \
+			else (OfficerData.COMMAND_RULER if OfficerRules.leading_ruler(_state, b) != null else OfficerData.COMMAND_NONE)
+		var over: int = b.units.size() - can
+		if over <= SPLIT_OVER or _foes.any(func(e): return _d(e.location, b.location) <= 1):
+			continue
+		var spare: Army = null
+		for c in TurnResolver._sorted_armies(_state):
+			if c.owner == _fid and c.location == b.location and c.ruler == null and c.units.is_empty() and c.commander != null and not taken.has(c.id):
+				spare = c
+				break
+		if spare == null:
+			continue
+		var idx := []
+		for i in range(b.units.size() - 1, -1, -1):
+			if idx.size() >= mini(OfficerRules.command_of(spare.commander), over):
+				break
+			if not b.units[i].type.summoned and not MagicRules.is_mage(b.units[i].type):
+				idx.append(i)
+		if idx.is_empty():
+			continue
+		idx.sort()
+		var split := MusterOrder.transfer(b.id, spare.id, idx)
+		if not MusterForecast.refusal(_state, _fid, split).is_empty():
+			continue
+		taken[spare.id] = true
+		out.append(split)
+		_stats["splits"] = int(_stats.get("splits", 0)) + 1
+		# march together: the new army takes the stack's march, in place of any of its own
+		var lead: MoveOrder = null
+		for o in planned:
+			if o is MoveOrder and o.army_id == b.id:
+				lead = o
+		if lead == null:
+			continue
+		var follow := MoveOrder.new(spare.id, lead.to, lead.via)
+		var board := MusterRules.project(_state, _fid, [split])
+		if board != null and TurnResolver.check_move(board, _fid, follow).is_empty():
+			for o in planned.duplicate():
+				if o is MoveOrder and o.army_id == spare.id:
+					planned.erase(o)
+			out.append(follow)
+	if not out.is_empty():
+		_note("Splitting to command: %d of our armies had more units than their leader commands, so a waiting commander takes some and marches with them." % taken.size())
+	return out
+
+
+## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
+## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
+static var hire_commanders := true
+## 12-22: whether the game being planned has the command rule (set as a plan begins; the static estimates read it).
+static var command_on := false
+const OFFICER_RICH := 40
+const OFFICER_UNITS := 4
+
+
 func _plan_recruits(base: Array) -> Array:
 	var cap := _state.find_province(_me.capital)
 	if cap == null or cap.owner != _fid:
@@ -1798,6 +1950,8 @@ func _plan_recruits(base: Array) -> Array:
 				break
 			var pick: UnitType = affordable[_rng.randi_range(0, affordable.size() - 1)]
 			out.append(pick)
+			if pick.is_commander and OfficerRules.in_play(_state):
+				pool.erase(pick)  # 12-22: one hire a turn
 			if _state.magic:
 				garrison.append(_recruit_unit(pick))
 			gold -= _price(pick)
@@ -1810,14 +1964,53 @@ func _plan_recruits(base: Array) -> Array:
 	for a in base:
 		if a.commander != null:
 			has_cmd = true
+	if not has_cmd and OfficerRules.in_play(_state):
+		var our_ruler := RulerRules.ruler_army(_state, _fid)
+		has_cmd = our_ruler != null and our_ruler.location == _me.capital  # 12-22: the ruler leads the unled army it stands with
 	var threatened := _capital_threatened()
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)
 		units.append(_recruit_unit(cmd))
 		gold -= _price(cmd)
+		has_cmd = true
+	# 12-22 (OfficerRules): in a game with hired commanders, a garrison nobody leads may hire one this turn. The plain kinds are
+	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
+	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
+	# units to lead simply hires the dear kind first.
+	var kinds: Array = []
+	# The command rule: a garrison with more units than its leaders command wants another leader.
+	var stretched := false
+	if has_cmd and OfficerRules.in_play(_state) and OfficerRules.command_limit:
+		stretched = int(OfficerRules.armies_command(_state, base).get("morale", 0)) < 0
+	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched):
+		has_cmd = false
+		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
+		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
+		var casters: Array = all.filter(func(k): return OfficerRules.is_caster(k))
+		all = all.filter(func(k): return not OfficerRules.is_caster(k))
+		# 12-23: a caster commander, once two spells are known and no army of ours has one, with gold to spare
+		if not casters.is_empty() and MagicRules.known_spells(_state, _fid).size() >= 2 and gold - _price(casters[0]) >= OFFICER_RICH \
+				and units.size() >= OFFICER_UNITS and not _state.armies.any(func(a): return a.owner == _fid and a.commander != null and OfficerRules.is_caster(a.commander.type)):
+			out.append(casters[0])
+			units.append(_recruit_unit(casters[0]))
+			gold -= _price(casters[0])
+			has_cmd = true
+		elif not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
+			out.append(dear[0])
+			units.append(_recruit_unit(dear[0]))
+			gold -= _price(dear[0])
+			has_cmd = true
+		else:
+			kinds = all.filter(func(k): return not OfficerData.is_march_trait(k.trait_id))
+	# 12-22 (PaceData): at a pace where forts take fewer recruits, the slots can run out before the gold does. Then a pick is
+	# judged by what it adds for the slot it takes, not only for its gold: `per_slot` is the gold each slot left could spend.
+	var slots := _recruit_slots() - out.size()
 	var value := _recruit_value(units, foe_units)
 	for _i in 40:
+		if slots == 0:
+			break
+		var per_slot := float(gold) / float(slots) if slots > 0 else 0.0
 		var best: UnitType = null
 		var best_gain := 0.0
 		var best_value := value
@@ -1827,7 +2020,7 @@ func _plan_recruits(base: Array) -> Array:
 		var sliver: UnitType = null
 		var sliver_gain := 0.0
 		var sliver_value := value
-		for ut in roster:
+		for ut in roster + (kinds if not has_cmd else []):
 			var price := _price(ut)
 			if price > gold or price <= 0:
 				continue
@@ -1841,7 +2034,7 @@ func _plan_recruits(base: Array) -> Array:
 			var trial: Array = units.duplicate()
 			trial.append(_recruit_unit(ut))
 			var v := _recruit_value(trial, foe_units)
-			var gain := (v - value) / float(price)
+			var gain := (v - value) / maxf(float(price), per_slot)
 			if gain > best_gain + 0.000001:
 				best = ut
 				best_gain = gain
@@ -1855,11 +2048,27 @@ func _plan_recruits(base: Array) -> Array:
 			best_value = sliver_value
 		if best == null:
 			break
+		if best.is_commander:
+			has_cmd = true  # 12-22: one leads the garrison, and one hire a turn
 		out.append(best)
 		units.append(_recruit_unit(best))
 		gold -= _price(best)
 		value = best_value
+		slots -= 1
 	return out
+
+
+## How many recruits our forts take this turn (SiegeRules.recruit_limit over our forts no enemy stands in), or -1 for "no
+## limit worth planning for": a game without sieges, and a pace whose forts take what Quick's do, where the computer picks exactly
+## as it did before paces.
+func _recruit_slots() -> int:
+	if not _state.sieges or PaceData.row(_state.pace).recruits == PaceData.row(PaceData.QUICK).recruits:
+		return -1
+	var n := 0
+	for p in _state.provinces:
+		if p.owner == _fid and p.fort_level > 0 and _foes_at(p.id).is_empty():
+			n += SiegeRules.recruit_limit_for(_state, _fid, p.fort_level)
+	return maxi(n, 1)
 
 
 ## Whether an enemy army stands within RECRUIT_THREAT moves of our capital: this turn's recruits then stay to defend it
@@ -2038,6 +2247,10 @@ static func _trait_power(s: Dictionary, foe: Dictionary) -> float:
 		m += AutoBattleResolver.COMMANDER_MORALE if keep >= 1.0 else AutoBattleResolver.COMMANDER_MORALE * keep
 	if s.inspire:
 		m += AutoBattleResolver.INSPIRE_MORALE if keep >= 1.0 else AutoBattleResolver.INSPIRE_MORALE * keep
+	if command_on:
+		# 12-22: the command rule, roughly: every commander counted as the usual kind (it doesn't know which leads)
+		var cmds := int(s.get("commanders", 0))
+		m += OfficerRules.overstretch_of(int(s.regulars), cmds * OfficerData.COMMAND_OTHER if cmds > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * int(foe.bears))
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0
@@ -2331,6 +2544,78 @@ func _hold(a: Army) -> void:
 	_moves.erase(a.id)
 	_vias.erase(a.id)
 	_busy[a.id] = true
+
+
+# --- 12-22: province defense (DefenseRules) ----------------------------------------------------------
+
+## Design B: our armies standing in a province they contest hold this turn, so it falls to us when the turn ends.
+func _hold_claims() -> void:
+	if not DefenseRules.delays(_state):
+		return
+	for a in _mine:
+		if _busy.has(a.id):
+			continue
+		if DefenseRules.contester(_state, _state.find_province(a.location)) == _fid:
+			_hold(a)
+			_note("Holding %s for a turn: we beat its levy, and it is ours when the turn ends." % _province_name(a.location))
+
+## The share of our free gold a plan may spend on levies, the most provinces it raises in a turn, and how near a rival army must
+## stand (in moves) for a province to count as threatened. Troops come first: a levy can't march.
+const DEFENSE_GOLD_SHARE := 0.2
+const DEFENSE_RAISES := {"easy": 1, "normal": 2}
+const DEFENSE_REACH := 2
+## A raise is bought only where the levy, one stronger, would be at least this strong against every rival army that near (the rough
+## guess, the levy holding the ground). 12-22 bench: without it the computers spent 7% of their income on levies that never held once
+## (a rival only marches on a levy it beats), and the poorest faction, the Clans, fell from 26% of games of three to 15%.
+const DEFENSE_HOLD := 0.8
+
+## Chooses the provinces whose levy we raise this turn (_defend) and sets their gold aside: our land that a rival's army could
+## reach within DEFENSE_REACH moves and that none of our armies ends the turn in, the nearest threat first, then the richest
+## province, and only where the raised levy could hold against what is near (DEFENSE_HOLD). Never everywhere: at most DEFENSE_RAISES
+## a turn, within DEFENSE_GOLD_SHARE of the gold not already spoken for.
+func _plan_defense() -> void:
+	_defend = []
+	if not DefenseRules.in_play(_state):
+		return
+	var budget := floori(DEFENSE_GOLD_SHARE * float(maxi(0, _me.gold - _gold_reserved - _ritual_gold)))
+	var rows := []
+	for p in _state.provinces:
+		if p.owner != _fid or DefenseRules.level(_state, p) >= DefenseRules.cap(_state, p) or not _armies_ending_at(p.id).is_empty():
+			continue
+		var near := 999
+		for f in _foes:
+			near = mini(near, _d(f.location, p.id))
+		if near > DEFENSE_REACH:
+			continue
+		var levy := DefenseRules.levy(_state, p.id)
+		if levy == null:
+			levy = Army.new()
+			levy.owner = _fid
+			levy.location = p.id
+		levy.units.append(Unit.new(DefenseRules.unit_type(_fid, DefenseRules.strong(_state)), _fid))  # as it would stand next turn
+		if _ratio([levy], _foes.filter(func(f): return _d(f.location, p.id) <= DEFENSE_REACH), HOLD_BONUS, 1.0) < DEFENSE_HOLD:
+			continue  # it would only die: the gold is better spent on troops
+		rows.append({"pid": p.id, "near": near, "income": p.income + (100 if p.id == _me.capital else 0)})
+	rows.sort_custom(func(x, y):
+		if x.near != y.near:
+			return x.near < y.near
+		if x.income != y.income:
+			return x.income > y.income
+		return String(x.pid) < String(y.pid))
+	var names := []
+	for row in rows:
+		if _defend.size() >= int(DEFENSE_RAISES[_level]) or budget < DefenseData.COST:
+			break
+		_defend.append(String(row.pid))
+		names.append(_province_name(String(row.pid)))
+		budget -= DefenseData.COST
+	if _defend.is_empty():
+		return
+	_gold_reserved += DefenseData.COST * _defend.size()
+	_stats["defense_raised"] = _defend.size()
+	_note("Raising the %s at %s: an enemy army is near and no army of ours holds it." % [DefenseData.levy_name(_fid), " and ".join(names)])
+	if _level == "easy":
+		_recruit_plan = _plan_recruits([])
 
 
 # --- IND-1: Free Holds garrisons (#142) ------------------------------------------------------------
@@ -2751,8 +3036,7 @@ func _build_ctx() -> void:
 	var stats := {}
 	for f in _state.factions:
 		var types: Array = f.unit_types.duplicate()
-		if f.commander_type != null:
-			types.append(f.commander_type)
+		types.append_array(OfficerRules.kinds(f))  # 12-22: hired commanders' kinds
 		for ut in types:
 			var st := RulerRules.unit_stats(_state, f.id, ut.id)
 			if st.get("ok", false):
@@ -2894,12 +3178,27 @@ func _income_line_names(p: Province) -> String:
 	return RulerRules._and_list(names) if not names.is_empty() else "our path"
 
 
+## 12-22 (Research: Deep): the road this computer commits to (AIPaths.choose_road), by the game's seed and its seat as the fork is.
+func _deep_road() -> String:
+	var game_seed := _game_seed
+	var seat := _seat
+	if seat < 0:
+		game_seed = _state.seed_value
+		seat = 0
+		for i in _state.factions.size():
+			if _state.factions[i].id == _fid:
+				seat = i
+	return AIPaths.choose_road(_state, game_seed, seat, String(_preset.get("id", "")), _fid)
+
+
 ## This turn's research (paths): the node to order ("" for no ResearchOrder), with the research notes.
 ## Only our own target is read.
 func _plan_research() -> String:
 	if not _paths:
 		return ""
 	var nid := AIPaths.order_for(_state, _fid, String(_preset.get("id", "")), _branch)
+	if DeepResearch.is_deep(_state, _fid):  # 12-22 (Research: Deep): a road drawn from the build and the land, then walked
+		nid = AIPaths.deep_order_for(_state, _fid, _deep_road())
 	_note_research(not nid.is_empty())
 	if not nid.is_empty():
 		_stats["research_orders"] = 1
@@ -2934,7 +3233,7 @@ func _research_done_note(nid: String) -> String:
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
 		var when := ""
 		if AscensionRules.research_target(_state, _fid) == next:
-			var n := AscensionRules.eta(AscensionRules.node_cost(next), AscensionRules.research_points(_state, _fid),
+			var n := AscensionRules.eta(AscensionRules.price(_state, _fid, next), AscensionRules.research_points(_state, _fid),
 				int(AscensionRules.research_rate(_state, _fid).rate))
 			when = " in about %d %s" % [n, "turn" if n == 1 else "turns"] if n > 0 else ""
 		var odds := AIPaths.branch_odds(String(_preset.get("id", "")), _fid)
@@ -3324,6 +3623,9 @@ func _power_units(units: Array, foe_units: Array) -> float:
 		m += AutoBattleResolver.INSPIRE_MORALE
 	if ruler:
 		m += RulerData.RULER_MORALE
+	if OfficerRules.in_play(_state):  # 12-22: the command rule, roughly
+		var can := (OfficerData.COMMAND_OTHER if led else 0) + (OfficerData.COMMAND_RULER if ruler else 0)
+		m += OfficerRules.overstretch_of(int(regulars), can if can > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * foe_bears) + foe_dread
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0

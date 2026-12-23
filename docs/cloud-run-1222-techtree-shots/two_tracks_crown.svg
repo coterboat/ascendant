@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" font-family="DejaVu Sans, sans-serif">
+<rect width="1600" height="860" fill="#f6f1e4"/>
+<text x="40" y="48" font-size="28" font-weight="bold" fill="#2b2118">Aurel Crown: two tracks (proposed)</text>
+<text x="40" y="74" font-size="15" fill="#5a4a3a">What you know is bought with research. Who you become is earned with Fealty: take land, hold it, fortify it.</text>
+<rect x="20" y="92" width="930" height="748" rx="12" fill="#3f6fbf" opacity="0.07"/>
+<text x="36" y="118" font-size="18" font-weight="bold" fill="#2b4f8f">THE RESEARCH TREE  ·  paid in research  ·  22 nodes, about half in a 40-turn game</text>
+<rect x="970" y="92" width="610" height="748" rx="12" fill="#b8860b" opacity="0.10"/>
+<text x="986" y="118" font-size="18" font-weight="bold" fill="#7a5a0b">THE OATH TRACK  ·  paid in Fealty  ·  walk one road of four</text>
+<text x="36" y="150" font-size="14" font-weight="bold" fill="#2b2118">Common Lore</text><text x="36" y="168" font-size="11" fill="#5a4a3a">20 each</text>
+<rect x="170" y="132" width="180" height="50" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<text x="179" y="154" font-size="13" font-weight="bold" fill="#2b2118">Field Surgeons</text>
+<text x="179" y="172" font-size="11" fill="#5a4a3a">mend on your own land</text>
+<rect x="362" y="132" width="180" height="50" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<text x="371" y="154" font-size="13" font-weight="bold" fill="#2b2118">Quartermasters</text>
+<text x="371" y="172" font-size="11" fill="#5a4a3a">more fighters free</text>
+<rect x="554" y="132" width="180" height="50" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<text x="563" y="154" font-size="13" font-weight="bold" fill="#2b2118">Captains&#x27; Commissions</text>
+<text x="563" y="172" font-size="11" fill="#5a4a3a">a third commander</text>
+<rect x="746" y="132" width="180" height="50" rx="8" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>
+<text x="755" y="154" font-size="13" font-weight="bold" fill="#2b2118">Drillyard</text>
+<text x="755" y="172" font-size="11" fill="#5a4a3a">Spearmen, Crossbowmen</text>
+<text x="260" y="212" font-size="13" text-anchor="middle" fill="#5a4a3a">Opening · 20</text>
+<text x="452" y="212" font-size="13" text-anchor="middle" fill="#5a4a3a">Work · 35</text>
+<text x="644" y="212" font-size="13" text-anchor="middle" fill="#5a4a3a">Work · 35</text>
+<text x="836" y="212" font-size="13" text-anchor="middle" fill="#5a4a3a">Master Work · 60 · opened by a deed</text>
+<text x="1080" y="212" font-size="13" text-anchor="middle" fill="#7a5a0b">the Oath · 10 Fealty</text>
+<text x="1276" y="212" font-size="13" text-anchor="middle" fill="#7a5a0b">the Becoming · 25 Fealty</text>
+<text x="1472" y="212" font-size="13" text-anchor="middle" fill="#7a5a0b">the Height · 40 Fealty</text>
+<rect x="28" y="222" width="1544" height="128" rx="10" fill="#d9a520" opacity="0.13"/>
+<text x="36" y="252" font-size="14" font-weight="bold" fill="#2b2118">the Dawn Road</text>
+<rect x="170" y="228" width="180" height="60" rx="8" fill="#fffaf0" stroke="#d9a520" stroke-width="1.6"/>
+<text x="179" y="250" font-size="13" font-weight="bold" fill="#2b2118">Dawn Chapels</text>
+<text x="179" y="268" font-size="11" fill="#5a4a3a">Sunlance, Adepts</text>
+<line x1="350" y1="258" x2="362" y2="258" stroke="#d9a520" stroke-width="4"/>
+<rect x="362" y="228" width="180" height="60" rx="8" fill="#fffaf0" stroke="#d9a520" stroke-width="1.6"/>
+<text x="371" y="250" font-size="13" font-weight="bold" fill="#2b2118">The Dawn Office</text>
+<text x="371" y="268" font-size="11" fill="#5a4a3a">Dawn Blessing</text>
+<line x1="542" y1="258" x2="554" y2="258" stroke="#d9a520" stroke-width="4"/>
+<rect x="554" y="228" width="180" height="60" rx="8" fill="#fffaf0" stroke="#d9a520" stroke-width="1.6"/>
+<text x="563" y="250" font-size="13" font-weight="bold" fill="#2b2118">Hospitallers</text>
+<text x="563" y="268" font-size="11" fill="#5a4a3a">heal on the march</text>
+<line x1="734" y1="258" x2="746" y2="258" stroke="#d9a520" stroke-width="4"/>
+<rect x="746" y="228" width="180" height="60" rx="8" fill="#eef3ff" stroke="#d9a520" stroke-width="3"/>
+<text x="755" y="250" font-size="13" font-weight="bold" fill="#2b2118">The Noon Choir</text>
+<text x="755" y="268" font-size="11" fill="#5a4a3a">Sunburst, Mastery</text>
+<text x="746" y="308" font-size="10.5" fill="#2b4f8f">opens at: 3 battles won by an army with a caster</text>
+<text x="746" y="323" font-size="10.5" fill="#2b4f8f">one line on its card: "2 of 3"</text>
+<rect x="990" y="228" width="180" height="60" rx="8" fill="#fff3c9" stroke="#b8860b" stroke-width="3"/>
+<text x="999" y="250" font-size="13" font-weight="bold" fill="#2b2118">Oath of the Dawn</text>
+<text x="999" y="268" font-size="11" fill="#5a4a3a">Tithe of Light</text>
+<line x1="1170" y1="258" x2="1186" y2="258" stroke="#b8860b" stroke-width="4"/>
+<rect x="1186" y="228" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1195" y="250" font-size="13" font-weight="bold" fill="#2b2118">Celestial Host</text>
+<text x="1195" y="268" font-size="11" fill="#5a4a3a">your people change</text>
+<line x1="1366" y1="258" x2="1382" y2="258" stroke="#b8860b" stroke-width="4"/>
+<rect x="1382" y="228" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1391" y="250" font-size="13" font-weight="bold" fill="#2b2118">The Dawn Unending</text>
+<text x="1391" y="268" font-size="11" fill="#5a4a3a">far end</text>
+<path d="M 542 280 C 760 346, 900 346, 990 280" fill="none" stroke="#7a5a0b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="560" y="342" font-size="10.5" fill="#7a5a0b">the Oath needs the Opening and one Work</text>
+<path d="M 926 240 C 960 214, 1300 214, 1402 228" fill="none" stroke="#2b4f8f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="28" y="364" width="1544" height="128" rx="10" fill="#6f7f8f" opacity="0.13"/>
+<text x="36" y="394" font-size="14" font-weight="bold" fill="#2b2118">the Forge Road</text>
+<rect x="170" y="370" width="180" height="60" rx="8" fill="#fffaf0" stroke="#6f7f8f" stroke-width="1.6"/>
+<text x="179" y="392" font-size="13" font-weight="bold" fill="#2b2118">Remount Stables</text>
+<text x="179" y="410" font-size="11" fill="#5a4a3a">cheap Knights</text>
+<line x1="350" y1="400" x2="362" y2="400" stroke="#6f7f8f" stroke-width="4"/>
+<rect x="362" y="370" width="180" height="60" rx="8" fill="#fffaf0" stroke="#6f7f8f" stroke-width="1.6"/>
+<text x="371" y="392" font-size="13" font-weight="bold" fill="#2b2118">Wardens of Law</text>
+<text x="371" y="410" font-size="11" fill="#5a4a3a">Shield of Law</text>
+<line x1="542" y1="400" x2="554" y2="400" stroke="#6f7f8f" stroke-width="4"/>
+<rect x="554" y="370" width="180" height="60" rx="8" fill="#fffaf0" stroke="#6f7f8f" stroke-width="1.6"/>
+<text x="563" y="392" font-size="13" font-weight="bold" fill="#2b2118">Siege Foundry</text>
+<text x="563" y="410" font-size="11" fill="#5a4a3a">cheap rams</text>
+<line x1="734" y1="400" x2="746" y2="400" stroke="#6f7f8f" stroke-width="4"/>
+<rect x="746" y="370" width="180" height="60" rx="8" fill="#eef3ff" stroke="#6f7f8f" stroke-width="3"/>
+<text x="755" y="392" font-size="13" font-weight="bold" fill="#2b2118">The Iron Law</text>
+<text x="755" y="410" font-size="11" fill="#5a4a3a">Bastion, Mastery</text>
+<text x="746" y="450" font-size="10.5" fill="#2b4f8f">opens at: 2 hills provinces held 3 turns</text>
+<text x="746" y="465" font-size="10.5" fill="#2b4f8f">one line on its card: "2 of 3"</text>
+<rect x="990" y="370" width="180" height="60" rx="8" fill="#fff3c9" stroke="#b8860b" stroke-width="3"/>
+<text x="999" y="392" font-size="13" font-weight="bold" fill="#2b2118">Oath of the Forge</text>
+<text x="999" y="410" font-size="11" fill="#5a4a3a">Deep Mines</text>
+<line x1="1170" y1="400" x2="1186" y2="400" stroke="#b8860b" stroke-width="4"/>
+<rect x="1186" y="370" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1195" y="392" font-size="13" font-weight="bold" fill="#2b2118">Living Iron</text>
+<text x="1195" y="410" font-size="11" fill="#5a4a3a">your people change</text>
+<line x1="1366" y1="400" x2="1382" y2="400" stroke="#b8860b" stroke-width="4"/>
+<rect x="1382" y="370" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1391" y="392" font-size="13" font-weight="bold" fill="#2b2118">The Colossus Wakes</text>
+<text x="1391" y="410" font-size="11" fill="#5a4a3a">far end</text>
+<path d="M 542 422 C 760 488, 900 488, 990 422" fill="none" stroke="#7a5a0b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="560" y="484" font-size="10.5" fill="#7a5a0b">the Oath needs the Opening and one Work</text>
+<path d="M 926 382 C 960 356, 1300 356, 1402 370" fill="none" stroke="#2b4f8f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="28" y="506" width="1544" height="128" rx="10" fill="#3f7fbf" opacity="0.13"/>
+<text x="36" y="536" font-size="14" font-weight="bold" fill="#2b2118">the Road of Writs</text>
+<rect x="170" y="512" width="180" height="60" rx="8" fill="#fffaf0" stroke="#3f7fbf" stroke-width="1.6"/>
+<text x="179" y="534" font-size="13" font-weight="bold" fill="#2b2118">Market Charters</text>
+<text x="179" y="552" font-size="11" fill="#5a4a3a">plains pay</text>
+<line x1="350" y1="542" x2="362" y2="542" stroke="#3f7fbf" stroke-width="4"/>
+<rect x="362" y="512" width="180" height="60" rx="8" fill="#fffaf0" stroke="#3f7fbf" stroke-width="1.6"/>
+<text x="371" y="534" font-size="13" font-weight="bold" fill="#2b2118">King&#x27;s Highways</text>
+<text x="371" y="552" font-size="11" fill="#5a4a3a">road moves</text>
+<line x1="542" y1="542" x2="554" y2="542" stroke="#3f7fbf" stroke-width="4"/>
+<rect x="554" y="512" width="180" height="60" rx="8" fill="#fffaf0" stroke="#3f7fbf" stroke-width="1.6"/>
+<text x="563" y="534" font-size="13" font-weight="bold" fill="#2b2118">Watch Rolls</text>
+<text x="563" y="552" font-size="11" fill="#5a4a3a">tolls, Watch 3</text>
+<line x1="734" y1="542" x2="746" y2="542" stroke="#3f7fbf" stroke-width="4"/>
+<rect x="746" y="512" width="180" height="60" rx="8" fill="#eef3ff" stroke="#3f7fbf" stroke-width="3"/>
+<text x="755" y="534" font-size="13" font-weight="bold" fill="#2b2118">Lords Lieutenant</text>
+<text x="755" y="552" font-size="11" fill="#5a4a3a">commanders</text>
+<text x="746" y="592" font-size="10.5" fill="#2b4f8f">opens at: 6 provinces held with no enemy next door</text>
+<text x="746" y="607" font-size="10.5" fill="#2b4f8f">one line on its card: "2 of 3"</text>
+<rect x="990" y="512" width="180" height="60" rx="8" fill="#fff3c9" stroke="#b8860b" stroke-width="3"/>
+<text x="999" y="534" font-size="13" font-weight="bold" fill="#2b2118">Oath of the Writ</text>
+<text x="999" y="552" font-size="11" fill="#5a4a3a">the King&#x27;s Peace</text>
+<line x1="1170" y1="542" x2="1186" y2="542" stroke="#b8860b" stroke-width="4"/>
+<rect x="1186" y="512" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1195" y="534" font-size="13" font-weight="bold" fill="#2b2118">The Great Charter</text>
+<text x="1195" y="552" font-size="11" fill="#5a4a3a">ruler power</text>
+<line x1="1366" y1="542" x2="1382" y2="542" stroke="#b8860b" stroke-width="4"/>
+<rect x="1382" y="512" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1391" y="534" font-size="13" font-weight="bold" fill="#2b2118">The King&#x27;s Own</text>
+<text x="1391" y="552" font-size="11" fill="#5a4a3a">far end</text>
+<path d="M 542 564 C 760 630, 900 630, 990 564" fill="none" stroke="#7a5a0b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="560" y="626" font-size="10.5" fill="#7a5a0b">the Oath needs the Opening and one Work</text>
+<path d="M 926 524 C 960 498, 1300 498, 1402 512" fill="none" stroke="#2b4f8f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="28" y="648" width="1544" height="128" rx="10" fill="#a0522d" opacity="0.13"/>
+<text x="36" y="678" font-size="14" font-weight="bold" fill="#2b2118">the Road of Marches</text>
+<rect x="170" y="654" width="180" height="60" rx="8" fill="#fffaf0" stroke="#a0522d" stroke-width="1.6"/>
+<text x="179" y="676" font-size="13" font-weight="bold" fill="#2b2118">March Wardens</text>
+<text x="179" y="694" font-size="11" fill="#5a4a3a">palisades for 10</text>
+<line x1="350" y1="684" x2="362" y2="684" stroke="#a0522d" stroke-width="4"/>
+<rect x="362" y="654" width="180" height="60" rx="8" fill="#fffaf0" stroke="#a0522d" stroke-width="1.6"/>
+<text x="371" y="676" font-size="13" font-weight="bold" fill="#2b2118">Sappers</text>
+<text x="371" y="694" font-size="11" fill="#5a4a3a">sieges +1</text>
+<line x1="542" y1="684" x2="554" y2="684" stroke="#a0522d" stroke-width="4"/>
+<rect x="554" y="654" width="180" height="60" rx="8" fill="#fffaf0" stroke="#a0522d" stroke-width="1.6"/>
+<text x="563" y="676" font-size="13" font-weight="bold" fill="#2b2118">March Law</text>
+<text x="563" y="694" font-size="11" fill="#5a4a3a">captured forts work</text>
+<line x1="734" y1="684" x2="746" y2="684" stroke="#a0522d" stroke-width="4"/>
+<rect x="746" y="654" width="180" height="60" rx="8" fill="#eef3ff" stroke="#a0522d" stroke-width="3"/>
+<text x="755" y="676" font-size="13" font-weight="bold" fill="#2b2118">The Ring of Keeps</text>
+<text x="755" y="694" font-size="11" fill="#5a4a3a">forts a level up</text>
+<text x="746" y="734" font-size="10.5" fill="#2b4f8f">opens at: 3 forts you raised or took, each held 3 turns</text>
+<text x="746" y="749" font-size="10.5" fill="#2b4f8f">one line on its card: "2 of 3"</text>
+<rect x="990" y="654" width="180" height="60" rx="8" fill="#fff3c9" stroke="#b8860b" stroke-width="3"/>
+<text x="999" y="676" font-size="13" font-weight="bold" fill="#2b2118">Oath of the March</text>
+<text x="999" y="694" font-size="11" fill="#5a4a3a">border pay</text>
+<line x1="1170" y1="684" x2="1186" y2="684" stroke="#b8860b" stroke-width="4"/>
+<rect x="1186" y="654" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1195" y="676" font-size="13" font-weight="bold" fill="#2b2118">The Marcher Lords</text>
+<text x="1195" y="694" font-size="11" fill="#5a4a3a">a keep&#x27;s garrison</text>
+<line x1="1366" y1="684" x2="1382" y2="684" stroke="#b8860b" stroke-width="4"/>
+<rect x="1382" y="654" width="180" height="60" rx="8" fill="#ffe9a8" stroke="#b8860b" stroke-width="3"/>
+<text x="1391" y="676" font-size="13" font-weight="bold" fill="#2b2118">The Royal Ordnance</text>
+<text x="1391" y="694" font-size="11" fill="#5a4a3a">far end</text>
+<path d="M 542 706 C 760 772, 900 772, 990 706" fill="none" stroke="#7a5a0b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="560" y="768" font-size="10.5" fill="#7a5a0b">the Oath needs the Opening and one Work</text>
+<path d="M 926 666 C 960 640, 1300 640, 1402 654" fill="none" stroke="#2b4f8f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="990" y="812" font-size="12.5" fill="#7a5a0b">One Oath only. Swearing it closes the other three roads of this track,</text>
+<text x="990" y="830" font-size="12.5" fill="#7a5a0b">the other roads' Master Works and the other school's greater working.</text>
+<text x="36" y="812" font-size="12.5" fill="#2b4f8f">The Height needs its road's Master Work (the blue line). Fealty: 2 for a captured province held 3 turns, 3 for a fort raised,</text>
+<text x="36" y="830" font-size="12.5" fill="#2b4f8f">2 for a battle won on your own land, 1 a turn for a landmark held, and 1 every second turn while you hold your capital.</text>
+</svg>

@@ -168,6 +168,15 @@ static func highlight(chosen: Dictionary, viewer: String, state: GameState = nul
 		if _is_faction(viewer, state) and not w.is_empty() and w != viewer and Array(e.get("factions", [])).has(viewer):
 			result = "%s won: you lost." % wname
 			tone = "loss"
+		# The delay design: the levy was beaten but the land has not changed hands yet.
+		var first: Array = e.get("provinces", [])
+		var fought_at: Province = state.find_province(String(first[0])) if state != null and not first.is_empty() else null
+		var claimant := DefenseRules.contester(state, fought_at) if fought_at != null else ""
+		if not claimant.is_empty() and claimant == w:
+			if w == viewer:
+				result = "You won, but %s is contested: yours at the end of turn %d if you hold it alone." % [fought_at.name, state.current_turn + 1]
+			elif fought_at.owner == viewer:
+				result = "%s won: %s is contested. Drive them out this turn or lose it." % [wname, fought_at.name]
 		for s in ss:
 			var line := loss_line(s, w)
 			if bool(s.ruler_fell):

@@ -94,7 +94,7 @@ func test_a_likely_loss_is_red_in_the_plan() -> void:
 	var o := OrdersController.new(made[0], CROWN)
 	assert_eq(o.queue_move("kingdom-1", made[1]), "")
 	var lost: Dictionary = PlanModel.sentences(o)[0]
-	assert_true(bool(lost.risky) and String(lost.forecast).contains("likely loss"), str(lost))
+	assert_true(bool(lost.risky) and String(lost.head).contains("likely loss"), str(lost))  # playtest note 5: the verdict is in the one line
 	for i in 7:
 		o.queue_move(made[2][i], made[1])
 	assert_false(bool(PlanModel.sentences(o)[0].risky), "together it is not")

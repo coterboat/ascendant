@@ -11,6 +11,9 @@ var until: int = 0
 ## registry: ARM-1 ships "outside_blessing"). Saved only when not empty, as `until` is, so every existing record
 ## and save is byte-identical.
 var statuses: Array = []
+## 12-22 (OfficerRules): a commander's own name ("Ser Aldric Vane"), in a game with hired commanders; "" otherwise. Saved only
+## when it has one.
+var given_name: String = ""
 
 func _init(unit_type: UnitType, faction_id: String) -> void:
 	type = unit_type
@@ -30,6 +33,8 @@ func to_dict() -> Dictionary:
 		d["until"] = until  # M5: only a summoned creature that fades carries the key
 	if not statuses.is_empty():
 		d["statuses"] = UnitStatus.to_list(statuses)  # ARM-1: only a unit with a status carries the key
+	if not given_name.is_empty():
+		d["given_name"] = given_name  # 12-22: only a named commander carries the key
 	return d
 
 
@@ -86,4 +91,5 @@ static func from_dict(data: Dictionary, all_unit_types: Dictionary, errors = nul
 		if parsed == null:
 			return null
 		u.statuses = parsed
+	u.given_name = str(data.get("given_name", ""))  # 12-22: a named commander
 	return u

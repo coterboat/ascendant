@@ -20,6 +20,7 @@ var fort_button: Button = null
 var recruit_section: RecruitSection = null
 var fort_panel: FortPanel = null
 var fortify: FortifyControls = null
+var defend_button: Button = null  # 12-22: Raise defense (province defense), only in your own land
 var fortify_button: Button = null  # the action row's Fortify toggle: opens the build button (FortifyControls) under the row
 var armies_box: VBoxContainer = null
 
@@ -39,6 +40,11 @@ static func make(host: MapScreen, pid: String) -> ProvinceCard:
 func _init() -> void:
 	super()
 	name = "ProvinceCard"
+
+
+## "Recruits from turn 9": a captured fort's wait in the fewest words (the plate on the map and the card's button say the same).
+static func recruit_wait_words(wait: Dictionary) -> String:
+	return "Recruits from turn %d" % int(wait.get("from", 0))
 
 
 func _build() -> void:
@@ -121,6 +127,19 @@ func _add_actions(p: Province) -> void:
 		recruit_button.button_pressed = cards.section_open("recruit")
 		recruit_button.toggled.connect(func(on: bool): cards.open_section("recruit", on))
 		actions.add_child(recruit_button)
+	# Playtest note 9 (12-22, the owner: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."): a fort
+	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
+	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.
+	var wait: Dictionary = SiegeRules.recruit_wait(state, viewing_faction_id, province_id) if can_act else {"turns": 0}
+	if int(wait.turns) > 0:
+		if recruit_button == null:
+			recruit_button = action_button("RecruitButton", "Recruit", "recruit", "", "recruit")
+			actions.add_child(recruit_button)
+		recruit_button.toggle_mode = false
+		recruit_button.disabled = true
+		recruit_button.text = recruit_wait_words(wait)
+		recruit_button.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
+		link_key(recruit_button, "empty_fort")
 	var panel := FortPanel.make(map, province_id, false, cards.section_open("fort"))
 	if panel != null:
 		fort_panel = panel
@@ -240,6 +259,7 @@ func _add_facts(p: Province) -> void:
 		var fort_label := add_text("Fort: %s" % ("Yes" if p.has_fort else "No"), TooltipText.plain("Fort", TooltipText.codex_text("fort")))
 		fort_label.name = "FortLabel"
 		link(fort_label, "fort")
+	_add_defense_row(p)  # 12-22 (province defense): one line, and Raise defense on it in your own land
 	var names := []
 	for n in p.neighbors:
 		var np := state.find_province(n)
@@ -253,6 +273,57 @@ func _add_facts(p: Province) -> void:
 	_add_enchantment_lines(p)  # M5-6: wards, curses and Far Sight on it
 	_add_wake_lines(p)  # CW-3: the Wake on it
 	_add_dead_line(p)  # 12-22: the dead that lie here
+
+
+## 12-22 (province defense, DefenseRules): one row on an owned province's card. The line "Defense: Watch 2 of 4 · 3 next turn" (the
+## growth, or the raise you queued), its detail on hover and the Codex behind it; and, in your own land, the button "Raise (5 gold)" at
+## its end: one click queues the Defend order (cancelled in the tray like any order), and it greys with the reason when it can't be given
+## or is already ordered. It sits in the facts, not the action row, so the card is no taller than one line more.
+func _add_defense_row(p: Province) -> void:
+	if not DefenseRules.in_play(state) or p.owner.is_empty():
+		return
+	var own := p.owner == viewing_faction_id and orders != null and state.find_faction(viewing_faction_id) != null
+	var ordered := own and orders.defend_index(p.id) >= 0
+	var row := HBoxContainer.new()
+	row.name = "DefenseRow"
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	var defense_label := add_text(_defense_text(p, ordered),
+		TooltipText.plain("Defense", DefenseRules.detail(state, p)), UiPalette.TEXT_PRIMARY, row)
+	defense_label.name = "DefenseLabel"
+	defense_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	link(defense_label, "province_defense")
+	if not own or not DefenseRules.contester(state, p).is_empty():
+		return  # contested land: a raise would come too late, so no button
+	var why := "" if ordered else orders.defend_reason(p.id)
+	defend_button = Button.new()
+	defend_button.name = "DefendButton"
+	defend_button.text = "Ordered" if ordered else "Raise (%d gold)" % DefenseData.COST
+	defend_button.focus_mode = Control.FOCUS_NONE
+	defend_button.add_theme_font_size_override("font_size", UiPalette.TYPE_BODY)
+	defend_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	defend_button.disabled = ordered or not why.is_empty()
+	defend_button.tooltip_text = TooltipText.plain("Raise defense", "%s%s" % [
+		"Ordered: %d next turn. Cancel it in your orders. " % DefenseRules.next_level(state, p, 1) if ordered else ("" if why.is_empty() else why + " "),
+		"One more levy fighter here from next turn, for %d gold, paid with your recruits. %s" % [DefenseData.COST, DefenseRules.detail(state, p)]])
+	link_key(defend_button, "province_defense")
+	var pid := p.id
+	defend_button.pressed.connect(func(): map.queue_defend(pid))
+	row.add_child(defend_button)
+
+
+## "Defense 2 of 4 (Watch) · 3 next turn", or "Defense ? (Watch, out of sight)": short enough for one line beside the button.
+func _defense_text(p: Province, ordered: bool) -> String:
+	var name := DefenseData.levy_name(p.owner)
+	if DefenseRules.is_unknown(state, p):
+		return "Defense ? (%s, out of sight)" % name
+	var now := DefenseRules.level(state, p)
+	var next := DefenseRules.next_level(state, p, 1 if ordered else 0)
+	var text := "Defense %d of %d (%s)" % [now, DefenseRules.cap(state, p), name]
+	var by := DefenseRules.contester(state, p)
+	if not by.is_empty():
+		return "%s · contested by %s" % [text, TurnReportText.faction_short(state, by)]
+	return text if next == now or p.owner != viewing_faction_id else "%s · %d next turn" % [text, next]
 
 
 ## M3c S-3: "Fort: Keep" (linked to the level's own entry), then the fort section (FortPanel) in a frame: its summary (the walls,

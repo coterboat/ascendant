@@ -265,3 +265,39 @@ func test_the_computer_plays_a_game_with_landmarks_with_no_broken_rule() -> void
 	var r := Simulator.play_game(4, [CROWN, CLANS, WAKE], ["ai", "ai", "ai"], 16, Callable(), options)
 	assert_eq(r.violations, [], "no invariant broken")
 	assert_eq(r.errors + r.script_errors, [], "no error")
+
+
+func test_a_deed_site_pays_its_deed_in_a_game_of_two_tracks_and_its_gold_otherwise() -> void:
+	var errors := []
+	var s := GameState.create(11, [CROWN, CLANS, WAKE], {"independents": true, "neutrals": L, "paths": true, "oath_track": true}, {}, errors, "noonfork")
+	assert_true(s != null and s.oath_track, "two tracks with landmarks: %s" % [errors])
+	var site: Province = null
+	for p in s.provinces:
+		if int(LandmarkData.row(p.landmark).get("deed", 0)) > 0:
+			site = p
+			break
+	assert_true(site != null, "Noonfork has a deed site")
+	assert_true(NeutralRules.prize_short(s, site).contains("of your deed currency"), "unowned, the card names the deed, not gold: %s" % NeutralRules.prize_short(s, site))
+	_give(s, site.id, CLANS)
+	var row := NeutralRules.pays(s, site)
+	assert_eq([int(row.gold), int(row.deed)], [0, 1], "its owner is paid a deed, not gold")
+	assert_true(String(row.gives).begins_with("+1 Glory a turn"), String(row.gives))
+	assert_eq(NeutralRules.income_parts(s, site).filter(func(part): return part.key == NeutralRules.PRIZE_KEY).size(), 0)
+	var parts := NeutralRules.deed_parts(s, CLANS)
+	assert_eq(parts.size(), 1)
+	assert_eq(int(parts[0].value), 1)
+	var deeds := DeepResearch.deeds(s, CLANS, [], s.current_turn + 1)
+	assert_true(deeds.parts.any(func(part): return String(part.name) == String(row.name)), "the deeds line names the site: %s" % [deeds])
+	var plain := _game(11, "noonfork")
+	_give(plain, site.id, CLANS)
+	var gold := NeutralRules.pays(plain, plain.find_province(site.id))
+	assert_eq([int(gold.gold), int(gold.deed)], [2, 0], "a game with one currency: 2 gold, as before")
+	assert_eq(NeutralRules.deed_parts(plain, CLANS), [])
+
+
+func test_a_find_tells_its_finder_what_it_gives() -> void:
+	var s := _game(11, "noonfork")
+	var found := {"type": "landmark_found", "phase": "capture", "provinces": [s.provinces[3].id], "factions": [CLANS], "armies": [],
+		"numbers": {"landmark": "elk_run", "name": "the Elk-run", "how": "battle", "research": 0, "gives": "+3 gold a turn", "turn": 3}}
+	var f := Herald.fields(found, "you", {"state": s, "viewer": CLANS, "turn": 3, "events": [], "before": null})
+	assert_eq(String(f.once_line), "It gives you +3 gold a turn.")

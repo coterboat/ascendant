@@ -711,7 +711,7 @@ func _plan_engines() -> void:
 			have += a.engines  # already bought, on their way (_march_engines)
 	var cap := ENGINES_AT_KEEP if fort.fort_level == 2 else ENGINES_PER_SIEGE
 	var room := FortData.ARMY_ENGINES_MAX - (carrier.engines if carrier != null else 0)
-	var limit := SiegeRules.recruit_limit(state.find_province(at).fort_level) - (0 if carrier != null else 1)
+	var limit := SiegeRules.recruit_limit_for(state, state.find_province(at).owner, state.find_province(at).fort_level) - (0 if carrier != null else 1)
 	var price: int = ai._price(ut)
 	var most := mini(mini(cap - have, room), mini(limit, troops / int(FortData.SIEGE.troops_per_engine) - have))
 	most = mini(most, (me.gold - _reserved) / maxi(1, price))
@@ -845,7 +845,7 @@ func muster_value(p: Province) -> float:
 		var price: int = ai._price(ut)
 		if cheapest == 0 or price < cheapest:
 			cheapest = price
-	return MUSTER_WEIGHT * SiegeRules.recruit_limit(p.fort_level) * cheapest
+	return MUSTER_WEIGHT * SiegeRules.recruit_limit_for(state, p.owner, p.fort_level) * cheapest
 
 
 ## Replaces AIPlayer._checked_recruits in a game with sieges. The order is this turn's Fortify first, then the
@@ -911,7 +911,10 @@ func checked_recruits() -> Array:
 		if placed == RecruitOrder.AT_RULER:
 			field -= 1
 			ai._stats.field_recruits += 1
-	if not _engines.is_empty() and not need_carrier:
+	# The capital's cover may have called the carrier home since: no engines then, unless troops recruited there can carry them (the order would be refused).
+	var carrier: Army = state.find_army(String(_engines.get("carrier", "")))
+	var carried: bool = carrier == null or ai._end_of(carrier) == eng_at or int(counts.get(eng_at, 0)) > 0
+	if not _engines.is_empty() and not need_carrier and carried:
 		var ut: UnitType = SiegeRules.engine_type(fid)
 		var bought := 0
 		for i in eng_count:
@@ -977,7 +980,7 @@ func _places() -> Array:
 
 func _limit(pid: String) -> int:
 	var p := state.find_province(pid)
-	return SiegeRules.recruit_limit(p.fort_level) if p != null else 0
+	return SiegeRules.recruit_limit_for(state, p.owner, p.fort_level) if p != null else 0
 
 
 ## The capital's garrison need is met this turn: we hold it, AIPlayer found it neither short nor below the
