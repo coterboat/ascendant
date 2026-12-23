@@ -1429,8 +1429,9 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if p == null or p.owner == _fid or claimed.has(n) or not _foes_at(n).is_empty():
 			continue
 		var land := _land_bonus(p)  # the land win: 0.0 in every game without it
-		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p) \
-				and p.prize.is_empty():  # 12-22: the main army leaves its road for a prize province it stands beside (and can take: the odds below)
+		# 12-22 (docs/cloud-run-1222-neutrals.md): a prize province gets no leave here. Tried and measured: a main army that left its
+		# road for a Noonmark took the Crown from 41% to 55% of games of three on the same 49 seeds, so it stays on its road.
+		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p):
 			continue
 		if land < LAND_STOP and not _safe_at(g.armies, n):
 			continue
