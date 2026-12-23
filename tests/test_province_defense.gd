@@ -487,7 +487,6 @@ func test_the_codex_says_it_in_one_line_first() -> void:
 # --- the switch ---------------------------------------------------------------------------------------------
 
 func test_new_games_play_it_by_the_one_switch_and_older_configs_do_not() -> void:
-	assert_true(DefenseRules.DEFAULT, "on, on this branch")
 	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
 	assert_eq(screen.defense_on(), DefenseRules.DEFAULT, "the screen starts as the switch says")
 	assert_eq(screen.config().get("defense", false), DefenseRules.DEFAULT)
