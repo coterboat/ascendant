@@ -937,6 +937,12 @@ func framing_area() -> Rect2:
 	return Rect2(inv * r.position, r.size).intersection(Rect2(Vector2.ZERO, size))
 
 
+## Playtest note 1 (12-22): the focus flash alone, for a pick from the Armies panel: the eye finds the province, the camera stays.
+func flash(province_id: String) -> void:
+	if prepared and wv.terrain.index_of(province_id) >= 0:
+		_flash[province_id] = 1.0
+
+
 ## UI-FIT (#237): a selected province whose centre is outside `area` (the Table's framing area: under the card it opens, a plaque, the
 ## tray, the Chronicle, or off the screen) glides to the middle of the screen, which is in the framing area at every size, at the zoom
 ## it is at. Zoomed all the way out the whole-map framing already holds every province, and a close-up or a playback is left alone.
