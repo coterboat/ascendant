@@ -13,6 +13,8 @@ sort of random map generation mechanics would look like."
   bigger lands (3e225ed and the two commits after it) the whole suite again: 2,949 passed, 2 failed, both the new game screen
   30 pixels too wide at 1280 x 720 because of the picker's longer entries; the entries were shortened and the 34 test files that
   use the new game screen or the generator were run again on the final tree: 438 passed, 0 failed. Compile check 762 scripts, 0 failed.
+  **Final tree (cfb3e92, the Noonmarks moved and the large wheel thinned): the whole suite, one clean run, 2,952 passed, 0 failed,
+  271 files.** After it only this log and pictures 16-19 changed.
 - **Earlier (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
 - **State:** built, playable, pushed, **off by default**. As a rule it does what was asked: with the new neutrals games of three run a
   little longer (median 27 turns on Noonfork, 25 today), the first Noonmark's guard is broken around turn 17 and never by turn 8 there, and
@@ -609,14 +611,25 @@ on every land, which is the point of making one part and repeating it.
   Crown wins 20% of games of three on large lands. Thirty games a row: a lead, not a finding.
 - Reports: `docs/bench-1222/neutrals/new-lands-medium-three.md`, `-large-three.md`, `-medium-duels.md`, `-large-duels.md`.
 
+**After the director's note (12-23, cfb3e92): the Noonmarks moved and the large wheel thinned.**
+- On every land made from a seed, each seat's Noonmark now stands in its own part: nearer its own capital than any other, three
+  moves out as Noonfork's are (else four, else two), not on a fort, and never beside another Noonmark or beside a province that
+  touches one (`NeutralData._own_part`). Fixed maps keep the rule they had. Over 48 lands (8 seeds a size): every land has one a
+  seat, all 2 to 4 moves out, two in three or more exactly 3 (`tests/test_map_gen.gd`). The fairness rows above were made before
+  this; with it every "moves to a Noonmark" is 3 on the ten lands I printed again.
+- The large land for three keeps the inner 30% of its radius empty (`"hollow": 0.3` on its row), so its provinces are spread
+  round a middle with no roads across. It still makes a land on 30 of 30 seeds, capitals 7 or 8 apart.
+- **Not re-measured:** the 30-land bench rows above were played with the Noonmarks at the seam and the full middle. I did not
+  play them again after this change.
+
 **Pictures**
 
 | picture | shows | what is still wrong |
 |---|---|---|
-| `16_new_land_medium_for_two.jpg` | a medium land for two (wilds2m-1), 24 provinces, Varied: two Noonwatches of 14 face each other across the seam | the Noonmarks stand next to each other in the middle, so whoever breaks one is beside the other; on a mirrored land the rule's "most evenly far" province is always at the seam |
-| `17_new_land_medium_for_three.jpg` | a medium land for three (wilds3m-1), 24 provinces | the three Noonmarks stand side by side around the centre; plates crowd around Crownkeep; the End turn button's crest touches the coast under Fangridge |
-| `18_new_land_large_for_two.jpg` | a large land for two (wilds2l-1), 32 provinces, with an inland sea where no road runs | at this zoom a plate is small; it is the same camera fit as every map |
-| `19_new_land_large_for_three.jpg` | a large land for three (wilds3l-1), 30 provinces | the middle is dense: badges sit on neighbours' plates in places; Crownkeep's own strength badges overlap its name |
+| `16_new_land_medium_for_two.jpg` (retaken) | a medium land for two (wilds2m-1), 24 provinces, Varied: each seat's Noonmark in its own far corner (Quillscar, Willowfell), a Noonwatch of 16, three moves from its capital | the seam in the middle now holds only small holds (3 and 6), so the first meeting of the two sides is over cheap land |
+| `17_new_land_medium_for_three.jpg` (retaken) | a medium land for three (wilds3m-1), 24 provinces: the three Noonmarks (Wrenfell, Willowscar, Hazeltor) each in their own third, none beside another | plates crowd around Crownkeep; the End turn button's crest touches the coast under Fangridge |
+| `18_new_land_large_for_two.jpg` (retaken) | a large land for two (wilds2l-1), 32 provinces, with an inland sea; the Noonmarks at Rushweald and Rookholt, each in its own half's south | at this zoom a plate is small; it is the same camera fit as every map |
+| `19_new_land_large_for_three.jpg` (retaken) | a large land for three (wilds3l-1), 30 provinces, its middle left empty; Noonmarks at Marllea, Cinderacre and Thistleacre, one a third | better, not clean: the empty middle is under the fog at the start so it reads as dark land, and a few strength badges still touch a neighbour's plate (the 8 over Otterhold, the 5 by Crowweald) |
 | `20_new_game_land_sizes.jpg` | the new game screen on "Large land, three", its picture and its line | six entries for new lands make the Map picker eleven long; the entries are short ("Medium land, two") because the screen has no width to spare at 1280 x 720 |
 
 ### 4. The Noonfork number, followed up: 60 more games on and off, the same seeds (31-90)
