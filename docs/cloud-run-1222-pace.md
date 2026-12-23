@@ -438,6 +438,51 @@ commanders on, Standard). Seats swap every other game, so each faction sits firs
   The other two pairings show 4 and 16 points by seat.
 - No problems in 360 duels; 6 unfinished at turn 60, all with the Candlewake.
 
+## The balance ledger (Alex, 12-23: "make sure that we're tracking all this data over time")
+
+`balance-ledger/ledger.jsonl`, with its README beside it. One line for every row of games: when, the code, the branch, the map and
+seeds, every `ASCENDANT_` switch, the game's own flags (read from the game's saved state, so a flag a lane adds later is
+recorded without anyone touching the tool), then wins by faction and by seat, length, decided turn, battles, who fell first, the
+turn-12 leader, land and income at turns 10 and 20, problems. Schema version 1.
+
+- **It writes itself:** `tools/balance/check.py` appends a line a map and a line a duel pairing on every run; a run on uncommitted
+  game code says `dirty` in its line; the same games on the same code are not written twice. A lane's own recorder:
+  `tools/balance/ledger.py add ROWS.jsonl --map ... --rules "..."`.
+- **Backfilled:** 142 lines, 7,756 games, from every `.jsonl` under `docs/bench-1222/` and `balance-cache/` on the pace, play,
+  harvest, commanders, provdef, techtree and neutrals branches, each file once, marked `backfilled`. Conditions are only what is
+  certain: what the rows say, the switches a `balance-cache` folder is named after, and for this lane's own folders what this log
+  states. Everything else is "unknown" and the line names its folder, whose meaning is in that lane's log. Two files were skipped
+  (the harvest lane's battle traces: no seat list); `pairs.gd`'s `.json` duel files are not read.
+- **The reader:** `tools/balance/ledger_report.py --by map|day|players|branch|pace|officers|ASCENDANT_X ... --where key=value`, or
+  `csv` for a spreadsheet. Every share comes with its games and its 95% range; a set of games filed twice is counted once.
+- **Tests:** `tools/balance/test_ledger.py` (5), run by the suite through `tests/test_balance_ledger.gd`.
+- **Merging:** the file merges by union (`.gitattributes`), so two lanes appending never conflict.
+
+Example, everything on record for games of three, by map (`--by map --where players=3`):
+
+| map | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| highnoon | 21 | 1021 | 46% of 1021 (43-49) | 28% of 1021 (25-31) | 25% of 1021 (23-28) | 31.9 | 8 | 0 |
+| noonfork | 72 | 4179 | 40% of 4179 (39-42) | 23% of 4179 (22-24) | 35% of 4179 (34-37) | 25.8 | 66 | 9 |
+| unknown | 37 | 1644 | 39% of 1644 (37-41) | 21% of 1644 (19-23) | 38% of 1644 (35-40) | 25.3 | 29 | 1927 |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games.
+
+And one condition on one map (`--by ASCENDANT_OFFICERS --where map=highnoon`): "-" is a line that records its switches and did not
+set this one, "unknown" a backfilled line that records none.
+
+| ASCENDANT_OFFICERS | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| - | 6 | 330 | 48% of 330 (43-54) | 26% of 330 (21-31) | 25% of 330 (20-30) | 32.2 | 3 | 0 |
+| 1 | 4 | 240 | 40% of 240 (34-46) | 34% of 240 (28-40) | 26% of 240 (21-32) | 31.3 | 0 | 0 |
+| unknown | 11 | 451 | 47% of 451 (42-51) | 27% of 451 (23-31) | 25% of 451 (21-29) | 32.1 | 5 | 0 |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games.
+
+What these tables are not: a verdict. They pool every rule variant anyone tried that day; the 37 "unknown" rows are tech-tree,
+province-defense and harvest trials whose rows do not say their map; and the 1,927 "problems" there are those lanes' own
+invariant counts in trial builds, as their rows record them.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement

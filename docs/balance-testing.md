@@ -102,6 +102,13 @@ Every finished game is kept in `balance-cache/<code>/<rules>/<map>.jsonl.gz`, in
   that code gets the row in under a second. A bigger tier reuses the smaller one's games (CHECK plays 18 more after a SMOKE).
 - **Commit the cache with your change.** A baseline another lane already played arrives when you merge it.
 
+## The ledger: every row, for later
+
+Every run of the check also appends a line a row to `balance-ledger/ledger.jsonl` (when, code, branch, map, seeds, every switch,
+the game's own flags, and the results), by itself. Commit it with your change. `python3 tools/balance/ledger_report.py --by map`
+reads it back: win rates by faction over time or by any condition, each with its games and its 95% range. The line's shape is in
+`balance-ledger/README.md`. A lane's own recorder adds its rows with `tools/balance/ledger.py add`.
+
 ## Arithmetic first
 
 Each cached game is one JSON line: who won and how, and for every turn and seat its land, income, gold, army (at recruit prices
