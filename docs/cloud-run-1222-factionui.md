@@ -4,11 +4,13 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** see `git log`; the last code commit is "plain buttons, tooltips and dividers follow on every layer".
-- **Suite:** **2,657 passed, 0 failed (all 244 files)** on 89bad39 with `tools/test_parallel.sh`; the start (7f1fe4d) gave 2,648 on this box. Compile check: 686 scripts, 0 failed.
+- **Head:** the last code commit is a0d3d87 ("text tags take the face but no edge ornament ... candle-lit"); only this log and the pictures
+  come after it.
+- **Suite:** **2,657 passed, 0 failed (all 244 files)** on a0d3d87 with `tools/test_parallel.sh` on a clean worktree; the start (7f1fe4d) gave
+  2,648 on this box. Compile check: 685 scripts, 0 failed. The first push (89bad39) was also 2,657 green.
 - **Done:** one theming layer (`ui/skin/`, the `Skin` autoload), a look for each of the three factions (textures, frames, edges, crest, divider
   ornament, accent colour, press sound), the Settings switch "Faction looks" (on), each faction picker on the new game screen wearing its
-  faction's look, tests and a live probe, before-and-after pictures of five screens per faction.
+  faction's look, tests and a live probe (51 checks), before-and-after pictures of five screens per faction.
 - **Not done:** how a panel opens (no per-faction motion), a faction's own words for things (none found in the game to reuse), a cursor,
   fonts, light parchment for the Crown (see For Alex 1), pictures of the battle viewer and the build screen under a look, sliders and the
   open list of a drop-down (still Godot's own grey, as today), frames on the small top-bar plaques (too short to carry corners).
@@ -40,13 +42,16 @@ Each is a choice I made so the work could go on; my pick is built; the last sent
    muffled). I cannot hear them. **My pick: listen once; if any grates, turn it off.** To undo: set that look's `"click"` to `""`.
 6. **After a game against the computer ends, the look stays yours; after a game for two at one screen ends, the interface goes back to
    today's** (nobody in particular is looking). Behind the handoff cover it is always today's. To change: `GameScreen.skin_faction()`.
-7. **The map itself is untouched**: name plates, army badges and seat colours are the seats', not the faction's, and stay as they are.
-8. **The switch is a tick box beside "Interface size" in Settings**, not a row of its own: a new row pushed Settings past the bottom of the
+7. **The Candlewake's big panels are candle-lit:** clear in the middle and darker toward the edges (a black veil; it can only darken, so
+   it cannot cost contrast). It is what makes them gloomy rather than merely black. **My pick: keep.** To undo: delete the `"veil"` entry
+   of the Candlewake's row in `ui/skin/skin_data.gd`.
+8. **The map itself is untouched**: name plates, army badges and seat colours are the seats', not the faction's, and stay as they are.
+9. **The switch is a tick box beside "Interface size" in Settings**, not a row of its own: a new row pushed Settings past the bottom of the
    smallest window (the fit test caught it).
-9. **The new game screen stays today's, and each faction picker wears its faction's look** as the preview you asked for.
-10. **To take one faction's look out,** revert its commit ("the Thornmane Clans' look", "the Candlewake's look" and its "tallow runs"
-    follow-up); that faction then plays in today's interface and the tests still pass. The Crown's look is in the layer's own commit: to
-    drop it alone, delete its row in `ui/skin/skin_data.gd`.
+10. **The new game screen stays today's, and each faction picker wears its faction's look** as the preview you asked for.
+11. **To take one faction's look out,** delete its row in `ui/skin/skin_data.gd` (one edit, and the tests still pass), or revert its commits ("the Thornmane Clans' look"; "the
+    Candlewake's look" with its "tallow runs" and "candle-lit" follow-ups); that faction then plays in today's interface and the tests still pass. The Crown's look is in the layer's own commit: to
+    drop it alone, delete its row.
 
 ## Pictures (`docs/cloud-run-1222-factionui-shots/`)
 
@@ -66,11 +71,12 @@ OpenGL fallback: brighter than a real card. Where darkness matters (the Candlewa
 | `beasts_3_report.jpg` | the turn report in hide | red "negative" text was not on this screen; that pairing (red on brown) is the one to check in play |
 | `beasts_4_menu.jpg` | the menu | same as the Crown's: no crest at this width |
 | `beasts_5_settings.jpg` | Settings in hide; the drop-downs are stitched too | the open list of a drop-down and the sliders are still Godot's grey |
-| `candlewake_1_map.jpg` | the Candlewake: soot-black faces (visibly darker than today's), wax pooled in the corners with a stub of candle, three lilac flames on top, tallow running from the top edge of buttons, a lilac flame on the divider, lilac instead of gold for "selected" | on this renderer it is dark but not gloomy against the bright map; the tallow runs are 2 to 5 px and at a glance read as studs on a rail rather than drips |
+| `candlewake_1_map.jpg` | the Candlewake: soot-black faces (visibly darker than today's), wax pooled in the corners with a stub of candle, three lilac flames on top, tallow running from the top edge of buttons, a lilac flame on the divider, lilac instead of gold for "selected" | on this renderer it is dark but not yet gloomy against the bright map; the tallow runs are 2 to 5 px and at a glance read as studs on a rail rather than drips |
 | `candlewake_2_chronicle.jpg` | the Chronicle in soot | the lilac "selected" border is quieter than today's gold: the chosen sort button stands out less |
-| `candlewake_3_report.jpg` | the turn report: the soot's ash flecks show best here | the tallow runs on the small "Computer (Normal)" tag touch the tops of its letters (next on the list: tags should get no runs) |
+| `candlewake_3_report.jpg` | the turn report: the soot's ash flecks show best here, and the panel falls away darker toward its edges (the veil) | the veil is gentle: on this renderer you have to look for it; the "Computer (Normal)" tag is clean now (tags take no tallow) |
 | `candlewake_4_menu.jpg` | the menu: wax corners, five buttons with tallow | the corner wax is the best piece of the three looks; the rest of the frame is a plain grey rule |
 | `candlewake_5_settings.jpg` | Settings in soot | as the others |
+| `candlewake_2_chronicle_1280x720_125pct.jpg`, `candlewake_5_settings_1280x720_125pct.jpg` | the large-text setting (125%) in the smallest supported window (1280x720): every control is where it is today, and Settings still fits with the new tick box | taken before the veil and the tag fix; in the smallest window the frame's bottom band sits over the card's last, already half-cut line of text |
 | `setup_0_newgame.jpg` | the new game screen stays today's; each faction picker wears its faction's look (here the Crown's leather and the Candlewake's soot) | the preview is one button wide: enough to tell the looks apart, not to judge them |
 
 
