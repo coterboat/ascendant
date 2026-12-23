@@ -666,6 +666,8 @@ func test_fealty_is_earned_by_deeds() -> void:
 func test_the_computer_orders_its_oath_beside_its_research() -> void:
 	var s := _tracks()
 	assert_eq(DeepResearch.step(AIPaths.deep_order_for(s, CROWN, "forge")), "opening")
+	assert_eq(AIPaths.deep_order_for(_with(s, [_id("Remount Stables")]), CROWN, "forge"), _id("Oath of the Forge"), "on two tracks an Oath needs only its Opening")
+	assert_false(AscensionRules.check_research(_with(_state(), [_id("Remount Stables")]), CROWN, _id("Oath of the Forge")).is_empty(), "in a single-currency game it still needs a Work")
 	var two := _with(s, [_id("Remount Stables"), _id("Wardens of Law")])
 	assert_eq(AIPaths.deep_order_for(two, CROWN, "forge"), _id("Oath of the Forge"), "the Oath as soon as it may be chosen")
 	AscensionRules.set_target(two, CROWN, _id("Oath of the Forge"))

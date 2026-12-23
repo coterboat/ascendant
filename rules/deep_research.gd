@@ -289,7 +289,7 @@ static func node_state(state: GameState, faction_id: String, node_id: String) ->
 		missing = _first_missing(done, [road_node(faction_id, rid, DeepPathData.OPENING)])
 	elif st == DeepPathData.OATH:
 		missing = _first_missing(done, [road_node(faction_id, rid, DeepPathData.OPENING)])
-		if missing.is_empty():
+		if missing.is_empty() and not paid_by_deeds(state, faction_id, node_id):  # on two tracks an Oath needs only its Opening
 			var works := road_nodes(faction_id, rid, DeepPathData.WORK)
 			if not works.any(func(w): return done.has(w)):
 				return _st(AscensionRules.NEEDS, "needs_prerequisite", "%s needs one of its road's Works first: %s or %s." % [name,
