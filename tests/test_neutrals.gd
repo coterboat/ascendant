@@ -189,10 +189,9 @@ func test_a_den_licks_its_wounds_a_town_gets_one_back_and_a_noonwatch_stands_aga
 	var noon := s.garrison_at("thornvale")
 	var hold := s.garrison_at("westwatch")
 	den.units[0].current_hp = 1
-	den.units.remove_at(4)
+	den.units.resize(den.units.size() - 1)
 	town.units[0].current_hp = 1
-	town.units.remove_at(6)
-	town.units.remove_at(5)
+	town.units.resize(town.units.size() - 2)
 	town.commander = null
 	noon.units[0].current_hp = 1
 	noon.units.resize(3)
@@ -360,3 +359,32 @@ func test_the_codex_says_the_numbers_the_data_has() -> void:
 		var row: Dictionary = NeutralData.PRIZES[id]
 		assert_true(String(row.line).contains("%d more gold and %d more research" % [int(row.gold), int(row.research)]), row.line)
 	assert_true(String(NeutralData.KINDS[NeutralData.TOLL].line).contains("%d gold less" % NeutralData.TOLL_GOLD))
+
+
+func test_the_computers_main_army_leaves_its_road_for_a_noonmark_it_can_take_and_not_for_one_it_cannot() -> void:
+	# Highnoon, the Crown against the Clans: the Crown's host stands at the inner crossroads, three moves from Fangridge; the High
+	# Noonmark beside it is a step away from that road (four moves from Fangridge).
+	for strong in [true, false]:
+		var errors := []
+		var s := GameState.create(5, [CROWN, CLANS], {"independents": true, "paths": true}, {}, errors, "highnoon")
+		assert_true(s != null, "%s" % [errors])
+		for pid in ["kingsholt", "stillmoor", "hollowmeet"]:
+			_give(s, pid, CROWN)
+		var army: Army = s.armies.filter(func(a): return a.owner == CROWN)[0]
+		army.location = "hollowmeet"
+		var crown := s.find_faction(CROWN)
+		for i in (30 if strong else 3):
+			for ut in crown.unit_types:
+				army.units.append(Unit.new(ut, CROWN))
+		s.current_turn = 11
+		var odds := float(Forecast.battle_odds(s, CROWN, [army.id], "halfway").win_rate)
+		var to := ""
+		for o in AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(7), "normal"):
+			if o is MoveOrder and o.army_id == army.id:
+				to = o.to
+		if strong:
+			assert_true(odds >= float(AIPlayer.HOLD_ATTACK_RATE.normal), "the host's odds against the High Noonwatch: %s" % odds)
+			assert_eq(to, "halfway", "it turns aside and takes the High Noonmark")
+		else:
+			assert_true(odds < float(AIPlayer.HOLD_ATTACK_RATE.normal), "a small army's odds: %s" % odds)
+			assert_true(to != "halfway", "it keeps off a guard it cannot beat (it goes to '%s')" % to)
