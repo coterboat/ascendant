@@ -286,7 +286,7 @@ const ENTRIES := {
 			+ "One leads each army. An army has one commander or none, and a ruler's army is the ruler alone: no units and no commander join it. An army without a commander moves and fights like any other; it only lacks what a leader gives.\n"
 			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
 			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % OfficerData.OLD_COSTS.knight_captain + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
-			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % OfficerData.OLD_COSTS.warchief + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
+			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % FactionData.FACTIONS[1].commander.cost + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
 			+ " A third people, where it plays, has its own page.\n"
 			+ "Rulers. Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it; march the ruler alone and they part. An army the ruler leads takes no commander. A ruler still fights in its own rank, and its death costs what it always did.\n"
 			+ "Command. " + _COMMAND_RULE + " An army's card says it: \"Leads 4/6\". The numbers count units, not hit points; commanders, rulers and summoned creatures are not units.\n"

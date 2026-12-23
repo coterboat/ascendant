@@ -451,6 +451,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
 	else:
 		out.append_array(_checked_recruits())
+	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
 	# Let go of this turn's state; only the notes and counters are kept.
 	_state = null
@@ -1849,6 +1850,70 @@ func _seen_fighters(faction_id: String) -> int:
 
 ## Units to recruit this turn, in order, for the army that will stand in the capital after this
 ## turn's moves (`base`, our armies there). Recruits appear there, so they are next turn's garrison.
+## 12-23 (the command rule, OfficerRules.overstretch; Alex: no doom stack under one leader). Last in the plan, on the orders already
+## made: where an army of ours stands more than SPLIT_OVER units over what its leader commands, and a commander of ours waits in the
+## same province with no units (a hire that found every army led), that commander is given as many of the army's units as it
+## commands (never mages or summoned creatures), and if the army marches this turn the commander's new army marches with it, to the
+## same place, so the two fight as one side with both leaders' command. Never in a province an enemy army stands next to: a split
+## there could leave half the garrison behind a wall the other half left. One split an army a turn. Returns the orders to add.
+const SPLIT_OVER := 2
+static var split_stacks := true
+
+
+func _split_to_command(planned: Array) -> Array:
+	var out := []
+	if not split_stacks or _state == null or not OfficerRules.in_play(_state) or not OfficerRules.command_limit or _level == "easy":
+		return out
+	var taken := {}
+	for b in TurnResolver._sorted_armies(_state):
+		if b.owner != _fid or b.ruler != null or b.units.is_empty():
+			continue
+		var can: int = OfficerRules.command_of(b.commander) if b.commander != null \
+			else (OfficerData.COMMAND_RULER if OfficerRules.leading_ruler(_state, b) != null else OfficerData.COMMAND_NONE)
+		var over: int = b.units.size() - can
+		if over <= SPLIT_OVER or _foes.any(func(e): return _d(e.location, b.location) <= 1):
+			continue
+		var spare: Army = null
+		for c in TurnResolver._sorted_armies(_state):
+			if c.owner == _fid and c.location == b.location and c.ruler == null and c.units.is_empty() and c.commander != null and not taken.has(c.id):
+				spare = c
+				break
+		if spare == null:
+			continue
+		var idx := []
+		for i in range(b.units.size() - 1, -1, -1):
+			if idx.size() >= mini(OfficerRules.command_of(spare.commander), over):
+				break
+			if not b.units[i].type.summoned and not MagicRules.is_mage(b.units[i].type):
+				idx.append(i)
+		if idx.is_empty():
+			continue
+		idx.sort()
+		var split := MusterOrder.transfer(b.id, spare.id, idx)
+		if not MusterForecast.refusal(_state, _fid, split).is_empty():
+			continue
+		taken[spare.id] = true
+		out.append(split)
+		_stats["splits"] = int(_stats.get("splits", 0)) + 1
+		# march together: the new army takes the stack's march, in place of any of its own
+		var lead: MoveOrder = null
+		for o in planned:
+			if o is MoveOrder and o.army_id == b.id:
+				lead = o
+		if lead == null:
+			continue
+		var follow := MoveOrder.new(spare.id, lead.to, lead.via)
+		var board := MusterRules.project(_state, _fid, [split])
+		if board != null and TurnResolver.check_move(board, _fid, follow).is_empty():
+			for o in planned.duplicate():
+				if o is MoveOrder and o.army_id == spare.id:
+					planned.erase(o)
+			out.append(follow)
+	if not out.is_empty():
+		_note("Splitting to command: %d of our armies had more units than their leader commands, so a waiting commander takes some and marches with them." % taken.size())
+	return out
+
+
 ## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
 ## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
 static var hire_commanders := true
