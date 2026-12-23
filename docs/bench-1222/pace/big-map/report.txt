@@ -1,0 +1,27 @@
+# balance check: neutrals-varied_pace-standard_tithes-flat5
+code 1e8cc1340ebd, rules: ASCENDANT_NEUTRALS=varied ASCENDANT_PACE=standard ASCENDANT_TITHES=flat5, 4 processes
+highnoon                60 games | Crown 58% (OUT), Clans 12% (OUT), Candlewake 28% | median 33.5 turns, decided 22, 1 at the cap | rival battles 11 a game | quiet last-third turns 37% | problems 0
+cost: 14.4 minutes on the clock now; the games took 45.1 process-minutes when they were played (highnoon 45 s a game)
+# balance check: builds-tithes_neutrals-varied_pace-standard_wake-free6
+code 1e8cc1340ebd, rules: ASCENDANT_BUILDS=tithes ASCENDANT_NEUTRALS=varied ASCENDANT_PACE=standard ASCENDANT_WAKE=free6, 4 processes
+highnoon                60 games | Crown 47% (out, could be luck), Clans 32%, Candlewake 22% (out, could be luck) | median 32 turns, decided 21.5, 0 at the cap | rival battles 12 a game | quiet last-third turns 37% | problems 0
+cost: 15.3 minutes on the clock now; the games took 46.0 process-minutes when they were played (highnoon 46 s a game)
+# balance check: neutrals-varied_pace-standard_tithes-flat5_wake-free6
+code 1e8cc1340ebd, rules: ASCENDANT_NEUTRALS=varied ASCENDANT_PACE=standard ASCENDANT_TITHES=flat5 ASCENDANT_WAKE=free6, 4 processes
+highnoon                60 games | Crown 43% (out, could be luck), Clans 32%, Candlewake 22% (out, could be luck) | median 31 turns, decided 21, 1 at the cap | rival battles 10 a game | quiet last-third turns 40% | problems 0
+cost: 13.2 minutes on the clock now; the games took 48.0 process-minutes when they were played (highnoon 48 s a game)
+# balance check: pace-standard_tithes-flat5
+code 3b613a066f9d, rules: ASCENDANT_PACE=standard ASCENDANT_TITHES=flat5, 4 processes
+skipped: map 'highnoon' is not in this tree
+noonfork                30 games | Crown 50% (out, could be luck), Clans 27%, Candlewake 23% (out, could be luck) | median 25.5 turns, decided 16.5, 0 at the cap | rival battles 7 a game | quiet last-third turns 62% | problems 0
+cost: 3.3 minutes on the clock now; the games took 11.0 process-minutes when they were played (noonfork 22 s a game)
+# balance check: builds-tithes_pace-standard_wake-free6
+code 3b613a066f9d, rules: ASCENDANT_BUILDS=tithes ASCENDANT_PACE=standard ASCENDANT_WAKE=free6, 4 processes
+skipped: map 'highnoon' is not in this tree
+noonfork                30 games | Crown 33%, Clans 40%, Candlewake 27% | median 28 turns, decided 18, 0 at the cap | rival battles 7 a game | quiet last-third turns 51% | problems 0
+cost: 4.1 minutes on the clock now; the games took 11.7 process-minutes when they were played (noonfork 23 s a game)
+# balance check: pace-standard_tithes-flat5_wake-free6
+code 3b613a066f9d, rules: ASCENDANT_PACE=standard ASCENDANT_TITHES=flat5 ASCENDANT_WAKE=free6, 4 processes
+skipped: map 'highnoon' is not in this tree
+noonfork                30 games | Crown 40%, Clans 27%, Candlewake 33% | median 25 turns, decided 13.5, 0 at the cap | rival battles 6.5 a game | quiet last-third turns 54% | problems 0
+cost: 4.3 minutes on the clock now; the games took 12.3 process-minutes when they were played (noonfork 25 s a game)

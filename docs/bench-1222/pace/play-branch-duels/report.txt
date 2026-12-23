@@ -1,0 +1,22 @@
+## Crown v Clans: 120 duels, 120 decisive, 0 unfinished, median 22 turns, problems 0
+  Crown wins 48 of 120 = 40% (32-49); Clans 72 of 120 = 60% (51-68)
+  Crown seated first: Crown wins 25 of 60 = 42% (30-54)
+  Clans seated first: Crown wins 23 of 60 = 38% (27-51)
+  the first seat wins 62 of 120 = 52% (43-60)
+  seeds 1-60: Crown wins 27 of 60 = 45% (33-58)
+  seeds 61-120: Crown wins 21 of 60 = 35% (24-48)
+## Crown v Candlewake: 120 duels, 117 decisive, 3 unfinished, median 23.5 turns, problems 0
+  Crown wins 64 of 117 = 55% (46-63); Candlewake 53 of 117 = 45% (37-54)
+  Crown seated first: Crown wins 39 of 58 = 67% (54-78)
+  Candlewake seated first: Crown wins 25 of 59 = 42% (31-55)
+  the first seat wins 73 of 117 = 62% (53-71)
+  seeds 1-60: Crown wins 39 of 60 = 65% (52-76)
+  seeds 61-120: Crown wins 25 of 57 = 44% (32-57)
+## Clans v Candlewake: 120 duels, 117 decisive, 3 unfinished, median 24 turns, problems 0
+  Clans wins 74 of 117 = 63% (54-71); Candlewake 43 of 117 = 37% (29-46)
+  Clans seated first: Clans wins 32 of 58 = 55% (42-67)
+  Candlewake seated first: Clans wins 42 of 59 = 71% (59-81)
+  the first seat wins 49 of 117 = 42% (33-51)
+  seeds 1-60: Clans wins 38 of 60 = 63% (51-74)
+  seeds 61-120: Clans wins 36 of 57 = 63% (50-74)
+ALL PAIRS: the first seat wins 184 of 354 = 52% (47-57)

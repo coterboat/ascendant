@@ -1032,7 +1032,8 @@ static func income_parts(state: GameState, province: Province) -> Array:
 					owned += 1
 			var per := int(fx.tithe_per_province)
 			var counted := DeepResearch.tithe_count(state, fid, owned)  # 12-23: deep trees only
-			out.append(_part(nid, per * counted, "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
+			out.append(_part(nid, RulerRules.flat_pay(counted, per),  # flat_pay: the pace lane's bench switch, off as shipped (then it is per * counted)
+				 "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
 				_count(owned, "province", "provinces"), "" if counted == owned else " (the first %d in full, the rest as half)" % int(DeepPathData.TAPER[fid].tithe_full)]))
 	out.append_array(DeepResearch.income_parts(state, province))  # 12-22: the deep nodes' gold (the King's Peace, tolls)
 	return out

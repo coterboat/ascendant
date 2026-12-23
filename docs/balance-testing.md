@@ -102,6 +102,13 @@ Every finished game is kept in `balance-cache/<code>/<rules>/<map>.jsonl.gz`, in
   that code gets the row in under a second. A bigger tier reuses the smaller one's games (CHECK plays 18 more after a SMOKE).
 - **Commit the cache with your change.** A baseline another lane already played arrives when you merge it.
 
+## The ledger: every row, for later
+
+Every run of the check also appends a line a row to `balance-ledger/ledger.jsonl` (when, code, branch, map, seeds, every switch,
+the game's own flags, and the results), by itself. Commit it with your change. `python3 tools/balance/ledger_report.py --by map`
+reads it back: win rates by faction over time or by any condition, each with its games and its 95% range. The line's shape is in
+`balance-ledger/README.md`. A lane's own recorder adds its rows with `tools/balance/ledger.py add`.
+
 ## Arithmetic first
 
 Each cached game is one JSON line: who won and how, and for every turn and seat its land, income, gold, army (at recruit prices
@@ -113,8 +120,9 @@ key once) rather than writing a second recorder.
 
 ## The map set
 
-`MAPS` at the top of `check.py`, in order: **Noonfork**, **Highnoon** (the neutrals lane's; skipped, and named, in a tree that does
-not have it). A lane that adds a fixed map for three adds its id there; CHECK and FULL then play it. Duels are on the Twin Isle,
+`MAPS` at the top of `check.py`, in order: **Noonfork**, then the neutrals lane's **Highnoon** (28 provinces), **Longmarch** (21,
+a ring of gate towns) and **Broadmead** (28 poor provinces, plains-heavy); each is skipped, and named, in a tree that does not
+have it. All four are wheels: three alike thirds. A lane that adds a fixed map for three adds its id there; CHECK and FULL then play it. Duels are on the Twin Isle,
 which seats two.
 
 - **Turn order is rotated:** game g seats the factions in the g-th of the six orders, so every faction plays every seat equally.

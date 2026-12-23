@@ -327,6 +327,162 @@ neutrals e0aaf19; rows `docs/bench-1222/pace/income-parts/`); Noonfork's 12 SMOK
   band, because the Clans' soldiers are cheaper and the Candlewake raise theirs. What changes on 28 provinces is that everything
   paid per province grows with the map and the capital's flat 12 does not.
 
+### Big maps: two candidate fixes (the director's last ask)
+
+Both are switches of the bench only, off as the game ships, with tests (`tests/test_big_map_proposals.gd`):
+`ASCENDANT_TITHES=flat5` (**A**: Heavy Tithes and Tithe of Light pay in full on a faction's first five provinces and half beyond;
+Royal Court is a flat sum where the King stands, so there was nothing to flatten) and `ASCENDANT_WAKE=free6` (the Wake costs the
+Candlewake no gold before turn 6). **B** is the Clans' two weak builds tithed (the land lane's switch) with the free Wake.
+Highnoon: 60 games, Varied neutrals, Standard, the scratch merge. Noonfork: 30 games on this branch. Rows and the tool's own lines:
+`docs/bench-1222/pace/big-map/`, `balance-cache/`.
+
+**How far to trust these:** a share of 60 games is known to within 12 points, and two rows of 60 differ for real only beyond 17.
+A share of 30 is known to within 17.
+
+| Highnoon, 60 games | Crown / Clans / Candlewake | income a province at turn 10 | at turn 20 | median; decided | rival battles; quiet late turns |
+|---|---|---|---|---|---|
+| as it is | 53 / 15 / 32 | 10.7 / 7.9 / 8.1 | 10.8 / 8.6 / 8.6 | 31; 17 | 11; 38% |
+| **A** flat tithes | 58 / 12 / 28 | 10.4 / 7.9 / 8.0 | 10.3 / 8.6 / 8.5 | 33.5; 22 | 11; 37% |
+| the Clans tithed (earlier row) | 42 / 32 / 27 | 10.8 / 9.2 / 8.0 | 10.8 / 10.1 / 8.6 | 32; 19 | 12; 36% |
+| **B** the Clans tithed, the Wake free to turn 6 | 47 / 32 / 22 | 10.8 / 9.1 / 8.0 | 10.7 / 10.0 / 8.7 | 32; 21.5 | 12; 37% |
+| **A** and the free Wake | 43 / 32 / 22 | 10.5 / 7.9 / 7.9 | 10.5 / 8.5 / 8.3 | 31; 21 | 10; 40% |
+
+| Noonfork, 30 games | Crown / Clans / Candlewake | median; decided |
+|---|---|---|
+| as it is | 33 / 27 / 37 | 24.5; 16 |
+| A | 50 / 27 / 23 | 25.5; 16.5 |
+| B | 33 / 40 / 27 | 28; 18 |
+| A and the free Wake | 40 / 27 / 33 | 25; 13.5 |
+
+- **A does almost nothing, because it trims almost nothing.** Holding 7 provinces at turn 10 and 9 at turn 20, "half beyond five"
+  takes 2 gold a turn from the Crown at turn 10 and 6 at turn 20, of 70 and 100. The Crown's share does not fall. To bite it would
+  have to start at three provinces or take in the terrain payers too (Market Charters, Deep Mines), which are the larger half
+  of the Crown's path gold. I did not run that.
+- **Tithing the Clans works on the big map too:** 32% in both rows that have it, 9.1 gold a province instead of 7.9.
+- **The free Wake does not help the Candlewake:** 22% in both rows that have it, 27-32% in the rows without. Their income at turn 10
+  is the same either way; four gold a turn for five turns is not what holds them back here.
+- **With the Clans mended, the Crown is still at 42-47% and the Candlewake are the low ones.** Nothing here fixes that.
+- **The rows scatter as much as the fixes move.** The last row has no Clans fix at all and shows the Clans at 32%, against 15% and
+  12% in the two other rows without one. That is 60 games doing what 60 games do. Only "the Clans tithed" is seen twice.
+- **Noonfork** stays in band under B. Under A the Crown reads 50% of 30, which at 30 games cannot be told from 33%.
+- **Stale-game warning:** none of these trees has the Clans' mend-on-a-win, upkeep, resting, levies, or research priced by map
+  size. Each of those moves the same numbers.
+
+### The game Alex plays tomorrow: the CHECK tier on the integration branch
+
+`claude/ascendant-play-1222` at ab5dbedd, in a local worktree (nothing pushed to it), as a new game starts there: Standard, resting
+and mending on (with the Clans' "the pack feeds"), hired commanders on (`--rules "ASCENDANT_OFFICERS=1"`), levies and upkeep off,
+Free Holds. 30 games a map, 10 minutes. Rows: `docs/bench-1222/pace/play-branch-check/`.
+
+| | Crown / Clans / Candlewake | 95% range of each | median; decided | rival battles; quiet late turns | income a province, turn 10 | turn 20 |
+|---|---|---|---|---|---|---|
+| Noonfork, 30 | 37% / 37% / 23% | 22-54 / 22-54 / 12-41 | 27; 18 | 8; 50% | 11.2 / 8.7 / 8.0 | 11.0 / 8.6 / 8.9 |
+| Highnoon, 30 | 40% / 37% / 23% | 25-58 / 22-54 / 12-41 | 32; 23 | 13; 36% | 10.7 / 7.8 / 7.9 | 11.0 / 8.1 / 8.6 |
+| **pooled, 60** | **38% / 37% / 23%** | 27-51 / 26-49 / 14-35 | 30.5; 20 | 10; 43% | | |
+
+- **The Crown is at 38% pooled, under the 45% the director set as the line, so the stronger flatten (A2) was not built or run.**
+- **The Clans are mended, on both maps, and without more gold:** a Clans province still pays 7.8-8.7 against the Crown's 11. The
+  heal and the commanders did it, not income. Level gold was never the thing to chase.
+- **The Candlewake are now the low ones:** 7 of 30 on each map. 14 of 60 is a range of 14-35%, so it may be nothing; it is the
+  share to watch in the integration lane's FULL run.
+- **It is a longer, later game than this lane's baseline:** Highnoon is decided on turn 23 here (17 on my tree) and Noonfork on
+  turn 18 (15), with more fights between rivals (8 and 13 a game against 5 and 11). One game of 60 reached the turn cap.
+
+### The 120-game row on the integration head: are the Candlewake really low?
+
+`claude/ascendant-play-1222` at 89d41cb6 (the Clans' commanders back at their design prices), in a local worktree, nothing pushed to
+it, as a new game starts there (`--rules "ASCENDANT_OFFICERS=1"`, Free Holds). The head moved to c11f5722 while this ran; the row is
+of 89d41cb6. 240 games, 37 minutes on the clock, 130 process-minutes. Rows: `docs/bench-1222/pace/play-branch-120/`.
+
+| | Crown | Clans | Candlewake | median; decided; at the cap | rival battles; quiet late turns | the turn-12 land leader wins |
+|---|---|---|---|---|---|---|
+| Noonfork, 120 | 36.7% (29-46) | 28.3% (21-37) | 32.5% (25-41) | 25; 16; 3 | 6; 52% | 53% |
+| Highnoon, 120 | 40.8% (32-50) | 30.0% (23-39) | 29.2% (22-38) | 31; 20.5; 0 | 10; 41% | 42% |
+| **pooled, 240** | **38.8%** (33-45) | **29.2%** (24-35) | **30.8%** (25-37) | 28; 18; 3 | 8; 46% | 47% |
+
+| pooled | Crown | Clans | Candlewake |
+|---|---|---|---|
+| income a province, turn 10 (provinces held) | 11.1 (6.1) | 8.3 (5.3) | 8.2 (6.5) |
+| income a province, turn 20 | 11.2 (7.3) | 8.5 (6.4) | 8.6 (7.0) |
+| all its armies together at their largest: gold, bodies (median game) | 1,109; 73 | 842; 68 | 1,014; 99 |
+| on Highnoon alone | 1,452; 89 | 995; 86 | 1,193; 125 |
+
+- **The Candlewake are not low. The 23% of 60 was luck:** 74 wins of 240, 30.8%, and inside the band on each map.
+- **Everyone is in band pooled.** The one mark outside is the Crown at 40.8% on Highnoon, a win over the edge, which 120 games
+  cannot tell from 40.
+- **The Crown still earns a third more a province** (11 against 8.3) and fields the dearest armies, and wins 39%. Gold was not it.
+- "Largest army" here is all of a faction's armies together at their peak, at recruit prices; the rows do not split armies.
+- No problems in 240 games; 3 Noonfork games reach the turn cap.
+
+### The duel twin: 120 duels a pairing on the integration head, with the seat split
+
+`claude/ascendant-play-1222` at ab217c77, local worktree, nothing pushed to it; the Twin Isle, a new game's defaults (hired
+commanders on, Standard). Seats swap every other game, so each faction sits first in 60. 360 duels, 111 process-minutes (10, 25 and
+20 s a duel). Rows and the full lines: `docs/bench-1222/pace/play-branch-duels/`. Ranges are 95%.
+
+| pairing | decisive; unfinished; median turns | first-named wins | when it sits first | when it sits second | the first seat wins | seeds 1-60 / 61-120 |
+|---|---|---|---|---|---|---|
+| Crown v Clans | 120; 0; 22 | **40%** (32-49) | 42% (30-54) | 38% (27-51) | 52% (43-60) | 45% / 35% |
+| Crown v Candlewake | 117; 3; 23.5 | **55%** (46-63) | 67% (54-78) | 42% (31-55) | 62% (53-71) | 65% / 44% |
+| Clans v Candlewake | 117; 3; 24 | **63%** (54-71) | 55% (42-67) | 71% (59-81) | 42% (33-51) | 63% / 63% |
+| all three | 354 | | | | **52%** (47-57) | |
+
+- **Are the Candlewake under 40?** Against the Crown, no: 45% (37-54). Against the Clans they read 37% (29-46): under, but the range
+  reaches 46, so 120 duels do not settle it. What is clearer is the other side of that row: **the Clans win 60% of their duels with
+  the Crown and 63% with the Candlewake**, the top edge of the duel band and over it, in a game where they are 29% of games of three.
+- **Is the first seat an advantage? Not in general:** 52% of 354 (47-57). Pair by pair it points both ways: the first seat wins
+  62% of Crown v Candlewake and 42% of Clans v Candlewake.
+- **Crown v Candlewake does depend on the seat in these 120** (the Crown 67% first, 42% second, 25 points), which is what the
+  commanders lane saw in 60. But the same pairing differs by 21 points between seeds 1-60 and 61-120, and both halves hold each
+  seat equally often. A gap that large appears with no cause at all in this pairing, so I will not call the seat effect real.
+  The other two pairings show 4 and 16 points by seat.
+- No problems in 360 duels; 6 unfinished at turn 60, all with the Candlewake.
+
+## The balance ledger (Alex, 12-23: "make sure that we're tracking all this data over time")
+
+`balance-ledger/ledger.jsonl`, with its README beside it. One line for every row of games: when, the code, the branch, the map and
+seeds, every `ASCENDANT_` switch, the game's own flags (read from the game's saved state, so a flag a lane adds later is
+recorded without anyone touching the tool), then wins by faction and by seat, length, decided turn, battles, who fell first, the
+turn-12 leader, land and income at turns 10 and 20, problems. Schema version 1.
+
+- **It writes itself:** `tools/balance/check.py` appends a line a map and a line a duel pairing on every run; a run on uncommitted
+  game code says `dirty` in its line; the same games on the same code are not written twice. A lane's own recorder:
+  `tools/balance/ledger.py add ROWS.jsonl --map ... --rules "..."`.
+- **Backfilled:** 142 lines, 7,864 games, from every `.jsonl` under `docs/bench-1222/` and `balance-cache/` on the pace, play,
+  harvest, commanders, provdef, techtree and neutrals branches, each file once, marked `backfilled`. Conditions are only what is
+  certain: what the rows say, the switches a `balance-cache` folder is named after, and for this lane's own folders what this log
+  states. Everything else is "unknown" and the line names its folder, whose meaning is in that lane's log. Two files were skipped
+  (the harvest lane's battle traces: no seat list); `pairs.gd`'s `.json` duel files are not read.
+- **The reader:** `tools/balance/ledger_report.py --by map|day|players|branch|pace|officers|ASCENDANT_X ... --where key=value`, or
+  `csv` for a spreadsheet. Every share comes with its games and its 95% range; a set of games filed twice is counted once.
+- **Tests:** `tools/balance/test_ledger.py` (5), run by the suite through `tests/test_balance_ledger.gd`.
+- **Merging:** the file merges by union (`.gitattributes`), so two lanes appending never conflict.
+
+Example, everything on record for games of three, by map (`--by map --where players=3`):
+
+| map | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| highnoon | 21 | 1021 | 46% of 1021 (43-49) | 28% of 1021 (25-31) | 25% of 1021 (23-28) | 31.9 | 8 | 0 |
+| noonfork | 72 | 4179 | 40% of 4179 (39-42) | 23% of 4179 (22-24) | 35% of 4179 (34-37) | 25.8 | 66 | 9 |
+| unknown | 37 | 1644 | 39% of 1644 (37-41) | 21% of 1644 (19-23) | 38% of 1644 (35-40) | 25.3 | 29 | 1927 |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games.
+
+And one condition on one map (`--by ASCENDANT_OFFICERS --where map=highnoon`): "-" is a line that records its switches and did not
+set this one, "unknown" a backfilled line that records none.
+
+| ASCENDANT_OFFICERS | rows | games | Crown | Clans | Candlewake | median turns | unfinished | problems |
+|---|---|---|---|---|---|---|---|---|
+| - | 6 | 330 | 48% of 330 (43-54) | 26% of 330 (21-31) | 25% of 330 (20-30) | 32.2 | 3 | 0 |
+| 1 | 4 | 240 | 40% of 240 (34-46) | 34% of 240 (28-40) | 26% of 240 (21-32) | 31.3 | 0 | 0 |
+| unknown | 11 | 451 | 47% of 451 (42-51) | 27% of 451 (23-31) | 25% of 451 (21-29) | 32.1 | 5 | 0 |
+
+Shares are of the games that faction played, with the 95% range. "median turns" is the rows' medians weighted by their games.
+
+What these tables are not: a verdict. They pool every rule variant anyone tried that day; the 37 "unknown" rows are tech-tree,
+province-defense and harvest trials whose rows do not say their map; and the 1,927 "problems" there are those lanes' own
+invariant counts in trial builds, as their rows record them.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
