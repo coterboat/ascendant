@@ -37,6 +37,10 @@ var researched: Array = []  # [{"node": PathData id, "turn": the turn it was don
 ## 12-22 research queue: the node ids lined up after the target, in order (AscensionRules.advance_queue starts the next one in the
 ## research phase a project completes in). Private like the target. Saved only when not empty, so older saves read and write as before.
 var research_queue: Array = []
+## 12-23 (Research: Two tracks, DeepResearch): the faction's deed currency (the Crown's Fealty) and the Oath-track step it is
+## working toward ("" for none). Saved only when set, so every other game saves as before.
+var renown: int = 0
+var oath_target: String = ""
 var path_branch: String = ""  # the side of the fork its Oath swore to ("celestial_host", ...), or ""
 
 # --- magic (M5, design/M5_MAGIC_FOG.md §5.1, §6.4, §14). Rules: MagicRules. ---
@@ -104,6 +108,10 @@ func to_dict(with_path: bool = false, with_magic: bool = false) -> Dictionary:
 		if not research_queue.is_empty():
 			d["research_queue"] = research_queue.duplicate()
 		d["path_branch"] = path_branch
+		if renown != 0:
+			d["renown"] = renown
+		if not oath_target.is_empty():
+			d["oath_target"] = oath_target
 	if with_magic:
 		d["spellbook"] = spellbook_copy(spellbook)
 		d["enchant_counter"] = enchant_counter
@@ -199,6 +207,8 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Fact
 			return null
 		f.researched.append({"node": String(node), "turn": Serial.to_int(done_list[i].get("turn", 0))})
 	f.research_points = Serial.to_int(data.get("research_points", 0))
+	f.renown = Serial.to_int(data.get("renown", 0))
+	f.oath_target = str(data.get("oath_target", ""))
 	var queued = Serial.expect(data, "research_queue", TYPE_ARRAY, errors, who, [])  # absent in every save before the queue
 	if queued == null:
 		return null

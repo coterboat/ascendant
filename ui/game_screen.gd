@@ -467,6 +467,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
 	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`
+	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
+	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
 	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:

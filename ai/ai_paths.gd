@@ -220,3 +220,141 @@ static func done_on(state: GameState, faction_id: String, turn: int) -> Array:
 		if AscensionRules.researched_turn(state, faction_id, nid) == turn:
 			out.append(nid)
 	return out
+
+
+# --- Research: Deep (12-22, docs/design-notes/tech-trees-1222.md "The computer") -------------------------------------------------
+# On a deep tree (DeepResearch.is_deep) the computer draws one of its faction's four roads and commits to it: the road's
+# Opening, a Work, the Oath and the Becoming; then the mending node, the second Work, the rest of the Common Lore and the
+# Height; then the Opening and Works of the road that pairs with it, and last the other roads' Openings and Works. The draw is
+# weighted by the build (a road each preset leans to and one it leans from) and by the land round the capital, and it is the
+# first draw of its own stream, as the fork's is, so a save, a replay or a test gets the same road.
+
+## Salt of the road's random stream: its own stream, never the seat RNG nor the fork's.
+const ROAD_SALT := 11
+## Per build preset: the road it leans to and the road it leans from.
+const DEEP_LEANS := {
+	"warrior_king": {"to": "march", "from": "writ"},
+	"iron_crown": {"to": "forge", "from": "dawn"},
+	"regents_court": {"to": "dawn", "from": "march"},
+	"beast_god_unbound": {"to": "blood", "from": "moot"},
+	"clan_moot": {"to": "moot", "from": "grove"},
+	"blood_of_the_fang": {"to": "raid", "from": "grove"},
+	"the_long_procession": {"to": "snuffed", "from": "kept"},
+	"ninth_chandlers_vigil": {"to": "kept", "from": "snuffed"},
+	"harvest_moot": {"to": "procession", "from": "lamp"},
+}
+## Per road: the terrain round the capital that suits it (two or more such provinces among the capital and its neighbours
+## raise its weight), and the road it pairs with once its own is walked.
+const DEEP_ROADS := {
+	"dawn": {"terrain": "", "pair": "writ"},
+	"forge": {"terrain": "hills", "pair": "march"},
+	"writ": {"terrain": "plains", "pair": "dawn"},
+	"march": {"terrain": "", "pair": "forge"},
+	"grove": {"terrain": "forest", "pair": "raid"},
+	"blood": {"terrain": "", "pair": "moot"},
+	"raid": {"terrain": "", "pair": "grove"},
+	"moot": {"terrain": "", "pair": "blood"},
+	"kept": {"terrain": "", "pair": "procession"},
+	"snuffed": {"terrain": "", "pair": "lamp"},
+	"procession": {"terrain": "", "pair": "kept"},
+	"lamp": {"terrain": "", "pair": "snuffed"},
+}
+const ROAD_BASE := 2
+const ROAD_LEAN := 3
+const ROAD_LAND := 2
+
+
+## The weight of each road for the computer in `faction_id` with `preset_id`: [[road id, weight], ...] in the tree's order.
+## Every road keeps a weight of at least 1, so every road is taken in some games.
+static func road_weights(state: GameState, faction_id: String, preset_id: String) -> Array:
+	var lean: Dictionary = DEEP_LEANS.get(preset_id, {})
+	var f := state.find_faction(faction_id)
+	var cap := state.find_province(f.capital) if f != null else null
+	var terrains := {}
+	if cap != null:
+		terrains[cap.terrain] = 1
+		for nid in cap.neighbors:
+			var p := state.find_province(String(nid))
+			if p != null:
+				terrains[p.terrain] = int(terrains.get(p.terrain, 0)) + 1
+	var out := []
+	for r in DeepResearch.roads(faction_id):
+		var rid := String(r.id)
+		var w := ROAD_BASE
+		if String(lean.get("to", "")) == rid:
+			w += ROAD_LEAN
+		if String(lean.get("from", "")) == rid:
+			w -= 1
+		var land := String(DEEP_ROADS.get(rid, {}).get("terrain", ""))
+		if not land.is_empty() and int(terrains.get(land, 0)) >= 2:
+			w += ROAD_LAND
+		out.append([rid, maxi(1, w)])
+	return out
+
+
+## The road the computer in 0-based `seat` commits to: the road it swore, else the first it opened, else a weighted draw
+## (road_weights), the first draw of SeededRNG(AISeat.seat_seed(game_seed, seat) + ROAD_SALT).
+static func choose_road(state: GameState, game_seed: int, seat: int, preset_id: String, faction_id: String) -> String:
+	var sworn := DeepResearch.sworn_road(state, faction_id)
+	if not sworn.is_empty():
+		return sworn
+	var opened := DeepResearch.opened_roads(state, faction_id)
+	if not opened.is_empty():
+		return String(opened[0])
+	var weights := road_weights(state, faction_id, preset_id)
+	var total := 0
+	for w in weights:
+		total += int(w[1])
+	if total <= 0:
+		return ""
+	var roll := SeededRNG.new(AISeat.seat_seed(game_seed, seat) + ROAD_SALT).randi_range(0, total - 1)
+	for w in weights:
+		roll -= int(w[1])
+		if roll < 0:
+			return String(w[0])
+	return String(weights.back()[0])
+
+
+## The whole research order of a computer committed to `road_id` (see above).
+static func deep_sequence(faction_id: String, road_id: String) -> Array:
+	var common := []
+	for n in DeepResearch.tree(faction_id).get("common", []):
+		common.append(String(n.id))
+	var works := DeepResearch.road_nodes(faction_id, road_id, DeepPathData.WORK)
+	var out := [DeepResearch.road_node(faction_id, road_id, DeepPathData.OPENING)]
+	out.append_array(works.slice(0, 1))
+	out.append(DeepResearch.road_node(faction_id, road_id, DeepPathData.OATH))
+	out.append(DeepResearch.road_node(faction_id, road_id, DeepPathData.BECOMING))
+	out.append_array(common.slice(0, 1))
+	out.append_array(works.slice(1))
+	out.append_array(common.slice(1))
+	out.append(DeepResearch.road_node(faction_id, road_id, DeepPathData.HEIGHT))
+	var rest := [String(DEEP_ROADS.get(road_id, {}).get("pair", ""))]
+	for r in DeepResearch.roads(faction_id):
+		if String(r.id) != road_id and not rest.has(String(r.id)):
+			rest.append(String(r.id))
+	for rid in rest:
+		if DeepResearch.road(faction_id, String(rid)).is_empty():
+			continue
+		out.append(DeepResearch.road_node(faction_id, String(rid), DeepPathData.OPENING))
+		out.append_array(DeepResearch.road_nodes(faction_id, String(rid), DeepPathData.WORK))
+	return out.filter(func(nid): return not String(nid).is_empty())
+
+
+## The node to order this turn on a deep tree, or "" for no ResearchOrder (as order_for).
+static func deep_order_for(state: GameState, faction_id: String, road_id: String) -> String:
+	var seq := deep_sequence(faction_id, road_id)
+	if DeepResearch.is_tracks(state, faction_id):
+		# 12-23 (two tracks): the Oath track has its own target. With none set, the first step of the road it may take is ordered
+		# (the Oath, as soon as its Opening and a Work are researched); research goes on along the rest of the plan.
+		var f := state.find_faction(faction_id)
+		if f.oath_target.is_empty():
+			for st in DeepResearch.OATH_STEPS:
+				var nid := DeepResearch.road_node(faction_id, road_id, String(st))
+				if AscensionRules.check_research(state, faction_id, nid).is_empty():
+					return nid
+		seq = seq.filter(func(nid): return not DeepResearch.is_oath_step(String(nid)))
+	var want := next_node(state, faction_id, seq)
+	if want.is_empty() or want == AscensionRules.research_target(state, faction_id):
+		return ""
+	return want

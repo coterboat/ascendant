@@ -567,7 +567,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 				var level := start.find_province(place).fort_level if start.find_province(place) else 0
 				result["fort"] = place
 				result["count"] = at_counts[place]
-				result["limit"] = SiegeRules.recruit_limit(level, state.pace)
+				result["limit"] = SiegeRules.recruit_limit_for(state, faction_id, level)
 				result["engine"] = engine
 			results.append(result)
 		else:
@@ -615,7 +615,7 @@ static func marches_of(orders: Array) -> Dictionary:
 static func _price_fortify(state: GameState, faction_id: String, order: FortifyOrder, gold: int, fortified: int, start: GameState) -> Dictionary:
 	var check := SiegeRules.check_fortify(state, faction_id, order.province, start, fortified)
 	var to := SiegeRules.fortify_level(start, order.province)
-	var cost := int(SiegeRules.level_data(to).cost)
+	var cost := DeepResearch.fortify_cost(start, faction_id, to)  # 12-22: March Wardens' palisade; else the level's own price
 	if check.is_empty() and cost > gold:
 		check = _reject("not_enough_gold", "%s at %s costs %d gold, but you only have %d gold left." % [SiegeRules.level_name(to),
 			_province_name(state, order.province), cost, gold])
@@ -1633,7 +1633,7 @@ static func _sieges_phase(s: GameState, battle_sites: Dictionary, events: Array)
 						{"to": work.to, "left": work.left, "turns": work.turns}, SiegeRules.works_text(s, work, turn), "construction"))
 			"built":
 				events.append(_event("fort_built", SIEGES_PHASE, [p.id], [String(work.faction)], [], "construction",
-					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit(int(work.to), s.pace), "recruit_from": turn + 1},
+					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit_for(s, String(work.get("faction", "")), int(work.to)), "recruit_from": turn + 1},
 					SiegeRules.works_text(s, work, turn), "fort_levels"))
 
 
@@ -1740,7 +1740,7 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array, star
 				text += " " + _fort_capture_text(s, p, fid)
 				numbers["fort_level"] = p.fort_level
 				numbers["walls"] = p.walls
-				numbers["recruit_from"] = maxi(recruit_from_turn(p), s.current_turn + 2)
+				numbers["recruit_from"] = maxi(recruit_from_turn(p, s), s.current_turn + 2)
 		events.append(_event("captured", "capture", [p.id], involved, army_ids, cause, numbers, text, "capture"))
 		if not razed.is_empty():
 			events.append(_event("construction_razed", "capture", [p.id], [fid, String(razed.faction)], army_ids, "captured",
@@ -1768,16 +1768,16 @@ static func _take_fort(s: GameState, p: Province, fid: String, previous: String)
 
 
 ## The first turn the owner of `p` may recruit there by the wait after a capture (M3c, §2.3): 1 for an owner from
-## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (with a wait of 1, a fort taken on turn 7 takes recruits from 9).
-static func recruit_from_turn(p: Province) -> int:
-	return 1 if p.owned_since <= 0 else p.owned_since + FortData.CAPTURE_WAIT + 1
+## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (a fort taken on turn 7 takes recruits from 9).
+static func recruit_from_turn(p: Province, s: GameState = null) -> int:
+	return 1 if p.owned_since <= 0 else p.owned_since + (SiegeRules.capture_wait(s, p.owner) if s != null else FortData.CAPTURE_WAIT) + 1
 
 
 ## The captured event's fort clause (§9.4): "It came with its keep (walls 2 of 6): the Thornmane Clans can
 ## recruit there from turn 9." A fort retaken in time can take recruits from next turn.
 static func _fort_capture_text(s: GameState, p: Province, fid: String) -> String:
 	var next := s.current_turn + 2
-	var from := recruit_from_turn(p)
+	var from := recruit_from_turn(p, s)
 	var when := "from turn %d" % from
 	if from <= next:
 		when = "from next turn (%d), since they retook it within %d turns of losing it" % [next, FortData.RETAKE_TURNS]
@@ -2183,12 +2183,35 @@ static func _research_phase(s: GameState, events: Array) -> void:
 		return
 	var turn := s.current_turn + 1  # the turn being resolved, as players count it
 	for fid in _faction_ids(s):
+		var spoils := DeepResearch.spoils(s, fid, events)  # 12-22 (Research: Deep): the Clans' Trophies, before the pool is counted
+		if not spoils.is_empty():
+			s.find_faction(fid).research_points += int(spoils.research)
+			events.append(_event("trophies", "research", [], [fid], [], "trophies", spoils.duplicate(), DeepResearch.spoils_text(s, fid, spoils),
+				"deep_research"))
+		var deeds := DeepResearch.deeds(s, fid, events, turn)  # 12-23 (two tracks): the deed currency, earned before anything is paid
+		if not deeds.is_empty():
+			s.find_faction(fid).renown += int(deeds.gain)
+			DeepResearch.trim_hoard(s, fid)
+			events.append(_event("deeds", "research", [], [fid], [], "deeds", deeds.duplicate(true), DeepResearch.deeds_text(s, fid, deeds), "oath_track"))
 		var step := AscensionRules.research_step(s, fid, turn)
 		events.append(_event("research_gained", "research", [], [fid], [], "research",
 			{"gained": step.gained, "rate": step.rate, "parts": step.parts, "done": step.done},
 			AscensionRules.gained_text(s, fid, step), "research_points"))
 		if not String(step.done).is_empty():
 			_research_done_event(s, fid, step, turn, events)
+			# 12-22 (Research: Deep): today's nodes that came with a deep node tell their own story after it, as if researched:
+			# the Oath sworn, the people changed, the spell learned. They cost nothing.
+			for g in step.applied.get("granted", []):
+				var gid := String(g.node)
+				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
+				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)
+		var oath := DeepResearch.oath_step(s, fid, turn)  # 12-23 (two tracks): the Oath-track step, paid in the deed currency
+		if not String(oath.done).is_empty():
+			_research_done_event(s, fid, {"done": oath.done, "cost": oath.cost, "sworn": "", "applied": oath.applied}, turn, events)
+			for g in oath.applied.get("granted", []):
+				var gid := String(g.node)
+				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
+				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)
 		if step.has("sold"):
 			# M5-5 (design/M5_MAGIC_FOG.md §4): nothing left to research, so the pool was sold for gold. Its own event.
 			var sold: Dictionary = step.sold
@@ -2196,6 +2219,28 @@ static func _research_phase(s: GameState, events: Array) -> void:
 				{"research": int(sold.research), "gold": int(sold.gold), "carried": int(sold.left), "pool": int(sold.pool)},
 				MagicRules.sold_text(s, fid, sold), "research_sold"))
 		_province_rules(s, fid, events)
+		_deep_mending(s, fid, events)
+
+
+## 12-22 (Research: Deep): the mending nodes heal in the research phase (DeepResearch.heal_step), after the transformation's own
+## healing. An army named in one of this turn's battle events fought; the others did not (Hospitallers).
+static func _deep_mending(s: GameState, fid: String, events: Array) -> void:
+	if not DeepResearch.is_deep(s, fid):
+		return
+	var fought := {}
+	var won := {}
+	for e in events:
+		if String(e.get("type", "")).contains("battle"):
+			for aid in e.get("armies", []):
+				fought[String(aid)] = true
+				if String(e.get("numbers", {}).get("winner", "")) == fid:
+					won[String(aid)] = true
+	var healed := DeepResearch.heal_step(s, fid, fought, won)
+	if healed.is_empty():
+		return
+	events.append(_event("path_healed", "research", healed.provinces.duplicate(), [fid], healed.armies.duplicate(), "deep_mending",
+		{"rule": "deep_mending", "amount": 0, "fighters": healed.fighters, "total": healed.total, "healed": healed.healed.duplicate(true)},
+		DeepResearch.healed_text(s, fid, healed), "deep_research"))
 
 
 ## The event for the node `step` completed: oath_sworn, transformed or research_done (see _research_phase).
@@ -2222,7 +2267,10 @@ static func _research_done_event(s: GameState, fid: String, step: Dictionary, tu
 			AscensionRules.transformed_text(s, fid, nid, turn, false), codex))
 	else:
 		var text := MagicRules.done_text(s, fid, nid, turn) if AscensionRules.is_arcana(nid) \
-			else AscensionRules.done_text(s, fid, nid, step.applied)  # M5-5: an arcana node says what it opens
+			else AscensionRules.done_text(s, fid, nid, step.applied)
+		if DeepResearch.is_node(nid):  # 12-22: a deep node says its step, its road and what it does
+			numbers["road"] = DeepResearch.road_of(nid)
+			numbers["step"] = DeepResearch.step(nid)  # M5-5: an arcana node says what it opens
 		if AscensionRules.is_arcana(nid):
 			numbers["own_text"] = MagicRules.done_own_text(s, fid, nid, turn)  # M5-8: the faction's own words (the first spell)
 		events.append(_event("research_done", "research", [], [fid], [], "researched", numbers, text, codex))

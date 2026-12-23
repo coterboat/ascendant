@@ -1550,7 +1550,7 @@ func recruit_places() -> Array:
 	for p in forts:
 		var n := int(counts.get(p.id, 0))
 		var check := SiegeRules.check_recruit_at(view, faction_id, p.id, f.unit_types[0], n)
-		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit(p.fort_level, view.pace),
+		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit_for(view, p.owner, p.fort_level),
 			"ok": check.is_empty(), "code": String(check.get("code", "")), "reason": String(check.get("reason", ""))})
 	return out
 

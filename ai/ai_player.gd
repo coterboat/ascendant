@@ -2002,7 +2002,7 @@ func _recruit_slots() -> int:
 	var n := 0
 	for p in _state.provinces:
 		if p.owner == _fid and p.fort_level > 0 and _foes_at(p.id).is_empty():
-			n += SiegeRules.recruit_limit(p.fort_level, _state.pace)
+			n += SiegeRules.recruit_limit_for(_state, _fid, p.fort_level)
 	return maxi(n, 1)
 
 
@@ -3113,12 +3113,27 @@ func _income_line_names(p: Province) -> String:
 	return RulerRules._and_list(names) if not names.is_empty() else "our path"
 
 
+## 12-22 (Research: Deep): the road this computer commits to (AIPaths.choose_road), by the game's seed and its seat as the fork is.
+func _deep_road() -> String:
+	var game_seed := _game_seed
+	var seat := _seat
+	if seat < 0:
+		game_seed = _state.seed_value
+		seat = 0
+		for i in _state.factions.size():
+			if _state.factions[i].id == _fid:
+				seat = i
+	return AIPaths.choose_road(_state, game_seed, seat, String(_preset.get("id", "")), _fid)
+
+
 ## This turn's research (paths): the node to order ("" for no ResearchOrder), with the research notes.
 ## Only our own target is read.
 func _plan_research() -> String:
 	if not _paths:
 		return ""
 	var nid := AIPaths.order_for(_state, _fid, String(_preset.get("id", "")), _branch)
+	if DeepResearch.is_deep(_state, _fid):  # 12-22 (Research: Deep): a road drawn from the build and the land, then walked
+		nid = AIPaths.deep_order_for(_state, _fid, _deep_road())
 	_note_research(not nid.is_empty())
 	if not nid.is_empty():
 		_stats["research_orders"] = 1
@@ -3153,7 +3168,7 @@ func _research_done_note(nid: String) -> String:
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
 		var when := ""
 		if AscensionRules.research_target(_state, _fid) == next:
-			var n := AscensionRules.eta(AscensionRules.node_cost(next, _state.pace), AscensionRules.research_points(_state, _fid),
+			var n := AscensionRules.eta(AscensionRules.price(_state, _fid, next), AscensionRules.research_points(_state, _fid),
 				int(AscensionRules.research_rate(_state, _fid).rate))
 			when = " in about %d %s" % [n, "turn" if n == 1 else "turns"] if n > 0 else ""
 		var odds := AIPaths.branch_odds(String(_preset.get("id", "")), _fid)

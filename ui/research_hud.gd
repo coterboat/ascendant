@@ -71,6 +71,8 @@ func refresh() -> void:
 		CodexLink.attach(magic_chip, String(m.codex), game.open_codex)
 	var c := PathView.chip(st, fid, game.session.current_orders(), game.session.carried_research())
 	chip.text = String(c.text)
+	if DeepResearch.is_tracks(st, fid):  # 12-23 (two tracks): the deed currency and the step it is saving toward, one line
+		chip.text += "\n" + DeepResearch.track_line(PathView.view_state(st, fid, game.session.current_orders()), fid)
 	chip.add_theme_color_override("font_color", UiPalette.GILT if c.attention else UiPalette.TEXT_PRIMARY)
 	_set_attention(c.attention)
 	var lead := "" if String(c.tooltip).is_empty() else "%s\n\n" % TooltipText.wrap_text(String(c.tooltip))

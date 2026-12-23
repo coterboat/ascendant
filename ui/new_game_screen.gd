@@ -221,6 +221,7 @@ var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works
 var neutrals_picker: OptionButton  # 12-22: the set of neutral holders (NeutralData.SETS), under the Independents box; NEUTRALS_DEFAULT first shown
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
+var research_picker: OptionButton  # 12-22: "Research: Short" (today's tree) or "Research: Deep" (DeepResearch); Short unless picked
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -314,9 +315,29 @@ func config() -> Dictionary:
 			out["defense_strong"] = true
 		elif defense_mode == "delay":
 			out["defense_delay"] = true
+	if deep_research():
+		out["deep_research"] = true  # 12-22: Research: Deep (DeepResearch); no key is the game as it was
+	if oath_track():
+		out["oath_track"] = true  # 12-23: Research: Two tracks (the deep trees, the Oath track paid by deeds)
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## 12-22 (docs/design-notes/tech-trees-1222.md): whether Research: Deep is picked. It needs paths, as the pace's research does.
+func deep_research() -> bool:
+	return research_picker != null and research_picker.selected >= 1 and not research_picker.disabled
+
+
+## 12-23: whether Research: Two tracks is picked (it plays the deep trees too).
+func oath_track() -> bool:
+	return research_picker != null and research_picker.selected == 2 and not research_picker.disabled
+
+
+func set_deep_research(on: bool, tracks: bool = false) -> void:
+	if research_picker != null:
+		research_picker.select((2 if tracks else 1) if on else 0)
+		_refresh()
 
 
 ## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
@@ -524,6 +545,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
+		set_deep_research(true if last_game.get("deep_research", false) else false, true if last_game.get("oath_track", false) else false)  # 12-22: a rematch plays the same research
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	set_neutrals(str(last_game.get("neutrals", NEUTRALS_DEFAULT)) if not last_game.is_empty() else NEUTRALS_DEFAULT)  # 12-22: and the same neutrals
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
@@ -962,6 +984,8 @@ func _refresh() -> void:
 	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
 	if pace_picker != null:
 		pace_picker.disabled = not pace_matters()
+	if research_picker != null:
+		research_picker.disabled = not paths_on()
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1453,6 +1477,20 @@ func _build() -> void:
 	pace_picker.tooltip_text = CodexLink.with_link(pace_tooltip(), "pace")
 	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
 	pace_picker.item_selected.connect(func(_i): _refresh())
+	# 12-22 (docs/design-notes/tech-trees-1222.md): the research tree, beside the pace. Today's unless Deep is picked.
+	research_picker = OptionButton.new()
+	research_picker.name = "ResearchPicker"
+	research_picker.add_theme_font_size_override("font_size", 14)
+	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
+	research_picker.add_item("Research: Deep")
+	research_picker.add_item("Research: Two tracks")
+	research_picker.fit_to_longest_item = false  # the row has no room for the longest item at 1280x720; the button is as wide as its pick
+	research_picker.select(0)
+	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.\nTwo tracks (a proposal, the Aurel Crown first): the deep trees, with the Oath, Becoming and Height paid by deeds, not research.\nOn a land of more than 18 provinces, Deep and Two tracks cost more in proportion: half again on 27.", "deep_research")
+	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
+	research_picker.item_selected.connect(func(_i): _refresh())
+	seed_row.add_child(research_picker)  # 12-22/23: on the seed's row, where the pace picker was (the Rules row is full at 1280x720)
+
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
 	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)

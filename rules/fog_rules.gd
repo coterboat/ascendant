@@ -86,7 +86,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 	var out := []
 	for p in _sorted_provinces(state):
 		if p.owner == viewer:
-			out.append({"kind": "owned", "province": p.id, "range": int(FogData.SIGHT.owned), "why": "", "army": "", "scout": ""})
+			out.append({"kind": "owned", "province": p.id, "range": DeepResearch.owned_sight(state, viewer, int(FogData.SIGHT.owned)), "why": "", "army": "", "scout": ""})
 	for p in _sorted_provinces(state):
 		if p.owner == viewer and p.has_fort:
 			out.append({"kind": "fort", "province": p.id, "range": int(FogData.SIGHT.fort), "why": "", "army": "", "scout": ""})
@@ -94,7 +94,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 		if a.owner != viewer:
 			continue
 		var s := army_sight(a)
-		out.append({"kind": "army", "province": a.location, "range": int(s.range), "why": String(s.why), "army": a.id,
+		out.append({"kind": "army", "province": a.location, "range": DeepResearch.army_sight(state, viewer, int(s.range)), "why": String(s.why), "army": a.id,
 			"scout": String(s.scout)})
 	for pid in MagicRules.vision_grants(state, viewer):
 		out.append({"kind": "far_sight", "province": String(pid), "range": 0, "why": "", "army": "", "scout": ""})
@@ -803,6 +803,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["defense_delay"] = true
 	if state.defense_strong:
 		d["defense_strong"] = true
+	if state.deep_research:
+		d["deep_research"] = true  # 12-22: a rule of the game
+	if state.oath_track:
+		d["oath_track"] = true  # 12-23: a rule of the game
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true
@@ -839,6 +843,8 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		c["research_points"] = 0
 		c["research_target"] = ""
 		c.erase("research_queue")  # private, like the target
+		c.erase("renown")  # 12-23: the deed currency and the Oath step being worked toward are private too
+		c.erase("oath_target")
 		c["researched"] = known_nodes(known)
 		c["path_branch"] = f.get("path_branch", "")
 	if state.magic:

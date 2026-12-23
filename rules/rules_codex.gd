@@ -1131,6 +1131,95 @@ const ENTRIES := {
 	# block. The numbers match data/paths.gd; tests/test_research.gd checks them. M4-2 adds the rules of the
 	# transformations (blood_levy, raiding_parties, forest_stride, hallowed_land, the_forges, wild_spreads,
 	# dread_lands) and M4-3 the new traits.
+	# 12-22 (docs/design-notes/tech-trees-1222.md): Research: Deep, a proposal behind a new-game switch. The numbers are DeepPathData's.
+	"deep_research": {
+		"title": "Research: Deep",
+		"text": "A new-game setting, off unless you pick it. A faction that has a deep tree researches it in place of today's path and Magic tab: 28 nodes, 4 of Common Lore and four roads of 6. A road is an Opening, two Works, an Oath, a Becoming and a Height. An Opening needs nothing; a Work needs its road's Opening; an Oath needs its Opening and one of its Works; a Becoming needs its Oath; a Height needs its Becoming and both Works. You swear one Oath: it closes the Oath, Becoming and Height of your other three roads for the rest of the game, and their Openings and Works stay open. The road you swore says who you are, and everyone is told when you swear it."
+			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
+			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it. These prices are for a land of 18 provinces: on a bigger land there is more to hold, so every price, the Oath track's too, is multiplied by its provinces over 18 (half again on 27)."
+			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
+			+ " Each faction's own source has its own page (Deeds and sources).",
+	},
+	"road_crown_dawn": {
+		"faction": "kingdom",
+		"title": "The Dawn Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Dawn Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Dawn Chapels: Teaches Sunlance. Sunstone Adepts can be recruited. Work, The Dawn Office: Teaches the ritual Dawn Blessing: one army heals every turn while it lasts. Work, Hospitallers: An army of yours that fought no battle this turn heals a tenth of its regular units' maximum hit points wherever it stands, on enemy land too. Oath, Oath of the Dawn: Swears the Dawn Road. Tithe of Light: your capital earns 1 gold for every province you own. Becoming, Celestial Host: Your people change: Spearmen become Sunspears, Seraphs join the roster, and your wounded heal 3 hit points a turn on your land (Hallowed Land). Height, The Noon Choir: Teaches the greater working Sunburst, and every caster of yours gains Sun Mastery.",
+	},
+	"road_crown_forge": {
+		"faction": "kingdom",
+		"title": "The Forge Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Iron Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Remount Stables: Knights cost 4 gold less. Work, Wardens of Law: Teaches Shield of Law. Sunstone Adepts can be recruited. Work, Siege Foundry: Siege Rams cost 8 gold (18 without this). Oath, Oath of the Forge: Swears the Forge Road. Deep Mines: every hills province you own earns 4 more gold. Becoming, Living Iron: Your people change: Knights become Iron Knights, the Iron Colossus joins the roster, and your wounded in your forts heal to full each turn (the Forges). Height, The Iron Law: Teaches the ritual Sanctum Ward and the greater working Bastion, and every caster of yours gains Law Mastery.",
+	},
+	"road_crown_writ": {
+		"faction": "kingdom",
+		"title": "The Road of Writs",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Chartered Crown. It keeps your people as they are. Its six steps, in order: Opening, Market Charters: Every plains province you own earns 2 more gold. Work, King's Highways: Your armies can move two provinces in a turn inside your own land, as with the mandate King's Roads. It costs nothing if your ruler already holds King's Roads. Work, Watch Rolls: Every fort of yours earns 3 more gold (tolls), and in a game with province defense the Watch in your provinces grows to 3 by itself (2 without this). Oath, Oath of the Writ: Swears the Road of Writs. The King's Peace: every province you own with no enemy army next to it earns 2 more gold. Becoming, The Great Charter: Your people stay as they are, and your ruler gains 3 kept power (never above 10): strength for the ruler in person, or a mandate by sacrifice. Height, Lords Lieutenant: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_crown_march": {
+		"faction": "kingdom",
+		"title": "The Road of Marches",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Marcher Crown. It keeps your people as they are. Its six steps, in order: Opening, March Wardens: A palisade costs 10 gold (30 without this). Work, Drillyard: Spearmen +3 maximum hit points. Work, Arbalests: Crossbowmen +2 attack. Oath, Oath of the March: Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after, and in a game with province defense land you capture starts with a Watch of 2. Becoming, The Ring of Keeps: Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does. Height, The King's Own: Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. It costs nothing if your ruler already holds Drilled Ranks.",
+	},
+	"road_beasts_grove": {
+		"faction": "beasts",
+		"title": "The Grove Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Thorn Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Forest Stride: Your armies can move two provinces in a turn through a forest you own into another forest. Work, Snare-Singers: Teaches Briar Snare. Thornmane Shamans can be recruited. Work, The Pack Calls: Teaches the ritual Call the Pack: Thornwolves join an army of yours. Oath, Oath of the Grove: Swears the Grove Road. Bounty of the Wild: every forest province you own earns 2 more gold. Becoming, Thorn Wild: Your people change: Fangthrowers become Thornthrowers, Briarwardens join the roster, and one province you own turns to forest each turn (the Wild Spreads). Height, The Greenwrath Wakes: Teaches the greater working Wake the Greenwrath, and every caster of yours gains Wild Mastery.",
+	},
+	"road_beasts_blood": {
+		"faction": "beasts",
+		"title": "The Blood Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Blood Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Blood Levy: Your regular recruits cost a fifth less and arrive missing a fifth of their hit points. Work, Blood-Letters: Teaches Bloodbolt. Thornmane Shamans can be recruited. Work, The Rot-Gift: Teaches the ritual Bloodrot: a curse that bites an enemy army every turn. Oath, Oath of Blood: Swears the Blood Road. Red Tithe: after every battle you win you take 1 gold for every enemy fighter lost in it, as with the mandate Red Harvest. Becoming, Blood Pact: Your people change: Tuskers become Bloodtuskers, Bloodsworn join the roster, and invaders of your land have 1 less morale (Dread Lands). Height, The Moon Turns Red: Teaches the greater working Blood Moon, and every caster of yours gains Blood Mastery.",
+	},
+	"road_beasts_raid": {
+		"faction": "beasts",
+		"title": "The Raid Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Raiding Clans. It keeps your people as they are. Its six steps, in order: Opening, Raiding Parties: When your armies capture a province, you take gold equal to twice its income, once. Work, Bone Fangs: Fangthrowers +2 attack. Work, Trophy Poles: Trophies count double: 2 research for every enemy fighter lost in a battle you win against a rival, at most 10 a battle. Oath, Oath of the Raid: Swears the Raid Road. Plunder Rights: when your armies capture a province you take gold equal to three times its income (twice without this). Becoming, The Great Raid: Your people stay as they are. After each battle you win, every fighter of yours still standing heals to full, as with the mandate Feast of Victory: the raid never stops to rest. It costs nothing if your ruler already holds Feast of Victory. Height, Horn of the Hundred Clans: Every recruit costs a fifth less, as with the mandate Muster Grounds. It costs nothing if your ruler already holds Muster Grounds.",
+	},
+	"road_beasts_moot": {
+		"faction": "beasts",
+		"title": "The Moot Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Moot Clans. It keeps your people as they are. Its six steps, in order: Opening, War Lodges: A palisade costs 10 gold (30 without this) and takes 1 more recruit a turn. Work, Boar Hide: Tuskers +3 maximum hit points. Work, The Gathering: War Bears cost 6 gold less. Oath, Oath of the Moot: Swears the Moot Road. Hearth-Right: your capital earns 1 gold for every province you own. Becoming, The High Moot: Your people stay as they are. Your side never breaks while one of your commanders in the battle stands, as with the mandate Iron Discipline. It costs nothing if your ruler already holds Iron Discipline. Height, The Hundred Banners: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_wake_kept": {
+		"faction": "candlewake",
+		"title": "The Kept Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Golden Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, Sitting Up Early: The Wake-Line comes 1 turn sooner. Work, The Sealing: Teaches Wax Skin. Chandler's Apprentices can be recruited. Work, The Calling-Up: Teaches the ritual Raise the Snuffed: wax dead fight for you a few turns. Oath, Oath of the Kept: Swears the Kept Road. Meadow Wake: your Wake pays 1 gold where it cost 1, and the Wake-Line comes 1 turn sooner. Becoming, Golden Wake: Your people change: Wickwardens become Combwardens, Amber Saints join the roster, and the dead rise from the Wake-Line too (the Long Sleep). Height, Candlemass: Teaches the greater working Candlemass, and every caster of yours gains Wax Mastery.",
+	},
+	"road_wake_snuffed": {
+		"faction": "candlewake",
+		"title": "The Snuffed Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Red Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, The Drawing: Teaches Draw the Warmth. Chandler's Apprentices can be recruited. Work, Hungry Gleaners: Gleaners +2 attack. Work, The Kindling Rite: Teaches the ritual Kindle: one army gains 1 flame at once. Oath, Oath of the Snuffed: Swears the Snuffed Road. Pyre Roads: a win in your own Wake gives +2 flame instead of +1. Becoming, Red Wake: Your people change: Gleaners become Red Gleaners, Pyre-Walkers join the roster, your flame burns to 4, and every Harvest raises one more (the Swelling). Height, Bonfire Night: Teaches the greater working Bonfire Night, and every caster of yours gains Wick Mastery.",
+	},
+	"road_wake_procession": {
+		"faction": "candlewake",
+		"title": "The Procession Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Long Procession. It keeps your people as they are. Its six steps, in order: Opening, Lych-Ways: In Deep Wake the dead rise every 3 turns (every 5 without this). Work, Thicker Tallow: Wickwardens +3 maximum hit points. Work, Grave-Gleaning: Every Harvest raises one more. Oath, Oath of the Procession: Swears the Procession Road. Death-Duty: Wickwardens cost 5 gold, as with the mandate Tallow Levy. It costs nothing if your ruler already holds Tallow Levy. Becoming, The Long Procession: Your people stay as they are. Candlebeasts can be poured on the Wake-Line too, not only in Deep Wake. Height, Nothing Wasted: Armies you raise from now on, and your recruits, start at flame 2, as with the mandate Kindling. It costs nothing if your ruler already holds Kindling.",
+	},
+	"road_wake_lamp": {
+		"faction": "candlewake",
+		"title": "The Lamp Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Lamplit. It keeps your people as they are. Its six steps, in order: Opening, Lamp-Posts: In a game with forts, a province you capture is a harbour for your armies for the 2 turns after you take it. Work, Brighter Flare: A Hundred-Wick's Flare deals 1 more damage to each enemy it burns. Work, Wick-Trimmers: An army led by a commander of yours keeps its flame on a turn without a battle, wherever it stands. Oath, Oath of the Lamp: Swears the Lamp Road. The Lit Way: your armies can move two provinces in a turn inside your own land. Becoming, The Beacon Chain: Your people stay as they are. Every province next to a fort of yours is a harbour. Height, The Noon That Never Ended: On your own land your flames never fall: every province you own is a harbour.",
+	},
+	"deeds_kingdom": {
+		"faction": "kingdom",
+		"title": "Deeds and sources: the Aurel Crown",
+		"text": "In a game that plays Research: Deep, the Aurel Crown's own source of research is Scriptoria: 1 for every keep and citadel it holds. On a deep tree the Crown's gold for land tapers: Market Charters, Deep Mines and the King's Peace pay in full in the first four provinces they count and half in each one after, and Tithe of Light counts the first six provinces in full and the rest as half. In a game that plays Research: Two tracks, Scriptoria pay nothing and its deeds earn Fealty, which is banked: 2 for a province it took, once it has held it 3 turns; 3 for a palisade it finishes and 4 for a keep; 2 for a battle it wins defending; 1 every second turn while it holds its capital. While a rival holds more land, its deeds count double. Its Oath, Becoming and Height cost 10, 14 and 30 Fealty at Standard pace.",
+	},
+	"deeds_beasts": {
+		"faction": "beasts",
+		"title": "Deeds and sources: the Thornmane Clans",
+		"text": "In a game that plays Research: Deep, the Thornmane Clans' own source of research is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. In a game that plays Research: Two tracks, Trophies pay nothing and their deeds earn Glory: 3 for a battle won against a rival; 1 for a Free Hold beaten, until turn 10; 1 for a province their armies take; 5 for a rival's fort; 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. Glory cannot be hoarded: what is earned above the price of the next step is lost. Their Oath, Becoming and Height cost 6, 10 and 30 Glory at Standard pace.",
+	},
+	"deeds_candlewake": {
+		"faction": "candlewake",
+		"title": "Deeds and sources: the Candlewake",
+		"text": "In a game that plays Research: Deep, the Candlewake's own source of research is the Dead Remember: 1 for every province of theirs in Deep Wake. In a game that plays Research: Two tracks, it pays nothing and their number is Remembrance, a tide that is never spent: 1 for every province of theirs on the Wake-Line and 3 for every one in Deep Wake, the capital aside, as they stand, added to what their deeds have left: 2 for a battle won by an army at its flame's cap, 1 on a turn their dead rise, and 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. A step is taken while Remembrance stands at its mark: 10, 24 and 54 at Standard pace.",
+	},
+	"oath_track": {
+		"title": "Research: Two tracks",
+		"text": "A new-game setting, off unless you pick it. It plays the deep research trees with one change: the Oath, the Becoming and the Height of a road are not bought with research. They are paid in a second number your faction earns by deeds, by playing as that faction plays. Research buys everything else. An Oath needs only its road's Opening there, and one Oath still closes the far half of your other three roads. You choose an Oath-track step as you choose research, and both go on side by side; when the number covers the step's price it is taken, and the next step of your road becomes the one you save toward."
+			+ " Each faction's number, its deeds and its prices have their own page (Deeds and sources). A faction without such a number yet buys its whole deep tree with research in the same game.",
+	},
 	"research": {
 		"title": "Research",
 		"text": "In a game with paths, every faction researches one node of its path at a time. Research points come from land: 5 a turn for your capital and 1 for every other province you own. They go into one pool, and when the pool holds the cost of your research target, the node is done and its effects start. You choose the target with a research order, and it stays until the node is done or you change it. Switching costs nothing and spare points are never lost. Every node shows how many turns it would take before you pick it. In a game with magic the same pool also pays for the arcana, your faction's spells and mastery (the Magic tab), and once nothing at all is left to research, research is sold for gold.",
