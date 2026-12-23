@@ -1,0 +1,34 @@
+{
+  "items": {
+    "faction_out_beasts": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:44:05",
+      "file_mtime": 1797356319.224125,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:44:13",
+        "file_mtime": 1797356319.224125
+      }
+    },
+    "faction_out_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:44:10",
+      "file_mtime": 1797356319.2316267,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:44:13",
+        "file_mtime": 1797356319.2316267
+      }
+    },
+    "faction_out_kingdom": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:44:11",
+      "file_mtime": 1797356319.233627,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:44:13",
+        "file_mtime": 1797356319.233627
+      }
+    }
+  }
+}

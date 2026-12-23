@@ -1,0 +1,35 @@
+{
+  "items": {
+    "banner_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:38:29",
+      "file_mtime": 1797356319.1571255,
+      "pick": "banners/banner_candlewake_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:39:14",
+        "file_mtime": 1797356319.1571255
+      }
+    },
+    "fortress_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:08",
+      "file_mtime": 1797356319.1721244,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:39:14",
+        "file_mtime": 1797356319.1721244
+      }
+    },
+    "fort_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:12",
+      "file_mtime": 1797356319.1626291,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:39:14",
+        "file_mtime": 1797356319.1626291
+      }
+    }
+  }
+}

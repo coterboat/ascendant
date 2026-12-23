@@ -1,0 +1,150 @@
+{
+  "items": {
+    "amber_saints": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:25",
+      "file_mtime": 1797356319.1921258,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.1921258
+      }
+    },
+    "gleaners__wake_red_wake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:31",
+      "file_mtime": 1797356319.193124,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.193124
+      }
+    },
+    "pyre_walkers": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:37",
+      "file_mtime": 1797356319.1946254,
+      "pick": "candlewake_paths/pyre_walkers_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.1946254
+      }
+    },
+    "wickwardens__wake_golden_wake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:43",
+      "file_mtime": 1797356319.195127,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.195127
+      }
+    },
+    "half_death": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:39:54",
+      "file_mtime": 1797356319.1976266,
+      "pick": "candlewake_rulers/half_death_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.1976266
+      }
+    },
+    "mother_tallow": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:40:01",
+      "file_mtime": 1797356319.198625,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.198625
+      }
+    },
+    "chandlers_apprentices": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:40:05",
+      "file_mtime": 1797356319.1996264,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.1996264
+      }
+    },
+    "gleaners": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:40:06",
+      "file_mtime": 1797356319.2006252,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.2006252
+      }
+    },
+    "guttering_bear": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:40:18",
+      "file_mtime": 1797356319.202624,
+      "pick": "candlewake_units/guttering_bear_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.202624
+      }
+    },
+    "hundred_wick": {
+      "verdict": "reject",
+      "at": "2026-12-22T19:40:34",
+      "file_mtime": 1797356319.203125,
+      "note": "needs to be further zoomed out to show all of the different conjoined candlewick entities"
+    },
+    "lamplighter": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:41:08",
+      "file_mtime": 1797356319.2041273,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.2041273
+      }
+    },
+    "snuffed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:41:21",
+      "file_mtime": 1797356319.2061276,
+      "pick": "candlewake_units/snuffed_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.2061276
+      }
+    },
+    "tallow_stag": {
+      "verdict": "reject",
+      "at": "2026-12-22T19:41:40",
+      "file_mtime": 1797356319.2071261,
+      "note": "this but make it look more dead/undead, it looks too 'at peace'"
+    },
+    "wax_hounds": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:42:19",
+      "file_mtime": 1797356319.2086246,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.2086246
+      }
+    },
+    "wickwardens": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:42:52",
+      "file_mtime": 1797356319.2101254,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:42:54",
+        "file_mtime": 1797356319.2101254
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "items": {
+    "candlemass": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:34",
+      "file_mtime": 1797356319.2136245,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.2136245
+      }
+    },
+    "raise_the_snuffed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:38",
+      "file_mtime": 1797356319.215127,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.215127
+      }
+    },
+    "wax_skin": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:40",
+      "file_mtime": 1797356319.2161248,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.2161248
+      }
+    },
+    "bonfire_night": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:46",
+      "file_mtime": 1797356319.2181287,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.2181287
+      }
+    },
+    "draw_the_warmth": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:48",
+      "file_mtime": 1797356319.2196262,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.2196262
+      }
+    },
+    "kindle": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:43:51",
+      "file_mtime": 1797356319.221625,
+      "pick": "wick/kindle_t2.png",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:43:55",
+        "file_mtime": 1797356319.221625
+      }
+    }
+  }
+}

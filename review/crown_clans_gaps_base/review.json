@@ -1,0 +1,66 @@
+{
+  "items": {
+    "greenwrath_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:52",
+      "file_mtime": 1797356319.115126,
+      "pick": "beasts/greenwrath_ready_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.115126
+      }
+    },
+    "shamans_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:56",
+      "file_mtime": 1797356319.1186273,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.1186273
+      }
+    },
+    "thornwolves_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:00",
+      "file_mtime": 1797356319.1236246,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.1236246
+      }
+    },
+    "wallbreakers_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:07",
+      "file_mtime": 1797356319.130795,
+      "pick": "beasts/wallbreakers_ready_t2.webp",
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.130795
+      }
+    },
+    "adepts_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:10",
+      "file_mtime": 1797356319.1321247,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.1321247
+      }
+    },
+    "siege_ram_ready": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:13",
+      "file_mtime": 1797356319.1356263,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:37:16",
+        "file_mtime": 1797356319.1356263
+      }
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "items": {
+    "beasts__mark_stage": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:10",
+      "file_mtime": 1797356319.0746257,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.0746257
+      }
+    },
+    "beasts__scar_consumed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:14",
+      "file_mtime": 1797356319.080125,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.080125
+      }
+    },
+    "beasts__scar_formed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:15",
+      "file_mtime": 1797356319.0816247,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.0816247
+      }
+    },
+    "candlewake__flame_changed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:16",
+      "file_mtime": 1797356319.082627,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.082627
+      }
+    },
+    "candlewake__guttered": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:16",
+      "file_mtime": 1797356319.0861287,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.0861287
+      }
+    },
+    "candlewake__harvest": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:18",
+      "file_mtime": 1797356319.0916255,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.0916255
+      }
+    },
+    "candlewake__mark_stage": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:21",
+      "file_mtime": 1797356319.095126,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.095126
+      }
+    },
+    "candlewake__risen": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:24",
+      "file_mtime": 1797356319.096126,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.096126
+      }
+    },
+    "candlewake__scar_consumed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:27",
+      "file_mtime": 1797356319.0996292,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.0996292
+      }
+    },
+    "candlewake__scar_formed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:35",
+      "file_mtime": 1797356319.100628,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.100628
+      }
+    },
+    "kingdom__mark_stage": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:35",
+      "file_mtime": 1797356319.103125,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.103125
+      }
+    },
+    "kingdom__scar_consumed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:36",
+      "file_mtime": 1797356319.1051254,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.1051254
+      }
+    },
+    "kingdom__scar_formed": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:36:36",
+      "file_mtime": 1797356319.1061254,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:36:40",
+        "file_mtime": 1797356319.1061254
+      }
+    }
+  }
+}

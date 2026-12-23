@@ -1,0 +1,114 @@
+{
+  "items": {
+    "half_death": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:34",
+      "file_mtime": 1797982336.6097703,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6097703
+      }
+    },
+    "mother_tallow": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:38",
+      "file_mtime": 1797982336.6112704,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6112704
+      }
+    },
+    "lamplighter": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:40",
+      "file_mtime": 1797982336.6107705,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6107705
+      }
+    },
+    "wickwardens": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:41",
+      "file_mtime": 1797982336.6122713,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6122713
+      }
+    },
+    "gleaners": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:46",
+      "file_mtime": 1797982336.6092706,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6092706
+      }
+    },
+    "hundred_wick": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:47",
+      "file_mtime": 1797982336.6102705,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6102705
+      }
+    },
+    "codex_long_vigil": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:53",
+      "file_mtime": 1797982336.6042712,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6042712
+      }
+    },
+    "codex_fighting_the_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:37:55",
+      "file_mtime": 1797982336.603271,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.603271
+      }
+    },
+    "codex_the_wake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:38:02",
+      "file_mtime": 1797982336.6067717,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6067717
+      }
+    },
+    "codex_path_candlewake": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:38:05",
+      "file_mtime": 1797982336.6052704,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6052704
+      }
+    },
+    "codex_wick": {
+      "verdict": "accept",
+      "at": "2026-12-22T19:38:07",
+      "file_mtime": 1797982336.6082716,
+      "note": "",
+      "installed": {
+        "at": "2026-12-22T19:38:10",
+        "file_mtime": 1797982336.6082716
+      }
+    }
+  }
+}
