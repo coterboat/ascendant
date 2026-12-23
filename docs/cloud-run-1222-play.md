@@ -130,7 +130,11 @@ of a new game, a new event type, a new row of the faction audit), so every one w
 | the same **after** the retune (89d41cb6's rules) | Crown v Clans: Crown **45%** (27 of 60). Crown v Candlewake: Crown **65%** (39 of 60). Clans v Candlewake: Clans **63%** (38 of 60). 0 problems | Crown-Clans is in the 40-60 band; **the Candlewake now lose both their duels at about 64%**. The commanders lane's own bench read 52 and 60 on those two; the seeds and seat rotation differ |
 | Highnoon, Varied neutrals, hired commanders on, land win on, 60 games (ab5dbedd) | Crown 40 / Clans 42 / Candlewake 18; median 31 turns, decided turn 21, rival battles 11 a game, quiet last-third turns 39%, 0 problems | against the pace lane's row without commanders (53 / 15 / 32, decided 17): commanders move about 27 points to the Clans there |
 
-Not run here: the 120-game Noonfork row of the first brief (the pace lane's CHECK on ab5dbedd read 38 / 37 / 23 pooled); the
+**The 120-game row of the first brief, played by the pace lane on this branch at 89d41cb6** (hired commanders on, Free Holds, Standard):
+Noonfork Crown 36.7 / Clans 28.3 / Candlewake 32.5, median 25 turns, decided 16; Highnoon 40.8 / 30.0 / 29.2, median 31, decided 20.5;
+pooled 240 games 38.8 / 29.2 / 30.8, 0 problems. Its rows are on that lane's branch (`docs/bench-1222/pace/play-branch-120/`).
+
+Not run here: that row (above, by the pace lane); the
 Highnoon row with upkeep and strong levies (the harvest lane played upkeep itself: 43 / 33 / 23 pooled; provdef plays its own);
 any row on the final head's rules. **"FogRules.view_state ... no siege is recorded":** it did not appear in any of the 300
 recorded games above (0 problems in every row) nor in the six whole games played on the screen; the playnotes lane found and fixed
@@ -147,7 +151,8 @@ its cause (36976194), which is merged.
   (`test_tooltip_diet`, the Merge button's hover was 9 lines against 8), fixed by its head e701f9d9, merged next as 8b13af1c. On 8b13af1c
   the 23 test files around that merge were run (212 passed, 0 failed), not the whole suite again.
 - The third pass, 4e3e9134: **2920 passed, 1 failed** in 270 files (the tech tree's `round()`, fixed in 89dbd9ec).
-- The final head: compile check 759 scripts, 0 failed; the whole-suite count is the last line of HANDOFF.
+- **The final code, 8141ade9: 2940 passed, 0 failed in 271 files**, compile check 759 scripts, 0 failed. What came after it changed
+  no code: this log and the playnotes lane's log (cef9af90).
 
 ## B. Pictures (`docs/cloud-run-1222-play-shots/`)
 
@@ -200,7 +205,10 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 
 ## HANDOFF (kept current)
 
-- **Head and suite:** see the last line of this section. Pictures were retaken on c11f5722 (every lane's final head but the fog fix).
+- **Head and suite:** the code is 8141ade9 (2940 passed, 0 failed); later commits are logs only. Pictures were retaken on c11f5722
+  (every lane's final head but the fog fix).
+- **Waiting, not merged:** commanders 21ba583 (the Candlewake's computer gathers its leaderless bands). It arrived after the director
+  closed the branch to all but reds; its own check read Noonfork 43 / 37 / 20.
 - **Rolling integration:** when a lane pushes, `git fetch origin <branch>`, `git merge --no-ff FETCH_HEAD`, record the head in the table
   above, `tools/test_parallel.sh` (about 35 minutes with 4 jobs), retake the affected pictures
   (`tools/shots/integration_shots.gd`, then JPEGs into `docs/cloud-run-1222-play-shots/`), push.
