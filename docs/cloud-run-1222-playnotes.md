@@ -8,8 +8,9 @@ the one file under `rules/` with a change of substance is `rules/fog_rules.gd` (
 ## HANDOFF (kept current; written for the morning of 12-23)
 
 **Head:** the tip of `claude/ascendant-playnotes-1222` (this handoff is the only change after 0cf104a). **Whole suite on 0cf104a:**
-2765 passed, 0 failed, 258 files (`tools/test_parallel.sh`, Godot 4.5.1); `tools/compile_check.gd` 708 scripts, 0 failed. Twenty-eight
-three-seat bench games (seeds 1-28) play with no "view does not load" after the fog fix; before it, one of the sixteen played did.
+2765 passed, 0 failed, 258 files (`tools/test_parallel.sh`, Godot 4.5.1); `tools/compile_check.gd` 708 scripts, 0 failed. Three-seat
+bench games: before the fog fix one of sixteen played (games 0-15) failed to load a view; after it, that game and twelve more (16-27)
+play with none. Games 0-7 and 9-15 were not replayed after the fix (a view that loaded before is unchanged by it).
 
 ### To try first, in the order a game brings them
 
