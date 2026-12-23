@@ -616,12 +616,18 @@ static func codex_id_for_trait(trait_id: String) -> String:
 
 # --- the battle -----------------------------------------------------------------------------------
 
+## Playtest note 12 (12-22): how many battles have been fought in this process, real and test alike. Never read by a rule: a test counts
+## what a click costs with it (tests/test_forecast_cost.gd), where a wall-clock budget would fail at random on a busy machine.
+static var fights := 0
+
+
 ## Fights one battle without changing any army. `sides` = [{"faction", "armies"}] sorted by faction
 ## id; `ctx` = {"kind", "defender", "province" (Province or null), "province_ids", "state"}, and
 ## optionally "max_events" (the log's cap, BattleLog.MAX_EVENTS by default; tests lower it).
 ## Returns {"result": BattleResolver result with "report", "sides": internal side records}, plus "log"
 ## (the battle event log, BattleLog's schema) when `record` is true. Recording is passive (M3-1).
 static func fight(sides_in: Array, ctx: Dictionary, rng: SeededRNG, record := false) -> Dictionary:
+	fights += 1
 	var state = ctx.get("state")
 	var kind: String = ctx.get("kind", "province")
 	var province = ctx.get("province")
@@ -787,7 +793,7 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			# M4-3: paths. "paths": the game has them (the report then carries "people"); the rest only
 			# ever change in a battle with path parts, a path trait or Dread Lands.
 			"paths": state is GameState and AscensionRules.has_paths(state), "people": people_of(state, sd.faction),
-			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0,
+			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0, "command_rule": OfficerRules.in_play(state) and OfficerRules.command_limit, "officers": OfficerRules.in_play(state),
 			"red_harvest": RED_HARVEST_GOLD if state is GameState and RulerRules.has_mandate(state, sd.faction, RED_HARVEST) else 0,
 			"wings_reach": 0.0, "wings_targets": {}, "wings_kills": [], "iron_hits": 0, "healed": 0,
 			# M5-7: magic. Only _setup_magic, in a game with magic, ever changes these.
@@ -1405,7 +1411,7 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		if f.alive and f.cmd:
 			parts["commander"] = COMMANDER_MORALE
 			if f.trait == INSPIRE:
-				parts[INSPIRE] = INSPIRE_MORALE
+				parts[INSPIRE] = OfficerRules.inspire_morale if bool(side.get("officers", false)) else INSPIRE_MORALE  # 12-22: a bench knob, the same number unless a bench sets it
 	var bears := 0
 	for oi in standing:
 		if oi == si:
@@ -1438,6 +1444,11 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		parts[_blessing_part(side)] = int(side.blessed)  # M5-7: Dawn Blessing (CW-5: or Candlemass), counted at the battle's start
 	if int(side.get("toll", 0)) > 0 and side.fighters.any(func(f): return f.alive and f.trait == TOLL):
 		parts[TOLL] = int(side.toll)  # CW-2: the enemies fallen so far, while a Lamplighter stands
+	if bool(side.get("command_rule", false)):
+		# 12-22 (OfficerRules, games with hired commanders): more units than the side's standing leaders command cost it morale
+		var over := OfficerRules.overstretch(side.fighters)
+		if over < 0:
+			parts[OfficerData.OVERSTRETCHED] = over
 	var value: int = side.base_morale
 	for p in parts:
 		value += parts[p]

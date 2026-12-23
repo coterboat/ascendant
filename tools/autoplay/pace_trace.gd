@@ -1,7 +1,7 @@
 extends SceneTree
 ## The pace of a game, measured (docs/cloud-run-1222-pace.md): plays three_way.gd's games as the game ships (Noonfork, every system on,
 ## the land win, the computer at Normal) and writes one JSON line a game: who won and how, and per turn and faction its land, income,
-## gold, the recruit price of its army ("army"), its research a turn ("rate"), and how many path nodes ("path"), Oaths ("oath"),
+## gold, its income by part ("inc"), the recruit price of its army ("army"), its research a turn ("rate"), and how many path nodes ("path"), Oaths ("oath"),
 ## transformations ("trans") and arcana nodes ("arcana") it has researched, with the turn's battles against rivals and the Free Holds.
 ## tools/autoplay/pace_report.py turns the lines into the tables of the log.
 ##   godot --headless --path . -s tools/autoplay/pace_trace.gd -- --games 60 --seed 1 [--from K --to M] --jsonl OUT.jsonl
@@ -81,7 +81,17 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 				path += 1
 				oath += int(AscensionRules.is_oath(nid))
 				trans += int(AscensionRules.node_kind(nid) == PathData.TRANSFORMATION)
-		row[fid] = {"land": land, "army": army, "n": n, "income": int(TurnResolver.income_of(state, fid).total), "gold": f.gold,
+		# 12-23: the income by part ("inc"): the capital's base and the other provinces' base, then every modifier the income phase
+		# pays under its own key (heavy_tithes, royal_court, forge_tithe, a path node's id, "wake", "cut_off", ...), and "besieged"
+		# (base income taken from forts this seat cuts off). The parts add up to "income".
+		var earned := TurnResolver.income_of(state, fid)
+		var cap := state.find_province(f.capital)
+		var cap_base := cap.income if cap != null and cap.owner == fid else 0
+		var inc := {"capital": cap_base, "provinces": int(earned.base) - cap_base}
+		for key in earned.modifiers:
+			var part := "besieged" if String(key).begins_with(TurnResolver.BESIEGED_PREFIX) else String(key)
+			inc[part] = int(inc.get(part, 0)) + int(earned.modifiers[key])
+		row[fid] = {"land": land, "army": army, "n": n, "income": int(earned.total), "inc": inc, "gold": f.gold,
 			"rate": int(AscensionRules.research_rate(state, fid).rate), "pool": f.research_points, "path": path, "oath": oath,
 			"trans": trans, "arcana": arcana, "all": int(AscensionRules.all_complete(state, fid)), "rival": 0, "hold": 0, "recruited": 0}
 	for e in events:

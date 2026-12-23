@@ -32,6 +32,16 @@ static func build(orders: OrdersController, army_id: String, to: String) -> Dict
 	return lead_with_worst(_build(orders, army_id, to), orders, army_id, to)
 
 
+## Playtest note 5 (12-22): the same glance for a march that is already ordered (the order at `index` of orders.orders()), which build()
+## can only refuse ("already has a move order"). The order's own forecast and sentence stand in for the click's. {} for any other order.
+static func for_order(orders: OrdersController, index: int) -> Dictionary:
+	var list := orders.orders()
+	if index < 0 or index >= list.size() or not (list[index] is MoveOrder):
+		return {}
+	var o: MoveOrder = list[index]
+	return lead_with_worst(_build(orders, o.army_id, o.to, index), orders, o.army_id, o.to)
+
+
 ## Newcomer round 16 (t6): "likely win 24/24" first and "if the Clans' ~4 come too: likely loss 0/24" under it: the player read the first,
 ## marched and lost the army. When rival armies next door could come and that is not a likely win (the controller's arrival_odds), the
 ## glance leads with that case, whatever the kind of march: "Likely loss 0/24 if the Clans' ~4 come too". Its own line goes from below,
@@ -79,14 +89,14 @@ static func verdict_first(line: String) -> String:
 	return line if cut < 0 else "%s %s" % [RulerRules._cap(line.substr(cut + 2)), line.substr(0, cut)]
 
 
-static func _build(orders: OrdersController, army_id: String, to: String) -> Dictionary:
+static func _build(orders: OrdersController, army_id: String, to: String, queued: int = -1) -> Dictionary:
 	var view := orders.view_state()
 	var dest: Province = view.find_province(to) if view != null else null
-	var preview := orders.move_preview(army_id, to)
+	var preview := orders.move_preview(army_id, to) if queued < 0 else {"text": orders.order_text(queued)}
 	var full := String(preview.get("text", ""))
 	if dest == null:
 		return {"ok": false, "kind": "refused", "icon": "needs-you", "lines": [full], "full": full, "codex": "move"}
-	var f := orders.move_forecast(army_id, to)
+	var f := orders.move_forecast(army_id, to) if queued < 0 else orders._move_forecast_at(queued)
 	if not bool(f.get("ok", false)):
 		var reason := String(f.get("reason", ""))
 		var lines := ["%s: can't be ordered" % dest.name, reason]

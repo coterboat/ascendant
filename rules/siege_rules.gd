@@ -362,6 +362,22 @@ static func recruit_place(state: GameState, faction: Faction, at: String) -> Str
 	return at
 
 
+## How long `faction_id` still waits before the fort at `province_id` takes its recruits after a capture (12-23, for the screens): {"turns" (turns of orders
+## it still refuses, this one counted; 0 when it recruits now), "from" (the first turn it takes them), "text" (a sentence, "" at 0)}. Only the
+## wait: a siege's cut-off or a fort too small for the unit is check_recruit_at's. Nothing else waits: the walls repair, armies rest and
+## Fortify works from the turn after the capture. A fort you retake within RETAKE_TURNS doesn't wait.
+static func recruit_wait(state: GameState, faction_id: String, province_id: String) -> Dictionary:
+	var out := {"turns": 0, "from": state.current_turn + 1, "text": ""}
+	var p := state.find_province(province_id) if has_sieges(state) else null
+	if p == null or p.fort_level <= 0 or p.owner != faction_id or p.owned_since <= 0:
+		return out
+	var from := TurnResolver.recruit_from_turn(p)
+	if from <= int(out.from):
+		return out
+	return {"turns": from - int(out.from), "from": from, "text": "You took %s on turn %d: it takes recruits from turn %d (%s)." % [p.name, p.owned_since, from,
+		"next turn" if from == int(out.from) + 1 else "in %d turns" % (from - int(out.from))]}
+
+
 ## A recruit of `ut` at the fort in `place` (§2.3), with sieges on. `count_before` is how many recruits that
 ## faction already ordered there this turn; `start` the state the turn started from (`state` itself when
 ## null: every check made before the turn resolves). {} when legal, otherwise {"code", "reason"}. The capital's

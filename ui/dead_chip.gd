@@ -114,12 +114,12 @@ class _News extends Control:
 
 	func _draw() -> void:
 		if rose:
-			draw_line(Vector2(8, 19), Vector2(8, 13), UiPalette.TEXT_PRIMARY, 2.0, true)
+			draw_line(Vector2(8, 19), Vector2(8, 13), FactionSkin.ink_here(self, UiPalette.TEXT_PRIMARY), 2.0, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(8, 0), Vector2(12, 6), Vector2(12.5, 10), Vector2(8, 14), Vector2(3.5, 10), Vector2(4, 6)]), KEPT)
-			draw_circle(Vector2(8, 10), 2.0, Color.WHITE)
+			draw_circle(Vector2(8, 10), 2.0, FactionSkin.ink_here(self, Color.WHITE))
 		else:
-			draw_line(Vector2(8, 12), Vector2(8, 1), UiPalette.TEXT_SECONDARY, 2.0, true)
-			draw_line(Vector2(4.5, 4.5), Vector2(11.5, 4.5), UiPalette.TEXT_SECONDARY, 2.0, true)
+			draw_line(Vector2(8, 12), Vector2(8, 1), FactionSkin.ink_here(self, UiPalette.TEXT_SECONDARY), 2.0, true)
+			draw_line(Vector2(4.5, 4.5), Vector2(11.5, 4.5), FactionSkin.ink_here(self, UiPalette.TEXT_SECONDARY), 2.0, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(0, 19), Vector2(2.5, 14), Vector2(6, 11.5), Vector2(10, 11.5), Vector2(13.5, 14), Vector2(16, 19)]), Color("#8A7355"))
 
 
@@ -139,4 +139,4 @@ class _Pips extends Control:
 
 	func _draw() -> void:
 		for i in n:
-			draw_line(Vector2(1.5 + 5 * i, 2), Vector2(1.5 + 5 * i, size.y - 2), UiPalette.GILT, 2.0)
+			draw_line(Vector2(1.5 + 5 * i, 2), Vector2(1.5 + 5 * i, size.y - 2), FactionSkin.ink_here(self, UiPalette.GILT), 2.0)

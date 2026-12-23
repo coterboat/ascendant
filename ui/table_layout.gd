@@ -43,7 +43,10 @@ const MAP_MIN_W := 420.0
 ## the map (UX-1 review: at 125% it covered Westwatch, the capital's neighbour and turn 1's first move). UX-7: the lens legend takes
 ## the bottom of the column before the card too (a lens is on only when the player asked for it), and the card docks on top of it,
 ## shrinking as it does for the guide; only when the column can't hold the legend and a card's least height does it stand beside it.
-const FLOATING := ["playback", "closeup", "caption", "notice", "guide", "legend", "card", "hover"]
+## Playtest note 1 (12-22): the Armies panel (ArmyPanel) takes the top right of the safe area, after the card: it is open only when the
+## player asked for it, and the hover forecast goes round it.
+const FLOATING := ["playback", "closeup", "caption", "notice", "guide", "legend", "card", "armies", "hover"]
+const ARMIES_W := 340.0
 ## The shortest a selection card is squeezed to (it scrolls) when a piece above it needs its room.
 const CARD_MIN_H := 120.0
 
@@ -144,6 +147,7 @@ static func find_spot(size: Vector2, preferred: Vector2, safe: Rect2, blockers: 
 ##   legend             the lens legend (UX-7, §4.0), bottom left of the safe area, in the left column the map is framed beside, under the
 ##                      notice and the guide; beside the column only when the column can't also hold a card's least height
 ##   card               (with a legend in the column: docked on top of it)
+##   armies             the Armies panel (playtest note 1), top right of the safe area, under the opponent plaque
 ##   hover              the move forecast, along the bottom of the safe area to the right of the card
 static func arrange(viewport: Vector2, pieces: Dictionary, chronicle_open: bool = false) -> Dictionary:
 	var safe := safe_area(viewport, chronicle_open)
@@ -184,6 +188,8 @@ static func arrange(viewport: Vector2, pieces: Dictionary, chronicle_open: bool 
 			"guide":
 				if rects.has("notice"):
 					preferred = Vector2(safe.position.x + GAP, (rects["notice"] as Rect2).end.y + GAP)
+			"armies":
+				preferred = Vector2(safe.end.x - GAP - size.x, safe.position.y + GAP)
 			"hover":
 				var x: float = (rects["card"] as Rect2).end.x + GAP if rects.has("card") else safe.position.x + GAP
 				size.x = minf(size.x, safe.end.x - GAP - x)

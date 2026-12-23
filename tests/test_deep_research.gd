@@ -477,7 +477,7 @@ func test_the_clans_own_rules() -> void:
 	a2.units[0].current_hp = 1
 	assert_true(DeepResearch.heal_step(licked, CLANS, {a2.id: true}, {}).is_empty(), "an army that fought and did not win heals nothing")
 	DeepResearch.heal_step(licked, CLANS, {a2.id: true}, {a2.id: true})
-	assert_eq(a2.units[0].current_hp, 1 + maxi(1, mx / 5), "a winner heals a fifth")
+	assert_eq(a2.units[0].current_hp, 1 + maxi(1, mx / 10), "a winner heals a tenth more")
 	var cap := s.find_province(f.capital)
 	var raid := _with(s, [_c("Raiding Parties")], CLANS)
 	assert_eq(int(AscensionRules.capture_gold(raid, CLANS, cap).times), 2)

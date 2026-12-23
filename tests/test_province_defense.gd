@@ -203,22 +203,23 @@ func test_it_grows_a_level_every_few_quiet_turns_up_to_the_natural_level() -> vo
 	var s := _game()
 	_own(s, "westwatch", CROWN, 0)
 	var seen := []
-	for i in DefenseData.GROW_TURNS * DefenseData.NATURAL + 2:
+	for i in DefenseData.GROW_TURNS * 2 + 2:
 		s = _turn(s).new_state
 		seen.append(s.find_province("westwatch").defense)
 	assert_eq(seen[DefenseData.GROW_TURNS - 2], 0)
 	assert_eq(seen[DefenseData.GROW_TURNS - 1], 1)
-	assert_eq(seen[DefenseData.GROW_TURNS * 2 - 1], 2)
+	assert_eq(seen[DefenseData.GROW_TURNS * 2 - 1], mini(2, DefenseData.NATURAL))
 	assert_eq(seen.back(), DefenseData.NATURAL, "and no further by itself")
 
 
 func test_the_card_says_when_it_grows() -> void:
 	var s := _game()
-	var p := _own(s, "westwatch", CROWN, 1)
+	var low := DefenseData.NATURAL - 1
+	var p := _own(s, "westwatch", CROWN, low)
 	p.defense_wait = DefenseData.GROW_TURNS - 1
 	assert_eq(DefenseRules.turns_to_grow(s, p), 1)
-	assert_eq(DefenseRules.next_level(s, p), 2)
-	assert_eq(DefenseRules.line(s, p), "Watch 1 of %d · 2 next turn" % DefenseData.CAP)
+	assert_eq(DefenseRules.next_level(s, p), low + 1)
+	assert_eq(DefenseRules.line(s, p), "Watch %d of %d · %d next turn" % [low, DefenseData.CAP, low + 1])
 	p.defense = DefenseData.NATURAL
 	p.defense_wait = 0
 	assert_eq(DefenseRules.line(s, p), "Watch %d of %d" % [DefenseData.NATURAL, DefenseData.CAP])
@@ -293,13 +294,13 @@ func test_the_order_is_queued_priced_and_saved_like_any_paid_order() -> void:
 
 # --- each faction's own -----------------------------------------------------------------------------------
 
-func test_each_faction_names_its_levy_and_gives_it_its_basic_troops_trait() -> void:
+func test_each_faction_names_its_levy_and_they_fight_the_same() -> void:
 	for fid in DefenseData.LEVIES:
 		var ut := DefenseRules.unit_type(fid)
 		assert_eq(ut.hp, int(DefenseData.STATS.hp))
 		assert_eq(ut.trait_id, String(DefenseData.LEVIES[fid].trait))
-		assert_true(AutoBattleResolver.TRAIT_TEXT.has(ut.trait_id), "%s is a trait the battle knows" % ut.trait_id)
-		assert_eq(ut.trait_id, String(FactionData.row(fid).unit_types[0].trait), "the levy fights as the faction's basic troop does")
+		assert_true(ut.trait_id.is_empty() or AutoBattleResolver.TRAIT_TEXT.has(ut.trait_id), "'%s' is no trait or one the battle knows" % ut.trait_id)
+		assert_false(String(DefenseData.LEVIES[fid].name).is_empty(), "it has its own name")
 		assert_eq(ut.attack % 2, 1, "odd attack (FactionData's breakpoint rule)")
 		assert_eq(ut.defense % 4, 0)
 
@@ -308,16 +309,16 @@ func test_each_faction_names_its_levy_and_gives_it_its_basic_troops_trait() -> v
 
 func test_the_march_forecast_names_the_levy_and_gives_odds_against_it() -> void:
 	var s := _game()
-	_own(s, "westwatch", CROWN, DefenseData.NATURAL)
+	_own(s, "westwatch", CROWN, 2)
 	var raider := _army(s, CLANS, "stonegate", 2)
 	var fc := Forecast.move(s, CLANS, MoveOrder.new(raider.id, "westwatch"))
 	assert_true(fc.ok)
-	assert_true(String(fc.text).contains("the Westwatch Watch (%d levies)" % DefenseData.NATURAL), fc.text)
+	assert_true(String(fc.text).contains("the Westwatch Watch (%d levies)" % 2), fc.text)
 	assert_true(fc.enemy_present, "there is someone to fight")
 	assert_false(fc.would_capture, "no longer a free capture")
 	var odds := Forecast.battle_odds(s, CLANS, [raider.id], "westwatch")
 	assert_true(odds.ok)
-	assert_eq(int(odds.levy), DefenseData.NATURAL)
+	assert_eq(int(odds.levy), 2)
 	s.find_province("westwatch").defense = 0
 	assert_true(Forecast.move(s, CLANS, MoveOrder.new(raider.id, "westwatch")).would_capture, "with no levy it is the free capture it was")
 	assert_false(Forecast.battle_odds(s, CLANS, [raider.id], "westwatch").ok)
@@ -393,14 +394,17 @@ func _plan(s: GameState, fid: String) -> Array:
 func test_the_computer_raises_a_threatened_province_and_not_a_safe_one() -> void:
 	var s := _game()
 	assert_true(_plan(s, CROWN).filter(func(o): return o is DefendOrder).is_empty(), "no enemy near: nothing raised")
-	_own(s, "westwatch", CROWN, 1)
-	_army(s, CLANS, "stonegate", 3)
+	_own(s, "westwatch", CROWN, DefenseData.CAP - 1)  # one more makes a levy a lone raider can't be sure of
+	var raiders := _army(s, CLANS, "stonegate", 1)
 	var raises := _plan(s, CROWN).filter(func(o): return o is DefendOrder)
 	assert_false(raises.is_empty(), "an enemy army next to land no army holds")
 	assert_true(raises.size() <= int(AIPlayer.DEFENSE_RAISES.normal))
 	assert_eq(raises[0].province, "westwatch", "the nearest threat first")
 	var r := _turn(s, {CROWN: _plan(s, CROWN)})
 	assert_true(_events(r, "order_rejected").is_empty(), "every order it gives is one the turn accepts: %s" % [_events(r, "order_rejected")])
+	for i in 9:
+		raiders.units.append(Unit.new(s.find_faction(CLANS).unit_types[0], CLANS))
+	assert_true(_plan(s, CROWN).filter(func(o): return o is DefendOrder).is_empty(), "against a host a levy would only die: the gold goes to troops")
 	var off := GameState.create(7, [CROWN, CLANS], {}, {}, [])
 	off.find_province("westwatch").owner = CROWN
 	_army(off, CLANS, "stonegate", 3)
@@ -424,16 +428,18 @@ func test_the_computer_counts_a_levy_before_it_walks_in() -> void:
 
 func test_the_shield_on_the_map_says_the_level_and_what_it_will_be() -> void:
 	var s := _game()
-	var p := _own(s, "westwatch", CROWN, 1)
+	var low := DefenseData.NATURAL - 1
+	var p := _own(s, "westwatch", CROWN, low)
 	p.defense_wait = DefenseData.GROW_TURNS - 1
 	var chip := DefenseChip.make(s, "westwatch", CROWN)
-	assert_eq(chip.label.text, "1 > 2", "it grows next turn")
+	assert_eq(chip.label.text, "%d > %d" % [low, low + 1], "it grows next turn")
 	assert_true(chip.tooltip_text.contains("%d gold" % DefenseData.COST))
 	chip.free()
 	p.defense_wait = 0
 	chip = DefenseChip.make(s, "westwatch", CROWN, 1)
-	assert_eq(chip.label.text, "1 > 2", "a raise is queued")
+	assert_eq(chip.label.text, "%d > %d" % [low, low + 1], "a raise is queued")
 	chip.free()
+	p.defense = 1
 	chip = DefenseChip.make(s, "westwatch", CLANS)
 	assert_eq(chip.label.text, "1", "a rival is shown what stands there now")
 	chip.free()
@@ -481,12 +487,17 @@ func test_the_codex_says_it_in_one_line_first() -> void:
 # --- the switch ---------------------------------------------------------------------------------------------
 
 func test_new_games_play_it_by_the_one_switch_and_older_configs_do_not() -> void:
-	assert_true(DefenseRules.DEFAULT, "on, on this branch")
 	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
 	assert_eq(screen.defense_on(), DefenseRules.DEFAULT, "the screen starts as the switch says")
 	assert_eq(screen.config().get("defense", false), DefenseRules.DEFAULT)
 	screen.set_defense(false)
 	assert_false(screen.config().has("defense"), "off, the config is what it always was")
+	for mode in ["off", "levies", "strong", "delay"]:
+		screen.set_defense_mode(mode)
+		var picked: Dictionary = screen.config()
+		assert_eq(NewGameScreen.mode_of(picked), mode, "the picker's choice reaches the game's config")
+		assert_eq(picked.get("defense_strong", false), mode == "strong")
+		assert_eq(picked.get("defense_delay", false), mode == "delay")
 	screen.free()
 	assert_eq(NewGameScreen.quick_start_config().get("defense", false), DefenseRules.DEFAULT, "Quick start too")
 	var config := {"players": [CROWN, CLANS], "seed": 3}
@@ -496,3 +507,121 @@ func test_new_games_play_it_by_the_one_switch_and_older_configs_do_not() -> void
 	assert_true(s.defense)
 	var session := GameSession.new(s, [CROWN, CLANS], 3)
 	assert_eq(SaveGame.config_for(session, 3).get("defense"), true, "a rematch keeps it")
+
+
+# --- design B, off by default: a beaten levy delays the capture a turn ----------------------------------------
+
+func _delay_game() -> GameState:
+	var s := _game({"defense_delay": true})
+	assert_true(DefenseRules.delays(s))
+	return s
+
+
+func test_design_b_is_off_unless_asked_for() -> void:
+	var s := _game()
+	assert_false(s.defense_delay)
+	assert_false(s.to_dict().has("defense_delay"))
+	assert_eq(DefenseRules.cap(s, s.find_province("westwatch")), DefenseData.CAP)
+	assert_false(GameState.create(7, [CROWN, CLANS], {"defense_delay": true}, {}, []).defense_delay, "never without province defense itself")
+
+
+func test_design_b_beating_a_levy_contests_the_province_and_takes_it_a_turn_later() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var r := _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]})
+	var p: Province = r.new_state.find_province("westwatch")
+	assert_eq(p.owner, CROWN, "beaten, not taken")
+	assert_eq(DefenseRules.contester(r.new_state, p), CLANS)
+	assert_eq(_events(r, "province_contested").size(), 1)
+	assert_true(_events(r, "captured").is_empty())
+	assert_eq(TurnResolver.income_of(r.new_state, CROWN).by_province.get("westwatch", 0), p.income, "the owner still earns it")
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(r.new_state.to_dict())), [])
+	assert_eq(JSON.stringify(back.to_dict()), JSON.stringify(r.new_state.to_dict()), "it saves and loads")
+	var report := {"events": r.events, "turn": r.new_state.current_turn}
+	var theirs: Array = ChronicleModel.build(report, r.new_state, CLANS).filter(func(c): return String(c.headline).contains("not yours yet"))
+	assert_eq(theirs.size(), 1, "the winner's battle card carries it")
+	assert_true(String(theirs[0].headline).contains("not yours yet"), theirs[0].headline)
+	assert_true(String(theirs[0].detail).begins_with("Yours at the end of turn"), theirs[0].detail)
+	var owners: Array = ChronicleModel.build(report, r.new_state, CROWN).filter(func(c): return String(c.headline).contains("is contested"))
+	assert_eq(owners.size(), 1)
+	assert_true(String(owners[0].detail).begins_with("Drive "), owners[0].detail)
+	assert_eq(String(DefenseRules.check_raise(r.new_state, CROWN, "westwatch").get("code", "")), "contested", "a raise would come too late")
+	var picked := BattleOfTheTurn.pick(r.events, CLANS, r.new_state)
+	assert_true(String(BattleOfTheTurn.highlight(picked, CLANS, r.new_state).result).contains("contested: yours at the end of turn"))
+	assert_true(String(BattleOfTheTurn.highlight(BattleOfTheTurn.pick(r.events, CROWN, r.new_state), CROWN, r.new_state).result).contains("Drive them out"))
+	assert_eq(int(owners[0].rank), int(ChronicleModel.RANKS["needs_you"]), "it needs the owner: top of the list")
+	var chip := DefenseChip.make(r.new_state, "westwatch", CLANS)
+	assert_true(chip != null and chip.label.text.contains("1 turn"), "the plate counts down")
+	chip.free()
+	var r2 := _turn(r.new_state)
+	var p2: Province = r2.new_state.find_province("westwatch")
+	assert_eq(p2.owner, CLANS, "the army stayed: it falls")
+	assert_true(p2.contested.is_empty())
+	assert_eq(String(_events(r2, "captured")[0].cause), "held_a_turn")
+
+
+func test_design_b_the_claim_lapses_when_the_army_leaves_or_is_driven_out() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var after: GameState = _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]}).new_state
+	var left := _turn(after, {CLANS: [MoveOrder.new(host.id, "stonegate")]})
+	assert_eq(left.new_state.find_province("westwatch").owner, CROWN, "it marched off: nothing lost but the levy")
+	assert_true(left.new_state.find_province("westwatch").contested.is_empty())
+	var relief := _army(after, CROWN, "crownkeep", 14)
+	var driven := _turn(after, {CROWN: [MoveOrder.new(relief.id, "westwatch")]})
+	var p: Province = driven.new_state.find_province("westwatch")
+	if driven.new_state.find_army(host.id) == null:
+		assert_eq(p.owner, CROWN, "the owner came back and won")
+		assert_true(p.contested.is_empty())
+
+
+func test_design_b_open_land_stops_at_the_natural_level_and_a_fort_does_not() -> void:
+	var s := _delay_game()
+	var open := _own(s, "westwatch", CROWN, DefenseData.NATURAL)
+	assert_false(open.has_fort or open.is_capital)
+	assert_eq(DefenseRules.cap(s, open), DefenseData.NATURAL)
+	assert_eq(String(DefenseRules.check_raise(s, CROWN, "westwatch").get("code", "")), "defense_full")
+	var cap := s.find_province(s.find_faction(CROWN).capital)
+	assert_eq(DefenseRules.cap(s, cap), DefenseData.CAP)
+	assert_true(DefenseRules.check_raise(s, CROWN, cap.id).is_empty())
+
+
+func test_design_b_the_computer_stays_to_take_what_it_contests() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var after: GameState = _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]}).new_state
+	var moves := _plan(after, CLANS).filter(func(o): return o is MoveOrder and o.army_id == host.id)
+	assert_true(moves.is_empty(), "it holds where it stands")
+	var fc := Forecast.move(s, CLANS, MoveOrder.new(host.id, "westwatch"))
+	assert_true(String(fc.text).contains("contested"), fc.text)
+
+
+func test_design_b_a_fort_is_not_delayed_twice() -> void:
+	var s := _delay_game()
+	var p := _own(s, "westwatch", CROWN, 1)
+	assert_true(DefenseRules.delay_line(s, p).contains("contested"))
+	p.fort_level = 1
+	assert_eq(DefenseRules.delay_line(s, p), "", "its walls are the delay: beating the levy inside takes it")
+
+
+# --- stronger levies, off by default ---------------------------------------------------------------------------
+
+func test_stronger_levies_are_off_unless_asked_for_and_then_a_full_levy_stops_a_small_raid() -> void:
+	assert_false(_game().defense_strong)
+	var s := _game({"defense_strong": true})
+	assert_true(DefenseRules.strong(s))
+	_own(s, "westwatch", CROWN, DefenseData.CAP)
+	var levy := DefenseRules.levy(s, "westwatch")
+	assert_eq(levy.units[0].type.hp, int(DefenseData.STRONG_STATS.hp))
+	assert_eq(DefenseRules.levy(_game(), s.find_faction(CROWN).capital).units[0].type.hp, int(DefenseData.STATS.hp), "the plain levy is unchanged")
+	var raiders := _army(s, CLANS, "stonegate", 2)
+	var odds := Forecast.battle_odds(s, CLANS, [raiders.id], "westwatch")
+	assert_true(float(odds.win_rate) < 0.2, "two raiders lose to a full levy: %s" % odds.win_rate)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())), [])
+	assert_true(back.defense_strong, "it saves and loads")

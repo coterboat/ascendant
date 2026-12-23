@@ -160,6 +160,44 @@ static func wrap_text(text: String, width: int = WRAP) -> String:
 	return "\n".join(lines)
 
 
+## Playtest note 5 (12-22): no hover is taller than the window. `text` (already wrapped) cut to `max_lines` lines, the last one saying
+## where the rest is; returned as it is when it fits. MAX_LINES is the most any forecast's hover may be.
+const MAX_LINES := 14
+const CUT_LINE := "… The rest is in the Codex: right-click, or F1."
+
+
+static func capped(text: String, max_lines: int = MAX_LINES) -> String:
+	var lines := text.split("\n")
+	if lines.size() <= max_lines:
+		return text
+	var kept := Array(lines.slice(0, max_lines - 1))
+	while not kept.is_empty() and String(kept[kept.size() - 1]).strip_edges().is_empty():
+		kept.pop_back()
+	kept.append(CUT_LINE)
+	return "\n".join(kept)
+
+
+## A unit type's name for a count of `n`: the roster's names are plural ("Fangthrowers", "Crossbowmen"), so one of them is "1
+## Fangthrower", "1 Crossbowman". Any other count, and a name that is not a plural, is returned as it is.
+static func unit_count(n: int, name: String) -> String:
+	var one := name
+	if n == 1:
+		if name.ends_with("men"):
+			one = name.substr(0, name.length() - 3) + "man"
+		elif name.ends_with("s") and not name.ends_with("ss"):
+			one = name.substr(0, name.length() - 1)
+	return "%d %s" % [n, one]
+
+
+## capped(), for a hover that ends with its codex link (CodexLink.with_link's last paragraph): the link is kept and the rest is cut.
+static func capped_keep_link(text: String, max_lines: int = MAX_LINES) -> String:
+	var at := text.rfind("\n\nCodex:")
+	if at < 0:
+		return capped(text, max_lines)
+	var tail := text.substr(at)
+	return capped(text.substr(0, at), max_lines - tail.split("\n").size() + 1) + tail
+
+
 ## Title plus wrapped description, for labels that explain a fact rather than a number.
 ## Newcomer round 7 (a report listing Combwardens read "Pall (Wickwardens)" on hover): a trait's codex title with the unit in brackets
 ## swapped for the names its holders go by now (`names`; a transformation renames a unit): "Pall (Combwardens)". The title as it is when
@@ -190,8 +228,9 @@ static func _unit_trait(state: GameState, faction_id: String, unit_type_id: Stri
 		for ut in f.unit_types:
 			if ut.id == unit_type_id:
 				return ut.trait_id
-		if f.commander_type != null and f.commander_type.id == unit_type_id:
-			return f.commander_type.trait_id
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == unit_type_id:
+				return kind.trait_id
 	var sm := MagicRules.summon_data(unit_type_id)
 	if not sm.is_empty():
 		return String(sm.get("trait", ""))

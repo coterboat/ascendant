@@ -173,7 +173,7 @@ const TREES := {
 	},
 	"beasts": {
 		"common": [
-			{"id": "d_beasts_lick_wounds", "name": "Lick Wounds", "step": "common", "road": "", "grants": [], "effects": {"heal_win_div": 5}, "short": "Winners heal a fifth", "text": "At the end of a turn in which an army of yours won a battle, each wounded regular unit in it heals a fifth of its maximum hit points.", "spine": "mending"},
+			{"id": "d_beasts_lick_wounds", "name": "Lick Wounds", "step": "common", "road": "", "grants": [], "effects": {"heal_win_div": 10}, "short": "Winners heal more", "text": "At the end of a turn in which an army of yours won a battle, each wounded regular unit in it heals a tenth of its maximum hit points more (on top of The Pack Feeds, in a game with resting and mending).", "spine": "mending"},
 			{"id": "d_beasts_living_off_the_land", "name": "Living off the Land", "step": "common", "road": "", "grants": [], "effects": {"fort_recruits": 1}, "short": "Forts recruit 1 more", "text": "Every fort of yours takes 1 more recruit a turn.", "spine": "supply"},
 			{"id": "d_beasts_many_chiefs", "name": "Many Chiefs", "step": "common", "road": "", "grants": [], "effects": {"commander_cost": -10, "commander_fort_level": 1}, "short": "Cheaper chiefs", "text": "A Warchief costs 10 gold less and can be hired at a palisade.", "spine": "command"},
 			{"id": "d_beasts_crows_and_runners", "name": "Crows and Runners", "step": "common", "road": "", "grants": [], "effects": {"army_sight": 2}, "short": "Armies see further", "text": "Under fog of war, every army of yours sees two provinces out.", "spine": "watch"},

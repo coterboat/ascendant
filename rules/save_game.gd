@@ -218,14 +218,26 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 	for key in ["paths", "sieges", "magic", "fog", "independents"]:
 		if state.get(key) == true:
 			config[key] = true
+	if not state.neutrals.is_empty():
+		config["neutrals"] = state.neutrals  # 12-22: the set of neutral holders the game was made with
 	if not state.harvest.is_empty():
 		config["harvest"] = state.harvest  # 12-22: the harvest design the game plays
+	if not state.healing.is_empty():
+		config["healing"] = state.healing  # 12-23: resting and mending
+	if not state.upkeep.is_empty():
+		config["upkeep"] = state.upkeep
 	if state.land_win:
 		config["land_win"] = true
+	if state.officers:
+		config["officers"] = true  # 12-22: a rematch keeps hired commanders
 	if not state.pace.is_empty():
 		config["pace"] = state.pace  # 12-22: a rematch plays the same pace (no key: Quick)
 	if state.defense:
 		config["defense"] = true  # 12-22: province defense
+	if state.defense_delay:
+		config["defense_delay"] = true
+	if state.defense_strong:
+		config["defense_strong"] = true
 	if state.deep_research:
 		config["deep_research"] = true  # 12-22: Research: Deep
 	if state.oath_track:

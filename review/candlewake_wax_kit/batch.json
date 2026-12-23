@@ -1,0 +1,42 @@
+{
+  "batch": "candlewake_wax_kit",
+  "title": "Candlewake wax kit: the painted pieces of the melting interface (lip, side run, foot curtain, long drip, pool, corner slump)",
+  "items": [
+    {
+      "id": "candlewake_wax_corner_slump",
+      "kind": "image",
+      "label": "candlewake wax corner slump",
+      "file": "candlewake_wax_corner_slump.png"
+    },
+    {
+      "id": "candlewake_wax_foot_curtain",
+      "kind": "image",
+      "label": "candlewake wax foot curtain",
+      "file": "candlewake_wax_foot_curtain.png"
+    },
+    {
+      "id": "candlewake_wax_long_drip",
+      "kind": "image",
+      "label": "candlewake wax long drip",
+      "file": "candlewake_wax_long_drip.png"
+    },
+    {
+      "id": "candlewake_wax_pool",
+      "kind": "image",
+      "label": "candlewake wax pool",
+      "file": "candlewake_wax_pool.png"
+    },
+    {
+      "id": "candlewake_wax_side_run",
+      "kind": "image",
+      "label": "candlewake wax side run",
+      "file": "candlewake_wax_side_run.png"
+    },
+    {
+      "id": "candlewake_wax_top_lip",
+      "kind": "image",
+      "label": "candlewake wax top lip",
+      "file": "candlewake_wax_top_lip.png"
+    }
+  ]
+}

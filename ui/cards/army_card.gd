@@ -98,19 +98,7 @@ static func header_parts(st: GameState, a: Army) -> Array:
 ## The indexes (in orders.orders()) of the orders this army owns: its move, its cast and its sally. A storm is the fort's, not
 ## the army's, and shows in the fort panel.
 func order_indexes(a: Army) -> Array:
-	var out := []
-	if orders == null:
-		return out
-	var list := orders.orders()
-	for i in list.size():
-		var o = list[i]
-		if (o is MoveOrder or o is CastOrder) and o.army_id == a.id:
-			out.append(i)
-		elif o is SiegeOrder and o.is_sally() and o.army_id == a.id:
-			out.append(i)
-		elif o is MusterOrder and (o.from_army == a.id or o.to_army == a.id or orders.muster_forms(i) == a.id):
-			out.append(i)  # ARM-1: the muster that formed, merged or changed this army
-	return out
+	return ArmyRoster.order_indexes(orders, a.id)  # the Armies panel and the board's order pips read the same list
 
 
 func _build() -> void:
@@ -143,9 +131,10 @@ func _build_gone() -> void:
 	var name := TurnReportText.army_name(state, target, viewing_faction_id)
 	var number := int(into.number)
 	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
-	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
-		name, number, name, RulerRules._cap(name), number],
-		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+	# Playtest note 10: merged at once, and said so. It read "merges ... when the turn ends ... it can't march on its own this turn".
+	var line := add_text("Merged into %s (order %d in your tray): they are one army now. Give %s its march and everyone goes. To keep them apart, cancel order %d from its token in the tray." % [
+		name, number, name, number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army. It shows on the board at once and costs no turn: the army they became can march this turn. The tray's token %d takes it back until you end the turn." % number),
 		UiPalette.TEXT_PRIMARY)
 	line.name = "MergedLine"
 	link_key(line, "muster")
@@ -194,6 +183,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	who.max_lines_visible = MEMBERS_LINES
 	who.text = members_line(state, a, who.get_theme_font("font"), 15, MEMBERS_W)
+	_add_leader(a, box)  # 12-22: who leads it, in a game with hired commanders
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
@@ -202,11 +192,14 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
+	if mine and orders != null:
+		strip.show_mending(orders.mend_entry(a.id))  # playtest note 7: where each bar will be next turn, with the orders as they stand
 	box.add_child(strip)
 	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 
 	if a.ruler == null:
 		_add_stats(a, box)
+		_add_rest_line(a, box)  # 12-23: what it mends this turn, or why it doesn't
 		_add_flame_line(a, box)  # newcomer round 6: the flame on the card, not only in a march forecast
 		if mine:
 			_add_other_armies(a, box)  # ARM-1: Armies here, right under the portraits, so a drag never has to scroll
@@ -302,6 +295,23 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## 12-23 (MendRules): on a card of ours with wounded in it, what they regain by the end of this turn with the orders as they stand, from every
+## source, and why; the reason alone where they don't.
+func _add_rest_line(a: Army, box: Control) -> void:
+	if a.owner != viewing_faction_id or not MendRules.on(state):
+		return
+	var f := MendRules.forecast_army(state, a.owner, a.id, orders.orders() if orders != null else [])
+	if f.is_empty() or not f.fighters.any(func(x): return int(x.before) < int(x.max)):
+		return
+	var n: Array = f.fighters.filter(func(x): return int(x.heal) > 0)
+	var line := add_text(("No healing: %s" % String(f.why)) if (not bool(f.battle) and n.is_empty()) else String(f.why) if bool(f.battle) else "Mends %d hit points by next turn. %s" % [
+		n.reduce(func(t, x): return t + int(x.heal), 0), f.why], "", UiPalette.POSITIVE if not bool(f.battle) and not n.is_empty() else UiPalette.TEXT_SECONDARY, box)
+	line.name = "RestLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = TooltipText.plain("Rest", RulesCodex.text(MendRules.CODEX))
+	CodexLink.attach(line, MendRules.CODEX, map.request_codex)
 
 
 ## Newcomer round 7 (facing the Candlewake: their flame was never visible to an opponent): a rival army that keeps a flame says it on its
@@ -900,3 +910,38 @@ func _build_stand_in(a: Army) -> void:
 			TooltipText.plain("Seeing them exactly", RulesCodex.text("sight")), UiPalette.TEXT_SECONDARY, box)
 		how.name = "SeeExactly"
 		link(how, "vision")
+
+
+## 12-22 (docs/cloud-run-1222-commanders.md): who leads this army, on its own line under its members, in a game with hired commanders
+## (nothing in any other game): "Led by Ser Aldric Vane, Knight Captain" in gilt, "Led by King Corvane I" for a ruler's army, or "No
+## commander: hire one where you recruit" for an army without. The hover says what the leader gives.
+func _add_leader(a: Army, box: Control) -> void:
+	if not OfficerRules.in_play(state):
+		return
+	var text := OfficerRules.led_by(a, RulerRules.current_name(state, a.owner) if a.ruler != null else "")
+	var tip := ""
+	var colour := UiPalette.GILT
+	var ruler_army := OfficerRules.leading_ruler(state, a)
+	if a.ruler != null:
+		var led := OfficerRules.ruler_led(state, a.owner)
+		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
+		tip = OfficerRules.ruler_rule()
+	elif ruler_army != null:
+		text = "Led by %s" % RulerRules.current_name(state, a.owner)
+		tip = OfficerRules.ruler_rule()
+	elif a.commander != null:
+		tip = "%s. %s %s" % [RecruitSection.hire_line(a.commander.type), OfficerRules.trait_text(a.commander.type.trait_id), OfficerRules.line(a.commander.type.id)]
+	else:
+		text = "No commander"
+		colour = UiPalette.TEXT_SECONDARY
+		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
+	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	if not leads.is_empty():
+		text += " · " + leads
+		tip += " " + OfficerRules.command_rule()
+		if leads.contains("morale in battle"):
+			colour = UiPalette.NEGATIVE.lightened(0.25)
+	var l := add_text(text, TooltipText.plain(text, tip), colour, box)
+	l.name = "ArmyLeader"
+	l.add_theme_font_size_override("font_size", 15)
+	link(l, OfficerRules.CODEX)

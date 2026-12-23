@@ -203,7 +203,7 @@ static func _destination(orders: Array, board: GameState, faction: Faction, ut: 
 		if SiegeRules.is_engine(ut):
 			fits = SiegeRules.can_carry(a)
 		elif ut.is_commander:
-			fits = fits and a.commander == null
+			fits = fits and a.commander == null and OfficerRules.leading_ruler(board, a) == null  # 12-22: not the army the ruler leads
 		if fits:
 			return {"id": a.id, "name": TurnReportText.army_name(board, a.id, faction.id), "new": false}
 	var next := String(board.peek_army_ids(faction.id, 1)[0])

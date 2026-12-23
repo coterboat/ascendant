@@ -590,6 +590,9 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 	var ruler := RulerRules.ruler_army(state, faction_id)
 	if held and ruler != null and ruler.location == f.capital:
 		court = int(r.court)
+	var prize := NeutralRules.research_part(state, faction_id)  # the neutrals lane's prize provinces pay on a deep tree too
+	if not prize.is_empty():
+		parts.append(prize)
 	parts.append({"key": "court", "name": "Your ruler holds court", "value": court,
 		"note": "%d while your ruler ends the turn in your capital" % int(r.court) if court > 0
 			else "your ruler is not in your capital: %d a turn while it is" % int(r.court)})

@@ -9,9 +9,15 @@ class_name RulesCodex
 
 ## CW-3: the Candlewake's mark (MarkData), whose numbers the Wake's entry reads.
 const _WAKE_ROW := MarkData.ROWS.candlewake
+const _LEVERS := MendData.LEVERS  # 12-23: the levers of resting
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
+## 12-22: the hired commanders' kinds (OfficerData), whose prices "hired_commanders" reads.
+const _CROWN_KINDS := OfficerData.KINDS.kingdom
+const _CLANS_KINDS := OfficerData.KINDS.beasts
+const _WAKE_KINDS := OfficerData.KINDS.candlewake
+const _COMMAND_RULE := "Every leader commands so many units: a cheap commander %d," % OfficerData.COMMAND_CHEAP + " the usual kind %d," % OfficerData.COMMAND_USUAL + " the dear kind %d," % OfficerData.COMMAND_DEAR + " a ruler %d." % OfficerData.COMMAND_RULER + " Leaders fighting on one side add theirs together, and a side with no leader commands %d." % OfficerData.COMMAND_NONE + " Every %d units beyond that cost the side 1 morale in battle," % OfficerData.COMMAND_STEP + " at most %d. Two led armies are steadier than one great stack under one leader." % OfficerData.COMMAND_MAX
 
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
 const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
@@ -222,7 +228,7 @@ const ENTRIES := {
 			+ " Raise defense on a province's card adds a level for %d gold," % DefenseData.COST
 			+ " one level a turn in each province, up to %d. It is paid with your recruits, from the same gold, and stands from the next turn." % DefenseData.CAP
 			+ " At a fort, in a game with forts and sieges, it is walls or levy, never both: the levy fights only when no army of yours is there, in the open before the fort, and the walls do nothing for it."
-			+ " Each faction's levy has its own name and the trait of that faction's basic troop; a province's card names it. Mandates and paths leave a levy alone."
+			+ " Each faction's levy has its own name, which a province's card gives, and fights the same. Mandates and paths leave a levy alone."
 			+ " Under fog of war you see a rival province's defense where you see the province; elsewhere its shield shows a question mark, and forecasts assume %d." % DefenseData.NATURAL,
 	},
 	"trait_siege_engine": {
@@ -273,13 +279,49 @@ const ENTRIES := {
 		"title": "Commander",
 		"text": "The leader of an army: the Knight Captain for the Aurel Crown, the Warchief for the Thornmane Clans. An army has at most one, and it is not counted among the army's units. In battle it fights from the back line, so enemies reach it only after every unit in front of it has fallen. While it stands, its side gets extra morale and the commander's own trait: Inspire or Pack Leader.",
 	},
+	# --- 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules). The numbers are OfficerData's.
+	"hired_commanders": {
+		"title": "Hiring commanders",
+		"text": "In a game with Hired commanders (a box on the new game screen) a commander is a named person you hire for gold where you recruit: at your capital, and with forts at any keep or citadel you own. The recruit list has a row for them above the units.\n"
+			+ "One leads each army. An army has one commander or none, and a ruler's army is the ruler alone: no units and no commander join it. An army without a commander moves and fights like any other; it only lacks what a leader gives.\n"
+			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
+			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % OfficerData.OLD_COSTS.knight_captain + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
+			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % OfficerData.OLD_COSTS.warchief + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
+			+ " A third people, where it plays, has its own page.\n"
+			+ "Rulers. Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it; march the ruler alone and they part. An army the ruler leads takes no commander. A ruler still fights in its own rank, and its death costs what it always did.\n"
+			+ "Command. " + _COMMAND_RULE + " An army's card says it: \"Leads 4/6\". The numbers count units, not hit points; commanders, rulers and summoned creatures are not units.\n"
+			+ "The price rises. Your first %d living commanders cost their list price;" % OfficerData.FREE + " every living commander beyond that makes the next one %d gold dearer, and the price's hover shows it." % OfficerData.STEP + " You hire at most %d a turn.\n" % OfficerData.HIRES_A_TURN
+			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
+			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
+	},
+	"hired_commanders_wake": {
+		"faction": "candlewake",
+		"title": "The Candlewake's commanders",
+		"text": "In a game with Hired commanders (see Hiring commanders) the Candlewake hire three kinds: the Pallbearer (%d gold, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick)." % _WAKE_KINDS[1].cost
+			+ " A commander never cools the army it joins, and its own blows don't follow the flame: only the regulars fight at flame minus 1.",
+	},
+	"trait_baggage_train": {
+		"faction": "kingdom",
+		"title": "Baggage Train (the Lord Marshal)",
+		"text": OfficerData.MARCH_TRAITS["Baggage Train"].text + " It works anywhere on the map, in the last steps of the turn. It heals units only: not the Lord Marshal, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_lick_wounds": {
+		"faction": "beasts",
+		"title": "Lick Wounds (the Packmother)",
+		"text": OfficerData.MARCH_TRAITS["Lick Wounds"].text + " A battle on a border counts. It heals units only: not the Packmother, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_trimmed_wick": {
+		"faction": "candlewake",
+		"title": "Trimmed Wick (the Wick-Trimmer)",
+		"text": OfficerData.MARCH_TRAITS["Trimmed Wick"].text + " In the Wick step a quiet turn outside a harbour would drop the flame by 1; under a Wick-Trimmer it stops at %d." % OfficerData.TRIM_FLOOR + " It lifts nothing above that, and it ends when the Wick-Trimmer falls or leaves the army. A trait of the march: it changes no battle.",
+	},
 	"units": {
 		"title": "Units",
 		"text": "The fighters in an army. The Aurel Crown has Spearmen, Crossbowmen and Knights; the Thornmane Clans have Tuskers, Fangthrowers and War Bears. Every kind of unit has hit points, attack, defense, morale and a recruit cost, plus one trait. Hover a unit's line in the side panel, or a recruit button, to see its numbers. Wounds carry over between battles, and a unit that falls is gone for good.",
 	},
 	"stat_hit_points": {
 		"title": "Hit points",
-		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. Units do not heal yet: a wounded unit starts its next battle wounded. A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
+		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. A wounded unit stays wounded until it mends, and it mends slowly, when its army rests (see Rest). A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
 	},
 	"stat_attack": {
 		"title": "Attack",
@@ -323,7 +365,7 @@ const ENTRIES := {
 	},
 	"phase_order": {
 		"title": "How a turn resolves",
-		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
+		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income, and then armies that rested mend; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
 	},
 	"turn_review": {
 		"title": "Review before sealing",
@@ -374,6 +416,18 @@ const ENTRIES := {
 		"text": "In a game with independents, every neutral province starts with a garrison of the Free Holds, local fighters who answer to no ruler. To take the province you must beat its garrison: moving in starts a battle in which the garrison holds the ground, so it gets the province's terrain bonus, and in a game without forts and sieges its fort's too. In a game with forts and sieges a neutral fort's garrison fights you in the open before the fort, so its walls and cover do nothing for it. If you win, the garrison is gone and the province is yours. If you lose, your armies are destroyed like any loser's, the province stays neutral, and the garrison keeps its wounds. A garrison never moves, recruits, heals or takes a province, and it is never a threat to your land."
 			+ " It follows the land: the plains raise a Free Company of Free Spears and Hill Slingers, the hills a Hillguard of slingers behind a few spears, and the forests the Wildkin, unaligned beastfolk of the deep woods. A province earning up to 6 gold holds 3 units, 7 to 8 gold holds 4, and 9 or more holds 5; from 8 gold a Hold Captain leads it."
 			+ " Every garrison is public knowledge, even under fog of war, and the move preview gives your odds against it. With Sworn Vassals, a province that swears fealty brings no fight: its garrison lays down its arms and goes home.",
+	},
+	# 12-22 (docs/cloud-run-1222-neutrals.md): the numbers are NeutralData's; tests/test_neutrals.gd checks they match (a constant
+	# here can't read that class, as with the entry above).
+	"neutrals": {
+		"title": "Kinds of neutral holder",
+		"text": "In a game made with Neutrals set to Varied or Shuffled, the Free Holds come in five kinds. Each has its own fighters and one trait: what its garrison does between your attacks. None of them ever moves, recruits or takes land, and a beaten garrison is gone for good, whatever its kind."
+			+ " A Free Hold keeps its wounds, as always, so it can be worn down over several attacks. A Toll Company hits hard and breaks easily; while it stands, each province next to it pays its owner 2 gold less (Toll). A Wildkin Den licks its wounds: its living fighters are whole again at each turn's end, but its fallen stay fallen. A Hearth Town, which sits on a neutral fort, is helped by its neighbours: one fallen fighter returns at each turn's end (Hearth League), never its captain. A Noonwatch guards a Noonmark and stands again: at each turn's end its wounded are whole and its fallen are back, the captain too, so only one battle that beats it outright takes it. It never swears fealty, so Sworn Vassals passes it by."
+			+ " Strength is shown as 1 to 4 on the province's plate and card before you commit: 1 a small force can take, 2 takes a real army, 3 a strong army, 4 a built-up host. The move preview gives your real odds, as against any garrison. Varied places the kinds by the map's shape, the same on every player's side: the Noonmark where rivals are equally far, a Hearth Town on every other neutral fort, a Toll Company on the poorest province beside a capital, a Wildkin Den in the richest forest away from the capitals. Shuffled deals them from the game's seed instead, still the same on every side.",
+	},
+	"noonmarks": {
+		"title": "Noonmarks: the prize provinces",
+		"text": "A Noonmark is a province worth far more than its neighbours. Whoever owns it earns 4 more gold each turn and, in a game with paths, 2 more research; a High Noonmark pays 8 gold and 4 research. The bonus goes to the owner at the turn's end like any income, and moves with the province if a rival takes it. A Noonmark starts under a Noonwatch, the strongest neutral garrison there is (13 fighters and a Hold Captain; 18 at a High Noonmark), which stands again whole at every turn's end, so a starting army cannot take one and wearing it down does not work: it takes one built-up army. When a Noonmark changes hands, everyone is told in the turn report and the Chronicle. See Kinds of neutral holder.",
 	},
 	# The battle_* entries state AutoBattleResolver's rules, with its numbers taken from its constants.
 	"battle_rounds": {
@@ -602,6 +656,30 @@ const ENTRIES := {
 		"title": "New lands",
 		"text": "On the new game screen, Map offers a New land for two and a New land for three: a map made from the game's seed. Every player gets the same share of it: the land is one part repeated, mirrored for two players or turned round the middle for three, so each capital has the same terrain, forts, gold and roads around it. Rival capitals are always 5 or 6 moves apart. A small picture shows the land before you start, and New seed makes another. The same seed always makes the same land, so to give a friend yours, give them the seed. A game made on a new land saves and loads like any other."
 	},
+	# 12-23: rules/mend_rules.gd, data/mending.gd
+	"rest": {
+		"title": "Rest",
+		"text": "In a turn an army neither marches nor fights, it rests, and each of its wounded units and its commander mend: %d%% of their full health in a fort of yours," % MendData.FORT_PCT
+			+ " and the same on your own open land but only every second turn. It is rounded up."
+			+ " So a badly hurt unit needs about six turns in a fort, and twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
+			+ " Everything else that heals adds to this and needs no rest: a ruler's own healing, Mending Light, blessings, Feast of Victory, and the paths' Hallowed Land and Forges."
+			+ " The Free Holds' garrisons never mend. An army's card says how much it will mend this turn with your orders as they stand, or why it won't.",
+	},
+	"rest_surgeons": {
+		"faction": "kingdom",
+		"title": _LEVERS.surgeons.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.surgeons.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.surgeons.pct,
+	},
+	"rest_hunt": {
+		"faction": "beasts",
+		"title": _LEVERS.hunt.name,
+		"text": "The Clans' own way to mend: " + _LEVERS.hunt.text + " Each wounded fighter gets back %d%% of its full health, rounded up. It adds to whatever else heals them, and the battle report says how much it was. See Rest." % _LEVERS.hunt.pct,
+	},
+	"rest_warm_wax": {
+		"faction": "candlewake",
+		"title": _LEVERS.warm_wax.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.warm_wax.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.warm_wax.pct,
+	},
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",
@@ -649,7 +727,7 @@ const ENTRIES := {
 	},
 	"ruler_healing": {
 		"title": "Ruler healing",
-		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders do not heal on their own; only Mending Light and Feast of Victory heal them. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
+		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders mend more slowly, and only when their army rests (see Rest); Mending Light and Feast of Victory heal them faster. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no rest, ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
 	},
 	"ruler_army": {
 		"title": "The ruler's army",
@@ -1281,11 +1359,11 @@ const ENTRIES := {
 	},
 	"hallowed_land": {
 		"title": "Hallowed Land",
-		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn). Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
+		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn), whether its army marched, fought or rested, and on top of what rest mends. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
 	},
 	"the_forges": {
 		"title": "The Forges",
-		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
+		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full in one turn, even after a march or a battle, where rest alone takes several. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
 	},
 	"wild_spreads": {
 		"title": "The Wild Spreads",
@@ -1659,6 +1737,10 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 
 
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
+## 12-22: whether the game the screens show plays with hired commanders (GameScreen sets it with shown_factions). Display only.
+static var shown_officers: bool = false
+
+
 static func text(id: String) -> String:
 	return text_for(id, shown_factions, shown_map)
 
@@ -1739,6 +1821,13 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
+	if shown_officers:  # 12-22: in a game with hired commanders the old commanders' prices are the tuned ones
+		for kind in OfficerData.OLD_COSTS:
+			for row in FactionData.rows():
+				if String(row.commander.id) == kind:
+					var was := int(row.commander.cost)
+					var now := int(OfficerData.OLD_COSTS[kind])
+					t = t.replace("%s %d" % [row.commander.name, was - was / 5], "%s %d" % [row.commander.name, now - now / 5])
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t

@@ -239,6 +239,8 @@ func _without_temperaments(config: Dictionary) -> Dictionary:
 	out.erase("pace")
 	assert_eq(out.get("defense", false), DefenseRules.DEFAULT, "12-22: Quick start plays province defense when new games do")
 	out.erase("defense")
+	assert_eq(out.get("officers", false), NewGameScreen.OFFICERS_DEFAULT, "12-23 (the play branch): Quick start hires commanders when new games do")
+	out.erase("officers")
 	return out
 
 
@@ -248,7 +250,10 @@ func test_quick_start_picks_two_and_keeps_todays_dice() -> void:
 		a.seed = 1000 + n
 		var b := RandomNumberGenerator.new()
 		b.seed = 1000 + n
-		assert_eq(_without_temperaments(NewGameScreen.quick_start_config(a)), _old_quick_start(b), "seed %d: the preview off, as before" % n)
+		var now := _without_temperaments(NewGameScreen.quick_start_config(a))
+		assert_eq(String(now.get("healing", "")), MendData.default_rules(), "12-23: a new game's wounded mend")
+		now.erase("healing")
+		assert_eq(now, _old_quick_start(b), "seed %d: the preview off, as before" % n)
 	# CW-5: the Candlewake play every default system now, so with the preview on Quick start may seat them; the same dice, the
 	# same config, and every config it gives can be seated.
 	var seated := 0

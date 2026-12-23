@@ -42,6 +42,11 @@ func _init() -> void:
 	name = "ProvinceCard"
 
 
+## "Recruits from turn 9": a captured fort's wait in the fewest words (the plate on the map and the card's button say the same).
+static func recruit_wait_words(wait: Dictionary) -> String:
+	return "Recruits from turn %d" % int(wait.get("from", 0))
+
+
 func _build() -> void:
 	var p: Province = state.find_province(province_id) if state else null
 	if p == null:
@@ -122,6 +127,19 @@ func _add_actions(p: Province) -> void:
 		recruit_button.button_pressed = cards.section_open("recruit")
 		recruit_button.toggled.connect(func(on: bool): cards.open_section("recruit", on))
 		actions.add_child(recruit_button)
+	# Playtest note 9 (12-22, the owner: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."): a fort
+	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
+	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.
+	var wait: Dictionary = SiegeRules.recruit_wait(state, viewing_faction_id, province_id) if can_act else {"turns": 0}
+	if int(wait.turns) > 0:
+		if recruit_button == null:
+			recruit_button = action_button("RecruitButton", "Recruit", "recruit", "", "recruit")
+			actions.add_child(recruit_button)
+		recruit_button.toggle_mode = false
+		recruit_button.disabled = true
+		recruit_button.text = recruit_wait_words(wait)
+		recruit_button.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
+		link_key(recruit_button, "empty_fort")
 	var panel := FortPanel.make(map, province_id, false, cards.section_open("fort"))
 	if panel != null:
 		fort_panel = panel
@@ -189,6 +207,14 @@ func _add_facts(p: Province) -> void:
 				p.name, who, RulesCodex.text("independents")]), UiPalette.TEXT_SECONDARY)
 		garrison_label.name = "GarrisonLabel"
 		link(garrison_label, "independents")
+	# 12-22 (NeutralRules): one line for the kind of holder, its strength and trait, and the province's prize
+	var neutral_line := NeutralRules.line(state, p)
+	if not neutral_line.is_empty():
+		var neutral_key := NeutralRules.PRIZE_CODEX if not p.prize.is_empty() and garrison == null else NeutralRules.CODEX
+		var neutral_label := add_text(neutral_line, TooltipText.plain(RulesCodex.entry(neutral_key).title, "%s\n\n%s" % [NeutralRules.line(state, p, true), RulesCodex.text(neutral_key)]),
+			UiPalette.GILT if not p.prize.is_empty() else UiPalette.TEXT_SECONDARY)
+		neutral_label.name = "NeutralLabel"
+		link_key(neutral_label, neutral_key)
 	# Terrain, capital and fort explain themselves with their codex entries' own words.
 	var terrain_kind := TooltipText.terrain_kind(p.terrain)
 	var terrain_label := add_text("Terrain: %s" % p.terrain.capitalize(), TooltipText.plain("Terrain: %s" % p.terrain.capitalize(),
@@ -263,8 +289,8 @@ func _add_defense_row(p: Province) -> void:
 	defense_label.name = "DefenseLabel"
 	defense_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	link(defense_label, "province_defense")
-	if not own:
-		return
+	if not own or not DefenseRules.contester(state, p).is_empty():
+		return  # contested land: a raise would come too late, so no button
 	var why := "" if ordered else orders.defend_reason(p.id)
 	defend_button = Button.new()
 	defend_button.name = "DefendButton"
@@ -289,7 +315,10 @@ func _defense_text(p: Province, ordered: bool) -> String:
 		return "Defense ? (%s, out of sight)" % name
 	var now := DefenseRules.level(state, p)
 	var next := DefenseRules.next_level(state, p, 1 if ordered else 0)
-	var text := "Defense %d of %d (%s)" % [now, DefenseData.CAP, name]
+	var text := "Defense %d of %d (%s)" % [now, DefenseRules.cap(state, p), name]
+	var by := DefenseRules.contester(state, p)
+	if not by.is_empty():
+		return "%s · contested by %s" % [text, TurnReportText.faction_short(state, by)]
 	return text if next == now or p.owner != viewing_faction_id else "%s · %d next turn" % [text, next]
 
 

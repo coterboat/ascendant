@@ -292,6 +292,41 @@ Same scratch merge (neutrals e0aaf19), same 60 seeds, Varied neutrals. Rows: `do
 - **The Clans' fix carries:** 15.0% to 31.7%. It takes the Crown from 53.3% to 41.7%, still a win or two over the band, and leaves
   the Candlewake at 26.7%. A comparison row: Alex has since chosen a different Clans buff (healing after a won battle).
 
+### Where the Crown's gold comes from (the director's third ask)
+
+The trace now records each seat's income by part every turn. Highnoon, Varied neutrals, Standard, 30 games (scratch merge of
+neutrals e0aaf19; rows `docs/bench-1222/pace/income-parts/`); Noonfork's 12 SMOKE games say the same. Means, gold a turn.
+
+| Highnoon, turn 10 | Crown | Clans | Candlewake |
+|---|---|---|---|
+| provinces held | 6.7 | 6.3 | 6.5 |
+| **income** (a province) | **71.6** (10.6) | **49.8** (7.9) | **53.2** (8.2) |
+| the capital's 12 | 12.0 | 12.0 | 12.0 |
+| the other provinces' own income (each) | 38.5 (6.7) | 34.6 (6.5) | 36.9 (6.7) |
+| Heavy Tithes, +2 a province | 8.9 | 0 | 5.4 |
+| path nodes | 10.2 | 3.2 | 0.2 |
+| Royal Court | 2.0 | | |
+| the Wake | | | -1.4 |
+
+| | Crown | Clans | Candlewake |
+|---|---|---|---|
+| turn 5: income; tithes; path; court; Wake | 47.0; 6.4; 0.6; 2.2; - | 39.1; 0; -0.3; -; - | 32.9; 3.4; 0; -; -4.5 |
+| turn 20: income; tithes; path; court; Wake | 95.4; 11.7; 15.7; 1.4; - | 48.8; 0; 5.4; -; - | 70.7; 7.4; 2.8; -; -1.5 |
+
+- **It is not the land.** A province the Crown holds pays what a province anyone holds pays (6.5-6.7), and at turn 10 all three hold
+  the same number. So it is not what the starting army lets it take.
+- **It is three things stacked on every province:** Heavy Tithes (two of the Crown's three builds carry it; none of the Clans', one
+  of the Candlewake's), its path (Market Charters at tier I, then Tithe of Light or Deep Mines with the Oath: 10 gold by turn 10,
+  16 by turn 20), and Royal Court. Together 21 gold a turn at turn 10 against the Clans' 3 and the Candlewake's 4.
+- **By build, the Crown at turn 10:** Regent's Court 78 (tithes 14.6), Iron Crown 74 (tithes 12.7, court 2), Warrior King 62 (no
+  tithes, court 4.4). The Candlewake's one tithed build earns 70 against 45 for the other two.
+- **The Candlewake start in a hole:** the Wake costs them 4.5 a turn at turn 5, before their Oath turns it.
+- **To stand level at turn 10** a Clans province would need about 2.7 more gold (3.5 counting their slightly smaller land) and a
+  Candlewake province about 2.4. Heavy Tithes on the Clans' two weak builds is +2 on two builds in three, about half of it.
+  Level gold is not level odds, though: on Noonfork the gap is the same (11.8 a province against 8.2 and 7.6) and the game is in
+  band, because the Clans' soldiers are cheaper and the Candlewake raise theirs. What changes on 28 provinces is that everything
+  paid per province grows with the map and the capital's flat 12 does not.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement

@@ -89,7 +89,8 @@ func test_the_table_fits_at_both_logical_sizes_during_orders() -> void:
 		var s := game.session.state()
 		s.find_faction(seats[0]).gold = 9999
 		game.map.set_state(s, seats[0])
-		assert_true(game.map.gold_label.text.begins_with("Gold 9999"), game.map.gold_label.text)
+		# playtest note 8: with orders that take gold queued, the plaque leads with what is left of the treasury
+		assert_true(game.map.gold_label.text.begins_with("Gold 9999") or game.map.gold_label.text.contains(" left of 9999"), game.map.gold_label.text)
 		_assert_fits(game.map, "%s, 9999 gold" % [seats])
 		game.free()
 

@@ -69,7 +69,7 @@ static func play_cell(cell: Dictionary, seeds: Array, turn_cap: int = Simulator.
 
 
 ## What the matrix keeps of a play_game result: {"cell", "pair", "seed", "seats", "finished", "draw", "winner", "turns", "builds",
-## "fork" (the side of its path the Candlewake swore to, "" for none; absent in results saved before 12-22), "problems" (violations, session and script errors), "wick": {faction id: the Wick log with "cap_turns" folded to "cap_armies"
+## "prizes", "mended" (12-22: the simulator's log of the prize provinces), "fork" (the side of its path the Candlewake swore to, "" for none; absent in results saved before 12-22), "problems" (violations, session and script errors), "wick": {faction id: the Wick log with "cap_turns" folded to "cap_armies"
 ## (armies alive W2_MIN_TURNS turns or more), "cap_over" (those at the cap in more than W2_CAP_SHARE of them) and "cap_max"}}.
 static func slim(r: Dictionary, cell: Dictionary) -> Dictionary:
 	var wick := {}
@@ -95,6 +95,7 @@ static func slim(r: Dictionary, cell: Dictionary) -> Dictionary:
 		"finished": bool(r.finished), "draw": bool(r.draw), "winner": str(r.winner), "turns": int(r.turns),
 		"builds": Dictionary(r.get("builds", {})).duplicate(),
 		"fork": str(Dictionary(Dictionary(r.get("paths", {})).get(WAKE, {})).get("branch", "")),
+		"prizes": Array(r.get("prizes", [])).duplicate(true), "mended": int(r.get("mended", 0)),  # 12-22 (NeutralRules); absent in older results
 		"problems": Array(r.violations).size() + Array(r.errors).size() + Array(r.script_errors).size(), "wick": wick}
 
 

@@ -127,7 +127,7 @@ func _set_attention(on: bool) -> void:
 		_attention_badge.visible = on
 	if on:
 		# The button's own box with a gilt border, so the chip keeps its size (nothing moves under the pointer).
-		var base = chip.get_theme_stylebox("normal")
+		var base = SkinBox.flat_of(chip.get_theme_stylebox("normal"))  # 12-22: the flat itself, whatever look it wears
 		if not base is StyleBoxFlat:
 			return
 		var frame: StyleBoxFlat = (base as StyleBoxFlat).duplicate()
@@ -157,6 +157,7 @@ func open_panel() -> void:
 		panel = ResearchPanel.new()
 		panel.research_requested.connect(queue)
 		panel.plan_requested.connect(queue_plan)  # 12-22: the research queue
+		panel.queue_preview_requested.connect(func(nid: String): open_preview(nid, true))  # an Oath is queued only from its preview
 		panel.spellbook_requested.connect(queue_spellbook)  # M5-5: the Magic tab's battle spellbook
 		panel.preview_requested.connect(open_preview)
 		panel.codex_requested.connect(game.open_codex)
@@ -174,17 +175,18 @@ func open_magic() -> void:
 
 
 ## The lock-in preview of the side `node_id` is on, above the panel.
-func open_preview(node_id: String) -> void:
+func open_preview(node_id: String, to_queue: bool = false) -> void:
 	var fid := viewer()
 	if fid.is_empty():
 		return
 	if preview == null:
 		preview = LockInPreview.new()
 		preview.confirmed.connect(_on_confirmed)
+		preview.queue_confirmed.connect(_on_queue_confirmed)
 		preview.codex_requested.connect(game.open_codex)
 		game.overlays.add_child(preview)
 	_raise(preview)
-	preview.show_for(game.map.state, fid, node_id, game.session.current_orders())
+	preview.show_for(game.map.state, fid, node_id, game.session.current_orders(), to_queue)
 
 
 ## Queues a ResearchOrder for the current player through the session. Returns "" or the rules' reason,
@@ -232,6 +234,12 @@ func queue_spellbook(order: Array, off: Array) -> String:
 	if panel != null and panel.visible:
 		panel.set_orders(game.session.current_orders(), status)
 	return why
+
+
+## 12-22: "Queue the Oath" on the lock-in preview: the Oath joins the end of the research queue.
+func _on_queue_confirmed(node_id: String) -> void:
+	if queue_plan(game.session.research_plan() + [node_id]).is_empty() and preview != null:
+		preview.visible = false
 
 
 func _on_confirmed(node_id: String) -> void:

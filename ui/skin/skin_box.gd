@@ -1,0 +1,411 @@
+class_name SkinBox
+extends StyleBox
+## 12-22 faction looks: one of the interface's flat boxes as a faction draws it. It stands in for a StyleBoxFlat (`flat`, kept and
+## followed: a screen that restyles the flat restyles this) and draws, in order: the flat in the look's colours, the look's texture
+## over the face, an edge on raised faces, and on panels the look's veil, frame (or the smaller trim) and crest. Its margins and
+## smallest size are the flat's, so no layout moves. FactionSkin makes these; screens never do. A screen that needs the flat back
+## asks SkinBox.flat_of(box).
+
+var flat: StyleBoxFlat
+var faction := ""
+var edged := true  # false: no edge ornament on a raised face (a text tag: its letters fill the box, so nothing may run into them)
+var ground := "tile"  # the face this box stands on, for a box with no face of its own (its gilt border takes that face's accent)
+var role := ""  # "seal": the end-turn seal (always trimmed, with the look's emblem on its corner)
+var quiet := false  # a button on a card of its own face: no plaque, only an inked outline (and a faint shade when hovered or pressed)
+var kind := ""  # "tile", "raised" or "" (no texture: the flat isn't a neutral face)
+var born_ms := -1  # when this box began to melt into place (FactionSkin sets it for a new panel); -1: it has
+## What moves, for a melting look. FactionSkin keeps the clock and redraws the few controls concerned; nothing here ticks by itself.
+static var clock_ms := 0
+static var melt_ms := 650  # how long a new panel takes to melt into place (a picture tool may slow it)
+static var released := {}  # a flat's instance id -> ms when its button was let go: it is squashed and recovers
+static var clock_override := -1  # a picture tool may hold the clock (ms); -1: the real one
+static var live := {}  # a flat's instance id -> {"x": 0 to 1 along its foot, "start": ms}: a drop forming there and falling
+var _paint: StyleBoxFlat
+var _quiet: StyleBoxFlat
+var _shade := 1.0  # the face's brightness against its kind's own (a hover is lighter, a disabled button darker): the texture follows
+
+
+static func wrap(original: StyleBoxFlat, faction_id: String, with_edge: bool = true, on_ground: String = "tile", as_role: String = "") -> SkinBox:
+	var box := SkinBox.new()
+	box.flat = original
+	box.faction = faction_id
+	box.edged = with_edge
+	box.ground = on_ground
+	box.role = as_role
+	box._sync()
+	original.changed.connect(box._on_flat_changed)
+	return box
+
+
+## The flat behind any box: a SkinBox's original, a StyleBoxFlat itself, null for anything else.
+static func flat_of(box: StyleBox) -> StyleBoxFlat:
+	if box is SkinBox:
+		return (box as SkinBox).flat
+	return box as StyleBoxFlat
+
+
+## Whether a look has anything to do to this flat: it has a neutral face or a neutral or gilt border.
+static func wants(original: StyleBoxFlat) -> bool:
+	if original.draw_center and SkinData.is_neutral(original.bg_color):
+		return true
+	var edge := original.border_width_left + original.border_width_top + original.border_width_right + original.border_width_bottom > 0
+	return edge and (SkinData.is_neutral(original.border_color) or SkinData.is_gilt(original.border_color))
+
+
+func _on_flat_changed() -> void:
+	_sync()
+	emit_changed()
+
+
+func _sync() -> void:
+	kind = SkinData.kind_of(flat.bg_color) if flat.draw_center and SkinData.is_neutral(flat.bg_color) else ""
+	_shade = SkinData.shade(faction, flat.bg_color) if not kind.is_empty() else 1.0
+	if not kind.is_empty() and not edged and SkinData.look(faction).has("tag"):
+		kind = "tag"  # a text tag, in a look that gives tags a face of their own
+	_paint = flat.duplicate() as StyleBoxFlat
+	_paint.bg_color = SkinData.paint(faction, flat.bg_color)
+	if kind == "tag":
+		var g: Color = SkinData.face(faction, "tag").ground
+		_paint.bg_color = Color(g.r, g.g, g.b, flat.bg_color.a)
+	_paint.border_color = SkinData.paint_edge(faction, flat.border_color, kind if not kind.is_empty() else ground)
+	_quiet = _paint.duplicate() as StyleBoxFlat
+	_quiet.border_color = SkinData.ink(faction, kind, _paint.border_color) if not kind.is_empty() else _paint.border_color
+	_quiet.shadow_size = 0
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		set_content_margin(side, flat.get_margin(side))
+
+
+func _draw(to_canvas_item: RID, rect: Rect2) -> void:
+	if quiet and not kind.is_empty():
+		_quiet.bg_color = Color(0, 0, 0, clampf(absf(_shade - 1.0) * 0.5, 0.0, 0.2))
+		_quiet.draw(to_canvas_item, rect)
+		return
+	_paint.draw(to_canvas_item, rect)
+	if kind.is_empty():
+		return
+	var s := SkinData.ART_SCALE
+	var tex := SkinData.texture(faction, kind)
+	if tex != null:
+		# Inside the border and clear of the rounded corners (0.3 of the radius keeps a square inside the arc).
+		var radius := maxi(maxi(flat.corner_radius_top_left, flat.corner_radius_top_right), maxi(flat.corner_radius_bottom_left, flat.corner_radius_bottom_right))
+		var inset := maxf(float(maxi(flat.border_width_left, flat.border_width_top)), ceilf(radius * 0.3))
+		var inner := rect.grow(-inset)
+		if inner.size.x > 1.0 and inner.size.y > 1.0:
+			RenderingServer.canvas_item_add_set_transform(to_canvas_item, Transform2D(0.0, Vector2(s, s), 0.0, inner.position))
+			RenderingServer.canvas_item_add_texture_rect(to_canvas_item, Rect2(Vector2.ZERO, inner.size / s), tex.get_rid(), true, Color(_shade, _shade, _shade, flat.bg_color.a))
+			RenderingServer.canvas_item_add_set_transform(to_canvas_item, Transform2D.IDENTITY)
+	var solid := flat.bg_color.a > 0.9
+	if bool(SkinData.look(faction).get("melt", false)):
+		_draw_melting(to_canvas_item, rect, solid)
+		return
+	if role == "seal":
+		_trim(to_canvas_item, rect)
+		var emblem := SkinData.texture(faction, "seal")
+		if emblem != null:  # it stands on the seal's top left corner, outside the words
+			var size := emblem.get_size() * s
+			RenderingServer.canvas_item_add_texture_rect(to_canvas_item, Rect2(rect.position - size * Vector2(0.62, 0.5), size), emblem.get_rid())
+		return
+	if kind == "tag":
+		return
+	if kind == "raised":
+		var edge := SkinData.texture(faction, "edge") if edged else null
+		if edge != null and rect.size.x >= SkinData.EDGE_MIN.x and rect.size.y >= SkinData.EDGE_MIN.y:
+			_nine(to_canvas_item, rect, edge, SkinData.EDGE_MARGIN, flat.bg_color.a)
+			_hang(to_canvas_item, rect, "drip", 8.0, flat.bg_color.a)
+		return
+	if not solid:
+		return
+	if rect.size.x < SkinData.FRAME_MIN.x or rect.size.y < SkinData.FRAME_MIN.y:
+		if rect.size.x >= SkinData.TRIM_MIN.x and rect.size.y >= SkinData.TRIM_MIN.y:
+			_trim(to_canvas_item, rect)
+		return
+	var veil := SkinData.texture(faction, "veil")
+	if veil != null:  # a darkening only: the middle of the panel is lit, its edges fall away
+		_nine(to_canvas_item, rect, veil, SkinData.VEIL_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
+	var glow := SkinData.texture(faction, "glow")
+	if glow != null and rect.size.x >= SkinData.GLOW_MIN.x and rect.size.y >= SkinData.GLOW_MIN.y:
+		_nine(to_canvas_item, rect, glow, SkinData.GLOW_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
+	var frame := SkinData.texture(faction, "frame")
+	if frame != null:
+		_nine(to_canvas_item, rect, frame, SkinData.FRAME_MARGIN, 1.0)
+	_hang(to_canvas_item, rect, "cap", SkinData.FRAME_MARGIN * s * 0.6, 1.0)
+	var crest := SkinData.texture(faction, "crest")
+	if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+		var size := crest.get_size() * s
+		# It hangs on the middle of the top edge, under whatever the panel holds: a little above the panel, the rest inside its margin.
+		var at := Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * SkinData.CREST_OVERHANG)
+		RenderingServer.canvas_item_add_texture_rect(to_canvas_item, Rect2(at, size), crest.get_rid())
+
+
+## A melting look's box: no straight frame. A big panel gets its veil, glow and crest as any look's, then (as every button and
+## card does) a rim of wax. The end-turn seal stands in the biggest pool, with its emblem.
+func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
+	var s := SkinData.ART_SCALE
+	if kind == "tag" or quiet:
+		return
+	var big := role == "seal" or (kind == "tile" and solid and rect.size.x >= SkinData.TRIM_MIN.x and rect.size.y >= SkinData.TRIM_MIN.y)
+	var small := kind == "raised" and edged and rect.size.x >= SkinData.EDGE_MIN.x and rect.size.y >= SkinData.EDGE_MIN.y
+	if not big and not small:
+		return
+	if big and role != "seal" and rect.size.x >= SkinData.FRAME_MIN.x and rect.size.y >= SkinData.FRAME_MIN.y:
+		var veil := SkinData.texture(faction, "veil")
+		if veil != null:
+			_nine(item, rect, veil, SkinData.VEIL_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
+		var glow := SkinData.texture(faction, "glow")
+		if glow != null and rect.size.x >= SkinData.GLOW_MIN.x and rect.size.y >= SkinData.GLOW_MIN.y:
+			_nine(item, rect, glow, SkinData.GLOW_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
+	_wax(item, rect, big)
+	if role == "seal":
+		var emblem := SkinData.texture(faction, "seal")
+		if emblem != null:
+			var size := emblem.get_size() * s
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2(rect.position - size * Vector2(0.62, 0.5), size), emblem.get_rid())
+	elif big:
+		var crest := SkinData.texture(faction, "crest")
+		if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+			var size := crest.get_size() * s
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * 0.55), size), crest.get_rid())
+	# A wick is lit on whatever is chosen (the game's gilt border) and on the button under the pointer or the finger: a flame on
+	# its top edge that wavers, and its warm light falling a little way down the face (5 in 100 at most: the face's bound allows it).
+	var lit := SkinData.is_gilt(flat.border_color) or (small and absf(_shade - 1.0) > 0.05)
+	if lit:
+		var light: Color = SkinData.face(faction, kind).get("lit", Color(1.0, 0.72, 0.32, 0.0)) if SkinData.FACES.has(kind) else Color(1.0, 0.72, 0.32, 0.0)
+		var warm := Color(light.r, light.g, light.b)
+		var reach := rect.size.y * 0.7
+		RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([rect.position + Vector2(3, 2), Vector2(rect.end.x - 3, rect.position.y + 2),
+			Vector2(rect.end.x - 3, rect.position.y + reach), Vector2(rect.position.x + 3, rect.position.y + reach)]),
+			PackedColorArray([Color(warm, light.a), Color(warm, light.a), Color(warm, 0.0), Color(warm, 0.0)]))
+		var flame := SkinData.texture(faction, "knot")
+		if flame != null:
+			var size := flame.get_size() * s * (1.5 if big else 1.15)
+			var seed_no := float(flat.get_instance_id() % 97)
+			size.y *= 1.0 + 0.16 * sin(float(clock_ms) * 0.021 + seed_no) + 0.07 * sin(float(clock_ms) * 0.047 + seed_no * 2.0)
+			var lean := 1.6 * sin(float(clock_ms) * 0.013 + seed_no)
+			RenderingServer.canvas_item_add_circle(item, Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y - size.y * 0.35), size.x * 0.95, Color(warm, 0.16))
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2(rect.position.x + rect.size.x * 0.5 - size.x * 0.5 + lean, rect.position.y - size.y + 3.0), size), flame.get_rid(), false, Color(1.0, 0.8, 0.45))
+
+
+## The wax itself, drawn as a shape and not as a border: the foot sags in a curve, lower on one side; the sides bulge more the
+## lower they go; the top is a thin uneven skin; two or three runs of very different length and thickness hang from a panel's foot
+## (a button has none, one or two) and a panel's low corner has slumped into a pool. A run is 40 px at most (20 under a short
+## plaque): what hangs under one box can lie over the next one down, so it is kept shorter than the gaps the screens leave. Each box melts its own way (seeded by its
+## flat) and the same way every time it is drawn. Everything is outside the rect or within 2 px of its edge. Drawn twice: a dark
+## keyline, then the wax.
+func _wax(item: RID, rect: Rect2, big: bool) -> void:
+	if SkinData.texture(faction, "wax_foot") != null and SkinData.texture(faction, "wax_drip") != null:
+		_wax_painted(item, rect, big)
+	else:
+		_wax_drawn(item, rect, big)
+
+
+## The wax in painted pieces: gravity decides where each goes. A thin lip along the top (on a button it sags a little over the
+## face's upper edge), on a panel one run down each side that starts high and travels down, the foot as a sagging curtain (turned
+## left or right by the seed), two or three drips of very different length under a panel (none to two under a button) and a pool at
+## the panel's low corner. Everything grows as a panel opens and swells when a button is let go.
+func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	# seeded by the control it is drawn on (plain buttons share one box from the theme, and must still each melt their own way)
+	rng.seed = hash(item.get_id()) ^ (int(rect.size.x) * 7919 + int(rect.size.y) * 104729)
+	var soft := 1.3 if _shade < 0.95 or _shade > 1.05 else 1.0
+	var grown := 1.0 if born_ms < 0 else clampf(float(clock_ms - born_ms) / float(melt_ms), 0.0, 1.0)
+	grown = grown * grown * (3.0 - 2.0 * grown)
+	var let_go: int = released.get(flat.get_instance_id(), -1)
+	var squash := 1.0 + (1.6 * (1.0 - clampf(float(clock_ms - let_go) / 700.0, 0.0, 1.0)) if let_go >= 0 else 0.0)
+	var tint := Color(1, 1, 1, flat.bg_color.a)
+	var lean_right := rng.randf() < 0.5
+	var x0 := rect.position.x
+	var x1 := rect.end.x
+	var lip := SkinData.texture(faction, "wax_lip")
+	if lip != null:
+		var lh := 6.0 if big else rng.randf_range(3.0, 4.2)
+		RenderingServer.canvas_item_add_texture_rect(item, Rect2(x0 - 3.0, rect.position.y - lh * (0.6 if big else 0.45), rect.size.x + 6.0, lh), lip.get_rid(), false, tint)
+	var run := SkinData.texture(faction, "wax_run")
+	if run != null and big and rect.size.y >= 120.0:  # down each side, from somewhere high to the foot
+		for left in [true, false]:
+			var w := rng.randf_range(11.0, 17.0)
+			var from := rect.position.y + rect.size.y * rng.randf_range(0.02, 0.55)
+			var length := (rect.end.y - from) * rng.randf_range(0.45, 0.95) * (0.4 + 0.6 * grown)
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2((x0 - w * 0.62) if left else (x1 - w * 0.38), from, w, length), run.get_rid(), false, tint)
+	var foot := SkinData.texture(faction, "wax_foot")
+	var fh := (rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) if big else rng.randf_range(9.0, 14.0)) * soft * (0.3 + 0.7 * grown) * squash
+	var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
+	if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
+		RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(across.position.x * 2.0 + across.size.x, 0)))
+	RenderingServer.canvas_item_add_texture_rect(item, across, foot.get_rid(), false, tint)
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+	var drip := SkinData.texture(faction, "wax_drip")
+	var count: int = rng.randi_range(1, 2) if big and rect.size.y >= SkinData.FRAME_MIN.y else 0  # the curtain has its own runs: a panel adds one or two long ones
+	for i in count:
+		var share: float = [1.0, 0.45, 0.22][(i + rng.randi_range(0, 2)) % 3]
+		var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.07, 0.93)
+		var w := rng.randf_range(11.0, 16.0) * (0.75 + 0.25 * share)
+		var length := (0.5 + 0.5 * share) * rng.randf_range(30.0, 46.0) * grown * soft
+		if length > 3.0:
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.2, w, length), drip.get_rid(), false, tint)
+	var pool := SkinData.texture(faction, "wax_pool")
+	if pool != null and big:
+		var pw := rng.randf_range(54.0, 80.0)
+		RenderingServer.canvas_item_add_texture_rect(item, Rect2((x1 - pw * 0.55) if lean_right else (x0 - pw * 0.45), rect.end.y + fh * 0.45, pw, pw * 0.3 * (0.5 + 0.5 * grown)), pool.get_rid(), false, tint)
+	var drop: Dictionary = live.get(flat.get_instance_id(), {})
+	if not drop.is_empty():  # a drop swells on the foot, hangs, lets go and falls
+		var t := clampf(float(clock_ms - int(drop.start)) / 1500.0, 0.0, 1.0)
+		var dx := lerpf(x0 + 10.0, x1 - 10.0, float(drop.x))
+		var hang := minf(t / 0.55, 1.0)
+		var fall := maxf(t - 0.55, 0.0) / 0.45
+		RenderingServer.canvas_item_add_texture_rect(item, Rect2(dx - 4.0, rect.end.y + fh * 0.3, 8.0, 4.0 + 14.0 * hang * (1.0 - fall)), drip.get_rid(), false, tint)
+		var l := SkinData.look(faction)
+		var bead: Color = l.wax
+		bead.a = flat.bg_color.a * (1.0 - fall * fall)
+		if fall > 0.0:
+			RenderingServer.canvas_item_add_circle(item, Vector2(dx, rect.end.y + fh * 0.3 + 16.0 + 80.0 * fall * fall), 3.6, Color(l.wax_shade, bead.a))
+			RenderingServer.canvas_item_add_circle(item, Vector2(dx - 0.6, rect.end.y + fh * 0.3 + 15.4 + 80.0 * fall * fall), 2.6, bead)
+
+
+## The wax drawn as plain shapes, for a look whose painted pieces are missing.
+func _wax_drawn(item: RID, rect: Rect2, big: bool) -> void:
+	var l := SkinData.look(faction)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(flat.get_instance_id()) ^ (int(rect.size.x) * 7919 + int(rect.size.y) * 104729)
+	var soft := 1.3 if _shade < 0.95 or _shade > 1.05 else 1.0  # a pressed or hovered box gives a little more
+	var grown := 1.0 if born_ms < 0 else clampf(float(clock_ms - born_ms) / float(melt_ms), 0.0, 1.0)
+	grown = grown * grown * (3.0 - 2.0 * grown)
+	var let_go: int = released.get(flat.get_instance_id(), -1)  # a button just let go is still squashed, and recovers slowly
+	var squash := 1.0 + (2.2 * (1.0 - clampf(float(clock_ms - let_go) / 700.0, 0.0, 1.0)) if let_go >= 0 else 0.0)
+	var lean_right := rng.randf() < 0.5
+	var foot := (rng.randf_range(15.0, 27.0) if big else rng.randf_range(3.5, 7.0)) * soft * (0.25 + 0.75 * grown) * squash
+	var side := rng.randf_range(5.0, 10.0) if big else rng.randf_range(1.6, 3.4)
+	var top := rng.randf_range(1.6, 3.0) if big else rng.randf_range(0.8, 1.6)
+	var f1 := rng.randf_range(0.8, 2.2)
+	var p1 := rng.randf_range(0.0, TAU)
+	var f2 := rng.randf_range(1.5, 3.5)
+	var p2 := rng.randf_range(0.0, TAU)
+	var sag := func(u: float) -> float:  # how far the foot hangs at `u` along it (0 left, 1 right)
+		var tilt := u if lean_right else 1.0 - u
+		return foot * (0.3 + 0.7 * tilt * tilt) * (0.78 + 0.22 * sin(u * TAU * f1 + p1))
+	var bulge := func(v: float, left: bool) -> float:  # how far a side stands out at `v` down it (0 top, 1 foot)
+		return side * (0.2 + 0.8 * v) * (0.7 + 0.3 * sin(v * TAU * f2 + p2 + (0.0 if left else 2.0)))
+	var skin := func(u: float) -> float:
+		return top * (0.55 + 0.45 * sin(u * TAU * f2 + p1))
+	var over := 1.6 if big else rng.randf_range(2.2, 3.4)  # how far the skin sags over the top edge of the face (a button's: up to 3 px)
+	var lip := func(u: float) -> float:
+		return 1.2 + (over - 1.2) * (0.5 + 0.5 * sin(u * TAU * f1 * 1.7 + p2))
+	var runs: Array = []  # [u along the foot, half width, length]
+	var count: int = rng.randi_range(2, 3) if big else [0, 1, 1, 2][rng.randi_range(0, 3)]
+	for i in count:
+		var share: float = [1.0, 0.42, 0.18][(i + rng.randi_range(0, 2)) % 3]
+		var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.06, 0.94)
+		var half := (rng.randf_range(2.4, 5.2) if big else rng.randf_range(1.2, 2.3)) * (0.6 + 0.4 * share)
+		runs.append([u, half, share * (rng.randf_range(26.0, 40.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.5) if big else rng.randf_range(10.0, 18.0)) * grown * soft * squash])
+	var x0 := rect.position.x
+	var x1 := rect.end.x
+	var drop: Dictionary = live.get(flat.get_instance_id(), {})
+	var under: Color = l.get("wax_shade", (l.wax as Color).darkened(0.25))
+	for pass_no in 3:  # a soft shadow on what is under the wax, a dark keyline, the wax itself
+		var col: Color = Color(0, 0, 0, 0.22) if pass_no == 0 else (l.wax_line if pass_no == 1 else l.wax)
+		col.a *= flat.bg_color.a
+		var fat := 2.6 if pass_no == 0 else (1.7 if pass_no == 1 else 0.0)
+		if pass_no == 0:
+			RenderingServer.canvas_item_add_set_transform(item, Transform2D(0.0, Vector2(0.0, 3.5)))
+		elif pass_no == 1:
+			RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+		var cols := PackedColorArray([col, col, col, col])
+		if pass_no == 2:  # the wax has volume: its foot is warmer and darker underneath than where it leaves the box
+			cols = PackedColorArray([col, col, under, under])
+		var steps := maxi(4, int(rect.size.x / 7.0))
+		for i in steps:  # the foot and the top, piece by piece
+			var ua := float(i) / steps
+			var ub := float(i + 1) / steps
+			var xa := lerpf(x0 - bulge.call(1.0, true) - fat, x1 + bulge.call(1.0, false) + fat, ua)
+			var xb := lerpf(x0 - bulge.call(1.0, true) - fat, x1 + bulge.call(1.0, false) + fat, ub)
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(xa, rect.end.y - 2.0), Vector2(xb, rect.end.y - 2.0),
+				Vector2(xb, rect.end.y + sag.call(ub) + fat), Vector2(xa, rect.end.y + sag.call(ua) + fat)]), cols)
+			var ta := lerpf(x0 - bulge.call(0.0, true) - fat, x1 + bulge.call(0.0, false) + fat, ua)
+			var tb := lerpf(x0 - bulge.call(0.0, true) - fat, x1 + bulge.call(0.0, false) + fat, ub)
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(ta, rect.position.y - skin.call(ua) - fat), Vector2(tb, rect.position.y - skin.call(ub) - fat),
+				Vector2(tb, rect.position.y + lip.call(ub)), Vector2(ta, rect.position.y + lip.call(ua))]), PackedColorArray([col, col, col, col]))
+		var rows := maxi(3, int(rect.size.y / 7.0))
+		for i in rows:  # the two sides
+			var va := float(i) / rows
+			var vb := float(i + 1) / rows
+			var ya := lerpf(rect.position.y, rect.end.y, va)
+			var yb := lerpf(rect.position.y, rect.end.y, vb)
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(x0 - bulge.call(va, true) - fat, ya), Vector2(x0 + 1.8, ya),
+				Vector2(x0 + 1.8, yb), Vector2(x0 - bulge.call(vb, true) - fat, yb)]), PackedColorArray([col, col, col, col]))
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(x1 - 1.8, ya), Vector2(x1 + bulge.call(va, false) + fat, ya),
+				Vector2(x1 + bulge.call(vb, false) + fat, yb), Vector2(x1 - 1.8, yb)]), PackedColorArray([col, col, col, col]))
+		for r in runs:  # a run: wide where it leaves the foot, narrowing, a bead at its end
+			var at: float = lerpf(x0, x1, r[0])
+			var from: float = rect.end.y + sag.call(r[0]) - 1.5
+			var half: float = r[1] + fat
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(at - half * 1.7, from), Vector2(at + half * 1.7, from),
+				Vector2(at + half * 0.75, from + float(r[2])), Vector2(at - half * 0.75, from + float(r[2]))]), cols)
+			RenderingServer.canvas_item_add_circle(item, Vector2(at, from + float(r[2])), r[1] * 1.25 + fat, col if pass_no < 2 else under)
+			if pass_no == 2 and float(r[2]) > 6.0:  # a paler streak where the light catches the run, and a glint on its bead
+				var shine := Color(1.0, 0.98, 0.9, 0.75 * flat.bg_color.a)
+				RenderingServer.canvas_item_add_line(item, Vector2(at - float(r[1]) * 0.45, from + 1.0), Vector2(at - float(r[1]) * 0.3, from + float(r[2]) * 0.6), shine, maxf(1.0, float(r[1]) * 0.35))
+				RenderingServer.canvas_item_add_circle(item, Vector2(at - float(r[1]) * 0.35, from + float(r[2]) - float(r[1]) * 0.3), maxf(0.8, float(r[1]) * 0.3), shine)
+		if big:  # the top corner on the high side has let go too: a fold of wax hanging down that side
+			var hx := (x0 - 1.0) if lean_right else (x1 + 1.0)
+			for i in 4:
+				RenderingServer.canvas_item_add_circle(item, Vector2(hx + (float(i) * 0.6) * (-1.0 if lean_right else 1.0), rect.position.y + 3.0 + float(i) * 7.0 * (0.4 + 0.6 * grown)), 6.5 - float(i) * 0.9 + fat, col)
+		if big:  # the low corner has slumped: wax pooled there
+			var cx := (x1 - 14.0) if lean_right else (x0 + 14.0)
+			var cy: float = rect.end.y + sag.call(1.0 if lean_right else 0.0)
+			var pool := RandomNumberGenerator.new()
+			pool.seed = rng.seed + 7
+			for i in 5:
+				var pr := pool.randf_range(5.0, 10.0) * (0.5 + 0.5 * grown)
+				RenderingServer.canvas_item_add_circle(item, Vector2(cx + pool.randf_range(-22.0, 16.0) * (1.0 if lean_right else -1.0), cy + pool.randf_range(-1.0, 5.0)), pr + fat, col)
+		if not drop.is_empty():  # a drop swells on the foot, hangs, lets go and falls
+			var t := clampf(float(clock_ms - int(drop.start)) / 1500.0, 0.0, 1.0)
+			var du := float(drop.x)
+			var dx := lerpf(x0 + 10.0, x1 - 10.0, du)
+			var dy: float = rect.end.y + sag.call(du) - 1.0
+			var hang := minf(t / 0.55, 1.0)
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(dx - 3.5 - fat, dy), Vector2(dx + 3.5 + fat, dy),
+				Vector2(dx + 1.6 + fat, dy + 12.0 * hang), Vector2(dx - 1.6 - fat, dy + 12.0 * hang)]), cols)
+			var fall := maxf(t - 0.55, 0.0) / 0.45
+			var c := Color(col.r, col.g, col.b, col.a * (1.0 - fall * fall))
+			RenderingServer.canvas_item_add_circle(item, Vector2(dx, dy + 12.0 * hang + 80.0 * fall * fall), 2.2 + 2.6 * hang + fat, c)
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+	# a paler line along the foot where the wax leaves the box: the light on its shoulder
+	RenderingServer.canvas_item_add_rect(item, Rect2(x0 + 4.0, rect.end.y - 0.5, rect.size.x - 8.0, 1.0 if not big else 1.5), Color(1.0, 0.98, 0.9, 0.55 * flat.bg_color.a))
+
+
+## A strip of the look hung under the box's bottom edge, outside it, repeated between `inset` from each side (tallow).
+func _hang(item: RID, rect: Rect2, key: String, inset: float, alpha: float) -> void:
+	var strip := SkinData.texture(faction, key)
+	if strip == null or rect.size.x < inset * 2.0 + 24.0:
+		return
+	var s := SkinData.ART_SCALE
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D(0.0, Vector2(s, s), 0.0, Vector2(rect.position.x + inset, rect.end.y - 2.0)))
+	RenderingServer.canvas_item_add_texture_rect(item, Rect2(0, 0, (rect.size.x - inset * 2.0) / s, strip.get_height()), strip.get_rid(), true, Color(1, 1, 1, alpha))
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+
+
+func _trim(item: RID, rect: Rect2) -> void:
+	var trim := SkinData.texture(faction, "trim")
+	if trim != null:
+		_nine(item, rect, trim, SkinData.TRIM_MARGIN, 1.0)
+
+
+func _nine(item: RID, rect: Rect2, tex: Texture2D, margin: int, alpha: float, center: bool = false, mode: int = RenderingServer.NINE_PATCH_TILE_FIT) -> void:
+	var s := SkinData.ART_SCALE
+	var m := Vector2(margin, margin)
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D(0.0, Vector2(s, s), 0.0, rect.position))
+	RenderingServer.canvas_item_add_nine_patch(item, Rect2(Vector2.ZERO, rect.size / s), Rect2(Vector2.ZERO, tex.get_size()),
+		tex.get_rid(), m, m, mode, mode, center, Color(1, 1, 1, alpha))
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+
+
+func _get_draw_rect(rect: Rect2) -> Rect2:
+	var out: Rect2 = flat.get_draw_rect(rect) if flat != null else rect
+	if role == "seal":
+		return out.grow(48.0)
+	out = out.grow_side(SIDE_BOTTOM, 20.0)  # what a look may hang under the box
+	if bool(SkinData.look(faction).get("melt", false)):
+		out = out.grow(26.0).grow_side(SIDE_BOTTOM, 150.0)  # wax past every edge, long runs, and a drop's fall
+	var crest := SkinData.texture(faction, "crest")
+	if kind == "tile" and crest != null:
+		out = out.grow_side(SIDE_TOP, crest.get_size().y * SkinData.ART_SCALE * SkinData.CREST_OVERHANG)
+	return out

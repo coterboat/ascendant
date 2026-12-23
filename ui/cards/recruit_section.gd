@@ -61,6 +61,7 @@ func _build() -> void:
 		add_heading("Recruit at %s" % capital.name, 18)
 		_add_repeat_button(RecruitOrder.AT_CAPITAL)
 		var notes := []
+		_add_commander_rows(f, RecruitOrder.AT_CAPITAL, true, notes)  # 12-22: hired commanders, one row above the units
 		for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
 			var b := Button.new()
 			b.name = "Recruit_%s" % ut.id.validate_node_name()
@@ -247,16 +248,21 @@ func _add_reason(ut: UnitType, reason: String) -> void:
 
 ## A recruit button: the unit's portrait (its face) at the left, then "Recruit <unit> (<cost> gold)",
 ## on a raised card that lights its border gilt on hover. M5-2: under fog a scout says so on its card.
-func _style_unit_button(b: Button, unit_type_id: String, faction_id: String) -> void:
+func _style_unit_button(b: Button, unit_type_id: String, faction_id: String, cut := true) -> void:
 	if FogView.active(state):
 		var f := state.find_faction(faction_id)
 		for ut in (f.unit_types if f != null else []):
 			if ut.id == unit_type_id and not FogView.scout_line(ut).is_empty():
 				b.tooltip_text += "\n\n" + TooltipText.wrap_text("%s An army with a scout sees that far." % FogView.scout_line(ut))  # the rest is the codex's
+	# Playtest note 5 part 2 (12-22): a recruit row's hover (the Sunstone Adepts' ran to 35 lines) is held to a hover's length; the codex
+	# link the caller adds next has the rest.
+	if cut:  # not a commander's hire row: its hover is the commanders lane's, with the price rule last
+		b.tooltip_text = TooltipText.capped(b.tooltip_text, TooltipText.MAX_LINES - 2)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, ROW_PORTRAIT.y + 10)
 	b.icon = Art.face(Art.unit_portrait(state, faction_id, unit_type_id))
+	b.set_meta(&"skin_picture", true)  # 12-23: a portrait, not a glyph: a look with light buttons must not ink it dark (FactionSkin)
 	b.expand_icon = false
 	b.add_theme_constant_override("icon_max_width", int(ROW_PORTRAIT.x))
 	b.add_theme_constant_override("h_separation", 12)
@@ -366,6 +372,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		if not r.ok:
 			place_notes.append(_add_place_reason.bind(r))
 	var at: String = "" if place.province == f.capital else String(place.province)
+	_add_commander_rows(f, at, bool(place.ok), notes)  # 12-22: hired commanders, one row above the units
 	for ut in orders.recruitable_types_at(String(place.province)):
 		var b := Button.new()
 		b.name = "Recruit_%s" % ut.id.validate_node_name()
@@ -382,6 +389,11 @@ func _add_fort_recruit_section(f: Faction) -> void:
 			if String(fc.code) == "mage_needs_spell":  # newcomer round 6: where to research, too
 				fc.reason = mage_locked_reason(String(fc.reason))
 			tip = refused_tip("Can't recruit %s here" % ut.name, String(fc.reason), tip)
+		elif not fc.ok:
+			# Playtest note 8 (12-22): a unit the gold left can't pay for is greyed, with the sum in its hover, so the click that could only
+			# be refused can't be made. No line is added under the rows for it (nothing moves under the pointer).
+			b.disabled = true
+			tip = refused_tip("Not enough gold for %s" % ut.name, "Needs %d gold: %s." % [orders.recruit_cost(ut.id), orders.spendable_sum()], tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)
 		link(b, "recruit_at" if not SiegeRules.is_engine(ut) else "recruit")
@@ -392,7 +404,10 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.pressed.connect(func(): map.queue_recruit_at(type_id, at))
 		_add_row(b, ut, at)
 		if place.ok:
-			notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
+			if b.disabled and String(fc.code) == "not_enough_gold":
+				pass  # its reason is its hover
+			else:
+				notes.append(_add_reason.bind(ut, String(fc.reason)) if b.disabled else _add_rank_warning.bind(ut, at))
 	if every.size() > 1:
 		_add_picker(every)
 	# Under the recruit buttons, never above them: it appears once the 3D board is ready, which would push the buttons down under
@@ -506,3 +521,84 @@ func qty_tip(ut: UnitType, n: int, room: Dictionary, at: String) -> String:
 	if n == int(room.max) and not String(room.stop_reason).is_empty():
 		lines.append("No room for more: %s" % String(room.stop_reason))
 	return TooltipText.plain("Recruit %d" % n, " ".join(lines) + " Each is its own order; the tray's cross takes them back one at a time.")
+
+
+## 12-22 (docs/cloud-run-1222-commanders.md): the commanders to hire here, in a game with hired commanders (OrdersController.
+## hireable_commanders; nothing in any other game). One row above the unit rows, there from turn 1, so no row ever moves: a small
+## heading with the price rule in its hover, then a button a kind, its face, name and price ("Banneret\n20 gold"). The hover has its
+## numbers, its trait, its Codex line and the price's parts. One a turn, so there are no quantity buttons. A kind that can't be hired
+## now (gold aside) is greyed with the rules' reason under the rows.
+func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -> void:
+	var kinds: Array = orders.hireable_commanders(at)
+	if kinds.is_empty():
+		return
+	var view := orders.view_state()
+	var head := add_text("Hire a commander to lead an army (one a turn)", TooltipText.plain("Hire a commander",
+		"A commander leads one army: +%d morale while it stands, its trait, and under fog its army sees further. An army has one leader. %s" % [
+		AutoBattleResolver.COMMANDER_MORALE, OfficerRules.price_rule(view, f.id)]), UiPalette.TEXT_SECONDARY)
+	head.name = "HireHeading"
+	head.add_theme_font_size_override("font_size", 15)
+	link(head, OfficerRules.CODEX)
+	var row := HBoxContainer.new()
+	row.name = "HireRow"
+	row.add_theme_constant_override("separation", 4)
+	add_child(row)
+	for ut in kinds:
+		var b := Button.new()
+		b.name = "Hire_%s" % ut.id.validate_node_name()
+		b.text = "%s\n%d gold" % [ut.name, orders.recruit_cost(ut.id)]
+		var fc: Dictionary = Forecast.recruit_at(view, viewing_faction_id, ut.id, at, orders.orders()) if state.sieges \
+			else Forecast.recruit(view, viewing_faction_id, ut.id, orders.orders())
+		var refused: bool = place_ok and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
+		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
+		tip += "\n\n" + TooltipText.wrap_text("%s. %s %s" % [hire_line(ut), OfficerRules.line(ut.id), OfficerRules.price_rule(view, f.id)])
+		if not place_ok:
+			b.disabled = true
+		elif refused:
+			b.disabled = true
+			tip = refused_tip("Can't hire %s %s now" % ["an" if "AEIOU".contains(ut.name.left(1)) else "a", ut.name], String(fc.reason), tip)
+			if not hire_refused:
+				hire_refused = true  # one line for the row: the kinds share their reasons (one a turn; nowhere to lead)
+				notes.append(_add_reason.bind(ut, String(fc.reason)))
+		b.tooltip_text = tip
+		_style_unit_button(b, ut.id, f.id, false)
+		# three to a row: the face above, then the name and the price, whole
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width", 40)
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", UiPalette.GILT)
+		b.custom_minimum_size = Vector2(0, 92)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		link(b, OfficerRules.CODEX)
+		var type_id: String = ut.id
+		if state.sieges:
+			b.pressed.connect(func(): map.queue_recruit_at(type_id, at))
+		else:
+			b.pressed.connect(map.queue_recruit.bind(type_id))
+		row.add_child(b)
+	# Where a hire would go, always one line under the row (so nothing moves): the army he will lead, or that every army here has a
+	# leader and he will wait as an army of his own.
+	var place := view.find_province(at if not at.is_empty() else f.capital)
+	var unled: Army = null
+	for a in TurnResolver._sorted_armies(view):
+		if place != null and a.owner == f.id and a.location == place.id and a.ruler == null and a.commander == null \
+				and OfficerRules.leading_ruler(view, a) == null:
+			unled = a
+			break
+	var goes := add_text("A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
+		else "Every army here has a leader: a hire waits here as an army of his own.",
+		TooltipText.plain("Where a hire goes", "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
+		UiPalette.TEXT_SECONDARY)
+	goes.name = "HireGoes"
+	goes.add_theme_font_size_override("font_size", 14)
+
+
+var hire_refused := false
+
+
+## A commander kind in a line: "+2 morale while it stands · Inspire: +2 morale".
+static func hire_line(ut: UnitType) -> String:
+	var short := OfficerRules.trait_short(ut.trait_id)
+	return "+%d morale while it stands · %s%s" % [AutoBattleResolver.COMMANDER_MORALE, ut.trait_id, ": %s" % short if not short.is_empty() else ""]

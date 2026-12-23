@@ -34,7 +34,7 @@ flaky on the Twin Isle about 1 run in 8 on an untouched main (seen 1 in 8 here, 
 
 ## For Alex (calls made for you tonight; change any)
 
-1. **Ticket 01 changes the approved spec.** UX_WAR_TABLE §3.4 says order numbers "re-flow when a placed order is cancelled". They now
+1. **Answered 12-22: amend.** Alex chose to amend the spec; §3.4 now says the numbers stay (the director edited `design/UX_WAR_TABLE.md` on his word). What follows is the question as it was asked. **Ticket 01 changes the approved spec.** UX_WAR_TABLE §3.4 says order numbers "re-flow when a placed order is cancelled". They now
    stay for the turn. I did not edit `design/` (the rule): §3.4's two lines on re-flow need your amendment, or drop commit 06d762f.
    Two small calls inside it: (a) a cancelled LAST order leaves no gap (the next order takes its number); a number cancelled in the
    middle is never handed out again that turn. (b) A road move sent another way ("Change route") keeps its number.

@@ -193,7 +193,7 @@ class _Swatch extends Control:
 					draw_line(Vector2(x, 0), Vector2(x + size.y, size.y), Color(MapLens.THREAT_INK, 0.9), 1.2, true)
 					x += gap
 			"sigil":
-				draw_arc(r.get_center(), 4.5, 0.0, TAU, 16, Color.WHITE.lerp(c, 0.3), 1.2, true)
+				draw_arc(r.get_center(), 4.5, 0.0, TAU, 16, FactionSkin.ink_here(self, Color.WHITE.lerp(c, 0.3)), 1.2, true)
 			"ring":
 				draw_rect(r.grow(-2.0), Color("#FFD27A"), false, 2.0)
 			"pips":

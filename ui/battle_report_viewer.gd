@@ -475,7 +475,7 @@ func _add_rounds() -> void:
 	for r in _report.get("rounds", []):
 		var n := int(r.get("round", 0))
 		var heading := _text(box, "Round %d" % n,
-			_tip("Round %d of at most %d" % [n, cap], "Every unit and commander still standing attacks once, all at the same time, so a unit that falls still strikes that round."), 20, UiPalette.TEXT_PRIMARY)
+			_tip("Round %d" % n, "Every unit and commander still standing attacks once, all at the same time, so a unit that falls still strikes that round. A battle is fought in at most %d rounds." % cap), 20, UiPalette.TEXT_PRIMARY)
 		heading.name = "Round%d" % n
 		var highlights: Array = r.get("highlights", [])
 		var line := String(r.get("line", ""))
@@ -529,6 +529,10 @@ func _add_casualties() -> void:
 			_text(box, "It won, so its wounded survivors stay in its armies, still wounded.", tip, 17, UiPalette.TEXT_SECONDARY)
 		else:
 			_text(box, "It lost, so all of its armies there were destroyed as they fled or fell.", tip, 17, UiPalette.TEXT_SECONDARY)
+		if String(sr.get("faction", "")) == winner and not MendRules.fed_text(_event).is_empty():  # 12-23: on its own line, beside any other healing
+			var fed_label := _text(box, MendRules.fed_text(_event), _tip(String(MendData.LEVERS.hunt.name), RulesCodex.text("rest_hunt")), 17, UiPalette.POSITIVE)
+			fed_label.name = "FedLine"
+			CodexLink.attach(fed_label, "rest_hunt", codex_requested.emit)
 		var r: Dictionary = sr.get("ruler", {})
 		if not r.is_empty() and (r.get("fell", false) or String(sr.get("faction", "")) != winner):
 			var death := "%s fell, though its side won: a ruler whose hit points reach 0 dies." % _cap(String(r.get("name", ""))) \

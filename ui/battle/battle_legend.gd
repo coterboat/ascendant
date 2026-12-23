@@ -326,14 +326,14 @@ static func field_rows(seat: int = 0) -> Array:
 		_row("shake", "Screen shake", "Only for a big hit or a fallen ruler, never more than once in three quarters of a second.", "battle_playback",
 			"BattleEffects.draw_impact", func(ci: CanvasItem, r: Rect2):
 				BattleEffects.draw_impact(ci, {"pos": r.get_center(), "r": 15.0, "ring": false, "bright": false, "frames": 9, "age": 0.0, "life": 1.0})
-				ci.draw_line(r.get_center() + Vector2(-26, -8), r.get_center() + Vector2(-26, 8), UiPalette.TEXT_SECONDARY, 2.0)
-				ci.draw_line(r.get_center() + Vector2(26, -8), r.get_center() + Vector2(26, 8), UiPalette.TEXT_SECONDARY, 2.0),
+				ci.draw_line(r.get_center() + Vector2(-26, -8), r.get_center() + Vector2(-26, 8), FactionSkin.ink_here(ci, UiPalette.TEXT_SECONDARY), 2.0)
+				ci.draw_line(r.get_center() + Vector2(26, -8), r.get_center() + Vector2(26, 8), FactionSkin.ink_here(ci, UiPalette.TEXT_SECONDARY), 2.0),
 			"The screen never shakes with reduced motion (or with screen shake off)."),
 	]
 
 
 static func _arrow(ci: CanvasItem, from: Vector2, to: Vector2) -> void:
-	ci.draw_line(from, to, UiPalette.TEXT_SECONDARY, 2.0)
+	ci.draw_line(from, to, FactionSkin.ink_here(ci, UiPalette.TEXT_SECONDARY), 2.0)
 	var d := (to - from).normalized()
 	var n := Vector2(-d.y, d.x)
-	ci.draw_colored_polygon(PackedVector2Array([to, to - d * 7 + n * 4, to - d * 7 - n * 4]), UiPalette.TEXT_SECONDARY)
+	ci.draw_colored_polygon(PackedVector2Array([to, to - d * 7 + n * 4, to - d * 7 - n * 4]), FactionSkin.ink_here(ci, UiPalette.TEXT_SECONDARY))

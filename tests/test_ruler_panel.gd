@@ -178,9 +178,11 @@ func test_the_dialog_previews_what_the_forecast_says_and_confirm_queues_the_orde
 	assert_true(token != null and bool(token.mark.realm) and token.mark["class"] == "mandate", "a realm token in the tray")
 	game.map.show_order(0)
 	var line := game.map.details.find_child("OrderLine", true, false) as Label
-	assert_true(line.text.begins_with("Sacrifice for Royal Armories: King Corvane I gives up 4 power (3, +1 for a mid-game sacrifice), keeping 6."), line.text)
+	# playtest note 5 (12-22): the order in one line; the sentence with its sum is the hover
+	assert_eq(line.text, "Sacrifice for Royal Armories · 4 power, keeping 6", line.text)
+	assert_true(line.tooltip_text.replace("\n", " ").contains("King Corvane I gives up 4 power (3, +1 for a mid-game sacrifice), keeping 6."), line.tooltip_text)
 	assert_eq(String(line.get_meta(CodexLink.META)), "sacrifice")
-	assert_true(line.tooltip_text.contains("= Kept power after: 6"), line.tooltip_text)
+	assert_true(line.tooltip_text.split("\n").size() <= TooltipText.MAX_LINES, line.tooltip_text)
 	var own := panel.columns.find_child("Column_kingdom", false, false)
 	assert_true((own.find_child("QueuedSacrificeLabel", true, false) as Label).text.begins_with("Queued this turn: Royal Armories for 4 power. Kept power 10 → 6"))
 	assert_true(panel.sacrifice_button.disabled, "one sacrifice per turn")

@@ -382,8 +382,8 @@ static func type_order(state: GameState, fid: String) -> Dictionary:
 	if f != null:
 		for ut in f.unit_types:
 			out[ut.id] = out.size()
-		if f.commander_type != null:
-			out[f.commander_type.id] = out.size()
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			out[kind.id] = out.size()
 	return out
 
 
@@ -695,6 +695,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		var c := {}
 		for key in ["id", "name", "terrain", "income", "neighbors", "owner", "is_capital", "has_fort"]:
 			c[key] = p[key] if not (p[key] is Array) else p[key].duplicate()
+		for key in ["hold", "prize"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
+			if p.has(key):
+				c[key] = p[key]
 		if state.sieges:
 			for key in ["fort_level", "walls", "fort_by"]:
 				c[key] = p[key]
@@ -707,6 +710,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED
 			c["defense"] = p.defense if known else DefenseData.UNKNOWN
 			c["defense_wait"] = p.defense_wait if String(p.owner) == viewer else 0
+			if p.has("contested"):
+				c["contested"] = p.contested.duplicate()  # design B: public, as who owns a province is
 		provinces.append(c)
 	# Factions: the viewer's whole; each rival's public facts and what the viewer knows.
 	var factions := []
@@ -768,6 +773,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["fog"] = true
 	if state.independents:
 		d["independents"] = true
+	if state.officers:
+		d["officers"] = true  # 12-22: hired commanders: the rule is public; a rival's commander is shown by its kind, never named
+	if not state.neutrals.is_empty():
+		d["neutrals"] = state.neutrals  # 12-22
 	if state.land_win:
 		d["land_win"] = true  # LandWin: who owns a province is public, so the count is too
 		d["land_held"] = state.land_held.duplicate()
@@ -782,8 +791,16 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
 		if not state.dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(state.dead)
+	if not state.healing.is_empty():
+		d["healing"] = state.healing  # 12-23: a rule of the game, known to all
+	if not state.upkeep.is_empty():
+		d["upkeep"] = state.upkeep
 	if state.defense:
 		d["defense"] = true  # 12-22: a rule of the game
+	if state.defense_delay:
+		d["defense_delay"] = true
+	if state.defense_strong:
+		d["defense_strong"] = true
 	if state.deep_research:
 		d["deep_research"] = true  # 12-22: a rule of the game
 	if state.oath_track:
@@ -807,6 +824,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -> Dictionary:
 	var c := {"id": f.id, "name": f.name, "gold": 0, "capital": f.capital, "unit_types": f.unit_types.duplicate(true),
 		"commander_type": f.commander_type.duplicate(true)}
+	for key in ["officer_types", "officers_named"]:  # 12-22: the kinds a rival can hire are public (only a game with hired commanders has the keys)
+		if f.has(key):
+			c[key] = f[key].duplicate(true) if f[key] is Array else f[key]
 	if f.has("ruler_type"):
 		var mandates := known_mandates(known)
 		c["ruler_type"] = f.ruler_type
@@ -872,8 +892,9 @@ static func _type_hp(state: GameState, fid: String, type_id: String) -> int:
 	var f := state.find_faction(fid)
 	if f == null:
 		return 1
-	if f.commander_type != null and f.commander_type.id == type_id:
-		return f.commander_type.hp
+	for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+		if kind.id == type_id:
+			return kind.hp
 	for ut in f.unit_types:
 		if ut.id == type_id:
 			return ut.hp
@@ -1090,13 +1111,13 @@ static func _survivors(sr: Dictionary) -> Dictionary:
 ## A remembered pool of a battle's survivors (exact counts, hp unknown one by one: -1).
 static func _survivor_pool(state: GameState, fid: String, survivors: Dictionary, turn: int) -> Dictionary:
 	var f := state.find_faction(fid)
-	var cmd_id := f.commander_type.id if f != null and f.commander_type != null else ""
+	var cmd_ids: Array = OfficerRules.kinds(f).map(func(kind): return kind.id)  # 12-22: hired commanders' kinds
 	var units := []
 	var commanders := []
 	var counts := {}
 	var n := 0
 	for k in survivors:
-		if String(k) == cmd_id:
+		if cmd_ids.has(String(k)):
 			for i in int(survivors[k]):
 				commanders.append([k, -1])
 			continue
@@ -1618,8 +1639,9 @@ static func type_name(state: GameState, fid: String, type_id: String) -> String:
 		for ut in f.unit_types:
 			if ut.id == type_id:
 				return ut.name
-		if f.commander_type != null and f.commander_type.id == type_id:
-			return f.commander_type.name
+		for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+			if kind.id == type_id:
+				return kind.name
 		if f.ruler_unit_type != null and f.ruler_unit_type.id == type_id:
 			return f.ruler_unit_type.name
 	return TurnResolver._unit_type_name(state, type_id)

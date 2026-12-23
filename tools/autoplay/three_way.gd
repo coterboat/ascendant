@@ -14,6 +14,7 @@ const Simulator := preload("res://tools/autoplay/simulator.gd")
 const FACTIONS := ["kingdom", "beasts", "candlewake"]
 const ORDERS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 const MAP := "noonfork"
+## 12-22: ASCENDANT_MAP3 plays the games of three on another map made for three (MapRegistry id); ASCENDANT_NEUTRALS a set of neutrals.
 const WIN_BAND := [0.25, 0.42]
 const DRAW_MAX := 0.10
 
@@ -62,10 +63,20 @@ func _initialize() -> void:
 ## "draw", "finished", "turns", "fallen" ([{"faction", "turn", "by"}]), "violations", "errors"}.
 static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	var seats: Array = ORDERS[g % ORDERS.size()].map(func(k): return FACTIONS[k])
-	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": MAP,
+	var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true,
+		"map": OS.get_environment("ASCENDANT_MAP3") if not OS.get_environment("ASCENDANT_MAP3").is_empty() else MAP,
 		"fog_probe": false, "land_win": OS.get_environment("ASCENDANT_LAND") == "1"}  # LandWin, measured on and off
+	# ASCENDANT_HEADSTART=GOLD: each faction in turn begins with that much more gold (the seat it sits in turns over with the seed too).
+	var head := int(OS.get_environment("ASCENDANT_HEADSTART"))
+	var ahead: String = FACTIONS[((first_seed + g) / 6) % 3] if head > 0 else ""
+	options["head_start"] = ahead
+	options["head_gold"] = head
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
-	options["on_turn"] = func(_turn: int, _start: GameState, _state: GameState, events: Array):
+	var curve := []  # 12-23, the snowball: after each turn, for each faction in FACTIONS order, [provinces, its fighters, what they cost, its income]
+	var fights := []  # battles each turn, anyone's: a game that goes quiet is a dull one
+	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		fights.append(events.filter(func(e): return WickRules.BATTLE_TYPES.has(String(e.get("type", "")))).size())
+		curve.append(FACTIONS.map(func(fid): return _standing(state, fid)))
 		for e in events:
 			if String(e.get("type", "")) == LandWin.LEAD:
 				race.holding += 1
@@ -76,14 +87,26 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
-		"by_land": r.get("by_land", false), "race": race,
+		"by_land": r.get("by_land", false), "race": race, "prizes": r.get("prizes", []), "mended": int(r.get("mended", 0)),  # 12-22: the simulator's log of the prize provinces
+		"map": String(options.map), "neutrals": OS.get_environment("ASCENDANT_NEUTRALS"),
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}),
+		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),
 		"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1)}
+
+
+static func _standing(state: GameState, fid: String) -> Array:
+	var fighters := 0
+	var worth := 0
+	for a in state.armies:
+		if a.owner == fid:
+			for u in a.units + ([a.commander] if a.commander != null else []):
+				fighters += 1
+				worth += u.type.cost
+	return [state.provinces.filter(func(p): return p.owner == fid).size(), fighters, worth, int(TurnResolver.income_of(state, fid).total)]
 
 
 ## Where the regulars of the faction that keeps a flame came from in game `r` (the simulator's Wick log; band W3's count).
@@ -150,7 +173,8 @@ static func report(rows: Array) -> String:
 	var median := 0.0
 	if not lengths.is_empty():
 		median = lengths[lengths.size() / 2] if lengths.size() % 2 == 1 else (lengths[lengths.size() / 2 - 1] + lengths[lengths.size() / 2]) / 2.0
-	var md := "## Three-way games on Noonfork (computer at Normal in every seat, every system on)\n\n"
+	var md := "## Three-way games on %s%s (computer at Normal in every seat, every system on)\n\n" % [
+		MapRegistry.display_name(String(rows[0].get("map", MAP))), ", neutrals: %s" % String(rows[0].neutrals) if not String(rows[0].get("neutrals", "")).is_empty() else ""]
 	md += "- **Games:** %d (seeds %d-%d), every seat order of the three factions in turn; %d finished, %d unfinished at the turn cap.\n" % [
 		n, int(rows[0].seed), int(rows[-1].seed), n - unfinished, unfinished]
 	md += "- **Median length:** %s turns (finished games; min %s, max %s).\n" % [str(median), str(lengths[0]) if not lengths.is_empty() else "-",
@@ -175,6 +199,49 @@ static func report(rows: Array) -> String:
 		md += "| %s | %d | %d | %s |\n" % [Simulator.faction_name(fid), first_out[fid], t.size(), str(t[t.size() / 2]) if not t.is_empty() else "-"]
 	md += pairs_report(rows)
 	md += cheap_falls_report(rows)
+	md += prizes_report(rows)
+	return md
+
+
+## 12-22 (NeutralRules): when the prize provinces fell. The first time a Noonwatch was broken in each game (median, earliest, the
+## games where it was by turn 8: a speed bump; the games where none ever fell: too strong), how often a prize changed hands
+## afterwards, who broke the first one, and how many garrisons mended after an attack that failed. "" for games without prizes.
+static func prizes_report(rows: Array) -> String:
+	var with := rows.filter(func(r): return r.has("prizes"))
+	if with.is_empty() or with.all(func(r): return Array(r.prizes).is_empty() and int(r.get("mended", 0)) == 0):
+		return ""
+	var firsts := []
+	var early := 0
+	var never := 0
+	var retaken := 0
+	var broken := 0
+	var mended := 0
+	var by := {}
+	var winner_first := 0
+	for r in with:
+		var guards: Array = Array(r.prizes).filter(func(p): return bool(p.guard))
+		broken += guards.size()
+		retaken += Array(r.prizes).size() - guards.size()
+		mended += int(r.get("mended", 0))
+		if guards.is_empty():
+			never += 1
+			continue
+		firsts.append(int(guards[0].turn))
+		if int(guards[0].turn) <= 8:
+			early += 1
+		by[String(guards[0].faction)] = int(by.get(String(guards[0].faction), 0)) + 1
+		if String(guards[0].faction) == String(r.winner):
+			winner_first += 1
+	firsts.sort()
+	var parts := []
+	for fid in FACTIONS:
+		parts.append("%s %d" % [Simulator.faction_name(fid), int(by.get(fid, 0))])
+	var md := "\n- **The first Noonmark fell** in %d of %d games: median turn %s (earliest %s, latest %s); by turn 8 in %d; never in %d (%s).\n" % [
+		firsts.size(), with.size(), str(firsts[firsts.size() / 2]) if not firsts.is_empty() else "-", str(firsts[0]) if not firsts.is_empty() else "-",
+		str(firsts[-1]) if not firsts.is_empty() else "-", early, never, _pct(never, with.size())]
+	md += "- **Guards broken:** %d in all (%.1f a game); a Noonmark then changed hands %d times; the first was broken by: %s; by the game's winner in %d of %d.\n" % [
+		broken, float(broken) / with.size(), retaken, ", ".join(parts), winner_first, firsts.size()]
+	md += "- **Garrisons that mended (after an attack that failed, or a ritual's wounds):** %d.\n" % mended
 	return md
 
 

@@ -523,7 +523,8 @@ func _hook_button(b: BaseButton) -> void:
 
 
 func _on_button_pressed() -> void:
-	play("ui_click")
+	var own := FactionSkin.click_event()  # 12-22: the look on screen may bring its own press (SkinData "click")
+	play(own if not own.is_empty() and has_event(own) else "ui_click")
 
 
 func _on_button_hovered(b: BaseButton) -> void:

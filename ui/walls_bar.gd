@@ -55,7 +55,7 @@ func _draw() -> void:
 		var r := Rect2(Vector2(x, 0), Vector2(cell, size.y))
 		if i < walls:
 			draw_rect(r, STONE)
-			draw_rect(r, STONE_EDGE, false, 1.0)
+			draw_rect(r, FactionSkin.ink_here(self, STONE_EDGE), false, 1.0)  # 12-22: on a look's light face the stone needs a dark edge
 		else:
 			draw_rect(r, LOST)
 			draw_rect(r, LOST_EDGE, false, 1.0)

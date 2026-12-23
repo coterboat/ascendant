@@ -11,6 +11,7 @@ extends RefCounted
 ##   turn         the turn the report describes
 ##   kind         one of KINDS: the filter chip it belongs to
 ##   image        one of IMAGES: which medallion it wears (UX-ART paints one per key; assets/ui/notices/<image>.png)
+##   art          "" or, for an event type in OWN_ART, that type: the medallion of its own it wears when its file is there
 ##   rank         the importance rank (lower first): Needs you, battles you fought, an army lost, your land, rivals' land seen,
 ##                rulers, magic, realm, seen abroad
 ##   headline     a short line; detail  one or two sentences
@@ -119,6 +120,12 @@ const IMAGES := {
 	"sighting": {"kind": "abroad", "icon": "sight", "tone": "", "title": "A sighting"},
 }
 
+## The event types with a medallion of their own (review 12-22: the batches chronicle_new_kinds_notices and faction_out_notices):
+## an announcement of one carries `art` = its type, and NoticeMedallion wears assets/ui/notices/<viewer's faction>/<type>.png when that
+## file is there (NoticeArt.own_path). Where it is not (a faction with no such picture, watch mode), the `image` of its TABLE row stands,
+## as before. The pictures are per faction and not one of IMAGES' keys, so the standard set and its tests are as they were.
+const OWN_ART := ["flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out"]
+
 const FLAG_ROUTINE := "r"
 const FLAG_IMPORTANT := "i"
 const FLAG_OWN := "o"
@@ -170,6 +177,7 @@ const TABLE := {
 	},
 	"construction_started": {"default": ["land", "fort_works", "your_land_minor", "Work begun at {place}", "{row}", "or"]},
 	"construction_halted": {"default": ["land", "fort_works", "your_land_minor", "Work halted at {place}", "{row}", "o"]},
+	"province_contested": {"default": ["land", "fort_works", "your_land", "{place} is contested", "{row}", "o"]},  # design B
 	"defense_raised": {"default": ["land", "fort_works", "your_land_minor", "Defense raised at {place}", "{row}", "or"]},  # 12-22
 	"construction_razed": {
 		"owner": ["land", "fort_works", "your_land", "Works razed at {place}", "{Who} razed what you were building there when they took it.", "o"],
@@ -197,11 +205,15 @@ const TABLE := {
 		"rival": ["abroad", "oath_sworn", "abroad", "{Who} swore {node}", "{Who} are on the way to becoming the {branch}.", ""],
 	},
 	"path_healed": {"default": ["realm", "healing", "realm_minor", "The wounded healed", "{row}", "or"]},
+	"mended": {"default": ["realm", "healing", "realm_minor", "The wounded mend", "{row}", "or"]},  # 12-23: MendRules
 	# 12-22/23 (Research: Deep and Two tracks): research taken from battles won, and the deed currency earned
 	"trophies": {"default": ["realm", "healing", "realm_minor", "Trophies taken", "{row}", "or"]},
 	"deeds": {"default": ["realm", "healing", "realm_minor", "Deeds counted", "{row}", "or"]},
 	"mending": {"default": ["rulers", "healing", "rulers_minor", "Mending Light", "{row}", "or"]},
 	"ruler_healed": {"default": ["rulers", "healing", "rulers_minor", "Your ruler healed", "{row}", "or"]},
+	# 12-22 (OfficerRules): a commander's march trait healed its army; a named commander fell
+	"commander_tended": {"default": ["realm", "healing", "realm_minor", "A commander tended the wounded", "{row}", "or"]},
+	"commander_fell": {"default": ["battles", "ruler_fallen", "army_lost", "A commander has fallen", "{row}", "o"]},
 	"sacrificed": {"default": ["rulers", "sacrifice", "rulers", "{mandate_name} bought", "{ruler_name} gave up {cost} power: kept power {kept_before} to {kept_after}.", "o"]},
 	"ruler_died": {
 		"you": ["rulers", "ruler_fallen", "army_lost", "{name} has fallen", "A successor with {successor_power} kept power is due at the end of turn {successor_turn}.", "io"],
@@ -283,6 +295,14 @@ const TABLE := {
 		"you": ["land", "province_lost", "fought", "Your count toward a land win is broken", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "fought", "{Who} no longer hold enough land to win", "{row}", "i"],
 	},
+	# 12-22 (NeutralRules): a prize province changed hands; a neutral garrison mended. Both are everyone's news.
+	"prize_taken": {
+		"you": ["land", "province_taken", "fought", "The Noonmark at {place} is yours", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "fought", "{Who} took the Noonmark at {place}", "{row}", "i"],
+	},
+	"hold_mended": {
+		"default": ["abroad", "province_seen", "fought", "The holders of {place} mended", "{row}", "i"],
+	},
 }
 ## The event types that make no announcement: the game's end (the victory screen tells it) and the fold of the viewer's own army counts
 ## (a fog bookkeeping line the full report keeps). The viewer's own moves are skipped too: the board shows them.
@@ -292,17 +312,19 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"walls_repaired", "walls_damaged", "walls_breached", "vassal_joined", "vassal_contested", "transformed", "summoned", "summon_faded",
 	"succession_waiting", "siege_started", "siege_lifted", "siege_ended", "sacrificed", "ruler_healed", "ruler_died", "ruler_arrived",
 	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "path_healed", "trophies", "deeds",
-	"oath_sworn", "mending", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
+	"oath_sworn", "mending", "mended", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
-	"defense_raised",  # 12-22 (DefenseRules)
+	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
+	"defense_raised", "province_contested",  # 12-22 (DefenseRules)
+	"hold_mended", "prize_taken",  # 12-22 (NeutralRules)
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
-	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
+	"recruitment": "realm", "income": "realm", "mending": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
 	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
@@ -334,6 +356,12 @@ static func build(report: Dictionary, state: GameState, viewer: String, opts: Di
 			var pid := String(provinces[0]) if not provinces.is_empty() else ""
 			if battle_at.has(pid):
 				_join_capture(items[int(battle_at[pid])], e, String(row.text), ctx)
+				continue
+		if type == "province_contested":  # the delay design: the battle's own card says the land is not taken yet
+			var contested: Array = e.get("provinces", [])
+			var cid := String(contested[0]) if not contested.is_empty() else ""
+			if battle_at.has(cid):
+				_join_contested(items[int(battle_at[cid])], e, String(row.text), ctx)
 				continue
 		var item := _describe(e, String(row.text), ctx)
 		if item.is_empty():
@@ -417,7 +445,8 @@ static func _describe(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		"province": focus, "place": _province_name(ctx.state, focus) if not focus.is_empty() else "", "codex": entry,
 		"battle": e if GameSession.BATTLE_TYPES.has(type) and involved else {}, "source_rows": [row_text],
 		"important": flags.contains(FLAG_IMPORTANT), "routine": flags.contains(FLAG_ROUTINE),
-		"own": flags.contains(FLAG_OWN), "type": type, "facts": facts_of(e, variant_key, fields, ctx), "variant": variant_key}
+		"own": flags.contains(FLAG_OWN), "type": type, "facts": facts_of(e, variant_key, fields, ctx), "variant": variant_key,
+		"art": type if OWN_ART.has(type) else ""}
 	if GameSession.BATTLE_TYPES.has(type) and not provinces.is_empty():
 		item["provinces"] = provinces.duplicate()
 	var spell := spell_of(e)
@@ -492,6 +521,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
 		"land_lead", "land_broken":
 			return "you" if factions.has(viewer) else "rival"
+		"prize_taken":
+			return "you" if mine else "rival"
 		"faction_out":
 			if mine:
 				return "you"
@@ -746,6 +777,32 @@ static func _join_capture(card: Dictionary, e: Dictionary, row_text: String, ctx
 	for key in captured_facts:
 		facts[key] = captured_facts[key]
 	card["grouped"] = true
+
+
+## The delay design (DefenseRules.delays): a levy was beaten at the battle of `card`, so its province is contested, not taken.
+## The winner reads that it is not theirs yet and when it will be; the owner reads that they have this turn to retake it, at
+## the top of the list (it needs them).
+static func _join_contested(card: Dictionary, e: Dictionary, row_text: String, ctx: Dictionary) -> void:
+	var state: GameState = ctx.state
+	var viewer := String(ctx.viewer)
+	var factions: Array = e.get("factions", [])
+	var provinces: Array = e.get("provinces", [])
+	var place := _province_name(state, String(provinces[0])) if not provinces.is_empty() else String(card.place)
+	var falls := int((e.get("numbers", {}) as Dictionary).get("takes_turn", 0))
+	var when := "at the end of turn %d" % falls if falls > 0 else "when this turn ends"
+	card.source_rows.append(row_text)
+	card["grouped"] = true
+	if factions.size() > 1 and String(factions[1]) == viewer:
+		var who := TurnReportText.faction_short(state, String(factions[0]), "a rival")
+		card.headline = "%s is contested" % _cap(place)
+		card.detail = "Drive %s out this turn or lose %s %s. %s" % [who, place, when, card.detail]
+		card.rank = int(RANKS["needs_you"])
+		card.important = true
+	elif not factions.is_empty() and String(factions[0]) == viewer:
+		card.headline = "%s · not yours yet" % card.headline
+		card.detail = "Yours %s if your army still holds %s alone. %s" % [when, place, card.detail]
+	else:
+		card.detail = "%s %s is contested." % [card.detail, _cap(place)]
 
 
 # --- provinces lost (newcomer round 1) ---------------------------------------------------------------

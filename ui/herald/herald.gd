@@ -12,6 +12,8 @@ extends RefCounted
 ##   tone      "good", "bad" or "": the medallion's ring
 ##   title     a few words; lines  one or two short sentences, never more (the owner's loudest note: too much text on screen)
 ##   image     a NoticeArt medallion key (the painted round images the Chronicle already has), kind its fallback
+##   node      "" or the Oath or transformation it is about: the panel shows that node's picture (PathArt), the research screen's own
+##   picture   "" or a res:// image the event itself names (numbers.picture): a landmark's own painting, in place of the medallion
 ##   portrait  {} or {"unit": type id, "faction"} / {"ruler": ruler type id, "name"}: a painted card beside the text
 ##   sound     a GameAudio event ("" for none)
 ##   action    "" or "map" (Show me: the map centres on `province`), "battle" (Show me: `battle`'s report), "research" (Choose next)
@@ -35,6 +37,9 @@ const RULES := [
 	["land",          "mine_count",    "major",  1, "good", "province_taken", "",                  "You win by land {when}", "You hold {land} of {of} provinces and need {need}.", "{spare_line}", ""],
 	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
 	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
+	["prize_taken",   "you",           "major",  7, "good", "province_taken", "capital_captured",  "{n_name} is yours", "{prize_line}", "{guard_line}", "map"],
+	["prize_taken",   "lost",          "major",  8, "bad",  "province_lost",  "",                  "{n_name} is lost", "{taker} took it{at}.", "", "map"],
+	["prize_taken",   "rival",         "major", 14, "",     "province_seen",  "",                  "{n_name} falls to {faction}", "{prize_line}", "{guard_line}", "map"],
 	["captured",      "capital_lost",  "major",  5, "bad",  "province_lost",  "capital_captured",  "{province} has fallen", "{taker} took your capital.", "You cannot recruit until you retake it.", "map"],
 	["captured",      "capital_taken", "major",  6, "good", "province_taken", "capital_captured",  "{province} is yours", "You took the capital of {loser}.", "They cannot recruit until they retake it.", "map"],
 	["ruler_died",    "own",           "major", 10, "bad",  "ruler_fallen",   "ruler_death",       "{name} has fallen", "Your ruler died in battle{at}.", "{successor_line}", "battle"],
@@ -137,7 +142,7 @@ static func _panel(type: String, e: Dictionary, index: int, ctx: Dictionary) -> 
 		"kind": String(ChronicleModel.IMAGES.get(String(row[5]), {}).get("kind", "realm")), "sound": String(row[6]),
 		"title": Serial.cap(title), "lines": lines, "portrait": f.get("portrait", {}), "action": action,
 		"action_text": String(ACTION_NAMES.get(action, "")), "province": province, "battle": battle,
-		"faction": String(f.get("faction_id", "")),
+		"faction": String(f.get("faction_id", "")), "node": String(f.get("node_id", "")), "picture": String(f.get("picture", "")),
 		"chronicle": "t%d.e%d" % [int(ctx.turn), index] if index >= 0 else ""}
 
 
@@ -181,6 +186,14 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "commander_lost" if String(led.owner) == viewer else "commander_slain"
 		"land":
 			return "%s_%s" % ["mine" if bool(n.get("mine", false)) else "rival", String(n.get("stage", ""))]
+		_:
+			# Any other event with a row in RULES (a prize taken, a landmark found: other lanes' events, read by their numbers alone):
+			# "you" did it, you "lost" by it (the second faction named), or a "rival" did.
+			if first.is_empty():
+				return ""
+			if first == viewer:
+				return "you"
+			return "lost" if factions.size() > 1 and String(factions[1]) == viewer else "rival"
 	return ""
 
 
@@ -222,7 +235,28 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			out["province_id"] = p.id
 			out["province"] = p.name
 			out["at"] = " at %s" % p.name
+	# Every plain number or word of the event is a field too ({n_name}, {n_gold}), and so are {taker} and {loser}: a new event's
+	# row needs no code here. "picture" (a res:// image) is shown in place of the medallion: a landmark's own painting.
+	for key in n:
+		if n[key] is String or n[key] is int or n[key] is StringName:
+			out["n_%s" % String(key)] = String(n[key]) if not n[key] is int else str(n[key])
+	if state.find_faction(first) != null:
+		out["taker"] = Serial.cap(EliminationRules.the_name(state, first))
+	if factions.size() > 1 and state.find_faction(String(factions[1])) != null:
+		out["loser"] = EliminationRules.the_name(state, String(factions[1]))
+	if String(n.get("picture", "")).begins_with("res://"):
+		out["picture"] = String(n.picture)
 	match String(e.get("type", "")):
+		"prize_taken":  # the neutrals lane's Noonmarks (NeutralRules.prize_event): what it pays whoever holds it
+			var pays := []
+			if int(n.get("gold", 0)) > 0:
+				pays.append("%d gold" % int(n.gold))
+			if int(n.get("research", 0)) > 0:
+				pays.append("%d research" % int(n.research))
+			if bool(n.get("guard", false)):  # the loud moment: its guard fell this turn
+				out["guard_line"] = "%s broke its guard%s." % ["You" if v == "you" else "They", String(out.get("at", ""))]
+			if not pays.is_empty():
+				out["prize_line"] = "It pays %s %s a turn." % ["you" if v == "you" else "them", " and ".join(pays)]
 		"research_done", "oath_sworn", "transformed":
 			_research_fields(out, n, first, v, ctx)
 		"ruler_died":
@@ -289,6 +323,8 @@ static func _research_fields(out: Dictionary, n: Dictionary, fid: String, v: Str
 	if AscensionRules.node_data(nid).is_empty():
 		return
 	out["node"] = AscensionRules.node_name(nid)
+	if AscensionRules.is_oath(nid) or AscensionRules.node_kind(nid) == PathData.TRANSFORMATION:
+		out["node_id"] = nid  # its picture is the research screen's (PathArt), so the moment matches the tree
 	out["node_ref"] = AscensionRules.node_ref(nid)
 	var side := String(n.get("branch", ""))
 	if not side.is_empty():

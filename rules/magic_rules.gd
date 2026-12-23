@@ -2439,6 +2439,7 @@ static func _types(f: Faction) -> Array:
 	for ut in [f.commander_type, f.ruler_unit_type]:
 		if ut != null:
 			out.append(ut)
+	out.append_array(f.officer_types)  # 12-22: hired commanders' kinds
 	return out
 
 

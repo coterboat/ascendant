@@ -130,6 +130,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), MarkRules.PHASE)
 	if WickRules.in_play(state):
 		out.insert(out.find("income"), WickRules.PHASE)
+	if MendRules.on(state):
+		out.insert(out.find("income") + 1, MendRules.PHASE)
 	if EliminationRules.in_play(state):
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	if LandWin.in_play(state):
@@ -163,16 +165,21 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var clashes := _movement(s, moves, events)
 
 	var battle_sites := {}  # province id -> true where a province battle happened
+	var led := OfficerRules.roll(s)  # 12-22: who leads what as the battles begin ({} without hired commanders)
 	for clash in clashes:
 		_border_battle(s, resolver, rng, clash, events)
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
+	OfficerRules.fallen(s, led, events)  # 12-22: the named commanders the battles took
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
-	_capture(s, battle_sites, events)
+	_capture(s, battle_sites, events, state)
+	NeutralRules.step(s, events)  # 12-22: games with the kinds of neutral holder only: the garrisons that mend
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
+	OfficerRules.tend(s, events)  # 12-22: games with hired commanders only: Baggage Train and Lick Wounds heal
 	_income(s, events)
+	MendRules.step(s, events, moved)  # 12-23: games with resting only: who neither marched nor fought mends a little
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
 	_enchantments_phase(s, events)  # M5-6: games with magic only
@@ -445,6 +452,9 @@ static func recruitable_type(faction: Faction, unit_type_id: String, state: Game
 			return ut
 	if faction.commander_type and faction.commander_type.id == unit_type_id:
 		return faction.commander_type
+	for kind in faction.officer_types:  # 12-22: hired commanders' other kinds (empty without them)
+		if kind.id == unit_type_id:
+			return kind
 	if state != null and state.sieges and String(FortData.engine_for(faction.id).get("id", "")) == unit_type_id:
 		return SiegeRules.engine_type(faction.id)
 	return null
@@ -497,6 +507,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 	var at_counts := {}  # M3c: fort province id -> recruits ordered there
 	var carriers := {}  # M3c: fort province id -> {"room": engines it can still take, "army": a non-ruler army is there}
 	var fortified := 0  # M3c: Fortify orders paid
+	var hired := 0  # 12-22: commanders hired in this list (OfficerData.HIRES_A_TURN, in a game with hired commanders)
 	var defended := {}  # 12-22: province id -> Defend orders paid
 	var results := []
 	for order in orders:
@@ -526,6 +537,12 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 		if engine and _carrier_room(state, faction_id, place, carriers, marches) <= 0:
 			check = _reject("engine_no_army", "%s need an army at %s to carry them%s: recruit troops there first, or march an army in. No gold is spent." % [
 				SiegeRules.engine_plural(faction_id), _province_name(state, place), _no_carrier_why(state, faction_id, place, marches)])
+		if check.is_empty() and ut != null and ut.is_commander and OfficerRules.in_play(state):
+			if hired >= OfficerData.HIRES_A_TURN:
+				check = _reject("one_commander_a_turn", "Only %d commander answers your call each turn, and you have already ordered one. Order the %s next turn. No gold is spent." % [
+					OfficerData.HIRES_A_TURN, ut.name])
+			else:
+				hired += 1
 		if check.is_empty():
 			var price := RulerRules.recruit_price(state, faction_id, ut)
 			gold -= price
@@ -643,7 +660,9 @@ static func _carrier_room(state: GameState, faction_id: String, place: String, c
 ## M3c, in a game with sieges (§3.3, §12): a cut-off province pays its owner nothing (its parts carry
 ## "cut_off"), and its base income goes to the besieging faction, under the key BESIEGED_PREFIX + its id in
 ## both "modifiers" and "by_province", so base plus every modifier is still the total on both sides.
-static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}) -> Dictionary:
+## 12-23, in a game with upkeep (UpkeepRules): what the armies cost comes off, as the negative modifier UpkeepRules.KEY; "gross" is the income before
+## it. `extra_fighters` counts recruits on their way, for a forecast.
+static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_fighters: int = 0) -> Dictionary:
 	var total := 0
 	var base := 0
 	var by_province := {}
@@ -665,7 +684,10 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
-	return {"total": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
+	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.fighters(state, faction_id) + extra_fighters)) if UpkeepRules.on(state) else 0
+	if upkeep > 0:
+		modifiers[UpkeepRules.KEY] = -upkeep
+	return {"total": total - upkeep, "gross": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
 
 
 ## The key of a besieged province's income line on the besieger's side (M3c).
@@ -1056,8 +1078,9 @@ static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG,
 	var defender: String = holders.keys()[0] if holders.size() == 1 else ""
 	var owner := p.owner
 	var before := levy.units.size() if levy != null else 0
+	DefenseRules._alone_now = levy != null and sides[owner].size() == 1
 	var winner := _fight(s, resolver, rng, "province", [p.id], sides, defender, events)
-	battle_sites[p.id] = true
+	battle_sites[p.id] = "levy" if levy != null else true  # design B reads which battles a levy fought (_capture)
 	if levy != null:
 		var block := DefenseRules.after_battle(s, p, owner, levy, before, winner)
 		for i in range(events.size() - 1, -1, -1):
@@ -1065,6 +1088,7 @@ static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG,
 				events[i].numbers["levy"] = block
 				events[i].text = "%s %s" % [String(events[i].text), String(block.text)]
 				break
+	DefenseRules._alone_now = false
 
 
 ## The battles at a fort in a game with sieges (M3c, §3.9): SiegeRules.next_battle, asked again after each battle
@@ -1237,8 +1261,11 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 		numbers["log"] = battle_log
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
+	MendRules.after_win(s, sides, winner, destroyed, events.back())  # 12-23: the Clans feed on a win
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
-	if DeadRules.on(s):
+	if DefenseRules.no_spoils and DefenseRules._alone_now:
+		pass  # the diagnosis switch: beating a lone levy raises no dead
+	elif DeadRules.on(s):
 		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's
 	else:
 		WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
@@ -1650,7 +1677,7 @@ static func _siege_events(s: GameState, step: Dictionary, turn: int, events: Arr
 		SiegeRules.step_text(s, step, turn), "siege"))
 
 
-static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> void:
+static func _capture(s: GameState, battle_sites: Dictionary, events: Array, start: GameState = null) -> void:
 	for p in _sorted_provinces(s):
 		var occupants := {}
 		var army_ids := []
@@ -1658,17 +1685,32 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			if a.location == p.id:
 				occupants[a.owner] = true
 				army_ids.append(a.id)
+		var claimed := DefenseRules.contester(s, p)  # design B: who beat the levy here last turn
+		if not claimed.is_empty() and (occupants.size() != 1 or not occupants.has(claimed)):
+			p.contested = {}  # driven out, or gone: the claim lapses
+			claimed = ""
 		if occupants.size() != 1:
 			continue
 		var fid: String = occupants.keys()[0]
 		if p.owner == fid or IndependentData.is_independent(fid):
 			continue  # IND-1: a garrison that held keeps its province neutral
+		if DefenseRules.delays(s) and claimed.is_empty() and battle_sites.get(p.id) is String and not p.owner.is_empty() and p.fort_level <= 0:
+			# Design B: the levy was beaten this turn, so the province is contested, not taken.
+			p.contested = {"faction": fid, "turn": s.current_turn + 1}
+			events.append(_event("province_contested", "capture", [p.id], [fid, p.owner], army_ids, "levy_beaten", {"takes_turn": s.current_turn + 2},
+				"%s beat %s. %s is contested: it falls to %s at the end of turn %d if their army still stands there alone. %s keeps it, and its %d gold, until then." % [
+					_faction_name(s, fid), DefenseRules.levy_title(s, p), p.name, _faction_name(s, fid), s.current_turn + 2, _faction_name(s, p.owner), p.income],
+				"province_defense"))
+			continue
 		var previous: String = p.owner
 		p.owner = fid
 		DefenseRules.on_owner_change(s, p)  # 12-22: the conqueror starts from 0
 		var cause: String
 		var how: String
-		if battle_sites.has(p.id):
+		if not claimed.is_empty():
+			cause = "held_a_turn"
+			how = "after holding it for a turn (they beat its levy the turn before)"
+		elif battle_sites.has(p.id):
 			cause = "battle_victory"
 			how = "after winning the battle there"
 		elif previous.is_empty():
@@ -1704,6 +1746,8 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			events.append(_event("construction_razed", "capture", [p.id], [fid, String(razed.faction)], army_ids, "captured",
 				{"to": razed.to, "left": razed.left, "level": p.fort_level},
 				_razed_text(s, p, fid, int(razed.to)), "construction"))
+		if not p.prize.is_empty():  # 12-22: a prize province changed hands (NeutralRules), its own public event
+			events.append(NeutralRules.prize_event(s, p, fid, previous, army_ids, start != null and start.garrison_at(p.id) != null))
 		_raid(s, fid, p, army_ids, events)  # M4-2: Raiding Parties, for captures by armies only
 	_sworn_vassals(s, events)
 
@@ -1785,7 +1829,7 @@ static func _sworn_vassals(s: GameState, events: Array) -> void:
 		if garrison != null:
 			s.armies.erase(garrison)
 			numbers["garrison"] = garrison.id
-			home = " Its %s laid down their arms and went home." % IndependentData.garrison_kind(p.terrain)
+			home = " Its %s laid down their arms and went home." % NeutralRules.garrison_name(p)  # 12-22: by its kind of holder
 		events.append(_event("vassal_joined", "capture", [p.id], [fid], [], "sworn_vassals", numbers,
 			"%s swore fealty to %s (Sworn Vassals) and joined it without a fight.%s It now pays %s %d gold per turn." % [
 				p.name, name, home, name, p.income], "mandate_sworn_vassals"))
@@ -1834,6 +1878,8 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 				# CW-2 (§2.1): the army it named is no longer there, so the recruits form a new army, and the report says so.
 				joined = "%s was no longer there to join, so they form a new army: the %s." % [
 					RulerRules._cap(TurnReportText.army_name(s, String(placed.fell_back), fid)), army_label(s, army)]
+			elif ut.is_commander and army.commander != null and not army.commander.given_name.is_empty():  # 12-22: a hired commander is named
+				joined = "%s %s the %s." % [army.commander.given_name, "leads a new army:" if placed.created else "now leads", army_label(s, army)]
 			elif placed.created:
 				joined = "They form a new army: the %s." % army_label(s, army)
 			elif ut.is_commander:
@@ -1938,13 +1984,15 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	elif not into.is_empty():
 		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
 		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
-				and (not ut.is_commander or named.commander == null):
+				and (not ut.is_commander or (named.commander == null and OfficerRules.leading_ruler(s, named) == null)):
 			army = named
 		else:
 			fell_back = into
 	else:
 		for a in _sorted_armies(s):
 			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
+				if ut.is_commander and OfficerRules.leading_ruler(s, a) != null:
+					continue  # 12-22: the ruler leads that one
 				army = a
 				break
 	if army == null:
@@ -1966,6 +2014,8 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	var max_hp := unit.current_hp
 	if ut.is_commander:
 		army.commander = unit
+		if OfficerRules.in_play(s):
+			unit.given_name = OfficerRules.next_name(s, faction, ut)  # 12-22: a hired commander is a person
 	else:
 		max_hp = RulerRules.unit_max_hp(s, unit)
 		unit.current_hp = AscensionRules.arrival_hp(s, faction.id, ut, max_hp)  # M2-2: the maximum; M4-2: Blood Levy
@@ -2092,9 +2142,11 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 	for key in inc.modifiers:  # M4: the path's income lines (Market Charters, Tithe of Light, ...)
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
+	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	var kept := "" if upkeep <= 0 else "Upkeep took %d of the %d." % [upkeep, int(inc.gross)]
 	if parts.is_empty():
-		return ""
-	return "That includes %s." % " and ".join(parts)
+		return kept
+	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]
 
 
 # --- research (M4-1, #66; design/M4_ASCENSION.md §2.2, §7) -----------------------------------------

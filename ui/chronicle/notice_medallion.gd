@@ -17,6 +17,7 @@ const SIZE_CARD := 44.0
 
 var id := ""
 var image := ""
+var art := ""  ## the event type's own medallion (item.art), worn in place of `image` when its file is there
 var kind := ""
 var unread := false
 var pinned := false
@@ -44,6 +45,7 @@ func _init(item: Dictionary = {}, px: float = SIZE_STACK, is_interactive: bool =
 func show_item(item: Dictionary) -> void:
 	id = String(item.get("id", ""))
 	image = String(item.get("image", ""))
+	art = String(item.get("art", ""))
 	kind = String(item.get("kind", ""))
 	_art = null
 	_art_px = 0
@@ -63,7 +65,7 @@ func set_flags(is_unread: bool, is_pinned: bool) -> void:
 
 ## True when painted art stands in for the placeholder disc.
 func has_art() -> bool:
-	return not NoticeArt.path_for(image, kind).is_empty()
+	return not NoticeArt.own_path(art).is_empty() or not NoticeArt.path_for(image, kind).is_empty()
 
 
 func _set_hover(on: bool) -> void:
@@ -94,7 +96,9 @@ func _draw() -> void:
 	draw_circle(c, r, NoticeArt.disc(kind))
 	var px := int(r * 2.0)
 	if _art == null or _art_px != px:
-		_art = NoticeArt.texture(image, kind, px)
+		_art = NoticeArt.own_texture(art, px)
+		if _art == null:
+			_art = NoticeArt.texture(image, kind, px)
 		_art_px = px
 	if _art != null:
 		draw_texture_rect(_art, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)

@@ -1131,6 +1131,7 @@ static func price_mods(state: GameState, faction_id: String, ut: UnitType) -> Ar
 			out.append({"mandate": mid, "key": AutoBattleResolver.MANDATE_PREFIX + mid, "name": md.name,
 				"value": int(fixed[ut.id]) - ut.cost})
 	out.append_array(AscensionRules.price_parts(state, faction_id, ut))
+	out.append_array(OfficerRules.price_part(state, faction_id, ut))  # 12-22: a commander's rising price ([] without hired commanders)
 	out.append_array(DeepResearch.price_parts(state, faction_id, ut))  # 12-22: the deep nodes' prices (commanders, engines)
 	return out
 
@@ -1258,6 +1259,8 @@ static func vassal_picks(state: GameState, owners: Dictionary, occupied: Diction
 		for p in provinces:
 			if not str(owners.get(p.id, "")).is_empty() or occupied.has(p.id):
 				continue
+			if NeutralRules.never_swears(state, p):
+				continue  # 12-22: a Noonwatch swears to nobody
 			var borders_ours := false
 			for n in p.neighbors:
 				if str(owners.get(n, "")) == fid:
@@ -1332,6 +1335,9 @@ static func province_income_parts(state: GameState, province_id: String, ruler_a
 	# M4: the path's income lines (AscensionRules.income_parts; none without paths). A province never earns
 	# less than 0: a line makes up the difference, so the lines still add up to the total.
 	for m in AscensionRules.income_parts(state, p):
+		mods.append(m)
+		total += int(m.value)
+	for m in NeutralRules.income_parts(state, p):  # 12-22: a Noonmark's gold, a Toll Company next door (none in a game as it ships)
 		mods.append(m)
 		total += int(m.value)
 	# CW-3: the Wake (§3.2): a marking faction's own mark at the Wake-Line or Deep Wake pays it less (none without marks).

@@ -64,4 +64,6 @@ func _build(host: MapScreen, a: Army, compact: bool) -> void:
 	if not stand_in:
 		# Hit points are shown for your own armies, and for any army in a game without fog (the state is the truth there).
 		strip = UnitStrip.make(state, a, PORTRAIT, host.request_codex, a.owner == host.viewing_faction_id or not FogView.active(state))
+		if a.owner == host.viewing_faction_id and host.orders != null:
+			strip.show_mending(host.orders.mend_entry(a.id))  # playtest note 7
 		box.add_child(strip)

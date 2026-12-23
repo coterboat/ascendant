@@ -16,6 +16,9 @@ python3 tools/review/review.py sample              # optional: build the demo ba
 python3 tools/review/test_review.py                # the tool's own tests (throwaway batches, no Ludo calls)
 ```
 
+Or double-click it open from the repo folder: `Review Table.command` on a Mac, `Review Table.cmd` on Windows (it finds Python as `py -3`,
+then `python`; if the table is already running it just opens the page). Both take the port as an optional argument, default 8766.
+
 The server restarts itself when `review.py` changes on disk (a `git pull`, an edit): it waits until the file has stopped changing, compiles and no action is running, then comes back on the same port as the new code, and an open page reloads itself in place. A `review.py` that doesn't compile is reported and the old server keeps running. The page itself (`index.html`) is re-read on every load.
 
 ## Commands
