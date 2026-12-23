@@ -163,6 +163,34 @@ func _scene_n10d() -> void:
 	await _shot("3_marching")
 
 
+## Scene n10s (notes 4 and 10): Split from the Armies panel with the picker, by the real pointer: the picker open with two picked, then
+## the new army standing at once.
+func _scene_n10s() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true, "officers": true})
+	await _key(KEY_ESCAPE)
+	var first: Army = game.map.state.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	await _key(KEY_R)
+	var view = game.map.army_view
+	view.choose(first.id)
+	game.map.disarm_move()
+	await create_timer(1.5).timeout
+	await _click((view.panel.list.find_child("Split", true, false) as Control).get_global_rect().get_center())
+	await _frames(5)
+	var picker := view.panel.list.find_child("SplitPicker", true, false) as Control
+	for line in [picker.get_child(0), picker.get_child(1)]:
+		await _click(((line as Node).find_child("More", true, false) as Control).get_global_rect().get_center())
+		await _frames(3)
+		picker = view.panel.list.find_child("SplitPicker", true, false) as Control
+	_motion(Vector2(900, 760))
+	await create_timer(1.0).timeout
+	await _shot("1_picker")
+	await _click((view.panel.list.find_child("SplitGo", true, false) as Control).get_global_rect().get_center())
+	_motion(Vector2(900, 760))
+	await create_timer(3.0).timeout
+	print("INFO after the split: selected ", game.map.selected_army_id, " orders ", game.map.orders.orders().size(), " rows ", view.rows().size(), " overflow ", game.map.table().overflowed())
+	await _shot("2_split")
+
+
 ## Scene n5b (note 5 part 2): the capital's card with its recruit rows, then the Plan with the same recruit twice as one line.
 func _scene_n5b() -> void:
 	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "independents": true, "rulers": true, "magic": true, "fog": true,

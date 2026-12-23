@@ -591,3 +591,79 @@ func test_dragging_a_plate_onto_another_of_yours_merges_them_and_a_drop_elsewher
 	assert_true(o._army_plates.has(second.id), "the same undo")
 	map.get_parent().remove_child(map)
 	map.free()
+
+
+## The director (12-23): Split from the Armies panel with a fighter picker. Pick by kind, one button says what a press does, and the new
+## army stands at once: its own plate, its own row, selected, with its marches. Cancelling the muster puts them back.
+func test_split_from_the_list_picks_fighters_by_kind_and_the_new_army_stands_at_once() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var before := first.units.size()
+	assert_true(before >= 3, "the starting army has fighters to split (%d)" % before)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.sync()
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose(first.id)
+	var open := view.panel.list.find_child("Split", true, false) as Button
+	assert_true(open != null, "the selected army's row offers Split")
+	var picker := view.panel.list.find_child("SplitPicker", true, false) as Control
+	assert_false(picker.visible, "the picker is folded until asked for")
+	open.button_pressed = true
+	assert_true(picker.visible)
+	var go := picker.find_child("SplitGo", true, false) as Button
+	assert_true(go.disabled and go.text == "Pick who goes", "nothing picked, nothing to press: %s" % go.text)
+	var kind := picker.get_child(0)
+	(kind.find_child("More", true, false) as Button).pressed.emit()
+	assert_eq((kind.find_child("Count", true, false) as Label).text.get_slice(" ", 0), "1")
+	assert_eq(go.text, "Split off 1 as a new army · %d %s" % [before - 1, "stays" if before - 1 == 1 else "stay"])
+	assert_false(go.disabled)
+	# everyone picked: someone must stay
+	for line in picker.get_children():
+		var more := line.find_child("More", true, false) as Button
+		for i in 12:
+			if more != null:
+				more.pressed.emit()
+	assert_true(go.disabled and go.text == "Someone must stay", go.text)
+	(kind.find_child("Less", true, false) as Button).pressed.emit()
+	assert_false(go.disabled)
+	var going := int(go.text.get_slice(" ", 2))
+	go.pressed.emit()
+	assert_eq(map.orders.orders().size(), 1, "one muster order")
+	var order := map.orders.orders()[0] as MusterOrder
+	assert_true(order != null and order.is_new_army() and order.units.size() == going, "the card's own split: %d fighters to a new army" % going)
+	var formed := String(map.orders.muster_forms(0))
+	assert_true(not formed.is_empty() and b.overlay._army_plates.has(formed), "the new army has its plate at once")
+	assert_true(view.panel.row_of(formed) != null, "and its row")
+	assert_eq(map.selected_army_id, formed, "and is selected, with its marches under its row")
+	assert_true(view.panel.list.find_children("March_*", "Button", true, false).size() > 0)
+	assert_eq(map.board_state().find_army(first.id).units.size(), before - going, "the rest stay")
+	map.cancel_order(0)
+	assert_false(b.overlay._army_plates.has(formed), "cancelling the muster takes the new army away again")
+	map.get_parent().remove_child(map)
+	map.free()
+
+
+func test_a_ruler_and_a_lone_fighter_are_not_offered_a_split() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	while first.units.size() > 1:
+		first.units.pop_back()
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose(first.id)
+	assert_true(view.panel.list.find_child("Split", true, false) == null, "one fighter can't be split")
+	view.choose(RulerRules.ruler_army(s, "kingdom").id)
+	assert_true(view.panel.list.find_child("Split", true, false) == null, "nor a ruler's own army")
+	map.get_parent().remove_child(map)
+	map.free()

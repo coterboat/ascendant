@@ -5,8 +5,8 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: e701f9d, 2753 passed, 0 failed, 257 files.
-- **Queue, in the director's order:** Split from the Armies panel with the fighter picker; the 2D map showing armies as mustered; rest of 5 part 2 (turn report, a Plan row that opens; the
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge; part 4: Split from the Armies panel with a picker), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: e701f9d, 2753 passed, 0 failed, 257 files.
+- **Queue, in the director's order:** the 2D map showing armies as mustered; rest of 5 part 2 (turn report, a Plan row that opens; the
   fog guesses as one line on the hover card; the forecast's test battles spread over frames); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
@@ -49,6 +49,20 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Notes 4 and 10, part 4: Split from the Armies panel
+
+The director (12-23): "Split from the Armies panel with the fighter picker."
+
+Under the selected army's row, "Split…" opens a picker: a line a kind of fighter with − and + ("Spearmen − 1 of 2 +"), and one button
+that says what a press does: "Split off 2 as a new army · 1 stays" ("Pick who goes" with nothing picked, "Someone must stay" with
+everyone). A press is the card's own split (a transfer to a new army): the new army stands at once with its own plate and its own row,
+is selected, and its "March to" buttons and "Merge into" are under its row. Undo: the "× Split" line, the tray chip, Cancel muster.
+Engines are not in the picker (the card's stepper sends those); a ruler's own army and an army of one are not offered it.
+
+Picture: `10_split_from_panel_strip.jpg` (real pointer). Tested: `tests/test_army_view.gd` (23, two new).
+**Not built:** the 2D map showing armies as mustered; picking individual wounded fighters (the picker takes from the back of each
+kind; the card's portraits pick exactly).
 
 ## Notes 4 and 10, part 3: drag a plate onto another; the storm line
 
