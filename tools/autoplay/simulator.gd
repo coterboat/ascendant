@@ -145,6 +145,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
 	# 12-22 (commanders' bench): ASCENDANT_COMMAND=0 plays without the command rule; ASCENDANT_INSPIRE=1 and ASCENDANT_WARCHIEF=25 try numbers
+	if OS.get_environment("ASCENDANT_WICKHIRE") == "1":
+		AIPlayer.wick_hires = true
+	if OS.get_environment("ASCENDANT_SWEEP") == "0":
+		AIPlayer.sweep_bands = false  # 12-23: the Candlewake's computer as it was before it gathered its leaderless bands
 	if OS.get_environment("ASCENDANT_SPLIT") == "0":
 		AIPlayer.split_stacks = false  # 12-23: the computer as it was before it split stacks to command
 	if OS.get_environment("ASCENDANT_COMMAND") == "0":

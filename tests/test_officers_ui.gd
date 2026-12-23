@@ -337,3 +337,37 @@ func test_the_computer_splits_a_stack_to_a_waiting_commander() -> void:
 	AIPlayer.split_stacks = false
 	assert_true(AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5)).filter(func(o): return o is MusterOrder).is_empty())
 	AIPlayer.split_stacks = true
+
+
+## 12-23: the Candlewake's computer gathers its leaderless bands (AIPlayer._sweep_bands): a small army with no leader, idle in
+## its own land with no enemy near, marches toward (or merges into) a led host; and with the switch off it is left as it was.
+func test_the_candlewake_computer_gathers_a_leaderless_band_to_a_led_host() -> void:
+	var s := GameState.create(11, ["candlewake", CROWN], {"rulers": true, "officers": true})
+	var host: Army = null
+	for a in s.armies:
+		if a.owner == "candlewake" and a.ruler == null:
+			host = a
+	var home := s.find_province(host.location)
+	var near: Province = null
+	for n in home.neighbors:
+		var p := s.find_province(String(n))
+		if p.owner == "" or p.owner == "candlewake":
+			near = p
+	near.owner = "candlewake"
+	var band := Kit.army(s, "candlewake", near.id, ["wickwardens", "wickwardens"])
+	WickRules.light(s, band)
+	s.find_faction("candlewake").gold = 0
+	AIPlayer.sweep_bands = false
+	var before := AIPlayer.new().plan_orders(s, "candlewake", SeededRNG.new(5))
+	AIPlayer.sweep_bands = true
+	var after := AIPlayer.new().plan_orders(s, "candlewake", SeededRNG.new(5))
+	var was: Array = before.filter(func(o): return o is MoveOrder and o.army_id == band.id)
+	var now: Array = after.filter(func(o): return (o is MoveOrder and o.army_id == band.id) or (o is MusterOrder and o.from_army == band.id))
+	if was.is_empty():
+		assert_eq(now.size(), 1, "an idle band is given a way to its host")
+		if now[0] is MoveOrder:
+			assert_eq(now[0].to, host.location, "one step, to where the led host stands")
+	else:
+		assert_eq(now.size(), 1, "a band the plan already marches keeps one order")
+	var r := TurnResolver.resolve(s, {"candlewake": after}, TurnResolver.seed_for_turn(s))
+	assert_true(r.events.filter(func(e): return e.type == "order_rejected").is_empty(), "every order stands")

@@ -451,6 +451,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
 	else:
 		out.append_array(_checked_recruits())
+	_sweep_bands(out)  # 12-23: a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
 	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
 	# Let go of this turn's state; only the notes and counters are kept.
@@ -1857,6 +1858,141 @@ func _seen_fighters(faction_id: String) -> int:
 ## same place, so the two fight as one side with both leaders' command. Never in a province an enemy army stands next to: a split
 ## there could leave half the garrison behind a wall the other half left. One split an army a turn. Returns the orders to add.
 const SPLIT_OVER := 2
+## 12-23 (the harvest lane's finding, docs/bench-1222/candlewake-loss on its branch: the Candlewake's computer stands as 17 small
+## armies in 6 places, and fights most of its battles with no leader and loses them). For a faction that keeps a flame, in a game
+## with hired commanders, last in the plan and on the orders already made (`planned` is changed in place):
+##   never alone  a march of an army with no leader into a province where a rival's army stands is dropped, unless an army of
+##                ours with a leader stands there or marches there too;
+##   leader to host  see the comment in the function: a commander in a small army crosses to our biggest unled army;
+##   sweep        an army with no leader and at most BAND_MAX units, with no march and no enemy army next to it, outside our
+##                capital and forts (their garrisons stay), joins a led host: in the same province by a merge (only when that
+##                does not cool the host), otherwise one step through our own land toward the nearest one.
+## It takes no army out of a fight it would have had beside a leader, and it turns idle bands into marching ones.
+const BAND_MAX := 6
+## The fewest units an unled army has to be for a commander to be sent to it.
+const HOST_MIN := 6
+static var sweep_bands := true
+## Whether a people that keeps a flame hires a leader whenever more of its armies are unled than led. OFF: measured on 24 duels it
+## raised their hires from 2.8 to 6.6 a game (23% of recruit gold) and won them nothing. ASCENDANT_WICKHIRE=1 turns it on for a bench.
+static var wick_hires := false
+
+
+func _sweep_bands(planned: Array) -> void:
+	if not sweep_bands or _state == null or not _wick.on or not OfficerRules.in_play(_state) or _level == "easy":
+		return
+	var led := []  # our armies with a leader and units
+	var bands := []
+	var lone := []  # our commanders with no units: a hire that found every army at the capital led
+	for a in TurnResolver._sorted_armies(_state):
+		if a.owner == _fid and a.ruler == null and a.units.is_empty() and a.commander != null:
+			lone.append(a)
+		if a.owner != _fid or a.ruler != null or a.units.is_empty():
+			continue
+		if a.commander != null or OfficerRules.leading_ruler(_state, a) != null:
+			led.append(a)
+		else:
+			bands.append(a)
+	if (led.is_empty() and lone.is_empty()) or bands.is_empty():
+		return
+	var marches := {}  # army id -> its MoveOrder
+	for o in planned:
+		if o is MoveOrder:
+			marches[o.army_id] = o
+	var led_at := {}  # province id -> true where a led army of ours stands (and stays) or marches
+	for h in led:
+		led_at[String(marches[h.id].to) if marches.has(h.id) else h.location] = true
+	var rivals_at := {}
+	for e in _foes:
+		if e.owner != IndependentData.FACTION_ID:
+			rivals_at[e.location] = true
+	var dropped := 0
+	var swept := 0
+	# The leader goes where the host is: when our biggest army has no leader and a commander of ours leads an army less than half
+	# its size, that commander crosses to the host if they stand together (he alone, so nothing cools), or his army steps toward
+	# it through our own land. One such move a turn; never from an army that marches, or with an enemy army next to it.
+	var main: Army = null
+	for b in bands:
+		if main == null or b.units.size() > main.units.size():
+			main = b
+	if main != null and main.units.size() >= HOST_MIN and not marches.has(main.id):
+		for h in lone + led:
+			if h.commander == null or h.units.size() * 2 > main.units.size() or marches.has(h.id):
+				continue
+			if _foes.any(func(e): return _d(e.location, h.location) <= 1):
+				continue
+			if h.location == main.location:
+				var cross := MusterOrder.transfer(h.id, main.id, [], true, 0)
+				if MusterForecast.refusal(_state, _fid, cross).is_empty():
+					planned.append(cross)
+					swept += 1
+					_stats["leader_to_host"] = 1
+					bands.erase(main)
+					led.erase(h)
+					led.append(main)
+					if not h.units.is_empty():
+						bands.append(h)
+					break
+				continue
+			var at := _state.find_province(h.location)
+			if at == null or (not h.units.is_empty() and at.owner == _fid and (at.is_capital or at.has_fort or at.fort_level > 0)):
+				continue  # a garrison's leader stays with it (a commander with no units is nobody's garrison)
+			var step := ""
+			var step_d := _d(h.location, main.location)
+			for n in at.neighbors:
+				var q := _state.find_province(String(n))
+				if q != null and q.owner == _fid and _d(String(n), main.location) < step_d and not _foes.any(func(e): return _d(e.location, String(n)) <= 1):
+					step = String(n)
+					step_d = _d(String(n), main.location)
+			if not step.is_empty() and TurnResolver.check_move(_state, _fid, MoveOrder.new(h.id, step)).is_empty():
+				planned.append(MoveOrder.new(h.id, step))
+				marches[h.id] = planned.back()
+				swept += 1
+				_stats["leader_to_host"] = 1
+				break
+	for b in bands:
+		if marches.has(b.id):
+			var to := String(marches[b.id].to)
+			if rivals_at.has(to) and not led_at.has(to):
+				planned.erase(marches[b.id])
+				marches.erase(b.id)
+				dropped += 1
+			else:
+				continue
+		var here := _state.find_province(b.location)
+		if here == null or b.units.size() > BAND_MAX or (here.owner == _fid and (here.is_capital or here.has_fort or here.fort_level > 0)):
+			continue
+		if _foes.any(func(e): return _d(e.location, b.location) <= 1):
+			continue
+		var host: Army = null
+		for h in led:
+			if marches.has(h.id):
+				continue
+			if host == null or _d(h.location, b.location) < _d(host.location, b.location):
+				host = h
+		if host == null:
+			continue
+		if host.location == b.location:
+			var join := MusterOrder.merge(b.id, host.id)
+			if b.flame >= host.flame and MusterForecast.refusal(_state, _fid, join).is_empty():
+				planned.append(join)
+				swept += 1
+			continue
+		var best := ""
+		var best_d := _d(b.location, host.location)
+		for n in here.neighbors:
+			var p := _state.find_province(String(n))
+			if p == null or p.owner != _fid or _foes.any(func(e): return _d(e.location, String(n)) <= 1):
+				continue
+			if _d(String(n), host.location) < best_d:
+				best = String(n)
+				best_d = _d(String(n), host.location)
+		if not best.is_empty() and TurnResolver.check_move(_state, _fid, MoveOrder.new(b.id, best)).is_empty():
+			planned.append(MoveOrder.new(b.id, best))
+			swept += 1
+	if swept + dropped > 0:
+		_stats["swept"] = swept
+		_note("Gathering the bands: %d of our armies with no leader %s a led host%s." % [swept, "joins or marches toward" if swept == 1 else "join or march toward",
+			"; %d would have marched on a rival alone and stay" % dropped if dropped > 0 else ""])
 static var split_stacks := true
 
 
@@ -1978,12 +2114,33 @@ func _plan_recruits(base: Array) -> Array:
 	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
 	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
 	# units to lead simply hires the dear kind first.
+	# 12-23 (tools/autoplay/leader_trace.gd: in duels the Candlewake's computer won 38 of 79 battles it fought with a leader and 0
+	# of 28 without, and only 2 of its 11 armies had one): a people that keeps a flame hires a plain commander whenever more of its
+	# armies march unled than led, whatever the garrison's sum says. One a turn, the cheapest first; the leader finds its host
+	# (_sweep_bands).
+	var wick_hired := false
+	if hire_commanders and wick_hires and _wick.on and OfficerRules.in_play(_state) and not out.any(func(k): return k.is_commander):
+		var led_n := 0
+		var unled_n := 0
+		for a in _mine:
+			if a.ruler == null and not a.units.is_empty():
+				if a.commander != null:
+					led_n += 1
+				else:
+					unled_n += 1
+		var plain: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0 and not OfficerData.is_march_trait(k.trait_id) and not OfficerRules.is_caster(k))
+		plain.sort_custom(func(x, y): return _price(x) < _price(y))
+		if unled_n > led_n and not plain.is_empty() and _price(plain[0]) <= gold:
+			out.append(plain[0])
+			units.append(_recruit_unit(plain[0]))
+			gold -= _price(plain[0])
+			wick_hired = true
 	var kinds: Array = []
 	# The command rule: a garrison with more units than its leaders command wants another leader.
 	var stretched := false
 	if has_cmd and OfficerRules.in_play(_state) and OfficerRules.command_limit:
 		stretched = int(OfficerRules.armies_command(_state, base).get("morale", 0)) < 0
-	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched):
+	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched) and not wick_hired:
 		has_cmd = false
 		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
 		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))

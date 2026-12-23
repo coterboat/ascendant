@@ -2,29 +2,71 @@
 
 Branch `claude/ascendant-commanders-1222`, from `claude/ascendant-harvest-1222` a52f85e (suite 2,650 green).
 
-## HANDOFF (kept current)
+## HANDOFF (final, 12-23)
 
-- **State (12-23):** two stages built and pushed. Stage 1: hired commanders (three kinds a people, names, rising price). Stage 2:
-  command size, a ruler leads the unled army it stands with, caster commanders (behind their own unticked box). Merged in: playnotes
-  4086bf9, harvest 142f880. **Suite:** the full run on the caster head 6c431a6 passed every file but `test_plate_anchors`, a board
-  probe that passes run alone; after then merging the playnotes lane's newest head only the affected files were rerun (159 tests, all
-  pass). **Balance, Noonfork only:** see "The second bench"; in duels commanders make the Clans too strong, and no pass was run on it.
-- **Switches for benches:** `ASCENDANT_OFFICERS=1` (hired commanders), `ASCENDANT_COMMAND=0` (without the command rule),
-  `ASCENDANT_CASTERS=1` (caster commanders), `ASCENDANT_COSTS="warchief=35,fang_sworn=20"` (trial prices), `ASCENDANT_INSPIRE=1`.
-- **Read first:** "For Alex", then "Second stage". The stage-1 sections below them are as written that night and say where the
-  later stage changed a number.
-- **The switch:** `GameState.officers`. It is the flag `"officers"` in `GameState.create`, the **Hired commanders** box on the new game
-  screen (ticked: `NewGameScreen.OFFICERS_DEFAULT`), `"officers": true` in a game's config and its saves, and `ASCENDANT_OFFICERS=1` for
-  the bench. Off, a game is the main line byte for byte (`tests/test_officers.gd`, first test).
-- **Where it lives:** `data/officers.gd` (kinds, names, numbers), `rules/officer_rules.gd` (everything the rules do), then one-line hooks
-  marked `12-22` in `turn_resolver.gd` (hire, name, one a turn, the fallen, the healing step), `ruler_rules.gd` (the price part),
-  `wick_rules.gd` (Trimmed Wick), `faction.gd`/`unit.gd`/`game_state.gd` (save), `fog_rules.gd`, `ai_player.gd` (`_plan_recruits`).
-  Screens: `RecruitSection._add_commander_rows`, `ArmyCard._add_leader`, `MusterBoard` (Give commander), the new game box, three Codex
-  pages. Tests: `tests/test_officers.gd` (11), `tests/test_officers_ui.gd` (8).
-- **How to see it:** New game (the box is ticked) → click your capital → Recruit: the row "Hire a commander" is above the units. Hire one,
-  end the turn, click the new army: "Led by …" under its name, and under Armies here the buttons Give commander / Swap commanders / Merge all.
-- **Tools:** `tools/autoplay/commander_trace.gd` (what the computer hires; `--report` makes the table), `tools/shots/commander_shots.gd`.
-- **Not done:** see "What is still wrong" under the pictures, and the last section.
+Branch `claude/ascendant-commanders-1222`. Merged in: playnotes 4086bf9, harvest 339e24e. The play branch has this lane up to f512594
+(prices, command size, ruler-led, casters behind their box); what came after (the computer's stack split, band gathering, leader to
+host, the caster's face) is on this branch only, by the director's decision, as "ready to try".
+
+**The one switch.** `GameState.officers`: the "Hired commanders" box on the new game screen (ticked), `ASCENDANT_OFFICERS=1` for
+benches. Off, a game is the main line byte for byte. Casters have their own box, "Casters", unticked (`GameState.casters`,
+`ASCENDANT_CASTERS=1`; needs hired commanders and magic).
+
+**Prices as landed** (in a game with the switch; the shipped prices are untouched):
+
+| | cheap | usual | dear | caster (own box) |
+|---|---|---|---|---|
+| Aurel Crown | Banneret 20 | Knight Captain **45** (35 shipped) | Lord Marshal 50 | Sunstone Magister 40 |
+| Thornmane Clans | Fang-Sworn 20 | Warchief 35 | Packmother 45 | Briar-Seer 40 |
+| Candlewake | Pallbearer 18 | Lamplighter 30 | Wick-Trimmer 40 | Vigil-Keeper 40 |
+
+The first two living commanders cost list price, each beyond adds 10 gold to the next; one hire a turn. Command: cheap 4 units,
+usual 6, dear 8, caster 3, a ruler 10, no leader 4; every 2 units over costs the side 1 morale, at most 4.
+
+**What the computer does now** (each has its own switch; all Normal and up):
+- hires a plain commander when its capital's garrison is unled or over its command, weighed like any recruit; the dear kind or a
+  caster only when rich (`AIPlayer.hire_commanders`);
+- **split:** an army more than 2 over its leader's command hands units to a commander of its own waiting unled in the province, and
+  the two march to the same place (`ASCENDANT_SPLIT=0` off);
+- **gather** (a people that keeps a flame): never sends a leaderless army alone at a rival's army; an idle leaderless band of 6 or
+  fewer merges into, or steps toward, a led host (`ASCENDANT_SWEEP=0` off);
+- **leader to host** (same people, same switch): a commander in a small army, or one with no units, crosses to their biggest unled
+  army;
+- *off:* hiring whenever most armies are unled (`ASCENDANT_WICKHIRE=1` to try): measured, it tripled the spend and won nothing.
+- Its ruler is never tied to a marching army.
+
+**Other bench switches:** `ASCENDANT_COMMAND=0` (no command rule), `ASCENDANT_COSTS="warchief=35,fang_sworn=20"` (trial prices),
+`ASCENDANT_INSPIRE=1`.
+
+**The best argument for the rule itself** (`tools/autoplay/leader_trace.gd`, 24 Crown v Candlewake duels): fighting with a leader
+present the Candlewake's computer won 38 of 79 battles against the Crown; with none, **0 of 28**. The Crown: 63 of 92 led, 6 of 15
+unled. And Alex's doom-stack test: 18 units under one Captain win 2% with the command rule, 20% without; the same 18 as three led
+armies win 97%.
+
+**Balance as measured, with the map every time:** Twin Isle duels on this lane's bench, 60 a pair: Crown v Clans 51% for the Crown
+(the integration lane's check.py row: 45%), Crown v Candlewake 52% (its row: 65%; and my clean arm on its recorder: 57% with
+commanders off, 66% on, 30 against 31 on seeds decided in both), Clans v Candlewake 60% for the Clans (its row: 63%). Noonfork
+threes, 30 games: 36.7 / 30.0 / 33.3. So commanders are not what costs the Candlewake their duels; that question is with the
+pace lane (120 a pair, seat split reported).
+
+**Tests:** `tests/test_officers.gd`, `tests/test_officers_ui.gd`, `tests/test_caster_commanders.gd`. Last full suite: f512594,
+every file passing but the playnotes lane's `test_tooltip_diet` (fixed on that lane's later head, not merged here). After it,
+only the files each change touches were rerun; they pass.
+
+**Unbuilt:**
+- the four new caster spells (Bank the Flame as a ritual, Call the Fallen, Consecrate, Blood Scent), waiting for Alex to see casters;
+- a caster bench, so the Casters box stays unticked;
+- the computer hiring a leader *for* a stack in the field (it hires only at its capital);
+- the Clans v Candlewake duel off against on;
+- a rival's commander's name under fog (shown by kind); the cheap kinds' traits still do little from the back line;
+- Godot 4.7: built and tested on 4.5.1 only.
+
+**Where things live:** `data/officers.gd`, `rules/officer_rules.gd`, hooks marked `12-22`/`12-23` in `turn_resolver.gd`,
+`auto_battle_resolver.gd` (morale: command, a caster's +1), `magic_rules.gd` (caster kind "commander"), `wick_rules.gd`,
+`ai/ai_player.gd` (`_plan_recruits`, `_split_to_command`, `_sweep_bands`), screens in `RecruitSection._add_commander_rows`,
+`ArmyCard._add_leader`, `MusterBoard`, the new game screen's two boxes, Codex pages `hired_commanders`, `caster_commanders`.
+Tools: `tools/autoplay/commander_trace.gd`, `leader_trace.gd`, `tools/balance/command_duel.gd`, `tools/shots/commander_shots.gd`,
+`caster_shots.gd`.
 
 ## For Alex
 
@@ -66,9 +108,10 @@ Staged on the real screens by `tools/shots/commander_shots.gd` (Noonfork, the Cr
 | `3_hire_queued_kingdom.jpg` | a Lord Marshal ordered: the row greys (one a turn), the tray says "Lord Marshal", the card says it forms a new army | the capital's army already had a leader, so he arrives **alone** as his own army and you must give him units yourself; the board's badge says "+1 unit" for a commander |
 | `4_muster_merge_kingdom.jpg` | the Marshal's army, Armies here: Merge all, Swap commanders, the new Give commander (greyed: the other army has a leader), and the merge's forecast ending "One leads each army: Ser Rohese Dunmore leads on, and Marshal Sabine Aldous stays behind here as an army of its own." | the forecast is a wall of words before that line; the greyed Give button's reason is only in its hover |
 
-| `5_caster_hire_row.jpg` | with Casters ticked: four kinds to hire, the Sunstone Magister (40 gold) among them | four buttons are tight: the names take two lines; all four wear the same borrowed face |
+| `5_caster_hire_row.jpg` | with Casters ticked: four kinds to hire, the Sunstone Magister (40 gold) among them | four buttons are tight and the names take two lines; the Magister wears the adept's face, the other three still share the Captain's |
 | `6_caster_army_card.jpg` | an army under a Magister: "Led by Magister Sabine Aldous, Sunstone Magister · Leads 3/3" and "Casts Sunlance · Mastery 1"; the card gains "Cast a ritual…" | the leader line wraps to two lines |
-| `7_caster_battle_bolt.jpg` | the battle viewer, round 1: "First spell: the Sunstone Magister cast Sunlance on the War Bear for 5 sure damage" (4, +1 for mastery) | the Magister is a plain robed figure in the second rank; nothing on the field marks it as the leader |
+| `7_caster_battle_bolt.jpg` | the battle viewer, round 1: "First spell: the Sunstone Magister cast Sunlance on the War Bear for 5 sure damage" (4, +1 for mastery) | the Magister is a small robed figure; see the close-up |
+| `8_caster_leader_mark_closeup.jpg` | the same frame, close: the Magister (lilac robe) carries what every commander does, the small gold flag and the green morale triangle on its bar, and the side's standard stands beside it | the marks are small; from the default camera it does not read as the leader at a glance |
 
 (5 to 7 are from `tools/shots/caster_shots.gd`.) Not pictured: the Clans' and Candlewake's rows (same code, their names), the board marker's hover ("…, led by Ser Rohese Dunmore, Knight
 Captain"), the playnotes lane's Armies panel (its leader column now gives the name), the new game screen's box (end of the seed's row).
@@ -267,6 +310,43 @@ an enemy army. 30 games of three on **Noonfork only** each way (Highnoon is on t
 A real but small move: the worst stacks are halved, the typical army is the same, nobody's win count moved, 0 problems. It splits
 only when a commander happens to be waiting; it does not yet hire one *for* a stack in the field, and the Candlewake's host-gathering
 still ignores command. Those are the next two steps if this is the direction.
+
+**The Candlewake's computer gathers its bands (12-23).** The harvest lane's replay found the Candlewake's trouble is the opposite
+of doom stacks: at turn 20 they stand as 17.5 armies in 5.7 places, and 257 of 483 battles against rivals had no leader present
+(22 won). So I did not cap their host-gathering. Built instead (`AIPlayer._sweep_bands`, off with `ASCENDANT_SWEEP=0`; only a people
+that keeps a flame, in a game with hired commanders): a march by a leaderless army into a province where a rival's army stands is
+dropped unless a led army of theirs stands or marches there too; and a leaderless army of at most 6 units, idle, with no enemy
+adjacent and outside their capital and forts, merges into a led host in its province (only when that does not cool the host) or
+steps through their own land toward the nearest one. Measured with the shared `tools/balance/check.py` on the play branch
+(fa4fdcb) with this branch merged in, CHECK size, commanders on:
+
+| | Noonfork, 30 games: Crown / Clans / Candlewake | Highnoon | pooled | rival battles a game | quiet last-third turns |
+|---|---|---|---|---|---|
+| before (`ASCENDANT_SWEEP=0`) | 30 / 43 / 23 | 80 / 20 / 0 (the tool stopped at 10 games) | 42 / 38 / **18** of 40 | 7 | 51% |
+| gathering | 43 / 37 / 20 | 40 / 27 / 30 (30 games) | 42 / 32 / **25** of 60 | 7 | 51% |
+
+The Candlewake move from 18% to 25% pooled, and on Highnoon from 0 of 10 to 9 of 30; rival battles and quiet turns are the same, so
+it is not more passive by those two measures; 0 problems. At these sizes (30 games is about 17 points either way) that is a hint,
+not a finding, and on Noonfork alone they did not move. Not measured: their armies and places at turn 20, and battles fought with
+no leader; those need the harvest lane's recorder.
+
+**Do hired commanders sink the Candlewake in duels? No (12-23).** The worry was that with commanders on the Candlewake lose both
+duels at about 64% where without them they won. I chased it three ways and then measured the premise.
+
+- *Facts* (`tools/autoplay/leader_trace.gd`, 24 Crown v Candlewake duels): the Candlewake hire 2.8 commanders a game (7% of their
+  recruit gold), fight 74% of their battles against the Crown with a leader present, win 38 of 79 of those and 0 of 28 without one;
+  at turn 20 they are 11.1 armies, 2.1 with a commander, in 4.6 places. The Crown hires 4.2 (13%), fights 86% led, wins 63 of 92.
+- *Tried, on the same seeds:* gathering the bands (60 duels: Crown 66%, against 65% before); a commander crossing from a small army
+  to their biggest unled host (66%, the very same games won); hiring whenever most armies are unled (hires 2.8 to 6.6 a game,
+  commanders at turn 20 from 2.1 to 4.2, result 11 v 12 against 10 v 13); the Knight Captain's Inspire at +1 on top (9 v 13).
+  None moved it.
+- *The premise:* on the play branch with this branch merged, the same recorder and the same 60 seeds, **commanders off: the Crown
+  wins 32 of 56 decisive duels (57%); commanders on: 33 of 50 (66%).** On the 46 seeds that were decisive in both arms it is 30
+  against 31. The "20 points" came from setting check.py's 60 seeds against a 30-game row from another lane's tree. Commanders are
+  worth about one game in 46 here; the Crown is ahead of the Candlewake in duels on this build with or without them, and the seat
+  decides a great deal (Crown seated first 24-6, Candlewake first 15-15 in the integration lane's row).
+- *What is on:* band gathering and leader-to-host stay on (they are how one would play, and gathering had a hint of help in games of
+  three). The extra hiring is **off** (`AIPlayer.wick_hires`): it tripled their spending on leaders for nothing.
 
 **Does a merge show at once? (the director's check, `tests/test_officers_ui.gd`, last test.)** Yes, in the state the screens draw
 from: the moment a merge is ordered, `MapScreen.board_state()` has one army with the summed fighters, the Armies panel's rows have
