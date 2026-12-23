@@ -41,7 +41,7 @@ const MARKS := {
 	"data/map.gd": [10, "safe: the map's two capitals and their neighbours, its description and layout, and the mirror's twin; the Candlewake take whichever is free (FactionData.capitals_for)"],
 	"data/maps/noonfork.gd": [9, "safe: Noonfork's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home (MapRegistry.home_capital)"],
 	"data/map_gen.gd": [3, "safe: a new land keeps the same three fixed capital ids as Noonfork, and the third is the Candlewake's home; every seat gets the same land whoever sits there"],
-	"data/deep_paths.gd": [7, "safe: 12-22's Research: Deep (a proposal behind a switch that is off): each faction's deep tree and its own source of research, keyed by faction, with the unit a node names; a faction without a row plays today's tree in the same game"],
+	"data/deep_paths.gd": [8, "safe: the Oath track's deed currency by faction (12-23, Research: Two tracks); 12-22's Research: Deep (a proposal behind a switch that is off): each faction's deep tree and its own source of research, keyed by faction, with the unit a node names; a faction without a row plays today's tree in the same game"],
 	"data/paths.gd": [23, "safe: each faction's path by faction and unit; the Candlewake's (CW-4, #255) waits behind the preview (PathData.PREVIEW_PATHS and the other PREVIEW_ tables)"],
 	"data/rulers.gd": [8, "safe: rulers by faction (one hit is the word 'kingdom' in a ruler's flavour); Half-Death and Mother Tallow (CW-2, #253) wait behind the preview (PREVIEW_RULERS), and Harvest names the Wickwardens it raises"],
 	"rules/army.gd": [1, "safe: a comment's example army id"],

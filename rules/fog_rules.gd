@@ -786,6 +786,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["defense"] = true  # 12-22: a rule of the game
 	if state.deep_research:
 		d["deep_research"] = true  # 12-22: a rule of the game
+	if state.oath_track:
+		d["oath_track"] = true  # 12-23: a rule of the game
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true
@@ -819,6 +821,8 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		c["research_points"] = 0
 		c["research_target"] = ""
 		c.erase("research_queue")  # private, like the target
+		c.erase("renown")  # 12-23: the deed currency and the Oath step being worked toward are private too
+		c.erase("oath_target")
 		c["researched"] = known_nodes(known)
 		c["path_branch"] = f.get("path_branch", "")
 	if state.magic:

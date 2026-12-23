@@ -83,6 +83,22 @@ const OWN := {
 		"text": "The Dead Remember: every province of yours in Deep Wake yields 1 research a turn."},
 }
 
+## 12-23, "Research: Two tracks" (the design note's "Two tracks?"): the Oath track's own currency, earned by deeds. A faction
+## with a row here pays its Oath, Becoming and Height in it in a game with GameState.oath_track; its research buys the rest.
+## All of it a proposal: the names, the prices and the rules are data.
+##   name          the currency's name
+##   prices        what each Oath-track step costs
+##   floor_every   1 of it every this many turns while the capital is held (0: no floor)
+##   behind_double deeds count double while a rival holds more land than you
+##   hold_turns, deeds   what pays: "held" for a province you took, once you have held it hold_turns turns; "palisade" and
+##                 "keep" for a fort you finished; "home_win" for a battle you won as the defender
+##   own_research  false: the faction's own source of research (OWN) does not pay in such a game; its deeds do
+const OATH_TRACK := {
+	"kingdom": {"name": "Fealty", "prices": {"oath": 10, "becoming": 14, "height": 30}, "floor_every": 2, "behind_double": true,
+		"hold_turns": 3, "deeds": {"held": 2, "palisade": 3, "keep": 4, "home_win": 2}, "own_research": false,
+		"text": "Fealty is earned by taking land, holding it and fortifying it: 2 for a province you took, once you have held it 3 turns; 3 for a palisade you finish and 4 for a keep; 2 for a battle you win defending; and 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double."},
+}
+
 const TREES := {
 	"kingdom": {
 		"common": [

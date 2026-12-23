@@ -570,3 +570,106 @@ func test_the_candlewakes_own_rules() -> void:
 	assert_eq(AscensionRules.branch(golden, WAKE), "golden_wake")
 	assert_true(MagicRules.knows(golden, WAKE, "wax_skin"))
 	assert_true(golden.validate([]))
+
+
+# --- Research: Two tracks (the Oath track on a deed currency) ------------------------------------------
+
+func _tracks() -> GameState:
+	return _state(true, "standard", {"oath_track": true})
+
+
+func test_two_tracks_is_off_unless_asked_and_brings_the_deep_trees() -> void:
+	assert_false(_state().oath_track, "a deep game is single-currency unless asked")
+	assert_false(DeepResearch.is_tracks(_state(), CROWN))
+	var s := _tracks()
+	assert_true(s.oath_track and s.deep_research, "two tracks plays the deep trees")
+	assert_true(DeepResearch.is_tracks(s, CROWN))
+	assert_false(DeepResearch.is_tracks(s, CLANS) and not DeepPathData.OATH_TRACK.has(CLANS), "a faction without a row buys its whole tree with research")
+	assert_true(RulesCodex.ENTRIES.has("oath_track"))
+	var p: Dictionary = DeepPathData.OATH_TRACK[CROWN].prices
+	assert_true(RulesCodex.text("oath_track").contains("cost %d, %d and %d Fealty" % [p.oath, p.becoming, p.height]), "the Codex quotes the prices")
+	assert_eq(int(AscensionRules.research_rate(s, CROWN).rate), 7, "no Scriptoria there: the capital 5 and the ruler at home 2")
+	assert_false(s.to_dict().is_empty())
+	assert_true(GameState.from_dict(s.to_dict(), []).oath_track, "a save carries it")
+
+
+func test_an_oath_step_is_its_own_target_paid_in_fealty() -> void:
+	var s := _with(_tracks(), [_id("Remount Stables"), _id("Siege Foundry")])
+	var f := s.find_faction(CROWN)
+	var oath := _id("Oath of the Forge")
+	assert_true(DeepResearch.paid_by_deeds(s, CROWN, oath))
+	assert_false(DeepResearch.paid_by_deeds(s, CROWN, _id("Siege Foundry")), "a Work is research")
+	assert_eq(DeepResearch.oath_price(CROWN, oath), 10)
+	AscensionRules.set_target(s, CROWN, _id("Field Surgeons"))
+	AscensionRules.set_target(s, CROWN, oath)
+	assert_eq(f.oath_target, oath, "the Oath is the Oath track's target")
+	assert_eq(f.research_target, _id("Field Surgeons"), "and research goes on beside it")
+	assert_eq(String(AscensionRules.node_state(s, CROWN, oath).state), AscensionRules.RESEARCHING)
+	f.research_points = 500
+	f.renown = 9
+	var r1 := TurnResolver.resolve(s, {CROWN: [], CLANS: []}, 5)
+	var a: GameState = r1.new_state
+	assert_false(AscensionRules.has_node(a, CROWN, oath), "9 Fealty does not swear a 10 Fealty Oath, whatever the research")
+	assert_true(AscensionRules.has_node(a, CROWN, _id("Field Surgeons")), "research was spent on research")
+	a.find_faction(CROWN).renown = 24
+	var r2 := TurnResolver.resolve(a, {CROWN: [], CLANS: []}, 6)
+	var b: GameState = r2.new_state
+	var g := b.find_faction(CROWN)
+	assert_true(AscensionRules.has_node(b, CROWN, oath), "the Oath is sworn when the Fealty is there")
+	assert_eq(AscensionRules.branch(b, CROWN), "living_iron")
+	assert_eq(g.oath_target, _id("Living Iron"), "the Becoming is the next target")
+	assert_eq(r2.events.filter(func(e): return String(e.type) == "oath_sworn").size(), 1, "and it is announced")
+	assert_true(g.renown >= 14 and g.renown < 24, "10 was paid (and the floor may have paid in)")
+	var r3 := TurnResolver.resolve(b, {CROWN: [], CLANS: []}, 7)
+	assert_eq(AscensionRules.transformation(r3.new_state, CROWN), "crown_living_iron", "the Becoming follows when its 14 is there")
+	assert_true(r3.new_state.validate([]))
+	assert_eq(GameState.from_dict(r3.new_state.to_dict(), []).to_dict(), r3.new_state.to_dict(), "and it saves")
+
+
+func test_fealty_is_earned_by_deeds() -> void:
+	var s := _tracks()
+	var f := s.find_faction(CROWN)
+	assert_true(DeepResearch.deeds(s, CROWN, [], 1).is_empty(), "nothing on an odd turn with no deed")
+	assert_eq(int(DeepResearch.deeds(s, CROWN, [], 2).gain), 1, "the floor: 1 every second turn while the capital stands")
+	var land: Province = null
+	for p in s.provinces:
+		if p.owner.is_empty():
+			land = p
+			break
+	land.owner = CROWN
+	land.owned_since = 4
+	assert_true(DeepResearch.deeds(s, CROWN, [], 5).is_empty(), "taken a turn ago: not yet held")
+	var held := DeepResearch.deeds(s, CROWN, [], 7)
+	assert_eq(int(held.gain), 2, "held 3 turns: 2")
+	assert_true(DeepResearch.deeds_text(s, CROWN, held).contains("earned 2 Fealty"))
+	var keep := {"type": "fort_built", "factions": [CROWN], "numbers": {"level": 2}}
+	var pal := {"type": "fort_built", "factions": [CROWN], "numbers": {"level": 1}}
+	var won := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["a", "b"], "numbers": {"winner": CROWN, "defender": CROWN}}
+	var away := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["a", "b"], "numbers": {"winner": CROWN, "defender": CLANS}}
+	assert_eq(int(DeepResearch.deeds(s, CROWN, [keep, pal, won, away], 9).gain), 4 + 3 + 2, "a keep 4, a palisade 3, a battle won defending 2; an attack pays nothing")
+	for p in s.provinces:
+		if p.owner.is_empty():
+			p.owner = CLANS
+	assert_true(DeepResearch.behind_on_land(s, CROWN))
+	var behind := DeepResearch.deeds(s, CROWN, [keep], 10)
+	assert_eq(int(behind.gain), 8 + 1, "behind on land: deeds count double, the floor does not")
+	assert_true(bool(behind.doubled))
+	assert_true(DeepResearch.deeds(s, CLANS, [keep], 10).is_empty() or DeepPathData.OATH_TRACK.has(CLANS))
+	assert_true(DeepResearch.track_line(s, CROWN).begins_with("Fealty 0"))
+	f.renown = 6
+	f.oath_target = _id("Oath of the Forge")
+	assert_eq(DeepResearch.track_line(s, CROWN), "Fealty 6 · Oath of the Forge at 10")
+
+
+func test_the_computer_orders_its_oath_beside_its_research() -> void:
+	var s := _tracks()
+	assert_eq(DeepResearch.step(AIPaths.deep_order_for(s, CROWN, "forge")), "opening")
+	var two := _with(s, [_id("Remount Stables"), _id("Wardens of Law")])
+	assert_eq(AIPaths.deep_order_for(two, CROWN, "forge"), _id("Oath of the Forge"), "the Oath as soon as it may be chosen")
+	AscensionRules.set_target(two, CROWN, _id("Oath of the Forge"))
+	var next := AIPaths.deep_order_for(two, CROWN, "forge")
+	assert_false(DeepResearch.is_oath_step(next), "then research goes on: %s" % next)
+	assert_true(AscensionRules.check_research(two, CROWN, next).is_empty())
+	var card := PathView.card(two, CROWN, _id("Living Iron"))
+	assert_eq(String(card.currency), "Fealty")
+	assert_eq(int(card.cost), 14)

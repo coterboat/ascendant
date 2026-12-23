@@ -74,7 +74,7 @@ const RULER_EVENT_TYPES := ["ruler_died", "mending", "ruler_healed", "ruler_arri
 	"sacrificed"]
 ## Event types a game with paths adds (M4): the research phase's events (M4-1, #66), and the transformations'
 ## on the map (M4-2, #67): Raiding Parties in capture, the transformed event, the Wild Spreads and the heals.
-const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "trophies"]
+const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "trophies", "deeds"]
 ## Event types a game with forts and sieges adds (M3c S-1a, #98): the sieges phase's events, construction, and (S-1b)
 ## the storms and sallies called off in the battles phase.
 const SIEGE_EVENT_TYPES := ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "walls_repaired",
@@ -255,7 +255,8 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		start.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
-	start.deep_research = deep_on(options) and start.paths  # 12-22: Research: Deep, as GameState.create sets it
+	start.oath_track = tracks_on(options) and start.paths  # 12-23: Research: Two tracks
+	start.deep_research = (deep_on(options) or start.oath_track) and start.paths  # 12-22: Research: Deep, as GameState.create sets it
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -275,6 +276,11 @@ static func _legacy_seats(seat_factions: Array) -> bool:
 ## 12-22: whether a game plays province defense (DefenseRules): `options` {"defense": bool}, else ASCENDANT_DEFENSE=1. Off when
 ## neither says so, whatever the game's own default is, so every recorded game and fixture replays as it was recorded.
 ## 12-22: whether a game plays Research: Deep (DeepResearch): `options` {"deep_research": bool}, else ASCENDANT_RESEARCH=deep.
+## 12-23: whether a game plays Research: Two tracks: `options` {"oath_track": bool}, else ASCENDANT_RESEARCH=tracks.
+static func tracks_on(options: Dictionary) -> bool:
+	return true if options.get("oath_track", OS.get_environment("ASCENDANT_RESEARCH") == "tracks") else false
+
+
 static func deep_on(options: Dictionary) -> bool:
 	return true if options.get("deep_research", OS.get_environment("ASCENDANT_RESEARCH") == "deep") else false
 
@@ -291,6 +297,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
 		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
 		"deep_research": deep_on(options),  # 12-22: Research: Deep, by the environment too
+		"oath_track": tracks_on(options),  # 12-23: Research: Two tracks
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
 	if not str(options.get("tithe", "")).is_empty():

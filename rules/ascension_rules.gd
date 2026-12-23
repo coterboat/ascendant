@@ -331,6 +331,8 @@ static func path_complete(state: GameState, faction_id: String) -> bool:
 	if not has_paths(state) or path_data(faction_id).is_empty():
 		return false
 	for nid in nodes_for(state, faction_id):
+		if DeepResearch.paid_by_deeds(state, faction_id, nid):
+			continue  # 12-23: research buys none of the Oath track there
 		var st := String(node_state(state, faction_id, nid).state)
 		if st != RESEARCHED and st != CLOSED:
 			return false
@@ -523,7 +525,8 @@ static func carry_on(state: GameState, faction_id: String) -> String:
 	if DeepResearch.is_deep(state, faction_id):  # 12-22: carry on along the road researched last, never onto an Oath or past it
 		for nid in DeepResearch.node_ids(faction_id):
 			if DeepResearch.road_of(nid) == DeepResearch.road_of(last) and DeepResearch.step(nid) != DeepPathData.OATH \
-					and DeepResearch.step(nid) != DeepPathData.BECOMING and check_research(state, faction_id, nid).is_empty():
+					and DeepResearch.step(nid) != DeepPathData.BECOMING and not DeepResearch.paid_by_deeds(state, faction_id, nid) \
+					and check_research(state, faction_id, nid).is_empty():
 				return nid
 		return ""
 	var ids := node_ids(faction_id)
@@ -630,6 +633,10 @@ static func queued_research(orders: Array) -> ResearchOrder:
 static func set_target(state: GameState, faction_id: String, node_id: String) -> void:
 	var f := state.find_faction(faction_id)
 	if f != null and has_paths(state):
+		if DeepResearch.paid_by_deeds(state, faction_id, node_id):
+			f.oath_target = node_id  # 12-23 (two tracks): an Oath-track step is its own target; research goes on beside it
+			f.research_queue.erase(node_id)
+			return
 		f.research_target = node_id
 		f.research_queue.erase(node_id)  # the node at the front is no longer waiting behind it
 
@@ -805,6 +812,10 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	var out := {"faction": faction_id, "rate": int(rate.rate), "short": rate.short, "gained_short": rate.gained_short,
 		"parts": rate.parts.duplicate(true), "pool_before": before, "gained": int(rate.rate), "pool_after": f.research_points,
 		"target_before": target, "done": "", "cost": 0, "sworn": "", "target_after": target, "applied": {}}
+	if DeepResearch.paid_by_deeds(state, faction_id, target):
+		f.oath_target = target  # 12-23: a research target left from before the game's two tracks moves to the Oath track
+		f.research_target = ""
+		target = ""
 	if target.is_empty() or not check_research(state, faction_id, target).is_empty():
 		_sell_research(state, f, out)  # M5-5: with nothing left to research, research becomes gold
 		return out

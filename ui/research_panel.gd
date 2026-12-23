@@ -458,7 +458,10 @@ func _deep_tree(own: bool) -> VBoxContainer:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 4)
 	var view := PathView.view_state(state, showing_fid, orders) if own else state
-	var who := _label(box, DeepResearch.identity_line(view, showing_fid) if own else _their_identity(), 17, UiPalette.GILT)
+	var here := DeepResearch.identity_line(view, showing_fid) if own else _their_identity()
+	if own and DeepResearch.is_tracks(view, showing_fid):
+		here = "%s   %s" % [here, DeepResearch.track_line(view, showing_fid)]
+	var who := _label(box, here, 17, UiPalette.GILT)
 	who.name = "Identity"
 	_tip(who, "Your road", RulesCodex.text("deep_research"), "deep_research")
 	for row in PathView.deep_rows(state, showing_fid, orders if own else [], own):
@@ -542,7 +545,10 @@ func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
 	effect.set_meta("rule_text", true)
 	CodexLink.attach(effect, String(c.codex), codex_requested.emit)
 	var words := "Done" if st == AscensionRules.RESEARCHED else ("Closed" if st == AscensionRules.CLOSED else "%d" % int(c.cost))
-	if st == AscensionRules.RESEARCHING:
+	var coin := String(c.get("currency", ""))
+	if not coin.is_empty() and st != AscensionRules.RESEARCHED and st != AscensionRules.CLOSED:
+		words = "%d %s%s" % [int(c.cost), coin, " · chosen" if st == AscensionRules.RESEARCHING else ""]
+	elif st == AscensionRules.RESEARCHING:
 		words = "%d · researching" % int(c.cost)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 3)

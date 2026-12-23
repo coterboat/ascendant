@@ -83,6 +83,14 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	out["short"] = String(n.short)
 	out["colour_html"] = String(road.get("colour", ""))
 	out["is_deep_oath"] = String(n.step) == DeepPathData.OATH
+	out["currency"] = DeepResearch.renown_name(fid) if DeepResearch.paid_by_deeds(state, fid, nid) else ""
+	if not String(out.currency).is_empty():  # 12-23 (two tracks): priced in the deed currency, never in research
+		out.cost = DeepResearch.oath_price(fid, nid)
+		out.eta = 0
+		out.breakdown = {"title": "Cost of %s" % String(n.name), "description": String(DeepPathData.OATH_TRACK[fid].text),
+			"lines": [{"label": "%s %s" % [DeepResearch._a(DeepResearch.step_name(nid)), DeepResearch.step_name(nid)], "value": int(out.cost),
+				"note": "paid in %s, which your deeds earn; you have %d" % [String(out.currency), DeepResearch.renown(state, fid) if own else 0]}],
+			"total_label": "%s it costs" % String(out.currency), "total": int(out.cost), "codex": "oath_track"}
 	out.detail = String(n.text) if own else their(String(n.text))
 	if out.is_deep_oath:
 		out.detail += " " + DeepResearch.closes_text(fid, nid)

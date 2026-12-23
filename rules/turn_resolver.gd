@@ -2136,6 +2136,10 @@ static func _research_phase(s: GameState, events: Array) -> void:
 			s.find_faction(fid).research_points += int(spoils.research)
 			events.append(_event("trophies", "research", [], [fid], [], "trophies", spoils.duplicate(), DeepResearch.spoils_text(s, fid, spoils),
 				"deep_research"))
+		var deeds := DeepResearch.deeds(s, fid, events, turn)  # 12-23 (two tracks): the deed currency, earned before anything is paid
+		if not deeds.is_empty():
+			s.find_faction(fid).renown += int(deeds.gain)
+			events.append(_event("deeds", "research", [], [fid], [], "deeds", deeds.duplicate(true), DeepResearch.deeds_text(s, fid, deeds), "oath_track"))
 		var step := AscensionRules.research_step(s, fid, turn)
 		events.append(_event("research_gained", "research", [], [fid], [], "research",
 			{"gained": step.gained, "rate": step.rate, "parts": step.parts, "done": step.done},
@@ -2145,6 +2149,13 @@ static func _research_phase(s: GameState, events: Array) -> void:
 			# 12-22 (Research: Deep): today's nodes that came with a deep node tell their own story after it, as if researched:
 			# the Oath sworn, the people changed, the spell learned. They cost nothing.
 			for g in step.applied.get("granted", []):
+				var gid := String(g.node)
+				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
+				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)
+		var oath := DeepResearch.oath_step(s, fid, turn)  # 12-23 (two tracks): the Oath-track step, paid in the deed currency
+		if not String(oath.done).is_empty():
+			_research_done_event(s, fid, {"done": oath.done, "cost": oath.cost, "sworn": "", "applied": oath.applied}, turn, events)
+			for g in oath.applied.get("granted", []):
 				var gid := String(g.node)
 				var sworn := String(AscensionRules.node_data(gid).branch) if AscensionRules.is_oath(gid) else ""
 				_research_done_event(s, fid, {"done": gid, "cost": 0, "sworn": sworn, "applied": g.applied}, turn, events)

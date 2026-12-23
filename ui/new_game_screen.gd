@@ -285,6 +285,8 @@ func config() -> Dictionary:
 		out["defense"] = true  # 12-22: province defense (DefenseRules)
 	if deep_research():
 		out["deep_research"] = true  # 12-22: Research: Deep (DeepResearch); no key is the game as it was
+	if oath_track():
+		out["oath_track"] = true  # 12-23: Research: Two tracks (the deep trees, the Oath track paid by deeds)
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -292,12 +294,17 @@ func config() -> Dictionary:
 
 ## 12-22 (docs/design-notes/tech-trees-1222.md): whether Research: Deep is picked. It needs paths, as the pace's research does.
 func deep_research() -> bool:
-	return research_picker != null and research_picker.selected == 1 and not research_picker.disabled
+	return research_picker != null and research_picker.selected >= 1 and not research_picker.disabled
 
 
-func set_deep_research(on: bool) -> void:
+## 12-23: whether Research: Two tracks is picked (it plays the deep trees too).
+func oath_track() -> bool:
+	return research_picker != null and research_picker.selected == 2 and not research_picker.disabled
+
+
+func set_deep_research(on: bool, tracks: bool = false) -> void:
 	if research_picker != null:
-		research_picker.select(1 if on else 0)
+		research_picker.select((2 if tracks else 1) if on else 0)
 		_refresh()
 
 
@@ -490,7 +497,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
-		set_deep_research(true if last_game.get("deep_research", false) else false)  # 12-22: a rematch plays the same research
+		set_deep_research(true if last_game.get("deep_research", false) else false, true if last_game.get("oath_track", false) else false)  # 12-22: a rematch plays the same research
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
@@ -1361,8 +1368,9 @@ func _build() -> void:
 	research_picker.add_theme_font_size_override("font_size", 14)
 	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
 	research_picker.add_item("Research: Deep")
+	research_picker.add_item("Research: Two tracks")
 	research_picker.select(0)
-	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.", "deep_research")
+	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.\nTwo tracks (a proposal, the Aurel Crown first): the deep trees, with the Oath, Becoming and Height paid by deeds, not research.", "deep_research")
 	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
 	research_picker.item_selected.connect(func(_i): _refresh())
 	seed_row.add_child(research_picker)

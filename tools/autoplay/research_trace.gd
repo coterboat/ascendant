@@ -63,6 +63,8 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 			row.gained += rate
 		row.nodes = f.researched.map(func(e): return [String(e.node), int(e.get("turn", 0))])
 		row["deep"] = DeepResearch.is_deep(state, fid)
+		row["renown"] = f.renown
+		row["quiet"] = int(row.get("quiet", 0)) + int(not events.any(func(e): return String(e.get("type", "")).contains("battle") and Array(e.get("factions", [])).has(fid)))
 		row["own_nodes"] = f.researched.filter(func(e): return not DeepResearch.is_deep(state, fid) or DeepResearch.is_node(String(e.node))).size()
 		var spent := 0
 		for e in f.researched:
@@ -85,6 +87,8 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 static func _cost_paid(state: GameState, fid: String, entry: Dictionary) -> int:
 	if DeepResearch.is_deep(state, fid) and not DeepResearch.is_node(String(entry.node)):
 		return 0
+	if DeepResearch.paid_by_deeds(state, fid, String(entry.node)):
+		return 0  # two tracks: an Oath-track step is paid in the deed currency, not research
 	return AscensionRules.node_cost(String(entry.node), state.pace)
 
 

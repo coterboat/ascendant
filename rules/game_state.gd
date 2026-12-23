@@ -85,6 +85,9 @@ var defense: bool = false
 ## 12-22 (docs/design-notes/tech-trees-1222.md): "Research: Deep". A faction with a deep tree (DeepPathData.TREES) researches it
 ## in place of today's path and arcana (DeepResearch). Off by default; saved only when true, so every other game saves as before.
 var deep_research: bool = false
+## 12-23: "Research: Two tracks" on top of deep_research: the Oath, Becoming and Height of a deep tree are paid in a deed currency
+## (DeepPathData.OATH_TRACK) for a faction that has a row there. Saved only when true.
+var oath_track: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -231,7 +234,8 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 	state.land_win = on.land_win and EliminationRules.in_play(state)
 	if on.defense:
 		DefenseRules.setup(state)  # 12-22: province defense, last: every owner is seated by now
-	state.deep_research = on.deep_research and state.paths  # 12-22: Research: Deep, only in a game with paths
+	state.oath_track = on.oath_track and state.paths  # 12-23: Research: Two tracks; it plays the deep trees
+	state.deep_research = (on.deep_research or state.oath_track) and state.paths  # 12-22: Research: Deep, only in a game with paths
 	return state
 
 
@@ -242,7 +246,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win", "defense", "deep_research"]:
+	for key in ["sieges", "independents", "fog", "land_win", "defense", "deep_research", "oath_track"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -841,6 +845,8 @@ func to_dict() -> Dictionary:
 		d["defense"] = true  # 12-22: only a game with province defense carries the key
 	if deep_research:
 		d["deep_research"] = true  # 12-22: only a game that plays Research: Deep carries the key
+	if oath_track:
+		d["oath_track"] = true  # 12-23: only a game that plays Research: Two tracks carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -868,7 +874,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense", "deep_research"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense", "deep_research", "oath_track"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null

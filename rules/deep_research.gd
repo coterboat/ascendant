@@ -302,7 +302,7 @@ static func node_state(state: GameState, faction_id: String, node_id: String) ->
 		return _st(AscensionRules.NEEDS, "needs_prerequisite", "%s needs %s first. %s costs %d research; you have %d and gain %d a turn." % [
 			name, String(node(missing).name), String(node(missing).name), price(state, faction_id, missing), f.research_points,
 			int(AscensionRules.research_rate(state, faction_id).rate)])
-	if f.research_target == node_id:
+	if f.research_target == node_id or (f.oath_target == node_id and paid_by_deeds(state, faction_id, node_id)):
 		return _st(AscensionRules.RESEARCHING, "", "")
 	return _st(AscensionRules.AVAILABLE, "", "")
 
@@ -529,6 +529,8 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 		{"key": "provinces", "name": "%d other %s" % [others, "province" if others == 1 else "provinces"], "value": others / int(r.land_per),
 			"note": "1 research for every %d provinces you own besides the capital" % int(r.land_per)},
 	]
+	if is_tracks(state, faction_id) and not bool(DeepPathData.OATH_TRACK[faction_id].get("own_research", true)):
+		own = {}  # 12-23: on two tracks the faction's deeds pay its Oath track, not its research
 	if own.has("fort_level"):
 		parts.append({"key": String(own.id), "name": "%s (%d)" % [String(own.name), forts], "value": forts * int(own.per), "note": String(own.text)})
 	elif own.has("mark_stage"):
@@ -591,6 +593,159 @@ static func pour_stage(state: GameState, faction_id: String, need: int) -> int:
 		if not stage.is_empty():
 			need = mini(need, MarkData.stage_index(faction_id, stage))
 	return need
+
+
+# --- the Oath track (12-23, "Research: Two tracks") -----------------------------------------------
+
+const OATH_STEPS := [DeepPathData.OATH, DeepPathData.BECOMING, DeepPathData.HEIGHT]
+
+
+## True when `faction_id` pays its Oath, Becoming and Height in its deed currency in this game.
+static func is_tracks(state: GameState, faction_id: String) -> bool:
+	return is_deep(state, faction_id) and state.oath_track and DeepPathData.OATH_TRACK.has(faction_id)
+
+
+static func is_oath_step(node_id: String) -> bool:
+	return OATH_STEPS.has(step(node_id))
+
+
+## The deed currency's name for `faction_id` ("Fealty"), or "".
+static func renown_name(faction_id: String) -> String:
+	return String(DeepPathData.OATH_TRACK.get(faction_id, {}).get("name", ""))
+
+
+static func renown(state: GameState, faction_id: String) -> int:
+	var f := state.find_faction(faction_id)
+	return f.renown if f != null and is_tracks(state, faction_id) else 0
+
+
+## What Oath-track step `node_id` costs `faction_id` in its deed currency.
+static func oath_price(faction_id: String, node_id: String) -> int:
+	return int(DeepPathData.OATH_TRACK.get(faction_id, {}).get("prices", {}).get(step(node_id), 0))
+
+
+## True when `node_id` is bought with the deed currency by `faction_id` in this game.
+static func paid_by_deeds(state: GameState, faction_id: String, node_id: String) -> bool:
+	return is_oath_step(node_id) and is_tracks(state, faction_id)
+
+
+## True while a rival holds more land than `faction_id` (deeds then count double where the row says so).
+static func behind_on_land(state: GameState, faction_id: String) -> bool:
+	var mine := 0
+	var most := 0
+	var counts := {}
+	for p in state.provinces:
+		if not p.owner.is_empty():
+			counts[p.owner] = int(counts.get(p.owner, 0)) + 1
+	mine = int(counts.get(faction_id, 0))
+	for other in counts:
+		if String(other) != faction_id and state.find_faction(String(other)) != null:
+			most = maxi(most, int(counts[other]))
+	return mine < most
+
+
+## What `faction_id` earns in its deed currency this turn, from the turn's `events` and the land as it stands (`turn` as
+## players count it): {"gain", "parts": [{"name", "value"}], "doubled", "name"} ({} when it earns none or has no Oath track).
+static func deeds(state: GameState, faction_id: String, events: Array, turn: int) -> Dictionary:
+	if not is_tracks(state, faction_id):
+		return {}
+	var row: Dictionary = DeepPathData.OATH_TRACK[faction_id]
+	var pay: Dictionary = row.deeds
+	var f := state.find_faction(faction_id)
+	var held := 0
+	for p in state.provinces:
+		if p.owner == faction_id and p.owned_since > 0 and turn - p.owned_since == int(row.hold_turns):
+			held += 1
+	var palisades := 0
+	var keeps := 0
+	var wins := 0
+	for e in events:
+		var type := String(e.get("type", ""))
+		var fids: Array = e.get("factions", [])
+		var n: Dictionary = e.get("numbers", {})
+		if type == "fort_built" and not fids.is_empty() and String(fids[0]) == faction_id:
+			if int(n.get("level", 0)) >= 2:
+				keeps += 1
+			else:
+				palisades += 1
+		elif type == "battle" and String(n.get("winner", "")) == faction_id and String(n.get("defender", "")) == faction_id \
+				and not e.get("armies", []).any(func(aid): return DefenseData.is_levy(String(aid))):
+			wins += 1
+	var parts := []
+	for bit in [["held", held, "province held %d turns" % int(row.hold_turns), "provinces held %d turns" % int(row.hold_turns)],
+			["palisade", palisades, "palisade raised", "palisades raised"], ["keep", keeps, "keep raised", "keeps raised"],
+			["home_win", wins, "battle won defending", "battles won defending"]]:
+		if int(bit[1]) > 0 and int(pay.get(String(bit[0]), 0)) > 0:
+			parts.append({"name": "%d %s" % [int(bit[1]), String(bit[2]) if int(bit[1]) == 1 else String(bit[3])],
+				"value": int(bit[1]) * int(pay[String(bit[0])])})
+	var doubled := bool(row.get("behind_double", false)) and behind_on_land(state, faction_id) and not parts.is_empty()
+	if doubled:
+		for part in parts:
+			part.value = int(part.value) * 2
+	var cap := state.find_province(f.capital)
+	if int(row.get("floor_every", 0)) > 0 and turn % int(row.floor_every) == 0 and cap != null and cap.owner == faction_id:
+		parts.append({"name": "your capital stands", "value": 1})
+	var gain := 0
+	for part in parts:
+		gain += int(part.value)
+	return {"gain": gain, "parts": parts, "doubled": doubled, "name": String(row.name)} if gain > 0 else {}
+
+
+## "The Aurel Crown earned 5 Fealty: 2 provinces held 3 turns 4, your capital stands 1." (with "counted double" when behind).
+static func deeds_text(state: GameState, faction_id: String, info: Dictionary) -> String:
+	var bits := []
+	for part in info.parts:
+		bits.append("%s %d" % [String(part.name), int(part.value)])
+	return "The %s earned %d %s: %s%s." % [state.find_faction(faction_id).faction_name, int(info.gain), String(info.name), ", ".join(bits),
+		" (deeds counted double: a rival holds more land)" if bool(info.doubled) else ""]
+
+
+## The Oath-track step for `faction_id` this turn, in place: when its Oath target is one it may take and its deed currency
+## covers the price, the price is paid and the step is taken; the next step of the road becomes the target. Returns {"done"
+## (node id or ""), "cost", "applied"}.
+static func oath_step(state: GameState, faction_id: String, turn: int) -> Dictionary:
+	var out := {"done": "", "cost": 0, "applied": {}}
+	if not is_tracks(state, faction_id):
+		return out
+	var f := state.find_faction(faction_id)
+	var target := f.oath_target
+	if target.is_empty() or not AscensionRules.check_research(state, faction_id, target).is_empty():
+		return out
+	var cost := oath_price(faction_id, target)
+	if f.renown < cost:
+		return out
+	f.renown -= cost
+	out.applied = AscensionRules.apply_node(state, faction_id, target, turn)
+	out.done = target
+	out.cost = cost
+	f.oath_target = next_oath_step(state, faction_id)
+	return out
+
+
+## The next step of the faction's sworn road on the Oath track it has not taken, or "".
+static func next_oath_step(state: GameState, faction_id: String) -> String:
+	var road_id := sworn_road(state, faction_id)
+	if road_id.is_empty():
+		return ""
+	var done := _done(state, faction_id)
+	for st in OATH_STEPS:
+		var nid := road_node(faction_id, road_id, String(st))
+		if not nid.is_empty() and not done.has(nid):
+			return nid
+	return ""
+
+
+## The top bar's line: "Fealty 14 · Living Iron at 14", "Fealty 6 · no Oath chosen", "Fealty 3 · your road is walked".
+static func track_line(state: GameState, faction_id: String) -> String:
+	if not is_tracks(state, faction_id):
+		return ""
+	var f := state.find_faction(faction_id)
+	var head := "%s %d" % [renown_name(faction_id), f.renown]
+	if not f.oath_target.is_empty():
+		return "%s · %s at %d" % [head, String(node(f.oath_target).name), oath_price(faction_id, f.oath_target)]
+	if not sworn_road(state, faction_id).is_empty():
+		return "%s · your road is walked" % head
+	return "%s · no Oath chosen" % head
 
 
 # --- spoils (the research phase) ------------------------------------------------------------------

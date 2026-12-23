@@ -343,7 +343,18 @@ static func deep_sequence(faction_id: String, road_id: String) -> Array:
 
 ## The node to order this turn on a deep tree, or "" for no ResearchOrder (as order_for).
 static func deep_order_for(state: GameState, faction_id: String, road_id: String) -> String:
-	var want := next_node(state, faction_id, deep_sequence(faction_id, road_id))
+	var seq := deep_sequence(faction_id, road_id)
+	if DeepResearch.is_tracks(state, faction_id):
+		# 12-23 (two tracks): the Oath track has its own target. With none set, the first step of the road it may take is ordered
+		# (the Oath, as soon as its Opening and a Work are researched); research goes on along the rest of the plan.
+		var f := state.find_faction(faction_id)
+		if f.oath_target.is_empty():
+			for st in DeepResearch.OATH_STEPS:
+				var nid := DeepResearch.road_node(faction_id, road_id, String(st))
+				if AscensionRules.check_research(state, faction_id, nid).is_empty():
+					return nid
+		seq = seq.filter(func(nid): return not DeepResearch.is_oath_step(String(nid)))
+	var want := next_node(state, faction_id, seq)
 	if want.is_empty() or want == AscensionRules.research_target(state, faction_id):
 		return ""
 	return want
