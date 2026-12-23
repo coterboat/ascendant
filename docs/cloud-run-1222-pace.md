@@ -448,7 +448,7 @@ turn-12 leader, land and income at turns 10 and 20, problems. Schema version 1.
 - **It writes itself:** `tools/balance/check.py` appends a line a map and a line a duel pairing on every run; a run on uncommitted
   game code says `dirty` in its line; the same games on the same code are not written twice. A lane's own recorder:
   `tools/balance/ledger.py add ROWS.jsonl --map ... --rules "..."`.
-- **Backfilled:** 142 lines, 7,756 games, from every `.jsonl` under `docs/bench-1222/` and `balance-cache/` on the pace, play,
+- **Backfilled:** 142 lines, 7,864 games, from every `.jsonl` under `docs/bench-1222/` and `balance-cache/` on the pace, play,
   harvest, commanders, provdef, techtree and neutrals branches, each file once, marked `backfilled`. Conditions are only what is
   certain: what the rows say, the switches a `balance-cache` folder is named after, and for this lane's own folders what this log
   states. Everything else is "unknown" and the line names its folder, whose meaning is in that lane's log. Two files were skipped
