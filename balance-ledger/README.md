@@ -8,7 +8,8 @@ under the conditions of the game at the time. Append-only. Schema version **1**.
 - **Who reads it:** `python3 tools/balance/ledger_report.py --by map` (or `day`, `players`, `branch`, `pace`, `officers`,
   `ASCENDANT_UPKEEP`, any condition or switch; `--where key=value` to narrow; `csv` for a spreadsheet).
 - **Commit it with your change.** The file merges by union (`.gitattributes`): on a merge both sides' lines are kept.
-- **Never edit or delete a line.** A wrong line is corrected by a later line with a `note`.
+- **Never edit or delete a line.** A wrong line is corrected by adding the same games again with a note that starts with
+  "corrects": the reader then uses that line for those games.
 - `BALANCE_LEDGER=off` keeps a run out of it (a tool's own tests); `BALANCE_LEDGER=/path` writes elsewhere.
 
 ## A line

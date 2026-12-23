@@ -95,6 +95,7 @@ class LedgerTest(unittest.TestCase):
                                        source="backfill", fresh=6), self.path)
         lines = ledger.read_ledger(self.path)
         self.assertEqual(len(ledger_report.unique(lines)), 2, "the same set of games filed twice is counted once")
+        self.assertEqual(ledger_report.unique(lines)[0]["code"], "c0de", "the earliest line of a set is the one kept")
         t = ledger_report.table(lines, "map")
         self.assertIn("| noonfork | 1 | 12 |", t)
         self.assertIn("| highnoon | 1 | 6 |", t)
@@ -113,6 +114,14 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("results.wins.kingdom", head)
         self.assertIn("env.ASCENDANT_PACE", head)
         self.assertEqual(len(out.getvalue().splitlines()), 4)
+
+    def test_a_later_line_that_corrects_wins(self):
+        ledger.append(self.line(fresh=12, code=dict(CODE, code="unknown")), self.path)
+        fixed = ledger.make_line(games(), "highnoon", env={}, code=CODE, when="2026-12-25T10:00:00Z", note="corrects the map", fresh=12)
+        ledger.append(fixed, self.path)
+        lines = ledger.read_ledger(self.path)
+        self.assertEqual(len(lines), 2, "nothing is rewritten")
+        self.assertEqual([l["map"] for l in ledger_report.unique(lines)], ["highnoon"])
 
     def test_wilson(self):
         lo, hi = ledger.wilson(10, 30)

@@ -34,15 +34,14 @@ def field(line, key):
 
 
 def unique(lines):
-    """Each set of games once (games_hash), the earliest line that holds it."""
-    seen, out = set(), []
+    """Each set of games once (games_hash): the earliest line that holds it, unless a later line's note starts with "corrects"
+    (the ledger is append-only, so a wrong line is put right by a later one), in which case the latest such line."""
+    by_hash = {}
     for line in sorted(lines, key=lambda l: str(l.get("when", ""))):
-        h = (line.get("games_hash"), line.get("map"))
-        if h in seen:
-            continue
-        seen.add(h)
-        out.append(line)
-    return out
+        h = line.get("games_hash")
+        if h not in by_hash or str(line.get("note", "")).startswith("corrects"):
+            by_hash[h] = line
+    return sorted(by_hash.values(), key=lambda l: str(l.get("when", "")))
 
 
 def table(lines, by="map", where=()):
