@@ -11,7 +11,9 @@ also slowly build up over time to a certain level."
   (table under "Measured: the variants"). **Plain levies fail the band** (Clans 17.5%). **Stronger levies** (Clans 23.3%) and
   **the delay** (Clans 24.2%, games 3 turns longer) each come within luck of it; **both together do not** (Clans 17.5%).
   My pick is the delay alone; see For Alex 1. Benches are stopped on the director's word (Alex: fewer, broader balance runs).
-- **What is on:** this branch plays plain levies (`DefenseRules.DEFAULT = true`); stronger levies and the delay are off.
+- **What is on:** the new game screen has a picker on the "Who plays which faction" line: Province defence off / levies /
+  strong levies / contested (the delay). It starts on "levies" here because `DefenseRules.DEFAULT = true`; set that constant to
+  `false` and it starts on "off" (what the director wants on the play branch). Quick start follows the constant too.
 - **Suite:** the last full run was 2,676 passed, 3 failed, on the commit before a65e7db; those 3 were fixed and their files rerun
   green. Every commit since had the files it touches rerun, not the whole suite (about an hour on this box). The last three small
   commits (shield on contested land, the bench check, the picture tool) had `test_province_defense` run before them (36 passed)
@@ -31,6 +33,8 @@ also slowly build up over time to a certain level."
   `tools/shots/defense_shots.gd`; the tracer `tools/autoplay/defense_trace.gd`.
 - **Not mine, seen in every bench arm including the rule off:** `FogRules.view_state: the view of X does not load ... no siege is
   recorded there` (20-38 times in 120 games) and `find_faction in base Nil at Forecast.research` (10-26 times). Base branch.
+- **The tracer records the decided turn now** (the turn from which the winner led in provinces to the end); the rows already
+  saved do not have it. Next: one 30-game row of the delay against off on Highnoon with the pace lane's shared check, no more.
 - **Not done:** duels were never finished (stopped three times for higher-priority runs, then benches were stopped); "decided
   turn" is not a column my tracer records; a wall counting for a strong levy at an empty fort was not built; no full-suite run
   on the final head.
@@ -217,6 +221,14 @@ into a loss" rule was added.
   of these two rows was void: under the delay the Candlewake's dead rose inside a province the attacker stood in. Fixed in
   bcf24fe (nobody rises under contested land; a fort's levy falling takes the fort at once).
 
+**After the director's second pass** (pictures 6, 7, 10, 11, 12, 13, all looked at on screen): the winner's battle card now reads
+"Won at Grimtor · not yours yet" with "Grimtor is contested: it is yours at the end of turn N if your army still holds it
+alone"; the owner's card is headed "Hollowcross is contested", says "drive their army out this turn or lose it at the end of
+turn N" and sorts to the top of the Chronicle; the plate's shield reads "! 1 turn" in gilt for both sides. Still wrong: the
+card's text is cut after two lines in the list (the headline carries it; "Details" has the rest), and the owner's province
+card still offers "Raise (5 gold)" on contested land, which does nothing for this fight. The paragraph below describes the
+first version.
+
 **How the delay plays for the attacker** (pictures 6 and 7). You march in and beat the levy as before. The province does not
 change colour: its plate shows the shield as "0 !", its card says "Defense 0 of 2 (Hearthkin) · contested by the Crown", the
 Chronicle should carry a card "Grimtor is contested" saying it falls to you at the end of next turn if your army still stands
@@ -234,6 +246,8 @@ yours yet, so the first time it will look like a bug; and nothing on the board b
 | 4 | marching into a levy: the forecast names it and gives odds | the forecast is one long paragraph |
 | 5 | the Codex entry | |
 | 6, 7 | the delay: a contested province and the turn's Chronicle | see above |
+| 10, 11 | the delay from the owner's side: the plate counts down, the Chronicle's first card says to drive them out | "Raise (5 gold)" is still offered there |
+| 12, 13 | the new game screen's picker, closed and open | the four names are long for the row; with the Candlewake preview ticked the row is tight |
 | 8, 9 | the same march into a full levy, plain then strong (12% against 56% of hit points lost) | the level-4 levy was set by the picture tool, not bought in play |
 
 ## Design note: what would make a levy change a decision (written before B was built; B is now built as "the delay")
