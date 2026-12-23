@@ -40,6 +40,7 @@ extends Control
 
 signal layout_changed
 signal compact_changed(on: bool)
+signal chronicle_toggled(open: bool)  # 12-23: the top bar is narrower while the Chronicle is open; the realm plaque shortens its gold line
 ## The system buttons that carry an icon (UX-0a's UiIcons, white masks tinted with the button's colours); the icon's name is the
 ## button's id except for the two in ICON_OF. A button without one (the ?) keeps its text. Below 1600 logical width the row
 ## shows the icons only (the tooltips name them): a button's label is kept in its "label" meta and put back when the window is
@@ -151,6 +152,7 @@ func set_chronicle_open(open: bool) -> void:
 	if open == chronicle_open:
 		return
 	chronicle_open = open
+	chronicle_toggled.emit(open)
 	if not open:
 		menu_slid_at = Time.get_ticks_msec()
 	queue_layout()

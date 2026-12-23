@@ -852,6 +852,7 @@ func _bind() -> void:
 ## presenter; the realm plaque's labels are the ones the old top bar had (the same names, tooltips and codex links).
 func _build_table() -> void:
 	hud = TableHud.new()
+	hud.chronicle_toggled.connect(func(_open: bool): _update_gold_label())
 	add_child(hud)
 	faction_label = hud.faction_label
 	gold_label = hud.gold_label
@@ -1427,7 +1428,10 @@ func _update_gold_label() -> void:
 	var income: int = g.total - f.gold
 	var spend: Dictionary = orders.spendable() if orders != null and orders.faction_id == viewing_faction_id else {"queued": 0}
 	if int(spend.queued) > 0:
-		gold_label.text = "Gold %d left of %d   (+%d per turn)" % [int(spend.left), int(spend.treasury), income]
+		# 12-23 (the play branch): with the Chronicle open the top bar is narrower, and this longer line ran under the rivals' plaque
+		# and cut the ruler's line off. There it drops "per turn"; the hover has the whole sum either way.
+		var narrow: bool = hud != null and hud.chronicle_open
+		gold_label.text = ("Gold %d left of %d   (+%d)" if narrow else "Gold %d left of %d   (+%d per turn)") % [int(spend.left), int(spend.treasury), income]
 		gold_label.tooltip_text = TooltipText.plain("Gold left to spend this turn", "%s: your queued orders take their gold when the turn ends." % orders.spendable_sum()) \
 			+ "\n\n" + TooltipText.from_breakdown(g)
 	else:
