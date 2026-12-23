@@ -90,3 +90,34 @@ func test_the_plate_on_the_map_wears_the_same_words_and_only_for_its_owner() -> 
 	rb.overlay.refresh()
 	assert_eq(rb.overlay.wait_badge_text("stonegate"), "", "the other seat is not told when a rival's fort will recruit")
 	rival.free()
+
+
+## The other end of the wait: on the first turn the fort takes recruits, the Chronicle's "needs you" says so, once. The rules write no
+## event for it, so it is read from the state (ChronicleModel.fort_ready_needs).
+func test_the_turn_a_captured_fort_is_ready_says_so_once() -> void:
+	var s := _taken()
+	var fort := s.find_province("stonegate")
+	assert_true(int(SiegeRules.recruit_wait(s, "kingdom", "stonegate").turns) > 0, "it waits on the turn it is taken")
+	assert_eq(ChronicleModel.fort_ready_needs(s, "kingdom"), [], "so nothing is said yet")
+	var turns := 0
+	while int(SiegeRules.recruit_wait(s, "kingdom", "stonegate").turns) > 0 and turns < 10:
+		s.current_turn += 1
+		turns += 1
+	var ready := ChronicleModel.fort_ready_needs(s, "kingdom")
+	assert_eq(ready.size(), 1, "the first turn it takes recruits (turn %d)" % s.current_turn)
+	assert_eq(String(ready[0].province), "stonegate")
+	assert_true(String(ready[0].text).begins_with("Stonegate takes recruits from this turn: you took it on turn %d." % fort.owned_since), ready[0].text)
+	assert_eq(ChronicleModel.fort_ready_needs(s, "beasts"), [], "only its owner is told")
+	var needs := ChronicleModel.needs(s, "kingdom", s.current_turn - 1)
+	assert_eq(needs.filter(func(n): return String(n.kind) == "fort_ready").size(), 1, "it is one of the turn's needs")
+	var items := ChronicleModel.need_items(needs.filter(func(n): return String(n.kind) == "fort_ready"), s, s.current_turn - 1)
+	assert_eq(String(items[0].headline), "Stonegate can recruit now")
+	assert_eq(String(items[0].codex), "empty_fort", "with the rule one click away")
+	var unit := String(s.find_faction("kingdom").unit_types[0].id)
+	assert_eq(ChronicleModel.fort_ready_needs(s, "kingdom", [RecruitOrder.new(unit, "stonegate")]), [], "a recruit ordered there answers it")
+	s.current_turn += 1
+	assert_eq(ChronicleModel.fort_ready_needs(s, "kingdom"), [], "and the turn after it is not said again")
+	# a game without sieges, or a fort held from the start, says nothing
+	var plain := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	plain.current_turn = 2
+	assert_eq(ChronicleModel.fort_ready_needs(plain, "kingdom"), [], "the capital, held from the start, is never 'ready'")

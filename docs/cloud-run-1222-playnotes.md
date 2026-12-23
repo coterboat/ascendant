@@ -100,7 +100,7 @@ a province does nothing (marching is still a click on the land).
 - **Tried and taken back:** cutting every codex-linked hover to 14 lines in one place. 23 tests failed, rightly: the breakdown hovers
   ("every number has its breakdown") are the layer where the detail belongs. Hovers are cut where they are prose, one by one.
 
-Picture: `5b_plan_grouped.jpg`. Tested: `tests/test_plan_page.gd` (17, two new), `tests/test_text_diet.gd` (8, two new).
+Picture: `5b_plan_grouped.jpg`. Tested: `tests/test_plan_page.gd` (15, two new), `tests/test_text_diet.gd` (8, two new).
 **Still to do in part 2:** the province card's facts (lean already: 61 words at the capital), the turn report, the storm forecast, a Plan
 row that opens, the hover forecast's test battles spread over frames.
 
@@ -229,8 +229,12 @@ never writes a number. **Built:**
 - the capture's line in the turn report already said "can recruit there from turn N" (checked, unchanged), and the march forecast into a
   fort already says "you can recruit there from turn N".
 
-Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (3 new). Not done: a line in the turn report on the turn a
-fort becomes ready (the report is built from the turn's events, and there is no such event); the 2D map's plate.
+Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (4). Not done: the 2D map's plate.
+
+**The other end of the wait (12-23):** on the first turn the fort takes recruits, the Chronicle's "Needs you" has a card "Stonegate can
+recruit now" ("Stonegate takes recruits from this turn: you took it on turn 4. Select it and press Recruit."), which goes when a recruit
+is ordered there, and the turn after. The rules write no event for it (the harvest lane said to derive it), so it is read from the
+state: `ChronicleModel.fort_ready_needs`. No picture.
 
 ## Note 2: what an army is, and who is in it
 

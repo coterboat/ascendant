@@ -825,9 +825,30 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			out.append(d)
 		else:
 			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	out.append_array(fort_ready_needs(state, viewer, orders))
 	for t in ThreatWatch.threats(state, viewer):  # newcomer round 16: two or three turns away, before it is a danger
 		out.append({"key": "threat.%s" % String(t.rival), "kind": "threat", "text": String(t.text), "province": String(t.province),
 			"codex": ThreatWatch.CODEX, "variant": "threat", "headline": String(t.title)})
+	return out
+
+
+## Playtest note 9 (12-22: "it's not immediately obvious that you can't start recruiting upon capturing a fort"): the other end of that
+## wait. On the first turn a fort you captured takes recruits, a "needs you" line says so; it goes once a recruit is ordered there, and
+## the turn after. The rules write no event for it (the harvest lane: derive it), so it is read from the state: the fort recruits now
+## (SiegeRules.recruit_wait has no turns left) and this is the first turn it does (TurnResolver.recruit_from_turn).
+static func fort_ready_needs(state: GameState, viewer: String, orders: Array = []) -> Array:
+	var out := []
+	if state == null or not SiegeRules.has_sieges(state):
+		return out
+	for p in state.provinces:
+		if p.owner != viewer or p.fort_level <= 0 or p.owned_since <= 0 or p.owned_since >= state.current_turn:
+			continue
+		if TurnResolver.recruit_from_turn(p) != state.current_turn + 1 or int(SiegeRules.recruit_wait(state, viewer, p.id).turns) > 0:
+			continue
+		if orders.any(func(o): return o is RecruitOrder and String(o.at) == p.id):
+			continue
+		out.append({"key": "fort_ready.%s" % p.id, "kind": "fort_ready", "province": p.id, "codex": "empty_fort", "variant": "fort_ready",
+			"text": "%s takes recruits from this turn: you took it on turn %d. Select it and press Recruit." % [p.name, p.owned_since]})
 	return out
 
 
@@ -907,6 +928,8 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 				headline = "Danger at %s" % place
 			"threat":
 				headline = String(n.headline)
+			"fort_ready":
+				headline = "%s can recruit now" % place
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
 			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],
