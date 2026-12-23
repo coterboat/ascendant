@@ -481,8 +481,6 @@ func _deep_tree(own: bool) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 4)
 	var view := PathView.view_state(state, showing_fid, orders) if own else state
 	var here := DeepResearch.identity_line(view, showing_fid) if own else _their_identity()
-	if own and DeepResearch.is_tracks(view, showing_fid):
-		here = "%s   %s" % [here, DeepResearch.track_line(view, showing_fid)]
 	var who := _label(box, here, 17, UiPalette.GILT)
 	who.name = "Identity"
 	_tip(who, "Your road", RulesCodex.text("deep_research"), "deep_research")
@@ -522,6 +520,47 @@ func _deep_tree(own: bool) -> VBoxContainer:
 		for c in row.cards:
 			line.add_child(_deep_card(c, own))
 	return box
+
+
+## Research: Two tracks. The Oath track in the panel's second column, under what is being researched: what you hold, the three
+## steps and their prices, and the deed that would pay next. One line a step; the rest on hover and in the Codex.
+func _oath_column(parent: Control, view: GameState) -> void:
+	var col := DeepResearch.oath_column(view, showing_fid)
+	var codex := "deeds_%s" % showing_fid
+	parent.add_child(HSeparator.new())
+	var band := VBoxContainer.new()
+	band.name = "OathTrack"
+	band.add_theme_constant_override("separation", 2)
+	parent.add_child(band)
+	var held := _label(band, ("%s stands at %d" if String(col.mode) == "tide" else "%s: %d held") % [String(col.name), int(col.held)], 17, UiPalette.GILT)
+	held.name = "Held"
+	_tip(held, "%s: the Oath track" % String(col.name), String(col.text), codex)
+	for st in col.steps:
+		var colour: Color = UiPalette.TEXT_SECONDARY
+		if String(st.state) == "done":
+			colour = STATE_COLOURS.get(AscensionRules.RESEARCHED, UiPalette.TEXT_PRIMARY)
+		elif String(st.state) != "open":
+			colour = UiPalette.TEXT_PRIMARY
+		var l := _label(band, String(st.line), 15, colour)
+		l.name = "Step_%s" % String(st.step)
+		l.clip_text = true
+		l.set_meta("state", String(st.state))
+		var how := "Taken the turn your %s stands at %d. %s is never spent." % [String(col.name), int(st.price), String(col.name)] \
+			if String(col.mode) == "tide" else "Paid in %s, not research: %d. Taken the turn you hold enough." % [String(col.name), int(st.price)]
+		_tip(l, String(st.name), how if String(st.state) != "done" else "Done.", "oath_track")
+		if String(st.state) == "chosen" or String(st.state) == "ready":
+			var bar := ProgressBar.new()
+			bar.name = "OathProgress"
+			bar.max_value = maxf(1.0, float(st.price))
+			bar.value = minf(float(col.held), float(st.price))
+			bar.show_percentage = false
+			bar.custom_minimum_size = Vector2(0, 10)
+			band.add_child(bar)
+	if not String(col.deed_line).is_empty():
+		var deed := _label(band, String(col.deed_line), 15, UiPalette.GILT)
+		deed.name = "NextDeed"
+		deed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_tip(deed, "The next deed that would pay", String(col.text), codex)
 
 
 ## An enemy's deep tree, in public words: the road it swore, or that it has sworn none.
@@ -943,6 +982,9 @@ func _fill_sidebar(own: bool) -> void:
 		fc.name = "TargetText"
 		_bd(fc, _with_words(s.progress, String(s.target_text)))
 	_fill_queue()
+	var view := PathView.view_state(state, showing_fid, orders)
+	if DeepResearch.is_tracks(view, showing_fid):
+		_oath_column(sidebar, view)
 	if not s.routes.is_empty():
 		sidebar.add_child(HSeparator.new())
 		_heading(sidebar, "Roads", "transformation")

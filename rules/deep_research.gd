@@ -874,6 +874,95 @@ static func track_line(state: GameState, faction_id: String) -> String:
 	return "%s · no Oath chosen" % head
 
 
+## The deed most worth naming to `faction_id` now, from the land as it stands: {"text" ("Hold Ashford 1 more turn"), "gain"}
+## (the gain doubled while a rival holds more land, where the row says so). {} without an Oath track.
+static func next_deed(state: GameState, faction_id: String) -> Dictionary:
+	if not is_tracks(state, faction_id):
+		return {}
+	var row: Dictionary = DeepPathData.OATH_TRACK[faction_id]
+	var pay: Dictionary = row.deeds
+	var f := state.find_faction(faction_id)
+	var text := ""
+	var gain := 0
+	var turn := state.current_turn + 1  # the turn being played, as players count it
+	if pay.has("held"):
+		var best: Province = null
+		for p in state.provinces:
+			if p.owner == faction_id and p.owned_since > 0 and turn - p.owned_since <= int(row.hold_turns) \
+					and (best == null or p.owned_since < best.owned_since):
+				best = p
+		if best != null:
+			var left: int = int(row.hold_turns) - (turn - int(best.owned_since)) + 1  # this turn's end counts
+			text = "Hold %s %d more turn%s" % [best.name, left, "" if left == 1 else "s"]
+			gain = int(pay.held)
+		else:
+			text = "Raise a palisade"
+			gain = int(pay.get("palisade", 0))
+	elif pay.has("rival_win"):
+		if turn <= int(row.get("hold_win_until", 0)) / 2:
+			text = "Beat a Free Hold"
+			gain = int(pay.get("hold_win", 0))
+		else:
+			text = "Win a battle against a rival"
+			gain = int(pay.rival_win)
+	elif mode(faction_id) == "tide":
+		for p in state.provinces:
+			var m: Dictionary = Dictionary(state.marks.get(p.id, {})).get("mark", {})
+			if p.owner != faction_id or p.id == f.capital or String(m.get("faction", "")) != faction_id:
+				continue
+			var stage := MarkRules.stage_now(state, p.id)
+			if stage < 2 and gain < int(row.get("wake_line", 0)):
+				text = "Bring %s to the Wake-Line" % p.name
+				gain = int(row.get("wake_line", 0))
+			elif stage == 2:
+				text = "Bring %s to Deep Wake" % p.name
+				gain = int(row.get("deep_wake", 0)) - int(row.get("wake_line", 0))
+		if text.is_empty():
+			return {"text": "Win a battle at your flame's cap", "gain": _doubled(state, faction_id, int(pay.get("hot_win", 0)))}
+		return {"text": text, "gain": gain}  # the Wake as it stands is never doubled
+	return {"text": text, "gain": _doubled(state, faction_id, gain)}
+
+
+static func _doubled(state: GameState, faction_id: String, gain: int) -> int:
+	var row: Dictionary = DeepPathData.OATH_TRACK.get(faction_id, {})
+	return gain * 2 if bool(row.get("behind_double", false)) and behind_on_land(state, faction_id) else gain
+
+
+## The Oath track as the research panel's column shows it: {"name" ("Fealty"), "held", "mode", "steps": [{"node", "step",
+## "name", "price", "state" ("done", "chosen", "ready", "open"), "line"}], "deed": next_deed(), "deed_line", "text"}. The steps
+## are those of the road sworn, else of the road whose Oath is chosen, else the bare step names. {} without an Oath track.
+static func oath_column(state: GameState, faction_id: String) -> Dictionary:
+	if not is_tracks(state, faction_id):
+		return {}
+	var f := state.find_faction(faction_id)
+	var coin := renown_name(faction_id)
+	var held := level(state, faction_id)
+	var tide := mode(faction_id) == "tide"
+	var road_id := sworn_road(state, faction_id)
+	var named := not road_id.is_empty() or not f.oath_target.is_empty()
+	if road_id.is_empty():
+		road_id = road_of(f.oath_target) if not f.oath_target.is_empty() else String(tree(faction_id).roads[0].id)
+	var done := _done(state, faction_id)
+	var steps := []
+	for st in OATH_STEPS:
+		var nid := road_node(faction_id, road_id, String(st))
+		var price := mark(state, faction_id, nid)
+		var what := String(node(nid).name) if named else String(DeepPathData.STEP_NAMES.get(String(st), st))
+		var state_id := "open"
+		var line := "%s · %s%d" % [what, "at " if tide else "", price]
+		if done.has(nid):
+			state_id = "done"
+			line = "%s · done" % what
+		elif f.oath_target == nid:
+			state_id = "ready" if held >= price else "chosen"
+			line = "%s · %d of %d" % [what, mini(held, price), price]
+		steps.append({"node": nid if named else "", "step": String(st), "name": what, "price": price, "state": state_id, "line": line})
+	var deed := next_deed(state, faction_id)
+	return {"name": coin, "held": held, "mode": mode(faction_id), "steps": steps, "deed": deed,
+		"deed_line": "%s: +%d %s" % [String(deed.text), int(deed.gain), coin] if int(deed.get("gain", 0)) > 0 else "",
+		"text": String(DeepPathData.OATH_TRACK[faction_id].text)}
+
+
 # --- spoils (the research phase) ------------------------------------------------------------------
 
 ## Under fog, how far an army of `faction_id` sees at least (Crows and Runners), or `fallback`.

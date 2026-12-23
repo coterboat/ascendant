@@ -52,4 +52,19 @@ func _run() -> void:
 	AscensionRules.set_target(sworn, CROWN, _id("Siege Foundry"))
 	panel.show_for(sworn, CROWN, [], true)
 	await _shot("2_deep_iron_crown")
+	# Research: Two tracks. The Oath track's strip, a faction at a time: a road opened and its Oath chosen, some of the price held.
+	var stage := {CROWN: ["Remount Stables", "Oath of the Forge", 6], "beasts": ["", "", 4], "candlewake": ["", "", 7]}
+	for fid in stage:
+		var t := GameState.create(11, [fid, "beasts" if fid != "beasts" else CROWN], {"rulers": true, "paths": true, "magic": true,
+			"sieges": true, "pace": "standard", "deep_research": true, "oath_track": true}, {}, errors)
+		var road: Dictionary = DeepResearch.tree(fid).roads[1]
+		var opening := DeepResearch.road_node(fid, String(road.id), DeepPathData.OPENING)
+		var oath := DeepResearch.road_node(fid, String(road.id), DeepPathData.OATH)
+		t = AscensionRules.with_nodes(t, fid, [opening])
+		t.find_faction(fid).renown = int(stage[fid][2])
+		t.find_faction(fid).research_points = 9
+		t.current_turn = 5
+		AscensionRules.set_target(t, fid, oath)
+		panel.show_for(t, fid, [], true)
+		await _shot("3_tracks_%s" % fid)
 	quit(0)
