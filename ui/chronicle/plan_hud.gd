@@ -146,6 +146,7 @@ func refresh() -> void:
 		return
 	_sig = sig
 	page.show_plan(plan, _settings().review, looking, seal_tip(plan.sentences.size()))
+	page.intro.visible = first_game  # playtest note 5: the instructions are for a first game; after it the page starts at the orders
 
 
 func seal_tip(n: int) -> String:

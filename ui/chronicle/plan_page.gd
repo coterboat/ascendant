@@ -186,7 +186,7 @@ func _row(s: Dictionary) -> PanelContainer:
 	text.custom_minimum_size.x = 200
 	text.add_theme_font_override("font", UiFonts.body())
 	text.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL + 1)
-	text.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	text.add_theme_color_override("font_color", UiPalette.NEGATIVE.lightened(0.25) if bool(s.get("risky", false)) else UiPalette.TEXT_PRIMARY)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(text)
 	if not String(s.get("forecast", "")).is_empty():

@@ -45,7 +45,7 @@ func test_the_plaque_the_rows_and_the_plan_agree_as_recruits_are_queued() -> voi
 		var after := map.details.find_child("GoldAfterLabel", true, false) as Label
 		assert_true(after != null and after.text.ends_with(": %d" % left), "the card's gold-after line says the same: %s" % (after.text if after else "none"))
 		var plan := PlanModel.build(map.orders, map.state, "kingdom", 0)
-		assert_true(String(plan.gold).contains("leaving %d." % left), "and so does the Plan's foot: %s" % String(plan.gold).left(60))
+		assert_true(String(plan.gold).contains("= %d ·" % left), "and so does the Plan's foot: %s" % String(plan.gold).left(60))
 	var row := _row(map, "knights")
 	assert_true(row.disabled, "a third can't be paid for: its row is greyed, so the click that would be refused can't be made")
 	assert_true(row.tooltip_text.contains("Needs %d gold: 47 − %d queued = %d left." % [price, price * 2, 47 - price * 2]), "its hover says the sum: %s" % row.tooltip_text.left(90))

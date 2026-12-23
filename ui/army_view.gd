@@ -166,8 +166,7 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 				marches.append({"id": String(pid), "name": p2.name, "note": ", two provinces away along your roads"})
 	var mine := []
 	for i in ArmyRoster.order_indexes(map.orders, army.id):
-		var m: Dictionary = OrderMarks.mark_at(map.orders, i)
-		mine.append({"index": i, "text": ArmyRoster._order_words(m), "tip": map.orders.order_text(i)})
+		mine.append({"index": i, "text": OrderGlance.line(map.orders, i), "tip": OrderGlance.line(map.orders, i)})
 	return {"army": army.id, "marches": marches, "orders": mine}
 
 

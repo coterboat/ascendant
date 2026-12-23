@@ -230,7 +230,8 @@ func test_a_realm_order_is_an_icon_token_after_the_numbered_ones_and_is_replaced
 		var token: OrderToken = tray.tokens()[1]
 		assert_true(bool(token.mark.realm) and token.chip == null, "%s: an icon token, no number chip" % cls)
 		var realm_index: int = c.realm_indices()[0]
-		assert_true(token.get_tooltip(Vector2.ZERO).contains("a realm order") and token.get_tooltip(Vector2.ZERO).replace("\n", " ").contains(OrderMarks.REALM_NOTE.left(30)), "%s: and its tooltip says so" % cls)
+		# playtest note 5 (12-22): a token's hover is a few lines (OrderGlance.tip); the note on realm orders is the tray's own hover
+		assert_true(token.get_tooltip(Vector2.ZERO).contains("a realm order") and token.get_tooltip(Vector2.ZERO).contains(OrderGlance.line(c, realm_index)), "%s: and its tooltip says so" % cls)
 		assert_eq(c.number_of(realm_index), 0, "%s: it has no number" % cls)
 		assert_true(OrderMarks.board_marks(OrderMarks.marks(c)).all(func(m): return m["class"] != cls), "%s: a realm order is not on the board" % cls)
 		# replace: research and the spellbook are replaced in place, a second mandate is refused (one a turn)
@@ -308,7 +309,7 @@ func test_change_via_sends_a_road_move_to_the_end_and_it_keeps_its_number() -> v
 	assert_eq(c.number_gaps(), [], "no gap: the same order, another way")
 	assert_eq(OrderMarks.mark_at(c, 2).via, c.orders()[2].via, "and its mark follows the new way")
 	assert_true(tray.tokens()[0].get_tooltip(Vector2.ZERO).contains("1 · March"), "its tooltip carries its number")
-	assert_true(tray.tokens()[0].get_tooltip(Vector2.ZERO).replace("\n", " ").contains(OrderMarks.RENUMBER_NOTE.left(60)), "and the note that says the numbers stay")
+	assert_true(tray.tokens()[0].get_tooltip(Vector2.ZERO).contains(OrderGlance.line(c, 2)), "and the order in one line (the numbering note is the tray's own hover: playtest note 5)")
 	tray.free()
 
 
@@ -350,9 +351,11 @@ func test_hover_shows_the_sentence_and_the_breakdown_and_the_tray_explains_the_n
 	var tray := _tray(c)
 	for i in 2:
 		var tip: String = tray.tokens()[i].get_tooltip(Vector2.ZERO)
-		assert_true(tip.replace("\n", " ").contains(TooltipText.wrap_text(c.order_text(i)).replace("\n", " ")), "token %d's tooltip has order_text: %s" % [i + 1, tip])
-		assert_true(tip.contains(TooltipText.from_breakdown(c.order_breakdown(i)).split("\n")[0]), "and the breakdown's title")
-		assert_true(tip.replace("\n", " ").contains("An order keeps its number all turn"), "and how the numbers work")
+		# playtest note 5 (12-22): the hover is the order's glance card, a few lines that fit any window; it was the whole sentence, the
+		# breakdown and the numbering note
+		assert_eq(tip, OrderGlance.tip(c, i), "token %d's tooltip is the order's glance card" % (i + 1))
+		assert_true(tip.contains(OrderGlance.line(c, i)), "with the order in one line: %s" % tip)
+		assert_true(tip.split("\n").size() <= OrderGlance.TIP_LINES, "in at most %d lines (%d)" % [OrderGlance.TIP_LINES, tip.split("\n").size()])
 	var hud := TableHud.new()
 	assert_true(hud.tray.tooltip_text.replace("\n", " ").contains("An order keeps its number all turn"), "the tray's own tooltip explains the numbering")
 	hud.free()

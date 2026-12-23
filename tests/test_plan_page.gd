@@ -213,10 +213,12 @@ func test_the_sentences_follow_the_trays_numbers_with_the_same_forecasts() -> vo
 	assert_true(march != null, "order 1 is the march")
 	assert_true(String(shown[0].text).contains(String(c.move_odds(march.army_id, march.to).line)), "the march's battle odds")
 	# what a line shows: its first sentence, and for the march into a fight the odds as the sentence words them
+	# playtest note 5 (12-22): what a line shows is the order in one line, the tray's grammar, with a march's verdict in it
 	for s in shown:
-		assert_true(String(s.text).begins_with(String(s.head)), "order %d: the line is the sentence's start" % int(s.index))
-		assert_true(String(s.forecast).is_empty() or String(s.text).contains(String(s.forecast)), "order %d: the forecast line is the sentence's own" % int(s.index))
-	assert_false(String(shown[0].forecast).is_empty(), "the march into the Free Holds' garrison shows its battle forecast")
+		assert_eq(String(s.head), OrderGlance.line(c, int(s.index)), "order %d: the line is the order's glance" % int(s.index))
+		assert_true(String(s.forecast).is_empty(), "order %d: no second line" % int(s.index))
+	assert_true(String(shown[0].head).ends_with(OrderGlance.verdict(c, int(shown[0].index))) and not OrderGlance.verdict(c, int(shown[0].index)).is_empty(),
+		"the march into the Free Holds' garrison ends with its battle verdict: %s" % String(shown[0].head))
 	assert_eq(PlanModel.first_sentence("The Crown's 1st (Spearmen. Knights) moves to Westwatch. It arrives turn 2."), "The Crown's 1st (Spearmen. Knights) moves to Westwatch.")
 	assert_eq(PlanModel.first_sentence("Gold 1.5 a turn."), "Gold 1.5 a turn.")
 	var recruit: Dictionary = shown.filter(func(s): return c.orders()[s.index] is RecruitOrder)[0]
@@ -231,7 +233,8 @@ func test_the_sentences_follow_the_trays_numbers_with_the_same_forecasts() -> vo
 	var rows := _page(game).rows
 	assert_eq(rows.map(func(r): return int(r.get_meta("index"))), want)
 	assert_eq(String((rows[0] as Control).tooltip_text).split("\n\nCodex: ")[0], String(shown[0].tip), "a row's tooltip is the token's")
-	assert_eq(_page(game).gold_label.text, String(c.gold_after_recruits().text), "the foot: gold after the orders")
+	assert_eq(_page(game).gold_label.text, OrderGlance.gold_line(c), "the foot: gold after the orders, as numbers (playtest note 5)")
+	assert_true(_page(game).gold_label.tooltip_text.replace("\n", " ").contains(String(c.gold_after_recruits().text).left(40)), "with the sentence on hover")
 	game.free()
 	_clean()
 

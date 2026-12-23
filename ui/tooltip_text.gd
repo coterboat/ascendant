@@ -160,6 +160,23 @@ static func wrap_text(text: String, width: int = WRAP) -> String:
 	return "\n".join(lines)
 
 
+## Playtest note 5 (12-22): no hover is taller than the window. `text` (already wrapped) cut to `max_lines` lines, the last one saying
+## where the rest is; returned as it is when it fits. MAX_LINES is the most any forecast's hover may be.
+const MAX_LINES := 14
+const CUT_LINE := "… The rest is in the Codex: right-click, or F1."
+
+
+static func capped(text: String, max_lines: int = MAX_LINES) -> String:
+	var lines := text.split("\n")
+	if lines.size() <= max_lines:
+		return text
+	var kept := Array(lines.slice(0, max_lines - 1))
+	while not kept.is_empty() and String(kept[kept.size() - 1]).strip_edges().is_empty():
+		kept.pop_back()
+	kept.append(CUT_LINE)
+	return "\n".join(kept)
+
+
 ## Title plus wrapped description, for labels that explain a fact rather than a number.
 ## Newcomer round 7 (a report listing Combwardens read "Pall (Wickwardens)" on hover): a trait's codex title with the unit in brackets
 ## swapped for the names its holders go by now (`names`; a transformation renames a unit): "Pall (Combwardens)". The title as it is when

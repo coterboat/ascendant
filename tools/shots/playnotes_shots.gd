@@ -59,3 +59,49 @@ func _scene_n1() -> void:
 		await _frames(20)
 		await _shot("rivals")
 		print("INFO overflow ", game.map.table().overflowed(), " placed ", game.map.table().placed().get("armies"))
+
+
+## Scene n5 (note 5, too much text): the owner's screenshot staged again. The Crown, fog on, an army ordered into a neighbour's garrison,
+## two recruits, the army selected with its card open and the Plan open beside it. Prints the words on screen (every visible label and
+## button of the card and of the Plan) and the lines of the hovers, so the same script gives the before and the after counts.
+func _scene_n5() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "independents": true, "rulers": true, "magic": true, "fog": true,
+		"ai": {"beasts": "normal"}})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var army: Army = st.armies.filter(func(a): return a.owner == _me() and a.ruler == null)[0]
+	var to := ""
+	for pid in st.find_province(army.location).neighbors:
+		if st.find_province(String(pid)).owner != _me() and st.armies.any(func(a): return a.location == String(pid)):
+			to = String(pid)
+	game.map.select_army(army.id)
+	game.map.queue_move(army.id, to)
+	game.map.queue_recruits("crossbowmen", "", 2)
+	game.map.select_army(army.id)
+	game.plan_hud.open_plan()
+	await create_timer(2.0).timeout
+	await _shot("plan")
+	var card_words := _words(game.map.cards)
+	var plan_words := _words(game.plan_hud.page)
+	var tip := ""
+	for l in game.map.details.find_children("OrderLine", "", true, false):
+		tip = String((l as Control).tooltip_text)
+	var token_tip := String(game.map.table().tray_slot().tokens()[0].get_tooltip(Vector2.ZERO))
+	print("INFO words: army card %d, Plan %d, together %d" % [card_words, plan_words, card_words + plan_words])
+	print("INFO hover of the order line: %d lines, %d words; of its tray token: %d lines, %d words" % [tip.split("\n").size(), tip.split(" ", false).size(),
+		token_tip.split("\n").size(), token_tip.split(" ", false).size()])
+	for l in game.map.details.find_children("OrderLine", "", true, false):
+		_motion((l as Control).get_global_rect().get_center())
+	await create_timer(1.6).timeout
+	await _shot("hover")
+
+
+func _words(node: Node) -> int:
+	var n := 0
+	if node is Control and not (node as Control).is_visible_in_tree():
+		return 0
+	if node is Label or node is Button or node is RichTextLabel:
+		n += String(node.text).split(" ", false).size()
+	for c in node.get_children():
+		n += _words(c)
+	return n

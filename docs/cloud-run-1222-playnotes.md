@@ -5,12 +5,12 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army).
-- **Queue, in the director's order:** 5 (too much text: one
-  glance line, detail on hover, method in the Codex; Plan one line an order), 11 (rival marches shown; a lost fort seen and reported), 2 (army
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`.
+- **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
+  test battles spread over frames), 11 (rival marches shown; a lost fort seen and reported), 2 (army
   markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
   `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
-  toggle over a besieged fort), and `Review Table.cmd` for Windows.
+  toggle over a besieged fort).
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -47,6 +47,60 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 5: too much text (part 1: the glance line, the card, the tray, the Plan, the hovers)
+
+His words: "There's also too much text on the screen. I get what it's trying to do with just telling me exactly what's going to happen...
+there's just a lot of shit on the screen. And it makes sense." And, with his screenshot: "where all of the how-much-detail is there for what
+the Crown's 3rd [at] Crownkeep is doing, that should be like what happens when you hover over. It should be very simple at a glance. I
+should be able to know exactly what that force is doing."
+
+**His screen staged again** (`tools/shots/playnotes_shots.gd`, scene `n5`: the Crown under fog, an army ordered into a neighbour's garrison,
+two recruits, the army's card and the Plan open), counted by the script on the build before and after:
+
+| | before | after |
+|---|---|---|
+| words on the army's card and the Plan together | 528 | 259 |
+| the hover of the army's order line | 53 lines, 530 words | 9 lines, 51 words |
+| the hover of its tray token | 75 lines, 714 words | 7 lines, 40 words |
+
+**The three layers, built once** (`ui/order_glance.gd`, read by the army's card, the tray, the Plan and the Armies panel from the forecasts
+already cached; no test battle is fought for it twice):
+- **At a glance:** one line an order. "→ Rivermarch · turn 2 · likely loss", "Recruit Crossbowmen · 10 gold", "Research Drillyard · done turn 4",
+  "Cast Bloodrot on Crownkeep", "Split · the Crown's 1st". A verdict to stop for is in red.
+- **On hover:** a card of at most 8 lines: the title, the line, which army and from where, and the march's three glance lines (who you fight,
+  the odds and what they cost, the ground or the caveat that changes the verdict). The codex link under it is where the rule is.
+- **The long paragraph** is the "i" of the march forecast only, and it is cut to 14 lines with "… The rest is in the Codex".
+
+**What changed where:**
+- Army card: the order is the glance line (it was the paragraph). The two standing instructions ("Hover a province next to this army...",
+  "Orders you give here are checked at once...") show in a first game only; their room stays, so nothing moves when a result comes.
+- Hovering the province an army is already ordered to showed, in red, "can't be ordered: it already has a move order". It shows that
+  order's own glance now.
+- Tray tokens and the board's order tokens: the short card on hover. A folded recruit token: its lines and the gold sum.
+- Plan: one line an order, the same line; no second line. The gold foot is "Gold 45 − 20 = 25 · next turn 39", the sentence and the
+  breakdown on its hover. The intro sentence shows in a first game only.
+- `TooltipText.capped`: the cut any long hover gets. `tests/test_text_diet.gd` (6 tests) holds every order's line to one line and 64
+  characters, every order hover to 8 lines, every march forecast's "i" to the cap, on a fog game.
+
+**The setting he saw:** "Review before sealing: Your first game" is not a wordiness setting. It only decides whether End turn opens the Plan
+first (your first game, always, never), and a fresh install starts on "Your first game". There is no wordiness setting; the short form is
+now what everyone gets, and a first game keeps its instruction lines.
+
+**Not done yet, said plainly:**
+- The picture is of a FIRST game, so its card still carries the two instruction lines; past the first game the card is shorter than counted.
+- Identical orders are not grouped in the Plan ("2-3 Recruit Crossbowmen ×2"): each keeps its line and its cross.
+- A Plan row does not expand to the full sentence; the sentence is the march forecast's "i".
+- Lost on purpose, and worth his eye: under fog the long hover listed each guess behind a forecast ("about 12 (9-15)", the spell a rival
+  mage is assumed to cast). On screen now is only the line that changes the verdict ("if they have as many as 20: likely loss"); the rest
+  is the Codex's general entry. If he misses the specifics, the place for them is one more line on the hover card.
+- Not touched yet: the recruit panel, the battle forecast before a storm, the turn report, the province card. The cap is not yet applied
+  to every hover in the game, only to forecasts and orders.
+
+Pictures: `5_text_before_after.jpg` (1600x900, the same staged turn, the order's hover showing on the right), `5_text_large_text.jpg`
+(Large text). Tested: `test_text_diet` (6 new), and 78 test files that read order text, cards, the tray, the Plan or hovers, with these
+expectations changed to the new lines: `test_order_tray` (3), `test_plan_page`, `test_gold_left`, `test_army_view`, `test_army_names_ui`,
+`test_fog_ui`, `test_game_screen` (2), `test_muster_card` (none: its hover keeps the muster's forecast).
 
 ## Note 12: the delay when ordering the fourth, fifth army (a performance bug)
 

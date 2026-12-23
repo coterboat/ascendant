@@ -82,7 +82,8 @@ func test_an_order_shows_on_its_row_and_the_rows_keep_their_places() -> void:
 	for r in rows:
 		if String(r.id) == army.id:
 			assert_false(bool(r.idle), "the army has its order")
-			assert_eq(String(r.order_text), "March to %s" % s.find_province(to).name, "in words")
+			assert_eq(String(r.order_text), OrderGlance.line(c, int(r.orders[0])), "in the one glance line the card, the tray and the Plan use")
+			assert_true(String(r.order_text).begins_with("→ %s" % s.find_province(to).name), "which starts with where it goes: %s" % String(r.order_text))
 			assert_eq(r.orders, ArmyRoster.order_indexes(c, army.id), "and its index in the orders")
 		else:
 			assert_true(bool(r.idle), "the others still have none")
@@ -181,7 +182,7 @@ func test_a_march_and_its_cancel_are_given_from_the_row() -> void:
 	assert_eq(moves.size(), 1, "the march is queued through the map screen's own order")
 	assert_eq(String(moves[0].to), to, "to the province pressed")
 	assert_eq(map.selected_army_id, army.id, "the army stays selected")
-	assert_true(view.panel.text().contains("March to %s" % s.find_province(to).name), "its row says so")
+	assert_true(view.panel.text().contains("→ %s" % s.find_province(to).name), "its row says so")
 	var index: int = ArmyRoster.order_indexes(map.orders, army.id)[0]
 	var cross := view.panel.list.find_child("Cancel_%d" % index, true, false) as Button
 	assert_true(cross != null, "and offers its cancel")

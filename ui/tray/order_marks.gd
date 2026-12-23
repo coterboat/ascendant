@@ -186,31 +186,21 @@ static func numbers_text(numbers: Array) -> String:
 	return ", ".join(parts)
 
 
-## A token's tooltip: its title ("2 · March" or "Research: a realm order"), the order's sentence with its forecast (order_text), the
-## breakdown behind its numbers (order_breakdown), and the note that explains the numbering.
+## A token's tooltip (playtest note 5, 12-22): its title ("2 · March" or "Research · a realm order"), the order in one line, a march's
+## glance lines and where the rest is: OrderGlance.tip, a few lines that fit any window. It was the whole sentence, the breakdown behind
+## its numbers and the numbering note, thirty-five lines for a march under fog.
 static func tip(c: OrdersController, index: int) -> String:
-	var list := c.orders()
-	if index < 0 or index >= list.size():
-		return ""
-	var cls := class_of(list[index])
-	var number := c.number_of(index)
-	var head := "%d · %s" % [number, String(CLASS_NAME.get(cls, ""))] if number > 0 else "%s · a realm order" % String(CLASS_NAME.get(cls, ""))
-	var out := [head, "", TooltipText.wrap_text(c.order_text(index)), "", TooltipText.from_breakdown(c.order_breakdown(index)), "",
-		TooltipText.wrap_text(REALM_NOTE if number == 0 else RENUMBER_NOTE)]
-	return "\n".join(out)
+	return OrderGlance.tip(c, index)
 
 
 ## The tooltip of a board token that folds several recruits (OrderMarks.board_marks): its numbers, each order's sentence, and what the
 ## gold comes to.
 static func group_tip(c: OrdersController, board_mark: Dictionary) -> String:
-	var out := ["%s · %s" % [numbers_text(board_mark.numbers), String(CLASS_NAME.get(String(board_mark["class"]), ""))], ""]
+	var out := ["%s · %s" % [numbers_text(board_mark.numbers), String(CLASS_NAME.get(String(board_mark["class"]), ""))]]
 	for i in board_mark.indices:
-		out.append(TooltipText.wrap_text("%d. %s" % [c.number_of(int(i)), c.order_text(int(i))]))
-		out.append("")
-	out.append(TooltipText.wrap_text(String(c.gold_after_recruits().text)))
-	out.append("")
-	out.append(TooltipText.wrap_text(RENUMBER_NOTE))
-	return "\n".join(out)
+		out.append("%d. %s" % [c.number_of(int(i)), OrderGlance.line(c, int(i))])
+	out.append(OrderGlance.gold_line(c))
+	return TooltipText.capped("\n".join(out))
 
 
 # --- what each class says -------------------------------------------------------------------------------------------
