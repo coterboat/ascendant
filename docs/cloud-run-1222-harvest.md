@@ -73,6 +73,15 @@ Switch: "Harvest: the Taken Field" beside the preview box, or `ASCENDANT_HARVEST
 
 Two more wins in 60 is no evidence that it helps. It stays off, and no duels were run with it.
 
+**Why do the Candlewake have the most army and win least? They are scattered, and they lose the fair fights.** The 60 games above, replayed battle by battle on the play branch ab5dbedd (each came out
+as recorded). At turn 20 they have 17.5 armies in 5.7 places; the Crown have 8.2 in 3.0, the Clans 8.9 in 3.7. So 62% of their battles against rivals (301 of 483) are fought with less gold's worth of
+soldiers than the enemy, against 40% for the Crown and 47% for the Clans, and they won 5 of those 301. More than half their battles (257) have no leader present, and they won 22 of them. When the armies are
+worth about the same (within a quarter) they won 8 of 36, the Crown 23 of 48 and the Clans 36 of 50. In those fights they bring more bodies (48 against 34), start 2 morale lower (6.2 against 8.2),
+break at 51% losses against 61%, and in 25 of the 28 they lost they broke on morale rather than being killed off. **Armies too big for their leader are not what sets them apart:** that costs them 3.1 morale in
+those fights and costs the enemy 2.8. **Nor is an empty capital:** it fell to a smaller army than they had elsewhere 7 times in 20, the Clans' 5 in 17, the Crown's 7 in 15. When they have the
+biggest army at turn 20 they win 11 of 23; when it is also gathered in the biggest single force, 9 of 13. This shows what goes with losing, not what a fix would do. Rows and script:
+`docs/bench-1222/candlewake-loss/`.
+
 ## What is and is not in this branch (checked 12-22 against every branch on GitHub)
 
 Everything on GitHub is in this branch, except what this table says and the interface-looks lane that started from it tonight (`claude/ascendant-factionui-1222`).

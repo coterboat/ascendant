@@ -1,0 +1,62 @@
+extends SceneTree
+## 12-23: why a faction with the most army loses. pace_trace.gd's games of three, one JSON line a game: every battle between rivals and every army's size.
+##   godot --headless --path . -s tools/autoplay/loss_trace.gd -- --map ID --from K --to M --jsonl OUT   (env as pace_trace.gd)
+const Simulator := preload("res://tools/autoplay/simulator.gd")
+const ThreeWay := preload("res://tools/autoplay/three_way.gd")
+var _battles := []
+var _stacks := []
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var map_id := ThreeWay._arg(args, "--map", ThreeWay.MAP)
+	var out := FileAccess.open(ThreeWay._arg(args, "--jsonl", ""), FileAccess.WRITE)
+	for g in range(int(ThreeWay._arg(args, "--from", "0")), int(ThreeWay._arg(args, "--to", "30"))):
+		_battles = []
+		_stacks = []
+		var seats: Array = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
+		var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true, "map": map_id,
+			"fog_probe": false, "land_win": true, "on_turn": _on_turn, "pace": OS.get_environment("ASCENDANT_PACE")}
+		var r := Simulator.play_game(1 + g, seats, ["ai", "ai", "ai"], Simulator.TURN_CAP, Callable(), options)
+		out.store_line(JSON.stringify({"seed": 1 + g, "map": map_id, "winner": r.winner, "turns": r.turns, "by_land": r.get("by_land", false),
+			"falls": r.get("capital_falls", []), "battles": _battles, "stacks": _stacks}))
+		out.flush()
+	quit(0)
+
+
+func _worth(state: GameState, sr: Dictionary) -> int:
+	var f := state.find_faction(String(sr.faction))
+	var n := 0
+	if f == null:
+		return 0
+	for u in Dictionary(sr.roster).get("units", []):
+		for ut in f.unit_types:
+			if ut.id == String(u.id) and not ut.summoned:
+				n += ut.cost * int(u.count)
+	return n
+
+
+func _on_turn(turn: int, start: GameState, state: GameState, events: Array) -> void:
+	for e in events:
+		if not String(e.type) in ["battle", "border_battle"] or Array(e.factions).has(IndependentData.FACTION_ID):
+			continue
+		var b := {"turn": turn, "kind": String(e.type), "winner": String(e.numbers.get("winner", "")), "owner": start.find_province(String(e.provinces[0])).owner,
+			"cause": String(e.get("cause", "")), "sides": []}
+		for sr in Dictionary(e.numbers.get("report", {})).get("sides", []):
+			var units := 0
+			for u in Dictionary(sr.roster).get("units", []):
+				units += int(u.count)
+			b.sides.append({"f": sr.faction, "def": sr.defender, "n": sr.fighters_start, "units": units, "worth": _worth(start, sr), "lost": sr.fighters_lost, "hp0": sr.hp_start,
+				"hp1": sr.hp_end, "routed": sr.routed, "destroyed": sr.destroyed, "dealt": sr.damage_dealt, "base": sr.base_morale, "log": Array(sr.morale_log).slice(0, 1), "last": Array(sr.morale_log).slice(-1),
+				"cmds": Array(Dictionary(sr.roster).get("commanders", [])).map(func(c): return c.id), "ruler": sr.has("ruler")})
+		_battles.append(b)
+	var row := {}
+	for a in state.armies:
+		if a.owner == IndependentData.FACTION_ID:
+			continue
+		if not row.has(a.owner):
+			row[a.owner] = []
+		var units: Array = a.units.filter(func(u): return not u.type.summoned)
+		var cmd: int = OfficerData.COMMAND_RULER if a.ruler != null else OfficerData.COMMAND_NONE if a.commander == null else int(OfficerData.COMMAND.get(a.commander.type.id, OfficerData.COMMAND_OTHER))
+		row[a.owner].append([units.size(), cmd, units.reduce(func(t, u): return t + u.type.cost, 0), a.location])
+	_stacks.append(row)
