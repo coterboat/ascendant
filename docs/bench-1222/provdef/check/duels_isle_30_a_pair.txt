@@ -1,0 +1,12 @@
+off     kingdom-beasts: 30 duels | kingdom wins 14 of 30 decisive (47%) | median 20 turns | unfinished 0 | problems 0
+off     kingdom-candlewake: 30 duels | kingdom wins 11 of 26 decisive (42%) | median 25 turns | unfinished 4 | problems 0
+off     beasts-candlewake: 30 duels | beasts wins 11 of 29 decisive (38%) | median 22 turns | unfinished 1 | problems 0
+levies  kingdom-beasts: 30 duels | kingdom wins 14 of 30 decisive (47%) | median 20 turns | unfinished 0 | problems 0
+levies  kingdom-candlewake: 30 duels | kingdom wins 11 of 28 decisive (39%) | median 23 turns | unfinished 2 | problems 0
+levies  beasts-candlewake: 30 duels | beasts wins 10 of 26 decisive (38%) | median 23 turns | unfinished 4 | problems 0
+strong  kingdom-beasts: 30 duels | kingdom wins 15 of 30 decisive (50%) | median 20 turns | unfinished 0 | problems 0
+strong  kingdom-candlewake: 30 duels | kingdom wins 9 of 26 decisive (35%) | median 23 turns | unfinished 4 | problems 0
+strong  beasts-candlewake: 30 duels | beasts wins 11 of 27 decisive (41%) | median 20 turns | unfinished 3 | problems 0
+delay   kingdom-beasts: 30 duels | kingdom wins 13 of 29 decisive (45%) | median 20 turns | unfinished 1 | problems 0
+delay   kingdom-candlewake: 30 duels | kingdom wins 15 of 28 decisive (54%) | median 28 turns | unfinished 2 | problems 0
+delay   beasts-candlewake: 30 duels | beasts wins 10 of 28 decisive (36%) | median 21 turns | unfinished 2 | problems 0

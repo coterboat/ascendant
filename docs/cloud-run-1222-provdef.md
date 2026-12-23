@@ -7,10 +7,10 @@ also slowly build up over time to a certain level."
 
 ## HANDOFF (kept current)
 
-- **State:** built, playable, pushed. Three variants sit behind their own switches and were benched side by side on Noonfork
-  (table under "Measured: the variants"). **Plain levies fail the band** (Clans 17.5%). **Stronger levies** (Clans 23.3%) and
-  **the delay** (Clans 24.2%, games 3 turns longer) each come within luck of it; **both together do not** (Clans 17.5%).
-  My pick is the delay alone; see For Alex 1. Benches are stopped on the director's word (Alex: fewer, broader balance runs).
+- **State:** built, playable, pushed, suite green. Three modes behind a new-game picker (levies, strong levies, contested).
+  **None passes in games of three on two maps:** each costs the Clans (Noonfork 17.5-24%, Highnoon 13-15% against 37% off).
+  **In duels on the Twin Isle none moves a pair beyond luck.** See "Measured on a second map and in duels". My earlier pick
+  of the delay is withdrawn for games of three.
 - **What is on:** the new game screen has a picker on the Seed line: Province defence off / levies /
   strong levies / contested (the delay). It starts on "levies" here because `DefenseRules.DEFAULT = true`; set that constant to
   `false` and it starts on "off" (what the director wants on the play branch). Quick start follows the constant too.
@@ -41,13 +41,12 @@ also slowly build up over time to a certain level."
 
 Each is a choice, my pick, and how to undo it.
 
-1. **Which levy?** Plain levies fail the band between computers (Clans 17.5% on Noonfork). **My pick: the delay alone**
-   (beat the levy and the province is contested; it is yours a turn later if you still stand there). It is the only variant that
-   made games longer (median 28 against 25 without levies and 23 with plain ones), it gave the owner a successful answer in 1.6
-   of 10 contested provinces a game, and the Clans came back to 24.2%. Second choice: stronger levies (Clans 23.3%, length
-   unchanged). Not both: together the Clans fall to 17.5% again and 6 of 120 games did not finish. All of it is one map; the
-   pace lane's Highnoon row looks nothing like Noonfork. Try it: `-- --defense --defense_delay`. Make it the default: set
-   `state.defense_delay` beside `state.defense` where `GameScreen` reads `DefenseRules.DEFAULT`. Off: `DefenseRules.DEFAULT = false`.
+1. **Which levy?** Leave the picker on Off for games of three; try any of the three modes freely in a two-player game.
+   My first pick was the delay, from Noonfork alone (Clans 24.2%, games 3 turns longer). The second map overturned it: on
+   Highnoon the delay and strong levies both drop the Clans from 37% to 13-15%, and the delay's extra length is a longer
+   ending after an earlier decision, not more back-and-forth. In duels on the Twin Isle none of the modes moves a pair beyond
+   luck. Tables: "Measured on a second map and in duels". The picker is on the new game screen; `DefenseRules.DEFAULT` is
+   where it starts.
 2. **A level is a fighter, not a bonus.** "Defense 2" means two levy fighters stand there (6 hit points, attack 7, defense 4; a Crown
    Spearman is 8 / 9 / 7). I picked this over "+N defense to armies there" because it also answers the empty province, and you can
    watch it in the battle. Undo: there is no half-way; turn the rule off (`DefenseRules.DEFAULT = false`).
@@ -170,6 +169,42 @@ the numbers are back as designed (attack 7, natural 2: the "as it stands" row).
   computer's land; and the factions' levies differ in name only.
 
 **Duels:** not run. Stopped three times for runs the director ranked higher, then benches were stopped for the night.
+
+## Measured on a second map and in duels (12-23, the shared check)
+
+Run with the pace lane's `tools/balance/check.py`. Raw lines: `docs/bench-1222/provdef/check/`.
+
+**Highnoon (28 provinces), games of three, on the integration branch `claude/ascendant-play-1222` at ab5dbedd** (my d65b91c,
+the neutrals lane, the pace lane, the Clans' new heal), Standard pace, land win and hired commanders on:
+
+| | games | Crown / Clans / Candlewake | median turns | decided turn | at the cap | rival battles a game | quiet last-third turns |
+|---|---|---|---|---|---|---|---|
+| off | 30 | 40 / 37 / 23 | 32 | 23 | 0 | 13 | 36% |
+| the delay | 30 | 40 / **13** / 33 | 38.5 | 20.5 | 4 | 48.5 | 10% |
+| strong levies | 20 (the tool counted 20; it ran beside another job by my mistake) | 50 / **15** / 35 | 32.5 | 25 | 0 | 35.5 | 10% |
+
+**This changes my recommendation.** On Highnoon both variants take the Clans from 37% to 13-15%, far outside luck at 30 games
+(about 9 points). And the delay's longer game is not the back-and-forth it looked like on Noonfork: the game is decided
+*earlier* (turn 20.5 against 23) and then takes 18 turns to finish instead of 9, with 4 of 30 at the cap. That is a longer
+mop-up, which is the opposite of what Alex asked for. The battle counts again include the levy fights.
+
+**Duels, the Twin Isle, 30 a pair** (my d65b91c merged with the pace branch in a scratch tree, Standard pace; share of decisive
+games won by the first-named, median turns, unfinished):
+
+| | Crown v Clans | Crown v Candlewake | Clans v Candlewake |
+|---|---|---|---|
+| off | 47%, 20, 0 | 42%, 25, 4 | 38%, 22, 1 |
+| levies | 47%, 20, 0 | 39%, 23, 2 | 38%, 23, 4 |
+| strong | 50%, 20, 0 | 35%, 23, 4 | 41%, 20, 3 |
+| the delay | 45%, 20, 1 | 54%, 28, 2 | 36%, 21, 2 |
+
+Luck is about 9 points a cell. Nothing moves beyond it; the one cell to watch is Crown v Candlewake under the delay (42 to
+54%, 3 turns longer). No problems flagged in 360 duels. In duels none of the three modes breaks anything.
+
+**Where that leaves it:** safe to try in a two-player game (the default new game); in games of three every levy mode costs
+the Clans, a little on Noonfork and a lot on Highnoon. Default stays Off on the play branch. I no longer recommend the delay
+as the mode to turn on for games of three; if one has to be on there, it should wait for a Clans answer (their kit, or a levy
+that does not fight a Clans host).
 
 ## Measured: the variants
 

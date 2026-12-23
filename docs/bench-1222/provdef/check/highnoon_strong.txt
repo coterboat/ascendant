@@ -1,0 +1,4 @@
+# balance check: strong
+code e038e75d45a4, rules: ASCENDANT_DEFENSE=1 ASCENDANT_DEFENSE_STRONG=1 ASCENDANT_LAND=1 ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard, 4 processes
+highnoon                20 games | Crown 50% (out, could be luck), Clans 15% (out, could be luck), Candlewake 35% | median 32.5 turns, decided 25, 0 at the cap | rival battles 35.5 a game | quiet last-third turns 10% | problems 0
+cost: 6.7 minutes on the clock now; the games took 22.2 process-minutes when they were played (highnoon 67 s a game)
