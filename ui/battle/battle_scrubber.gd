@@ -178,12 +178,12 @@ func _draw() -> void:
 	var x1 := size.x - PAD
 	draw_line(Vector2(x0, y), Vector2(x1, y), UiPalette.KEYLINE_INK, 8.0)
 	draw_line(Vector2(x0, y), Vector2(x1, y), UiPalette.PANEL_BORDER, 4.0)
-	draw_line(Vector2(x0, y), Vector2(x_of(time), y), UiPalette.GILT, 4.0)
+	draw_line(Vector2(x0, y), Vector2(x_of(time), y), FactionSkin.ink_here(self, UiPalette.GILT), 4.0)
 	var font := get_theme_default_font()
 	for r in rounds:
 		var x := x_of(float(r.t))
-		draw_line(Vector2(x, y - 7.0), Vector2(x, y + 7.0), UiPalette.TEXT_SECONDARY, 2.0)
-		draw_string(font, Vector2(x + 3.0, size.y - 1.0), str(int(r.round)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiPalette.TEXT_SECONDARY)
+		draw_line(Vector2(x, y - 7.0), Vector2(x, y + 7.0), FactionSkin.ink_here(self, UiPalette.TEXT_SECONDARY), 2.0)
+		draw_string(font, Vector2(x + 3.0, size.y - 1.0), str(int(r.round)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, FactionSkin.ink_here(self, UiPalette.TEXT_SECONDARY))
 	for i in marks.size():
 		var c := mark_point(i)
 		if i == hovered:
@@ -191,7 +191,7 @@ func _draw() -> void:
 		draw_moment_icon(self, String(marks[i].kind), c, MARK)
 	var px := x_of(time)
 	draw_circle(Vector2(px, y), 8.0, UiPalette.KEYLINE_INK)
-	draw_circle(Vector2(px, y), 6.0, UiPalette.TEXT_PRIMARY)
+	draw_circle(Vector2(px, y), 6.0, FactionSkin.ink_here(self, UiPalette.TEXT_PRIMARY))
 
 
 ## A key moment's marker (each kind its own shape, §7.1): first to fall a drop, charge a chevron, a ruler's
@@ -230,4 +230,4 @@ static func draw_moment_icon(ci: CanvasItem, kind: String, c: Vector2, size: flo
 		var v := p - c
 		outline.append(c + v + v.normalized() * 1.5 if v.length() > 0.01 else p)
 	ci.draw_colored_polygon(outline, ink)
-	ci.draw_colored_polygon(pts, col)
+	ci.draw_colored_polygon(pts, FactionSkin.ink_here(ci, col))

@@ -132,20 +132,37 @@ func test_every_ink_reads_on_the_worst_pixel_of_every_face() -> void:
 		if String(id).begins_with("trial "):
 			SkinData.trial["kingdom"] = fid
 			fid = "kingdom"
-		for kind in SkinData.FACES:
+		for kind in SkinData.FACES + (["tag"] if row.has("tag") else []):
 			var f: Dictionary = row[kind]
 			var worst: Color = f.worst
-			var img := (load(SkinData.DIR + String(f.texture)) as Texture2D).get_image()
-			if img.is_compressed():
-				img.decompress()
-			var bound := SkinData.luminance(worst)
-			var beyond := 0
-			for y in range(0, img.get_height(), 3):
-				for x in range(0, img.get_width(), 3):
-					var l := SkinData.luminance(img.get_pixel(x, y))
-					if (bool(f.light) and l < bound - 0.004) or (not bool(f.light) and l > bound + 0.0006):
-						beyond += 1
-			assert_eq(beyond, 0, "%s %s: no pixel of its texture is past its worst pixel %s" % [id, kind, worst.to_html(false)])
+			# A face with a glow laid over it: its texture stops at "under_glow", and the glow's brightest point over that is the worst pixel.
+			var cap: Color = f.get("under_glow", worst)
+			if f.has("under_glow"):
+				var peak := Color(0, 0, 0, 0)
+				if f.has("lit"):
+					peak = f.lit  # a flame's light on this face, drawn by SkinBox with this colour and at most this alpha
+				else:
+					var glow := (load(SkinData.DIR + String(row.glow)) as Texture2D).get_image()
+					if glow.is_compressed():
+						glow.decompress()
+					for y in range(0, glow.get_height(), 4):
+						for x in range(0, glow.get_width(), 4):
+							if glow.get_pixel(x, y).a > peak.a:
+								peak = glow.get_pixel(x, y)
+				var lit := cap.lerp(Color(peak.r, peak.g, peak.b), peak.a)
+				assert_true(SkinData.luminance(lit) <= SkinData.luminance(worst) + 0.0006, "%s %s: under its light's brightest point (%.0f in 100) the face is no lighter than its worst pixel" % [id, kind, peak.a * 100.0])
+			if not String(f.texture).is_empty():
+				var img := (load(SkinData.DIR + String(f.texture)) as Texture2D).get_image()
+				if img.is_compressed():
+					img.decompress()
+				var bound := SkinData.luminance(cap)
+				var beyond := 0
+				for y in range(0, img.get_height(), 3):
+					for x in range(0, img.get_width(), 3):
+						var l := SkinData.luminance(img.get_pixel(x, y))
+						if (bool(f.light) and l < bound - 0.004) or (not bool(f.light) and l > bound + 0.0006):
+							beyond += 1
+				assert_eq(beyond, 0, "%s %s: no pixel of its texture is past its bound %s" % [id, kind, cap.to_html(false)])
 			assert_true(SkinData.contrast(f.ground, worst) < 1.6, "%s %s: the ground is near its worst pixel" % [id, kind])
 			for t in TEXTS:
 				var inked := SkinData.ink(fid, kind, TEXTS[t])
@@ -178,6 +195,44 @@ func test_ink_follows_the_face() -> void:
 	assert_eq(SkinData.ink("kingdom", "other", UiPalette.TEXT_PRIMARY), UiPalette.TEXT_PRIMARY, "text on a box that is nobody's is left alone")
 
 
+## Text and marks a screen draws for itself (in _draw) are not Labels, so the layer cannot re-ink them: each such line must ask
+## FactionSkin.ink_here(), or be outlined, or live in a file that draws on a ground of its own (the map, a portrait, a battle card).
+func test_self_drawn_text_and_marks_ask_for_their_ink() -> void:
+	var own_ground := {"province_region.gd": "the 2D map", "map_screen.gd": "the 2D map", "map_preview.gd": "the new game screen's map (no look there)",
+		"art.gd": "portrait and banner plates, on their own picture", "battle_card.gd": "a battle card draws its own face", "battle_effects.gd": "over the battle's picture",
+		"battle_strength_bar.gd": "outlined, over the battle's picture", "battle_backdrop.gd": "the battle's picture", "notice_medallion.gd": "on its own disc",
+		"number_badge.gd": "on its own gilt disc", "chronicle_markers.gd": "on its own gilt disc", "unit_strip.gd": "a frame round a portrait"}
+	var rx := RegEx.new()
+	rx.compile("draw_(string|multiline_string|line|rect|circle|arc|polyline|colored_polygon|dashed_line)\\(")
+	var loose := []
+	var asked := 0
+	for path in _scripts("res://ui"):
+		if own_ground.has(path.get_file()):
+			continue
+		var n := 0
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			n += 1
+			if rx.search(line) == null or line.contains("outline"):
+				continue
+			if line.contains("ink_here("):
+				asked += 1
+			elif line.contains("UiPalette.TEXT_") or line.contains("UiPalette.GILT") or line.contains("Color.WHITE"):
+				loose.append("%s:%d" % [path.get_file(), n])
+	assert_eq(loose, [], "every light colour a screen draws for itself is inked for the face it stands on")
+	assert_true(asked >= 12, "the screens that draw for themselves ask (%d lines)" % asked)
+	assert_eq(FactionSkin.ink_here(null, UiPalette.TEXT_PRIMARY), UiPalette.TEXT_PRIMARY, "with no look on screen the colour is the screen's own")
+
+
+func _scripts(dir: String) -> Array:
+	var out := []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_scripts(dir.path_join(d)))
+	return out
+
+
 # --- a look moves nothing ---------------------------------------------------------------------------
 
 func test_a_skinned_box_has_the_flats_margins_and_size() -> void:
@@ -204,6 +259,10 @@ func test_a_skinned_box_has_the_flats_margins_and_size() -> void:
 	seat.border_color = UiPalette.GILT
 	assert_true(SkinBox.wants(seat), "a gilt edge is")
 	assert_eq(SkinBox.wrap(seat, "beasts").kind, "", "it has no face of its own")
+	var tag := SkinBox.wrap(UiPalette.panel_style(4), "candlewake", false)
+	assert_eq(tag.kind, "tag", "a text tag has a face of its own in a look that gives it one")
+	assert_true(SkinData.is_light("candlewake", "tag") and SkinData.ink("candlewake", "tag", UiPalette.TEXT_PRIMARY) == SkinData.LOOKS.candlewake.tag_ink[0], "and its own inks")
+	assert_eq(SkinBox.wrap(UiPalette.panel_style(4), "kingdom", false).kind, "tile", "in a look without one it keeps its face")
 	assert_true(SkinBox.wrap(flat, "beasts").edged, "a button or a card is edged")
 	assert_false(SkinBox.wrap(flat, "beasts", false).edged, "a text tag is not: nothing runs into its letters")
 

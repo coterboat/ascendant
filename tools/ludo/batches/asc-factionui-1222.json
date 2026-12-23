@@ -4,7 +4,8 @@
  "note": "Faction looks (docs/cloud-run-1222-factionui.md): raw art for the interface's per-faction textures and ornaments. Driver: tools/ludo/faction_ui.py (n=1, one job in flight, proxy-injected key). The raws land in assets/ui/skin/_src/ (not imported); tools/art/faction_ui.py cuts, darkens and tiles them into assets/ui/skin/<faction>/. Round two (cap raised to 400 by the director): light and stronger faces, and an emblem for each end-turn seal.",
  "blocks": {
   "T": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: ",
-  "O": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: "
+  "O": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: ",
+  "W": "Game interface piece made of melting candle wax: pale warm tallow, soft and glossy, with a paler highlight where the light catches it and a warm darker shade underneath, slightly translucent at its thin edges, painted with soft shading and no dark outline, seen flat from the front, single piece centred with empty margin on every side, plain flat dark slate-blue background, no text, no candle, no flame. Piece: "
  },
  "assets": [
   {
@@ -125,7 +126,8 @@
    "art_style": "Hand-Painted",
    "block": "T",
    "round": 2,
-   "prompt": "black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks."
+   "prompt": "a sheet of black wrought iron stained with soot, with faint vertical streaks where melted wax has run and dried, a few scorch marks and dull grey scuffs, no rivets, no cracks, no pattern.",
+   "prompt_v1": "black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks."
   },
   {
    "id": "kingdom_seal",
@@ -153,6 +155,84 @@
    "cutout": true,
    "round": 2,
    "prompt": "a black wrought iron hand lantern holding one fat pale tallow candle with a pale lilac flame, melted wax running down over the iron."
+  },
+  {
+   "id": "candlewake_waxstrip",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "round": 3,
+   "prompt": "a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.",
+   "aspect": "ar_16_9"
+  },
+  {
+   "id": "candlewake_smokedwax",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "round": 4,
+   "prompt": "dark smoked candle wax, molten and half set, deep charcoal brown-black with slow soft swirls and folds, glossy soft highlights where it is thick and darker where it has thinned, a few paler tallow veins."
+  },
+  {
+   "id": "candlewake_wax_top_lip",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "a long thin horizontal lip of wax, like the rounded top edge of a slab of wax, almost straight, slightly uneven, nothing hanging from it.",
+   "aspect": "ar_16_9"
+  },
+  {
+   "id": "candlewake_wax_side_run",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "one tall vertical run of wax that starts thin at the top and thickens as it travels down, ending in a rounded bead.",
+   "aspect": "ar_1_1"
+  },
+  {
+   "id": "candlewake_wax_foot_curtain",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "a wide sagging curtain of wax hanging from a straight top edge: fat and uneven, lower on the left than on the right, with four drips of very different lengths joined together.",
+   "aspect": "ar_16_9"
+  },
+  {
+   "id": "candlewake_wax_long_drip",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "one single long drip of wax hanging straight down from a small blob at the top, narrow in the middle, with a heavy teardrop bead at the bottom.",
+   "aspect": "ar_1_1"
+  },
+  {
+   "id": "candlewake_wax_pool",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "a flat spreading pool of melted wax seen slightly from above, an uneven puddle with rounded lobes.",
+   "aspect": "ar_16_9"
+  },
+  {
+   "id": "candlewake_wax_corner_slump",
+   "type": "ui_asset",
+   "art_style": "Digital Painting",
+   "block": "W",
+   "cutout": true,
+   "round": 5,
+   "prompt": "a lump of wax slumped over the top-right corner of a square block, folding down the right side.",
+   "aspect": "ar_1_1"
   }
  ]
 }

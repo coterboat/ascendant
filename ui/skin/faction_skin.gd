@@ -39,6 +39,10 @@ var themes := {}  # faction id -> Theme (the project theme with that faction's b
 var _plain: Theme = null  # the project theme's own boxes, kept while a look wears it
 var _busy := false  # dress() is at work: the theme changes it makes are its own
 var _walking := false  # the whole tree is being dressed, parents before children
+var still := false  # the reduced-motion setting: nothing of a look moves
+var _moving: Array = []  # [control, until ms]: redrawn every frame until then (a panel melting into place, a falling drop)
+var _next_drop_ms := 0
+var _drop_on := 0  # the flat a drop is falling from
 
 
 func _init() -> void:
@@ -62,11 +66,44 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_move()
 	var want := ""
 	if enabled and source != null and is_instance_valid(source) and source.is_inside_tree():
 		want = String(source.call(&"skin_faction"))
 	if want != faction:
 		apply(want)
+
+
+## What moves in a melting look, and only then: the clock, the few controls being redrawn, and now and then a drop that forms under
+## one panel on screen and falls. Nothing moves under the reduced-motion setting (Settings, Battles).
+func _move() -> void:
+	var now := Time.get_ticks_msec() if SkinBox.clock_override < 0 else SkinBox.clock_override
+	SkinBox.clock_ms = now
+	for i in range(_moving.size() - 1, -1, -1):
+		var c = _moving[i][0]
+		if is_instance_valid(c):
+			(c as Control).queue_redraw()  # and once more as it ends, so it is left drawn in its finished state
+		if not is_instance_valid(c) or now > int(_moving[i][1]):
+			_moving.remove_at(i)
+	if _drop_on != 0 and _moving.is_empty():
+		SkinBox.live.erase(_drop_on)
+		_drop_on = 0
+	if still or faction.is_empty() or not bool(SkinData.look(faction).get("melt", false)) or now < _next_drop_ms:
+		return
+	_next_drop_ms = now + 2600 + randi() % 2600  # the look's own idle motion: not a game event, not a game's dice
+	var panels: Array = []
+	for p in get_tree().root.find_children("*", "PanelContainer", true, false):
+		var c := p as Control
+		if c.is_visible_in_tree() and c.size.x >= SkinData.TRIM_MIN.x and c.has_theme_stylebox_override(&"panel"):
+			var box := c.get_theme_stylebox(&"panel")
+			if box is SkinBox and (box as SkinBox).kind == "tile":
+				panels.append(c)
+	if panels.is_empty():
+		return
+	var on: Control = panels[randi() % panels.size()]
+	_drop_on = (on.get_theme_stylebox(&"panel") as SkinBox).flat.get_instance_id()
+	SkinBox.live[_drop_on] = {"x": randf(), "start": now}
+	_moving.append([on, now + 1500])
 
 
 # --- static shortcuts (what screens call) ---------------------------------------------------------
@@ -105,6 +142,14 @@ static func set_trial(faction_id: String, row: String) -> void:
 		current.faction = ""  # the next frame puts the look on afresh
 
 
+## For a screen that draws its own text, lines or marks in `_draw`: `colour` as it must be drawn where `item` stands under the look
+## on screen (re-inked dark on a light face, unchanged anywhere else and with no look). Labels and buttons need none of this.
+static func ink_here(item: CanvasItem, colour: Color) -> Color:
+	if current == null or current.faction.is_empty() or not item is Control:
+		return colour
+	return SkinData.ink(current.faction, current.face_under(item), colour)
+
+
 ## Switches every look on or off at once (Settings). Off puts today's interface back on the next frame.
 static func set_enabled(on: bool) -> void:
 	enabled = on
@@ -139,6 +184,7 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 ## Makes the whole interface `faction_id`'s ("" or a faction without a look: today's interface).
 func apply(faction_id: String) -> void:
 	faction = faction_id if SkinData.has_look(faction_id) else ""
+	still = bool(BattleFx.settings().get("reduced_motion", false))
 	_wear_theme(faction)
 	if is_inside_tree():
 		_walk(get_tree().root)
@@ -227,7 +273,44 @@ static func build_theme(base: Theme, faction_id: String) -> Theme:
 	return out
 
 
+## A melting look's buttons answer the hand: a flame wavers on the one under the pointer, and one just let go stays squashed a
+## moment and recovers. Hooked on every button; they do nothing in any other look or under the reduced-motion setting.
+func _hook_button(b: BaseButton) -> void:
+	if b.has_meta(&"skin_hooked"):
+		return
+	b.set_meta(&"skin_hooked", true)
+	b.mouse_entered.connect(_on_button_warm.bind(b, true))
+	b.mouse_exited.connect(_on_button_warm.bind(b, false))
+	b.button_up.connect(_on_button_let_go.bind(b))
+
+
+func _melting() -> bool:
+	return not still and not faction.is_empty() and bool(SkinData.look(faction).get("melt", false))
+
+
+func _on_button_warm(b: BaseButton, on: bool) -> void:
+	if not is_instance_valid(b):
+		return
+	for i in range(_moving.size() - 1, -1, -1):
+		if _moving[i][0] == b:
+			_moving.remove_at(i)
+	if on and _melting():
+		_moving.append([b, SkinBox.clock_ms + 600000])
+	b.queue_redraw()
+
+
+func _on_button_let_go(b: BaseButton) -> void:
+	if not _melting() or not is_instance_valid(b):
+		return
+	var box := b.get_theme_stylebox(&"normal")
+	if box is SkinBox:
+		SkinBox.released[(box as SkinBox).flat.get_instance_id()] = SkinBox.clock_ms
+		_moving.append([b, SkinBox.clock_ms + 750])
+
+
 func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		_hook_button(node)
 	if node is Control:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
@@ -247,10 +330,13 @@ func _walk(node: Node) -> void:
 
 
 func _walk_in(node: Node) -> void:
+	if node is BaseButton:
+		_hook_button(node)
 	if node is Control:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
 		dress(node)
+		(node as Control).queue_redraw()  # a screen that draws for itself draws again for the new look (ink_here)
 	for child in node.get_children(true):
 		_walk_in(child)
 
@@ -280,20 +366,43 @@ func dress(c: Control) -> void:
 
 func _dress_boxes(c: Control) -> void:
 	var off := faction.is_empty()
+	# A button standing on a card of its own face, where the look asks for quiet (SkinData "quiet"): no plaque inside a plaque.
+	var hush := false
+	if not off and c is BaseButton and not (c is Button and (c as Button).flat):
+		var under := face_under(c.get_parent())
+		hush = SkinData.FACES.has(under) and bool(SkinData.face(faction, under).get("quiet", false))
+	var lent: Array = c.get_meta(&"skin_lent", [])  # boxes this layer put on a plain button to quiet it: taken off again
 	for box_name in BOX_NAMES:
 		var key := StringName("skin_" + box_name)
+		if lent.has(box_name) and (off or not hush) and c.has_theme_stylebox_override(box_name) and c.get_theme_stylebox(box_name) is SkinBox:
+			c.remove_theme_stylebox_override(box_name)
+			lent.erase(box_name)
+			if c.has_meta(key):
+				c.remove_meta(key)
 		if not c.has_theme_stylebox_override(box_name):
 			if c.has_meta(key):
 				c.remove_meta(key)
+			if hush and [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"].has(box_name):
+				var plain := c.get_theme_stylebox(box_name)
+				if plain is SkinBox and (plain as SkinBox).kind == "raised":
+					var own := SkinBox.wrap((plain as SkinBox).flat, faction, false, "raised")
+					own.quiet = true
+					c.add_theme_stylebox_override(box_name, own)
+					lent.append(box_name)
 			continue
 		var box := c.get_theme_stylebox(box_name)
 		if box is SkinBox:
 			var worn := box as SkinBox
-			if off:
+			if off and not lent.has(box_name):
 				c.remove_meta(key)
 				c.add_theme_stylebox_override(box_name, worn.flat)
-			elif worn.faction != faction:
-				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction, worn.edged, worn.ground, worn.role))
+			elif worn.faction != faction and not off:
+				var again := SkinBox.wrap(worn.flat, faction, worn.edged, worn.ground, worn.role)
+				again.quiet = hush and again.kind == "raised"
+				c.add_theme_stylebox_override(box_name, again)
+			elif worn.quiet != (hush and worn.kind == "raised"):
+				worn.quiet = hush and worn.kind == "raised"
+				worn.emit_changed()
 		elif box is StyleBoxFlat and not off and SkinBox.wants(box):
 			c.set_meta(key, box)
 			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box. A box with no face of its
@@ -301,7 +410,30 @@ func _dress_boxes(c: Control) -> void:
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
 			if role.is_empty() and c.has_meta(NO_CREST_META):
 				role = "plain"  # 12-23: a panel whose own title runs across the middle of its top edge hangs no crest there
-			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role))
+			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)
+			fresh.quiet = hush and fresh.kind == "raised"
+			c.add_theme_stylebox_override(box_name, fresh)
+			if box_name == &"panel" and fresh.kind == "tile":
+				if not c.visibility_changed.is_connected(_on_panel_shown):
+					c.visibility_changed.connect(_on_panel_shown.bind(c))
+				if not _walking:
+					_on_panel_shown(c)
+	if lent.is_empty():
+		if c.has_meta(&"skin_lent"):
+			c.remove_meta(&"skin_lent")
+	else:
+		c.set_meta(&"skin_lent", lent)
+
+
+## A panel that has just come on screen, in a melting look: its wax runs down into place (SkinBox.born_ms), over two thirds of a
+## second. Nothing under the reduced-motion setting, and nothing in any other look.
+func _on_panel_shown(c: Control) -> void:
+	if still or faction.is_empty() or not is_instance_valid(c) or not c.is_visible_in_tree() or not bool(SkinData.look(faction).get("melt", false)):
+		return
+	var box := c.get_theme_stylebox(&"panel") if c.has_theme_stylebox_override(&"panel") else null
+	if box is SkinBox and (box as SkinBox).kind == "tile":
+		(box as SkinBox).born_ms = Time.get_ticks_msec() if SkinBox.clock_override < 0 else SkinBox.clock_override
+		_moving.append([c, (box as SkinBox).born_ms + SkinBox.melt_ms + 100])
 
 
 ## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured

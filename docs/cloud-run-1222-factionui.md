@@ -4,19 +4,81 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is fd18ce4 (round two and its picture tools), on top of a merge of `claude/ascendant-harvest-1222` a52f85e; only this log and the pictures come after it.
-- **Suite:** **2,661 passed, 0 failed (all 244 files)** on fd18ce4 with `tools/test_parallel.sh` on a clean worktree (the merged base is 2,650; this lane adds 11 tests, one of which runs the 51-check live probe). Compile check: 685 scripts, 0 failed.
-- **Round two is built** (the director's note of 00:17: "push them further, make them really pop and feel unique"): each look has its
-  own text palette, so a face may be light; a display font per look; a trim on the top bar's plaques; an emblem on the end-turn seal;
-  tooltips, sliders and drop-down lists dressed; the Crown also built the other way round as a comparison. `claude/ascendant-harvest-1222`
-  (a52f85e) is merged in.
-- **Not done in round two:** panel motion (unroll, thump, gutter) and a cursor: not started. The battle viewer was not pictured (it takes
-  the look from the same layer; nobody has looked). Faction words: out of scope as told.
-- **Unverified:** everything round one listed (press sounds unheard, no real graphics card, no whole game played in a look), and for round
-  two: text drawn by a screen's own `_draw` code (a handful of places: battle cards, number badges, the wall bar's segments) is not
-  re-inked, so on a light face it may be pale; I saw the wall bar's pale segments on the Clans' bone card and nothing worse, but I only
-  looked at six screens per faction.
-- **Tools:** as round one, plus `tools/shots/skin_triptychs.py` (today / round one / round two) and `skin_shots.gd --trial=ROW`.
+- **Head:** the last code commit is a538750 ("the Candlewake's wax is painted, with weight and light"); after it only this log and the pictures.
+- **Suite:** **2,662 passed, 0 failed (all 244 files)** on a538750 with `tools/test_parallel.sh` on a clean worktree (merged base 2,650; this lane adds 12 tests, one of which runs the 51-check live probe). Compile check 685 scripts, 0 failed.
+- **Where the three looks stand:**
+  - **Crown: decided** (Alex): vellum panels, blue plaques.
+  - **Clans:** round two plus quiet outlined buttons on a bone card and the pale-on-pale fixes (the director: "exactly right, keep them").
+  - **Candlewake: the interface is melting wax, and the wax is painted** (`"melt": true`; `SkinBox._wax_painted`). A Ludo kit of five
+    shaded pieces is placed and stretched per box by the box's own seed, following gravity: a thin lip along the top (on a button it
+    sags about 2 px over the face's upper edge), on a panel a run down each side that starts somewhere high, the foot as a fat sagging
+    curtain mirrored left or right, one or two long drips under a panel, a pool at its low corner. About ten pieces a panel, four a
+    button. Plain buttons share one box from the theme, so the seed is the control drawn on: no two in a column match. Faces are
+    smoked wax, tags tallow-pale. All of it is outside the rect or within 3 px of its edge: the probe still finds no control moved.
+    If a piece is missing (rejected in review), the wax falls back to the plain drawn shape of the pass before.
+  - **Light and motion** as the pass before: a wavering flame and its light on what is chosen or under the pointer; a panel's wax runs
+    down into place in 0.65 s when it appears; a button let go swells and recovers in 0.7 s; every 2.6 to 5.2 s a drop swells under
+    one panel and falls. All off under the reduced-motion setting.
+  - **Measured:** the one-panel test scene draws a frame in 18 to 20 ms on this box's software renderer while everything on it is
+    redrawn every frame (about 30 frames a second in the capture, 36 frames in 1.1 s: `r6_candlewake_live.gif`). A whole game screen
+    here is still about a frame a second, for reasons that are the 3D board's, not the look's.
+- **For Alex to judge:** the kit is a Review Table batch, `review/candlewake_wax_kit/` (six pieces; five in use, the corner slump not
+  yet). A verdict there installs nothing by itself: `COST.md` in the batch says how to drop a rejected piece.
+- **Not done:**
+  - **The Chronicle's cards still do not drip:** the scrolling list clips whatever hangs outside a card. Drawing their wax on a layer
+    above the list (the director's point 6) is not started.
+  - **Titles off level:** skipped by agreement (it moves a control). **Closing by slumping:** not done (a closed panel is hidden at once).
+  - **Battle viewer pictures:** with the integration lane and the unproven `--battle` tool.
+  - **Motion and cursor for the Crown and the Clans:** not started.
+- **Unverified:** the painted pieces are stretched, not nine-sliced: on a very wide panel the foot's painted drips smear sideways, and on
+  a short plaque it is squashed; I looked at the menu, the province card, the top bar and the test scene, not every panel. The drips
+  have a small flat head where they leave the foot. One box's wax can lie over the box below (foot and drip together hang at most
+  about 60 px under a tall panel, 25 under a short plaque). Nobody has played with it. And as before: press sounds unheard, no real
+  graphics card, no whole game played in a look.
+- **Tools:** `tools/shots/skin_shots.gd --faction=melt_demo` (motion strip, frame time, real-time frames), `--battle` (unproven), the rest as before.
+
+## Painted wax: pictures (files starting `r6_`)
+
+| pictures | what it shows | what is still wrong |
+|---|---|---|
+| `r6_candlewake_panel_2x.jpg` | one panel and three buttons at twice life size: a shaded foot slumping off the panel into a pool, a side run each side, drips, a falling drop; each button under its own lip and foot | the drips are small beside the foot and have a flat head; the side runs read as rods laid against the panel more than as wax that ran |
+| `r6_candlewake_menu_2x.jpg` | the game menu in a real game, twice life size | the five buttons' wax is similar in weight even though each differs in shape |
+| `r6_candlewake_4_menu.jpg`, `r6_candlewake_1_map.jpg` | today / the first melting pass / painted wax, at play size | at play size the foot is the part that reads; the lip and side runs are thin |
+| `r6_candlewake_2_chronicle.jpg`, `_3_report`, `_5_settings`, `r6_candlewake_seal.jpg` | the same for the other screens | the Chronicle's cards do not drip (clipped by the list); the seal's plaque has a lip and foot but its lantern is still dark against the sea |
+| `r6_candlewake_motion_strip.jpg` | four rows of exact frames from the test scene: opening, flame, press, drop | the flame is about 14 px; the press is a swelling of the button's foot, easy to miss |
+| `r6_candlewake_live.gif` | 36 frames as this box drew them in real time (1.1 s): the panel melting in with the pointer on a button and a drop starting | 360 px, 128 colours; a GIF, not a video |
+
+## Melting, second pass: pictures (files starting `r5_`; the drawn shape, now the fallback)
+
+| pictures | what it shows | what is still wrong |
+|---|---|---|
+| `r5_candlewake_panel_2x.jpg` | one panel and three buttons at twice life size: the sagging foot and pool, a long and a short run, the fold at the top corner, a falling drop, the smoked-wax face | the top edge is still nearly straight; the buttons' own wax is thin, so at a glance the buttons are still rectangles with a soft outline |
+| `r5_candlewake_motion_strip.jpg` | four rows of frames: opening, the flame on a hovered button, a button recovering from a press, a drop falling | the flame is small (about 14 px); the squash is a few pixels of foot, easy to miss; frames are exact but nobody has seen them at speed |
+| `r5_candlewake_card_2x.jpg` | the province card in a real game at twice life size | the toolbar's small buttons each carry their own wax, which is busy |
+| `r5_candlewake_1_map.jpg`, `_2_chronicle`, `_3_report`, `_4_menu`, `_5_settings`, `r5_candlewake_seal.jpg` | today / the pass before / now, in a real game | cards inside the scrolling Chronicle list are clipped by the list, so they barely sag; the seal's lantern is still dark against the sea |
+
+## Melting, first pass: pictures (files starting `r4_`; overtaken by the second pass)
+
+Today / round three / melting. OpenGL fallback, brighter than a real card.
+
+| pictures | what it shows | what is still wrong |
+|---|---|---|
+| `r4_candlewake_4_menu.jpg` | the menu coated in wax: lumpy rim, runs under the panel and under each button, the right foot slumped | the rim on the top and sides is an even band with lumps, more "piped icing" than melted; the foot is where it reads as wax |
+| `r4_candlewake_1_map.jpg` | the map with a province card: card, top bar, toolbar buttons and the hint plaque all coated | with every small button coated, the toolbar is busy; the wax under toolbar buttons touches the card below by a few pixels |
+| `r4_candlewake_2_chronicle.jpg` | the Chronicle: the column coated and dripping, buttons and tags coated, the chosen tab and sort in flame amber | the cards inside the scrolling list get only a thin coat: the list clips whatever hangs outside them, so they do not drip; no flame sits on the chosen tab (only bordered panels and raised buttons carry one: here that is the end-turn seal) |
+| `r4_candlewake_3_report.jpg`, `r4_candlewake_5_settings.jpg` | the report and Settings | Settings' drop-downs each drip onto the row below |
+| `r4_candlewake_seal.jpg` | the end-turn seal in its pool, lantern on its corner, a flame on top because it is the chosen (gilt-bordered) control | the lantern is still dark against the sea |
+| `r4_candlewake_melt_strip.jpg` | six frames of the menu's foot as it opens: the wax swells and the runs lengthen | slowed eleven times so this box could catch it; in play it takes 0.65 s. The falling drop is not in any picture |
+
+## Round three: pictures (files starting `r3_`; the Candlewake and the Clans' quiet buttons were overtaken by the melting pass)
+
+Today / round two / round three of the same screen. OpenGL fallback: brighter than a real card.
+
+| pictures | what round three shows | what is still wrong |
+|---|---|---|
+| `r3_candlewake_1_map.jpg`, `_2_chronicle`, `_3_report`, `_4_menu`, `_5_settings`, `r3_candlewake_seal.jpg` | the Candlewake with tallow hanging under panels, cards and buttons, pale tallow tags, amber for selected, iron frame, streaked iron face | under buttons the tallow is 9 px and still reads as a beaded fringe more than as drips; under panels (18 px) it reads as wax. The warm glow is too faint to notice on this renderer. The lantern on the seal is still dark against the sea |
+| `r3_beasts_2_chronicle.jpg` and the other four `r3_beasts_*` | the Clans' cards with quiet outlined buttons inside; the wall bar with a dark edge | the filter row above the cards is still seven bone plaques in a row |
+| `r3_kingdom_*` (five and the seal) | the Crown, unchanged by round three but for self-drawn marks | as round two |
 
 ## For other lanes: how your new panel gets the look
 
@@ -24,7 +86,8 @@ Nothing to call. Any Control that enters the tree is dressed by the `Skin` autol
 whose StyleBoxFlat uses `UiPalette.PANEL_BG` / `PANEL_RAISED` / `PANEL_BORDER` / `GILT` (for instance `UiPalette.panel_style()`) is wrapped as
 it arrives, and again if you restyle it. A plain `Button`, tooltip, `HSeparator`, slider or drop-down takes the look from the project theme.
 Text needs nothing either: a Label or Button whose colour is one of `UiPalette`'s is re-inked if the face under it is light. Three things
-do **not** follow: colours you draw yourself in `_draw` (use dark-panel colours only on a box you also draw), a box in a colour that is
+do **not** follow by themselves: colours you draw yourself in `_draw` (wrap each in `FactionSkin.ink_here(self, colour)`; a test fails
+if a script under `ui/` draws a `UiPalette` text colour without it), a box in a colour that is
 not one of the interface's neutrals (it is left alone, and so is the text on it), and a subtree you mark with the meta `skin_off`.
 
 ## For Alex (round two)
@@ -83,6 +146,18 @@ texture against that bound and every ink against it.
 
 Seat 2's colour (cobalt, lightened as the game draws it) is 4.4:1 on today's raised panel and 4.2:1 on the three dark raised faces: the
 one pair under 4.5, and it was under it before. Disabled text is 3.2 to 3.7.
+
+## Round five: generated art
+
+Six pieces, 6.0 credits (image and cut-out each): the wax kit. Prompts and costs are in `review/candlewake_wax_kit/COST.md`. **25.5 credits in all, of the 400 allowed.**
+
+## Round four: generated art
+
+One asset, 0.5 credits: `candlewake_smokedwax` ("dark smoked candle wax, molten and half set, deep charcoal brown-black with slow soft swirls and folds, glossy soft highlights where it is thick and darker where it has thinned, a few paler tallow veins."), the face of the Candlewake's panels and buttons. **19.5 credits in all, of the 400 allowed.** The wax shape itself is drawn in code.
+
+## Round three: generated art
+
+Two more assets, 1.5 credits: `candlewake_iron` again ("a sheet of black wrought iron stained with soot, with faint vertical streaks where melted wax has run and dried, a few scorch marks and dull grey scuffs, no rivets, no cracks, no pattern.", 0.5; the first read as cobbles) and `candlewake_waxstrip` ("a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.", 1.0 with its cut-out). **19.0 credits in all three rounds, of the 400 allowed.**
 
 ## Round two: generated art
 

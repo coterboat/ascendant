@@ -167,7 +167,7 @@ class Glyph extends Control:
 				var pts := PackedVector2Array([Vector2(1, h - 1), Vector2(1, 2), Vector2(4, 2), Vector2(4, 4), Vector2(w * 0.5 - 1, 4),
 					Vector2(w * 0.5 - 1, 2), Vector2(w * 0.5 + 1, 2), Vector2(w * 0.5 + 1, 4), Vector2(w - 4, 4), Vector2(w - 4, 2),
 					Vector2(w - 1, 2), Vector2(w - 1, h - 1)])
-				draw_colored_polygon(pts, colour)
+				draw_colored_polygon(pts, FactionSkin.ink_here(self, colour))
 				var closed := pts.duplicate()
 				closed.append(pts[0])
 				draw_polyline(closed, UiPalette.KEYLINE_INK, 1.0, true)

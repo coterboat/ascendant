@@ -20,6 +20,21 @@ class_name SkinData
 ##            panels at least TRIM_MIN (the top bar's plaques, the end-turn seal)
 ##   edge     a small nine-patch drawn inside the border of raised faces at least EDGE_MIN (never on a text tag)
 ##   veil     optional: a black-and-clear nine-patch stretched over a framed panel under its frame (it can only darken)
+##   glow     optional: a warm nine-patch (GLOW_MARGIN px corners) stretched over a panel at least GLOW_MIN: a candle's light from
+##            its top edge. It lightens, so the face's texture must stop at the face's "under_glow" colour and the face's worst
+##            pixel is what the glow's brightest point makes of that (the test measures both).
+##   melt     optional, true: the look's boxes are melting wax (the Candlewake, Alex 12-23: "the menu is melting like it's wax"). No
+##            frame, trim or edge is drawn; instead each box is rimmed in lumps of `wax` (keylined in `wax_line`) that swell and sag
+##            past its edges, heavier at the foot, with runs of different lengths hanging under it and one corner slumped. All of it
+##            is drawn outside the box's rect or within 2 px of its edge: no control moves and no word is covered. In motion (off
+##            under the reduced-motion setting): a new panel's runs grow as it opens, a pressed button sags further, and now and
+##            then a drop forms under a panel and falls. The wax is painted pieces where the look has them (wax_lip along the
+##            top, wax_run down a panel's sides, wax_foot as the sagging foot, wax_drip for each run, wax_pool at the slumped
+##            corner), placed and stretched per box by the box's own seed; without a piece, that part is drawn as a plain shape.
+##   tag      optional: a third face for text tags (a Label with a box of its own), with its inks in tag_ink (the Candlewake's
+##            tags are tallow-pale with dark ink: small lights in a dark interface)
+##   quiet    (a face may say) true on a light raised face: a button standing on a card of the same face draws no plaque of its
+##            own, only an inked outline, so a card of buttons is one plaque and not a plaque full of plaques
 ##   crest    an ornament hung on the middle of the top edge of panels at least CREST_MIN
 ##   knot     the ornament in the middle of every divider
 ##   seal     the emblem that stands on the corner of the end-turn seal (the node named "Seal")
@@ -31,6 +46,8 @@ const FRAME_MARGIN := 60  # texture pixels (drawn at half size: 30 logical px co
 const TRIM_MARGIN := 40
 const EDGE_MARGIN := 16
 const VEIL_MARGIN := 96
+const GLOW_MARGIN := 200
+const GLOW_MIN := Vector2(220, 220)
 const EDGE_MIN := Vector2(40, 26)
 const TRIM_MIN := Vector2(110, 44)
 const FRAME_MIN := Vector2(150, 96)
@@ -54,38 +71,33 @@ const LOOKS := {
 	"beasts": {
 		"name": "Thornmane Clans", "mood": "hide, carved bone and war paint",
 		"tile": {"ground": Color("#2C1E12"), "light": false, "worst": Color("#3B2A1A"), "texture": "beasts/panel.webp", "accent": Color("#EADBB8")},
-		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C")},
+		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C"), "quiet": true},
 		"border": Color("#8A6A45"),
 		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
 		"knot": "beasts/knot.png", "seal": "beasts/seal.png", "font": "beasts/display.ttf", "click": "ui_click_beasts",
 	},
 	"candlewake": {
-		"name": "Candlewake", "mood": "black iron, tallow and a cold lilac flame",
-		"tile": {"ground": Color("#121116"), "light": false, "worst": Color("#26242C"), "texture": "candlewake/panel.webp", "accent": Color("#C9B2FF")},
-		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#C9B2FF")},
-		"border": Color("#5E5870"),
+		"name": "Candlewake", "mood": "black iron, running tallow and candlelight",
+		"tile": {"ground": Color("#121116"), "light": false, "worst": Color("#302927"), "texture": "candlewake/panel.webp", "accent": Color("#FFB648"),
+			"under_glow": Color("#201E24")},
+		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#FFB648"),
+			"under_glow": Color("#262329"), "lit": Color(1.0, 0.72, 0.32, 0.05)},
+		"border": Color("#6A6058"),
 		"ink": [Color("#F1ECE0"), Color("#BDB6CF"), Color("#7E7896")],
 		"frame": "candlewake/frame.png", "trim": "candlewake/trim.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png",
+		"glow": "candlewake/glow.png", "melt": true, "wax_lip": "candlewake/wax_lip.png", "wax_run": "candlewake/wax_run.png", "wax_foot": "candlewake/wax_foot.png",
+		"wax_drip": "candlewake/wax_drip.png", "wax_pool": "candlewake/wax_pool.png", "wax": Color("#E8D3A2"), "wax_shade": Color("#B98F58"), "wax_line": Color("#1A120A"),
+		"tag": {"ground": Color("#DAD0B8"), "light": true, "worst": Color("#C4B99F"), "texture": "", "accent": Color("#8A4A12")},
+		"tag_ink": [Color("#1F1A14"), Color("#473D30"), Color("#62574A")], "gold_ink": Color("#6A3A00"),
 		"crest": "candlewake/crest.png", "knot": "candlewake/knot.png", "seal": "candlewake/seal.png", "font": "candlewake/display.ttf",
 		"click": "ui_click_candlewake",
 	},
 }
 
-## Alternatives kept for comparison, shown only when a tool asks (FactionSkin.set_trial): never a faction's look in the game.
-##   kingdom_blue_field   the Crown the other way round: a deep blue field with vellum cards and buttons (the fallback if vellum
-##                        tires the eye on the long text panels)
-const TRIALS := {
-	"kingdom_blue_field": {
-		"name": "Aurel Crown", "mood": "a royal blue field, vellum plaques and gold leaf",
-		"tile": {"ground": Color("#12234F"), "light": false, "worst": Color("#152A63"), "texture": "kingdom/raised.webp", "accent": Color("#F4CE5C")},
-		"raised": {"ground": Color("#E9DCBB"), "light": true, "worst": Color("#CDBD96"), "texture": "kingdom/panel.webp", "accent": Color("#9E1F1F")},
-		"border": Color("#8F6B1E"),
-		"ink": [Color("#23170C"), Color("#4B3A26"), Color("#6A5A42")], "gold_ink": Color("#6F3D00"),
-		"frame": "kingdom/frame.png", "trim": "kingdom/trim.png", "edge": "kingdom/edge_light.png", "crest": "kingdom/crest.png",
-		"knot": "kingdom/knot.png", "seal": "kingdom/seal.png", "font": "kingdom/display.ttf", "click": "ui_click_kingdom",
-	},
-}
+## Rows a tool may show in place of a faction's look, for a picture of an alternative (FactionSkin.set_trial). None now: the Crown
+## the other way round (a blue field, vellum plaques) was pictured in round two and dropped when Alex chose the vellum panels.
+const TRIALS := {}
 
 const FACES := ["tile", "raised"]
 ## Every texture a look must have (the face textures are named inside the faces). "veil" is optional.
@@ -106,7 +118,7 @@ static func has_look(faction_id: String) -> bool:
 
 
 static func look(faction_id: String) -> Dictionary:
-	if trial.has(faction_id) and LOOKS.has(faction_id):
+	if trial.has(faction_id) and LOOKS.has(faction_id) and TRIALS.has(trial[faction_id]):
 		return TRIALS[trial[faction_id]]
 	return LOOKS.get(faction_id, {})
 
@@ -124,6 +136,8 @@ static func is_light(faction_id: String, kind: String) -> bool:
 ## The texture of a look: a face's ("tile", "raised") or an ornament's ("frame", "crest", ...). Null when the look has none.
 static func texture(faction_id: String, key: String) -> Texture2D:
 	var l := look(faction_id)
+	if key == "tag":
+		return null  # a tag's face is flat
 	var rel := String((l.get(key, {}) as Dictionary).get("texture", "")) if FACES.has(key) else String(l.get(key, ""))
 	if rel.is_empty():
 		return null
@@ -220,7 +234,7 @@ static func ink(faction_id: String, kind: String, c: Color) -> Color:
 	var f := face(faction_id, kind)
 	if f.is_empty() or not bool(f.light):
 		return c
-	var inks: Array = look(faction_id).ink
+	var inks: Array = look(faction_id).get("tag_ink" if kind == "tag" else "ink", look(faction_id).ink)
 	var out: Color
 	if is_gilt(c) and look(faction_id).has("gold_ink"):
 		out = look(faction_id).gold_ink

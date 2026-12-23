@@ -17,6 +17,10 @@ NAMES = {"kingdom": "THE AUREL CROWN", "beasts": "THE THORNMANE CLANS", "candlew
 SCREENS = {"1_map": ("the map, a province card open", (0.0, 0.0, 0.42, 0.5)), "2_chronicle": ("the Chronicle", (0.58, 0.0, 1.0, 0.5)),
     "4_menu": ("the game menu", (0.58, 0.04, 1.0, 0.54)), "5_settings": ("Settings", (0.1, 0.08, 0.52, 0.58)), "3_report": ("the turn report", (0.17, 0.07, 0.59, 0.57))}
 W, CAP = 1066, 44
+## PREFIX and the middle and last headings can be set for a later round: PREFIX=r3_ MID="ROUND TWO" LAST="ROUND THREE"
+PREFIX = os.environ.get("PREFIX", "r2_")
+MID = os.environ.get("MID", "ROUND ONE")
+LAST = os.environ.get("LAST", "ROUND TWO")
 
 
 def save(im, name):
@@ -54,15 +58,20 @@ for f, name in NAMES.items():
     for screen, (what, box) in SCREENS.items():
         files = ["%s/%s_%s_off.png" % (old, f, screen), "%s/%s_%s_on.png" % (old, f, screen), "%s/%s_%s_on.png" % (new, f, screen)]
         if all(os.path.exists(p) for p in files):
-            strip([Image.open(p) for p in files], ["TODAY: %s" % what, "ROUND ONE", "ROUND TWO: %s" % name], "r2_%s_%s.jpg" % (f, screen), box)
+            strip([Image.open(p) for p in files], ["TODAY: %s" % what, MID, "%s: %s" % (LAST, name)], "%s%s_%s.jpg" % (PREFIX, f, screen), box)
     # the end-turn seal, cut from the map shot at full size (it sits in the bottom right corner), three times life size
     files = ["%s/%s_1_map_off.png" % (old, f), "%s/%s_1_map_on.png" % (old, f), "%s/%s_1_map_on.png" % (new, f)]
     if all(os.path.exists(p) for p in files):
         seals = [Image.open(p).crop((1280, 760, 1600, 900)) for p in files]
-        strip(seals, ["TODAY: End turn", "ROUND ONE", "ROUND TWO: %s" % name], "r2_%s_seal.jpg" % f, None, 960)
+        strip(seals, ["TODAY: End turn", MID, "%s: %s" % (LAST, name)], "%s%s_seal.jpg" % (PREFIX, f), None, 960)
     tips = [p for p in ("%s/%s_6_tooltip_off.png" % (new, f), "%s/%s_6_tooltip_on.png" % (new, f)) if os.path.exists(p)]
     if len(tips) == 2:
-        strip([Image.open(p).crop((0, 60, 900, 900)) for p in tips], ["TODAY: a tooltip (Recruit)", "ROUND TWO: %s" % name], "r2_%s_tooltip.jpg" % f, None, 1200)
+        strip([Image.open(p).crop((0, 60, 900, 900)) for p in tips], ["TODAY: a tooltip (Recruit)", "%s: %s" % (LAST, name)], "%s%s_tooltip.jpg" % (PREFIX, f), None, 1200)
+# the battle report and the battle being watched: today's and each look's, the same battle of a saved game
+for screen, what in (("7_battle_report", "the battle report"), ("8_battle_watch", "a battle being watched")):
+    files = ["%s/kingdom_%s_off.png" % (new, screen)] + ["%s/%s_%s_on.png" % (new, f, screen) for f in NAMES]
+    if all(os.path.exists(p) for p in files):
+        strip([Image.open(p) for p in files], ["TODAY: %s" % what] + list(NAMES.values()), "%s%s.jpg" % (PREFIX, screen[2:]), None, 800)
 if alt:
     for screen, (what, box) in SCREENS.items():
         files = ["%s/kingdom_%s_on.png" % (new, screen), "%s/kingdom_%s_on.png" % (alt, screen)]
