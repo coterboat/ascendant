@@ -187,6 +187,16 @@ func _run() -> void:
 		game.close_report()
 		game.open_menu()
 		await _shot("4_menu", state)
+		if state == "on" and bool(SkinData.look(faction).get("melt", false)):
+			# The look's motion, as six frames a tenth of a second apart: the menu opens again and melts down into place.
+			game.close_menu()
+			await create_timer(0.4).timeout
+			game.open_menu()
+			for i in 6:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(out.path_join("%s_9_melt_%d.png" % [faction, i]))
+				await create_timer(0.11).timeout
+			print("shot ", faction, " 9_melt")
 		game.open_settings()
 		await _shot("5_settings", state)
 		for p in root.find_children("*", "SettingsPanel", true, false):

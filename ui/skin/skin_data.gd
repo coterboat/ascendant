@@ -23,8 +23,12 @@ class_name SkinData
 ##   glow     optional: a warm nine-patch (GLOW_MARGIN px corners) stretched over a panel at least GLOW_MIN: a candle's light from
 ##            its top edge. It lightens, so the face's texture must stop at the face's "under_glow" colour and the face's worst
 ##            pixel is what the glow's brightest point makes of that (the test measures both).
-##   cap, drip  optional: a strip hung under a panel's bottom edge (cap) and under a button's or card's (drip), outside the box, so
-##            it never meets the box's own words (the Candlewake's running tallow)
+##   melt     optional, true: the look's boxes are melting wax (the Candlewake, Alex 12-23: "the menu is melting like it's wax"). No
+##            frame, trim or edge is drawn; instead each box is rimmed in lumps of `wax` (keylined in `wax_line`) that swell and sag
+##            past its edges, heavier at the foot, with runs of different lengths hanging under it and one corner slumped. All of it
+##            is drawn outside the box's rect or within 2 px of its edge: no control moves and no word is covered. In motion (off
+##            under the reduced-motion setting): a new panel's runs grow as it opens, a pressed button sags further, and now and
+##            then a drop forms under a panel and falls.
 ##   tag      optional: a third face for text tags (a Label with a box of its own), with its inks in tag_ink (the Candlewake's
 ##            tags are tallow-pale with dark ink: small lights in a dark interface)
 ##   quiet    (a face may say) true on a light raised face: a button standing on a card of the same face draws no plaque of its
@@ -65,7 +69,7 @@ const LOOKS := {
 	"beasts": {
 		"name": "Thornmane Clans", "mood": "hide, carved bone and war paint",
 		"tile": {"ground": Color("#2C1E12"), "light": false, "worst": Color("#3B2A1A"), "texture": "beasts/panel.webp", "accent": Color("#EADBB8")},
-		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C"), "quiet": true},
+		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C")},
 		"border": Color("#8A6A45"),
 		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
@@ -79,7 +83,7 @@ const LOOKS := {
 		"border": Color("#6A6058"),
 		"ink": [Color("#F1ECE0"), Color("#BDB6CF"), Color("#7E7896")],
 		"frame": "candlewake/frame.png", "trim": "candlewake/trim.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png",
-		"glow": "candlewake/glow.png", "cap": "candlewake/cap.png", "drip": "candlewake/drip.png",
+		"glow": "candlewake/glow.png", "melt": true, "wax": Color("#DCD1B8"), "wax_line": Color("#15110D"),
 		"tag": {"ground": Color("#DAD0B8"), "light": true, "worst": Color("#C4B99F"), "texture": "", "accent": Color("#8A4A12")},
 		"tag_ink": [Color("#1F1A14"), Color("#473D30"), Color("#62574A")], "gold_ink": Color("#6A3A00"),
 		"crest": "candlewake/crest.png", "knot": "candlewake/knot.png", "seal": "candlewake/seal.png", "font": "candlewake/display.ttf",
@@ -87,20 +91,9 @@ const LOOKS := {
 	},
 }
 
-## Alternatives kept for comparison, shown only when a tool asks (FactionSkin.set_trial): never a faction's look in the game.
-##   kingdom_blue_field   the Crown the other way round: a deep blue field with vellum cards and buttons (the fallback if vellum
-##                        tires the eye on the long text panels)
-const TRIALS := {
-	"kingdom_blue_field": {
-		"name": "Aurel Crown", "mood": "a royal blue field, vellum plaques and gold leaf",
-		"tile": {"ground": Color("#12234F"), "light": false, "worst": Color("#152A63"), "texture": "kingdom/raised.webp", "accent": Color("#F4CE5C")},
-		"raised": {"ground": Color("#E9DCBB"), "light": true, "worst": Color("#CDBD96"), "texture": "kingdom/panel.webp", "accent": Color("#9E1F1F")},
-		"border": Color("#8F6B1E"),
-		"ink": [Color("#23170C"), Color("#4B3A26"), Color("#6A5A42")], "gold_ink": Color("#6F3D00"),
-		"frame": "kingdom/frame.png", "trim": "kingdom/trim.png", "edge": "kingdom/edge_light.png", "crest": "kingdom/crest.png",
-		"knot": "kingdom/knot.png", "seal": "kingdom/seal.png", "font": "kingdom/display.ttf", "click": "ui_click_kingdom",
-	},
-}
+## Rows a tool may show in place of a faction's look, for a picture of an alternative (FactionSkin.set_trial). None now: the Crown
+## the other way round (a blue field, vellum plaques) was pictured in round two and dropped when Alex chose the vellum panels.
+const TRIALS := {}
 
 const FACES := ["tile", "raised"]
 ## Every texture a look must have (the face textures are named inside the faces). "veil" is optional.
@@ -121,7 +114,7 @@ static func has_look(faction_id: String) -> bool:
 
 
 static func look(faction_id: String) -> Dictionary:
-	if trial.has(faction_id) and LOOKS.has(faction_id):
+	if trial.has(faction_id) and LOOKS.has(faction_id) and TRIALS.has(trial[faction_id]):
 		return TRIALS[trial[faction_id]]
 	return LOOKS.get(faction_id, {})
 

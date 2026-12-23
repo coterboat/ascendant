@@ -159,7 +159,7 @@ def edge(faction):
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if faction == "kingdom":  # a gilt line inside the border, a stud in each corner (and the same in burnt gold for a vellum plaque)
-        for name, col, a in (("edge_light.png", (0x8A, 0x5A, 0x10), 200), ("", look["rule"], 150)):
+        for name, col, a in (("", look["rule"], 150),):
             img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
             d.rounded_rectangle((5, 5, n - 6, n - 6), radius=6, outline=col + (a,), width=2)

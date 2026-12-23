@@ -31,6 +31,10 @@ var themes := {}  # faction id -> Theme (the project theme with that faction's b
 var _plain: Theme = null  # the project theme's own boxes, kept while a look wears it
 var _busy := false  # dress() is at work: the theme changes it makes are its own
 var _walking := false  # the whole tree is being dressed, parents before children
+var still := false  # the reduced-motion setting: nothing of a look moves
+var _moving: Array = []  # [control, until ms]: redrawn every frame until then (a panel melting into place, a falling drop)
+var _next_drop_ms := 0
+var _drop_on := 0  # the flat a drop is falling from
 
 
 func _init() -> void:
@@ -54,11 +58,44 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_move()
 	var want := ""
 	if enabled and source != null and is_instance_valid(source) and source.is_inside_tree():
 		want = String(source.call(&"skin_faction"))
 	if want != faction:
 		apply(want)
+
+
+## What moves in a melting look, and only then: the clock, the few controls being redrawn, and now and then a drop that forms under
+## one panel on screen and falls. Nothing moves under the reduced-motion setting (Settings, Battles).
+func _move() -> void:
+	var now := Time.get_ticks_msec()
+	SkinBox.clock_ms = now
+	for i in range(_moving.size() - 1, -1, -1):
+		var c = _moving[i][0]
+		if not is_instance_valid(c) or now > int(_moving[i][1]):
+			_moving.remove_at(i)
+		else:
+			(c as Control).queue_redraw()
+	if _drop_on != 0 and _moving.is_empty():
+		SkinBox.live.erase(_drop_on)
+		_drop_on = 0
+	if still or faction.is_empty() or not bool(SkinData.look(faction).get("melt", false)) or now < _next_drop_ms:
+		return
+	_next_drop_ms = now + 2600 + randi() % 2600  # the look's own idle motion: not a game event, not a game's dice
+	var panels: Array = []
+	for p in get_tree().root.find_children("*", "PanelContainer", true, false):
+		var c := p as Control
+		if c.is_visible_in_tree() and c.size.x >= SkinData.TRIM_MIN.x and c.has_theme_stylebox_override(&"panel"):
+			var box := c.get_theme_stylebox(&"panel")
+			if box is SkinBox and (box as SkinBox).kind == "tile":
+				panels.append(c)
+	if panels.is_empty():
+		return
+	var on: Control = panels[randi() % panels.size()]
+	_drop_on = (on.get_theme_stylebox(&"panel") as SkinBox).flat.get_instance_id()
+	SkinBox.live[_drop_on] = {"x": randf(), "start": now}
+	_moving.append([on, now + 1500])
 
 
 # --- static shortcuts (what screens call) ---------------------------------------------------------
@@ -139,6 +176,7 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 ## Makes the whole interface `faction_id`'s ("" or a faction without a look: today's interface).
 func apply(faction_id: String) -> void:
 	faction = faction_id if SkinData.has_look(faction_id) else ""
+	still = bool(BattleFx.settings().get("reduced_motion", false))
 	_wear_theme(faction)
 	if is_inside_tree():
 		_walk(get_tree().root)
@@ -325,6 +363,9 @@ func _dress_boxes(c: Control) -> void:
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
 			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)
 			fresh.quiet = hush and fresh.kind == "raised"
+			if not still and not _walking and box_name == &"panel" and fresh.kind == "tile" and bool(SkinData.look(faction).get("melt", false)):
+				fresh.born_ms = Time.get_ticks_msec()  # a panel that has just opened melts down into place
+				_moving.append([c, fresh.born_ms + 700])
 			c.add_theme_stylebox_override(box_name, fresh)
 	if lent.is_empty():
 		if c.has_meta(&"skin_lent"):
