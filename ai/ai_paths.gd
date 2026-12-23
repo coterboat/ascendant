@@ -236,6 +236,9 @@ const DEEP_LEANS := {
 	"warrior_king": {"to": "march", "from": "writ"},
 	"iron_crown": {"to": "forge", "from": "dawn"},
 	"regents_court": {"to": "dawn", "from": "march"},
+	"beast_god_unbound": {"to": "blood", "from": "moot"},
+	"clan_moot": {"to": "moot", "from": "grove"},
+	"blood_of_the_fang": {"to": "raid", "from": "grove"},
 }
 ## Per road: the terrain round the capital that suits it (two or more such provinces among the capital and its neighbours
 ## raise its weight), and the road it pairs with once its own is walked.
@@ -244,6 +247,10 @@ const DEEP_ROADS := {
 	"forge": {"terrain": "hills", "pair": "march"},
 	"writ": {"terrain": "plains", "pair": "dawn"},
 	"march": {"terrain": "", "pair": "forge"},
+	"grove": {"terrain": "forest", "pair": "raid"},
+	"blood": {"terrain": "", "pair": "moot"},
+	"raid": {"terrain": "", "pair": "grove"},
+	"moot": {"terrain": "", "pair": "blood"},
 }
 const ROAD_BASE := 2
 const ROAD_LEAN := 3

@@ -24,6 +24,9 @@ func _initialize() -> void:
 	if pace.is_empty():
 		pace = PaceData.STANDARD
 	var deep := args.has("--deep") or OS.get_environment("ASCENDANT_RESEARCH") == "deep"
+	var only := ThreeWay._arg(args, "--only", "")
+	if not only.is_empty():
+		DeepResearch.only_factions = Array(only.split(","))
 	var out := FileAccess.open(ThreeWay._arg(args, "--jsonl", "user://research.jsonl"), FileAccess.WRITE)
 	for g in range(int(ThreeWay._arg(args, "--from", "0")), mini(int(ThreeWay._arg(args, "--to", "60")), int(ThreeWay._arg(args, "--games", "60")))):
 		var seats: Array = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])

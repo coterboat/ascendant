@@ -94,7 +94,7 @@ static func sight_sources(state: GameState, viewer: String) -> Array:
 		if a.owner != viewer:
 			continue
 		var s := army_sight(a)
-		out.append({"kind": "army", "province": a.location, "range": int(s.range), "why": String(s.why), "army": a.id,
+		out.append({"kind": "army", "province": a.location, "range": DeepResearch.army_sight(state, viewer, int(s.range)), "why": String(s.why), "army": a.id,
 			"scout": String(s.scout)})
 	for pid in MagicRules.vision_grants(state, viewer):
 		out.append({"kind": "far_sight", "province": String(pid), "range": 0, "why": "", "army": "", "scout": ""})

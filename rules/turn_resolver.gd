@@ -2131,6 +2131,11 @@ static func _research_phase(s: GameState, events: Array) -> void:
 		return
 	var turn := s.current_turn + 1  # the turn being resolved, as players count it
 	for fid in _faction_ids(s):
+		var spoils := DeepResearch.spoils(s, fid, events)  # 12-22 (Research: Deep): the Clans' Trophies, before the pool is counted
+		if not spoils.is_empty():
+			s.find_faction(fid).research_points += int(spoils.research)
+			events.append(_event("trophies", "research", [], [fid], [], "trophies", spoils.duplicate(), DeepResearch.spoils_text(s, fid, spoils),
+				"deep_research"))
 		var step := AscensionRules.research_step(s, fid, turn)
 		events.append(_event("research_gained", "research", [], [fid], [], "research",
 			{"gained": step.gained, "rate": step.rate, "parts": step.parts, "done": step.done},
@@ -2159,11 +2164,14 @@ static func _deep_mending(s: GameState, fid: String, events: Array) -> void:
 	if not DeepResearch.is_deep(s, fid):
 		return
 	var fought := {}
+	var won := {}
 	for e in events:
 		if String(e.get("type", "")).contains("battle"):
 			for aid in e.get("armies", []):
 				fought[String(aid)] = true
-	var healed := DeepResearch.heal_step(s, fid, fought)
+				if String(e.get("numbers", {}).get("winner", "")) == fid:
+					won[String(aid)] = true
+	var healed := DeepResearch.heal_step(s, fid, fought, won)
 	if healed.is_empty():
 		return
 	events.append(_event("path_healed", "research", healed.provinces.duplicate(), [fid], healed.armies.duplicate(), "deep_mending",

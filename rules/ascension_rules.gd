@@ -883,6 +883,9 @@ static func apply_node(state: GameState, faction_id: String, node_id: String, tu
 			if not has_node(state, faction_id, String(g)) and (not is_arcana(String(g)) or MagicRules.has_magic(state)):
 				granted.append({"node": String(g), "applied": apply_node(state, faction_id, String(g), turn)})
 		out["granted"] = granted
+		var swears := String(node_effects(node_id).get("swears", ""))
+		if not swears.is_empty():
+			f.path_branch = swears  # the Oath of Blood: the side of today's fork, without today's Oath node (its rule moved)
 		out["branch"] = f.path_branch
 		var power := int(node_effects(node_id).get("ruler_power", 0))
 		if power > 0 and f.has_ruler():
@@ -1334,7 +1337,7 @@ static func province_rule(state: GameState, faction_id: String) -> Dictionary:
 
 ## The value of the first mandate field `key` the faction owns (data/mandates.gd), or `fallback`.
 static func mandate_value(state: GameState, faction_id: String, key: String, fallback: int) -> int:
-	for mid in RulerRules.mandates(state, faction_id):
+	for mid in RulerRules.mandates_in_force(state, faction_id):
 		var md := RulerRules.mandate_data(mid)
 		if md.has(key):
 			return int(md[key])
@@ -1406,11 +1409,12 @@ static func arrival_text(ut: UnitType, hp: int, max_hp: int, divisor: int) -> St
 static func capture_gold(state: GameState, faction_id: String, province: Province) -> Dictionary:
 	if province == null:
 		return {"gold": 0, "times": 0, "node": ""}
+	var best := {"gold": 0, "times": 0, "node": ""}
 	for nid in researched(state, faction_id):
 		var n := int(node_effects(nid).get("capture_gold", 0))
-		if n > 0:
-			return {"gold": n * province.income, "times": n, "node": nid}
-	return {"gold": 0, "times": 0, "node": ""}
+		if n > int(best.times):  # the most any researched node gives (12-22: Plunder Rights' three over Raiding Parties' two)
+			best = {"gold": n * province.income, "times": n, "node": nid}
+	return best
 
 
 ## "twice its income".
@@ -1862,6 +1866,11 @@ static func validate(state: GameState, errors = null) -> bool:
 			_report(errors, "%s has sworn two Oaths. Swearing one closes the other for the rest of the game." % name)
 			ok = false
 		var expected := String(node_data(String(oaths[0])).branch) if oaths.size() == 1 else ""
+		for d in seen:  # 12-22: a deep Oath that swears a side of today's fork itself (DeepPathData "swears")
+			if oaths.is_empty() and DeepResearch.is_node(String(d)) and not String(node_effects(String(d)).get("swears", "")).is_empty():
+				expected = String(node_effects(String(d)).swears)
+		if state.deep_research and state.view_relaxes(f.id) and expected.is_empty():
+			expected = f.path_branch  # 12-22: a view may know the side a rival swore without the deep Oath that swore it
 		if f.path_branch != expected:
 			_report(errors, "%s is sworn to '%s', but its Oaths say %s." % [name, f.path_branch,
 				"it swore to %s" % branch_ref(expected) if not expected.is_empty() else "it has sworn none"])

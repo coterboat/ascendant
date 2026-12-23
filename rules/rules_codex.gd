@@ -1054,7 +1054,7 @@ const ENTRIES := {
 			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
 			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it."
 			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
-			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. A faction without a deep tree yet researches today's path in the same game.",
+			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. The Thornmane Clans' is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. A faction without a deep tree yet researches today's path in the same game.",
 	},
 	"road_crown_dawn": {
 		"faction": "kingdom",
@@ -1075,6 +1075,26 @@ const ENTRIES := {
 		"faction": "kingdom",
 		"title": "The Road of Marches",
 		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Marcher Crown. It keeps your people as they are. Its six steps, in order: Opening, March Wardens: A palisade costs 10 gold (30 without this). Work, Drillyard: Spearmen +3 maximum hit points. Work, Arbalests: Crossbowmen +2 attack. Oath, Oath of the March: Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after, and in a game with province defense land you capture starts with a Watch of 2. Becoming, The Ring of Keeps: Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does. Height, The King's Own: Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. It costs nothing if your ruler already holds Drilled Ranks.",
+	},
+	"road_beasts_grove": {
+		"faction": "beasts",
+		"title": "The Grove Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Thorn Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Forest Stride: Your armies can move two provinces in a turn through a forest you own into another forest. Work, Snare-Singers: Teaches Briar Snare. Thornmane Shamans can be recruited. Work, The Pack Calls: Teaches the ritual Call the Pack: Thornwolves join an army of yours. Oath, Oath of the Grove: Swears the Grove Road. Bounty of the Wild: every forest province you own earns 2 more gold. Becoming, Thorn Wild: Your people change: Fangthrowers become Thornthrowers, Briarwardens join the roster, and one province you own turns to forest each turn (the Wild Spreads). Height, The Greenwrath Wakes: Teaches the greater working Wake the Greenwrath, and every caster of yours gains Wild Mastery.",
+	},
+	"road_beasts_blood": {
+		"faction": "beasts",
+		"title": "The Blood Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Blood Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Blood Levy: Your regular recruits cost a fifth less and arrive missing a fifth of their hit points. Work, Blood-Letters: Teaches Bloodbolt. Thornmane Shamans can be recruited. Work, The Rot-Gift: Teaches the ritual Bloodrot: a curse that bites an enemy army every turn. Oath, Oath of Blood: Swears the Blood Road. Red Tithe: after every battle you win you take 1 gold for every enemy fighter lost in it, as with the mandate Red Harvest. Becoming, Blood Pact: Your people change: Tuskers become Bloodtuskers, Bloodsworn join the roster, and invaders of your land have 1 less morale (Dread Lands). Height, The Moon Turns Red: Teaches the greater working Blood Moon, and every caster of yours gains Blood Mastery.",
+	},
+	"road_beasts_raid": {
+		"faction": "beasts",
+		"title": "The Raid Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Raiding Clans. It keeps your people as they are. Its six steps, in order: Opening, Raiding Parties: When your armies capture a province, you take gold equal to twice its income, once. Work, Bone Fangs: Fangthrowers +2 attack. Work, Trophy Poles: Trophies count double: 2 research for every enemy fighter lost in a battle you win against a rival, at most 10 a battle. Oath, Oath of the Raid: Swears the Raid Road. Plunder Rights: when your armies capture a province you take gold equal to three times its income (twice without this). Becoming, The Great Raid: Your people stay as they are. After each battle you win, every fighter of yours still standing heals to full, as with the mandate Feast of Victory: the raid never stops to rest. It costs nothing if your ruler already holds Feast of Victory. Height, Horn of the Hundred Clans: Every recruit costs a fifth less, as with the mandate Muster Grounds. It costs nothing if your ruler already holds Muster Grounds.",
+	},
+	"road_beasts_moot": {
+		"faction": "beasts",
+		"title": "The Moot Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Moot Clans. It keeps your people as they are. Its six steps, in order: Opening, War Lodges: A palisade costs 10 gold (30 without this) and takes 1 more recruit a turn. Work, Boar Hide: Tuskers +3 maximum hit points. Work, The Gathering: War Bears cost 6 gold less. Oath, Oath of the Moot: Swears the Moot Road. Hearth-Right: your capital earns 1 gold for every province you own. Becoming, The High Moot: Your people stay as they are. Your side never breaks while one of your commanders in the battle stands, as with the mandate Iron Discipline. It costs nothing if your ruler already holds Iron Discipline. Height, The Hundred Banners: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
 	},
 	"research": {
 		"title": "Research",

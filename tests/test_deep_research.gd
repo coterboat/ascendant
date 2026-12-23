@@ -20,16 +20,20 @@ func _state(deep: bool = true, pace: String = "standard", extra: Dictionary = {}
 	return s
 
 
-func _with(s: GameState, ids: Array) -> GameState:
-	return AscensionRules.with_nodes(s, CROWN, ids)
+func _with(s: GameState, ids: Array, fid: String = CROWN) -> GameState:
+	return AscensionRules.with_nodes(s, fid, ids)
 
 
-func _id(name: String) -> String:
-	for nid in DeepResearch.node_ids(CROWN):
+func _id(name: String, fid: String = CROWN) -> String:
+	for nid in DeepResearch.node_ids(fid):
 		if String(DeepResearch.node(nid).name) == name:
 			return nid
-	assert_true(false, "the Crown's deep tree has a node called %s" % name)
+	assert_true(false, "the deep tree of %s has a node called %s" % [fid, name])
 	return ""
+
+
+func _c(name: String) -> String:
+	return _id(name, CLANS)
 
 
 func test_the_shape_of_a_tree() -> void:
@@ -229,7 +233,10 @@ func test_the_deep_economy() -> void:
 			ruler.location = p.id
 			break
 	assert_eq(int(AscensionRules.research_rate(s, CROWN).rate), 7, "the ruler away: no court")
-	assert_eq(int(AscensionRules.research_rate(s, CLANS).rate), 5, "a faction on today's tree gains as today")
+	if DeepResearch.has_tree(CLANS):
+		assert_eq(int(AscensionRules.research_rate(s, CLANS).rate), 7, "the Clans: the capital 5 and the ruler at home 2; their own source is paid by deeds")
+	else:
+		assert_eq(int(AscensionRules.research_rate(s, CLANS).rate), 5, "a faction on today's tree gains as today")
 
 
 func test_mending() -> void:
@@ -303,6 +310,9 @@ func test_mandates_by_research_and_the_great_charter() -> void:
 	assert_true(RulerRules.has_road_moves(roads, CROWN), "King's Highways gives road moves")
 	assert_false(RulerRules.mandates(roads, CROWN).has("kings_roads"), "without holding the mandate")
 	assert_true(roads.validate([]))
+	var own := _with(s, [_id("March Wardens"), _id("Drillyard"), _id("Arbalests"), _id("Oath of the March"), _id("The Ring of Keeps"), _id("The King's Own")])
+	assert_eq(int(RulerRules.battle_effects(own, CROWN).base_hit), int(RulerRules.mandate_data("drilled_ranks").base_hit), "the King's Own: Drilled Ranks' hit chance in battle")
+	assert_eq(int(RulerRules.battle_effects(s, CROWN).base_hit), AutoBattleResolver.BASE_HIT)
 	var f := s.find_faction(CROWN)
 	f.mandates.append("kings_roads")
 	assert_eq(AscensionRules.price(_with(s, [_id("Market Charters")]), CROWN, _id("King's Highways")), 0, "free for a ruler who holds King's Roads")
@@ -363,18 +373,24 @@ func test_the_computer_draws_a_road_and_walks_it() -> void:
 	assert_eq(taken.size(), 4, "every road is drawn in some games: %s" % str(taken))
 	for road in taken:
 		assert_true(int(taken[road]) >= 12, "%s is drawn often enough (%d of 180)" % [road, int(taken[road])])
-	for r in DeepResearch.roads(CROWN):
-		var seq := AIPaths.deep_sequence(CROWN, String(r.id))
-		assert_eq(seq.size(), 4 + 6 + 9, "the plan holds every node a sworn faction can reach")
-		assert_eq(seq.slice(0, 4).map(func(n): return DeepResearch.step(n)), ["opening", "work", "oath", "becoming"], "it goes straight down its road")
-		var state := s
-		for nid in seq:
-			assert_true(AscensionRules.check_research(state, CROWN, AIPaths.next_node(state, CROWN, seq)).is_empty())
-			assert_eq(AIPaths.next_node(state, CROWN, seq), nid, "the plan is in an order the rules allow")
-			state = _with(state, [nid])
-		assert_eq(DeepResearch.sworn_road(state, CROWN), String(r.id))
-		assert_eq(AIPaths.choose_road(state, 1, 0, "warrior_king", CROWN), String(r.id), "a sworn computer stays on its road")
-		assert_true(AscensionRules.path_complete(state, CROWN), "and then nothing is left it can research")
+	for fid in DeepPathData.TREES:
+		for r in DeepResearch.roads(fid):
+			assert_true(AIPaths.DEEP_ROADS.has(String(r.id)), "the computer knows %s" % r.name)
+			var seq := AIPaths.deep_sequence(fid, String(r.id))
+			assert_eq(seq.size(), 4 + 6 + 9, "the plan holds every node a sworn faction can reach")
+			assert_eq(seq.slice(0, 4).map(func(n): return DeepResearch.step(n)), ["opening", "work", "oath", "becoming"], "it goes straight down its road")
+			var state := s
+			for nid in seq:
+				assert_eq(AIPaths.next_node(state, fid, seq), nid, "the plan is in an order the rules allow")
+				state = _with(state, [nid], fid)
+			assert_eq(DeepResearch.sworn_road(state, fid), String(r.id))
+			assert_eq(AIPaths.choose_road(state, 1, 0, "", fid), String(r.id), "a sworn computer stays on its road")
+			assert_true(AscensionRules.path_complete(state, fid), "and then nothing is left it can research")
+			assert_true(state.validate([]), "and the state is valid")
+	for preset in AIPaths.DEEP_LEANS:
+		var fid := String(AIPaths.AI_PATHS[preset].faction)
+		if DeepResearch.has_tree(fid):
+			assert_false(DeepResearch.road(fid, String(AIPaths.DEEP_LEANS[preset].to)).is_empty(), "%s leans to a road of its faction" % preset)
 
 
 func test_the_panel_shows_roads() -> void:
@@ -407,3 +423,74 @@ func test_the_new_game_screen_picks_it() -> void:
 	screen.set_deep_research(false)
 	assert_false(screen.config().has("deep_research"))
 	screen.free()
+
+
+# --- the Thornmane Clans ---------------------------------------------------------------------------
+
+func test_the_clans_blood_road_swears_without_todays_oath() -> void:
+	var s := _state()
+	var levy := _with(s, [_c("Blood Levy")], CLANS)
+	assert_eq(AscensionRules.blood_levy_divisor(levy, CLANS), 5, "Blood Levy is the Opening's now")
+	var tuskers := levy.find_faction(CLANS).unit_types[0]
+	assert_eq(RulerRules.recruit_price(levy, CLANS, tuskers), RulerRules.recruit_price(s, CLANS, tuskers) - tuskers.cost / 5)
+	var sworn := _with(levy, [_c("Blood-Letters"), _c("Oath of Blood")], CLANS)
+	assert_eq(AscensionRules.branch(sworn, CLANS), "blood_pact", "the Oath of Blood swears today's side")
+	assert_false(AscensionRules.has_node(sworn, CLANS, "beasts_oath_blood"), "without today's Oath node")
+	assert_eq(RulerRules.recruit_price(sworn, CLANS, tuskers), RulerRules.recruit_price(levy, CLANS, tuskers), "so Blood Levy counts once")
+	assert_true(RulerRules.has_mandate(sworn, CLANS, "red_harvest"), "Red Tithe is Red Harvest's rule")
+	assert_true(sworn.validate([]), "the state is valid")
+	var pact := _with(sworn, [_c("Blood Pact")], CLANS)
+	assert_eq(AscensionRules.transformation(pact, CLANS), "beasts_blood_pact")
+	assert_true(pact.validate([]))
+	assert_eq(GameState.from_dict(pact.to_dict(), []).to_dict(), pact.to_dict(), "and it saves")
+
+
+func test_trophies() -> void:
+	var s := _state()
+	var won := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["beasts-1", "kingdom-1"], "numbers": {"winner": CLANS, "units_lost": 3}}
+	assert_eq(int(DeepResearch.spoils(s, CLANS, [won]).research), 3, "1 for every enemy unit lost")
+	assert_true(DeepResearch.spoils(s, CROWN, [won]).is_empty(), "only the Clans, only the winner")
+	var big := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["beasts-1", "kingdom-1"], "numbers": {"winner": CLANS, "units_lost": 9}}
+	assert_eq(int(DeepResearch.spoils(s, CLANS, [big]).research), 5, "at most 5 a battle")
+	var hold := {"type": "battle", "factions": [CLANS, IndependentData.FACTION_ID], "armies": ["beasts-1", "free-x"], "numbers": {"winner": CLANS, "units_lost": 4}}
+	assert_true(DeepResearch.spoils(s, CLANS, [hold]).is_empty(), "nothing from the Free Holds")
+	var levy := {"type": "battle", "factions": [CLANS, CROWN], "armies": ["beasts-1", DefenseData.ARMY_PREFIX + "x"], "numbers": {"winner": CLANS, "units_lost": 2}}
+	assert_true(DeepResearch.spoils(s, CLANS, [levy]).is_empty(), "nothing from a levy")
+	var fort := {"type": "captured", "factions": [CLANS, CROWN], "armies": ["beasts-1"], "numbers": {"fort_level": 2}}
+	assert_eq(int(DeepResearch.spoils(s, CLANS, [won, fort]).research), 13, "10 for a rival's fort")
+	var poles := _with(s, [_c("Raiding Parties"), _c("Trophy Poles")], CLANS)
+	assert_eq(int(DeepResearch.spoils(poles, CLANS, [big, fort]).research), 30, "Trophy Poles: double")
+	assert_true(DeepResearch.spoils_text(s, CLANS, DeepResearch.spoils(s, CLANS, [won, fort])).begins_with("Trophies: the Thornmane Clans took 13 research"))
+
+
+func test_the_clans_own_rules() -> void:
+	var s := _state()
+	var f := s.find_faction(CLANS)
+	var army: Army = null
+	for a in s.armies:
+		if a.owner == CLANS and not a.units.is_empty() and not a.units[0].type.is_ruler:
+			army = a
+	var licked := _with(s, [_c("Lick Wounds")], CLANS)
+	var a2: Army = licked.find_army(army.id)
+	var mx := RulerRules.unit_max_hp(licked, a2.units[0])
+	a2.units[0].current_hp = 1
+	assert_true(DeepResearch.heal_step(licked, CLANS, {a2.id: true}, {}).is_empty(), "an army that fought and did not win heals nothing")
+	DeepResearch.heal_step(licked, CLANS, {a2.id: true}, {a2.id: true})
+	assert_eq(a2.units[0].current_hp, 1 + maxi(1, mx / 5), "a winner heals a fifth")
+	var cap := s.find_province(f.capital)
+	var raid := _with(s, [_c("Raiding Parties")], CLANS)
+	assert_eq(int(AscensionRules.capture_gold(raid, CLANS, cap).times), 2)
+	var plunder := _with(raid, [_c("Bone Fangs"), _c("Oath of the Raid")], CLANS)
+	assert_eq(int(AscensionRules.capture_gold(plunder, CLANS, cap).times), 3, "Plunder Rights: three times")
+	assert_true(RulerRules.battle_effects(_with(plunder, [_c("The Great Raid")], CLANS), CLANS).feast_of_victory, "the Great Raid: Feast of Victory's rule")
+	var lodges := _with(s, [_c("War Lodges")], CLANS)
+	assert_eq(SiegeRules.recruit_limit_for(lodges, CLANS, 1), SiegeRules.recruit_limit(1, s.pace) + 1)
+	assert_eq(DeepResearch.fortify_cost(lodges, CLANS, 1), 10)
+	var moot := _with(lodges, [_c("Boar Hide"), _c("Oath of the Moot"), _c("The High Moot")], CLANS)
+	assert_true(RulerRules.battle_effects(moot, CLANS).iron_discipline, "the High Moot: Iron Discipline's rule")
+	assert_eq(DeepResearch.army_sight(_with(s, [_c("Crows and Runners")], CLANS), CLANS, 1), 2)
+	assert_eq(DeepResearch.army_sight(s, CLANS, 1), 1)
+	var owned := 0
+	for p in s.provinces:
+		owned += int(p.owner == CLANS)
+	assert_eq(int(TurnResolver.income_of(moot, CLANS).total), int(TurnResolver.income_of(lodges, CLANS).total) + owned, "Hearth-Right: a gold for every province")

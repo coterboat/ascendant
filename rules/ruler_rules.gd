@@ -802,9 +802,18 @@ static func mandates(state: GameState, faction_id: String) -> Array:
 
 
 static func has_mandate(state: GameState, faction_id: String, mandate_id: String) -> bool:
-	if mandates(state, faction_id).has(mandate_id):
-		return true
-	return DeepResearch.granted_mandates(state, faction_id).has(mandate_id)  # 12-22: a mandate's rule by research (King's Highways)
+	return mandates_in_force(state, faction_id).has(mandate_id)
+
+
+## 12-22 (Research: Deep): the mandates whose rules work for the faction: the ones it owns, then the ones a deep node gives it
+## the rule of without the mandate (King's Highways: King's Roads; the King's Own: Drilled Ranks). Every rule that asks "does
+## this mandate's rule apply" reads this; mandates() stays what the faction owns (the build, the sacrifice list, kept power).
+static func mandates_in_force(state: GameState, faction_id: String) -> Array:
+	var out := mandates(state, faction_id)
+	for mid in DeepResearch.granted_mandates(state, faction_id):
+		if not out.has(mid):
+			out.append(mid)
+	return out
 
 
 ## The name of the faction's current ruler ("King Corvane I"), or "" without one.
@@ -981,7 +990,7 @@ static func unit_stats(state: GameState, faction_id: String, unit_type_id: Strin
 		return {"ok": false}
 	var base := {"hp": ut.hp, "attack": ut.attack, "defense": ut.defense, "cost": ut.cost, "morale": ut.morale}
 	var mods := {"hp": [], "attack": [], "defense": [], "cost": price_mods(state, faction_id, ut), "morale": []}
-	for mid in mandates(state, faction_id):
+	for mid in mandates_in_force(state, faction_id):
 		var md := mandate_data(mid)
 		if not ut.is_commander:
 			var bonus: Dictionary = md.get("units", {})
@@ -1029,7 +1038,7 @@ static func battle_effects(state: GameState, faction_id: String) -> Dictionary:
 		"wounded_attack_key": "", "iron_discipline": false, "feast_of_victory": false}
 	if state == null:
 		return out
-	for mid in mandates(state, faction_id):
+	for mid in mandates_in_force(state, faction_id):
 		var md := mandate_data(mid)
 		if not BATTLE_AREAS.has(String(md.get("area", ""))):
 			continue
@@ -1111,7 +1120,7 @@ static func price_mods(state: GameState, faction_id: String, ut: UnitType) -> Ar
 	var out := []
 	if ut == null:
 		return out
-	for mid in mandates(state, faction_id):
+	for mid in mandates_in_force(state, faction_id):
 		var md := mandate_data(mid)
 		var divisor := int(md.get("recruit_divisor", 0))
 		if divisor > 0:
@@ -1590,7 +1599,7 @@ static func unit_max_hp(state: GameState, unit: Unit) -> int:
 	var hp := unit.type.hp
 	if unit.type.is_commander or unit.type.is_ruler or unit.type.summoned:  # M5-5: mandates and paths skip summoned creatures
 		return hp
-	for mid in mandates(state, unit.owner):
+	for mid in mandates_in_force(state, unit.owner):
 		hp += int(mandate_data(mid).get("units", {}).get("hp", 0))
 	hp += AscensionRules.unit_hp_bonus(state, unit.owner, unit.type)  # M4: Drillyard, Boar Hide, ... (0 without paths)
 	return hp

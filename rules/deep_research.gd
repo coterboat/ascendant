@@ -20,6 +20,10 @@ class_name DeepResearch
 
 const KIND_PREFIX := "deep_"
 
+## A bench lever, never set by the game: when not empty, only these factions research their deep trees in a deep game, so one
+## faction's tree can be measured against the others' trees of today (tools/autoplay/research_trace.gd --only).
+static var only_factions: Array = []
+
 static var _by_id := {}
 static var _granted := {}
 
@@ -36,7 +40,8 @@ static func tree(faction_id: String) -> Dictionary:
 
 ## True when `faction_id` researches a deep tree in this game: the switch is on, the game has paths, and the faction has one.
 static func is_deep(state: GameState, faction_id: String) -> bool:
-	return state != null and state.deep_research and state.paths and has_tree(faction_id)
+	return state != null and state.deep_research and state.paths and has_tree(faction_id) \
+		and (only_factions.is_empty() or only_factions.has(faction_id))
 
 
 static func _index() -> void:
@@ -403,6 +408,8 @@ static func fort_recruits(state: GameState, faction_id: String, level: int) -> i
 	if has_effect(state, faction_id, "fort_recruits_as_next"):
 		base = PaceData.recruits(state.pace, mini(level + 1, FortData.MAX_LEVEL))
 	base += effect_sum(state, faction_id, "fort_recruits")
+	if level == 1:
+		base += effect_sum(state, faction_id, "palisade_recruits")
 	if level >= 2:
 		base += effect_sum(state, faction_id, "keep_recruits")
 	return base
@@ -534,20 +541,73 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 	return parts
 
 
+# --- spoils (the research phase) ------------------------------------------------------------------
+
+## Under fog, how far an army of `faction_id` sees at least (Crows and Runners), or `fallback`.
+static func army_sight(state: GameState, faction_id: String, fallback: int) -> int:
+	return maxi(fallback, effect_max(state, faction_id, "army_sight")) if is_deep(state, faction_id) else fallback
+
+
+## The research `faction_id` takes from this turn's `events` by its own source, where that is a source paid by deeds (the
+## Clans' Trophies): for every battle it won against a rival's army, per_kill for each enemy unit lost, at most cap a battle;
+## and for every rival's fort it captured, fort. Trophy Poles multiplies it. Battles against the Free Holds or a levy pay
+## nothing. Returns {"research", "battles", "units", "forts", "name"} ({} when there is nothing).
+static func spoils(state: GameState, faction_id: String, events: Array) -> Dictionary:
+	var own: Dictionary = DeepPathData.OWN.get(faction_id, {})
+	if not is_deep(state, faction_id) or not own.has("per_kill"):
+		return {}
+	var factor := maxi(1, effect_max(state, faction_id, "trophy_factor"))
+	var out := {"research": 0, "battles": 0, "units": 0, "forts": 0, "name": String(own.name)}
+	for e in events:
+		var type := String(e.get("type", ""))
+		var fids: Array = e.get("factions", [])
+		var n: Dictionary = e.get("numbers", {})
+		if (type == "battle" or type == "border_battle") and String(n.get("winner", "")) == faction_id:
+			var rival := false
+			for other in fids:
+				if String(other) != faction_id and state.find_faction(String(other)) != null and not IndependentData.is_independent(String(other)):
+					rival = true
+			if e.get("armies", []).any(func(aid): return DefenseData.is_levy(String(aid))):
+				rival = false
+			var lost := int(n.get("units_lost", 0))
+			if rival and lost > 0:
+				out.battles += 1
+				out.units += lost
+				out.research += mini(int(own.cap), lost * int(own.per_kill)) * factor
+		elif type == "captured" and not fids.is_empty() and String(fids[0]) == faction_id and fids.size() > 1 \
+				and int(n.get("fort_level", 0)) > 0 and not IndependentData.is_independent(String(fids[1])):
+			out.forts += 1
+			out.research += int(own.fort) * factor
+	return out if int(out.research) > 0 else {}
+
+
+## "Trophies: the Thornmane Clans took 7 research from 2 battles won (9 enemy units lost) and a fort taken."
+static func spoils_text(state: GameState, faction_id: String, info: Dictionary) -> String:
+	var bits := []
+	if int(info.battles) > 0:
+		bits.append("%d %s won (%d enemy %s lost)" % [int(info.battles), "battle" if int(info.battles) == 1 else "battles",
+			int(info.units), "unit" if int(info.units) == 1 else "units"])
+	if int(info.forts) > 0:
+		bits.append("%s taken" % ("a fort" if int(info.forts) == 1 else "%d forts" % int(info.forts)))
+	return "%s: the %s took %d research from %s." % [String(info.name), state.find_faction(faction_id).faction_name, int(info.research),
+		" and ".join(bits)]
+
+
 # --- mending (the research phase) -----------------------------------------------------------------
 
 ## The mending nodes' healing for `faction_id` this turn, applied in place: wounded regular units heal max hp / n in a fort of
 ## the faction's, max hp / n elsewhere on its land, and with Hospitallers max hp / n wherever an army stands that fought no
-## battle this turn (`fought`: {army id: true}); the best share that applies, at least 1 hit point, never above the maximum.
+## battle this turn (`fought`: {army id: true}); with Lick Wounds max hp / n in an army that won one (`won`); the best share that applies, at least 1 hit point, never above the maximum.
 ## Cursed fighters heal from nothing (MagicRules.can_heal). Returns {"fighters", "total", "provinces", "armies", "names", "healed"} ({}
 ## when the faction has no mending node).
-static func heal_step(state: GameState, faction_id: String, fought: Dictionary) -> Dictionary:
+static func heal_step(state: GameState, faction_id: String, fought: Dictionary, won: Dictionary = {}) -> Dictionary:
 	if not is_deep(state, faction_id):
 		return {}
 	var fort_div := effect_min(state, faction_id, "heal_fort_div")
 	var land_div := effect_min(state, faction_id, "heal_land_div")
 	var idle_div := effect_min(state, faction_id, "heal_idle_div")
-	if fort_div <= 0 and land_div <= 0 and idle_div <= 0:
+	var win_div := effect_min(state, faction_id, "heal_win_div")
+	if fort_div <= 0 and land_div <= 0 and idle_div <= 0 and win_div <= 0:
 		return {}
 	var out := {"fighters": 0, "total": 0, "provinces": [], "armies": [], "names": [], "healed": []}
 	var sorted: Array = state.armies.duplicate()
@@ -563,6 +623,8 @@ static func heal_step(state: GameState, faction_id: String, fought: Dictionary) 
 			div = fort_div if p.has_fort and fort_div > 0 else land_div
 		if idle_div > 0 and not fought.has(a.id) and (div <= 0 or idle_div < div):
 			div = idle_div
+		if win_div > 0 and won.has(a.id) and (div <= 0 or win_div < div):
+			div = win_div
 		if div <= 0:
 			continue
 		for u in a.units:
@@ -588,7 +650,7 @@ static func heal_step(state: GameState, faction_id: String, fought: Dictionary) 
 ## "Field Surgeons: 5 wounded units of the Aurel Crown healed 9 hit points at Crownkeep and Stonegate."
 static func healed_text(state: GameState, faction_id: String, info: Dictionary) -> String:
 	var names := []
-	for key in ["heal_fort_div", "heal_idle_div"]:
+	for key in ["heal_fort_div", "heal_idle_div", "heal_win_div"]:
 		var nid := effect_node(state, faction_id, key)
 		if not nid.is_empty():
 			names.append(String(node(nid).name))

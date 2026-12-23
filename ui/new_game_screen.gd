@@ -201,7 +201,7 @@ var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any ga
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
-var research_picker: OptionButton  # 12-22: "Research: Today's" or "Research: Deep" (DeepResearch); today's unless picked
+var research_picker: OptionButton  # 12-22: "Research: Short" (today's tree) or "Research: Deep" (DeepResearch); Short unless picked
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -1358,11 +1358,11 @@ func _build() -> void:
 	# 12-22 (docs/design-notes/tech-trees-1222.md): the research tree, beside the pace. Today's unless Deep is picked.
 	research_picker = OptionButton.new()
 	research_picker.name = "ResearchPicker"
-	research_picker.add_theme_font_size_override("font_size", 16)
-	research_picker.add_item("Research: Today's")
+	research_picker.add_theme_font_size_override("font_size", 14)
+	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
 	research_picker.add_item("Research: Deep")
 	research_picker.select(0)
-	research_picker.tooltip_text = CodexLink.with_link("Today's: the path and the Magic tab as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.", "deep_research")
+	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.", "deep_research")
 	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
 	research_picker.item_selected.connect(func(_i): _refresh())
 	seed_row.add_child(research_picker)

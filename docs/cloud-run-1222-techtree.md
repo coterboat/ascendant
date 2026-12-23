@@ -36,7 +36,7 @@ The choices are at the top of the design note (eleven, each with my pick and its
 
 ## The build
 
-**The switch.** New game screen, on the seed's row beside the pace: "Research: Today's" or "Research: Deep". Today's unless
+**The switch.** New game screen, on the seed's row beside the pace: "Research: Short" (today's tree) or "Research: Deep". Short unless
 picked, so tonight's game is untouched. A game carries its own flag (`GameState.deep_research`, saved only when true); every older
 save, replay and fixture plays today's tree. From the command line: `-- --deep-research`. For the bench:
 `ASCENDANT_RESEARCH=deep`, or `research_trace.gd -- --deep`.
