@@ -393,7 +393,7 @@ func _plan(s: GameState, fid: String) -> Array:
 func test_the_computer_raises_a_threatened_province_and_not_a_safe_one() -> void:
 	var s := _game()
 	assert_true(_plan(s, CROWN).filter(func(o): return o is DefendOrder).is_empty(), "no enemy near: nothing raised")
-	_own(s, "westwatch", CROWN, 1)
+	_own(s, "westwatch", CROWN, DefenseData.CAP - 1)  # one more makes a levy a lone raider can't be sure of
 	var raiders := _army(s, CLANS, "stonegate", 1)
 	var raises := _plan(s, CROWN).filter(func(o): return o is DefendOrder)
 	assert_false(raises.is_empty(), "an enemy army next to land no army holds")
