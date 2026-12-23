@@ -456,7 +456,7 @@ func _deep_tree(own: bool) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "DeepTree"
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 4)
 	var view := PathView.view_state(state, showing_fid, orders) if own else state
 	var who := _label(box, DeepResearch.identity_line(view, showing_fid) if own else _their_identity(), 17, UiPalette.GILT)
 	who.name = "Identity"
@@ -470,14 +470,14 @@ func _deep_tree(own: bool) -> VBoxContainer:
 		style.border_color = tint if bool(row.sworn) else Color(tint, 0.35)
 		style.set_border_width_all(2 if bool(row.sworn) else 1)
 		style.set_corner_radius_all(6)
-		style.set_content_margin_all(5)
+		style.set_content_margin_all(3)
 		band.add_theme_stylebox_override("panel", style)
 		box.add_child(band)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 6)
 		band.add_child(line)
 		var head := VBoxContainer.new()
-		head.custom_minimum_size = Vector2(132, 0)
+		head.custom_minimum_size = Vector2(112, 0)
 		head.add_theme_constant_override("separation", 0)
 		line.add_child(head)
 		var title := _label(head, RulerRules._cap(String(row.title)), 15, UiPalette.TEXT_PRIMARY)
@@ -487,6 +487,13 @@ func _deep_tree(own: bool) -> VBoxContainer:
 		var sub := _label(head, ("You are %s" % String(row.identity)) if bool(row.sworn) else String(row.identity), 12,
 			UiPalette.GILT if bool(row.sworn) else UiPalette.TEXT_SECONDARY)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var opens := 0
+		for c in row.cards:
+			opens = maxi(opens, int(c.get("opens_breadth", 0)))
+		if opens > 0:  # Breadth is said where it is paid: on the road that would be opened
+			var mark := _label(head, "Opening it: +%d to all" % opens, 11, UiPalette.GILT)
+			mark.name = "Breadth"
+			_tip(mark, "Breadth", "Every road you open beyond your first adds %d to the price of everything you research after it." % opens, "deep_research")
 		for c in row.cards:
 			line.add_child(_deep_card(c, own))
 	return box
@@ -508,27 +515,27 @@ func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
 	panel.set_meta("node", nid)
 	panel.set_meta("state", st)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(150, 0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = UiPalette.PANEL_RAISED if st != AscensionRules.CLOSED else UiPalette.PANEL_BG
 	var accent: Color = STATE_COLOURS.get(st, UiPalette.PANEL_BORDER)
 	style.border_color = accent
 	style.set_border_width_all(3 if st == AscensionRules.RESEARCHING or bool(c.get("is_deep_oath", false)) else 1)
 	style.set_corner_radius_all(5)
-	style.set_content_margin_all(5)
+	style.set_content_margin_all(4)
 	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(140, 76)
 	if st == AscensionRules.CLOSED:
 		panel.modulate = Color(1, 1, 1, 0.5)
 	var hover := "%s\n\n%s%s" % [String(c.detail), String(c.state_line), ("\n" + String(c.reason)) if not String(c.reason).is_empty() else ""]
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	panel.add_child(box)
-	var name_label := _label(box, String(c.name), 14, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED else UiPalette.TEXT_DISABLED)
+	var name_label := _label(box, String(c.name), 13, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED else UiPalette.TEXT_DISABLED)
 	name_label.name = "Name"
 	name_label.clip_text = true
 	name_label.tooltip_text = TooltipText.plain("%s (%s)" % [String(c.name), String(c.kind_name)], hover)
 	CodexLink.attach(name_label, String(c.codex), codex_requested.emit)
-	var effect := _label(box, String(c.get("short", c.effect)), 12, UiPalette.TEXT_SECONDARY)
+	var effect := _label(box, String(c.get("short", c.effect)), 11, UiPalette.TEXT_SECONDARY)
 	effect.name = "Effect"
 	effect.clip_text = true
 	effect.tooltip_text = TooltipText.plain(String(c.name), hover)
@@ -537,17 +544,12 @@ func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
 	var words := "Done" if st == AscensionRules.RESEARCHED else ("Closed" if st == AscensionRules.CLOSED else "%d" % int(c.cost))
 	if st == AscensionRules.RESEARCHING:
 		words = "%d · researching" % int(c.cost)
-	elif bool(c.can_research) and int(c.eta) > 0:
-		words = "%d · %s" % [int(c.cost), PathView.eta_short(int(c.eta))]
-	if int(c.get("opens_breadth", 0)) > 0 and st != AscensionRules.RESEARCHED and st != AscensionRules.CLOSED:
-		words += " · +%d to all" % int(c.opens_breadth)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 4)
+	foot.add_theme_constant_override("separation", 3)
 	box.add_child(foot)
 	var number := _label(foot, words, 12, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY))
 	number.name = "Numbers"
 	number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	number.clip_text = true
 	number.set_meta("breakdown", c.breakdown)
 	number.tooltip_text = TooltipText.from_breakdown(c.breakdown)
 	CodexLink.attach(number, "deep_research", codex_requested.emit)
@@ -558,7 +560,8 @@ func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
 			buttons[nid] = b
 		var q := _queue_button(c)
 		if q != null:
-			q.add_theme_font_size_override("font_size", 12)
+			q.add_theme_font_size_override("font_size", 11)
+			q.custom_minimum_size = Vector2(0, 20)
 			q.text = "Queue" if String(q.text).begins_with("Queue") else String(q.text)
 			foot.add_child(q)
 			queue_buttons[nid] = q
@@ -575,7 +578,8 @@ func _deep_button(c: Dictionary) -> Button:
 	var b := Button.new()
 	b.name = "Action"
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_font_size_override("font_size", 11)
+	b.custom_minimum_size = Vector2(0, 20)
 	b.text = "Swear" if bool(c.get("is_deep_oath", false)) else "Research"
 	b.tooltip_text = TooltipText.plain("%s %s" % [b.text, String(c.name)], "Makes it your research target: %s %s" % [
 		String(Forecast.research(state, viewer_fid, orders, nid).get("text", "")), RulesCodex.text("research_order")])

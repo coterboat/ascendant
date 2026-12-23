@@ -32,11 +32,12 @@ Each is a choice, my pick, and how to undo it. Read "The design in one page" fir
 6. **Blood Levy moves from the Clans' Oath to the first step of the Blood Road,** and the Crown's Market Charters stays a first
    step but only on the Road of Writs. Reason: tonight's benches showed the Crown is paid by its first nodes and the others by
    their Oath, so every slower tree handed the Crown the game. In this tree every road's first step pays in its faction's own way.
-7. **The Great Charter gives a free mandate.** The Chartered Crown's big step is one mandate at no cost in ruler power. It ties
-   research to the ruler system; it also makes one build's sacrifice cheaper. *If you dislike research touching mandates:* it
-   becomes "+1 kept power for your ruler" or a plain economy rule.
-8. **King's Highways is King's Roads by research.** A Crown whose ruler already paid for the mandate gets the step free. *Other
-   choice:* a different step there (Muster Rolls: forts take one more recruit).
+7. **The Great Charter gives the ruler 3 kept power.** The Chartered Crown's big step hands strength back to the ruler: keep it
+   (a stronger ruler in person) or spend it on a mandate by sacrifice. It ties research to the ruler system. I first wrote it as
+   "one mandate free"; kept power says the same thing in the game's own coin and leaves the choice to you. *If you dislike research
+   touching ruler power:* it becomes a plain economy rule.
+8. **Two Crown steps give a mandate's rule by research:** King's Highways (King's Roads) and the Marches' Height, the King's Own
+   (Drilled Ranks). A Crown whose ruler already paid for the mandate gets the step free. *Other choice:* different steps there.
 9. **No random hand of options.** Age of Wonders and Old World draw you a few options at a time. I kept the whole tree visible:
    ten picks a game is too few for a shuffled hand to feel fair, and the research queue you asked for needs to see ahead. The draw
    comes back in one place only, as a find: the first time you take a lore site you pick one of three boons (proposed, not built).
@@ -245,12 +246,12 @@ a need answered in the Common Lore is cheap for that faction; one answered deep 
 | **command** (how many commanders, how big an army) | Common Lore: three before the price rises. Road of Writs' Height: never dearer, +2 units | Common Lore: the same. Moot Road: commanders bring troops, recruit where they stand, cost half | Common Lore: the same. Lamp Road: every commander keeps the flame at 1 |
 | **watch** (scouting, fog) | Common Lore: **Beacon Towers**, forts see two out and warn a turn ahead | Common Lore: **Crows and Runners**, armies see two out | Common Lore: **Window-Lights**, sees out of the Wake |
 | **movement** | Road of Writs: King's Highways (two provinces inside own land) | Grove Road: Forest Stride. Raid Road: the Great Raid (two provinces *into* enemy land) | Lamp Road: the Lit Way (harbour to harbour) |
-| **forts and levies** | Road of Marches: cheap palisades, citadels, +3 walls, double siege damage. Road of Writs: Watch to 5. Forge Road: cheap rams | Moot Road: War Lodges (recruit with no fort). *Never builds better walls.* Raid Road: paid for the forts it takes | Lamp Road: forts light the land around them. *No wall or siege step at all.* |
+| **forts and levies** | Road of Marches: palisades for 10 gold, captured forts work at once, forts recruit a level up. Road of Writs: forts pay tolls, Watch to 3. Forge Road: cheap rams | Moot Road: War Lodges (recruit with no fort). *Never builds better walls.* Raid Road: paid for the forts it takes | Lamp Road: forts light the land around them. *No wall or siege step at all.* |
 | **economy** | plains (Market Charters), hills (Deep Mines), the capital (Tithe of Light), a quiet interior (the King's Peace) | forests (Bounty), every province (Hearth-Right), and gold from fighting: capture gold, Red Tithe, Plunder Rights | the Wake pays instead of costing (Meadow Wake); otherwise none: its economy is bodies |
 
 **What one faction has that another can never get:**
 
-- **Only the Crown:** research from buildings; citadels beyond the capital; a free mandate; healing by standing in a fort.
+- **Only the Crown:** research from buildings; forts that recruit a level up; kept power for its ruler; healing by standing in a fort.
 - **Only the Clans:** research and gold from winning battles; healing by winning; a strike two provinces deep into enemy land;
   recruits with no fort and from every commander.
 - **Only the Candlewake:** anything to do with flame, harbours, the Wake and the risen; research from the land's dead; an army
@@ -269,8 +270,8 @@ For each road: what you do differently on turns 10, 20 and 30, what it is strong
 |---|---|---|---|---|---|---|---|
 | **the Dawn Road** | the Dawn Crown | You have Sunlance and Adepts in every army, and your armies do not go home to heal: they rest a turn where they stand | Celestial Host: Sunspears hold, Seraphs reach the enemy's back rank, and you fight on your own land where the wounded mend | Sunburst opens every big battle; three armies rotate through the front | attrition: the Blood Clans, the Red Wake's chained fights | an Iron Crown or a fort line: you have no siege craft and no heavy troops | Writs (gold for a caster host), Marches (Drillyard for the Sunspears) |
 | **the Forge Road** | the Iron Crown | Cheap Knights; you take the hills first | Living Iron: few armies of Iron Knights and a Colossus, healed to full in any fort, with cheap rams | Bastion raises a fort where you stand; you grind forward fort by fort | anything that must break your line: the Moot Clans, the Long Procession | being outrun: the Raiding Clans, the Lamplit; few armies cannot be everywhere | Marches (forts to heal in), Writs (roads for few armies) |
-| **the Road of Writs** | the Chartered Crown | Rich plains, armies moving two provinces by road, a Watch in every province | The King's Peace pays for a quiet interior; the Great Charter gives a mandate free | More commanders and bigger armies than anyone, bought with gold; no magic of your own | slow builders; anyone who lets you sit rich: the Golden Wake, the Thorn Clans | raiders: one enemy army at the border switches the King's Peace off; a caster host | Dawn (Sunlance for the big armies), Marches (walls round the gold) |
-| **the Road of Marches** | the Marcher Crown | A palisade goes up the turn after you take a province | March Law: captured forts work at once and captured land has a Watch; you never lose ground | Citadels on the border, and sieges at double speed: you break forts nobody else can | fort-holders and turtles: the Iron Crown, the Golden Wake | open war in the field: you have paid for stone, not for troops | Forge (rams), Writs (gold for the stone) |
+| **the Road of Writs** | the Chartered Crown | Rich plains, armies moving two provinces by road, forts that pay tolls | The King's Peace pays for a quiet interior; the Great Charter gives the ruler 3 kept power | More commanders and bigger armies than anyone, bought with gold; no magic of your own | slow builders; anyone who lets you sit rich: the Golden Wake, the Thorn Clans | raiders: one enemy army at the border switches the King's Peace off; a caster host | Dawn (Sunlance for the big armies), Marches (walls round the gold) |
+| **the Road of Marches** | the Marcher Crown | A palisade for 10 gold in every province you take | March Law: captured forts work at once and captured land has a Watch; the Ring of Keeps makes every palisade recruit as a keep | The King's Own: every blow lands more often; a border of forts that each raise an army | fort-holders and turtles: the Iron Crown, the Golden Wake | open war in the field: you have paid for stone, not for troops | Forge (rams), Writs (gold for the stone) |
 
 ### Thornmane Clans
 
@@ -411,7 +412,7 @@ Their own source of research: **Scriptoria: every keep and citadel you hold yiel
 | **Field Surgeons** | Common Lore (mending) | 20 | Your wounded heal a quarter of their hit points each turn in a fort of yours (a tenth without this), and a tenth anywhere else on your own land. *(new rule)* | none: open to every road | nothing |
 | **Quartermasters** | Common Lore (supply) | 20 | Troops standing in your forts cost no upkeep, and every fort takes 1 more recruit a turn. *(grows another lane's system)* | none: open to every road | nothing |
 | **Captains' Commissions** | Common Lore (command) | 20 | Three commanders before the price rises (two without this), and a Banneret can be hired at a palisade. *(grows another lane's system)* | none: open to every road | nothing |
-| **Beacon Towers** | Common Lore (watch) | 20 | Each fort of yours sees two provinces out, and you are told the turn before when an army can reach a province of yours. *(new rule)* | none: open to every road | nothing |
+| **Beacon Towers** | Common Lore (watch) | 20 | Under fog of war, every province you own sees two provinces out (one without this). *(new rule)* | none: open to every road | nothing |
 | **Dawn Chapels** | Opening (I) | 20 | Teaches Sunlance. Sunstone Adepts can be recruited. | the Dawn Road (the Dawn Crown) | nothing |
 | **The Dawn Office** | Work (II) | 35 | Teaches the ritual Dawn Blessing: one army heals every turn while it lasts. | the Dawn Road (the Dawn Crown) | nothing |
 | **Hospitallers** | Work (II) | 35 | An army of yours that fought no battle this turn heals a tenth of its hit points wherever it stands, on enemy land too. *(new rule)* | the Dawn Road (the Dawn Crown) | nothing |
@@ -420,22 +421,22 @@ Their own source of research: **Scriptoria: every keep and citadel you hold yiel
 | **The Noon Choir** | Height (III) | 90 | Teaches the greater working Sunburst, and every caster of yours gains Sun Mastery. | the Dawn Road (the Dawn Crown) | swearing any other Oath |
 | **Remount Stables** | Opening (I) | 20 | Knights cost 4 gold less. | the Forge Road (the Iron Crown) | nothing |
 | **Wardens of Law** | Work (II) | 35 | Teaches Shield of Law. Sunstone Adepts can be recruited. | the Forge Road (the Iron Crown) | nothing |
-| **Siege Foundry** | Work (II) | 35 | Siege Rams cost 10 gold (18 without this), and a ram counts for every 3 troops beside it (5 without this). *(new rule)* | the Forge Road (the Iron Crown) | nothing |
+| **Siege Foundry** | Work (II) | 35 | Siege Rams cost 8 gold (18 without this). *(new rule)* | the Forge Road (the Iron Crown) | nothing |
 | **Oath of the Forge** | Oath | 30 | Swears the Forge Road. Deep Mines: every hills province you own earns 4 more gold. | the Forge Road (the Iron Crown) | swearing any other Oath; swearing it closes the Oath, Becoming and Height of the Dawn Road, the Road of Writs, the Road of Marches |
 | **Living Iron** | Becoming | 60 | Your people change: Knights become Iron Knights, the Iron Colossus joins the roster, and your wounded in your forts heal to full each turn (the Forges). | the Forge Road (the Iron Crown) | swearing any other Oath |
 | **The Iron Law** | Height (III) | 90 | Teaches the ritual Sanctum Ward and the greater working Bastion, and every caster of yours gains Law Mastery. | the Forge Road (the Iron Crown) | swearing any other Oath |
 | **Market Charters** | Opening (I) | 20 | Every plains province you own earns 2 more gold. | the Road of Writs (the Chartered Crown) | nothing |
-| **King's Highways** | Work (II) | 35 | Your armies can move two provinces in a turn inside your own land. Free if your ruler already holds King's Roads. | the Road of Writs (the Chartered Crown) | nothing |
-| **Watch Rolls** | Work (II) | 35 | The Watch in your provinces grows to 3 by itself and can be raised to 5, and a raise costs 3 gold. *(grows another lane's system)* | the Road of Writs (the Chartered Crown) | nothing |
+| **King's Highways** | Work (II) | 35 | Your armies can move two provinces in a turn inside your own land, as with the mandate King's Roads. Free if your ruler already holds it. | the Road of Writs (the Chartered Crown) | nothing |
+| **Watch Rolls** | Work (II) | 35 | Every fort of yours earns 3 more gold (tolls), and the Watch in your provinces grows to 3 by itself (2 without this). *(grows another lane's system)* | the Road of Writs (the Chartered Crown) | nothing |
 | **Oath of the Writ** | Oath | 30 | Swears the Road of Writs. The King's Peace: every province you own with no enemy army next to it earns 2 more gold. *(new rule)* | the Road of Writs (the Chartered Crown) | swearing any other Oath; swearing it closes the Oath, Becoming and Height of the Dawn Road, the Forge Road, the Road of Marches |
-| **The Great Charter** | Becoming | 60 | Your people stay as they are, and the realm takes one mandate of your choice at no cost in ruler power. *(new rule)* | the Road of Writs (the Chartered Crown) | swearing any other Oath |
+| **The Great Charter** | Becoming | 60 | Your people stay as they are, and your ruler gains 3 kept power (never above 10): strength for the ruler in person, or a mandate by sacrifice. *(new rule)* | the Road of Writs (the Chartered Crown) | swearing any other Oath |
 | **Lords Lieutenant** | Height (III) | 90 | Commanders never get dearer however many you keep, and each one's army may hold 2 more units. *(grows another lane's system)* | the Road of Writs (the Chartered Crown) | swearing any other Oath |
-| **March Wardens** | Opening (I) | 20 | A palisade costs 20 gold and is built in 1 turn (30 gold and 2 turns without this). *(new rule)* | the Road of Marches (the Marcher Crown) | nothing |
+| **March Wardens** | Opening (I) | 20 | A palisade costs 10 gold (30 without this). *(new rule)* | the Road of Marches (the Marcher Crown) | nothing |
 | **Drillyard** | Work (II) | 35 | Spearmen +3 maximum hit points. | the Road of Marches (the Marcher Crown) | nothing |
 | **Arbalests** | Work (II) | 35 | Crossbowmen +2 attack. | the Road of Marches (the Marcher Crown) | nothing |
 | **Oath of the March** | Oath | 30 | Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after (3 turns without this), and land you capture starts with a Watch of 2. *(new rule)* | the Road of Marches (the Marcher Crown) | swearing any other Oath; swearing it closes the Oath, Becoming and Height of the Dawn Road, the Forge Road, the Road of Writs |
-| **The Ring of Keeps** | Becoming | 60 | Your people stay as they are. A keep can be raised to a citadel (80 gold, 4 turns), and every keep and citadel of yours has 3 more wall strength. *(new rule)* | the Road of Marches (the Marcher Crown) | swearing any other Oath |
-| **The Royal Ordnance** | Height (III) | 90 | Your sieges deal twice their damage each turn, and walls you take stand repaired at once. *(new rule)* | the Road of Marches (the Marcher Crown) | swearing any other Oath |
+| **The Ring of Keeps** | Becoming | 60 | Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does. *(new rule)* | the Road of Marches (the Marcher Crown) | swearing any other Oath |
+| **The King's Own** | Height (III) | 90 | Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. Free if your ruler already holds it. | the Road of Marches (the Marcher Crown) | swearing any other Oath |
 
 ### Thornmane Clans: the Old Ways (28 nodes, 1160 research at list price)
 

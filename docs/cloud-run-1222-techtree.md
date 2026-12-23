@@ -36,4 +36,64 @@ The choices are at the top of the design note (eleven, each with my pick and its
 
 ## The build
 
-(filled in as it lands)
+**The switch.** New game screen, on the seed's row beside the pace: "Research: Today's" or "Research: Deep". Today's unless
+picked, so tonight's game is untouched. A game carries its own flag (`GameState.deep_research`, saved only when true); every older
+save, replay and fixture plays today's tree. From the command line: `-- --deep-research`. For the bench:
+`ASCENDANT_RESEARCH=deep`, or `research_trace.gd -- --deep`.
+
+**One faction at a time.** A faction with a row in `DeepPathData.TREES` researches its deep tree in a deep game; a faction
+without one plays today's path and Magic tab in the same game. Built so far: **the Aurel Crown**.
+
+**How it sits beside today's tree.** A deep node has its own id (`d_crown_...`) and may *grant* nodes of today's tree: the deep
+Oath of the Dawn grants today's `crown_oath_dawn`, Dawn Chapels grants `sunlance`, Celestial Host grants `crown_celestial_host`.
+A granted node is recorded as researched at no price, so every rule, text, picture and announcement of today's node works as it
+does. On a deep tree today's nodes cannot be bought ("Sunlance comes with Dawn Chapels (the Dawn Road) in this game").
+
+**Where things are.**
+- Numbers and every node: `data/deep_paths.gd` (prices by pace, the economy, the Crown's 28 rows).
+- Rules: `rules/deep_research.gd` (node states, the Oath's lock, prices and Breadth, effects, the economy's parts, mending).
+- Hooks: `AscensionRules` (node_data, price, nodes_for, node_state, research_rate, research_step, apply_node),
+  `TurnResolver._research_phase` (the granted nodes' events; `_deep_mending`), `RulerRules` (has_mandate, price_mods, the kept
+  power check), `SiegeRules` (recruit_limit_for, capture_wait, fortify_cost, the commander's fort level), `DefenseRules` (the
+  level a levy grows to, the level captured land starts at), `FogRules.sight_sources`.
+- The computer: `AIPaths.choose_road`, `deep_sequence`, `deep_order_for`; `AIPlayer._plan_research`.
+- Screens: `ResearchPanel._deep_tree` and `_deep_card`, `PathView.deep_rows`, the new game screen's `research_picker`.
+- Codex: "Research: Deep" and a page a road (`road_crown_dawn` ...).
+- Tests: `tests/test_deep_research.gd` (19).
+- Pictures of the panel: `tools/shots/deep_research_shots.gd` makes `panel_1_unsworn.jpg` and `panel_2_iron_crown.jpg` (staged
+  states, the panel alone). What is still wrong in them: a card's short line is cut where it is long ("Sunspears, Seraph");
+  the cards have no art yet; the Magic tab is still there and its eight cards all read "comes with ..." (it should become
+  the spellbook only); the big text block on the right is the old sidebar's.
+
+**The Crown as built, where it differs from the design note's first draft.** The note's tables are updated to the built rows
+except where a row waits on another lane (marked there).
+
+| node | built tonight | waits for |
+|---|---|---|
+| Quartermasters | every fort takes 1 more recruit | upkeep (harvest lane): "troops in forts cost no upkeep" |
+| Captains' Commissions | a Knight Captain costs 10 less and can be hired at a palisade | commanders lane: "three before the price rises", the Banneret |
+| Lords Lieutenant | commanders cost half; keeps and citadels take 2 more recruits | commanders lane: "never dearer", +2 army size |
+| Beacon Towers | your land sees two provinces out | (forts already saw two; the warning a turn ahead is not built) |
+| Watch Rolls | forts earn 3 gold; the Watch grows to 3 | the levy's cap and price are not changed (38 places read them) |
+| Siege Foundry | rams cost 8 | "a ram for every 3 troops" (siege damage is computed in 18 places without a faction) |
+| March Wardens | a palisade costs 10 | "built in one turn" (the build time is read from the level in the same way) |
+| The Ring of Keeps | a palisade recruits as a keep, a keep as a citadel | building citadels, +3 walls |
+| The King's Own (was the Royal Ordnance) | Drilled Ranks' rule by research | double siege damage |
+| The Great Charter | the ruler gains 3 kept power | (was "a free mandate": kept power says it in the game's own coin) |
+
+**The research economy as built** (Crown): capital 5, 1 for every two other provinces, Scriptoria (1 for each keep and citadel),
+2 while the ruler ends the turn in the capital. Not built: lore sites and finds (they need the maps lane's provinces), a caster
+studying (the caster lane).
+
+**The computer.** It draws a road from its build and the land round its capital (weights 1 to 7, every road possible), walks
+Opening, a Work, the Oath, the Becoming, then the mending node, the second Work, the rest of the Common Lore, the Height, and
+then the Openings and Works of the other roads, its pair first. Not built: the two interrupts (mending when wounded, watch when
+raided) and the rival's road as a weight.
+
+### Suite
+
+(filled in when the full run is done)
+
+### Bench
+
+(filled in when the bench is done)

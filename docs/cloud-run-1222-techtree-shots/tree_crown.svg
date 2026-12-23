@@ -27,8 +27,8 @@
 <circle cx="1104" cy="116" r="5" fill="#3f9f4f"/>
 <text x="925" y="123" font-size="12.5" font-weight="bold" fill="#2b2118">Beacon Towers</text>
 <text x="925" y="137" font-size="10.5" fill="#7a6a4a">watch · 20</text>
-<text x="925" y="151.0" font-size="9.6" fill="#3a2f25">Each fort of yours sees two provinces</text>
-<text x="925" y="162.5" font-size="9.6" fill="#3a2f25">out, and you are told the turn befor…</text>
+<text x="925" y="151.0" font-size="9.6" fill="#3a2f25">Under fog of war, every province you</text>
+<text x="925" y="162.5" font-size="9.6" fill="#3a2f25">own sees two provinces out (one…</text>
 <text x="332.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Opening (I)</text>
 <text x="560.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
 <text x="788.0" y="228" font-size="14" text-anchor="middle" fill="#5a4a3a">Work (II)</text>
@@ -109,9 +109,8 @@
 <circle cx="876" cy="400" r="5" fill="#3f9f4f"/>
 <text x="697" y="407" font-size="12.5" font-weight="bold" fill="#2b2118">Siege Foundry</text>
 <text x="697" y="421" font-size="10.5" fill="#7a6a4a">Work · 35</text>
-<text x="697" y="435.0" font-size="9.6" fill="#3a2f25">Siege Rams cost 10 gold (18 without</text>
-<text x="697" y="446.5" font-size="9.6" fill="#3a2f25">this), and a ram counts for every 3</text>
-<text x="697" y="458.0" font-size="9.6" fill="#3a2f25">troops beside it (5 without this).</text>
+<text x="697" y="435.0" font-size="9.6" fill="#3a2f25">Siege Rams cost 8 gold (18 without</text>
+<text x="697" y="446.5" font-size="9.6" fill="#3a2f25">this).</text>
 <line x1="888" y1="434.0" x2="916" y2="434.0" stroke="#6f7f8f" stroke-width="4"/>
 <rect x="916" y="388" width="200" height="92" rx="8" fill="#fff3c9" stroke="#6f7f8f" stroke-width="3"/>
 <circle cx="1104" cy="400" r="5" fill="#8a8a8a"/>
@@ -154,17 +153,18 @@
 <text x="469" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">King&#x27;s Highways</text>
 <text x="469" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
 <text x="469" y="573.0" font-size="9.6" fill="#3a2f25">Your armies can move two provinces in</text>
-<text x="469" y="584.5" font-size="9.6" fill="#3a2f25">a turn inside your own land. Free if</text>
-<text x="469" y="596.0" font-size="9.6" fill="#3a2f25">your ruler already holds King&#x27;s</text>
-<text x="469" y="607.5" font-size="9.6" fill="#3a2f25">Roads.</text>
+<text x="469" y="584.5" font-size="9.6" fill="#3a2f25">a turn inside your own land, as with</text>
+<text x="469" y="596.0" font-size="9.6" fill="#3a2f25">the mandate King&#x27;s Roads. Free if</text>
+<text x="469" y="607.5" font-size="9.6" fill="#3a2f25">your ruler already holds it.</text>
 <line x1="660" y1="572.0" x2="688" y2="572.0" stroke="#3f7fbf" stroke-width="4"/>
 <rect x="688" y="526" width="200" height="92" rx="8" fill="#fffaf0" stroke="#3f7fbf" stroke-width="1.6"/>
 <circle cx="876" cy="538" r="5" fill="#3f6fbf"/>
 <text x="697" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">Watch Rolls</text>
 <text x="697" y="559" font-size="10.5" fill="#7a6a4a">Work · 35</text>
-<text x="697" y="573.0" font-size="9.6" fill="#3a2f25">The Watch in your provinces grows to</text>
-<text x="697" y="584.5" font-size="9.6" fill="#3a2f25">3 by itself and can be raised to 5,</text>
-<text x="697" y="596.0" font-size="9.6" fill="#3a2f25">and a raise costs 3 gold.</text>
+<text x="697" y="573.0" font-size="9.6" fill="#3a2f25">Every fort of yours earns 3 more gold</text>
+<text x="697" y="584.5" font-size="9.6" fill="#3a2f25">(tolls), and the Watch in your</text>
+<text x="697" y="596.0" font-size="9.6" fill="#3a2f25">provinces grows to 3 by itself (2</text>
+<text x="697" y="607.5" font-size="9.6" fill="#3a2f25">without this).</text>
 <line x1="888" y1="572.0" x2="916" y2="572.0" stroke="#3f7fbf" stroke-width="4"/>
 <rect x="916" y="526" width="200" height="92" rx="8" fill="#fff3c9" stroke="#3f7fbf" stroke-width="3"/>
 <circle cx="1104" cy="538" r="5" fill="#3f9f4f"/>
@@ -179,9 +179,10 @@
 <circle cx="1332" cy="538" r="5" fill="#3f9f4f"/>
 <text x="1153" y="545" font-size="12.5" font-weight="bold" fill="#2b2118">The Great Charter</text>
 <text x="1153" y="559" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
-<text x="1153" y="573.0" font-size="9.6" fill="#3a2f25">Your people stay as they are, and the</text>
-<text x="1153" y="584.5" font-size="9.6" fill="#3a2f25">realm takes one mandate of your</text>
-<text x="1153" y="596.0" font-size="9.6" fill="#3a2f25">choice at no cost in ruler power.</text>
+<text x="1153" y="573.0" font-size="9.6" fill="#3a2f25">Your people stay as they are, and</text>
+<text x="1153" y="584.5" font-size="9.6" fill="#3a2f25">your ruler gains 3 kept power (never</text>
+<text x="1153" y="596.0" font-size="9.6" fill="#3a2f25">above 10): strength for the ruler in</text>
+<text x="1153" y="607.5" font-size="9.6" fill="#3a2f25">person, or a mandate by sacrifice.</text>
 <line x1="1344" y1="572.0" x2="1372" y2="572.0" stroke="#3f7fbf" stroke-width="4"/>
 <rect x="1372" y="526" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#3f7fbf" stroke-width="1.6"/>
 <circle cx="1560" cy="538" r="5" fill="#3f6fbf"/>
@@ -198,9 +199,8 @@
 <circle cx="420" cy="676" r="5" fill="#3f9f4f"/>
 <text x="241" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">March Wardens</text>
 <text x="241" y="697" font-size="10.5" fill="#7a6a4a">Opening · 20</text>
-<text x="241" y="711.0" font-size="9.6" fill="#3a2f25">A palisade costs 20 gold and is built</text>
-<text x="241" y="722.5" font-size="9.6" fill="#3a2f25">in 1 turn (30 gold and 2 turns</text>
-<text x="241" y="734.0" font-size="9.6" fill="#3a2f25">without this).</text>
+<text x="241" y="711.0" font-size="9.6" fill="#3a2f25">A palisade costs 10 gold (30 without</text>
+<text x="241" y="722.5" font-size="9.6" fill="#3a2f25">this).</text>
 <line x1="432" y1="710.0" x2="460" y2="710.0" stroke="#a0522d" stroke-width="4"/>
 <rect x="460" y="664" width="200" height="92" rx="8" fill="#fffaf0" stroke="#a0522d" stroke-width="1.6"/>
 <circle cx="648" cy="676" r="5" fill="#8a8a8a"/>
@@ -227,18 +227,19 @@
 <circle cx="1332" cy="676" r="5" fill="#3f9f4f"/>
 <text x="1153" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Ring of Keeps</text>
 <text x="1153" y="697" font-size="10.5" fill="#7a6a4a">Becoming · 60</text>
-<text x="1153" y="711.0" font-size="9.6" fill="#3a2f25">Your people stay as they are. A keep</text>
-<text x="1153" y="722.5" font-size="9.6" fill="#3a2f25">can be raised to a citadel (80 gold,</text>
-<text x="1153" y="734.0" font-size="9.6" fill="#3a2f25">4 turns), and every keep and citadel</text>
-<text x="1153" y="745.5" font-size="9.6" fill="#3a2f25">of yours has 3 more wall strength.</text>
+<text x="1153" y="711.0" font-size="9.6" fill="#3a2f25">Your people stay as they are. A</text>
+<text x="1153" y="722.5" font-size="9.6" fill="#3a2f25">palisade of yours takes recruits as a</text>
+<text x="1153" y="734.0" font-size="9.6" fill="#3a2f25">keep does, and a keep as a citadel</text>
+<text x="1153" y="745.5" font-size="9.6" fill="#3a2f25">does.</text>
 <line x1="1344" y1="710.0" x2="1372" y2="710.0" stroke="#a0522d" stroke-width="4"/>
 <rect x="1372" y="664" width="200" height="92" rx="8" fill="#ffe9a8" stroke="#a0522d" stroke-width="1.6"/>
-<circle cx="1560" cy="676" r="5" fill="#3f9f4f"/>
-<text x="1381" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The Royal Ordnance</text>
+<circle cx="1560" cy="676" r="5" fill="#8a8a8a"/>
+<text x="1381" y="683" font-size="12.5" font-weight="bold" fill="#2b2118">The King&#x27;s Own</text>
 <text x="1381" y="697" font-size="10.5" fill="#7a6a4a">Height · 90</text>
-<text x="1381" y="711.0" font-size="9.6" fill="#3a2f25">Your sieges deal twice their damage</text>
-<text x="1381" y="722.5" font-size="9.6" fill="#3a2f25">each turn, and walls you take stand</text>
-<text x="1381" y="734.0" font-size="9.6" fill="#3a2f25">repaired at once.</text>
+<text x="1381" y="711.0" font-size="9.6" fill="#3a2f25">Your fighters hit 70% of the time at</text>
+<text x="1381" y="722.5" font-size="9.6" fill="#3a2f25">base instead of 60%, as with the</text>
+<text x="1381" y="734.0" font-size="9.6" fill="#3a2f25">mandate Drilled Ranks. Free if your</text>
+<text x="1381" y="745.5" font-size="9.6" fill="#3a2f25">ruler already holds it.</text>
 <text x="40" y="816" font-size="13" fill="#5a4a3a">Prices at Standard pace. Breadth: every road opened beyond your first adds 10 to the price of everything. A typical 40-turn game buys the Common Lore, one road whole and three or four steps of another: 14 of 28.</text>
 <text x="40" y="838" font-size="13" fill="#5a4a3a">Dot: grey = the rule is in the game today, green = a small new rule, blue = grows another lane's system (healing, upkeep, commanders, levies).</text>
 </svg>

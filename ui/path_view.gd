@@ -86,7 +86,7 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	out.detail = String(n.text) if own else their(String(n.text))
 	if out.is_deep_oath:
 		out.detail += " " + DeepResearch.closes_text(fid, nid)
-	var opens := DeepResearch.breadth_if_opened(state, fid, nid) if own else 0
+	var opens := DeepResearch.breadth_if_opened(state, fid, nid) if own and String(n.step) == DeepPathData.OPENING else 0
 	out["opens_breadth"] = opens
 	if opens > 0 and String(out.state) != AscensionRules.RESEARCHED:
 		out.detail += " It opens another road: everything you research after it costs %d more (Breadth)." % opens
@@ -334,6 +334,13 @@ static func route(state: GameState, fid: String, side: String) -> Dictionary:
 ## "Sworn to the Celestial Host (the Oath of the Dawn, turn 5); became it on turn 8." or "No Oath sworn yet."
 static func sworn_text(state: GameState, fid: String, own: bool) -> String:
 	var side := AscensionRules.branch(state, fid)
+	if DeepResearch.is_deep(state, fid):  # 12-22 (Research: Deep): the road sworn, of four
+		var road := DeepResearch.sworn_road(state, fid)
+		if road.is_empty():
+			return "No Oath sworn yet: all four roads are open. One Oath closes the far half of the other three." if own else "No Oath sworn yet."
+		var oath := DeepResearch.road_node(fid, road, DeepPathData.OATH)
+		return "Sworn to %s (%s, turn %d): %s %s." % [String(DeepResearch.road(fid, road).name), AscensionRules.node_name(oath),
+			AscensionRules.researched_turn(state, fid, oath), "you are" if own else "they are", DeepResearch.identity(state, fid)]
 	if side.is_empty():
 		return "No Oath sworn yet: both sides of the fork are open." if own else "No Oath sworn yet."
 	var oath := String(AscensionRules.branch_data(side).get("oath", ""))

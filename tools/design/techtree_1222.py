@@ -53,10 +53,10 @@ TREES = {
             ]),
             road("writ", "the Road of Writs", "the Chartered Crown", "#3f7fbf", "great_work", [
                 ("Market Charters", "Every plains province you own earns 2 more gold.", "today"),
-                ("King's Highways", "Your armies can move two provinces in a turn inside your own land. Free if your ruler already holds King's Roads.", "today"),
-                ("Watch Rolls", "The Watch in your provinces grows to 3 by itself and can be raised to 5, and a raise costs 3 gold.", "hook"),
+                ("King's Highways", "Your armies can move two provinces in a turn inside your own land, as with the mandate King's Roads. Free if your ruler already holds it.", "today"),
+                ("Watch Rolls", "Every fort of yours earns 3 more gold (tolls), and the Watch in your provinces grows to 3 by itself (2 without this).", "hook"),
                 ("Oath of the Writ", "Swears the Road of Writs. The King's Peace: every province you own with no enemy army next to it earns 2 more gold.", "small"),
-                ("The Great Charter", "Your people stay as they are, and the realm takes one mandate of your choice at no cost in ruler power.", "small"),
+                ("The Great Charter", "Your people stay as they are, and your ruler gains 3 kept power (never above 10): strength for the ruler in person, or a mandate by sacrifice.", "small"),
                 ("Lords Lieutenant", "Commanders never get dearer however many you keep, and each one's army may hold 2 more units.", "hook"),
             ]),
             road("march", "the Road of Marches", "the Marcher Crown", "#a0522d", "great_work", [
