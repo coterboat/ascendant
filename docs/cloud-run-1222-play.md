@@ -17,7 +17,7 @@ was merged, what broke and was fixed, what was looked at, and what was not.
 | Province defence (levies) | **off** (the picker starts on "Defence: off") | New game, bottom Rules group: the picker; or `-- --defense` | `rules/defense_rules.gd` `DEFAULT` |
 | Levies that delay a capture ("contested") | **off** | the same picker: "contested" | the game's flag `defense_delay`; the bench: `ASCENDANT_DEFENSE_DELAY=1` |
 | Stronger levies | **off** | the same picker: "strong levies" | the game's flag `defense_strong`; the bench: `ASCENDANT_DEFENSE_STRONG=1` |
-| Neutrals (who holds the unowned land) | **Free Holds**, the game as it ships | New game: the picker beside Independents ("Neutrals: Free Holds / Varied / Shuffled") | `ui/new_game_screen.gd` `NEUTRALS_DEFAULT` |
+| Neutrals (who holds the unowned land) | **Free Holds**, the game as it ships | New game: the picker beside Independents ("Neutrals: Free Holds / Varied / Shuffled / Landmarks") | `ui/new_game_screen.gd` `NEUTRALS_DEFAULT` |
 | Map | **the Twin Isle** (two seats), **Noonfork** (three) | New game: "Map" (Highnoon, 28 provinces, is in the list) | |
 | The Pack Feeds (a Clans army that wins mends a tenth at once) | **on** (the harvest lane's new Clans baseline) | with healing: `-- --healing=off` turns all resting off | `data/mending.gd`: the lever's `"on"` |
 | Levies give no spoils (a diagnosis switch) | **off** | none | the bench: `ASCENDANT_DEFENSE_NOSPOILS=1` |
@@ -205,7 +205,8 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 
 ## HANDOFF (kept current)
 
-- **Head and suite:** the code is 8141ade9 (2940 passed, 0 failed); later commits are logs only. Pictures were retaken on c11f5722
+- **Head and suite:** e589f6b3: **2952 passed, 0 failed in 272 files**, compile check 763 / 0. It is 7db95a85 (code 8141ade9, 2940 / 0)
+  plus the neutrals lane's Landmarks head bb11056b ("Neutrals: Landmarks", a fourth setting of the picker beside Independents; off). Pictures were retaken on c11f5722
   (every lane's final head but the fog fix).
 - **Waiting, not merged:** commanders 21ba583 (the Candlewake's computer gathers its leaderless bands). It arrived after the director
   closed the branch to all but reds; its own check read Noonfork 43 / 37 / 20.
