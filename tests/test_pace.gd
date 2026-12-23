@@ -61,7 +61,8 @@ func test_the_opening_is_the_same_at_every_pace() -> void:
 		assert_eq(PaceData.recruits(pace, 1), PaceData.recruits(PaceData.QUICK, 1))
 
 
-## Slower paces are steeper toward the deep nodes, not uniformly dearer: each kind's price over Quick's grows with its depth.
+## Slower paces are steeper toward the deep nodes, not uniformly dearer: along the path and along a school, each kind's price over
+## Quick's is no less than the kind before it, and the deepest spell is well dearer. Standard leaves the path itself at Quick's prices.
 func test_slower_paces_are_steeper_toward_the_deep_nodes() -> void:
 	var quick: Dictionary = PaceData.PRESETS.quick.research
 	for pace in [PaceData.STANDARD, PaceData.LONG]:
@@ -72,10 +73,12 @@ func test_slower_paces_are_steeper_toward_the_deep_nodes() -> void:
 				var ratio := float(now[key]) / float(quick[key])
 				assert_true(ratio >= last and ratio >= 1.0, "%s: %s costs %.2f of Quick's, no less than the node before it" % [pace, key, ratio])
 				last = ratio
-			assert_true(last > 1.5, "%s: the deepest node of %s is well dearer than Quick's" % [pace, chain])
+		assert_true(float(now.spell_III) / float(quick.spell_III) > 1.5, "%s: the greater working is well dearer than Quick's" % pace)
+		assert_true(PaceData.tree_total(pace) > PaceData.tree_total(PaceData.QUICK))
 		for level in [2, 3]:
 			assert_true(PaceData.recruits(pace, level) <= PaceData.recruits(PaceData.QUICK, level))
 			assert_true(PaceData.recruits(pace, level) > PaceData.recruits(pace, level - 1), "%s: a bigger fort still takes more" % pace)
+	assert_true(PaceData.tree_total(PaceData.LONG) > PaceData.tree_total(PaceData.STANDARD))
 
 
 func test_a_game_without_a_pace_is_quick_and_saves_as_before() -> void:
@@ -108,11 +111,11 @@ func test_a_pace_is_saved_loaded_and_seen_in_a_view() -> void:
 	assert_eq(FogRules.view_state(fog, CROWN).pace, PaceData.LONG, "a player's view plays the game's pace")
 
 
-## Research at Standard: a tier I node is done as soon as at Quick, a tier II node only when the pool holds Standard's price, and
+## Research at Long (whose path is dearer): a tier I node is done as soon as at Quick, a tier II node only when the pool holds Long's price, and
 ## the forecast and the state's reason quote the same price.
 func test_research_costs_what_the_pace_says() -> void:
-	var std := PaceData.PRESETS.standard.research
-	for pace in ["", PaceData.STANDARD]:
+	var std := PaceData.PRESETS.long.research
+	for pace in ["", PaceData.LONG]:
 		var s := _state(pace)
 		var f := s.find_faction(CROWN)
 		var rate := int(AscensionRules.research_rate(s, CROWN).rate)
@@ -139,7 +142,7 @@ func test_research_costs_what_the_pace_says() -> void:
 
 ## The research queue's forecast (the announce lane's) adds up the pace's prices.
 func test_the_research_queue_forecast_reads_the_pace() -> void:
-	for pace in ["", PaceData.STANDARD]:
+	for pace in ["", PaceData.LONG]:
 		var s := _state(pace)
 		AscensionRules.set_target(s, CROWN, "crown_drillyard")
 		AscensionRules.set_queue(s, CROWN, ["crown_arbalests"])

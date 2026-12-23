@@ -2,7 +2,9 @@ class_name PaceData
 ## The pace of play (12-22, docs/cloud-run-1222-pace.md): one table of the numbers that set how fast a game moves, with a preset a
 ## game picks on the new game screen. Same style as data/forts.gd: const dictionaries only. Two levers, each one a player can read:
 ##   research   what a node costs, by its kind. The first picks cost the same at every pace (the opening is as brisk as ever);
-##              the deep nodes cost more, so the last third of the tree is earned.
+##              the deep nodes cost more, so the last third of the tree is earned. Standard keeps the whole path at Quick's
+##              prices and puts the weight on the spells: computer games are decided around turn 12-16, just when the
+##              transformation lands, and a transformation three turns later gave the Crown 58% of 48 games of three (the log).
 ##   recruits   how many recruits a fort takes a turn, by its level (FortData.LEVELS): gold turns into armies through forts,
 ##              so a wide front needs forts, not only a rich capital.
 ## "quick" is the game as it was before paces, number for number (tests/test_pace.gd holds it to PathData, MagicData and
@@ -26,12 +28,12 @@ const PRESETS := {
 			"spell_I": 10, "spell_II": 15, "mastery": 20, "spell_III": 25},
 		"recruits": [0, 2, 4, 8]},
 	"standard": {"name": "Standard",
-		"research": {"tier1": 10, "tier2": 20, "oath": 30, "transformation": 50,
-			"spell_I": 10, "spell_II": 20, "mastery": 30, "spell_III": 45},
+		"research": {"tier1": 10, "tier2": 15, "oath": 20, "transformation": 30,
+			"spell_I": 10, "spell_II": 20, "mastery": 35, "spell_III": 55},
 		"recruits": [0, 2, 3, 5]},
 	"long": {"name": "Long",
-		"research": {"tier1": 10, "tier2": 25, "oath": 40, "transformation": 70,
-			"spell_I": 10, "spell_II": 25, "mastery": 40, "spell_III": 60},
+		"research": {"tier1": 10, "tier2": 20, "oath": 30, "transformation": 50,
+			"spell_I": 10, "spell_II": 25, "mastery": 45, "spell_III": 70},
 		"recruits": [0, 2, 3, 4]},
 }
 
