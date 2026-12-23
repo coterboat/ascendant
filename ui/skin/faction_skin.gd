@@ -177,6 +177,9 @@ static func wear_preview(button: Control, faction_id: String) -> void:
 func apply(faction_id: String) -> void:
 	faction = faction_id if SkinData.has_look(faction_id) else ""
 	still = bool(BattleFx.settings().get("reduced_motion", false))
+	SkinBox.still = still
+	# the pointer wears the look too: the same arrow and hot spot, in the look's material (the system's own on neutral screens)
+	Input.set_custom_mouse_cursor(SkinData.texture(faction, "cursor") if not faction.is_empty() else null, Input.CURSOR_ARROW, SkinData.CURSOR_HOT)
 	_wear_theme(faction)
 	if is_inside_tree():
 		_walk(get_tree().root)
@@ -276,8 +279,9 @@ func _hook_button(b: BaseButton) -> void:
 	b.button_up.connect(_on_button_let_go.bind(b))
 
 
+## The look on now has something that moves (a melting look, or one with a "motion") and the player has not asked for stillness.
 func _melting() -> bool:
-	return not still and not faction.is_empty() and bool(SkinData.look(faction).get("melt", false))
+	return not still and not faction.is_empty() and (bool(SkinData.look(faction).get("melt", false)) or SkinData.look(faction).has("motion"))
 
 
 func _on_button_warm(b: BaseButton, on: bool) -> void:
@@ -294,10 +298,12 @@ func _on_button_warm(b: BaseButton, on: bool) -> void:
 func _on_button_let_go(b: BaseButton) -> void:
 	if not _melting() or not is_instance_valid(b):
 		return
-	var box := b.get_theme_stylebox(&"normal")
-	if box is SkinBox:
-		SkinBox.released[(box as SkinBox).flat.get_instance_id()] = SkinBox.clock_ms
-		_moving.append([b, SkinBox.clock_ms + 750])
+	# whichever of its boxes is drawn next (the pointer is usually still on it)
+	for state in [&"normal", &"hover", &"pressed"]:
+		var box := b.get_theme_stylebox(state)
+		if box is SkinBox:
+			SkinBox.released[(box as SkinBox).flat.get_instance_id()] = SkinBox.clock_ms
+	_moving.append([b, SkinBox.clock_ms + 750])
 
 
 func _on_node_added(node: Node) -> void:
@@ -418,7 +424,7 @@ func _dress_boxes(c: Control) -> void:
 ## A panel that has just come on screen, in a melting look: its wax runs down into place (SkinBox.born_ms), over two thirds of a
 ## second. Nothing under the reduced-motion setting, and nothing in any other look.
 func _on_panel_shown(c: Control) -> void:
-	if still or faction.is_empty() or not is_instance_valid(c) or not c.is_visible_in_tree() or not bool(SkinData.look(faction).get("melt", false)):
+	if not _melting() or not is_instance_valid(c) or not c.is_visible_in_tree():
 		return
 	var box := c.get_theme_stylebox(&"panel") if c.has_theme_stylebox_override(&"panel") else null
 	if box is SkinBox and (box as SkinBox).kind == "tile":

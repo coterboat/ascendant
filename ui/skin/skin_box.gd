@@ -19,6 +19,7 @@ static var clock_ms := 0
 static var melt_ms := 650  # how long a new panel takes to melt into place (a picture tool may slow it)
 static var released := {}  # a flat's instance id -> ms when its button was let go: it is squashed and recovers
 static var clock_override := -1  # a picture tool may hold the clock (ms); -1: the real one
+static var still := false  # the reduced-motion setting: no look draws anything that moves
 static var live := {}  # a flat's instance id -> {"x": 0 to 1 along its foot, "start": ms}: a drop forming there and falling
 var _paint: StyleBoxFlat
 var _quiet: StyleBoxFlat
@@ -79,6 +80,7 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if quiet and not kind.is_empty():
 		_quiet.bg_color = Color(0, 0, 0, clampf(absf(_shade - 1.0) * 0.5, 0.0, 0.2))
 		_quiet.draw(to_canvas_item, rect)
+		_motion(to_canvas_item, rect)
 		return
 	_paint.draw(to_canvas_item, rect)
 	if kind.is_empty():
@@ -112,6 +114,7 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		if edge != null and rect.size.x >= SkinData.EDGE_MIN.x and rect.size.y >= SkinData.EDGE_MIN.y:
 			_nine(to_canvas_item, rect, edge, SkinData.EDGE_MARGIN, flat.bg_color.a)
 			_hang(to_canvas_item, rect, "drip", 8.0, flat.bg_color.a)
+		_motion(to_canvas_item, rect)
 		return
 	if not solid:
 		return
@@ -135,6 +138,65 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		# It hangs on the middle of the top edge, under whatever the panel holds: a little above the panel, the rest inside its margin.
 		var at := Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * SkinData.CREST_OVERHANG)
 		RenderingServer.canvas_item_add_texture_rect(to_canvas_item, Rect2(at, size), crest.get_rid())
+	_motion(to_canvas_item, rect)
+
+
+## What moves in a look that does not melt (the look's "motion"), all of it on a box's edge and none of it over its words:
+## "glint" (the Crown): a pale gleam runs once along the top edge of a panel as it appears and of a button as it is let go, and
+## again every 1.8 s along the button under the pointer. "ember" (the Clans): the bottom edge glows like a coal, flaring as a
+## panel appears or a button is let go and breathing slowly under the pointer. Nothing under the reduced-motion setting.
+func _motion(item: RID, rect: Rect2) -> void:
+	var how := String(SkinData.look(faction).get("motion", ""))
+	if how.is_empty() or still or rect.size.x < 24.0:
+		return
+	var hot := kind == "raised" and absf(_shade - 1.0) > 0.05 and _shade > 0.0
+	var born := clampf(float(clock_ms - born_ms) / 600.0, 0.0, 1.0) if born_ms >= 0 else 1.0
+	var let_go: int = released.get(flat.get_instance_id(), -1)
+	var freed := clampf(float(clock_ms - let_go) / 450.0, 0.0, 1.0) if let_go >= 0 else 1.0
+	var colour: Color = SkinData.look(faction).get("motion_colour", Color(1.0, 0.9, 0.6))
+	var inset := float(maxi(flat.corner_radius_top_left, flat.corner_radius_bottom_left)) * 0.5 + 1.0
+	var x0 := rect.position.x + inset
+	var x1 := rect.end.x - inset
+	if how == "glint":
+		var at := -1.0
+		if born < 1.0:
+			at = born
+		elif freed < 1.0:
+			at = freed
+		elif hot:
+			at = float(clock_ms % 1800) / 600.0
+		if at < 0.0 or at >= 1.0:
+			return
+		var half := clampf(rect.size.x * 0.22, 18.0, 110.0)
+		var mid := lerpf(x0 - half, x1 + half, at * at * (3.0 - 2.0 * at))
+		var a := clampf(mid - half, x0, x1)
+		var m := clampf(mid, x0, x1)
+		var b := clampf(mid + half, x0, x1)
+		var y := rect.position.y
+		var thick := 4.0 if kind == "tile" else 3.0
+		var clear := Color(colour, 0.0)
+		var peak := Color(colour, 1.0)
+		if m > a:
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(a, y), Vector2(m, y), Vector2(m, y + thick), Vector2(a, y + thick)]), PackedColorArray([clear, peak, peak, clear]))
+		if b > m:
+			RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(m, y), Vector2(b, y), Vector2(b, y + thick), Vector2(m, y + thick)]), PackedColorArray([peak, clear, clear, peak]))
+	elif how == "ember":
+		var heat := 0.0
+		if born < 1.0:
+			heat = (1.0 - born) * (1.0 - born) * 0.9
+		elif freed < 1.0:
+			heat = (1.0 - freed) * 0.9
+		if hot:
+			heat = maxf(heat, 0.45 + 0.25 * sin(float(clock_ms) * 0.0045))
+		if heat < 0.02:
+			return
+		var y := rect.end.y
+		var on := Color(colour, heat)
+		var off := Color(colour, 0.0)
+		# the coal itself on the bottom border, and its light a little way below the box
+		RenderingServer.canvas_item_add_rect(item, Rect2(x0, y - 2.0, x1 - x0, 2.0), on)
+		var reach := 6.0 if kind == "tile" else 4.0
+		RenderingServer.canvas_item_add_polygon(item, PackedVector2Array([Vector2(x0, y), Vector2(x1, y), Vector2(x1 - reach, y + reach), Vector2(x0 + reach, y + reach)]), PackedColorArray([Color(colour, heat * 0.5), Color(colour, heat * 0.5), off, off]))
 
 
 ## A melting look's box: no straight frame. A big panel gets its veil, glow and crest as any look's, then (as every button and
