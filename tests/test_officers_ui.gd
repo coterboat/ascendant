@@ -246,3 +246,22 @@ func test_a_ruler_leads_the_unled_army_it_stands_with_and_rides_with_it() -> voi
 	assert_eq(alone.orders.queue_move(ruler.id, to), "")
 	assert_eq(alone.orders.orders().filter(func(o): return o is MoveOrder).size(), 1, "the ruler rides alone when it is the one ordered")
 	alone.free()
+
+
+func test_the_hire_row_says_where_a_hire_goes_and_the_codex_quotes_this_games_prices() -> void:
+	var s := _game(true)
+	var map := _map(s)
+	var section := _open_recruit(map, "crownkeep")
+	assert_eq((_find(section, "HireGoes") as Label).text, "Every army here has a leader: a hire waits here as an army of his own.")
+	map.free()
+	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
+	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
+	var two := _map(s)
+	# the ruler leads the 3rd, so the hire goes to the next unled army, the 4th
+	assert_eq((_find(_open_recruit(two, "crownkeep"), "HireGoes") as Label).text, "A hire will lead the Crown's 4th.")
+	two.free()
+	RulesCodex.shown_officers = true
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 36"), RulesCodex.text("mandate_muster_grounds"))
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Warchief 24"))
+	RulesCodex.shown_officers = false
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 28"))

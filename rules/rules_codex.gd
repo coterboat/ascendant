@@ -1615,6 +1615,10 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 
 
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
+## 12-22: whether the game the screens show plays with hired commanders (GameScreen sets it with shown_factions). Display only.
+static var shown_officers: bool = false
+
+
 static func text(id: String) -> String:
 	return text_for(id, shown_factions, shown_map)
 
@@ -1637,6 +1641,13 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
+	if shown_officers:  # 12-22: in a game with hired commanders the old commanders' prices are the tuned ones
+		for kind in OfficerData.OLD_COSTS:
+			for row in FactionData.rows():
+				if String(row.commander.id) == kind:
+					var was := int(row.commander.cost)
+					var now := int(OfficerData.OLD_COSTS[kind])
+					t = t.replace("%s %d" % [row.commander.name, was - was / 5], "%s %d" % [row.commander.name, now - now / 5])
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t
