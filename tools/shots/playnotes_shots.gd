@@ -160,3 +160,56 @@ func _scene_n11() -> void:
 	await create_timer(1.0).timeout
 	await _shot("after")
 	print("INFO report rows: ", game.session.turn_report_for("kingdom").events.map(func(e): return String(e.get("type", ""))))
+
+
+## Scene n13 (note 13, the storm toggle): the Crown's two armies at the walls of the Clans' keep at Stonegate, a garrison inside.
+## The fort before the toggle is pressed, then after (the storm ordered), then with one army ordered away.
+func _scene_n13() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var fort := st.find_province("stonegate")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2) - 3
+	st.current_turn = 3
+	fort.siege_since = 2
+	st.find_province("westwatch").owner = "kingdom"
+	var mine: Array = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)
+	var first: Army = mine[0]
+	first.location = "stonegate"
+	var second := Army.new()
+	second.id = "kingdom-41"
+	second.owner = "kingdom"
+	second.location = "stonegate"
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	var foe: Army = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	var errors := []
+	if st.deep_copy(errors) == null:
+		print("INFO staged state is not valid: ", errors)
+		return
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_province("stonegate")
+	game.map.dismiss_selection_card()
+	game.map.board.focus_on("stonegate", true, game.map.board.framing_area())
+	await create_timer(4.0).timeout
+	await _shot("off")
+	var ov = game.map.board.overlay
+	var toggle: Button = ov.storm_toggle("stonegate") if ov.has_method("storm_toggle") else null
+	print("INFO toggle ", toggle != null, " text ", toggle.text.replace("\n", " / ") if toggle != null else "")
+	if toggle == null:
+		return
+	await _click(toggle.get_global_rect().get_center())
+	await create_timer(3.0).timeout
+	toggle = ov.storm_toggle("stonegate")
+	print("INFO after click: ", toggle.text.replace("\n", " / "), " orders ", game.map.orders.order_texts().size())
+	await _shot("on")
+	game.map.queue_move(second.id, "westwatch")
+	await create_timer(3.0).timeout
+	toggle = ov.storm_toggle("stonegate")
+	print("INFO one army away: ", toggle.text.replace("\n", " / "))
+	await _shot("one_away")

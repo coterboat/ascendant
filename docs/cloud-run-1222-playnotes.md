@@ -5,12 +5,11 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort).
 - **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
   test battles spread over frames), 2 (army
   markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
-  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
-  toggle over a besieged fort).
+  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane).
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -47,6 +46,32 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 13: the storm toggle over a fort
+
+His words: "When a fort is ready to siege, there should be a big button hanging over the fort that's basically a toggle saying storm at
+the end of this [turn]." And: "that would take all armies that don't have move orders out of the province to automatically go inside and
+attack the fort."
+
+**How storming works today (no rule changed):** a storm is already the FORT's order, not an army's: one `SiegeOrder` for the province, and
+every army of yours there, and every one marching in this turn, takes part. An army you order away keeps its march and is left out. So
+what he asked for is what the rules do; it was reachable only as a "Storm now" tick on an army's card or in the fort panel.
+
+**Built** (`world3d/board_overlay.gd`): one toggle hanging over each fort someone else holds where an army of yours stands, or onto whose
+walls a march of yours is queued. Line one is the state, "Storm at end of turn" or, lit, "Storming at end of turn". Line two is the glance:
+"2 armies · likely win 23/24 · ~4 of 7 fall · walls 3". One click each way, through `MapScreen.set_storm`, the same call as the card's tick,
+so the tray ("1 Storm Stonegate"), the board token, the Plan and the cards agree. Order one of the armies away and it drops out of the
+count and the odds ("1 army · likely loss · ..."); cancel that march and it is back. While the rules refuse a storm the same spot says
+"No storm this turn" with the walls, greyed, and the rules' reason on hover. The odds are worked out while the player rests (note 12's
+pace), never on the click; building the toggle fights nothing.
+
+**The question about other orders:** the only orders that keep an army in the province are a ritual (Cast) and a muster (split, merge);
+neither stops it storming, and the rules count it in. A sally is the garrison's, not the besieger's.
+
+Picture: `13_storm_toggle.jpg` (off, on after one real click, one army ordered away). Tested: `tests/test_storm_toggle.gd` (3 new) and the
+30 plate, board, siege, fort and tray test files. Still wrong: the toggle is on the 3D board only (the 2D map keeps the card's tick); it
+finds a spot clear of the plates but does not grow or shrink with zoom; at the whole-map zoom several besieged forts close together
+would crowd; "storm from turn N" is not said when a storm is refused, only the rules' reason on hover.
 
 ## Note 11: rival armies were not seen to march
 

@@ -189,6 +189,7 @@ func refresh() -> void:
 		_army_sig = sig
 		_build_army_plates()
 	_build_order_marks()
+	_build_storm_toggles()
 	if map.has_method("table"):  # the Table moved a piece (the card grew, the window changed): the tokens find their spots again
 		var hud: Control = map.table()
 		if hud != null and hud.has_signal("layout_changed") and not hud.is_connected("layout_changed", _on_table_layout):
@@ -204,6 +205,168 @@ func refresh() -> void:
 	move_child(_caption, get_child_count() - 1)
 	move_child(_closeup_chip, get_child_count() - 1)
 	queue_redraw()
+
+
+## Playtest note 13 (12-22, the owner): "When a fort is ready to siege, there should be a big button hanging over the fort that's
+## basically a toggle saying storm at the end of this [turn]. And that would take all armies that don't have move orders out of the
+## province to automatically go inside and attack the fort." One toggle over each fort the viewer's armies stand at or are marching
+## onto this turn, set through MapScreen.set_storm: the fort's one storm order, the same the army card's "Storm now" tick and the fort
+## panel set, so the tray, the Plan and the cards agree. The rules already make a storm the fort's, not an army's: every army of yours
+## there, and every one marching in, storms; an army ordered away keeps its march and is left out. While the rules refuse a storm, the
+## same spot says so in a few words (the rules' reason is its hover). Its second line is the glance: who storms, the odds and the
+## walls; the odds are worked out while the player rests (work_one_storm, the quick-odds pace), never on the click.
+const STORM_ON := "Storming at end of turn"
+const STORM_OFF := "Storm at end of turn"
+const STORM_NO := "No storm this turn"
+var _storm_toggles := {}  ## province id -> Button
+var _storm_sig := ""
+var _storm_jobs: Array = []  ## province ids whose toggle still waits for its odds
+var _storm_odds := {}  ## "province|orders" -> the odds words, kept for the turn
+
+
+## The provinces that get a storm toggle now: a fort someone else holds where the viewer has an army, or onto whose walls a march
+## of the viewer's is queued (a march that would besiege).
+func storm_places() -> Array:
+	var map: Control = board.map
+	var out := []
+	if map == null or map.state == null or map.orders == null or _playing or not map.state.sieges:
+		return out
+	var me := String(map.viewing_faction_id)
+	var st: GameState = map.state
+	for p in st.provinces:
+		if p.owner == me or p.fort_level <= 0:
+			continue
+		if st.armies.any(func(a): return a.owner == me and a.location == p.id and not Vision.is_stand_in(a)):
+			out.append(p.id)
+	var list: Array = map.orders.orders()
+	for i in list.size():
+		var pid := String(map.orders.storm_target(i))
+		if not pid.is_empty() and not out.has(pid):
+			out.append(pid)
+	return out
+
+
+func storm_toggle(pid: String) -> Button:
+	return _storm_toggles.get(pid)
+
+
+func _build_storm_toggles() -> void:
+	var map: Control = board.map
+	var places := storm_places()
+	var sig := "%s|%s|%s" % [map.state.get_instance_id() if map.state != null else 0, str(map.orders.orders()) if map.orders != null else "", ",".join(places)]
+	if sig == _storm_sig:
+		return
+	_storm_sig = sig
+	for b in _storm_toggles.values():
+		remove_child(b)
+		(b as Node).queue_free()
+	_storm_toggles.clear()
+	_storm_jobs.clear()
+	for pid in places:
+		var b := Button.new()
+		b.name = "StormToggle_%s" % String(pid).validate_node_name()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.icon = UiIcons.icon("siege", 22)
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_constant_override("h_separation", 8)
+		b.add_theme_color_override("font_pressed_color", UiPalette.GILT)
+		b.add_theme_color_override("icon_pressed_color", UiPalette.GILT)
+		b.add_theme_color_override("icon_normal_color", UiPalette.TEXT_PRIMARY)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var place := String(pid)
+		b.toggled.connect(func(on: bool):
+			board.stop_glide()
+			map.set_storm(place, on))
+		CodexLink.attach(b, "storm", map.request_codex)
+		add_child(b)
+		_storm_toggles[pid] = b
+		_fill_storm_toggle(String(pid))
+		if not _storm_odds.has(_storm_key(String(pid))) and map.orders.storm_check(String(pid)).is_empty():
+			_storm_jobs.append(String(pid))
+	if not _storm_jobs.is_empty():
+		_drain_odds.call_deferred()
+	_dirty = true
+
+
+func _storm_key(pid: String) -> String:
+	var map: Control = board.map
+	return "%d|%s|%s" % [map.state.current_turn, pid, str(map.orders.orders())]
+
+
+## The toggle's words now: its state on the first line, the glance on the second (who storms, the odds once worked out, the walls).
+func _fill_storm_toggle(pid: String) -> void:
+	var b: Button = _storm_toggles.get(pid)
+	var map: Control = board.map
+	if b == null or map.orders == null:
+		return
+	var st: GameState = map.board_state()
+	var p := st.find_province(pid)
+	var on: bool = map.orders.storm_index(pid) >= 0
+	var check: Dictionary = map.orders.storm_check(pid)
+	var me := String(map.viewing_faction_id)
+	var coming := {}
+	for o in map.orders.orders():
+		if o is MoveOrder:
+			coming[o.army_id] = o.to
+	var armies := 0
+	for a in st.armies:
+		if a.owner == me and ((a.location == pid and not coming.has(a.id)) or String(coming.get(a.id, "")) == pid):
+			armies += 1
+	var who := TooltipText.count(armies, "army", "armies")
+	var odds := String(_storm_odds.get(_storm_key(pid), ""))
+	var walls := "walls %d" % p.walls
+	b.set_pressed_no_signal(on)
+	b.disabled = not check.is_empty() and not on
+	if b.disabled:
+		b.text = "%s\n%s" % [STORM_NO, walls]
+		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
+	else:
+		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty()))
+		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance]
+		var what := "On: %s storm %s's walls when the turn ends. Click to wait instead." % [who, p.name] if on \
+			else "Off: your armies besiege %s and its walls drop each turn. Click, and %s storm it when this turn ends." % [p.name, who]
+		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
+			what + " Every army of yours there or marching in takes part; one you order away keeps its march and is left out.")
+	CodexLink.attach(b, "storm", map.request_codex)
+	b.reset_size()
+
+
+## Works out the odds of one waiting storm toggle (the fort's own siege forecast, FortView's, cached) and writes them on it. False
+## when none waits.
+func work_one_storm() -> bool:
+	if _storm_jobs.is_empty():
+		return false
+	var pid := String(_storm_jobs.pop_front())
+	var map: Control = board.map
+	if map == null or map.orders == null or not _storm_toggles.has(pid):
+		return true
+	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
+	var odds: Dictionary = fc.get("storm_odds", {})
+	_storm_odds[_storm_key(pid)] = Forecast.odds_tight(odds) if bool(odds.get("ok", false)) and odds.has("label") else ""
+	_fill_storm_toggle(pid)
+	_dirty = true
+	return true
+
+
+## Each toggle hangs over its fort, clear of the plates placed so far (`taken`, which it joins).
+func _place_storm_toggles(taken: Array) -> void:
+	var t = board.wv.terrain
+	for pid in _storm_toggles:
+		var b: Button = _storm_toggles[pid]
+		if t.index_of(pid) < 0:
+			b.visible = false
+			continue
+		var at: Vector2 = board.project(t.centre_of(pid), 14.0)
+		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
+		var spot := _clear_spot(want, taken)
+		if not spot.has_area():
+			spot = want
+		b.visible = at.x > -9000.0
+		b.position = spot.position.round()
+		taken.append(Rect2(b.position, b.size))
 
 
 ## UX-4 (design/UX_WAR_TABLE.md §3.4): the numbered marks of the viewer's own queued orders, replacing the dashed plate that was over each
@@ -1167,12 +1330,13 @@ func _drain_odds() -> void:
 	if _odds_busy:
 		return
 	_odds_busy = true
-	while not _odds_queue.is_empty() and is_inside_tree():
+	while (not _odds_queue.is_empty() or not _storm_jobs.is_empty()) and is_inside_tree():
 		await get_tree().process_frame
 		if not is_inside_tree():
 			break
 		if odds_may_work(Time.get_ticks_msec()):
-			_work_one_odds()
+			if not work_one_storm():  # a storm toggle's odds first: the player is looking at it
+				_work_one_odds()
 			_odds_worked_ms = Time.get_ticks_msec()
 	_odds_busy = false
 
@@ -1534,6 +1698,7 @@ func _process(_delta: float) -> void:
 			(c as Control).visible = false
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
+	_place_storm_toggles(placed)
 	_taken = blocked.duplicate()  ## UI-CLUTTER: what the Chronicle's markers keep clear of
 	for tok in _order_marks:
 		if (tok as Control).visible:
