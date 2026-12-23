@@ -164,6 +164,14 @@
    "round": 3,
    "prompt": "a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.",
    "aspect": "ar_16_9"
+  },
+  {
+   "id": "candlewake_smokedwax",
+   "type": "texture",
+   "art_style": "Hand-Painted",
+   "block": "T",
+   "round": 4,
+   "prompt": "dark smoked candle wax, molten and half set, deep charcoal brown-black with slow soft swirls and folds, glossy soft highlights where it is thick and darker where it has thinned, a few paler tallow veins."
   }
  ]
 }

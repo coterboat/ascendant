@@ -302,5 +302,13 @@
   "credits": 0.5,
   "prompt": "",
   "when": "2026-12-23 02:24"
+ },
+ {
+  "id": "candlewake_smokedwax",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_smokedwax_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: dark smoked candle wax, molten and half set, deep charcoal brown-black with slow soft swirls and folds, glossy soft highlights where it is thick and darker where it has thinned, a few paler tallow veins.",
+  "when": "2026-12-23 04:31"
  }
 ]

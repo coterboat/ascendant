@@ -69,7 +69,7 @@ func _process(_delta: float) -> void:
 ## What moves in a melting look, and only then: the clock, the few controls being redrawn, and now and then a drop that forms under
 ## one panel on screen and falls. Nothing moves under the reduced-motion setting (Settings, Battles).
 func _move() -> void:
-	var now := Time.get_ticks_msec()
+	var now := Time.get_ticks_msec() if SkinBox.clock_override < 0 else SkinBox.clock_override
 	SkinBox.clock_ms = now
 	for i in range(_moving.size() - 1, -1, -1):
 		var c = _moving[i][0]
@@ -265,7 +265,44 @@ static func build_theme(base: Theme, faction_id: String) -> Theme:
 	return out
 
 
+## A melting look's buttons answer the hand: a flame wavers on the one under the pointer, and one just let go stays squashed a
+## moment and recovers. Hooked on every button; they do nothing in any other look or under the reduced-motion setting.
+func _hook_button(b: BaseButton) -> void:
+	if b.has_meta(&"skin_hooked"):
+		return
+	b.set_meta(&"skin_hooked", true)
+	b.mouse_entered.connect(_on_button_warm.bind(b, true))
+	b.mouse_exited.connect(_on_button_warm.bind(b, false))
+	b.button_up.connect(_on_button_let_go.bind(b))
+
+
+func _melting() -> bool:
+	return not still and not faction.is_empty() and bool(SkinData.look(faction).get("melt", false))
+
+
+func _on_button_warm(b: BaseButton, on: bool) -> void:
+	if not is_instance_valid(b):
+		return
+	for i in range(_moving.size() - 1, -1, -1):
+		if _moving[i][0] == b:
+			_moving.remove_at(i)
+	if on and _melting():
+		_moving.append([b, SkinBox.clock_ms + 600000])
+	b.queue_redraw()
+
+
+func _on_button_let_go(b: BaseButton) -> void:
+	if not _melting() or not is_instance_valid(b):
+		return
+	var box := b.get_theme_stylebox(&"normal")
+	if box is SkinBox:
+		SkinBox.released[(box as SkinBox).flat.get_instance_id()] = SkinBox.clock_ms
+		_moving.append([b, SkinBox.clock_ms + 750])
+
+
 func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		_hook_button(node)
 	if node is Control:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
@@ -285,6 +322,8 @@ func _walk(node: Node) -> void:
 
 
 func _walk_in(node: Node) -> void:
+	if node is BaseButton:
+		_hook_button(node)
 	if node is Control:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
@@ -383,7 +422,7 @@ func _on_panel_shown(c: Control) -> void:
 		return
 	var box := c.get_theme_stylebox(&"panel") if c.has_theme_stylebox_override(&"panel") else null
 	if box is SkinBox and (box as SkinBox).kind == "tile":
-		(box as SkinBox).born_ms = Time.get_ticks_msec()
+		(box as SkinBox).born_ms = Time.get_ticks_msec() if SkinBox.clock_override < 0 else SkinBox.clock_override
 		_moving.append([c, (box as SkinBox).born_ms + SkinBox.melt_ms + 100])
 
 

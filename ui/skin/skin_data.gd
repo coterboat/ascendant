@@ -69,7 +69,7 @@ const LOOKS := {
 	"beasts": {
 		"name": "Thornmane Clans", "mood": "hide, carved bone and war paint",
 		"tile": {"ground": Color("#2C1E12"), "light": false, "worst": Color("#3B2A1A"), "texture": "beasts/panel.webp", "accent": Color("#EADBB8")},
-		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C")},
+		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C"), "quiet": true},
 		"border": Color("#8A6A45"),
 		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
@@ -79,7 +79,8 @@ const LOOKS := {
 		"name": "Candlewake", "mood": "black iron, running tallow and candlelight",
 		"tile": {"ground": Color("#121116"), "light": false, "worst": Color("#302927"), "texture": "candlewake/panel.webp", "accent": Color("#FFB648"),
 			"under_glow": Color("#201E24")},
-		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#FFB648")},
+		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#FFB648"),
+			"under_glow": Color("#262329"), "lit": Color(1.0, 0.72, 0.32, 0.05)},
 		"border": Color("#6A6058"),
 		"ink": [Color("#F1ECE0"), Color("#BDB6CF"), Color("#7E7896")],
 		"frame": "candlewake/frame.png", "trim": "candlewake/trim.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png",

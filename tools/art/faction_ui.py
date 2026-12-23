@@ -38,8 +38,8 @@ LOOKS = {
     "candlewake": {
         # its panels carry a warm glow (glow.png) on top of the texture, so the texture itself stops at #201E24 and the glow's
         # brightest point brings its worst pixel to #302927, the bound the inks are measured against
-        "tile": {"src": "candlewake_iron", "ground": "#121116", "worst": "#201E24", "light": False, "depth": 0.9},
-        "raised": {"src": "candlewake_tile", "ground": "#1F1D26", "worst": "#2F2C36", "light": False, "depth": 0.7},
+        "tile": {"src": "candlewake_smokedwax", "ground": "#121116", "worst": "#201E24", "light": False, "depth": 0.93},
+        "raised": {"src": "candlewake_smokedwax", "ground": "#1F1D26", "worst": "#262329", "light": False, "depth": 0.8},
         "rule": (0x8C, 0x80, 0x74), "rule2": (0x24, 0x20, 0x1E), "halo": (0xB8, 0x7A, 0x2A)},
 }
 

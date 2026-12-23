@@ -130,6 +130,88 @@ func _battle() -> void:
 	quit()
 
 
+## --faction=melt_demo: the Candlewake's motion on a tiny scene (one panel, three buttons), with the look's clock held by this
+## tool, so every frame is the moment it says however slowly this machine draws. Writes DIR/melt_<phase>_<n>.png.
+func _melt_demo() -> void:
+	await process_frame
+	var sea := ColorRect.new()
+	sea.color = Color("#3F6E8E")
+	sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(sea)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiPalette.panel_style(22))
+	panel.position = Vector2(60, 60)
+	panel.custom_minimum_size = Vector2(380, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "The Long Vigil"
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", UiPalette.GILT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var buttons: Array[Button] = []
+	for text in ["Resume", "Save game", "Quit to title"]:
+		var b := Button.new()
+		b.text = text
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 22)
+		box.add_child(b)
+		buttons.append(b)
+	panel.visible = false
+	root.add_child(panel)
+	var fixed := Fixed.new()
+	fixed.fid = "candlewake"
+	root.add_child(fixed)
+	var skin := FactionSkin.current
+	skin.source = fixed
+	skin._next_drop_ms = 1 << 40  # no drop until its turn below
+	var clock := 100000
+	SkinBox.clock_override = clock
+	await _demo_frames(3)
+	panel.visible = true  # it opens: the wax runs down into place
+	for i in 6:
+		SkinBox.clock_override = clock + i * 130
+		await _demo_shot("open", i)
+	clock += 2000
+	SkinBox.clock_override = clock
+	buttons[1].mouse_entered.emit()  # the pointer comes to rest on a button: a flame, wavering
+	buttons[1].add_theme_stylebox_override("normal", ThemeDB.get_project_theme().get_stylebox("hover", "Button"))
+	for i in 4:
+		SkinBox.clock_override = clock + i * 90
+		await _demo_shot("flame", i)
+	clock += 2000
+	buttons[1].remove_theme_stylebox_override("normal")
+	buttons[1].mouse_exited.emit()
+	SkinBox.clock_override = clock
+	await _demo_frames(2)
+	buttons[2].button_up.emit()  # a button is let go: squashed, it recovers
+	for i in 5:
+		SkinBox.clock_override = clock + i * 170
+		await _demo_shot("press", i)
+	clock += 2000
+	SkinBox.clock_override = clock
+	skin._next_drop_ms = 0  # a drop swells under the panel, hangs, lets go and falls
+	await _demo_frames(2)
+	for i in 6:
+		SkinBox.clock_override = clock + 60 + i * 280
+		await _demo_shot("drop", i)
+	quit()
+
+
+func _demo_frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _demo_shot(phase: String, n: int) -> void:
+	await _demo_frames(3)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().get_region(Rect2i(0, 0, 520, 520)).save_png(out.path_join("melt_%s_%d.png" % [phase, n]))
+	print("shot melt ", phase, " ", n)
+
+
 func _setup() -> void:
 	await process_frame
 	var ng: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
@@ -148,6 +230,9 @@ func _setup() -> void:
 func _run() -> void:
 	if faction == "setup":
 		_setup()
+		return
+	if faction == "melt_demo":
+		_melt_demo()
 		return
 	if battle:
 		_battle()

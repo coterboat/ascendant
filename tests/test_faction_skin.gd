@@ -138,16 +138,19 @@ func test_every_ink_reads_on_the_worst_pixel_of_every_face() -> void:
 			# A face with a glow laid over it: its texture stops at "under_glow", and the glow's brightest point over that is the worst pixel.
 			var cap: Color = f.get("under_glow", worst)
 			if f.has("under_glow"):
-				var glow := (load(SkinData.DIR + String(row.glow)) as Texture2D).get_image()
-				if glow.is_compressed():
-					glow.decompress()
 				var peak := Color(0, 0, 0, 0)
-				for y in range(0, glow.get_height(), 4):
-					for x in range(0, glow.get_width(), 4):
-						if glow.get_pixel(x, y).a > peak.a:
-							peak = glow.get_pixel(x, y)
+				if f.has("lit"):
+					peak = f.lit  # a flame's light on this face, drawn by SkinBox with this colour and at most this alpha
+				else:
+					var glow := (load(SkinData.DIR + String(row.glow)) as Texture2D).get_image()
+					if glow.is_compressed():
+						glow.decompress()
+					for y in range(0, glow.get_height(), 4):
+						for x in range(0, glow.get_width(), 4):
+							if glow.get_pixel(x, y).a > peak.a:
+								peak = glow.get_pixel(x, y)
 				var lit := cap.lerp(Color(peak.r, peak.g, peak.b), peak.a)
-				assert_true(SkinData.luminance(lit) <= SkinData.luminance(worst) + 0.0006, "%s %s: under its glow's brightest point (%.0f in 100) the face is no lighter than its worst pixel" % [id, kind, peak.a * 100.0])
+				assert_true(SkinData.luminance(lit) <= SkinData.luminance(worst) + 0.0006, "%s %s: under its light's brightest point (%.0f in 100) the face is no lighter than its worst pixel" % [id, kind, peak.a * 100.0])
 			if not String(f.texture).is_empty():
 				var img := (load(SkinData.DIR + String(f.texture)) as Texture2D).get_image()
 				if img.is_compressed():
