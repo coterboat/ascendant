@@ -1,0 +1,93 @@
+{
+ "batch": "asc-ending",
+ "rid_prefix": "ascend",
+ "cap": 50.0,
+ "note": "12-23: the results-screen picture of each people's Ascension and a medallion for its announcement panel (docs/cloud-run-1223-ending.md). Candidates for the Review Table batch review/ending; nothing here is in the game until the owner judges it.",
+ "style": {
+  "image": "",
+  "art_style": "Cel-Shaded"
+ },
+ "assets": [
+  {
+   "id": "end_kingdom",
+   "kind": "image",
+   "out": "review/ending/ending/kingdom",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: noon forever: a blazing white-gold sun nailed exactly overhead at the top centre of a clear deep blue sky, long straight rays falling on a concentric limestone castle with blue cone roofs and on a bare stone pillar on a hill, tiny ranks of soldiers in steel, white and royal blue kneeling, no shadows anywhere, triumphant and still.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "end_kingdom_b",
+   "kind": "image",
+   "out": "review/ending/ending/kingdom_b",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: noon forever: a blazing white-gold sun nailed exactly overhead at the top centre of a clear deep blue sky, long straight rays falling on a concentric limestone castle with blue cone roofs and on a bare stone pillar on a hill, tiny ranks of soldiers in steel, white and royal blue kneeling, no shadows anywhere, triumphant and still.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "end_beasts",
+   "kind": "image",
+   "out": "review/ending/ending/beasts",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: a night without end: a huge pale moon in a deep indigo starry sky above black pine woods and thorn briars, a bare stone pillar on a hill with moonlight on it, a great pack of tusked beastfolk warriors and wolves in silhouette running down the hill howling, their eyes bright, wild and joyful.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "end_beasts_b",
+   "kind": "image",
+   "out": "review/ending/ending/beasts_b",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: a night without end: a huge pale moon in a deep indigo starry sky above black pine woods and thorn briars, a bare stone pillar on a hill with moonlight on it, a great pack of tusked beastfolk warriors and wolves in silhouette running down the hill howling, their eyes bright, wild and joyful.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "end_candlewake",
+   "kind": "image",
+   "out": "review/ending/ending/candlewake",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: the last sunset: a low sun on the horizon going out like a candle flame with a thin black wick and a curl of smoke, dusk violet and ember orange sky, a hill with a bare stone pillar, hundreds of small candle flames across the dark land going out one by one, calm waxy white figures lying down at peace among them, tender and quiet, not frightening.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "end_candlewake_b",
+   "kind": "image",
+   "out": "review/ending/ending/candlewake_b",
+   "prompt": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: the last sunset: a low sun on the horizon going out like a candle flame with a thin black wick and a curl of smoke, dusk violet and ember orange sky, a hill with a bare stone pillar, hundreds of small candle flames across the dark land going out one by one, calm waxy white figures lying down at peace among them, tender and quiet, not frightening.",
+   "style": false,
+   "aspect": "ar_16_9",
+   "augment": false
+  },
+  {
+   "id": "rite_kingdom",
+   "kind": "image",
+   "out": "review/ending/rite/kingdom",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a king in steel and royal blue kneeling before a tall plain stone pillar, his sword planted, a column of golden light rising from the pillar into a golden-hour sky.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "rite_beasts",
+   "kind": "image",
+   "out": "review/ending/rite/beasts",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a great tusked beastfolk chieftain with a thorn mantle roaring at the sky beside a tall plain stone pillar, a column of cold blue moonlight rising from the pillar into a darkening sky.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  },
+  {
+   "id": "rite_candlewake",
+   "kind": "image",
+   "out": "review/ending/rite/candlewake",
+   "prompt": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a tall calm wax-white figure with a candle flame above its brow holding a lantern beside a tall plain stone pillar, a column of violet candlelight rising from the pillar into a dusk sky.",
+   "style": false,
+   "aspect": "ar_1_1",
+   "augment": false
+  }
+ ]
+}

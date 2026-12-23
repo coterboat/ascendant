@@ -33,6 +33,7 @@ const HOST_PANEL_TIER := 4
 ## The panel shows it when the file is there (the neutrals lane installs accepted ones) and the event's medallion until then.
 const LANDMARK_ART := "res://assets/ui/landmarks/%s.webp"
 const HOST_ART := "res://assets/ui/hosts/%s.webp"
+const RITE_ART := "res://assets/ui/rites/rite_%s.webp"  # 12-23: a people's Ascension, by its faction
 const HOW_WORDS := {"battle": "after the battle there", "hold": "on land you hold"}
 const MAX_LINES := 2
 const MAX_LINE := 100  # characters: a line this long still fits the panel in two rows
@@ -149,8 +150,8 @@ static func _panel(type: String, e: Dictionary, index: int, ctx: Dictionary) -> 
 	var lines := []
 	for text in [row[8], row[9]]:
 		var line := _fill(String(text), f)
-		if not line.is_empty():
-			lines.append(line)
+		if not line.strip_edges().is_empty():
+			lines.append(line.strip_edges())
 	var action := _fill(String(row[10]), f)
 	var province := String(f.get("province_id", ""))
 	var battle: Dictionary = f.get("battle", {})
@@ -284,6 +285,8 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 		var art_id := String(n.get(pair[0], ""))
 		if not out.has("picture") and not art_id.is_empty() and ResourceLoader.exists(String(pair[1]) % art_id):
 			out["picture"] = String(pair[1]) % art_id
+	if String(e.get("type", "")) in ["rite_began", "rite_count"] and ResourceLoader.exists(RITE_ART % first):
+		out["picture"] = RITE_ART % first
 	if n.has("how"):
 		out["how_words"] = String(HOW_WORDS.get(String(n.how), "")).replace("you hold", "you hold" if v == "you" else "they hold")
 		if String(out.how_words).is_empty():

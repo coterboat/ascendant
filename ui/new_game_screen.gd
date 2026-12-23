@@ -128,6 +128,7 @@ const OFFICERS_LINE := "Hired commanders"
 const NEUTRALS_DEFAULT := ""
 ## 12-23: caster commanders, unticked until they are benched.
 const CASTERS_DEFAULT := false
+const ASCENSION_LINE := "The Ascension: hold half the land, or finish your path, and your ruler may begin it at a Noonmark. Stand 6 turns there (8 on a large map) and you win."
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -1039,7 +1040,8 @@ func _refresh() -> void:
 	for i in seat_pickers.size():  # 12-22: each faction picker wears its faction's look (the interface that player will play in)
 		FactionSkin.wear_preview(seat_pickers[i], String(picked[i]) if i < picked.size() else "")
 	if three_way_label != null:
-		three_way_label.visible = seats > SEAT_COUNT
+		three_way_label.visible = seats > SEAT_COUNT or ending() == RiteData.ASCENSION
+		three_way_label.text = (THREE_WAY_LINE + " " if seats > SEAT_COUNT else "") + ASCENSION_LINE if ending() == RiteData.ASCENSION else THREE_WAY_LINE
 		land_win_toggle.visible = seats > SEAT_COUNT and ending() == RiteData.LAND  # 12-23: the Ascension takes its place
 	if ending_picker != null:
 		ending_picker.disabled = not rulers_on()

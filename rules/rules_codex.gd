@@ -714,7 +714,22 @@ const ENTRIES := {
 			+ " To begin: your faction holds half the provinces, or has finished its path; your ruler stands at a Noonmark you own; and you give the order on that province's card. It begins when the turn ends and takes 6 turns, 8 on a map of more than 20 provinces. If it stands to the end, you win."
 			+ " While it runs, your ruler has to stay there and half your land's gold goes into the ground. Every second turn the Free Holds march on the place, before any rival's battle there: 15 of theirs for every 100 fighters you have, then 25, 35 and 45. The number is told a turn ahead."
 			+ " Everyone is told, sees the count, and sees the place through any fog. To break it: take the place, or kill the ruler there. Or begin your own: while two run, each counts at half speed. A broken rite is not the end: that faction may begin again after 6 turns."
-			+ " Each people has its own strength in it. The Crown's Oath of Noon draws 2 Spearmen to the place each turn. The Clans' Long Hunt counts double on a turn they beat a rival in battle anywhere. In the Candlewake's Last Vigil the flames at the place stay full. Taking the last rival capital still wins.",
+			+ " Each people has its own name for it and its own strength in it, on a page of its own. Taking the last rival capital still wins.",
+	},
+	"rite_kingdom": {
+		"title": "The Oath of Noon",
+		"faction": "kingdom",
+		"text": "The Crown's Ascension: they want noon forever. While it runs, 2 Spearmen come to the Noonmark at the end of each turn to swear the oath, and stay in the army there.",
+	},
+	"rite_beasts": {
+		"title": "The Long Hunt",
+		"faction": "beasts",
+		"text": "The Clans' Ascension: they want a night without end. A turn in which the Clans win a battle against a rival, anywhere on the map, counts twice. Beating the Free Holds does not.",
+	},
+	"rite_candlewake": {
+		"title": "The Last Vigil",
+		"faction": "candlewake",
+		"text": "The Candlewake's Ascension: they want death finished. While it runs, the flames of their armies at the Noonmark stay full and do not burn down.",
 	},
 	# 12-22 (docs/cloud-run-1222-pace.md): data/pace.gd. text_for writes the three lines from the table (pace_text).
 	"pace": {
