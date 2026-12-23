@@ -11,6 +11,8 @@ class_name SkinData
 ##   accent        replaces UiPalette.GILT on borders only (hover, pressed, focus, the scroll grabber)
 ##   tile, raised  512 px seamless textures drawn at half size over panel faces and over raised faces (buttons, cards, chips)
 ##   frame         a nine-patch (FRAME_MARGIN px corners at 2x) drawn over the border of panels at least FRAME_MIN on a side
+##   veil          optional: a black-and-clear nine-patch (VEIL_MARGIN px corners at 2x) stretched over a framed panel's face under its
+##                 frame: it can only darken (the Candlewake's panels are lit in the middle and fall away to soot at the edges)
 ##   edge          a small nine-patch (EDGE_MARGIN px corners at 2x) drawn inside the border of raised faces at least EDGE_MIN
 ##   crest         a small ornament hung on the middle of the top edge of panels at least CREST_MIN
 ##   knot          the ornament in the middle of every divider
@@ -20,6 +22,7 @@ class_name SkinData
 const DIR := "res://assets/ui/skin/"
 const FRAME_MARGIN := 80  # texture pixels (the frames are drawn at half size: 40 logical px corners)
 const EDGE_MARGIN := 16
+const VEIL_MARGIN := 96
 const EDGE_MIN := Vector2(40, 26)
 const CREST_OVERHANG := 0.4  # how much of the crest stands above the panel's top edge
 const FRAME_MIN := Vector2(150, 96)
@@ -45,7 +48,7 @@ const LOOKS := {
 		"name": "Candlewake", "mood": "soot, tallow and a lilac flame",
 		"hue": 0.74, "sat": 0.35, "value": 0.72, "border_lift": 1.0,
 		"accent": Color("#C9B2FF"),
-		"tile": "candlewake/panel.webp", "raised": "candlewake/raised.webp", "frame": "candlewake/frame.png", "edge": "candlewake/edge.png", "crest": "candlewake/crest.png",
+		"tile": "candlewake/panel.webp", "raised": "candlewake/raised.webp", "frame": "candlewake/frame.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png", "crest": "candlewake/crest.png",
 		"knot": "candlewake/knot.png", "click": "ui_click_candlewake",
 	},
 }

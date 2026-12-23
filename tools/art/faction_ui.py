@@ -6,6 +6,7 @@
 Per faction (docs/cloud-run-1222-factionui.md, ui/skin/skin_data.gd):
   panel.webp, raised.webp  the tile, made seamless, its detail stretched and its brightness capped so that no pixel is lighter
                            than today's flat panel (#1C1B2A) or raised panel (#282740): text contrast can only go up.
+  veil.png                 the Candlewake only: a black vignette stretched over big panels (darkens the edges, never lightens)
   frame.png                the nine-patch (144 px, 48 px corners, drawn at half size): two drawn rules and the corner ornament
   crest.png, knot.png      the ornaments, cut out, scaled, with a dark keyline so they read on any panel
 Deterministic: the same raws give the same files. Needs Pillow and numpy.
@@ -154,12 +155,25 @@ def edge(faction):
     img.save(os.path.join(OUT, faction, "edge.png"))
 
 
+def veil(faction):
+    """The Candlewake's panels are candle-lit: clear in the middle, soot-dark toward every edge (a black nine-patch, 96 px corners)."""
+    n, m = 256, 96
+    y, x = np.mgrid[0:n, 0:n].astype(np.float64)
+    d = np.minimum(np.minimum(x, n - 1 - x), np.minimum(y, n - 1 - y)) / m  # 0 at the edge, 1 where the corners end
+    a = np.clip(1.0 - d, 0.0, 1.0) ** 1.6 * 150.0
+    img = np.zeros((n, n, 4), dtype=np.uint8)
+    img[..., 3] = np.uint8(a)
+    Image.fromarray(img, "RGBA").save(os.path.join(OUT, faction, "veil.png"))
+
+
 def build(faction):
     os.makedirs(os.path.join(OUT, faction), exist_ok=True)
     tile(faction, PANEL_BG, "panel.webp", LOOKS[faction]["floor"])
     tile(faction, PANEL_RAISED, "raised.webp", LOOKS[faction]["floor"] + 0.12)
     frame(faction)
     edge(faction)
+    if faction == "candlewake":
+        veil(faction)
     for name, size in (("crest", 84), ("knot", 36)):
         img = cutout("%s_%s" % (faction, name), size)
         if img is not None:

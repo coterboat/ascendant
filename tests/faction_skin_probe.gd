@@ -149,6 +149,14 @@ func _loose_panels() -> void:
 	chip.add_theme_stylebox_override("panel", seat)
 	root.add_child(chip)
 	_check(chip.get_theme_stylebox("panel") == seat, "a seat-coloured chip is left as it is")
+	var tag := Label.new()
+	tag.text = "Computer (Normal)"
+	var tag_box := UiPalette.panel_style(4)
+	tag_box.bg_color = UiPalette.PANEL_RAISED
+	tag.add_theme_stylebox_override("normal", tag_box)
+	root.add_child(tag)
+	var tag_worn := tag.get_theme_stylebox("normal") as SkinBox
+	_check(tag_worn != null and not tag_worn.edged and worn.edged, "a text tag takes the face but no edge ornament")
 	var plain := _panel()
 	plain.set_meta(FactionSkin.OFF_META, true)
 	var inner := _panel()
@@ -174,7 +182,7 @@ func _loose_panels() -> void:
 	await _frames(2)
 	_check(FactionSkin.shown() == "", "a faction without a look gets today's interface")
 	skin.source = null
-	for n in [early, late, chip, plain, button, fixed]:
+	for n in [early, late, chip, plain, button, fixed, tag]:
 		n.queue_free()
 	await _frames(2)
 

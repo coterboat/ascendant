@@ -203,10 +203,11 @@ func dress(c: Control) -> void:
 				c.remove_meta(key)
 				c.add_theme_stylebox_override(box_name, worn.flat)
 			elif worn.faction != faction:
-				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction))
+				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction, worn.edged))
 		elif box is StyleBoxFlat and not off and SkinBox.wants(box):
 			c.set_meta(key, box)
-			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction))
+			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box.
+			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel)))
 
 
 static func _is_off(c: Node) -> bool:

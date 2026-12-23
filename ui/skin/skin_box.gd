@@ -10,13 +10,15 @@ var faction := ""
 var _paint: StyleBoxFlat
 var _face := ""  # "tile", "raised" or "" (no texture: the flat isn't a neutral face)
 var _frame := false
+var edged := true  # false: no edge ornament on a raised face (a text tag: its letters fill the box, so nothing may run into them)
 var _shade := 1.0  # the face's brightness against its kind's own (a hover is lighter, a disabled button darker): the texture follows
 
 
-static func wrap(original: StyleBoxFlat, faction_id: String) -> SkinBox:
+static func wrap(original: StyleBoxFlat, faction_id: String, with_edge: bool = true) -> SkinBox:
 	var box := SkinBox.new()
 	box.flat = original
 	box.faction = faction_id
+	box.edged = with_edge
 	box._sync()
 	original.changed.connect(box._on_flat_changed)
 	return box
@@ -73,12 +75,15 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 			RenderingServer.canvas_item_add_set_transform(to_canvas_item, Transform2D.IDENTITY)
 	var s2 := SkinData.ART_SCALE
 	if _face == "raised":
-		var edge := SkinData.texture(faction, "edge")
+		var edge := SkinData.texture(faction, "edge") if edged else null
 		if edge != null and rect.size.x >= SkinData.EDGE_MIN.x and rect.size.y >= SkinData.EDGE_MIN.y:
 			_nine(to_canvas_item, rect, edge, SkinData.EDGE_MARGIN, flat.bg_color.a)
 		return
 	if not _frame or rect.size.x < SkinData.FRAME_MIN.x or rect.size.y < SkinData.FRAME_MIN.y:
 		return
+	var veil := SkinData.texture(faction, "veil")
+	if veil != null:  # a darkening only: the middle of the panel is lit, its edges fall away
+		_nine(to_canvas_item, rect, veil, SkinData.VEIL_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
 	var frame := SkinData.texture(faction, "frame")
 	if frame != null:
 		_nine(to_canvas_item, rect, frame, SkinData.FRAME_MARGIN, 1.0)
@@ -90,12 +95,12 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		RenderingServer.canvas_item_add_texture_rect(to_canvas_item, Rect2(at, size), crest.get_rid())
 
 
-func _nine(item: RID, rect: Rect2, tex: Texture2D, margin: int, alpha: float) -> void:
+func _nine(item: RID, rect: Rect2, tex: Texture2D, margin: int, alpha: float, center: bool = false, mode: int = RenderingServer.NINE_PATCH_TILE_FIT) -> void:
 	var s := SkinData.ART_SCALE
 	var m := Vector2(margin, margin)
 	RenderingServer.canvas_item_add_set_transform(item, Transform2D(0.0, Vector2(s, s), 0.0, rect.position))
 	RenderingServer.canvas_item_add_nine_patch(item, Rect2(Vector2.ZERO, rect.size / s), Rect2(Vector2.ZERO, tex.get_size()),
-		tex.get_rid(), m, m, RenderingServer.NINE_PATCH_TILE_FIT, RenderingServer.NINE_PATCH_TILE_FIT, false, Color(1, 1, 1, alpha))
+		tex.get_rid(), m, m, mode, mode, center, Color(1, 1, 1, alpha))
 	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
 
 

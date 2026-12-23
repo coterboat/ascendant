@@ -23,6 +23,16 @@ func test_every_look_is_a_factions_and_every_file_it_names_is_there() -> void:
 			assert_false(rel.is_empty(), "%s names its %s" % [fid, key])
 			assert_true(ResourceLoader.exists(SkinData.DIR + rel), "%s: %s exists" % [fid, rel])
 			assert_true(SkinData.texture(fid, key) != null, "%s: %s loads as a texture" % [fid, rel])
+		if SkinData.LOOKS[fid].has("veil"):  # optional, and it may only darken: every pixel black
+			var veil := SkinData.texture(fid, "veil").get_image()
+			if veil.is_compressed():
+				veil.decompress()
+			var black := true
+			for y in range(0, veil.get_height(), 5):
+				for x in range(0, veil.get_width(), 5):
+					var px := veil.get_pixel(x, y)
+					black = black and px.r + px.g + px.b < 0.01
+			assert_true(black, "%s: its veil is black and clear, so it can only darken a face" % fid)
 	assert_true(SkinData.texture("nobody", "tile") == null, "no look, no texture")
 	assert_true(SkinData.look("").is_empty())
 
@@ -99,6 +109,8 @@ func test_a_skinned_box_has_the_flats_margins_and_size() -> void:
 	assert_false(SkinBox.wants(seat), "a seat-coloured box is not a look's business")
 	seat.border_color = UiPalette.GILT
 	assert_true(SkinBox.wants(seat), "a gilt edge is")
+	assert_true(SkinBox.wrap(flat, "beasts").edged, "a button or a card is edged")
+	assert_false(SkinBox.wrap(flat, "beasts", false).edged, "a text tag is not: nothing runs into its letters")
 
 
 func test_the_looks_theme_keeps_every_size_and_colour_of_the_projects() -> void:
