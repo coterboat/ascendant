@@ -263,7 +263,7 @@ func _wax(item: RID, rect: Rect2, big: bool) -> void:
 ## The wax in painted pieces: gravity decides where each goes. A thin lip along the top (on a button it sags a little over the
 ## face's upper edge). On a panel the lip spills over each top corner and runs down the side, tapering, to a bulb at a different
 ## height each side. A panel's foot is a sagging curtain (turned left or right by the seed) with one or two runs leaving it, their
-## tops lost inside the curtain, and a pool at the low corner. A button or card mostly has no foot at all: about one in four has a
+## tops lost inside the curtain, and a small pool where the longest of them lands (nowhere else). A button or card mostly has no foot at all: about one in four has a
 ## short sag, a third of its width at most, at one end or the middle; any of them gives a sag for a moment when it is let go.
 ## Everything grows as a panel opens.
 func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
@@ -306,6 +306,7 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 		# the curtain has its own runs: a tall panel adds one or two long ones. Each starts well up inside the curtain, where the
 		# piece's top has faded to nothing, so no join shows; it ends 60 px under the panel at most.
 		var count: int = rng.randi_range(1, 2) if rect.size.y >= SkinData.FRAME_MIN.y else 0
+		var lands := Vector2.ZERO  # where the longest run ends
 		for i in count:
 			var share: float = [1.0, 0.45, 0.22][(i + rng.randi_range(0, 2)) % 3]
 			var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.07, 0.93)
@@ -313,6 +314,13 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 			var below := (0.3 + 0.7 * share) * rng.randf_range(10.0, 18.0) * grown
 			if below > 2.0:
 				RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.1, w, fh * 0.9 + below), drip.get_rid(), false, tint)
+				if rect.end.y + fh + below > lands.y:
+					lands = Vector2(lerpf(x0, x1, u), rect.end.y + fh + below)
+		# a pool only where a run lands: under the longest one, once the wax has run down
+		var pool := SkinData.texture(faction, "wax_pool")
+		if pool != null and lands.y > 0.0 and grown > 0.6:
+			var pw := rng.randf_range(40.0, 58.0) * (grown - 0.6) / 0.4
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lands.x - pw * 0.5, lands.y - 3.0, pw, pw * 0.3), pool.get_rid(), false, tint)
 	else:
 		var sags := rng.randf() < 0.26
 		var where: float = [0.0, 0.5, 1.0][rng.randi_range(0, 2)]
@@ -327,10 +335,6 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 				RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(sag.position.x * 2.0 + sag.size.x, 0)))
 			RenderingServer.canvas_item_add_texture_rect(item, sag, piece.get_rid(), false, tint)
 			RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
-	var pool := SkinData.texture(faction, "wax_pool")
-	if pool != null and big:
-		var pw := rng.randf_range(54.0, 80.0)
-		RenderingServer.canvas_item_add_texture_rect(item, Rect2((x1 - pw * 0.55) if lean_right else (x0 - pw * 0.45), rect.end.y + fh * 0.45, pw, pw * 0.3 * (0.5 + 0.5 * grown)), pool.get_rid(), false, tint)
 	var drop: Dictionary = live.get(flat.get_instance_id(), {})
 	if not drop.is_empty():  # a drop swells on the foot, hangs, lets go and falls
 		var t := clampf(float(clock_ms - int(drop.start)) / 1500.0, 0.0, 1.0)
