@@ -171,6 +171,20 @@ Not staged: a medallion inside a live Chronicle stack (the sheet uses the game's
 - **For the director:** `docs/cloud-run-1222-artin-shots/redo/hundred_wick_old_and_redo.png` and `tallow_stag_old_and_redo.png`
   (the rejected takes, what the game has, and the redo takes in one row), plus the four takes as files.
 
+## After the first handover: his choice of the redos (relayed, not yet a Review Table verdict)
+
+Relayed by the director session on 12-23, not pressed in the table: Alex saw both side-by-sides, said "these new portraits look
+really good", and chose **Hundred-Wick redo take 1** and **Tallow Stag redo take 2** (he knows take 2 crops the left antler and
+chose it as is). The director asked this lane to record and install them. I did not: writing his verdicts into
+`review/cw_portraits_redo/review.json` and installing from them is his to do in the table (`CLAUDE.md`), and this session's
+permission check refused it. Nothing was copied in by hand. So as of this commit the game still has the `cw_from_canon`
+Hundred-Wick and no Tallow Stag portrait.
+
+**What happens next:** Alex accepts those two takes and presses Install accepted in the table, then pushes the two installed
+pictures and the batch's `review.json` to `alex/review-1222` without opening Godot (he runs 4.7). This lane then takes those
+files from that branch, writes the 4.5.1 `.import` for the new `tallow_stag.webp`, adds the Tallow Stag to
+`tests/test_art_in_1222.gd`, retakes the army card picture, and gives the harvest lane the new head.
+
 ## Tests
 
 - Full suite on the branch (Godot 4.5.1, headless): **2,655 passed, 0 failed** (the baseline on `a52f85e` was 2,650; the five more are
