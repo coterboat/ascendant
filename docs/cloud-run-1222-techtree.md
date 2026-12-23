@@ -218,6 +218,11 @@ single-currency build stays selectable as "Research: Deep".
   on a deep tree Market Charters, Deep Mines and the King's Peace pay in full in the first four provinces they count and half
   after, and Tithe of Light counts the first six provinces in full and the rest as half (`DeepPathData.TAPER`, the Crown only;
   today's tree is untouched). Not measured: the 28-province map is not in this branch yet.
+- **To do when the harvest lane's branch meets this one** (its final numbers, 339e24e): resting mends 10% a turn in an own fort
+  and 10% every second turn on own open land; the Clans already mend 10% at once after a won battle (The Pack Feeds). So the
+  Clans' Lick Wounds must not bring "mend after a win" a second time: it becomes "The Pack Feeds mends a fifth" (it raises
+  `MendData.PACK_PCT` for them). The Crown's and the Candlewake's mending nodes hook `MendRules.rest`; the supply nodes hook
+  `UpkeepRules.allowance`. Until then the three carry the stand-in rules listed above.
 - **A rule of thumb for every later node:** gold per province held is a snowball on a big map; a flat sum or gold per fort is not.
 - **Landmarks agreed with the neutrals lane:** a lore site pays 3 research a turn, a deed site 1 of the deed currency
   (`Faction.renown`, paid only in a two-track game), a record-keeping Free Hold a find of 10; three teaching sites with three
