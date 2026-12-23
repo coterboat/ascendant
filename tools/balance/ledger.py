@@ -169,6 +169,9 @@ def seed_range(games):
     seeds = sorted(g["seed"] for g in games if "seed" in g)
     if not seeds:
         return UNKNOWN
+    once = sorted(set(seeds))
+    if len(once) < len(seeds) and once == list(range(once[0], once[-1] + 1)) and len(seeds) % len(once) == 0:
+        return "%d-%d, each %d times" % (once[0], once[-1], len(seeds) // len(once))  # several pairings or seat orders in one file
     return "%d-%d" % (seeds[0], seeds[-1]) if seeds == list(range(seeds[0], seeds[-1] + 1)) else ",".join(str(s) for s in seeds)
 
 
