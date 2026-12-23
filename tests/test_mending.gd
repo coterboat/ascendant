@@ -72,7 +72,7 @@ func test_a_fort_mends_more_than_open_land_and_a_siege_camp_nothing() -> void:
 	fort.commander.current_hp = 1
 	var land := _army(s, CROWN, _open(s, CROWN), ["spearmen", "knights"])
 	var camp := _army(s, CROWN, s.find_faction(CLANS).capital, ["spearmen", "knights"])
-	s.current_turn = 2
+	s.current_turn = 3  # turn 4: one of those in which open land mends
 	s.find_province(camp.location).siege_since = 1
 	var r := _turn(s)
 	assert_true(SiegeRules.is_besieged(r.new_state, camp.location), "it besieges")
@@ -80,9 +80,13 @@ func test_a_fort_mends_more_than_open_land_and_a_siege_camp_nothing() -> void:
 	for id in ["spearmen", "knights"]:
 		var i := 0 if id == "spearmen" else 1
 		assert_eq(_hp(r, fort)[i], 1 + ceili(mx.call(id) * MendData.FORT_PCT / 100.0), id)
-		assert_eq(_hp(r, land)[i], 1 + ceili(mx.call(id) * MendData.LAND_PCT / 100.0), id)
+		assert_eq(_hp(r, land)[i], _hp(r, fort)[i], "%s: the same on open land, this turn" % id)
 		assert_eq(_hp(r, camp)[i], 1, id)
 	assert_true(r.new_state.find_army(fort.id).commander.current_hp > 1, "the commander too")
+	var next := _turn(r.new_state)
+	assert_eq(_hp(next, land), _hp(r, land), "but not the next turn")
+	assert_true(_hp(next, fort)[1] > _hp(r, fort)[1], "where a fort goes on")
+	assert_true(MendRules.rest(r.new_state, r.new_state.find_army(land.id)).why.contains("the next one"))
 	var e: Dictionary = r.events.filter(func(x): return x.type == "mended")[0]
 	assert_eq([e.factions, e.phase, e.codex], [[CROWN], "mending", "rest"])
 	assert_true(String(e.text).begins_with("Rest: 5 wounded fighters of the Aurel Crown mended"), e.text)
@@ -93,11 +97,8 @@ func test_it_is_slow() -> void:
 	for f in [CROWN, CLANS, WAKE]:
 		for row in FactionData.row(f).unit_types:
 			var mx := int(row.hp)
-			var turns := func(pct: int) -> int: return ceili(float(mx - ceili(mx / 4.0)) / MendRules.gain(mx, pct))
-			var fort: int = turns.call(MendData.FORT_PCT)
-			var land: int = turns.call(MendData.LAND_PCT)
-			assert_true(fort >= 3 and fort <= 6, "%s: %d turns in a fort" % [row.id, fort])
-			assert_true(land >= fort and land <= 12, "%s: %d turns on open land" % [row.id, land])
+			var fort := ceili(float(mx - ceili(mx / 4.0)) / MendRules.gain(mx, MendData.FORT_PCT))
+			assert_true(fort >= 3 and fort <= 9, "%s: %d turns in a fort, and twice that on open land" % [row.id, fort])
 
 
 func test_marching_fighting_a_siege_and_a_curse_are_no_rest() -> void:

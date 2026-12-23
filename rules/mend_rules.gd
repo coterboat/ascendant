@@ -2,7 +2,7 @@ class_name MendRules
 ## Rest and mending (12-23; data/mending.gd has the numbers and why). Pure functions, no scene.
 ##
 ## THE RULE. In a turn an army neither marches nor fights, each of its wounded units and its commander mend a share of their maximum hit
-## points, rounded up: MendData.FORT_PCT in a fort of its own, LAND_PCT on its own open land, nothing on anyone else's. (An army that stands on
+## points, rounded up (MendData.FORT_PCT): every turn in a fort of its own, every second turn on its own open land, never on anyone else's. (An army that stands on
 ## undefended rival land takes it that same turn, so in practice "anyone else's" is a siege camp.) No rest in a fort under siege, where a rival's curse lies, or for a Candlewake army whose flame is out (it loses health instead). Rulers don't need it: they heal a
 ## quarter a turn wherever they are (RulerRules). The Free Holds' garrisons never mend: a second attack finds what the first one left.
 ## What was there before adds on top and needs no rest: Hallowed Land and the Forges, Mending Light, the blessings, Feast of Victory.
@@ -52,7 +52,7 @@ static func rest(state: GameState, army: Army, facts: Dictionary = {}) -> Dictio
 			return _by_lever("hunt")
 		return none.call("It fought this turn, so it didn't rest.")
 	if _lever(state, army, "warm_wax") and WickRules.carries_flame(army) and army.flame >= int(MendData.LEVERS.warm_wax.flame):
-		if Dictionary(facts.get("moved", {})).has(army.id) or p == null or p.owner != army.owner or not _fort(p):
+		if Dictionary(facts.get("moved", {})).has(army.id) or p == null or p.owner != army.owner or not (_fort(p) or land_mends(state)):
 			return _by_lever("warm_wax")
 	if Dictionary(facts.get("moved", {})).has(army.id):
 		return none.call("It marches this turn, so it doesn't rest.")
@@ -64,8 +64,14 @@ static func rest(state: GameState, army: Army, facts: Dictionary = {}) -> Dictio
 		return none.call("There is no rest at %s while it is under siege." % where)
 	if _fort(p):
 		return {"tier": "fort", "pct": MendData.FORT_PCT, "why": "Resting in your fort at %s: each wounded fighter mends %d%% of its full health." % [where, MendData.FORT_PCT]}
-	return {"tier": "land", "pct": MendData.LAND_PCT, "why": "Resting on your own land at %s: each wounded fighter mends %d%% of its full health (%d%% in a fort of yours)." % [
-		where, MendData.LAND_PCT, MendData.FORT_PCT]}
+	var due := land_mends(state)
+	return {"tier": "land", "pct": MendData.FORT_PCT if due else 0, "why": "Resting on your own land at %s: each wounded fighter mends %d%% of its full health every second turn, %s (every turn in a fort of yours)." % [
+		where, MendData.FORT_PCT, "this one" if due else "the next one"]}
+
+
+## Whether this is a turn in which open land mends (every LAND_EVERY-th).
+static func land_mends(state: GameState) -> bool:
+	return (state.current_turn + 1) % MendData.LAND_EVERY == 0
 
 
 static func _lever(state: GameState, army: Army, id: String) -> bool:
