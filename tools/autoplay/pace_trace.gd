@@ -45,6 +45,7 @@ func _initialize() -> void:
 			"fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction, "turn": o.turn, "by": o.by}),
 			"violations": r.violations.size(), "errors": r.errors.size() + r.script_errors.size(),
 			"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1),
+			"path_total": RulesCodex.pace_numbers(pace).path_total, "tree_total": PaceData.tree_total(pace),
 			"rejections": r.get("rejections", {}), "resolution_rejections": r.get("resolution_rejections", {}),
 			"builds": r.builds, "ms": Time.get_ticks_msec() - t0, "rows": _rows}))
 		out.flush()
