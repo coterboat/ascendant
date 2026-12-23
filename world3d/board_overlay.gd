@@ -40,7 +40,7 @@ const ARROW_HALO := Color(0.102, 0.086, 0.071, 0.85)
 var _taken: Array = []
 ## How far a province plate may slide to clear another before it folds instead (UI-FIT, _declutter_plates).
 const PLATE_NUDGE := 40.0
-const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Your own armies' plates are filled with your colour, with a mark on the corner: a ring while the army has no orders this turn, a tick once it has (R lists every army; N selects the next one without orders). Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates. On your own, the chip adds the fighters folded behind it and wears the ring while one of them has no orders.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
+const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Your own armies' plates are filled with your colour, with a mark on the corner: a ring while the army has no orders this turn, a tick once it has (R lists every army; N selects the next one without orders). Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates. On your own, the chip wears the ring while one of them has no orders, and its hover says how many fighters are folded behind it.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
 
 var board: Control ## board3d.gd
 var _plates := {} ## province id -> {"root": _Plate, "name": Label, "dot": SeatEmblem, "glyph": Control, "pennant": Control, "badge": Label, "chip": FortChip or null (only while it warns),
@@ -1627,14 +1627,10 @@ func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> Panel
 			mark.draw_rect(r, edge, false, 1.2))
 	row.add_child(mark)
 	if owner == String(board.map.viewing_faction_id) and board.map.orders != null:
-		## Playtest note 1 (12-22): your own folded armies say how many fighters stand behind the chip ("· 53", set as it is placed:
-		## _fold_facts), and the chip wears the ring while one of them has no orders: three armies behind "+3" told you nothing.
-		var total := Label.new()
-		total.name = "Total"
-		total.add_theme_font_size_override("font_size", 15)
-		total.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
-		total.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(total)
+		## Playtest note 1 (12-22): your own folded armies' chip is filled like their plates and wears the ring while one of the armies
+		## behind it has no orders; its hover says how many fighters they are (_fold_facts). The number is not written on the chip: a
+		## wider chip pushed a stack's plates off its province (tests/test_plate_stack.gd).
+		pc.set_meta("own", true)
 		sb.bg_color = Color(UiPalette.PANEL_BG.lerp(sb.border_color, OWN_FILL), 0.96)
 		pc.draw.connect(func():
 			if bool(pc.get_meta("idle", false)):
@@ -1718,11 +1714,10 @@ func _stack_tip(key: String, members: Array) -> String:
 		members.size(), (" " + whose) if not whose.is_empty() else "", p.name if p != null else pid, ", ".join(folded)])
 
 
-## Playtest note 1: for a folded group of the viewer's own (its chip has a "Total"), writes the fighters of the armies folded behind the chip
-## on it and marks it idle while one of them has no orders. Returns the line its hover adds ("" for anyone else's group).
+## Playtest note 1: for a folded group of the viewer's own, marks its chip idle while one of the armies folded behind it has no orders.
+## Returns the line its hover adds: their fighters, and how many have no orders ("" for anyone else's group).
 func _fold_facts(chip: Control, members: Array) -> String:
-	var total := chip.find_child("Total", true, false) as Label
-	if total == null:
+	if not bool(chip.get_meta("own", false)):
 		return ""
 	var st: GameState = board.map.state
 	var fighters := 0
@@ -1734,11 +1729,10 @@ func _fold_facts(chip: Control, members: Array) -> String:
 		fighters += Forecast.fighters_of(a)
 		if plate_idle(a.id):
 			idle += 1
-	total.text = "· %d" % fighters
 	chip.set_meta("idle", idle > 0)
-	chip.reset_size()
+	chip.set_meta("fighters", fighters)
 	chip.queue_redraw()
-	return "\n\n" + TooltipText.wrap_text("The number after the dot: the %d fighters of the armies folded here. %s" % [fighters,
+	return "\n\n" + TooltipText.wrap_text("The armies folded here have %d fighters. %s" % [fighters,
 		"The ring: %s no orders this turn (N selects the next one)." % ("one of them has" if idle == 1 else "%d of them have" % idle) if idle > 0
 		else "All of them have their orders."])
 

@@ -381,3 +381,42 @@ func test_own_plates_wear_the_order_pip_and_rivals_none() -> void:
 	assert_true(String(after.tooltip_text).begins_with(Overlay.ORDERED_TIP), "its hover says it has its orders")
 	assert_true(after.get_combined_minimum_size().y == size_before.y, "the pip is drawn on the corner: the plate is no taller for it")
 	map.free()
+
+
+func test_a_folded_stack_of_your_own_wears_the_ring_and_keeps_its_size() -> void:
+	var s := _three()
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	for i in 3:
+		var a := Army.new()
+		a.id = "kingdom-%d" % (60 + i)
+		a.owner = "kingdom"
+		a.location = first.location
+		a.units.append(Unit.new(first.units[0].type, "kingdom"))
+		s.armies.append(a)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	var ov: Control = b.overlay
+	ov.refresh()
+	var key := "%s|kingdom" % first.location
+	var chip: Control = ov._stack_chips.get(key)
+	assert_true(chip != null, "four or more armies of yours in one province fold behind a chip")
+	if chip != null:
+		var members: Array = s.armies.filter(func(a): return a.owner == "kingdom" and a.location == first.location).map(func(a): return [a.id, Vector2.ZERO])
+		var line: String = ov._fold_facts(chip, members)
+		var folded := 0
+		for m in members.slice(1):
+			folded += Forecast.fighters_of(s.find_army(String(m[0])))
+		assert_true(bool(chip.get_meta("idle", false)), "nobody has orders: the chip wears the ring")
+		assert_eq(int(chip.get_meta("fighters", -1)), folded, "it knows the fighters folded behind it")
+		assert_true(line.contains("%d fighters" % folded), "and its hover says so: %s" % line.strip_edges())
+		assert_eq((chip.find_child("Count", true, false) as Label).text, Overlay.stack_chip_text(members.size()), "the chip's words are the same as anyone's: it is no wider")
+		assert_true(chip.find_child("Total", true, false) == null, "no number is added to it")
+		for theirs_key in ov._stack_chips:
+			if not String(theirs_key).ends_with("|kingdom"):
+				assert_eq(ov._fold_facts(ov._stack_chips[theirs_key], []), "", "a rival's chip says nothing more")
+	map.free()

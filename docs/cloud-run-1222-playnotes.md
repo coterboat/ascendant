@@ -7,7 +7,7 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 - **Done:** note 1, the army view (below).
 - **Next:** the next note from the director, in arrival order.
-- **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. Note 1 adds `tests/test_army_view.gd` (16 tests).
+- **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. Note 1 adds `tests/test_army_view.gd` (17 tests).
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
   The cloud's software renderer is brighter than a real card, and its trees are white dots.
 - **Traps:** the looks lane (`claude/ascendant-factionui-1222`) is changing theme and panel styling. This lane takes every colour and frame
@@ -36,7 +36,9 @@ be able to control, select them, and do everything from there."
 **On the map** (`world3d/board_overlay.gd`), without changing any plate's size, so nothing moves:
 - your own armies' plates are filled with your colour (rivals and provinces stay dark);
 - a mark on the plate's corner: a gilt ring while the army has no orders this turn, a gilt tick once it has;
-- a folded stack of your own says how many fighters are behind the chip ("+4 · 36") and wears the ring while one of them has no orders;
+- a folded stack of your own has its chip filled too and wears the ring while one of the armies behind it has no orders; its hover says how
+  many fighters they are. (The number was on the chip at first, "+4 · 36": the wider chip pushed a stack's plates off its province in
+  `tests/test_plate_stack.gd`, so it went to the hover and the panel.)
 - the hover of each says it in words, and the board's legend explains the marks.
 
 **The Armies panel** (`ui/army_panel.gd`, `ui/army_view.gd`, `ui/army_roster.gd`): the **Armies** button in the system row, or **R**. Top right of
@@ -76,7 +78,7 @@ panel closes, and its rivals section turns off, when the seat or the session cha
 
 | picture | shows | what is still wrong |
 |---|---|---|
-| `1_map_before_after.jpg` | the same turn before and after: the filled plates, the ring and the tick, "+4 · 36" | on your own land, inside your own red borders, a red plate is clearer than before but still not loud; the marks are small |
+| `1_map_before_after.jpg` | the same turn before and after: the filled plates and chip, the ring and the tick | on your own land, inside your own red borders, a red plate is clearer than before but still not loud; the marks are small; a folded stack still does not say its size on the map (the panel does) |
 | `1_panel_march_from_row.jpg` | 1600x900: the Clans' 5th picked from its row, the pointer on "March to Westwatch", the forecast in its card | the panel covers the map's east edge while it is open; F does not frame the map beside it |
 | `1_panel_large_text_rivals.jpg` | Large text (1280x720): the same, the list scrolling, the rivals box ticked | a long army name with a commander is cut with "…" (the hover has it whole) |
 | `1_candlewake_large_text.jpg`, `1_crown.jpg` | the other two factions, turn 1 of a game of three | one army each on turn 1: they show the panel fits, not a busy list |
