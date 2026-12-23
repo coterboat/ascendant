@@ -190,6 +190,8 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
+	if mine and orders != null:
+		strip.show_mending(orders.mend_entry(a.id))  # playtest note 7: where each bar will be next turn, with the orders as they stand
 	box.add_child(strip)
 	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 

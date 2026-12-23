@@ -5,10 +5,15 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map).
-- **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
-  test battles spread over frames), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
-  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98.
+- **Queue, in the director's order:** the fog change he decided (a rival's march that ENDS in land the seat owns or sees is drawn from the
+  edge of its sight inward); 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 (join, leave, merge, split, on the
+  commanders lane's rules when its instant-merge functions land); small ones from the "still wrong" lists (one "Fangthrower", the storm
+  toggle scaling with zoom, a rival's arrow carrying its size, the caption never on an arrow); the bench's "view does not load: owner's
+  and a rival's army in one province with no siege" warning.
+- **One test to watch:** `tests/test_plate_anchors.gd` failed in 2 of 5 full runs here, a different plate each time, and passes every
+  time it is run by itself, also on a loaded box. Not understood yet.
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -45,6 +50,48 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 7: how much health comes back next turn
+
+His words: "It's also not clear when or how much health a unit is going to get back from waiting its turn. So that needs to show up. Kind
+of how Total War does it: let's say a unit has 25% of their health. If they're going to recover another 25% of that health the next turn,
+it'll show green, showing where that bar would be the next turn, what that gap looks like."
+
+**The rules are the harvest lane's** (merged at 31d0c98: `MendRules`, resting on in a new game). The bars read one function,
+`MendRules.forecast(state, faction, orders)`, through `OrdersController.mend_entry`, worked out once per change of orders. It covers every
+source (rest, a province rule, Mending Light, the ruler's own healing, blessings, curses, a guttering flame). No rate is written in the
+interface or its tests.
+
+**Built** (`ui/cards/unit_strip.gd`, on the army card, the "Armies here" rows and wherever the strip is drawn for your own army):
+- each unit's bar keeps its solid part and gains a lighter, hatched segment with a notch at its end, up to where it will be when the next
+  turn begins. The hatch and the notch are the non-colour cue. A fighter that will LOSE hit points (a guttering flame, a curse) gets a
+  hatched red segment back from the end of its bar;
+- the unit's hover starts with one line: "2/8 hp · +6 next turn (Rest +2, Mending Light +4)", then the forecast's own sentence ("Resting in
+  your fort at Crownkeep: each wounded fighter mends 15% of its full health.");
+- when nothing comes: "2/8 hp · no healing next turn" and the forecast's reason ("It marches this turn, so it doesn't rest."); at full health
+  "8/8 hp · full"; an army that fights this turn shows no segment and says "fights this turn" (the forecast is then only what it would get
+  unhurt);
+- order a march and the green goes at once; cancel it and it is back. Rivals' bars carry nothing.
+
+Picture: `7_health_next_turn.jpg` (resting, the hover, the same army ordered to march, its hover). Tested: `tests/test_mend_bars.gd` (4 new).
+Still wrong: the bars are 4 px tall, so the segment is small; there is no army-wide bar or "+15 next turn" on the map's plates or in the
+Armies panel (the card's green line, the harvest lane's, says the army's total); the unit hover under the two new lines is still the
+unit's full description, cut to 14 lines.
+
+## Note 9: a captured fort cannot recruit at once
+
+His words: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."
+
+The wait is the rules' (`SiegeRules.recruit_wait`, harvest lane; it is one turn there now). The interface reads the turn from it and
+never writes a number. **Built:**
+- the fort's plate on the map wears "Recruits from turn 6", always on, until it takes recruits (the 3D board; only for its owner);
+- on its card the Recruit button stays in its place, greyed, and reads "Recruits from turn 6", with the rules' sentence on hover ("You took
+  Stonegate on turn 4: it takes recruits from turn 6 (next turn).") and the codex entry for taking a fort;
+- the capture's line in the turn report already said "can recruit there from turn N" (checked, unchanged), and the march forecast into a
+  fort already says "you can recruit there from turn N".
+
+Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (3 new). Not done: a line in the turn report on the turn a
+fort becomes ready (the report is built from the turn's events, and there is no such event); the 2D map's plate.
 
 ## Note 2: what an army is, and who is in it
 

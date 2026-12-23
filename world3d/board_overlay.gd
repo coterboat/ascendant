@@ -1157,6 +1157,47 @@ func _update_province_marks() -> void:
 				b2.text = cb.text if play_text.is_empty() else play_text
 				b2.tooltip_text = cb.tooltip_text
 				b2.set_meta(CodexLink.META, CodexLink.key_at(cb))
+		_update_wait_badge(pl, String(id))
+
+
+## Playtest note 9 (12-22): a fort the viewer has just taken wears "Recruits from turn N" on its plate, always on, until it takes
+## recruits (SiegeRules.recruit_wait: the rules' own wait, with their sentence on hover). Only on the viewer's own forts.
+func _update_wait_badge(pl: Dictionary, pid: String) -> void:
+	var map: Control = board.map
+	var st: GameState = map.state
+	var wait: Dictionary = SiegeRules.recruit_wait(st, String(map.viewing_faction_id), pid) if st != null and not _playing else {"turns": 0}
+	var b: Label = pl.get("wait")
+	if int(wait.turns) <= 0:
+		if b != null:
+			b.visible = false
+		return
+	if b == null:
+		b = Label.new()
+		b.name = "RecruitWait"
+		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(UiPalette.PANEL_BG, 0.92)
+		style.border_color = UiPalette.TEXT_SECONDARY
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(6)
+		style.content_margin_left = 5
+		style.content_margin_right = 5
+		b.add_theme_stylebox_override("normal", style)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_marks_row(pl).add_child(b)
+		pl["wait"] = b
+	b.visible = true
+	b.text = ProvinceCard.recruit_wait_words(wait)
+	b.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
+
+
+## The words of province `pid`'s recruit-wait mark ("" when it shows none): tests.
+func wait_badge_text(pid: String) -> String:
+	var pl: Dictionary = _plates.get(pid, {})
+	var b: Label = pl.get("wait")
+	return b.text if b != null and b.visible else ""
 
 
 func _build_army_plates() -> void:
@@ -1292,11 +1333,7 @@ var _tags_on := false
 ## Playtest notes 2 and 5: a plate's hover is the roster and what a click does, never taller than a hover may be (TooltipText.MAX_LINES);
 ## its last paragraph, the codex link, is kept when the rest is cut.
 static func capped_plate_tip(text: String) -> String:
-	var at := text.rfind("\n\nCodex:")
-	if at < 0:
-		return TooltipText.capped(text)
-	var tail := text.substr(at)
-	return TooltipText.capped(text.substr(0, at), TooltipText.MAX_LINES - tail.split("\n").size() + 1) + tail
+	return TooltipText.capped_keep_link(text)
 
 
 ## The words of army `a`'s tag ("" for none): its leader and its main unit types with their numbers.

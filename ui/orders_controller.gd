@@ -763,6 +763,28 @@ func gold_after_recruits() -> Dictionary:
 		MagicRules.queued_gold(view_state(), faction_id, orders()))
 
 
+## Playtest note 7 (12-22, the owner: "It's also not clear when or how much health a unit is going to get back from waiting its turn ...
+## it'll show green, showing where that bar would be the next turn"): the healing forecast for this faction's armies with the orders as
+## they stand, MendRules.forecast's own result (every source: rest, a province rule, Mending Light, the ruler's, blessings, curses,
+## guttering), worked out once per change of orders and looked up by the cards. {} for an army that is not this faction's.
+var _mend_key := "?"
+var _mend := {}
+
+
+func mend_forecast() -> Dictionary:
+	if state == null or state.find_faction(faction_id) == null:
+		return {}
+	var key := "%d|%d|%s" % [state.get_instance_id(), state.current_turn, str(orders())]
+	if key != _mend_key:
+		_mend_key = key
+		_mend = MendRules.forecast(state, faction_id, orders())
+	return _mend
+
+
+func mend_entry(army_id: String) -> Dictionary:
+	return mend_forecast().get(army_id, {})
+
+
 ## Playtest note 8 (12-22: "the gold is not updating ... it looks like I still have 47 gold"): the one figure of what is left to spend,
 ## for the realm plaque, the recruit rows and a refusal's arithmetic; the Plan's foot reads the same forecast (gold_after_recruits).
 ## {"treasury": the gold you hold, "queued": what your queued recruits, forts and gold-paid rituals take, "left": treasury - queued}.

@@ -177,6 +177,15 @@ static func capped(text: String, max_lines: int = MAX_LINES) -> String:
 	return "\n".join(kept)
 
 
+## capped(), for a hover that ends with its codex link (CodexLink.with_link's last paragraph): the link is kept and the rest is cut.
+static func capped_keep_link(text: String, max_lines: int = MAX_LINES) -> String:
+	var at := text.rfind("\n\nCodex:")
+	if at < 0:
+		return capped(text, max_lines)
+	var tail := text.substr(at)
+	return capped(text.substr(0, at), max_lines - tail.split("\n").size() + 1) + tail
+
+
 ## Title plus wrapped description, for labels that explain a fact rather than a number.
 ## Newcomer round 7 (a report listing Combwardens read "Pall (Wickwardens)" on hover): a trait's codex title with the unit in brackets
 ## swapped for the names its holders go by now (`names`; a transformation renames a unit): "Pall (Combwardens)". The title as it is when
