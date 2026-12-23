@@ -48,12 +48,28 @@ func _initialize() -> void:
 			"fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction, "turn": o.turn, "by": o.by}),
 			"violations": r.violations.size(), "errors": r.errors.size() + r.script_errors.size(),
 			"first_problem": (r.violations + r.errors + r.script_errors).slice(0, 1),
+			"conditions": _conditions(r.get("final_state", {})),  # for the balance ledger: the game's own flags
 			"prizes": r.get("prizes", []), "mended": r.get("mended", []),  # the neutrals lane's prize timing, where the tree has it
 			"path_total": RulesCodex.pace_numbers(pace).path_total, "tree_total": PaceData.tree_total(pace),
 			"rejections": r.get("rejections", {}), "resolution_rejections": r.get("resolution_rejections", {}),
 			"builds": r.builds, "ms": Time.get_ticks_msec() - t0, "rows": _rows}))
 		out.flush()
 	quit(0)
+
+
+## The conditions a game was played under, read from the game itself (its saved state): every flag and named mode a game
+## carries at its top level ("pace", "land_win", "officers", "neutrals", "defense", "upkeep"...). A game saves a flag only when it
+## is set, so one that is absent here was off. Whatever a lane adds to GameState.to_dict as a bool or a word shows up by itself.
+const NOT_CONDITIONS := ["winner", "view_of", "is_view", "draw", "seed_value"]
+
+
+static func _conditions(final_state: Dictionary) -> Dictionary:
+	var out := {}
+	for key in final_state:
+		var v = final_state[key]
+		if (v is bool or v is String) and not NOT_CONDITIONS.has(String(key)):
+			out[String(key)] = v
+	return out
 
 
 func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) -> void:

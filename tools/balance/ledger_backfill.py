@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Backfills the balance ledger from the game rows the lanes filed before it existed (12-22 and 12-23).
+
+   python3 tools/balance/ledger_backfill.py BRANCH [BRANCH ...]      e.g. origin/claude/ascendant-pace-1222
+
+Reads every .jsonl and .jsonl.gz under docs/bench-1222/ and balance-cache/ on each branch, straight from git. A file is one line
+of the ledger; the same file on several branches (the lanes merge each other) is taken once, from the first branch given that
+has it. What is recorded as a condition is only what is certain: what the game rows themselves say (a "pace", "map",
+"neutrals", "curve" key that is the same in every row), and for balance-cache/<code>/<rules>/ the code key and the switches
+its folder is named after. Everything else is "unknown"; the folder's own name is kept as `origin.path`, where the lane's log
+explains it. A file that is not rows of games with a seat list and a winner is skipped and listed."""
+import gzip, json, os, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ledger
+
+
+def git(*args, raw=False):
+    r = subprocess.run(("git",) + args, cwd=ledger.ROOT, capture_output=True)
+    return r.stdout if raw else r.stdout.decode().strip()
+
+
+def rows_of(ref, path):
+    data = git("show", "%s:%s" % (ref, path), raw=True)
+    if path.endswith(".gz"):
+        data = gzip.decompress(data)
+    out = []
+    for line in data.decode("utf8", "replace").splitlines():
+        line = line.strip()
+        if line.startswith("{") and line.endswith("}"):
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    return out
+
+
+def slug_env(slug):
+    """The switches a balance-cache folder is named after ("officers-1_pace-standard"): check.py's rules_slug, read back."""
+    if slug == "as-shipped":
+        return {}
+    env = {}
+    for part in slug.split("_"):
+        k, _, v = part.partition("-")
+        env["ASCENDANT_" + k.upper()] = v
+    return env
+
+
+def main(refs):
+    seen, added, skipped = set(), 0, []
+    for ref in refs:
+        listing = git("ls-tree", "-r", ref, "--", "docs/bench-1222", "balance-cache").splitlines()
+        for entry in listing:
+            meta, path = entry.split("\t", 1)
+            blob = meta.split()[2]
+            if not path.endswith((".jsonl", ".jsonl.gz")) or blob in seen:
+                continue
+            seen.add(blob)
+            games = [g for g in rows_of(ref, path) if isinstance(g.get("seats"), list) and "winner" in g]
+            if not games:
+                skipped.append("%s:%s" % (ref, path))
+                continue
+            when = git("log", "-1", "--format=%cI", ref, "--", path) or ledger.UNKNOWN
+            head = {g.get("head") for g in games if g.get("head")}
+            code = {"commit": head.pop() if len(head) == 1 else ledger.UNKNOWN, "code": ledger.UNKNOWN, "data_version": ledger.UNKNOWN,
+                    "branch": ref.replace("origin/", ""), "dirty": ledger.UNKNOWN}
+            env, tier = ledger.UNKNOWN, ledger.UNKNOWN
+            parts = path.split("/")
+            if parts[0] == "balance-cache" and len(parts) == 4:
+                code["code"] = parts[1]
+                env = slug_env(parts[2])
+                tier = "check"
+            cond = ledger.row_conditions(games)
+            map_id = str(cond.get("map", ledger.UNKNOWN))
+            if parts[0] == "balance-cache":
+                name = parts[-1].split(".")[0]
+                map_id = "isle" if "-" in name else name
+            for g in games:
+                if len(g["seats"]) == 2 and map_id == ledger.UNKNOWN and "map" not in g:
+                    map_id = ledger.UNKNOWN
+            line = ledger.make_line(games, map_id, env=env, tier=tier, source="backfill", code=code, when=when,
+                                    origin={"ref": ref, "path": path, "when_is": "the commit that last touched the file"})
+            if ledger.append(line, os.environ.get("BALANCE_LEDGER") or None):
+                added += 1
+    print("backfill: %d lines added from %d files; %d files skipped (not rows of games with seats and a winner)" % (added, len(seen), len(skipped)))
+    for s in skipped:
+        print("  skipped", s)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

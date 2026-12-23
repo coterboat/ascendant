@@ -21,6 +21,8 @@ from statistics import median
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "autoplay"))
 import pace_report  # decided(), the same reading every pace table uses
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ledger  # every row of games is written to balance-ledger/ledger.jsonl
 
 FACTIONS = ["kingdom", "beasts", "candlewake"]
 NAMES = {"kingdom": "Crown", "beasts": "Clans", "candlewake": "Candlewake"}
@@ -195,7 +197,23 @@ def clearly_out(rows, band, factions):
 
 
 def row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
-    """One row of the report: n games on a map (or n duels of a pair), from the cache where it has them. Returns (rows, note)."""
+    """One row of the report: n games on a map (or n duels of a pair), from the cache where it has them. Returns (rows, note).
+    Every row is written to the ledger (_record): once for a set of games on a code and conditions, again only if games were played."""
+    rows, note, fresh = _row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop)
+    _record(tier, map_id, duel, rows, env, fresh, note)
+    return rows, note
+
+
+def _record(tier, map_id, duel, rows, env, fresh, note):
+    if not rows or os.environ.get("BALANCE_LEDGER") == "off":
+        return
+    line = ledger.make_line(rows, DUEL_MAP if duel else map_id, env=ledger.ascendant_env(env), tier=tier,
+                            label="%s v %s" % duel if duel else "", source="check", fresh=fresh,
+                            stopped_early=note.startswith("STOPPED EARLY"), note=note if note.startswith("STOPPED EARLY") else "")
+    ledger.append(line, os.environ.get("BALANCE_LEDGER") or None)
+
+
+def _row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
     name = "%s-%s" % duel if duel else map_id
     path = os.path.join(cache_dir, name + ".jsonl.gz") if cache_dir else ""
     cached = {g["seed"]: g for g in read_rows(path)} if path else {}
@@ -203,10 +221,12 @@ def row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
     have = {s: cached[s] for s in want if s in cached}
     note = "%d from the cache" % len(have) if have else ""
     band, factions = (BAND2, [duel[0]]) if duel else (BAND3, FACTIONS)
+    played = 0
     phases = [want[:max(1, n // 3)], want[max(1, n // 3):]] if stop and TIERS[tier]["judge"] and n >= 30 else [want]
     for i, phase in enumerate(phases):
         missing = [s for s in phase if s not in have]
         fresh = play(map_id, duel, missing, env, jobs)
+        played += len(fresh)
         for g in fresh:
             have[g["seed"]] = g
         if path and fresh:
@@ -220,8 +240,8 @@ def row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
         if i == 0 and len(phases) > 1:
             bad = clearly_out(got_judged, band, factions)
             if bad:
-                return got, "STOPPED EARLY after %d of %d: %s is clearly out of band" % (len(got), n, "; ".join(bad))
-    return [have[s] for s in want if s in have], note
+                return got, "STOPPED EARLY after %d of %d: %s is clearly out of band" % (len(got), n, "; ".join(bad)), played
+    return [have[s] for s in want if s in have], note, played
 
 
 def run(tier, rules, label, jobs, maps, stop, use_cache):

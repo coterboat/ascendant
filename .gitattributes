@@ -1,2 +1,5 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# The balance ledger is append-only and every lane appends: on a merge keep both sides' lines.
+balance-ledger/ledger.jsonl merge=union
