@@ -1845,11 +1845,14 @@ const SPLIT_OVER := 2
 ## with hired commanders, last in the plan and on the orders already made (`planned` is changed in place):
 ##   never alone  a march of an army with no leader into a province where a rival's army stands is dropped, unless an army of
 ##                ours with a leader stands there or marches there too;
+##   leader to host  see the comment in the function: a commander in a small army crosses to our biggest unled army;
 ##   sweep        an army with no leader and at most BAND_MAX units, with no march and no enemy army next to it, outside our
 ##                capital and forts (their garrisons stay), joins a led host: in the same province by a merge (only when that
 ##                does not cool the host), otherwise one step through our own land toward the nearest one.
 ## It takes no army out of a fight it would have had beside a leader, and it turns idle bands into marching ones.
 const BAND_MAX := 6
+## The fewest units an unled army has to be for a commander to be sent to it.
+const HOST_MIN := 6
 static var sweep_bands := true
 
 
@@ -1880,6 +1883,48 @@ func _sweep_bands(planned: Array) -> void:
 			rivals_at[e.location] = true
 	var dropped := 0
 	var swept := 0
+	# The leader goes where the host is: when our biggest army has no leader and a commander of ours leads an army less than half
+	# its size, that commander crosses to the host if they stand together (he alone, so nothing cools), or his army steps toward
+	# it through our own land. One such move a turn; never from an army that marches, or with an enemy army next to it.
+	var main: Army = null
+	for b in bands:
+		if main == null or b.units.size() > main.units.size():
+			main = b
+	if main != null and main.units.size() >= HOST_MIN and not marches.has(main.id):
+		for h in led:
+			if h.commander == null or h.units.size() * 2 > main.units.size() or marches.has(h.id):
+				continue
+			if _foes.any(func(e): return _d(e.location, h.location) <= 1):
+				continue
+			if h.location == main.location:
+				var cross := MusterOrder.transfer(h.id, main.id, [], true, 0)
+				if MusterForecast.refusal(_state, _fid, cross).is_empty():
+					planned.append(cross)
+					swept += 1
+					_stats["leader_to_host"] = 1
+					bands.erase(main)
+					led.erase(h)
+					led.append(main)
+					if not h.units.is_empty():
+						bands.append(h)
+					break
+				continue
+			var at := _state.find_province(h.location)
+			if at == null or (at.owner == _fid and (at.is_capital or at.has_fort or at.fort_level > 0)):
+				continue  # a garrison's leader stays with it
+			var step := ""
+			var step_d := _d(h.location, main.location)
+			for n in at.neighbors:
+				var q := _state.find_province(String(n))
+				if q != null and q.owner == _fid and _d(String(n), main.location) < step_d and not _foes.any(func(e): return _d(e.location, String(n)) <= 1):
+					step = String(n)
+					step_d = _d(String(n), main.location)
+			if not step.is_empty() and TurnResolver.check_move(_state, _fid, MoveOrder.new(h.id, step)).is_empty():
+				planned.append(MoveOrder.new(h.id, step))
+				marches[h.id] = planned.back()
+				swept += 1
+				_stats["leader_to_host"] = 1
+				break
 	for b in bands:
 		if marches.has(b.id):
 			var to := String(marches[b.id].to)
