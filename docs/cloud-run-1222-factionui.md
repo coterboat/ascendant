@@ -4,6 +4,104 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
+- **Head:** the last code commit is fd18ce4 (round two and its picture tools), on top of a merge of `claude/ascendant-harvest-1222` a52f85e; only this log and the pictures come after it.
+- **Suite:** **2,661 passed, 0 failed (all 244 files)** on fd18ce4 with `tools/test_parallel.sh` on a clean worktree (the merged base is 2,650; this lane adds 11 tests, one of which runs the 51-check live probe). Compile check: 685 scripts, 0 failed.
+- **Round two is built** (the director's note of 00:17: "push them further, make them really pop and feel unique"): each look has its
+  own text palette, so a face may be light; a display font per look; a trim on the top bar's plaques; an emblem on the end-turn seal;
+  tooltips, sliders and drop-down lists dressed; the Crown also built the other way round as a comparison. `claude/ascendant-harvest-1222`
+  (a52f85e) is merged in.
+- **Not done in round two:** panel motion (unroll, thump, gutter) and a cursor: not started. The battle viewer was not pictured (it takes
+  the look from the same layer; nobody has looked). Faction words: out of scope as told.
+- **Unverified:** everything round one listed (press sounds unheard, no real graphics card, no whole game played in a look), and for round
+  two: text drawn by a screen's own `_draw` code (a handful of places: battle cards, number badges, the wall bar's segments) is not
+  re-inked, so on a light face it may be pale; I saw the wall bar's pale segments on the Clans' bone card and nothing worse, but I only
+  looked at six screens per faction.
+- **Tools:** as round one, plus `tools/shots/skin_triptychs.py` (today / round one / round two) and `skin_shots.gd --trial=ROW`.
+
+## For other lanes: how your new panel gets the look
+
+Nothing to call. Any Control that enters the tree is dressed by the `Skin` autoload: a `PanelContainer`, `Panel`, `Button` or boxed `Label`
+whose StyleBoxFlat uses `UiPalette.PANEL_BG` / `PANEL_RAISED` / `PANEL_BORDER` / `GILT` (for instance `UiPalette.panel_style()`) is wrapped as
+it arrives, and again if you restyle it. A plain `Button`, tooltip, `HSeparator`, slider or drop-down takes the look from the project theme.
+Text needs nothing either: a Label or Button whose colour is one of `UiPalette`'s is re-inked if the face under it is light. Three things
+do **not** follow: colours you draw yourself in `_draw` (use dark-panel colours only on a box you also draw), a box in a colour that is
+not one of the interface's neutrals (it is left alone, and so is the text on it), and a subtree you mark with the meta `skin_off`.
+
+## For Alex (round two)
+
+1. **The Crown is light now: vellum panels, royal blue enamel buttons and cards, gold leaf frames, burnt-gold headings, crimson for
+   "selected".** The other way round (a blue field with vellum cards and buttons) is built as a comparison and pictured beside it
+   (`r2_kingdom_both_*.jpg`). **My pick: vellum panels.** It is the one that is unmistakably the Crown from a thumbnail; the long text of
+   the Chronicle and the report sits on blue cards or reads at 9.4:1 on the vellum. To take the other: copy the `kingdom_blue_field` row of
+   `TRIALS` over the `kingdom` row of `LOOKS` in `ui/skin/skin_data.gd`.
+2. **The Clans are hide panels with carved bone buttons and cards** (dark ink on bone); **the Candlewake stays all dark**, black iron
+   with a lilac-lit frame, so the three differ by value as well as hue: one light sheet, one dark field with light plaques, one black.
+3. **Contrast is now "at least 4.5:1 for every text colour on the worst pixel of every face" (3:1 for disabled text), not "at least
+   today's".** That is the price of light faces: primary text is 9.4:1 on vellum where today's panel gives 14.4:1, and secondary text
+   5.9:1 where today gives 8.7:1. The table below has every pair. **My pick: accept it; nothing is under the usual reading floor.** To go
+   back to round one's rule and looks: revert the commit "Faction looks, round two".
+4. **Titles are set in a display face per faction** (text of 24 px and up): Cinzel for the Crown, Uncial Antiqua for the Clans, IM Fell
+   English SC for the Candlewake, all SIL Open Font License, the licence file beside each (`assets/ui/skin/<faction>/display-OFL.txt`).
+   Each line is spaced to be exactly as tall as the game's own, and the probe still finds no control moved. Cinzel and IM Fell SC are
+   capitals and small capitals, so titles read in caps. **My pick: keep.** To undo: delete a look's `"font"` entry.
+5. **The end-turn seal carries an emblem on its corner** (a crown on a cushion, a painted war drum, an iron lantern) and a trimmed
+   frame. It overhangs the seal's top left corner, over the map. To undo: delete a look's `"seal"` entry.
+6. **Round two's looks are one commit, not one per faction:** the faces and the inks are one mechanism and all three rows changed with
+   it. One faction's look can still be dropped by deleting its row.
+
+## Round two: pictures (`docs/cloud-run-1222-factionui-shots/`, files starting `r2_`)
+
+Today, round one and round two of the same screen side by side, a corner at full size underneath. **OpenGL fallback again: brighter
+than a real card.** Round one's shots were taken before round two was built; all three columns are the same seed and turn.
+
+| pictures | what round two shows | what is still wrong |
+|---|---|---|
+| `r2_kingdom_1_map.jpg`, `_2_chronicle`, `_3_report`, `_4_menu`, `_5_settings` | the Crown: vellum panels inside gold leaf, royal blue enamel buttons and cards with a gilt line and studs, burnt-gold Cinzel headings, crimson for the selected tab, the top bar a trimmed vellum plaque | the frame's corner piece sits close to the first letter of a panel's title (Province, Chronicle); the long report is dark ink on vellum at 9.4:1, lower than today's 14.4:1; the wall bar's pale segments sit on a blue card and are fine here |
+| `r2_kingdom_both_*.jpg` (five) | the Crown as built beside the Crown the other way round (blue field, vellum plaques) | the other way round keeps today's light-on-dark long text but reads as "a blue game with cream buttons", less its own; on its vellum cards the faint "Seen abroad" line is only 3.6:1 (it is the game's disabled grey) |
+| `r2_beasts_*.jpg` (five) | the Clans: hide panels, carved bone buttons and cards with dark ink, tusk corners, bone accent, Uncial headings | on a bone card the fort's wall bar is drawn pale on pale (a screen's own drawing, not re-inked); bone cards in the Chronicle are bright against the hide and make it the busiest of the three |
+| `r2_candlewake_*.jpg` (five) | the Candlewake: black iron, a lilac-lit frame, wax corners, tallow on buttons, IM Fell small-capital headings | the iron texture reads as cobbles when you look closely; it is the least changed from round one, and on this bright renderer still "dark" more than "gloomy" |
+| `r2_kingdom_seal.jpg`, `r2_beasts_seal.jpg`, `r2_candlewake_seal.jpg` | the end-turn seal, today / round one / round two, three times life size: a trimmed frame and an emblem on its corner (crown on a cushion, painted war drum, iron lantern) | the picture catches the seal in its dimmed "no orders" state, so the words are fainter than when there are orders; the emblem covers a little map |
+| `r2_kingdom_tooltip.jpg`, `r2_beasts_tooltip.jpg`, `r2_candlewake_tooltip.jpg` | a real tooltip (the pointer resting on Recruit), today and round two: framed, on the look's panel face, its text inked for it | the tooltip itself is 28 lines long, which is the game's, not the look's; its first column of letters is 6 px from the frame |
+
+
+## Round two: readability, every pair
+
+WCAG contrast of each text colour, as the look inks it for that face (the ink in brackets where it differs from the game's own), against
+the face's **worst pixel**: the darkest pixel a light face's texture may hold, the lightest a dark face's may. The test measures every
+texture against that bound and every ink against it.
+
+| face | kind | worst pixel | primary | secondary | gold | negative | positive | link | disabled | seat 1 | seat 2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **today's panel** | dark | #1C1B2A | 14.4 | 8.7 | 9.1 | 5.6 | 8.0 | 8.8 | 4.0 | 5.9 | 5.2 |
+| **today's raised** | dark | #282740 | 12.2 | 7.4 | 7.8 | 4.8 | 6.8 | 7.5 | 3.4 | 5.1 | 4.4 |
+| Crown panel | light | #CDBD96 | 9.4 (#23170C) | 5.9 (#4B3A26) | 4.8 (#6F3D00) | 4.6 (#892D29) | 4.7 (#1A5620) | 4.5 (#235175) | 3.6 (#6A5A42) | 4.6 (#823327) | 4.5 (#2C4994) |
+| Crown raised | dark | #152A63 | 11.5 | 7.0 | 7.3 | 4.5 | 6.4 | 7.1 | 3.2 | 4.8 | 4.2 |
+| Clans panel | dark | #3B2A1A | 11.6 | 7.0 | 7.4 | 4.5 | 6.5 | 7.1 | 3.3 | 4.8 | 4.2 |
+| Clans raised | light | #BFAE87 | 8.0 (#24160C) | 5.1 (#4A3826) | 4.9 (#5F3300) | 4.7 (#752723) | 4.7 (#164A1B) | 4.6 (#1E4564) | 3.6 (#5F5038) | 4.7 (#6F2C21) | 4.6 (#263F7F) |
+| Candlewake panel | dark | #26242C | 13.0 | 7.8 | 8.3 | 5.1 | 7.2 | 7.9 | 3.7 | 5.4 | 4.7 |
+| Candlewake raised | dark | #2F2C36 | 11.6 | 7.0 | 7.4 | 4.5 | 6.4 | 7.1 | 3.3 | 4.8 | 4.2 |
+
+Seat 2's colour (cobalt, lightened as the game draws it) is 4.4:1 on today's raised panel and 4.2:1 on the three dark raised faces: the
+one pair under 4.5, and it was under it before. Disabled text is 3.2 to 3.7.
+
+## Round two: generated art
+
+**17.5 credits in all so far (round one 13.0, round two 4.5), of the 400 allowed for round two.** The round-two assets, same two prompt
+blocks as round one:
+
+| asset | used for | credits | the asset's line |
+|---|---|---|---|
+| `kingdom_vellum` | the Crown's panel face | 0.5 | aged cream vellum parchment, warm ivory, with soft mottling, fine fibres and a few faint darker stains, like the page of an illuminated manuscript. |
+| `beasts_bone` | the Clans' button and card face | 0.5 | pale carved bone, old ivory, smooth and slightly yellowed, with fine hairline cracks, shallow scratches and worn patches. |
+| `candlewake_iron` | the Candlewake's panel face | 0.5 | black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks. |
+| `kingdom_seal` | the Crown's end-turn emblem | 1.0 | a golden royal crown resting on a small crimson velvet cushion with gold tassels, polished gold with blue gems. |
+| `beasts_seal` | the Clans' end-turn emblem | 1.0 | a round war drum of stretched tawny hide with a crimson painted claw mark across it, two bone drumsticks crossed behind it, feathers and fangs tied to its rim. |
+| `candlewake_seal` | the Candlewake's end-turn emblem | 1.0 | a black wrought iron hand lantern holding one fat pale tallow candle with a pale lilac flame, melted wax running down over the iron. |
+
+Fonts are not generated: downloaded from fonts.gstatic.com (Google Fonts), licences from the google/fonts repository.
+
+## Round one: its handoff, as it stood
+
 - **Head:** the last code commit is a0d3d87 ("text tags take the face but no edge ornament ... candle-lit"); only this log and the pictures
   come after it.
 - **Suite:** **2,657 passed, 0 failed (all 244 files)** on a0d3d87 with `tools/test_parallel.sh` on a clean worktree; the start (7f1fe4d) gave
@@ -22,7 +120,7 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 - **Traps:** a theme set on the root window does not reach through a CanvasLayer (the menu and the reports live on one), so the look's boxes
   are swapped inside the project theme itself and put back. `tools/test_parallel.sh` reads the tree while it runs: run it on a worktree.
 
-## For Alex
+## Round one: For Alex (items 1 and 2 are overtaken by round two)
 
 Each is a choice I made so the work could go on; my pick is built; the last sentence is how to undo it.
 
@@ -53,7 +151,7 @@ Each is a choice I made so the work could go on; my pick is built; the last sent
     Candlewake's look" with its "tallow runs" and "candle-lit" follow-ups); that faction then plays in today's interface and the tests still pass. The Crown's look is in the layer's own commit: to
     drop it alone, delete its row.
 
-## Pictures (`docs/cloud-run-1222-factionui-shots/`)
+## Round one: pictures
 
 One picture per faction and screen: today's interface on the left, the look on the right, the same game at the same moment (two runs of the
 same seed), with one corner at full size underneath. Made by `tools/shots/skin_shots.sh` and `skin_pairs.py`. **All of them are this box's
@@ -80,7 +178,7 @@ OpenGL fallback: brighter than a real card. Where darkness matters (the Candlewa
 | `setup_0_newgame.jpg` | the new game screen stays today's; each faction picker wears its faction's look (here the Crown's leather and the Candlewake's soot) | the preview is one button wide: enough to tell the looks apart, not to judge them |
 
 
-## How it works
+## Round one: how it works (still true; round two adds the inks)
 
 - **One data set per faction:** a row in `ui/skin/skin_data.gd` (hue, accent, six texture paths, the press sound). Nothing else knows a faction.
 - **One place that applies it:** the `Skin` autoload (`ui/skin/faction_skin.gd`). Every frame it asks the game screen whose look
@@ -95,7 +193,7 @@ OpenGL fallback: brighter than a real card. Where darkness matters (the Candlewa
 - **Hot-seat:** the look follows the seat giving orders; the cover between players is today's interface. The look depends on nothing but
   whose turn it is, which the cover has just announced, so it can leak nothing.
 
-## Readability: the numbers
+## Round one: readability numbers (overtaken: see round two's table)
 
 WCAG contrast of each text colour against the **lightest pixel** of each look's face (the worst case), beside today's flat face.
 
@@ -115,7 +213,7 @@ What the numbers do not say: red "negative" text on the Clans' brown hide has th
 it still reads in the pictures, but it is the pairing to look at first. The ornaments (frame, edges, crest) are bright, and sit in the
 panels' margins under the content, never under a line of text; the Candlewake's tallow runs reach 5 px down from a button's top edge.
 
-## Cost of the layer
+## Round one: cost of the layer
 
 Measured headless on this box with a game screen of 1,054 controls: putting a look on or taking it off takes 12 to 55 ms (once per change of
 seat); the per-frame check is under a microsecond; a panel entering the tree costs about 50 microseconds instead of 18. Drawing cost on a

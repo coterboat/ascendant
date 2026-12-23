@@ -24,7 +24,7 @@ def save(im, name):
     q = 90
     while True:
         im.save(path, quality=q)
-        if os.path.getsize(path) < 950_000 or q < 50:
+        if os.path.getsize(path) < 560_000 or q < 45:
             break
         q -= 5
     print(name, os.path.getsize(path) // 1024, "KB")
