@@ -304,11 +304,15 @@ func test_each_faction_leans_on_its_own_strength() -> void:
 			assert_eq(a.flame, WickRules.base_cap(WAKE), "the Vigil's flames stay full")
 	var c := _began(CLANS)
 	assert_eq(RiteRules.turns_left(c, CLANS), 6)
-	var won := {"type": "battle", "factions": [CLANS, CROWN], "numbers": {"winner": CLANS}}
+	var win := func(loser: String, n: int) -> Dictionary: return {"type": "battle", "factions": [CLANS, loser], "numbers": {"winner": CLANS,
+		"report": {"sides": [{"faction": CLANS, "fighters_start": 30}, {"faction": loser, "fighters_start": n}]}}}
+	var won: Dictionary = win.call(CROWN, RiteData.HUNT_LEAST)
 	assert_true(RiteRules.beat_rival([won], CLANS))
-	assert_false(RiteRules.beat_rival([{"type": "battle", "factions": [CLANS, HOLDS], "numbers": {"winner": CLANS}}], CLANS), "the Free Holds are no rival")
-	RiteRules.step(c, [], [won])
-	assert_eq(int(c.rites.running[CLANS].done), 4, "the hunt counts double")
+	assert_false(RiteRules.beat_rival([win.call(CROWN, RiteData.HUNT_LEAST - 1)], CLANS), "a straggler feeds no hunt")
+	assert_false(RiteRules.beat_rival([win.call(HOLDS, 40)], CLANS), "the Free Holds are no rival")
+	assert_true(RulesCodex.text("rite_beasts").contains("%d fighters" % RiteData.HUNT_LEAST))
+	RiteRules.step(c, [], [won, won, won])
+	assert_eq(int(c.rites.running[CLANS].done), 4, "the hunt counts double, once however many battles")
 
 
 func test_a_save_and_a_view_carry_it_and_fog_does_not_hide_the_place() -> void:

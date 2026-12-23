@@ -14,8 +14,8 @@ extends RefCounted
 ## Two rites at once pull the day two ways: each counts at half speed. The first to finish wins (VictoryCheck "rite").
 ## A broken rite: that faction may not begin again for RiteData.REST turns. Its ruler and army are lost if they died there, as always.
 ##
-## Each faction's own strength (RiteData.RITES): the Crown's sworn come to the place each turn; a turn the Clans win a battle against a
-## rival counts twice; the Candlewake's flames at the place stay full (flame_floor, read by the Wick step).
+## Each faction's own strength (RiteData.RITES): the Crown's sworn come to the place each turn; a turn the Clans beat a rival's host
+## of real size counts twice; the Candlewake's flames at the place stay full (flame_floor, read by the Wick step).
 ##
 ## GameState.rites, saved only in a game with it: {"sites": [province ids], "running": {faction id: {"province", "began" (the turn it began
 ## at the end of), "done" (half-turns counted), "march_turn", "march" (the next host, and how many)}}, "rest": {faction id: the first
@@ -383,11 +383,12 @@ static func _sorted_running(s: GameState) -> Array:
 	return out
 
 
-## Whether `faction_id` won a battle against another player this turn.
+## Whether `faction_id` won a battle this turn against another player's host of RiteData.HUNT_LEAST fighters or more.
 static func beat_rival(events: Array, faction_id: String) -> bool:
 	for e in events:
 		if String(e.get("type", "")) in ["battle", "border_battle"] and String(e.get("numbers", {}).get("winner", "")) == faction_id \
-				and Array(e.get("factions", [])).any(func(fid): return String(fid) != faction_id and not IndependentData.is_independent(String(fid))):
+				and Array(e.numbers.get("report", {}).get("sides", [])).any(func(side): return String(side.get("faction", "")) != faction_id \
+					and not IndependentData.is_independent(String(side.get("faction", ""))) and int(side.get("fighters_start", 0)) >= RiteData.HUNT_LEAST):
 			return true
 	return false
 

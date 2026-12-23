@@ -724,7 +724,7 @@ const ENTRIES := {
 	"rite_beasts": {
 		"title": "The Long Hunt",
 		"faction": "beasts",
-		"text": "The Clans' Ascension: they want a night without end. A turn in which the Clans win a battle against a rival, anywhere on the map, counts twice. Beating the Free Holds does not.",
+		"text": "The Clans' Ascension: they want a night without end. A turn in which the Clans beat a rival's host of 6 fighters or more in battle, anywhere on the map, counts twice. More battles in one turn add nothing, and beating the Free Holds does not count.",
 	},
 	"rite_candlewake": {
 		"title": "The Last Vigil",

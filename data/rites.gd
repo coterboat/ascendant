@@ -37,10 +37,12 @@ const RITES := {
 	"kingdom": {"name": "the Oath of Noon", "wants": "noon forever", "ends": "The sun climbs to noon and is nailed there.",
 		"line": "Each turn 2 Spearmen come to the place to swear the oath, and stay.", "sworn": 2, "sworn_unit": "spearmen"},
 	"beasts": {"name": "the Long Hunt", "wants": "a night without end", "ends": "The sun goes down behind the woods, and the hunt begins.",
-		"line": "Each turn the Clans win a battle against a rival, anywhere, brings the end a turn closer.", "won": 1},
+		"line": "A turn the Clans beat a rival's host of 6 fighters or more, anywhere, counts twice.", "won": 1},
 	"candlewake": {"name": "the Last Vigil", "wants": "death finished", "ends": "The sun gutters like a wick, and the dead lie down at last.",
 		"line": "Their flames at the place burn full, and do not burn down.", "flame": true},
 }
+## The smallest rival host whose defeat hastens the Long Hunt: scouts and stragglers do not feed it.
+const HUNT_LEAST := 6
 const PLAIN_RITE := {"name": "the Ascension", "wants": "the day settled", "ends": "The day is settled.", "line": ""}
 
 
