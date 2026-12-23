@@ -9,7 +9,10 @@ sort of random map generation mechanics would look like."
 ## HANDOFF (kept current)
 
 - **Latest (12-23, fourth brief):** the play branch (c11f572) is merged into this lane; landmarks pay deeds in a two-tracks game; a
-  find is a panel for its finder; new lands come in three sizes. See "12-23, fourth brief" below. SUITE_LINE
+  find is a panel for its finder; new lands come in three sizes. See "12-23, fourth brief" below. **Suite:** on the merge (bb11056) the whole suite, 2,947 passed, 0 failed. On the
+  bigger lands (3e225ed and the two commits after it) the whole suite again: 2,949 passed, 2 failed, both the new game screen
+  30 pixels too wide at 1280 x 720 because of the picker's longer entries; the entries were shortened and the 34 test files that
+  use the new game screen or the generator were run again on the final tree: 438 passed, 0 failed. Compile check 762 scripts, 0 failed.
 - **Earlier (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
 - **State:** built, playable, pushed, **off by default**. As a rule it does what was asked: with the new neutrals games of three run a
   little longer (median 27 turns on Noonfork, 25 today), the first Noonmark's guard is broken around turn 17 and never by turn 8 there, and
