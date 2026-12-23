@@ -371,11 +371,8 @@ func keep_garrisons(spare_only: bool = false) -> void:
 		if threats.is_empty():
 			continue
 		inside.sort_custom(func(x, y): return ai._army_power(x) < ai._army_power(y) or (ai._army_power(x) == ai._army_power(y) and x.id < y.id))
-		if AIPlayer.host_play.has("token") and ai._level != "easy":
-			var stay := _enough_inside(p.id, inside, threats)
-			if stay.is_empty():
-				_bump("forts_let_go")
-				continue
+		var stay := _enough_inside(p.id, inside, threats) if AIPlayer.host_play.has("stand") and ai._level != "easy" else []
+		if not stay.is_empty():  # when all of them would fall short, the weakest alone makes the enemy fight for the walls, as below
 			for a in stay:
 				ai._hold(a)
 			_bump("garrisons")
@@ -388,7 +385,7 @@ func keep_garrisons(spare_only: bool = false) -> void:
 
 
 ## 12-23: the fewest of `inside`, weakest first, that hold the fort `pid` against the strongest single rival among `threats` at even
-## strength behind its walls by the rough guess; [] when all of them together don't (they march with the host instead of dying there).
+## strength behind its walls by the rough guess; [] when all of them together don't.
 func _enough_inside(pid: String, inside: Array, threats: Array) -> Array:
 	var by := {}
 	for e in threats:

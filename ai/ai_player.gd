@@ -411,6 +411,10 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		if not musters.is_empty():
 			_rebase(MusterRules.project(_state, faction_id, musters))
 			out.append_array(musters)
+	var halves := _split_home()
+	if not halves.is_empty():
+		_rebase(MusterRules.project(_state, faction_id, halves))
+		out.append_array(halves)
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -967,16 +971,47 @@ func _size_garrison(cap: Province, home: Array) -> void:
 
 ## 12-23 (docs/cloud-run-1223-ai.md): how the computer uses its spare armies; each word is a change measured on its own.
 ##   "spare"  the capital keeps only the armies it needs against enemies two or three moves off (_size_garrison); it used to keep all
-##   "token"  a fort is held by enough armies to hold it, or by none (AISieges.keep_garrisons); it used to keep its weakest army
-## The bench sets it (ASCENDANT_HOST="spare,token", or "off").
+##   "stand"  a fort keeps enough armies to hold it when it has them, else its weakest (AISieges.keep_garrisons); it used to keep the weakest.
+##            Measured and dropped, "token": leaving a fort that can't be held. It cut rival battles from 11.4 to 7.2 a game.
+##   "split"  one big led army pinned in the capital hands half its units to a garrison, so that its leader can march (_split_home)
+## The bench sets it (ASCENDANT_HOST="spare,stand", or "off").
 static var host_play: Array = []
 
 
-## The fewest of our armies in the capital, strongest first, that with this turn's `recruits` are `need` times the `threat`; all
+## "split": the musters that leave half of one big led army in the capital as its garrison, when it is the only army there and an
+## enemy two or three moves off would pin it; [] otherwise. They resolve before every other order, so the plan is made on the board
+## with them done. Whether the led half then marches is _size_garrison's judgement ("spare").
+const SPLIT_HOME_MIN := 8
+
+func _split_home() -> Array:
+	if not host_play.has("split") or _level == "easy" or _wick.on:
+		return []
+	var cap := _state.find_province(_me.capital)
+	if cap == null or cap.owner != _fid or not _foes_at(cap.id).is_empty() or not _threats_to(cap.id).is_empty() or not _foe_within(cap.id, 3):
+		return []
+	var home := _mine_at(cap.id).filter(func(a): return not a.units.is_empty())
+	if home.size() != 1 or home[0].commander == null or home[0].units.size() < SPLIT_HOME_MIN:
+		return []
+	var idx := []
+	for i in home[0].units.size():
+		if i % 2 == 1 and not home[0].units[i].type.summoned and not MagicRules.is_mage(home[0].units[i].type):
+			idx.append(i)
+	var order := MusterOrder.transfer(home[0].id, "", idx)
+	if idx.is_empty() or not MusterForecast.refusal(_state, _fid, order).is_empty():
+		return []
+	_stats["split_home"] = 1
+	_note("Leaving %d units to guard %s, so that the rest can march with their leader." % [idx.size(), cap.name])
+	return [order]
+
+
+## The fewest of our armies in the capital, leaderless and then strongest first, that with this turn's `recruits` are `need` times the `threat`; all
 ## of them when even that falls short.
 func _enough_home(home: Array, recruits: Array, threat: Array, need: float, bonus: float) -> Array:
 	var by := home.duplicate()
-	by.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
+	by.sort_custom(func(x, y):  # the armies with no leader first: a leader is worth more in the field than behind the walls
+		if (x.commander == null) != (y.commander == null):
+			return x.commander == null
+		return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
 	var stay := []
 	for a in by:
 		stay.append(a)
