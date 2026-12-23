@@ -224,9 +224,13 @@ into a loss" rule was added.
 **After the director's second pass** (pictures 6, 7, 10, 11, 12, 13, all looked at on screen): the winner's battle card now reads
 "Won at Grimtor · not yours yet" with "Grimtor is contested: it is yours at the end of turn N if your army still holds it
 alone"; the owner's card is headed "Hollowcross is contested", says "drive their army out this turn or lose it at the end of
-turn N" and sorts to the top of the Chronicle; the plate's shield reads "! 1 turn" in gilt for both sides. Still wrong: the
-card's text is cut after two lines in the list (the headline carries it; "Details" has the rest), and the owner's province
-card still offers "Raise (5 gold)" on contested land, which does nothing for this fight. The paragraph below describes the
+turn N" and sorts to the top of the Chronicle; the plate's shield reads "! 1 turn" in gilt for both sides. Third pass, also seen on screen:
+the card's text now starts with the clause that matters ("Yours at the end of turn 9 if your army still holds Grimtor alone",
+"Drive the Candlewake out this turn or lose Hollowcross at the end of turn 15"), so the two-line cut no longer hides it; the
+"Battle of the turn" banner says "You won, but Grimtor is contested: yours at the end of turn 9 if you hold it alone" and, for
+the owner, "Candlewake won: Hollowcross is contested. Drive them out this turn or lose it."; contested land has no Raise button
+and the order is refused (a raise stands from next turn, after the land has fallen). A rule worth Alex's thought, not built:
+let a raise on contested land put a levy back and end the contest, a paid answer for a defender with no army near. The paragraph below describes the
 first version.
 
 **How the delay plays for the attacker** (pictures 6 and 7). You march in and beat the levy as before. The province does not
@@ -246,7 +250,7 @@ yours yet, so the first time it will look like a bug; and nothing on the board b
 | 4 | marching into a levy: the forecast names it and gives odds | the forecast is one long paragraph |
 | 5 | the Codex entry | |
 | 6, 7 | the delay: a contested province and the turn's Chronicle | see above |
-| 10, 11 | the delay from the owner's side: the plate counts down, the Chronicle's first card says to drive them out | "Raise (5 gold)" is still offered there |
+| 10, 11 | the delay from the owner's side: the plate counts down, the Chronicle's first card says to drive them out | the countdown "! 1 turn" is small on the plate |
 | 12, 13 | the new game screen's picker, closed and open | it sits between "New seed" and "Map", which is not where one looks for a rule |
 | 8, 9 | the same march into a full levy, plain then strong (12% against 56% of hit points lost) | the level-4 levy was set by the picture tool, not bought in play |
 

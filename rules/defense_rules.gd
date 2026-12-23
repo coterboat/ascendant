@@ -186,6 +186,8 @@ static func check_raise(state: GameState, faction_id: String, province_id: Strin
 	var before: Province = start.find_province(province_id) if start != null else p
 	if before == null or before.owner != faction_id:
 		return _reject("not_yours", "You can only raise the defense of a province you owned when the turn began, and %s wasn't yours." % p.name)
+	if not contester(state, p).is_empty():
+		return _reject("contested", "%s is contested: a new levy would stand only after it has fallen. Drive the army out first." % p.name)
 	if int(raised.get(province_id, 0)) >= DefenseData.RAISES_A_TURN:
 		return _reject("already_raised", "%s is already being raised this turn: one level a turn in each province." % RulerRules._cap(levy_title(state, p)))
 	if level(start if start != null else state, before) >= cap(state, before):

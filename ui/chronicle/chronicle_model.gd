@@ -768,12 +768,12 @@ static func _join_contested(card: Dictionary, e: Dictionary, row_text: String, c
 	if factions.size() > 1 and String(factions[1]) == viewer:
 		var who := TurnReportText.faction_short(state, String(factions[0]), "a rival")
 		card.headline = "%s is contested" % _cap(place)
-		card.detail = "%s %s is contested by %s: drive their army out this turn or lose it %s." % [card.detail, _cap(place), who, when]
+		card.detail = "Drive %s out this turn or lose %s %s. %s" % [who, place, when, card.detail]
 		card.rank = int(RANKS["needs_you"])
 		card.important = true
 	elif not factions.is_empty() and String(factions[0]) == viewer:
 		card.headline = "%s · not yours yet" % card.headline
-		card.detail = "%s %s is contested: it is yours %s if your army still holds it alone." % [card.detail, _cap(place), when]
+		card.detail = "Yours %s if your army still holds %s alone. %s" % [when, place, card.detail]
 	else:
 		card.detail = "%s %s is contested." % [card.detail, _cap(place)]
 
