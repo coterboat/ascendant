@@ -49,7 +49,7 @@ func test_the_recruit_list_offers_the_three_kinds_above_the_units() -> void:
 		var names: Array = row.get_children().map(func(b): return String(b.name))
 		assert_eq(names, ["Hire_banneret", "Hire_knight_captain", "Hire_lord_marshal"], "the cheap one first")
 		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold")
-		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n45 gold")
+		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold")
 		var tip := (_find(row, "Hire_lord_marshal") as Button).tooltip_text
 		assert_true(tip.contains("Baggage Train"), "the hover names the trait")
 		assert_true(tip.contains("makes the next one 10 gold dearer"), "and the price rule")
@@ -191,7 +191,7 @@ func test_the_computer_hires_a_commander_for_a_garrison_nobody_leads() -> void:
 	mine.commander = null
 	for i in 4:
 		mine.units.append(Unit.new(s.find_faction(CROWN).unit_types[0], CROWN))
-	s.find_faction(CROWN).gold = 40
+	s.find_faction(CROWN).gold = 60
 	var orders := AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5))
 	var hires: Array = orders.filter(func(o): return o is RecruitOrder and OfficerRules.kind(s.find_faction(CROWN), o.unit_type_id) != null)
 	assert_eq(hires.size(), 1, "one hire, for the army nobody leads")

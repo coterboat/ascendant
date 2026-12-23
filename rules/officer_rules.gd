@@ -27,6 +27,8 @@ static func setup(state: GameState) -> void:
 	for f in state.factions:
 		if f.officer_types.is_empty():
 			f.officer_types = make_types(f.id)
+			if f.commander_type != null and OfficerData.OLD_COSTS.has(f.commander_type.id):
+				f.commander_type.cost = int(OfficerData.OLD_COSTS[f.commander_type.id])  # the tuned price, in this game only
 	for a in TurnResolver._sorted_armies(state):
 		if a.commander != null and a.commander.given_name.is_empty():
 			var f := state.find_faction(a.owner)

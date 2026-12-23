@@ -60,6 +60,12 @@ func test_on_every_faction_has_three_kinds_in_its_own_words() -> void:
 			assert_eq(TurnResolver.recruitable_type(f, ut.id), ut, "%s can be hired" % ut.name)
 			assert_eq(ut.attack % 2, 1, "%s: attack values are odd (FactionData's breakpoint rule)" % ut.name)
 			assert_true(ut.defense % 4 <= 1, "%s: defense is a multiple of 4 or one more" % ut.name)
+	# the bench's one tuning pass: in this game the Knight Captain is dearer and the Warchief cheaper; without the switch they are not
+	assert_eq(s.find_faction("kingdom").commander_type.cost, 45)
+	assert_eq(s.find_faction("beasts").commander_type.cost, 30)
+	assert_eq(s.find_faction("candlewake").commander_type.cost, 30)
+	assert_eq(_three(false).find_faction("kingdom").commander_type.cost, 35)
+	assert_true(RulesCodex.text("hired_commanders").contains("the Knight Captain (45, Inspire)"))
 	assert_true(s.validate())
 	assert_eq(OfficerRules.kinds(s.find_faction(IndependentData.FACTION_ID)).size(), 1, "the Free Holds keep their one Hold Captain")
 
@@ -118,7 +124,7 @@ func test_hiring_names_the_commander_and_the_price_rises_past_two() -> void:
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", banneret), 30)
 	assert_true(RulerRules.price_text(s2, "kingdom", banneret).contains("2 commanders in your pay"), RulerRules.price_text(s2, "kingdom", banneret))
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", f.unit_types[0]), f.unit_types[0].cost, "units cost what they did")
-	assert_eq(RulerRules.recruit_price(s2, "beasts", OfficerRules.kind(s2.find_faction("beasts"), "fang_sworn")), 20, "each realm counts its own")
+	assert_eq(RulerRules.recruit_price(s2, "beasts", OfficerRules.kind(s2.find_faction("beasts"), "fang_sworn")), 15, "each realm counts its own")
 	# a dead commander makes the next one cheaper again
 	hired[0].commander = null
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", banneret), 20)

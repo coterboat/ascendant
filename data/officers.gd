@@ -40,13 +40,13 @@ const KINDS := {
 	"kingdom": [
 		{"id": "banneret", "name": "Banneret", "hp": 16, "attack": 11, "defense": 9, "morale": 10, "cost": 20, "trait": "Shield Wall",
 			"line": "A landed knight under his own small banner: the cheapest way to see that a second army does not march unled."},
-		{"id": "lord_marshal", "name": "Lord Marshal", "hp": 24, "attack": 11, "defense": 13, "morale": 12, "cost": 45, "trait": BAGGAGE_TRAIN,
+		{"id": "lord_marshal", "name": "Lord Marshal", "hp": 24, "attack": 11, "defense": 13, "morale": 12, "cost": 50, "trait": BAGGAGE_TRAIN,
 			"line": "The Crown's master of roads and wagons. His army mends on the march, wherever it rests a turn."},
 	],
 	"beasts": [
-		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 20, "trait": "Berserk",
+		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 15, "trait": "Berserk",
 			"line": "A champion sworn to the blood of the Fang. Cheap, loud, and enough to keep a warband together."},
-		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 45, "trait": LICK_WOUNDS,
+		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 40, "trait": LICK_WOUNDS,
 			"line": "She feeds the pack from what it kills. An army that wins under her is whole again sooner."},
 	],
 	"candlewake": [
@@ -56,6 +56,10 @@ const KINDS := {
 			"line": "It goes from candle to candle with its shears, all night. No flame it tends goes out."},
 	],
 }
+## What the commander each faction already has costs in a game with hired commanders, where it differs from FactionData's price
+## (OfficerRules.setup). The 12-22 bench: at 35 the Knight Captain, whose Inspire doubles a leader's morale, won the Crown 62% of
+## its duels and the Clans fell to 21% of games of three; so the Captain is dearer and the Clans' leaders cheaper.
+const OLD_COSTS := {"knight_captain": 45, "warchief": 30}
 ## The Codex line of the commander each faction already has.
 const OLD_LINES := {
 	"knight_captain": "A captain of the Crown's knights. The line stands straighter while one is behind it.",
