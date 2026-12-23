@@ -1685,7 +1685,7 @@ static func pace_numbers(pace: String) -> Dictionary:
 
 ## The "pace" entry: its opening, the pace this game plays, and each pace's one line from the table (PaceData.line).
 static func pace_text(opening: String, pace: String) -> String:
-	var lines := PackedStringArray([opening, "This game plays at %s. The first picks (tier I nodes and tier I spells) cost the same at every pace, and so does a palisade's %d recruits a turn; what changes is the deep end of the tree and the bigger forts." % [
+	var lines := PackedStringArray([opening, "This game plays at %s. The first picks (tier I nodes and tier I spells) cost the same at every pace, and so does a palisade's %d recruits a turn; what changes is the price of the deep nodes and, at Long, how many recruits the bigger forts take." % [
 		PaceData.pace_name(pace), PaceData.recruits(pace, 1)]])
 	for id in PaceData.ORDER:
 		lines.append(PaceData.line(id))

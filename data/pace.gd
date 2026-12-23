@@ -6,7 +6,9 @@ class_name PaceData
 ##              prices and puts the weight on the spells: computer games are decided around turn 12-16, just when the
 ##              transformation lands, and a transformation three turns later gave the Crown 58% of 48 games of three (the log).
 ##   recruits   how many recruits a fort takes a turn, by its level (FortData.LEVELS): gold turns into armies through forts,
-##              so a wide front needs forts, not only a rich capital.
+##              so a wide front needs forts, not only a rich capital. Only Long uses it: at Standard a citadel's 5 and a keep's 3
+##              slowed nothing in computer games and cost the Clans 5 points of games of three (the log), so Standard's forts
+##              take what Quick's do.
 ## "quick" is the game as it was before paces, number for number (tests/test_pace.gd holds it to PathData, MagicData and
 ## FortData), and it is what a game without a pace plays: GameState.pace "" is Quick, so every older save, replay and test keeps
 ## its numbers. DEFAULT is what the new game screen picks for a new game.
@@ -30,7 +32,7 @@ const PRESETS := {
 	"standard": {"name": "Standard",
 		"research": {"tier1": 10, "tier2": 15, "oath": 20, "transformation": 30,
 			"spell_I": 10, "spell_II": 20, "mastery": 35, "spell_III": 55},
-		"recruits": [0, 2, 3, 5]},
+		"recruits": [0, 2, 4, 8]},
 	"long": {"name": "Long",
 		"research": {"tier1": 10, "tier2": 20, "oath": 30, "transformation": 50,
 			"spell_I": 10, "spell_II": 25, "mastery": 45, "spell_III": 70},
@@ -64,11 +66,11 @@ static func tree_total(pace: String) -> int:
 		+ 2 * (int(r.spell_I) + int(r.spell_II) + int(r.mastery)) + int(r.spell_III)
 
 
-## The pace in one line, from its own numbers: "Standard: a transformation costs 50 research and the whole tree 305; a citadel
-## takes 5 recruits a turn."
+## The pace in one line, from its own numbers: "Standard: the whole tree costs 285 research (a transformation 30, a greater
+## working 55); a citadel takes 8 recruits a turn."
 static func line(pace: String) -> String:
-	return "%s: a transformation costs %d research and the whole tree %d; a citadel takes %d recruits a turn." % [pace_name(pace),
-		research_cost(pace, "transformation", 0), tree_total(pace), recruits(pace, 3)]
+	return "%s: the whole tree costs %d research (a transformation %d, a greater working %d); a citadel takes %d recruits a turn." % [
+		pace_name(pace), tree_total(pace), research_cost(pace, "transformation", 0), research_cost(pace, "spell_III", 0), recruits(pace, 3)]
 
 
 ## "Quick", "Standard", "Long".
