@@ -119,6 +119,19 @@ func test_the_capture_wait_has_its_words_and_every_text_that_names_it_says_it() 
 	assert_true(String(early.reason).contains("from turn %d" % turn_ok), early.reason)
 	s.current_turn = turn_ok - 1
 	assert_eq(SiegeRules.check_recruit_at(s, CROWN, "stonegate", ut, 0), {}, "and on turn %d it takes recruits" % turn_ok)
+	# What the screens show of it: refused exactly while turns > 0, and the turn it names is the first that works.
+	for t in range(4, turn_ok + 2):
+		s.current_turn = t
+		var w := SiegeRules.recruit_wait(s, CROWN, "stonegate")
+		assert_eq(int(w.turns), maxi(0, turn_ok - (t + 1)), "turn %d" % (t + 1))
+		assert_eq(int(w.turns) == 0, SiegeRules.check_recruit_at(s, CROWN, "stonegate", ut, 0).is_empty())
+		assert_eq(String(w.text).contains("from turn %d" % turn_ok), int(w.turns) > 0)
+	p.owned_since = 0
+	assert_eq(SiegeRules.recruit_wait(s, CROWN, "stonegate").turns, 0, "a fort of yours from the start")
+
+
+func test_a_captured_fort_waits_one_turn() -> void:
+	assert_eq(FortData.CAPTURE_WAIT, 1, "the owner, 12-23: one turn at the most")
 
 
 func test_stalls_are_runs_of_turns_with_no_battle_between_the_two_factions() -> void:

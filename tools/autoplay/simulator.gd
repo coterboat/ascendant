@@ -142,6 +142,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
+	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
+	if not rests.is_empty():
+		AIPlayer.resting = "" if rests == "off" else rests
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play
@@ -301,6 +304,19 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 ## Plays the game from `start` to its end or the turn cap (play_game's loop): see play_game.
 static func _play_from(start: GameState, game_seed: int, seat_factions: Array, policy_names: Array, policies: Array, rngs: Array,
 		turn_cap: int, probe: Callable, options: Dictionary, result: Dictionary) -> Dictionary:
+	# 12-23: the bench plays a new game's mending (MendData.default_rules) when every system is on, unless ASCENDANT_HEALING or "healing" says
+	# otherwise ("off", "rest", "rest+hunt"...).
+	var mending := str(options.get("healing", OS.get_environment("ASCENDANT_HEALING")))
+	if not start.set_healing(MendData.default_rules() if mending.is_empty() and options.get("independents", false) and options.get("magic", false) else mending):
+		_error(result, 0, "setup: no healing rule '%s'." % mending)
+		return result
+	var army_costs := str(options.get("upkeep", OS.get_environment("ASCENDANT_UPKEEP")))  # as "healing": UpkeepRules.DEFAULT with every system on, or a rule, or "off"
+	if not start.set_upkeep(UpkeepRules.DEFAULT if army_costs.is_empty() and options.get("independents", false) and options.get("magic", false) else army_costs):
+		_error(result, 0, "setup: no upkeep rule '%s'." % army_costs)
+		return result
+	var ahead := str(options.get("head_start", ""))  # 12-23, the snowball: this faction begins with "head_gold" more, standing in for a better player
+	if not ahead.is_empty():
+		start.find_faction(ahead).gold += int(options.get("head_gold", 0))
 	var sieges: bool = options.get("sieges", false)
 	var siege_log := siege_log_new()
 	var magic: bool = options.get("magic", false)
@@ -728,6 +744,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
+				and not (MendRules.on(state) and type == "mended") \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)

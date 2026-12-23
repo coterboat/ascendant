@@ -40,10 +40,11 @@ const SIEGE := {"camp": 1, "per_troops": 10, "troops_max": 2, "engine": 1, "engi
 ## The level each fort starts at on any map (§2.2): a capital is a citadel, every other province with a fort
 ## on the map a keep, all at full walls.
 const START := {"capital": 3, "fort": 2}
-## Turns after a capture before the new owner's fort takes recruits (§2.3): a fort taken on turn 7 takes
-## recruits from turn 10 (owned_since + CAPTURE_WAIT < the turn being ordered). S-7 (#105) set it to 2 (it was 1, recruits
-## from turn 9): it was the lever that most reduced the games ending at the turn cap (design/M3C_SIEGES.md §11.4).
-const CAPTURE_WAIT := 2
+## Turns after a capture before the new owner's fort takes recruits (§2.3): a fort taken on turn 7 refuses them on turn 8 and takes
+## them from turn 9 (owned_since + CAPTURE_WAIT < the turn being ordered). The owner, after playing (12-23): "Waiting 3 turns is too much.
+## Maybe 1 turn at the most." It was 2 (from turn 10; the report counted "in 3 turns"), set by S-7 (#105) from 1 because it was the lever that
+## most reduced the games ending at the turn cap (design/M3C_SIEGES.md §11.4): put it back to 2 if stand-offs return.
+const CAPTURE_WAIT := 1
 ## The same wait in words, by CAPTURE_WAIT (0-2), for the texts that name no numbers: "takes recruits from <these words>".
 const CAPTURE_WAIT_WORDS := ["the turn after the capture", "the turn after next", "the third turn after the capture"]
 ## A faction that retakes its own fort by this many turns after losing it gets its old standing back.

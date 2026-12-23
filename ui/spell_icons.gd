@@ -4,6 +4,7 @@ class_name SpellIcons
 ## gets no icon and the place keeps the look it had. Static helpers only; the panels and cards build the nodes.
 ##
 ##   SpellIcons.keys()               every key an icon can exist for: MagicData.SPELLS' ids, then the blood mandate's
+##   SpellIcons.preview_keys()       the Candlewake's spells and rituals (MagicData.PREVIEW_SPELLS, CW-5): they wear icons too (12-22)
 ##   SpellIcons.texture(key)         the icon, or null (no art yet, or no such key)
 ##   SpellIcons.rect(key, px)        a TextureRect of px x px that takes no mouse, or null when there is no icon
 ##   SpellIcons.of_codex(codex_key)  the icon key a codex entry is about ("spell_sunlance" -> "sunlance"), or ""
@@ -21,8 +22,13 @@ static func keys() -> Array:
 	return out
 
 
+## The Candlewake's six (review 12-22, cw_spell_icons_alt): outside keys(), which is the shipped two factions' set.
+static func preview_keys() -> Array:
+	return MagicData.PREVIEW_SPELLS.keys()
+
+
 static func texture(key: String) -> Texture2D:
-	if key.is_empty() or not keys().has(key):
+	if key.is_empty() or not (keys().has(key) or preview_keys().has(key)):
 		return null
 	return source.call(key)
 
@@ -45,9 +51,10 @@ static func rect(key: String, px: int) -> TextureRect:
 
 
 static func of_codex(codex_key: String) -> String:
-	for id in MagicData.SPELLS:
-		if String(MagicData.SPELLS[id].get("codex", "")) == codex_key:
-			return String(id)
+	for table in [MagicData.SPELLS, MagicData.PREVIEW_SPELLS]:
+		for id in table:
+			if String(table[id].get("codex", "")) == codex_key:
+				return String(id)
 	if codex_key == "mandate_%s" % BLOOD_MANDATE:
 		return BLOOD_MANDATE
 	return ""

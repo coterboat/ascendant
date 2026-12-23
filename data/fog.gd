@@ -84,6 +84,7 @@ const AUDIENCE := {
 	"mending": {"whole": "actor", "others": "none"},
 	"ruler_healed": {"whole": "actor", "others": "none"},
 	"path_healed": {"whole": "actor", "others": "none"},
+	"mended": {"whole": "actor", "others": "none"},  # 12-23: MendRules
 	# heralds: public
 	"ruler_died": {"whole": "actor", "others": "rebuilt"},
 	"ruler_arrived": {"whole": "actor", "others": "rebuilt"},

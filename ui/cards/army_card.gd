@@ -195,6 +195,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	if a.ruler == null:
 		_add_stats(a, box)
+		_add_rest_line(a, box)  # 12-23: what it mends this turn, or why it doesn't
 		_add_flame_line(a, box)  # newcomer round 6: the flame on the card, not only in a march forecast
 		if mine:
 			_add_other_armies(a, box)  # ARM-1: Armies here, right under the portraits, so a drag never has to scroll
@@ -290,6 +291,23 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## 12-23 (MendRules): on a card of ours with wounded in it, what they regain by the end of this turn with the orders as they stand, from every
+## source, and why; the reason alone where they don't.
+func _add_rest_line(a: Army, box: Control) -> void:
+	if a.owner != viewing_faction_id or not MendRules.on(state):
+		return
+	var f := MendRules.forecast_army(state, a.owner, a.id, orders.orders() if orders != null else [])
+	if f.is_empty() or not f.fighters.any(func(x): return int(x.before) < int(x.max)):
+		return
+	var n: Array = f.fighters.filter(func(x): return int(x.heal) > 0)
+	var line := add_text(String(f.why) if bool(f.battle) or n.is_empty() else "Mends %d hit points this turn. %s" % [
+		n.reduce(func(t, x): return t + int(x.heal), 0), f.why], "", UiPalette.POSITIVE if not bool(f.battle) and not n.is_empty() else UiPalette.TEXT_SECONDARY, box)
+	line.name = "RestLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	line.tooltip_text = TooltipText.plain("Rest", RulesCodex.text(MendRules.CODEX))
+	CodexLink.attach(line, MendRules.CODEX, map.request_codex)
 
 
 ## Newcomer round 7 (facing the Candlewake: their flame was never visible to an opponent): a rival army that keeps a flame says it on its
