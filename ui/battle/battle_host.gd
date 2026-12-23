@@ -129,6 +129,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- opening and the queue ------------------------------------------------------------------------
 
+## Playtest note 6: a battle opened to be watched starts playing by itself (false: it waits at the deploy for Space, as it did).
+var autoplay := true
+
 ## Plays events[start_index] (battle events only; anything else is left out of the queue). See the class
 ## comment. Returns "" or why nothing can be watched.
 func open(events: Array, start_index: int = 0, p_session: GameSession = null, p_viewer: String = "", p_state: GameState = null) -> String:
@@ -252,6 +255,11 @@ func _play(i: int) -> void:
 	if c != null:
 		_wire_controls(c)
 		c.set_queue(i, queue.size(), battle_title(event))
+		# Playtest note 6 (12-22): "When I click watch for a battle, it should automatically start playing." Every way in is a Watch
+		# (the marker, the Chronicle, the report, the next battle of the queue), so the battle opens playing at the speed set; Space
+		# and the play button pause it as before.
+		if autoplay and c.player != null and not c.player.is_playing():
+			c.player.play()
 	battle_opened.emit(i)
 
 

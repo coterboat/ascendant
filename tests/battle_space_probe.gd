@@ -3,10 +3,10 @@ extends SceneTree
 ## child Godot process, because the runner's tests run before the scene tree is live (no layout pass, no event routed). A real
 ## (headless) main loop with a whole game screen on the 3D board, loaded from the round's turn-12 save
 ## (tests/fixtures/newcomer4_turn12_save.json); the Clans storm Crownkeep and win, and then, through real clicks and keys:
-##   * the results show; a click on Final turn report opens it; a click on "Watch ... battles" opens the storm, paused;
-##   * Space starts the playback (it did nothing: the click had left the keyboard focus on the report's Watch button, under
+##   * the results show; a click on Final turn report opens it; a click on "Watch ... battles" opens the storm, playing (playtest note 6, 12-22: Watch plays by itself);
+##   * Space pauses the playback (in round 4 it did nothing: the click had left the keyboard focus on the report's Watch button, under
 ##     the battle, and Space pressed that button again, which only opened the same battle again, paused);
-##   * Space again pauses it.
+##   * Space again plays it.
 ## It prints one PASS or FAIL line a check and a last line, "SPACE_PROBE OK" or "SPACE_PROBE FAILED n". Never touches the
 ## player's settings or saves (they go to a scratch folder under user://).
 ##
@@ -125,14 +125,14 @@ func _run() -> void:
 	var view: BattleSimpleView = host.view
 	await _frames(10)
 	var player := view.player
-	_check(player != null and not player.is_playing(), "paused at the start")
+	_check(player != null and player.is_playing(), "playing from the start")
 	var focus := root.gui_get_focus_owner()
 	_check(focus == null or host.is_ancestor_of(focus), "nothing under the battle has the keyboard (%s)" % focus)
 	await _key(KEY_SPACE, 4)
 	_check(view.player == player, "Space didn't open the battle again")
-	_check(view.player != null and view.player.is_playing(), "Space starts the playback")
+	_check(view.player != null and not view.player.is_playing(), "Space pauses the playback")
 	await _key(KEY_SPACE, 4)
-	_check(view.player != null and not view.player.is_playing(), "Space again pauses it")
+	_check(view.player != null and view.player.is_playing(), "Space again plays it")
 	_finish()
 
 
