@@ -58,6 +58,38 @@ func test_every_look_is_a_factions_and_every_file_it_names_is_there() -> void:
 	assert_true(SkinData.look("").is_empty())
 
 
+## Every look moves a little and brings its pointer: a look either melts or names a motion SkinBox knows, with a colour. The
+## pointer is a small picture whose point is where the system's arrow has it, dark-edged and light-filled so it shows anywhere.
+func test_every_look_has_a_motion_and_a_pointer_with_the_arrows_point() -> void:
+	for fid in SkinData.LOOKS:
+		var row: Dictionary = SkinData.LOOKS[fid]
+		if bool(row.get("melt", false)):
+			assert_false(row.has("motion"), "%s melts: it has no second motion" % fid)
+		else:
+			assert_true(SkinData.MOTIONS.has(String(row.get("motion", ""))), "%s names a motion that is drawn" % fid)
+			assert_true(row.get("motion_colour") is Color, "%s: its motion has a colour" % fid)
+		var pointer := SkinData.texture(fid, "cursor")
+		assert_true(pointer != null, "%s has a pointer" % fid)
+		if pointer == null:
+			continue
+		assert_eq(pointer.get_size(), Vector2(32, 32), "%s: the pointer is the usual 32 px" % fid)
+		var img := pointer.get_image()
+		if img.is_compressed():
+			img.decompress()
+		var hot := Vector2i(SkinData.CURSOR_HOT)
+		assert_true(img.get_pixelv(hot).a > 0.5, "%s: the hot spot is on the arrow's point" % fid)
+		assert_true(img.get_pixel(30, 30).a < 0.05 and img.get_pixel(30, 2).a < 0.05, "%s: the arrow points up and left" % fid)
+		var darkest := 1.0
+		var lightest := 0.0
+		for y in 32:
+			for x in 32:
+				var px := img.get_pixel(x, y)
+				if px.a > 0.9:
+					darkest = minf(darkest, px.get_luminance())
+					lightest = maxf(lightest, px.get_luminance())
+		assert_true(darkest < 0.15 and lightest > 0.7, "%s: a dark edge and a light fill, so it shows on any ground" % fid)
+
+
 ## A display face per look for titles: openly licensed (the licence sits beside it), exactly as tall as the game's own font at
 ## every title size (so no row changes height), and no character lost: what it lacks falls back to the game's font.
 func test_each_looks_title_font_is_licensed_fits_the_line_and_loses_no_character() -> void:

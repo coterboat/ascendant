@@ -11,6 +11,7 @@ const BUILDS := {"kingdom": "warrior_king", "candlewake": "the_long_procession"}
 var out := ""
 var faction := "kingdom"
 var only := ""
+var demo_look := "candlewake"
 var battle := false  # --battle: the battle report and viewer instead of the five screens
 var trial := ""  # --trial=ROW: a row of SkinData.TRIALS in place of the faction's own look (an alternative, for comparison)
 var game: GameScreen
@@ -30,6 +31,8 @@ func _initialize() -> void:
 			battle = true
 		elif a.begins_with("--trial="):
 			trial = a.trim_prefix("--trial=")
+		elif a.begins_with("--demo-look="):
+			demo_look = a.trim_prefix("--demo-look=")
 		elif a.begins_with("--scale="):
 			scale = int(a.trim_prefix("--scale="))
 		elif a.begins_with("--size="):
@@ -130,7 +133,7 @@ func _battle() -> void:
 	quit()
 
 
-## --faction=melt_demo: the Candlewake's motion on a tiny scene (one panel, three buttons), with the look's clock held by this
+## --faction=melt_demo [--demo-look=kingdom|beasts]: a look's motion (the Candlewake's unless told) on a tiny scene (one panel, three buttons), with the look's clock held by this
 ## tool, so every frame is the moment it says however slowly this machine draws. Writes DIR/melt_<phase>_<n>.png.
 func _melt_demo() -> void:
 	await process_frame
@@ -162,7 +165,7 @@ func _melt_demo() -> void:
 	panel.visible = false
 	root.add_child(panel)
 	var fixed := Fixed.new()
-	fixed.fid = "candlewake"
+	fixed.fid = demo_look
 	root.add_child(fixed)
 	var skin := FactionSkin.current
 	skin.source = fixed
@@ -190,6 +193,9 @@ func _melt_demo() -> void:
 	for i in 5:
 		SkinBox.clock_override = clock + i * 170
 		await _demo_shot("press", i)
+	if demo_look != "candlewake":  # the Crown's gleam and the Clans' coal: opening, the pointer on a button, a button let go
+		quit()
+		return
 	clock += 2000
 	SkinBox.clock_override = clock
 	skin._next_drop_ms = 0  # a drop swells under the panel, hangs, lets go and falls

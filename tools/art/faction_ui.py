@@ -253,6 +253,38 @@ def wax_kit(faction):
         img.save(os.path.join(OUT, faction, name))
 
 
+CURSORS = {  # fill at the tail, fill at the tip, outline, a line of light down the leading edge
+    "kingdom": ((0xE9, 0xC7, 0x66), (0xFB, 0xEE, 0xC2), (0x14, 0x20, 0x4A), (0xFF, 0xFA, 0xE6)),      # gilt, navy edge
+    "beasts": ((0xE6, 0xDC, 0xC0), (0xB5, 0x39, 0x1E), (0x24, 0x16, 0x0C), (0xF6, 0xF0, 0xDE)),       # a bone claw, its point blooded
+    "candlewake": ((0xEB, 0xD9, 0xAE), (0xFF, 0xA8, 0x3C), (0x16, 0x0E, 0x08), (0xFF, 0xF6, 0xDC)),   # tallow, its point alight
+}
+
+
+def cursor(faction):
+    """The pointer in a look: the ordinary arrow's shape and hot spot (its point, 2 px in from the corner), 32 px, in the look's
+    material, with a dark outline and a light fill so it shows on any face and on the map. Drawn here, not generated."""
+    tail, tip, line, light = CURSORS[faction]
+    k, n = 8, 32
+    pts = [(2, 2), (2, 24), (8, 18.5), (12, 27.5), (16.5, 25.5), (12.5, 17), (20.5, 17)]
+    big = Image.new("RGBA", (n * k, n * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    P = [(x * k, y * k) for x, y in pts]
+    d.polygon(P, fill=line + (255,))
+    d.line(P + [P[0]], fill=line + (255,), width=int(2.6 * k), joint="curve")
+    # the fill, shaded from the point to the tail
+    fill = Image.new("RGBA", big.size, (0, 0, 0, 0))
+    yy = np.mgrid[0:n * k, 0:n * k][0].astype(np.float64) / (n * k)
+    t = np.clip((yy - 0.06) / 0.34, 0.0, 1.0)[..., None]
+    rgb = np.array(tip)[None, None, :] * (1.0 - t) + np.array(tail)[None, None, :] * t
+    mask = Image.new("L", big.size, 0)
+    ImageDraw.Draw(mask).polygon(P, fill=255)
+    arr = np.dstack([np.uint8(rgb), np.asarray(mask)])
+    fill = Image.fromarray(arr, "RGBA")
+    big.alpha_composite(fill)
+    ImageDraw.Draw(big).line([(3.2 * k, 5 * k), (3.2 * k, 20 * k)], fill=light + (255,), width=int(0.8 * k))
+    big.resize((n, n), Image.LANCZOS).save(os.path.join(OUT, faction, "cursor.png"))
+
+
 def veil(faction):
     """The Candlewake's panels are candle-lit: clear in the middle, soot-dark toward every edge (a black nine-patch, 96 px corners)."""
     n, m = 256, 96
@@ -276,6 +308,7 @@ def build(faction):
         cap(faction)
         glow(faction)
         wax_kit(faction)
+    cursor(faction)
     for name, size in (("crest", 100), ("knot", 36), ("seal", 132)):
         # the seal's emblem stands over the map: a look may give it a halo of its own (the Candlewake's lantern is black on the sea)
         img = cutout("%s_%s" % (faction, name), size, 4 if name == "seal" else 3, LOOKS[faction].get("halo", (0x12, 0x10, 0x16)) if name == "seal" else (0x12, 0x10, 0x16))

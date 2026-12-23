@@ -66,7 +66,7 @@ const LOOKS := {
 		"border": Color("#8F6B1E"),
 		"ink": [Color("#23170C"), Color("#4B3A26"), Color("#6A5A42")], "gold_ink": Color("#6F3D00"),
 		"frame": "kingdom/frame.png", "trim": "kingdom/trim.png", "edge": "kingdom/edge.png", "crest": "kingdom/crest.png",
-		"knot": "kingdom/knot.png", "seal": "kingdom/seal.png", "font": "kingdom/display.ttf", "click": "ui_click_kingdom",
+		"knot": "kingdom/knot.png", "seal": "kingdom/seal.png", "font": "kingdom/display.ttf", "click": "ui_click_kingdom", "cursor": "kingdom/cursor.png", "motion": "glint", "motion_colour": Color("#FFFBEA"),
 	},
 	"beasts": {
 		"name": "Thornmane Clans", "mood": "hide, carved bone and war paint",
@@ -75,7 +75,7 @@ const LOOKS := {
 		"border": Color("#8A6A45"),
 		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
-		"knot": "beasts/knot.png", "seal": "beasts/seal.png", "font": "beasts/display.ttf", "click": "ui_click_beasts",
+		"knot": "beasts/knot.png", "seal": "beasts/seal.png", "font": "beasts/display.ttf", "click": "ui_click_beasts", "cursor": "beasts/cursor.png", "motion": "ember", "motion_colour": Color("#FF7A2A"),
 	},
 	"candlewake": {
 		"name": "Candlewake", "mood": "black iron, running tallow and candlelight",
@@ -91,7 +91,7 @@ const LOOKS := {
 		"tag": {"ground": Color("#DAD0B8"), "light": true, "worst": Color("#C4B99F"), "texture": "", "accent": Color("#8A4A12")},
 		"tag_ink": [Color("#1F1A14"), Color("#473D30"), Color("#62574A")], "gold_ink": Color("#6A3A00"),
 		"crest": "candlewake/crest.png", "knot": "candlewake/knot.png", "seal": "candlewake/seal.png", "font": "candlewake/display.ttf",
-		"click": "ui_click_candlewake",
+		"click": "ui_click_candlewake", "cursor": "candlewake/cursor.png",
 	},
 }
 
@@ -111,6 +111,12 @@ const ICON_NAMES: Array[StringName] = [&"icon_normal_color", &"icon_hover_color"
 static var trial := {}  # faction id -> the row of TRIALS shown in its place (tools only)
 static var _textures := {}
 static var _fonts := {}
+
+
+## The pointer's hot spot in every look's cursor picture: the arrow's point, where the system's own arrow has it.
+const CURSOR_HOT := Vector2(2, 2)
+## What a look that does not melt may do for motion (SkinBox._motion draws them).
+const MOTIONS := ["glint", "ember"]
 
 
 static func has_look(faction_id: String) -> bool:
