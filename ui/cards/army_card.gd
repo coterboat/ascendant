@@ -98,19 +98,7 @@ static func header_parts(st: GameState, a: Army) -> Array:
 ## The indexes (in orders.orders()) of the orders this army owns: its move, its cast and its sally. A storm is the fort's, not
 ## the army's, and shows in the fort panel.
 func order_indexes(a: Army) -> Array:
-	var out := []
-	if orders == null:
-		return out
-	var list := orders.orders()
-	for i in list.size():
-		var o = list[i]
-		if (o is MoveOrder or o is CastOrder) and o.army_id == a.id:
-			out.append(i)
-		elif o is SiegeOrder and o.is_sally() and o.army_id == a.id:
-			out.append(i)
-		elif o is MusterOrder and (o.from_army == a.id or o.to_army == a.id or orders.muster_forms(i) == a.id):
-			out.append(i)  # ARM-1: the muster that formed, merged or changed this army
-	return out
+	return ArmyRoster.order_indexes(orders, a.id)  # the Armies panel and the board's order pips read the same list
 
 
 func _build() -> void:

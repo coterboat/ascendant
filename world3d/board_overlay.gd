@@ -40,7 +40,7 @@ const ARROW_HALO := Color(0.102, 0.086, 0.071, 0.85)
 var _taken: Array = []
 ## How far a province plate may slide to clear another before it folds instead (UI-FIT, _declutter_plates).
 const PLATE_NUDGE := 40.0
-const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
+const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Your own armies' plates are filled with your colour, with a mark on the corner: a ring while the army has no orders this turn, a tick once it has (R lists every army; N selects the next one without orders). Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates. On your own, the chip wears the ring while one of them has no orders, and its hover says how many fighters are folded behind it.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
 
 var board: Control ## board3d.gd
 var _plates := {} ## province id -> {"root": _Plate, "name": Label, "dot": SeatEmblem, "glyph": Control, "pennant": Control, "badge": Label, "chip": FortChip or null (only while it warns),
@@ -181,7 +181,8 @@ func refresh() -> void:
 		if _hold_state == map.state and not _hold_orders.is_empty():
 			hold_all()  ## an order: no plate moves under the pointer for it (ticket 17)
 		_hold_orders = given
-	var sig := "%s|%s|%s|%s" % [map.state.get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered)]
+	var sig := "%s|%s|%s|%s|%s" % [map.state.get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered),
+		_orders_sig(map)]
 	if sig != _army_sig and not _playing:
 		_army_sig = sig
 		_build_army_plates()
@@ -1013,7 +1014,10 @@ func _build_army_plates() -> void:
 		var pc := PanelContainer.new()
 		pc.name = "ArmyPlate_%s" % a.id.validate_node_name()
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(UiPalette.PANEL_BG, 0.9)
+		var own: bool = is_own(a)
+		## Playtest note 1 (12-22): your own armies' plates are filled with your colour, so they stand out from the dark province plates
+		## and the rivals' at a glance; the size and the words are the same, so no plate moves for it.
+		sb.bg_color = Color(UiPalette.PANEL_BG.lerp(col, OWN_FILL), 0.96) if own else Color(UiPalette.PANEL_BG, 0.9)
 		sb.border_color = UiPalette.SELECTION if selected else col
 		sb.set_border_width_all(3 if selected else 2)
 		sb.set_corner_radius_all(6)
@@ -1073,6 +1077,13 @@ func _build_army_plates() -> void:
 		_army_plates[a.id] = pc
 		_army_group[a.id] = "%s|%s" % [a.location, a.owner]
 		pc.tooltip_text = plate_facts(a) + pc.tooltip_text
+		if own:
+			## Playtest note 1: the order pip on the plate's corner (drawn over its edge, so the plate keeps its size): a ring while the
+			## army has no orders this turn, a tick once it has. Only on your own armies, from your own orders.
+			var idle: bool = not ArmyRoster.has_orders(map.orders, a.id)
+			pc.set_meta("idle", idle)
+			pc.draw.connect(func(): ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, idle))
+			pc.tooltip_text = pc.tooltip_text + "\n\n" + (IDLE_TIP if idle else ORDERED_TIP)  # after the facts: a plate's hover leads with its fighters
 		_want_odds_mark(st, a)
 	var count := {}
 	for id in _army_group:
@@ -1080,6 +1091,36 @@ func _build_army_plates() -> void:
 	for key in count:
 		if int(count[key]) >= STACK_FOLD:
 			_stack_chips[key] = _make_stack_chip(String(key), int(count[key]), st, seats)
+
+
+## Playtest note 1 (12-22): how strongly an own army's plate is filled with its owner's colour, the pip's radius and its hover lines.
+const OWN_FILL := 0.5
+const PIP_R := 6.5
+const IDLE_TIP := "No orders this turn (the ring on its plate). N selects your next army without orders; R lists every army."
+const ORDERED_TIP := "It has its orders this turn (the tick on its plate)."
+
+
+## True for an army of the viewer's own that is really there (not a fog stand-in): the ones whose plates carry the fill and the pip.
+func is_own(a: Army) -> bool:
+	var viewer := String(board.map.viewing_faction_id)
+	return a != null and not viewer.is_empty() and a.owner == viewer and not Vision.is_stand_in(a) and board.map.orders != null
+
+
+## Whether army `aid`'s plate shows the ring of an army without orders (false for a rival's plate, which has no pip).
+func plate_idle(aid: String) -> bool:
+	var pc: Control = _army_plates.get(aid)
+	return pc != null and bool(pc.get_meta("idle", false))
+
+
+## The viewer's armies that have orders, as a string: the plates are rebuilt when it changes (refresh).
+func _orders_sig(map: Control) -> String:
+	if map.orders == null:
+		return ""
+	var out := PackedStringArray()
+	for a in map.state.armies:
+		if a.owner == String(map.viewing_faction_id) and ArmyRoster.has_orders(map.orders, a.id):
+			out.append(a.id)
+	return ",".join(out)
 
 
 ## Ticket 16 (12-17): "Fighters: 37 · rough strength 598" on the hover of every army plate, the same two numbers as the army card, so your army
@@ -1585,6 +1626,15 @@ func _make_stack_chip(key: String, n: int, st: GameState, seats: Array) -> Panel
 			mark.draw_rect(r, UiPalette.PANEL_BG, true)
 			mark.draw_rect(r, edge, false, 1.2))
 	row.add_child(mark)
+	if owner == String(board.map.viewing_faction_id) and board.map.orders != null:
+		## Playtest note 1 (12-22): your own folded armies' chip is filled like their plates and wears the ring while one of the armies
+		## behind it has no orders; its hover says how many fighters they are (_fold_facts). The number is not written on the chip: a
+		## wider chip pushed a stack's plates off its province (tests/test_plate_stack.gd).
+		pc.set_meta("own", true)
+		sb.bg_color = Color(UiPalette.PANEL_BG.lerp(sb.border_color, OWN_FILL), 0.96)
+		pc.draw.connect(func():
+			if bool(pc.get_meta("idle", false)):
+				ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, true))
 	pc.mouse_filter = Control.MOUSE_FILTER_PASS
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	## newcomer round 5: a click on "+N" went through to the board and picked whatever army's figures stood under it; it shows the group
@@ -1664,6 +1714,29 @@ func _stack_tip(key: String, members: Array) -> String:
 		members.size(), (" " + whose) if not whose.is_empty() else "", p.name if p != null else pid, ", ".join(folded)])
 
 
+## Playtest note 1: for a folded group of the viewer's own, marks its chip idle while one of the armies folded behind it has no orders.
+## Returns the line its hover adds: their fighters, and how many have no orders ("" for anyone else's group).
+func _fold_facts(chip: Control, members: Array) -> String:
+	if not bool(chip.get_meta("own", false)):
+		return ""
+	var st: GameState = board.map.state
+	var fighters := 0
+	var idle := 0
+	for m in members.slice(1):
+		var a := st.find_army(String(m[0]))
+		if a == null:
+			continue
+		fighters += Forecast.fighters_of(a)
+		if plate_idle(a.id):
+			idle += 1
+	chip.set_meta("idle", idle > 0)
+	chip.set_meta("fighters", fighters)
+	chip.queue_redraw()
+	return "\n\n" + TooltipText.wrap_text("The armies folded here have %d fighters. %s" % [fighters,
+		"The ring: %s no orders this turn (N selects the next one)." % ("one of them has" if idle == 1 else "%d of them have" % idle) if idle > 0
+		else "All of them have their orders."])
+
+
 ## Where the plates of group `key` go: `members` is [[army id, the point its figures put its plate at]], in the board's order. Its
 ## first row (every plate, or the lead's and the "+N" chip) is one compact group whose bottom middle sits over the middle of those
 ## points, at the nearest spot that keeps clear of `blocked` and stays on the province's land (_stack_spot). An opened group shows the
@@ -1682,7 +1755,7 @@ func _place_stack(key: String, members: Array, blocked: Array) -> Array:
 		chip.reset_size()
 	if folds and String(chip.get_meta("lead", "")) != lead:
 		chip.set_meta("lead", lead)
-		chip.tooltip_text = _stack_tip(key, members)
+		chip.tooltip_text = _stack_tip(key, members) + _fold_facts(chip, members)
 	var gap := 2.0
 	var w := 0.0
 	var h := 0.0

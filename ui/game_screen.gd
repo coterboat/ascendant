@@ -2108,6 +2108,7 @@ func _bind() -> void:
 	handoff.uncovering.connect(_rebuild_under_cover)  # M5-2: rebuilt while the cover is up
 	handoff.acknowledged.connect(_on_handoff_acknowledged)
 	map.intercept_back = true
+	map.cover_check = _board_covered  # playtest note 1: no R or N of the Armies view under the handoff cover or a modal
 	map.back_requested.connect(open_menu)
 	map.orders_changed.connect(_update_hud)
 	map.codex_requested.connect(open_codex)

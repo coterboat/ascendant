@@ -1,0 +1,202 @@
+class_name ArmyView
+extends RefCounted
+## Playtest note 1 (12-22, the owner): "an army view ... quickly at a glance see where all my armies are, without clicking on individual
+## provinces. And I should be able to control, select them, and do everything from there." The map screen's army view, plugged in as
+## the lenses are (LensUi): the Armies button of the system row, the R and N keys, the Armies panel (ArmyPanel, the Table's "armies"
+## piece) and what its presses do. It has no order logic of its own: a row selects its army through MapScreen.select_army (what a click
+## on its plate does, so the army's card opens with every control it has and the next click on a province is its march), a march
+## button calls MapScreen.queue_move, a cross MapScreen.cancel_order, and a march button's hover MapScreen.preview_move (the forecast).
+##
+## Fog and hot seat: the list is ArmyRoster's, read from the board this seat is shown (MapScreen.board_state) and this seat's own
+## orders. The panel closes when the viewer or the session changes, so a seat never opens on the seat before's list.
+##
+##   toggle(), open(), close(), is_open()
+##   choose(army_id)          select that army and bring the map to it
+##   next_idle(step = 1)      select the next (or, -1, the one before) of the viewer's armies without orders; returns its id ("" for none)
+##   refresh()                the map has a new state, selection or orders
+##   rows()                   ArmyRoster.rows for the viewer now
+##   handle_key(event) -> bool   R and N (Shift+N); true when the key was taken
+
+const KEY_PANEL := KEY_R
+const KEY_NEXT := KEY_N
+const TOOLTIP := "Every army of yours in one list: where it stands, how big it is, who leads it and whether it has orders this turn. Click a row to select the army and bring the map to it; give its march from the row, or anything else from its card. R opens and closes it; N selects your next army without orders (Shift+N the one before)."
+const ALL_ORDERED := "Every army of yours has its orders."
+const NO_ARMIES := "You have no army on the map."
+
+var map: Control  # the MapScreen
+var panel: ArmyPanel
+var button: Button
+var _seen_viewer := "?"
+var _seen_session: Object = null
+
+
+func _init(p_map: Control) -> void:
+	map = p_map
+	panel = ArmyPanel.new()
+	map.hud.set_floating("armies", panel)
+	map.hud.register_piece(panel)
+	button = map.hud.make_system_button("armies", "Armies", TooltipText.plain("Armies (R)", TOOLTIP), toggle)
+	button.icon = UiIcons.icon("garrison", TableHud.ICON_PX)
+	button.add_theme_constant_override("h_separation", 6)
+	for pair in [["icon_normal_color", UiPalette.TEXT_PRIMARY], ["icon_hover_color", UiPalette.GILT], ["icon_pressed_color", UiPalette.GILT]]:
+		button.add_theme_color_override(String(pair[0]), pair[1])
+	button.set_meta("label", "Armies")  # the Table shows the icon alone in the compact row (TableHud._fit_label)
+	map.hud.set_system_label("armies", "Armies")
+	panel.army_chosen.connect(choose)
+	panel.rival_chosen.connect(choose)
+	panel.next_idle_pressed.connect(func(): next_idle(1))
+	panel.march_chosen.connect(_march)
+	panel.cancel_chosen.connect(_cancel)
+	panel.destination_hovered.connect(_hover_destination)
+	panel.destination_left.connect(func(): map.leave_preview())
+	panel.rivals_toggled.connect(func(_on: bool): refresh())
+	panel.close_pressed.connect(close)
+	map.orders_changed.connect(refresh)
+	map.army_selected.connect(func(_id: String): refresh())
+	map.province_selected.connect(func(_id: String): refresh())
+	map.hud.layout_changed.connect(_fit_panel)
+	map.ui_cancel.register("lens", is_open, close, 5)  # Esc: the selection card first, then this panel, then a lens
+
+
+func is_open() -> bool:
+	return panel.visible
+
+
+func toggle() -> void:
+	if is_open():
+		close()
+	else:
+		open()
+
+
+func open() -> void:
+	panel.visible = true
+	refresh()
+
+
+func close() -> void:
+	if not panel.visible:
+		return
+	panel.visible = false
+	map.hud.queue_layout()
+
+
+func rows() -> Array:
+	return ArmyRoster.rows(map.board_state(), String(map.viewing_faction_id), map.orders)
+
+
+## The map has a new state (MapScreen.set_state), selection or orders. A new seat or session closes the panel.
+func refresh() -> void:
+	var viewer := String(map.viewing_faction_id)
+	var session: Object = map.session
+	if viewer != _seen_viewer or session != _seen_session:
+		_seen_viewer = viewer
+		_seen_session = session
+		panel.show_rivals = false
+		close()
+	var list := rows()
+	button.tooltip_text = TooltipText.plain("Armies (R)", "%s\n\n%s." % [TOOLTIP, ArmyRoster.summary(list)])
+	if not panel.visible:
+		return
+	var board: GameState = map.board_state()
+	var seats: Array = map.seat_order()
+	var rival_seats := {}
+	var rivals: Array = ArmyRoster.rival_rows(board, viewer) if panel.show_rivals else []
+	for r in rivals:
+		rival_seats[String(r.owner)] = UiPalette.seat_index(board, String(r.owner), seats)
+	panel.show_rows(list, rivals, String(map.selected_army_id), UiPalette.seat_index(board, viewer, seats), rival_seats, _actions(board, viewer))
+	_fit_panel()
+	map.hud.queue_layout()
+
+
+## Selects army `army_id` as a click on its plate does and brings the map to it: its province flashes, and when it is out of view (off
+## the screen, or under the card or this panel) the camera glides to it at the zoom it is at. The whole-map view never moves.
+func choose(army_id: String) -> void:
+	var army: Army = map.board_army(army_id)
+	if army == null:
+		return
+	map.select_army(army_id)
+	var board: Control = map.board
+	if board != null and board.has_method("flash"):
+		board.flash(army.location)
+		if panel.visible and map.hud.has_layout():
+			board.keep_in_view(army.location, _free_area())
+
+
+## The next of the viewer's armies without orders (N; Shift+N, `step` -1, the one before). Says so on the tray's line when there is none.
+func next_idle(step: int = 1) -> String:
+	var list := rows()
+	var id := ArmyRoster.next_idle(list, String(map.selected_army_id), step)
+	if id.is_empty():
+		map.set_hint(NO_ARMIES if list.is_empty() else ALL_ORDERED)
+		return ""
+	choose(id)
+	return id
+
+
+## R and N on the map. Never with Ctrl, Alt or Meta held.
+func handle_key(k: InputEventKey) -> bool:
+	if k == null or not k.pressed or k.echo or k.ctrl_pressed or k.alt_pressed or k.meta_pressed:
+		return false
+	if k.keycode == KEY_PANEL and not k.shift_pressed:
+		toggle()
+		return true
+	if k.keycode == KEY_NEXT:
+		next_idle(-1 if k.shift_pressed else 1)
+		return true
+	return false
+
+
+## What the selected army's row offers: its marches (its neighbours, and its King's Roads destinations) and its orders to cancel.
+func _actions(board: GameState, viewer: String) -> Dictionary:
+	var army: Army = board.find_army(String(map.selected_army_id)) if board != null else null
+	if army == null or army.owner != viewer or map.orders == null:
+		return {}
+	var here := board.find_province(army.location)
+	var marches := []
+	if here != null:
+		for pid in here.neighbors:
+			var p := board.find_province(String(pid))
+			if p != null:
+				marches.append({"id": String(pid), "name": p.name, "note": ""})
+		var roads: Dictionary = map.orders.road_destinations(army.id)
+		for pid in roads:
+			var p2 := board.find_province(String(pid))
+			if p2 != null and not here.neighbors.has(pid):
+				marches.append({"id": String(pid), "name": p2.name, "note": ", two provinces away along your roads"})
+	var mine := []
+	for i in ArmyRoster.order_indexes(map.orders, army.id):
+		var m: Dictionary = OrderMarks.mark_at(map.orders, i)
+		mine.append({"index": i, "text": ArmyRoster._order_words(m), "tip": map.orders.order_text(i)})
+	return {"army": army.id, "marches": marches, "orders": mine}
+
+
+func _march(army_id: String, province_id: String) -> void:
+	if map.orders == null or String(map.selected_army_id) != army_id:
+		return
+	map.leave_preview()
+	map.queue_move(army_id, province_id)  # the reason it was refused, if it was, shows on the army's card (MapScreen.status_text)
+
+
+func _cancel(index: int) -> void:
+	if map.orders != null:
+		map.cancel_order(index)
+
+
+func _hover_destination(army_id: String, province_id: String) -> void:
+	if String(map.selected_army_id) == army_id:
+		map.preview_move(province_id)
+
+
+func _fit_panel() -> void:
+	if not panel.visible:
+		return
+	var hud: TableHud = map.hud
+	panel.fit(maxf(hud.safe_area().size.y - 2.0 * TableLayout.GAP, 0.0))
+
+
+## The Table's framing area less this panel's column.
+func _free_area() -> Rect2:
+	var area: Rect2 = map.hud.framing_area()
+	var left := area.size.x - TableLayout.ARMIES_W - TableLayout.GAP
+	return Rect2(area.position, Vector2(left, area.size.y)) if left >= 200.0 else area

@@ -763,6 +763,24 @@ func gold_after_recruits() -> Dictionary:
 		MagicRules.queued_gold(view_state(), faction_id, orders()))
 
 
+## Playtest note 8 (12-22: "the gold is not updating ... it looks like I still have 47 gold"): the one figure of what is left to spend,
+## for the realm plaque, the recruit rows and a refusal's arithmetic; the Plan's foot reads the same forecast (gold_after_recruits).
+## {"treasury": the gold you hold, "queued": what your queued recruits, forts and gold-paid rituals take, "left": treasury - queued}.
+func spendable() -> Dictionary:
+	if state == null or state.find_faction(faction_id) == null:
+		return {"treasury": 0, "queued": 0, "left": 0}
+	var g := gold_after_recruits()
+	return {"treasury": int(g.gold_now), "queued": int(g.gold_now) - int(g.gold_after), "left": int(g.gold_after)}
+
+
+## "47 − 40 queued = 7 left", or "7 left" when nothing is queued: a refusal's sum (MapScreen), a greyed recruit row's hover.
+func spendable_sum() -> String:
+	var g := spendable()
+	if int(g.queued) <= 0:
+		return "%d left" % int(g.left)
+	return "%d − %d queued = %d left" % [int(g.treasury), int(g.queued), int(g.left)]
+
+
 ## The price of one unit, the same the recruitment phase charges (Muster Grounds included).
 func recruit_cost(unit_type_id: String) -> int:
 	return Forecast.recruit_cost(view_state(), faction_id, unit_type_id)
