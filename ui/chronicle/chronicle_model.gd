@@ -333,6 +333,12 @@ static func build(report: Dictionary, state: GameState, viewer: String, opts: Di
 			if battle_at.has(pid):
 				_join_capture(items[int(battle_at[pid])], e, String(row.text), ctx)
 				continue
+		if type == "province_contested":  # the delay design: the battle's own card says the land is not taken yet
+			var contested: Array = e.get("provinces", [])
+			var cid := String(contested[0]) if not contested.is_empty() else ""
+			if battle_at.has(cid):
+				_join_contested(items[int(battle_at[cid])], e, String(row.text), ctx)
+				continue
 		var item := _describe(e, String(row.text), ctx)
 		if item.is_empty():
 			continue
@@ -744,6 +750,32 @@ static func _join_capture(card: Dictionary, e: Dictionary, row_text: String, ctx
 	for key in captured_facts:
 		facts[key] = captured_facts[key]
 	card["grouped"] = true
+
+
+## The delay design (DefenseRules.delays): a levy was beaten at the battle of `card`, so its province is contested, not taken.
+## The winner reads that it is not theirs yet and when it will be; the owner reads that they have this turn to retake it, at
+## the top of the list (it needs them).
+static func _join_contested(card: Dictionary, e: Dictionary, row_text: String, ctx: Dictionary) -> void:
+	var state: GameState = ctx.state
+	var viewer := String(ctx.viewer)
+	var factions: Array = e.get("factions", [])
+	var provinces: Array = e.get("provinces", [])
+	var place := _province_name(state, String(provinces[0])) if not provinces.is_empty() else String(card.place)
+	var falls := int((e.get("numbers", {}) as Dictionary).get("takes_turn", 0))
+	var when := "at the end of turn %d" % falls if falls > 0 else "when this turn ends"
+	card.source_rows.append(row_text)
+	card["grouped"] = true
+	if factions.size() > 1 and String(factions[1]) == viewer:
+		var who := TurnReportText.faction_short(state, String(factions[0]), "a rival")
+		card.headline = "%s is contested" % _cap(place)
+		card.detail = "%s %s is contested by %s: drive their army out this turn or lose it %s." % [card.detail, _cap(place), who, when]
+		card.rank = int(RANKS["needs_you"])
+		card.important = true
+	elif not factions.is_empty() and String(factions[0]) == viewer:
+		card.headline = "%s · not yours yet" % card.headline
+		card.detail = "%s %s is contested: it is yours %s if your army still holds it alone." % [card.detail, _cap(place), when]
+	else:
+		card.detail = "%s %s is contested." % [card.detail, _cap(place)]
 
 
 # --- provinces lost (newcomer round 1) ---------------------------------------------------------------

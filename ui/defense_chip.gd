@@ -74,11 +74,12 @@ func set_raised(state: GameState, raised: int) -> void:
 	next = DefenseRules.next_level(state, p, raised) if p.owner == _viewer else level
 	label.text = "?" if unknown else (str(level) if next == level else "%d > %d" % [level, next])
 	if not DefenseRules.contester(state, p).is_empty():
-		label.text = "%d !" % level  # design B: its levy is beaten; it falls when the turn ends unless the army is driven out
-	label.add_theme_color_override("font_color", UiPalette.GILT if next > level else UiPalette.TEXT_PRIMARY)
+		label.text = "! 1 turn"  # the delay design: its levy is beaten; it falls when this turn ends unless the army is driven out
+	var contested := not DefenseRules.contester(state, p).is_empty()
+	label.add_theme_color_override("font_color", UiPalette.GILT if next > level or contested else UiPalette.TEXT_PRIMARY)
 	var style := get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:
-		style.border_color = UiPalette.GILT if raised > 0 else UiPalette.KEYLINE_INK
+		style.border_color = UiPalette.GILT if raised > 0 or contested else UiPalette.KEYLINE_INK
 	tooltip_text = TooltipText.plain(DefenseRules.line(state, p, raised), DefenseRules.detail(state, p))
 
 

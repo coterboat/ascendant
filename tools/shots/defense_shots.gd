@@ -17,6 +17,8 @@ var turns := 9
 var strong := false
 var delay := false
 var full := false
+var owner_side := false
+var newgame := false
 var tag := ""
 
 
@@ -32,6 +34,10 @@ func _initialize() -> void:
 			strong = true  # stronger levies (DefenseRules.strong)
 		elif arg == "--delay":
 			delay = true  # the delay design: stop on the turn the viewer's army contests a province
+		elif arg == "--owner":
+			owner_side = true  # with --delay: stop on the turn a province of the viewer's is contested
+		elif arg == "--newgame":
+			newgame = true  # the new game screen and its province defence picker, nothing else
 		elif arg == "--full":
 			full = true  # the march picture is into a levy set to the cap for the picture (not something the game did)
 		elif arg.begins_with("--name="):
@@ -54,6 +60,16 @@ func _shot(name: String) -> void:
 
 func _run() -> void:
 	GameSettings.default_path = out.path_join("settings.cfg")
+	if newgame:
+		var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
+		root.add_child(screen)
+		await _frames(20)
+		await _shot("12_new_game_picker")
+		screen.defense_picker.show_popup()
+		await _frames(10)
+		await _shot("13_new_game_picker_open")
+		quit(0)
+		return
 	root.gui_disable_input = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var config := {"players": THREE, "seed": game_seed, "map": "noonfork", "ai": {}, "builds": {}, "land_win": true, "defense": true}
@@ -74,7 +90,7 @@ func _run() -> void:
 				levy_battles.append("t%d %s" % [session.turns_played(), String(e.text).right(120)])
 			if String(e.type) == "defense_raised":
 				print("t%d %s" % [session.turns_played(), e.text])
-			if delay and String(e.type) == "province_contested" and String(e.factions[0]) == VIEWER:
+			if delay and String(e.type) == "province_contested" and String(e.factions[1 if owner_side else 0]) == VIEWER:
 				contested_at = String(e.provinces[0])
 		if not contested_at.is_empty():
 			break
@@ -103,9 +119,9 @@ func _run() -> void:
 			quit(1)
 			return
 		game.map.select_province(contested_at)
-		await _shot("6_delay_contested_province")
+		await _shot("10_delay_owner_province" if owner_side else "6_delay_contested_province")
 		game.chronicle_hud.open()
-		await _shot("7_delay_turn_report")
+		await _shot("11_delay_owner_chronicle" if owner_side else "7_delay_turn_report")
 		quit(0)
 		return
 	if tag.is_empty():

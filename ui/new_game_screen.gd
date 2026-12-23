@@ -184,9 +184,17 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
-## 12-22: whether the game this screen starts plays province defense (DefenseRules). No box: the screen is full at 1600x900
-## (tests/test_screens_fit.gd), so the one switch is DefenseRules.DEFAULT; set_all_systems(false), the basic game, turns it off.
-var defense := DefenseRules.DEFAULT
+## 12-22: which province defense (DefenseRules) the game this screen starts plays: DEFENSE_MODES' id. The picker sits on the
+## seats' heading (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
+## DefenseRules.DEFAULT says ("levies" or "off"); set_all_systems(false), the basic game, turns it off.
+const DEFENSE_MODES := [
+	["off", "Province defence: off", "No levies: an empty province is walked into."],
+	["levies", "Province defence: levies", "Every province you own raises a few levy fighters of its own, up to 2, and you can pay 5 gold a level up to 4. They fight whoever marches in."],
+	["strong", "Province defence: strong levies", "The same, with tougher levy fighters: a full levy beats a small raid and costs an army real losses."],
+	["delay", "Province defence: contested", "Levies, and beating one does not take the province at once: it is contested, and falls a turn later if the attacker still stands there alone."],
+]
+var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
+var defense_picker: OptionButton
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -279,6 +287,10 @@ func config() -> Dictionary:
 		out["land_win"] = true
 	if defense_on():
 		out["defense"] = true  # 12-22: province defense (DefenseRules)
+		if defense_mode == "strong":
+			out["defense_strong"] = true
+		elif defense_mode == "delay":
+			out["defense_delay"] = true
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -452,7 +464,8 @@ func prefill(last_game: Dictionary) -> void:
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
-		set_defense(true if last_game.get("defense", DefenseRules.DEFAULT) else false)  # 12-22: a game from before the rule gets the default
+	if last_game.has("players"):  # 12-22: a rematch plays the same province defence
+		set_defense_mode(mode_of(last_game))
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -662,11 +675,32 @@ func set_land_win(on: bool) -> void:
 
 
 func set_defense(on: bool) -> void:
-	defense = on
+	set_defense_mode("levies" if on else "off")
+
+
+## One of DEFENSE_MODES' ids; anything else is "off".
+func set_defense_mode(mode: String) -> void:
+	defense_mode = "off"
+	for i in DEFENSE_MODES.size():
+		if String(DEFENSE_MODES[i][0]) == mode:
+			defense_mode = mode
+			if defense_picker != null:
+				defense_picker.select(i)
+	if defense_mode == "off" and defense_picker != null:
+		defense_picker.select(0)
+
+
+## The mode a game config plays (its "defense", "defense_strong" and "defense_delay" keys).
+static func mode_of(game_config: Dictionary) -> String:
+	if not game_config.get("defense", false):
+		return "off"
+	if game_config.get("defense_delay", false):
+		return "delay"
+	return "strong" if game_config.get("defense_strong", false) else "levies"
 
 
 func defense_on() -> bool:
-	return defense
+	return defense_mode != "off"
 
 
 func land_win_on() -> bool:
@@ -677,7 +711,7 @@ func land_win_on() -> bool:
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
-	defense = on and DefenseRules.DEFAULT  # 12-22: off with the rest is the basic game as it always was
+	set_defense(on and DefenseRules.DEFAULT)  # 12-22: off with the rest is the basic game as it always was
 	_refresh()
 
 
@@ -1238,6 +1272,17 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
+	defense_picker = OptionButton.new()  # 12-22 (docs/cloud-run-1222-provdef.md): which province defence to try
+	defense_picker.name = "DefensePicker"
+	defense_picker.add_theme_font_size_override("font_size", 16)
+	for row in DEFENSE_MODES:
+		defense_picker.add_item(String(row[1]))
+		defense_picker.get_popup().set_item_tooltip(defense_picker.item_count - 1, TooltipText.wrap_text(String(row[2])))
+	defense_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Province defence", RulesCodex.text("province_defense")), "province_defense")
+	defense_picker.item_selected.connect(func(i: int): set_defense_mode(String(DEFENSE_MODES[i][0])))
+	seats_head.add_child(defense_picker)
+	CodexLink.attach(defense_picker, "province_defense", codex_requested.emit)
+	set_defense_mode(defense_mode)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)
