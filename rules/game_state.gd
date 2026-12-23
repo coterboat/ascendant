@@ -76,6 +76,10 @@ var marks: Dictionary = {}
 ## dead that lie on the land under a rule that leaves them there, {province id: {"count", "until"}} (DeadRules). Both are saved only
 ## when there is something to save, so every other game saves as before.
 var harvest: String = ""
+## 12-22 (docs/cloud-run-1222-neutrals.md): the set of neutral holders this game was made with (a NeutralData.SETS id): "" the
+## game as it ships (every neutral province a Free Hold), "varied" or "shuffled" the kinds and the Noonmarks. Saved only when set.
+## What each province got is on the province (Province.hold, Province.prize), so nothing is dealt again on load.
+var neutrals: String = ""
 var dead: Dictionary = {}
 ## 12-23: resting and mending (MendData: "" none, "rest", or "rest" and its levers). Saved only when set; a new game sets it.
 var healing: String = ""
@@ -175,7 +179,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -214,12 +218,12 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false, pace_id: String = "") -> GameState:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false, pace_id: String = "", neutral_set: String = "") -> GameState:
 	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
 	if with_officers:
@@ -234,7 +238,10 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 			_report(errors, "There is no pace called '%s' in this version of the game." % pace_id)
 			return null
 		state.pace = "" if pace_id == PaceData.QUICK else pace_id
-	if on.independents and not state.setup_independents(errors):
+	if not NeutralData.is_set(neutral_set):
+		_report(errors, "There is no set of neutrals called '%s' in this version of the game." % neutral_set)
+		return null
+	if on.independents and not state.setup_independents(errors, neutral_set):
 		return null
 	if on.fog and not state.setup_fog(errors):
 		return null
@@ -569,11 +576,16 @@ func _capital_of(province_id: String) -> Faction:
 ## the Free Holds garrison it too (its income of 12 gives the biggest garrison, with a Hold Captain). A seated faction's capital is
 ## never neutral, so on the Twin Isle, where both capitals are always seated, nothing changes.
 ## Returns false, with a plain reason in `errors`, when it is too late.
-func setup_independents(errors = null) -> bool:
+## 12-22: `neutral_set` (NeutralData.SETS) deals the kinds of holder and the prizes (NeutralData.plan) and writes them on the
+## provinces; "" is the game as it ships. A map that names its own holds and prizes keeps them in every set.
+func setup_independents(errors = null, neutral_set: String = "") -> bool:
 	if current_turn != 0:
 		_report(errors, "Independents are chosen before the game starts.")
 		return false
 	independents = true
+	var plan := NeutralData.plan(map_id, MapRegistry.provinces(map_id), neutral_set, seed_value)
+	if not plan.is_empty():
+		neutrals = neutral_set if not neutral_set.is_empty() else NeutralData.VARIED
 	var holds := find_faction(IndependentData.FACTION_ID)
 	var types := {}
 	for ut in holds.unit_types:
@@ -592,9 +604,12 @@ func setup_independents(errors = null) -> bool:
 		army.id = IndependentData.army_id(p.id)
 		army.owner = IndependentData.FACTION_ID
 		army.location = p.id
-		for type_id in IndependentData.garrison_units(p.terrain, p.income):
+		if plan.has(p.id):
+			p.hold = "" if String(plan[p.id].hold) == NeutralData.HOLD else String(plan[p.id].hold)
+			p.prize = String(plan[p.id].prize)
+		for type_id in NeutralRules.roster(p):
 			army.units.append(Unit.new(types[type_id], IndependentData.FACTION_ID))
-		if IndependentData.has_captain(p.income):
+		if NeutralData.has_captain(p.hold, p.income):
 			army.commander = Unit.new(holds.commander_type, IndependentData.FACTION_ID)
 		armies.append(army)
 	return validate(errors)
@@ -866,6 +881,8 @@ func to_dict() -> Dictionary:
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
 	if officers:
 		d["officers"] = true  # 12-22: only a game with hired commanders carries the key
+	if not neutrals.is_empty():
+		d["neutrals"] = neutrals  # 12-22: only a game made with another set of neutrals carries the key
 	if not harvest.is_empty():
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
 		if not dead.is_empty():
@@ -1036,6 +1053,10 @@ static func from_dict(data, errors = null) -> GameState:
 		_report(errors, "%s plays at a pace called '%s', which this version of the game doesn't have." % [WHO, pace_id])
 		return null
 	state.pace = "" if String(pace_id) == PaceData.QUICK else String(pace_id)
+	var neutral_set = Serial.expect(data, "neutrals", TYPE_STRING, errors, WHO, "")  # 12-22: games made with another set of neutrals
+	if neutral_set == null:
+		return null
+	state.neutrals = String(neutral_set)
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

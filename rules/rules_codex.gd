@@ -417,6 +417,18 @@ const ENTRIES := {
 			+ " It follows the land: the plains raise a Free Company of Free Spears and Hill Slingers, the hills a Hillguard of slingers behind a few spears, and the forests the Wildkin, unaligned beastfolk of the deep woods. A province earning up to 6 gold holds 3 units, 7 to 8 gold holds 4, and 9 or more holds 5; from 8 gold a Hold Captain leads it."
 			+ " Every garrison is public knowledge, even under fog of war, and the move preview gives your odds against it. With Sworn Vassals, a province that swears fealty brings no fight: its garrison lays down its arms and goes home.",
 	},
+	# 12-22 (docs/cloud-run-1222-neutrals.md): the numbers are NeutralData's; tests/test_neutrals.gd checks they match (a constant
+	# here can't read that class, as with the entry above).
+	"neutrals": {
+		"title": "Kinds of neutral holder",
+		"text": "In a game made with Neutrals set to Varied or Shuffled, the Free Holds come in five kinds. Each has its own fighters and one trait: what its garrison does between your attacks. None of them ever moves, recruits or takes land, and a beaten garrison is gone for good, whatever its kind."
+			+ " A Free Hold keeps its wounds, as always, so it can be worn down over several attacks. A Toll Company hits hard and breaks easily; while it stands, each province next to it pays its owner 2 gold less (Toll). A Wildkin Den licks its wounds: its living fighters are whole again at each turn's end, but its fallen stay fallen. A Hearth Town, which sits on a neutral fort, is helped by its neighbours: one fallen fighter returns at each turn's end (Hearth League), never its captain. A Noonwatch guards a Noonmark and stands again: at each turn's end its wounded are whole and its fallen are back, the captain too, so only one battle that beats it outright takes it. It never swears fealty, so Sworn Vassals passes it by."
+			+ " Strength is shown as 1 to 4 on the province's plate and card before you commit: 1 a small force can take, 2 takes a real army, 3 a strong army, 4 a built-up host. The move preview gives your real odds, as against any garrison. Varied places the kinds by the map's shape, the same on every player's side: the Noonmark where rivals are equally far, a Hearth Town on every other neutral fort, a Toll Company on the poorest province beside a capital, a Wildkin Den in the richest forest away from the capitals. Shuffled deals them from the game's seed instead, still the same on every side.",
+	},
+	"noonmarks": {
+		"title": "Noonmarks: the prize provinces",
+		"text": "A Noonmark is a province worth far more than its neighbours. Whoever owns it earns 4 more gold each turn and, in a game with paths, 2 more research; a High Noonmark pays 8 gold and 4 research. The bonus goes to the owner at the turn's end like any income, and moves with the province if a rival takes it. A Noonmark starts under a Noonwatch, the strongest neutral garrison there is (13 fighters and a Hold Captain; 18 at a High Noonmark), which stands again whole at every turn's end, so a starting army cannot take one and wearing it down does not work: it takes one built-up army. When a Noonmark changes hands, everyone is told in the turn report and the Chronicle. See Kinds of neutral holder.",
+	},
 	# The battle_* entries state AutoBattleResolver's rules, with its numbers taken from its constants.
 	"battle_rounds": {
 		"title": "Battles",

@@ -695,6 +695,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		var c := {}
 		for key in ["id", "name", "terrain", "income", "neighbors", "owner", "is_capital", "has_fort"]:
 			c[key] = p[key] if not (p[key] is Array) else p[key].duplicate()
+		for key in ["hold", "prize"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
+			if p.has(key):
+				c[key] = p[key]
 		if state.sieges:
 			for key in ["fort_level", "walls", "fort_by"]:
 				c[key] = p[key]
@@ -772,6 +775,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["independents"] = true
 	if state.officers:
 		d["officers"] = true  # 12-22: hired commanders: the rule is public; a rival's commander is shown by its kind, never named
+	if not state.neutrals.is_empty():
+		d["neutrals"] = state.neutrals  # 12-22
 	if state.land_win:
 		d["land_win"] = true  # LandWin: who owns a province is public, so the count is too
 		d["land_held"] = state.land_held.duplicate()

@@ -822,7 +822,7 @@ func province_at(local: Vector2) -> String:
 	if not prepared:
 		return ""
 	var g := unproject(local)
-	if not Rect2(Terrain3D.ORIGIN, Terrain3D.EXTENT).has_point(g):
+	if not Rect2(Terrain3D.ORIGIN, wv.terrain.extent).has_point(g):
 		return ""
 	return wv.terrain.province_at(g)
 

@@ -232,7 +232,7 @@ static func army_name(state: GameState, army_id: String, owner: String = "", rul
 	if army_id.begins_with(IndependentData.ARMY_PREFIX):  # IND-1: "the Highcrag Hillguard", named for its province
 		var p: Province = state.find_province(army_id.trim_prefix(IndependentData.ARMY_PREFIX)) if state != null else null
 		if p != null:
-			return "the %s %s" % [p.name, IndependentData.garrison_kind(p.terrain)]
+			return "the %s %s" % [p.name, NeutralRules.garrison_name(p)]  # 12-22: by its kind of holder ("the Stonegate Hearth Town")
 		return "the %s garrison" % _possessive(_faction_name(state, IndependentData.FACTION_ID, side_name))  # #322: with no map to name it by
 	var fid := owner
 	if fid.is_empty():

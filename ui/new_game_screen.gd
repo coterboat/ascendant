@@ -123,6 +123,9 @@ const LAND_WIN_DEFAULT := true
 ## for them. false here is the main line's game.
 const OFFICERS_DEFAULT := true
 const OFFICERS_LINE := "Hired commanders"
+## 12-22 (docs/cloud-run-1222-neutrals.md): the set of neutral holders a new game starts on (a NeutralData.SETS id). "" is the game
+## as it ships; the owner switches to "varied" in the picker under Independents until he has decided.
+const NEUTRALS_DEFAULT := ""
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -212,6 +215,7 @@ var sieges_toggle: CheckBox  # M3c: "Forts & sieges": on by default; independent
 var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
+var neutrals_picker: OptionButton  # 12-22: the set of neutral holders (NeutralData.SETS), under the Independents box; NEUTRALS_DEFAULT first shown
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
@@ -287,6 +291,8 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+		if not neutrals().is_empty():
+			out["neutrals"] = neutrals()  # 12-22: only with another set than the game's own, so an old config is what it was
 	if paths_on() or sieges_on() or magic_on() or fog_on() or independents_on():
 		out["healing"] = MendData.default_rules()  # 12-23: the wounded mend when they rest; the bare M1 and M2 games stay byte for byte what they were
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
@@ -328,6 +334,22 @@ func set_pace(id: String) -> void:
 ## The pace picker's tooltip: one line a preset.
 static func pace_tooltip() -> String:
 	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return PaceData.line(id))))
+## 12-22: the set of neutral holders picked (NeutralData.SETS), "" for the game as it ships.
+func neutrals() -> String:
+	return "" if neutrals_picker == null or neutrals_picker.selected < 0 else String(NeutralData.SETS[neutrals_picker.selected])
+
+
+## Picks set `id`; a name that isn't one picks the game as it ships.
+func set_neutrals(id: String) -> void:
+	neutrals_picker.select(maxi(0, NeutralData.SETS.find(id)))
+	_refresh_neutrals()
+
+
+func _refresh_neutrals() -> void:
+	neutrals_picker.disabled = not independents_on()
+	var line := String(NeutralData.SET_LINES[neutrals()])
+	neutrals_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Neutrals: %s" % String(NeutralData.SET_NAMES[neutrals()]),
+		"%s\n\n%s" % [line, RulesCodex.text(NeutralRules.CODEX)]), NeutralRules.CODEX)
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
@@ -498,6 +520,7 @@ func prefill(last_game: Dictionary) -> void:
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
+	set_neutrals(str(last_game.get("neutrals", NEUTRALS_DEFAULT)) if not last_game.is_empty() else NEUTRALS_DEFAULT)  # 12-22: and the same neutrals
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
 	if last_game.has("players"):  # 12-22: a rematch plays the same province defence
@@ -700,6 +723,8 @@ func fog_on() -> bool:
 ## Ticks or clears the "Independents" box (IND-1). It needs no other box.
 func set_independents(on: bool) -> void:
 	independents_toggle.set_pressed_no_signal(on)
+	if neutrals_picker != null:
+		_refresh_neutrals()
 	_refresh()
 
 
@@ -1637,6 +1662,23 @@ func _build_independents_row(box: Container) -> void:
 	independents_toggle.set_pressed_no_signal(true)
 	independents_toggle.toggled.connect(func(on: bool): set_independents(on))
 	_add_system(box, independents_toggle, "independents")
+	# 12-22: which neutral holders the game has, under the box's line
+	neutrals_picker = OptionButton.new()
+	neutrals_picker.name = "NeutralsPicker"
+	neutrals_picker.add_theme_font_size_override("font_size", 14)
+	for id in NeutralData.SETS:
+		neutrals_picker.add_item("Neutrals: %s" % String(NeutralData.SET_NAMES[id]))
+		neutrals_picker.get_popup().set_item_tooltip(neutrals_picker.item_count - 1, TooltipText.wrap_text(String(NeutralData.SET_LINES[id])))
+	neutrals_picker.select(maxi(0, NeutralData.SETS.find(NEUTRALS_DEFAULT)))
+	neutrals_picker.item_selected.connect(func(_i): _refresh_neutrals())
+	# at the right end of the box's own row, laid over it, so the screen keeps its height (it fits 1600x900 without scrolling) and
+	# the box stays its cell's own child
+	independents_toggle.add_child(neutrals_picker)
+	neutrals_picker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	neutrals_picker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	neutrals_picker.grow_vertical = Control.GROW_DIRECTION_BOTH
+	CodexLink.attach(neutrals_picker, NeutralRules.CODEX, codex_requested.emit)
+	_refresh_neutrals()
 
 
 ## CW-7: the preview box's explanation (design/CANDLEWAKE.md, the goal and §12).

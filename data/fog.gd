@@ -118,6 +118,9 @@ const AUDIENCE := {
 	"faction_out": {"whole": "all", "others": "none"},
 	# the land win (LandWin): who owns a province is public, so its count is told to everyone
 	"land_lead": {"whole": "all", "others": "none"},
+	# 12-22 (NeutralRules): a garrison is public knowledge, and so is who owns a province
+	"hold_mended": {"whole": "all", "others": "none"},
+	"prize_taken": {"whole": "all", "others": "none"},
 	"land_broken": {"whole": "all", "others": "none"},
 	# the end of the game: the fog lifts (§2.1)
 	"game_over": {"whole": "all", "others": "none"},

@@ -253,7 +253,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		OfficerRules.setup(start)  # 12-22: hired commanders, by the option or the bench's environment
 	if options.get("independents", false):
 		var ind_errors := []
-		if not start.setup_independents(ind_errors):  # IND-1 (#142): Free Holds garrisons in every neutral province
+		if not start.setup_independents(ind_errors, str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS")))):  # IND-1 (#142): Free Holds garrisons in every neutral province; 12-22: the set of neutrals
 			for e in ind_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
@@ -303,6 +303,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
 		"defense": defense_on(options), "defense_delay": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1",
 		"defense_strong": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1",  # 12-22: province defense, by the environment as the land win is
+		"neutrals": str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS"))),  # 12-22: the bench plays a set of neutrals by the environment
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
 		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),  # 12-22: and hired commanders (OfficerRules)
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
@@ -422,6 +423,12 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			break
 		var state := session.state()
 		var events: Array = session.turn_report().get("events", [])
+		for e in events:  # 12-22 (NeutralRules): each prize province taken, and the garrisons that mended
+			if str(e.get("type", "")) == NeutralRules.PRIZE_TAKEN:
+				result["prizes"] = result.get("prizes", []) + [{"turn": turn, "faction": str(e.factions[0]), "province": str(e.provinces[0]),
+					"first": bool(e.numbers.first), "guard": bool(e.numbers.guard)}]
+			elif str(e.get("type", "")) == NeutralRules.MENDED:
+				result["mended"] = int(result.get("mended", 0)) + 1
 		var on_turn: Callable = options.get("on_turn", Callable())
 		if on_turn.is_valid():
 			on_turn.call(turn, turn_start, state, events)  # a diagnostic's look at the resolved turn (watch.gd, game_story.gd); nothing changes
@@ -783,6 +790,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
+				and not (NeutralRules.in_play(state) and NeutralRules.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)

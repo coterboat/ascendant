@@ -25,7 +25,7 @@
 extends RefCounted
 
 const ORIGIN := Vector2(-100, -100)
-const EXTENT := Vector2(1200, 800)
+const EXTENT := Vector2(1200, 800) ## the baked land's rectangle on the maps of always; a bigger map names its own (extent)
 const AXIS_X := 500.0 ## the mirror line (the Twin Isle's)
 const FOLD_EASE := 40.0 ## how far from a fold line (a mirror or a seam of the wheel) the warp eases off, so the borders stay whole
 const WARP := 40.0 ## how far the borders wander (units)
@@ -68,6 +68,7 @@ var hi := 0.0
 var millis := 0
 var seed_value := 7
 var map_id: String = "" ## the map (MapRegistry id; "" the default)
+var extent := EXTENT ## the rectangle baked for this map, from ORIGIN (MapRegistry.land_extent: bigger for a bigger map)
 var sym := {} ## MapRegistry.symmetry(map_id)
 var canon_x := PackedFloat64Array() ## per cell on a turned map: where its noise is read (the folded point), x
 var canon_y := PackedFloat64Array()
@@ -169,8 +170,9 @@ func _build(p_cell: float, p_seed: int) -> void:
 	var t0 := Time.get_ticks_msec()
 	cell = p_cell
 	seed_value = p_seed
-	w = int(ceil(EXTENT.x / cell))
-	h = int(ceil(EXTENT.y / cell))
+	extent = MapRegistry.land_extent(map_id)
+	w = int(ceil(extent.x / cell))
+	h = int(ceil(extent.y / cell))
 	_load_map()
 	var n := w * h
 	idx.resize(n)

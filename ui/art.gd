@@ -92,6 +92,8 @@ static func unit_faction(unit_type_id: String) -> String:
 		for ut in IndependentData.UNIT_TYPES:  # IND-2 (#161): the Free Holds' garrison units and their Hold Captain
 			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		_unit_factions[String(IndependentData.COMMANDER.id)] = IndependentData.FACTION_ID
+		for ut in NeutralData.UNIT_TYPES:  # 12-22: the other kinds of hold's fighters
+			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		for table in [PathData.BRANCHES, PathData.PREVIEW_BRANCHES]:  # CW-4: the preview's sides too
 			for side in table:
 				var b: Dictionary = table[side]
@@ -113,7 +115,7 @@ static func portrait(unit_type_id: String, faction_id: String = "") -> Texture2D
 	var fid := faction_id if not faction_id.is_empty() else unit_faction(unit_type_id)
 	if fid.is_empty() or unit_type_id.is_empty():
 		return null
-	var tex := texture(PORTRAIT_PATH % [fid, unit_type_id])
+	var tex := texture(PORTRAIT_PATH % [fid, NeutralData.look(unit_type_id)])  # 12-22: a neutral fighter without art of its own wears a Free Holds portrait
 	if tex == null and _officer_kind(unit_type_id) == fid:
 		# 12-22: a hired commander's kind without art of its own wears its faction's commander's portrait
 		return texture(PORTRAIT_PATH % [fid, String(FactionData.row(fid).commander.id)])

@@ -228,6 +228,8 @@ const WALK_IN_RATIO := 0.8  # walk into an undefended enemy capital unless rescu
 ## IND-1 (#142): attack a Free Holds garrison only at these odds or better (per level). A garrison never moves, so it
 ## is never a threat, only a price on its province: the armies marching in together must clear it.
 const HOLD_ATTACK_RATE := {"easy": 0.55, "normal": 0.7}
+## 12-22 (NeutralRules): what a point of research a turn from a prize province is worth to the computer, in gold a turn.
+const PRIZE_RESEARCH_GOLD := 3.0
 ## Sally: the garrison may attack the enemy army next to the capital when it wins this surely. That
 ## army can then only reach the capital by fighting the garrison on the border (RulesCodex "swap").
 const SALLY_WIN := 0.9
@@ -1505,6 +1507,8 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if p == null or p.owner == _fid or claimed.has(n) or not _foes_at(n).is_empty():
 			continue
 		var land := _land_bonus(p)  # the land win: 0.0 in every game without it
+		# 12-22 (docs/cloud-run-1222-neutrals.md): a prize province gets no leave here. Tried and measured: a main army that left its
+		# road for a Noonmark took the Crown from 41% to 55% of games of three on the same 49 seeds, so it stays on its road.
 		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p):
 			continue
 		if land < LAND_STOP and not _safe_at(g.armies, n):
@@ -1518,7 +1522,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if _paths:
 			score = _capture_worth(p) + _rng.randf() * float(JITTER[_level])
 		else:
-			score = float(p.income) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
+			score = (float(p.income) + NeutralRules.prize_worth(_state, p)) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
 		score += land + _race.capture_bonus(p)
@@ -3055,6 +3059,7 @@ func _income_if_ours(p: Province) -> int:
 	var fort := AscensionRules.mandate_value(_state, _fid, "fort_income", 0)
 	if fort > 0 and p.has_fort:
 		total += fort
+	total += int(NeutralRules.prize_worth(_state, p, PRIZE_RESEARCH_GOLD))  # 12-22: a Noonmark's gold, and its research at a price
 	return maxi(0, total)
 
 

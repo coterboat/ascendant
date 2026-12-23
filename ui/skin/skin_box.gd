@@ -162,7 +162,7 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(rect.position - size * Vector2(0.62, 0.5), size), emblem.get_rid())
 	elif big:
 		var crest := SkinData.texture(faction, "crest")
-		if crest != null and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
+		if crest != null and role != "plain" and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y:
 			var size := crest.get_size() * s
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2(rect.position.x + (rect.size.x - size.x) * 0.5, rect.position.y - size.y * 0.55), size), crest.get_rid())
 	# A wick is lit on whatever is chosen (the game's gilt border) and on the button under the pointer or the finger: a flame on

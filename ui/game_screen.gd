@@ -468,6 +468,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
 	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
+	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
 		if arg.begins_with("--upkeep="):
 			flags["upkeep"] = arg.trim_prefix("--upkeep=")
@@ -477,6 +478,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 			flags["harvest"] = arg.trim_prefix("--harvest=")
 		if arg.begins_with("--pace="):
 			flags["pace"] = arg.trim_prefix("--pace=")
+		if arg.begins_with("--neutrals="):
+			flags["neutrals"] = arg.trim_prefix("--neutrals=")
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
