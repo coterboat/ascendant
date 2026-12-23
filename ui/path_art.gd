@@ -15,6 +15,13 @@ extends RefCounted
 ## The path's own picture: assets/ui/paths/path_<faction id>.webp, else the codex plate "path_<faction id>", else none.
 
 const DIR := "res://assets/ui/paths/"
+## Nodes whose effect names no unit or terrain the lookup can read, and the approved picture that fits: ["unit", unit type id] or
+## ["plate", codex key]. Adding a picture for a node is a line here, or a file in DIR.
+const NAMED := {
+	"beasts_forest_stride": ["plate", "terrain_forest"],  # the forest road
+	"wake_sitting_up_early": ["plate", "the_wake"],  # the Wake-Line
+	"wake_brighter_flare": ["unit", "hundred_wick"],  # the Hundred-Wick's Flare
+}
 
 
 static func cut_path(id: String) -> String:
@@ -43,6 +50,11 @@ static func pick(node_id: String, faction_id: String) -> Dictionary:
 			if t[0] != null:
 				return {"kind": "unit", "texture": t[0], "what": String(t[1])}
 		return {"kind": "", "texture": null, "what": "gap"}
+	if NAMED.has(node_id):
+		var named: Array = NAMED[node_id]
+		var ntex: Texture2D = Art.portrait(String(named[1]), faction_id) if String(named[0]) == "unit" else Art.codex_plate(String(named[1]))
+		if ntex != null:
+			return {"kind": String(named[0]), "texture": ntex, "what": "%s (%s)" % ["portrait" if String(named[0]) == "unit" else "codex plate", String(named[1])]}
 	for type_id in fx.get("unit", {}):
 		var tex := Art.portrait(String(type_id), faction_id)
 		if tex != null:

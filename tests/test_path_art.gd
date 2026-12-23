@@ -47,7 +47,8 @@ func test_ordinary_nodes_wear_the_unit_or_the_land_they_change_and_gaps_are_know
 	var expect := {
 		"crown_drillyard": "unit", "crown_arbalests": "unit", "crown_stables": "unit", "crown_charters": "plate",
 		"beasts_boar_hide": "unit", "beasts_bone_fangs": "unit",
-		"beasts_raiding": "", "beasts_forest_stride": "",  # gaps: no approved picture of a raid or of the forest road
+		"beasts_forest_stride": "plate",
+		"beasts_raiding": "",  # the one gap of the two shipped factions: no approved picture of a raid
 	}
 	for nid in expect:
 		var fid := String(AscensionRules.node_data(nid).faction)

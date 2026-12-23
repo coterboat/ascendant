@@ -4,6 +4,7 @@ Branch `claude/ascendant-announce-1222`, from `claude/ascendant-harvest-1222` a5
 
 ## HANDOFF (kept current)
 
+- **Follow-up done too (section C):** path pictures from existing art, cards cut to a glance, Oath queued only from its preview.
 - **Done, both asks.** A: research can be queued (rules, saves, panel, top bar). B: announcement panels (one component, a table of
   events, a setting). Tests: `tests/test_research_queue.gd` (14), `tests/test_herald.gd` (19). Full suite 2,683 green (see "Suite").
 - **No rule number changed.** Research was never lost in this game, so the queue changes no pace for people or the computer. The
@@ -30,9 +31,10 @@ Branch `claude/ascendant-announce-1222`, from `claude/ascendant-harvest-1222` a5
 2. **"Research this" with a queue behind it** puts that project first and keeps the rest waiting (what could no longer wait there,
    say a node whose prerequisite is now behind it, drops out). With nothing queued it replaces the target, as before. *Undo:*
    `ResearchHud.queue`, one line.
-3. **An Oath can be queued** (behind the two ordinary nodes it needs), and it is then sworn when its turn comes, without the
-   lock-in preview coming up again. The Queue button's tooltip says so and points at the preview. *Other choice:* forbid queueing
-   Oaths so swearing is always a click on the day. *Undo:* refuse `is_oath` in `PathView.queue_offer`.
+3. **An Oath is queued only from its lock-in preview** (changed after your note: an Oath is for the rest of the game). Queue on
+   an Oath's card opens the preview; its button reads "Queue the Oath" and says what it closes. Only that queues it. When its
+   turn comes it is sworn without asking again; until then it can be taken out of the queue. *Other choice:* stop the turn and
+   ask at the moment it is sworn; that needs a pause inside turn resolution, which the game does not have.
 4. **The empty queue.** No dialog. When a project is done and nothing is behind it, its panel says "Nothing is queued behind it." and
    has **Choose next** (opens Research). After that it is what the game did before: the top bar's "Research: pick one" with its
    "!" badge, or, if you end the turn anyway, research carries on along the same line by itself ("auto"). *Undo:* drop the line
@@ -100,6 +102,48 @@ if the seat changes. Tests: `test_under_fog_a_seat_is_told_only_what_its_own_rep
 **Commander slain** reads the turn's start: an army destroyed in a battle that had a commander. It names the type ("Knight
 Captain") today. When the commanders lane lands names, `Herald._commander_lost` is the one place to read them.
 
+## C. Pictures for the paths, and the research screen's text cut (follow-up, same night)
+
+You, looking at the queue picture: "It'd be cool to have art for the Ascension paths too. Maybe we could use what we have for
+concept art." Done from art that exists; **nothing generated, 0 of the 80 credits spent**.
+
+- **Every node has a picture** (`ui/path_art.gd`, `PathArt`). Oaths and transformations of the Crown and the Clans wear cuts of
+  your own concept sheets (`assets/ui/paths/`, its README names the source of each cut; the originals in `assets/_concept/lore/`
+  are not loaded by the game, so the cuts are copies). Tier I and II nodes wear the unit they improve or the land they make
+  pay. The path's own banner sits beside the title. The Oath and transformation announcement panels now show the same picture
+  as the card.
+- **The cards are cut** to picture, name, cost (once, beside the flask), one effect line of two rows at most, and one short state
+  line ("Done turn 4", "Needs Drillyard", "Closed"). The kind, the full effect with today's numbers and why a node is closed are
+  on hover and behind "What it brings". The two paragraphs at the foot: the help text is the hover of a "?" button (a click opens
+  the codex), the order line is one row with the whole of it on hover.
+- **Not cut:** the sidebar (the "Researching" paragraph and the two road lines are still wordy) and the Magic tab's cards. Say
+  the word and they get the same treatment.
+
+| node | picture |
+|---|---|
+| **Crown**, the Sunstone Path (banner) | cut: `celestial_transformation_ex2.jpg` beside `black_armuy.jpg` |
+| Drillyard / Arbalests / Remount Stables | portraits: Spearmen / Crossbowmen / Knights |
+| Market Charters | codex plate: plains |
+| Oath of the Dawn / Celestial Host | cuts: `knight_transformed.jpg` / `seraph_3.jpg` |
+| Oath of the Forge / Living Iron | cuts: `knight_transformed_iron.jpg` / `iron_colossus.jpg` |
+| **Clans**, the Old Ways (banner) | cut: `thornmane_transformations.jpg` |
+| Boar Hide / Bone Fangs | portraits: Tuskers / Fangthrowers |
+| Forest Stride | codex plate: forest |
+| **Raiding Parties** | **GAP**: no approved picture of a raid. Shows the Clans' crest |
+| Oath of the Grove / Thorn Wild | cuts: `thornmane_leader.jpg` / `thornmane_transformations.jpg` (left) |
+| Oath of Blood / Blood Pact | cuts: `thornmane_bloodgod.jpg` (right) / `thornmane_transformations.jpg` (right) |
+| **Candlewake**, the Pouring (banner) | codex plate `path_candlewake` (arrives with `claude/ascendant-artin-1222`) |
+| Thicker Tallow / Hungry Gleaners | portraits: Wickwardens / Gleaners (artin) |
+| Sitting Up Early / Brighter Flare | codex plate `the_wake` / portrait Hundred-Wick (artin) |
+| Oath of the Kept / Golden Wake | portraits: Combwardens / Amber Saints (artin) |
+| Oath of the Snuffed / Red Wake | portraits: Red Gleaners / Pyre-Walkers (artin) |
+
+**The Candlewake depend on the art lane.** Their pictures are the ones accepted on 12-22, which are on `claude/ascendant-artin-1222`
+and not on this branch. Until that merges every Candlewake card shows a plain card with no picture (`9_research_candlewake_gaps_today.jpg`);
+after it, they fill in with no code change (the after picture below was taken on a scratch merge of the two branches).
+The Candlewake have no concept sheet of their two transformed peoples, so their Oaths and transformations wear unit portraits,
+smaller art than the Crown's and Clans' cuts: the one place where a new picture would help, and it would go through the Review Table.
+
 ## Pictures (`docs/cloud-run-1222-announce-shots/`)
 
 One game against the easy computer, 1600x900, played through the screen's End turn. **Staged:** the Crown starts with a full
@@ -114,6 +158,11 @@ research pool so the Oath falls on turn 3; pictures 6 and 7 are four made-up eve
 | `5_living_iron.jpg` | "You are Living Iron / Knights become Iron Knights. The Iron Colossus joins your roster." with the Colossus' portrait | the portrait and the round medallions are two shapes of picture |
 | `6_several_capital.jpg` | 1 of 4, Skip the rest (3), Show me | staged events |
 | `7_several_ruler.jpg` | 2 of 4, the ruler's portrait | staged events; nothing animates: the panel appears, it does not unfurl |
+
+| `8_research_kingdom_before_after.jpg` | the Crown's research screen, before and after | the Oath strips crop the figure at the chest; the sidebar is still a column of text |
+| `8_research_beasts_before_after.jpg` | the Clans' | Raiding Parties wears the crest (the gap); the Oath of Blood's white background stands out from the other three |
+| `8_research_candlewake_before_after.jpg` | the Candlewake's, on a scratch merge with the art lane | portraits, not scenes, so the two sides differ only by colour at a glance |
+| `9_research_candlewake_gaps_today.jpg` | the Candlewake's on this branch alone | no pictures until the art lane merges |
 
 ## Merging with tonight's other lanes
 
