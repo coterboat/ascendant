@@ -218,6 +218,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 	for key in ["paths", "sieges", "magic", "fog", "independents"]:
 		if state.get(key) == true:
 			config[key] = true
+	if not state.neutrals.is_empty():
+		config["neutrals"] = state.neutrals  # 12-22: the set of neutral holders the game was made with
 	if not state.harvest.is_empty():
 		config["harvest"] = state.harvest  # 12-22: the harvest design the game plays
 	if state.land_win:

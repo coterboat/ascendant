@@ -74,6 +74,10 @@ func _samples(s: GameState) -> Array:
 	# 12-22 (DeadRules): the news of the dead a battle left is the Candlewake's alone; a burial is public, rebuilt from its numbers.
 	with.call("dead_lie", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 4, "total": 6})
 	with.call("dead_buried", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 6})
+	# 12-22 (NeutralRules): a neutral garrison mending and a prize province changing hands are told to everyone, whole
+	with.call("hold_mended", ["thornvale"], [], ["free-thornvale"], {"kind": "noonwatch", "healed": 2, "returned": 3, "fighters": 14}, "neutrals")
+	with.call("prize_taken", ["thornvale"], [CLANS, CROWN], ["beasts-1"], {"prize": "noonmark", "name": "the Sun-Nail", "first": false, "guard": false,
+		"turn": 4}, "noonmarks")
 	return out
 
 

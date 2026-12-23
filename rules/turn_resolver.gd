@@ -167,7 +167,8 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 		_border_battle(s, resolver, rng, clash, events)
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
-	_capture(s, battle_sites, events)
+	_capture(s, battle_sites, events, state)
+	NeutralRules.step(s, events)  # 12-22: games with the kinds of neutral holder only: the garrisons that mend
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
@@ -1588,7 +1589,7 @@ static func _siege_events(s: GameState, step: Dictionary, turn: int, events: Arr
 		SiegeRules.step_text(s, step, turn), "siege"))
 
 
-static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> void:
+static func _capture(s: GameState, battle_sites: Dictionary, events: Array, start: GameState = null) -> void:
 	for p in _sorted_provinces(s):
 		var occupants := {}
 		var army_ids := []
@@ -1641,6 +1642,8 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array) -> v
 			events.append(_event("construction_razed", "capture", [p.id], [fid, String(razed.faction)], army_ids, "captured",
 				{"to": razed.to, "left": razed.left, "level": p.fort_level},
 				_razed_text(s, p, fid, int(razed.to)), "construction"))
+		if not p.prize.is_empty():  # 12-22: a prize province changed hands (NeutralRules), its own public event
+			events.append(NeutralRules.prize_event(s, p, fid, previous, army_ids, start != null and start.garrison_at(p.id) != null))
 		_raid(s, fid, p, army_ids, events)  # M4-2: Raiding Parties, for captures by armies only
 	_sworn_vassals(s, events)
 
@@ -1722,7 +1725,7 @@ static func _sworn_vassals(s: GameState, events: Array) -> void:
 		if garrison != null:
 			s.armies.erase(garrison)
 			numbers["garrison"] = garrison.id
-			home = " Its %s laid down their arms and went home." % IndependentData.garrison_kind(p.terrain)
+			home = " Its %s laid down their arms and went home." % NeutralRules.garrison_name(p)  # 12-22: by its kind of holder
 		events.append(_event("vassal_joined", "capture", [p.id], [fid], [], "sworn_vassals", numbers,
 			"%s swore fealty to %s (Sworn Vassals) and joined it without a fight.%s It now pays %s %d gold per turn." % [
 				p.name, name, home, name, p.income], "mandate_sworn_vassals"))

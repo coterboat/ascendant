@@ -22,6 +22,10 @@ var siege_since: int = 0  # the turn (as players count) the current siege began;
 var owned_since: int = 0  # the turn its owner took it; 0 for owners from the start and for neutral provinces
 var lost: Dictionary = {}  # {} or {"faction", "owned_since", "turn"}: who lost it last, for the retake rule
 
+# --- 12-22 (NeutralData, NeutralRules): saved only when set, so every other game saves exactly as before ---
+var hold: String = ""  # the kind of neutral holder it started under ("toll", "den", "town", "noonwatch"; "" a Free Hold)
+var prize: String = ""  # its prize (a NeutralData.PRIZES id: a Noonmark), "" for none
+
 func get_description() -> String:
 	return "%s (%s, income %d)" % [name, terrain, income]
 
@@ -47,6 +51,10 @@ func to_dict(sieges: bool = false) -> Dictionary:
 		"is_capital": is_capital,
 		"has_fort": has_fort,
 	}
+	if not hold.is_empty():
+		d["hold"] = hold
+	if not prize.is_empty():
+		d["prize"] = prize
 	if sieges:
 		d["fort_level"] = fort_level
 		d["walls"] = walls
@@ -63,7 +71,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	if who.is_empty():
 		who = Serial.label("province", data)
 	var p := Province.new()
-	for key in ["id", "name", "terrain", "owner"]:
+	for key in ["id", "name", "terrain", "owner", "hold", "prize"]:
 		var text = Serial.expect(data, key, TYPE_STRING, errors, who, "")
 		if text == null:
 			return null
