@@ -239,6 +239,8 @@ func _without_temperaments(config: Dictionary) -> Dictionary:
 	out.erase("pace")
 	assert_eq(out.get("defense", false), DefenseRules.DEFAULT, "12-22: Quick start plays province defense when new games do")
 	out.erase("defense")
+	assert_eq(out.get("officers", false), NewGameScreen.OFFICERS_DEFAULT, "12-23 (the play branch): Quick start hires commanders when new games do")
+	out.erase("officers")
 	return out
 
 

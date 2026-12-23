@@ -123,6 +123,7 @@ const LAND_WIN_DEFAULT := true
 ## for them. false here is the main line's game.
 const OFFICERS_DEFAULT := true
 const OFFICERS_LINE := "Hired commanders"
+const DEFENSE_LINE := "Province levies"
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -189,9 +190,10 @@ var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
 var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
-## 12-22: whether the game this screen starts plays province defense (DefenseRules). No box: the screen is full at 1600x900
-## (tests/test_screens_fit.gd), so the one switch is DefenseRules.DEFAULT; set_all_systems(false), the basic game, turns it off.
+## 12-22: whether the game this screen starts plays province defense (DefenseRules). 12-23 (the play branch): it has a box on the
+## Rules row (defense_toggle), which starts as DefenseRules.DEFAULT says (off); set_all_systems(false), the basic game, turns it off.
 var defense := DefenseRules.DEFAULT
+var defense_toggle: CheckBox
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -701,6 +703,8 @@ func set_land_win(on: bool) -> void:
 
 func set_defense(on: bool) -> void:
 	defense = on
+	if defense_toggle != null:
+		defense_toggle.set_pressed_no_signal(on)
 
 
 func defense_on() -> bool:
@@ -725,7 +729,7 @@ func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
 	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
-	defense = on and DefenseRules.DEFAULT  # 12-22: off with the rest is the basic game as it always was
+	set_defense(on and DefenseRules.DEFAULT)  # 12-22: off with the rest is the basic game as it always was
 	_refresh()
 
 
@@ -1372,7 +1376,6 @@ func _build() -> void:
 	pace_picker.tooltip_text = CodexLink.with_link(pace_tooltip(), "pace")
 	CodexLink.attach(pace_picker, "pace", codex_requested.emit)
 	pace_picker.item_selected.connect(func(_i): _refresh())
-	seed_row.add_child(pace_picker)
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
 	var map_heading := _label("MapHeading", "Map", 24, UiPalette.GILT)
@@ -1396,7 +1399,6 @@ func _build() -> void:
 		_on_map_picked()
 		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
-	seed_row.add_child(officers_toggle)  # 12-22
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1470,6 +1472,30 @@ func _build() -> void:
 	buttons.add_theme_constant_override("separation", 20)
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	frame.add_child(buttons)
+	# 12-23 (the play branch): the three rules a game can be started with besides the six boxes sit together here, on the pinned
+	# row beside Back and Start, which had the room. The pace lane and the commanders lane had each put theirs at an end of the
+	# seed's row; together they crowded it and pushed the panel off a 1280 window, and a row of their own in the body made the
+	# default screen scroll at 1600x900 (tests/test_screens_fit.gd).
+	var rules_heading := _label("RulesHeading", "Rules", 20, UiPalette.GILT)
+	buttons.add_child(rules_heading)
+	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons.add_child(pace_picker)
+	buttons.add_child(officers_toggle)  # 12-22
+	defense_toggle = CheckBox.new()
+	defense_toggle.name = "DefenseToggle"
+	defense_toggle.text = DEFENSE_LINE
+	defense_toggle.add_theme_font_size_override("font_size", 16)
+	defense_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Province levies", "%s\n\nOff unless you tick it: its numbers are still being balanced." % RulesCodex.text("province_defense")), "province_defense")
+	defense_toggle.set_pressed_no_signal(defense)
+	defense_toggle.toggled.connect(func(on: bool):
+		defense = on
+		_refresh())
+	CodexLink.attach(defense_toggle, "province_defense", codex_requested.emit)
+	buttons.add_child(defense_toggle)
+	var rules_gap := Control.new()
+	rules_gap.name = "RulesGap"
+	rules_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(rules_gap)
 	back_button = Button.new()
 	back_button.name = "BackButton"
 	back_button.text = "Back"
