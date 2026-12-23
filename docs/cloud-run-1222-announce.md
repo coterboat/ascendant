@@ -190,3 +190,4 @@ research pool so the Oath falls on turn 3; pictures 6 and 7 are four made-up eve
 - After section C (path pictures, the card cut, the Oath preview): **2,689 passed, 0 failed, 246 of 246 files**. The run before it
   failed 2, both mine: Close moved between the path tab and the Magic tab (the banner made one header taller; the header now keeps
   one height), and a fit test measured the footer line that is gone.
+- After the second pass (sidebar and arcana cards cut, Oath recut, prize panel): **2,690 passed, 0 failed, 246 of 246 files**.
