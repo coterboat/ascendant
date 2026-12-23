@@ -65,8 +65,8 @@ static func rest(state: GameState, army: Army, facts: Dictionary = {}) -> Dictio
 	if _fort(p):
 		return {"tier": "fort", "pct": MendData.FORT_PCT, "why": "Resting in your fort at %s: each wounded fighter mends %d%% of its full health." % [where, MendData.FORT_PCT]}
 	var due := land_mends(state)
-	return {"tier": "land", "pct": MendData.FORT_PCT if due else 0, "why": "Resting on your own land at %s: each wounded fighter mends %d%% of its full health every second turn, %s (every turn in a fort of yours)." % [
-		where, MendData.FORT_PCT, "this one" if due else "the next one"]}
+	return {"tier": "land", "pct": MendData.FORT_PCT if due else 0, "why": "%s On your own open land each wounded fighter mends %d%% of its full health every second turn; in a fort of yours, every turn." % [
+		"Resting at %s." % where if due else "It mends next turn, if it is still resting at %s." % where, MendData.FORT_PCT]}
 
 
 ## Whether this is a turn in which open land mends (every LAND_EVERY-th).

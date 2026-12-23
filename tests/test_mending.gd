@@ -86,7 +86,7 @@ func test_a_fort_mends_more_than_open_land_and_a_siege_camp_nothing() -> void:
 	var next := _turn(r.new_state)
 	assert_eq(_hp(next, land), _hp(r, land), "but not the next turn")
 	assert_true(_hp(next, fort)[1] > _hp(r, fort)[1], "where a fort goes on")
-	assert_true(MendRules.rest(r.new_state, r.new_state.find_army(land.id)).why.contains("the next one"))
+	assert_true(MendRules.rest(r.new_state, r.new_state.find_army(land.id)).why.begins_with("It mends next turn"))
 	var e: Dictionary = r.events.filter(func(x): return x.type == "mended")[0]
 	assert_eq([e.factions, e.phase, e.codex], [[CROWN], "mending", "rest"])
 	assert_true(String(e.text).begins_with("Rest: 5 wounded fighters of the Aurel Crown mended"), e.text)
