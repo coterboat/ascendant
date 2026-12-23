@@ -544,16 +544,19 @@ func _add_storm_odds(pid: String) -> void:
 	var odds := FortView.odds_text(fc.get("storm_odds", {}))
 	var on := orders.storm_index(pid) >= 0
 	var place := state.find_province(pid).name
+	# Playtest note 5 part 2 (12-22): the line is the odds; what the tick does is its hover.
 	var text := ""
+	var how := ""
 	if on:
-		text = "Storm ordered: your armies at %s attack its walls when the turn ends%s. Untick Storm now to wait instead." % [place,
-			(": " + odds) if not odds.is_empty() else ""]
-	elif not odds.is_empty():
-		text = "Storming %s now: %s. Tick Storm now to order it; unticked, you wait and the walls drop." % [place, odds]
+		text = "Storm ordered · %s" % odds if not odds.is_empty() else "Storm ordered"
+		how = "Your armies at %s attack its walls when the turn ends. Untick Storm now to wait instead." % place
 	else:
-		text = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
-	storm_odds_line = add_text(text, TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds")) if not odds.is_empty() else "",
-		UiPalette.GILT if on else UiPalette.TEXT_SECONDARY)
+		text = "Storm now: %s" % odds if not odds.is_empty() else "Not storming: the walls drop while you wait"
+		how = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+	var tip := TooltipText.plain("Storm now", how)
+	if not odds.is_empty():
+		tip += "\n\n" + TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds"))
+	storm_odds_line = add_text(text, tip, UiPalette.GILT if on else UiPalette.TEXT_SECONDARY)
 	storm_odds_line.name = "StormOddsLine"
 	storm_odds_line.add_theme_font_size_override("font_size", 15)
 	link_key(storm_odds_line, "storm")

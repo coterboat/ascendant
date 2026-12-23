@@ -960,7 +960,8 @@ func test_a_besiegers_storm_now_orders_the_storm_with_its_odds_in_view() -> void
 	var odds := FortView.odds_text(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()).get("storm_odds", {}))
 	assert_false(odds.is_empty(), "there are storm odds to show")
 	assert_true(line.text.contains(odds), "the line shows them in the one format: %s" % line.text)
-	assert_true(line.text.contains("Tick Storm now"), "and says what to press")
+	assert_true(line.text.begins_with("Storm now: ") and not line.text.contains("\n"), "one line (playtest note 5): %s" % line.text)
+	assert_true(line.tooltip_text.replace("\n", " ").contains("Tick Storm now"), "and its hover says what to press")
 	tick.button_pressed = true
 	var storms := map.orders.orders().filter(func(o): return o is SiegeOrder and o.is_storm())
 	assert_eq(storms.size(), 1, "a tick queues the storm (SiegeOrder), so its tray token shows")

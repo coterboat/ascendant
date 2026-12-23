@@ -15,6 +15,10 @@ signal next_idle_pressed
 signal march_chosen(army_id: String, province_id: String)
 signal cancel_chosen(order_index: int)
 signal merge_chosen(army_id: String, into_id: String)
+signal split_chosen(army_id: String, unit_indices: Array)
+
+## The split picker's state, kept across rebuilds of the list: {"army", "open", "counts" (kind id -> how many go)}.
+var _split := {"army": "", "open": false, "counts": {}}
 signal destination_hovered(army_id: String, province_id: String)
 signal destination_left
 signal rivals_toggled(on: bool)
@@ -130,7 +134,11 @@ func show_rows(p_rows: Array, p_rivals: Array, p_selected: String, seat: int, ri
 
 
 ## The tallest the panel may be (TableHud gives it the safe area's height): the list scrolls inside it.
+var _fit_max := 0.0
+
+
 func fit(max_height: float) -> void:
+	_fit_max = max_height
 	var chrome := 0.0
 	for c in [title_label.get_parent(), summary_label, next_button, rivals_check]:
 		chrome += (c as Control).get_combined_minimum_size().y + 6.0
@@ -257,6 +265,94 @@ func _line(parent: Control, left_name: String, left: String, font_size: int, col
 
 
 ## Under the selected army's row: where it can march (a button each) and its orders (a cross each).
+## Split from the list (the director, 12-23): "Split…" opens a picker, a line a kind of fighter with − and +, and one button that says
+## what a press does: "Split off 3 as a new army". At least one fighter goes and at least one stays. The new army stands at once.
+func _add_split(box: VBoxContainer, army: String, kinds: Array) -> void:
+	if kinds.is_empty():
+		return
+	if String(_split.army) != army:
+		_split = {"army": army, "open": false, "counts": {}}
+	var total := 0
+	for k in kinds:
+		total += (k.indices as Array).size()
+	var open := Button.new()
+	open.name = "Split"
+	open.text = "Split…"
+	open.toggle_mode = true
+	open.button_pressed = bool(_split.open)
+	open.focus_mode = Control.FOCUS_NONE
+	open.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	open.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+	open.tooltip_text = TooltipText.plain("Split", "Pick fighters to stand as a new army here. At once: it gets its own plate and its own row, and can march this turn. It costs no turn; its token in the tray takes it back.")
+	box.add_child(open)
+	var picker := VBoxContainer.new()
+	picker.name = "SplitPicker"
+	picker.add_theme_constant_override("separation", 2)
+	picker.visible = bool(_split.open)
+	box.add_child(picker)
+	open.toggled.connect(func(on: bool):
+		_split["open"] = on
+		picker.visible = on
+		if _fit_max > 0.0:
+			fit(_fit_max))  # the list grows by the picker, as far as the window lets it
+	var go := Button.new()
+	go.name = "SplitGo"
+	go.focus_mode = Control.FOCUS_NONE
+	go.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+	var counts: Dictionary = _split.counts
+	var refresh := func():
+		var n := 0
+		for k in kinds:
+			n += int(counts.get(String(k.id), 0))
+		go.disabled = n <= 0 or n >= total
+		go.text = "Pick who goes" if n <= 0 else ("Someone must stay" if n >= total else "Split off %d as a new army · %d %s" % [n, total - n, "stays" if total - n == 1 else "stay"])
+	for k in kinds:
+		var id := String(k.id)
+		var have := (k.indices as Array).size()
+		counts[id] = clampi(int(counts.get(id, 0)), 0, have)
+		var line := HBoxContainer.new()
+		line.name = "Kind_%s" % id.validate_node_name()
+		line.add_theme_constant_override("separation", 4)
+		picker.add_child(line)
+		var name_label := _label("Name", String(k.name), UiPalette.TYPE_SMALL, UiPalette.TEXT_PRIMARY)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		name_label.clip_text = true
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name_label)
+		var count := _label("Count", "", UiPalette.TYPE_SMALL, UiPalette.GILT)
+		count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		count.custom_minimum_size.x = 44
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var show := func(): count.text = "%d of %d" % [int(counts[id]), have]
+		show.call()
+		for step in [-1, 1]:
+			var sb := Button.new()
+			sb.name = "Less" if step < 0 else "More"
+			sb.text = "−" if step < 0 else "+"
+			sb.focus_mode = Control.FOCUS_NONE
+			sb.custom_minimum_size = Vector2(28, 0)
+			sb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+			sb.tooltip_text = "One %s %s." % ["fewer" if step < 0 else "more", "goes"]
+			sb.pressed.connect(func():
+				counts[id] = clampi(int(counts[id]) + step, 0, have)
+				show.call()
+				refresh.call())
+			if step > 0:
+				line.add_child(count)
+			line.add_child(sb)
+	refresh.call()
+	go.pressed.connect(func():
+		var idx := []
+		for k in kinds:
+			var all: Array = k.indices
+			var n := int(counts.get(String(k.id), 0))
+			idx.append_array(all.slice(all.size() - n))  # from the back of each kind, as the card's untouched Split takes the back half
+		idx.sort()
+		_split = {"army": "", "open": false, "counts": {}}
+		split_chosen.emit(army, idx))
+	picker.add_child(go)
+
+
 func _action_box(actions: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	box.name = "Actions"
@@ -297,6 +393,7 @@ func _action_box(actions: Dictionary) -> Control:
 		gb.tooltip_text = TooltipText.wrap_text("At once: one army of %d fighters, on the board and in this list from now. It can still march this turn, and it costs no turn. Its token in the tray takes it back." % int(mg.fighters))
 		gb.pressed.connect(func(): merge_chosen.emit(army, into))
 		box.add_child(gb)
+	_add_split(box, army, actions.get("kinds", []))
 	var ruler: Dictionary = actions.get("ruler", {})
 	if not ruler.is_empty():  # playtest note 4: joining and leaving the ruler, in words (ArmyView._ruler_actions)
 		var said := _label("RulerLine", String(ruler.get("text", "")), UiPalette.TYPE_SMALL, UiPalette.GILT)

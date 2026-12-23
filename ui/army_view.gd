@@ -48,6 +48,7 @@ func _init(p_map: Control) -> void:
 	panel.march_chosen.connect(_march)
 	panel.cancel_chosen.connect(_cancel)
 	panel.merge_chosen.connect(_merge)
+	panel.split_chosen.connect(_split)
 	panel.destination_hovered.connect(_hover_destination)
 	panel.destination_left.connect(func(): map.leave_preview())
 	panel.rivals_toggled.connect(func(_on: bool): refresh())
@@ -177,7 +178,37 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 				continue
 			if MusterForecast.refusal(board, viewer, MusterOrder.merge(army.id, other.id)).is_empty():
 				merges.append({"id": other.id, "name": TurnReportText.army_name(board, other.id, viewer), "fighters": Forecast.fighters_of(other) + Forecast.fighters_of(army)})
-	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges}
+	# The director (12-23): Split from the list, with a picker. The army's fighters by kind (never its engines: the card's stepper sends
+	# those), for an army of two or more that is not a ruler's own. The split itself is the card's order (a transfer to a new army).
+	var kinds := []
+	if army.ruler == null:
+		var by := {}
+		var fighters := 0
+		for i in army.units.size():
+			var u = army.units[i]
+			if u == null or u.type == null or SiegeRules.is_engine(u.type):
+				continue
+			fighters += 1
+			if not by.has(u.type.id):
+				by[u.type.id] = {"id": String(u.type.id), "name": String(u.type.name), "indices": []}
+				kinds.append(by[u.type.id])
+			(by[u.type.id].indices as Array).append(i)
+		if fighters < 2:
+			kinds = []
+	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges, "kinds": kinds}
+
+
+## Split the fighters picked in the list off into a new army: the card's own order (MusterOrder.transfer to ""), so the new army
+## stands on the board at once; it is selected, with its marches under its row.
+func _split(army_id: String, unit_indices: Array) -> void:
+	if map.orders == null or String(map.selected_army_id) != army_id or unit_indices.is_empty():
+		return
+	var order := MusterOrder.transfer(army_id, "", unit_indices)
+	if not String(map.queue_muster(order)).is_empty():
+		return
+	var formed := String(map.orders.muster_forms(map.orders.orders().find(order)))
+	if not formed.is_empty():
+		choose(formed)
 
 
 ## Playtest note 4 (12-22: "how to merge units into my ruler's army and vice versa"), in a game with hired commanders (the commanders
