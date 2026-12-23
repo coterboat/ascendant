@@ -116,6 +116,12 @@ static func portrait(unit_type_id: String, faction_id: String = "") -> Texture2D
 	if fid.is_empty() or unit_type_id.is_empty():
 		return null
 	var tex := texture(PORTRAIT_PATH % [fid, unit_type_id])
+	if tex == null and OfficerData.CASTERS.has(fid) and String(OfficerData.CASTERS[fid].id) == unit_type_id:
+		# 12-23: a caster commander without art of its own wears its people's mage's face (an adept who took a field command), so the
+		# hire row tells it from the captains; the commander's portrait below when the mage has none either
+		for table in [MagicData.MAGES, MagicData.PREVIEW_MAGES]:
+			if table.has(fid):
+				tex = texture(PORTRAIT_PATH % [fid, String(table[fid].id)])
 	if tex == null and _officer_kind(unit_type_id) == fid:
 		# 12-22: a hired commander's kind without art of its own wears its faction's commander's portrait
 		return texture(PORTRAIT_PATH % [fid, String(FactionData.row(fid).commander.id)])
