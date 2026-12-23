@@ -586,8 +586,10 @@ func test_two_tracks_is_off_unless_asked_and_brings_the_deep_trees() -> void:
 	assert_true(DeepResearch.is_tracks(s, CROWN))
 	assert_false(DeepResearch.is_tracks(s, CLANS) and not DeepPathData.OATH_TRACK.has(CLANS), "a faction without a row buys its whole tree with research")
 	assert_true(RulesCodex.ENTRIES.has("oath_track"))
-	var p: Dictionary = DeepPathData.OATH_TRACK[CROWN].prices
-	assert_true(RulesCodex.text("oath_track").contains("cost %d, %d and %d Fealty" % [p.oath, p.becoming, p.height]), "the Codex quotes the prices")
+	var p: Dictionary = DeepPathData.OATH_TRACK[CROWN].prices.standard
+	for pace in PaceData.ORDER:
+		assert_true(DeepPathData.OATH_TRACK[CROWN].prices.has(pace), "%s prices the Oath track" % pace)
+	assert_true(RulesCodex.text("oath_track").contains("cost %d, %d and %d Fealty at Standard" % [p.oath, p.becoming, p.height]), "the Codex quotes the prices")
 	assert_eq(int(AscensionRules.research_rate(s, CROWN).rate), 7, "no Scriptoria there: the capital 5 and the ruler at home 2")
 	assert_false(s.to_dict().is_empty())
 	assert_true(GameState.from_dict(s.to_dict(), []).oath_track, "a save carries it")
@@ -682,11 +684,12 @@ func test_glory_cannot_be_hoarded_and_remembrance_is_a_tide() -> void:
 	var hold := {"type": "battle", "factions": [CLANS, IndependentData.FACTION_ID], "armies": ["a", "b"], "numbers": {"winner": CLANS}}
 	var took := {"type": "captured", "factions": [CLANS, CROWN], "armies": ["a"], "numbers": {"fort_level": 2}}
 	assert_eq(int(DeepResearch.deeds(s, CLANS, [won, hold, took], 3).gain), 3 + 1 + 1 + 5, "a rival beaten 3, a Free Hold 1, a province 1, its fort 5")
+	assert_false(DeepPathData.OATH_TRACK[CLANS].deeds.has("tempo"), "taking land fast is every faction's habit, so it is no deed of the Clans")
 	assert_true(DeepResearch.deeds(s, CLANS, [hold], 11).is_empty(), "a Free Hold pays nothing after turn 10")
 	var f := s.find_faction(CLANS)
 	f.renown = 40
 	DeepResearch.trim_hoard(s, CLANS)
-	assert_eq(f.renown, 8, "Glory above the price of the next step (the Oath's 8) is lost")
+	assert_eq(f.renown, 6, "Glory above the price of the next step (the Oath's 6) is lost")
 	var crown := s.find_faction(CROWN)
 	crown.renown = 40
 	DeepResearch.trim_hoard(s, CROWN)

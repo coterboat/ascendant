@@ -47,9 +47,11 @@ def walk(fid, game, c):
                 if level < sum(prices[: step + 1]):
                     break
             else:
-                if bank < prices[step]:
+                # "land_price": each province held above the even share (a third of the map) adds this to the step's price
+                price = prices[step] + c.get("land_price", 0) * max(0, r["land"] - 6)
+                if bank < price:
                     break
-                bank -= prices[step]
+                bank -= price
             out[step] = t
             step += 1
     return out
@@ -101,6 +103,9 @@ def main():
             ("tuned + at most 4 from deeds a turn", dict(tuned, turn_cap=4)),
             ("tuned + deeds pay double while behind on land", dict(tuned, behind_double=True)),
             ("tuned + cap 4 + double while behind", dict(tuned, turn_cap=4, behind_double=True)),
+            ("tuned + each province above 6 adds 2 to a step's price", dict(tuned, land_price=2)),
+            ("tuned + double while behind + land price 2", dict(tuned, behind_double=True, land_price=2)),
+            ("AS BUILT NEXT: double while behind, no tempo for the Clans, Clans 6/10/30", dict(tuned, behind_double=True, tempo=False, prices=dict(tuned["prices"], beasts=[6, 10, 30]))),
             ("tuned + cap 4 + double while behind + floor 1 in 4", dict(tuned, turn_cap=4, behind_double=True, floor=4))]
     print(f"# The deed track's guards on {len(games)} recorded games\n")
     print("Oath / Becoming: median turn (share of seats that reach it). Leader: games where one side leads by 2 or more provinces at turn 12; the gap counts a side that never reaches its Becoming as reaching it at the game's end.\n")

@@ -12,4 +12,7 @@ Oath / Becoming: median turn (share of seats that reach it). Leader: games where
 | tuned + at most 4 from deeds a turn | 8.0 (100%) / 16 (87%) | 6.0 (100%) / 16.0 (71%) | 5.0 (100%) / 10.0 (93%) | 12.0 (100%) | 17 (77%) | 5.3 |
 | tuned + deeds pay double while behind on land | 7.0 (100%) / 12 (95%) | 6.0 (100%) / 14.0 (88%) | 5.0 (100%) / 10.0 (96%) | 10.0 (100%) | 12.0 (91%) | 2.6 |
 | tuned + cap 4 + double while behind | 7.0 (100%) / 13.0 (93%) | 6.0 (100%) / 16.0 (80%) | 5.0 (100%) / 10.0 (96%) | 11.0 (100%) | 15.0 (86%) | 4.1 |
+| tuned + each province above 6 adds 2 to a step's price | 8.0 (100%) / 16.0 (83%) | 6 (97%) / 15 (74%) | 5.0 (100%) / 10.0 (93%) | 12 (91%) | 16 (79%) | 3.5 |
+| tuned + double while behind + land price 2 | 7.0 (100%) / 12.0 (93%) | 6 (97%) / 14.0 (85%) | 5.0 (100%) / 10.0 (96%) | 10.0 (92%) | 12.0 (91%) | 1.6 |
+| AS BUILT NEXT: double while behind, no tempo for the Clans, Clans 6/10/30 | 7.0 (100%) / 12 (95%) | 4.0 (100%) / 13 (94%) | 5.0 (100%) / 10.0 (96%) | 10.0 (100%) | 12 (93%) | 2.4 |
 | tuned + cap 4 + double while behind + floor 1 in 4 | 8.0 (100%) / 16 (89%) | 8 (99%) / 18 (64%) | 5 (99%) / 11 (94%) | 12 (98%) | 16.0 (75%) | 4.8 |

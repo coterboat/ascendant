@@ -620,8 +620,9 @@ static func renown(state: GameState, faction_id: String) -> int:
 
 
 ## What Oath-track step `node_id` costs `faction_id` in its deed currency.
-static func oath_price(faction_id: String, node_id: String) -> int:
-	return int(DeepPathData.OATH_TRACK.get(faction_id, {}).get("prices", {}).get(step(node_id), 0))
+static func oath_price(faction_id: String, node_id: String, pace: String = PaceData.STANDARD) -> int:
+	var rows: Dictionary = DeepPathData.OATH_TRACK.get(faction_id, {}).get("prices", {})
+	return int(Dictionary(rows.get(PaceData.resolve(pace), rows.get(PaceData.QUICK, {}))).get(step(node_id), 0))
 
 
 ## True when `node_id` is bought with the deed currency by `faction_id` in this game.
@@ -735,7 +736,7 @@ static func oath_step(state: GameState, faction_id: String, turn: int) -> Dictio
 	var target := f.oath_target
 	if target.is_empty() or not AscensionRules.check_research(state, faction_id, target).is_empty():
 		return out
-	var cost := oath_price(faction_id, target)
+	var cost := oath_price(faction_id, target, state.pace)
 	if mode(faction_id) == "tide":
 		if level(state, faction_id) < mark(state, faction_id, target):
 			return out
@@ -772,12 +773,13 @@ static func level(state: GameState, faction_id: String) -> int:
 
 
 ## What `node_id` needs of the deed currency: its price, and for a tide its mark (the prices up to it added together).
-static func mark(_state: GameState, faction_id: String, node_id: String) -> int:
+static func mark(state: GameState, faction_id: String, node_id: String) -> int:
+	var pace: String = state.pace if state != null else PaceData.STANDARD
 	if mode(faction_id) != "tide":
-		return oath_price(faction_id, node_id)
+		return oath_price(faction_id, node_id, pace)
 	var total := 0
 	for st in OATH_STEPS:
-		total += int(DeepPathData.OATH_TRACK[faction_id].prices.get(String(st), 0))
+		total += oath_price(faction_id, road_node(faction_id, road_of(node_id), String(st)), pace)
 		if String(st) == step(node_id):
 			break
 	return total
@@ -792,7 +794,9 @@ static func trim_hoard(state: GameState, faction_id: String) -> void:
 	var target := f.oath_target
 	if target.is_empty():
 		target = next_oath_step(state, faction_id)
-	var most := oath_price(faction_id, target) if not target.is_empty() else int(DeepPathData.OATH_TRACK[faction_id].prices.oath)
+	if target.is_empty():
+		target = road_node(faction_id, String(roads(faction_id)[0].id), DeepPathData.OATH)  # no road yet: an Oath's price
+	var most := oath_price(faction_id, target, state.pace)
 	f.renown = mini(f.renown, most)
 
 
