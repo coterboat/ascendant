@@ -206,7 +206,7 @@ func test_every_bigger_land_is_sound_and_fair() -> void:
 
 
 func test_a_bigger_land_gives_the_land_it_gave_draws_and_plays() -> void:
-	var pins := {"wilds2m-482913": "eb5a98e3592f8bb8", "wilds3m-482913": "a4363fcacb13325d", "wilds2l-482913": "a893bedf622c6f6d", "wilds3l-482913": "e9305a5648d71f35"}
+	var pins := {"wilds2m-482913": "eb5a98e3592f8bb8", "wilds3m-482913": "a4363fcacb13325d", "wilds2l-482913": "a893bedf622c6f6d", "wilds3l-482913": "9eb2f041fb14002d"}
 	for id in pins:
 		var rows := MapRegistry.provinces(id)
 		var said := "%s: %s" % [MapRegistry.display_name(id), " ".join(rows.map(func(p): return "%s%s%d%s" % [p.id, String(p.terrain).left(1), p.income, p.neighbors.size()]))]
@@ -248,3 +248,37 @@ func test_the_new_game_screen_offers_the_three_sizes_and_the_computers_finish_a_
 		{"sieges": true, "independents": true, "neutrals": NeutralData.VARIED, "land_win": true, "map": "wilds3l-3", "fog_probe": false})
 	assert_true(r.finished or r.turns == Simulator.TURN_CAP, "played to an end or to the cap: %d turns" % r.turns)  # a large land can outlast the bench's cap
 	assert_eq(r.violations.size() + r.errors.size() + r.script_errors.size(), 0, "cleanly: %s" % [(r.violations + r.errors + r.script_errors).slice(0, 2)])
+
+
+func test_on_a_new_land_each_seats_noonmark_stands_in_its_own_part() -> void:
+	# 12-23: not side by side at the seam or ringing the centre: nearer its own capital than any other, three moves out where
+	# the land has such a province, and no two Noonmarks next to each other or beside the same province
+	var three_out := 0
+	var total := 0
+	var lands := 0
+	for kind in MapGen.offered():
+		for s in 8:
+			var id := MapGen.id_for(int(String(kind).left(1)), 11 + s * 7919, String(kind).substr(1))
+			var rows := MapRegistry.provinces(id)
+			var plan := NeutralData.plan(id, rows, NeutralData.VARIED, 1)
+			var marks: Array = plan.keys().filter(func(pid): return String(plan[pid].prize) == NeutralData.NOONMARK)
+			assert_eq(marks.size(), MapRegistry.seats(id), "%s: a Noonmark a seat" % id)
+			var owners := {}
+			lands += 1
+			total += marks.size()
+			for m in marks:
+				var ds := []
+				for cap in MapRegistry.capital_ids(id):
+					ds.append([int(_steps(id, cap)[m]), cap])
+				ds.sort()
+				if ds[0][0] == ds[1][0]:
+					continue  # a land with no province of its own to give: the rule of every map picked (counted below)
+				owners[ds[0][1]] = true
+				assert_true(ds[0][0] >= 2 and ds[0][0] <= 4, "%s: %s is %d moves from its capital" % [id, m, ds[0][0]])
+				three_out += 1 if ds[0][0] == 3 else 0
+				assert_eq(int(plan[m].guard), int(NeutralData.PRIZES[NeutralData.NOONMARK].guard) + NeutralData.GUARD_NEAR * maxi(0, NeutralData.GUARD_FAR - int(ds[0][0])), "%s: its guard by its distance" % id)
+				for other in marks:
+					if other != m:
+						assert_false(MapRegistry.row(id, m).neighbors.has(other), "%s: %s and %s are not side by side" % [id, m, other])
+			assert_true(owners.size() == marks.size() or owners.is_empty(), "%s: one for each seat's own part" % id)
+	assert_true(three_out * 3 >= total * 2, "two in three or more stand three moves out, as Noonfork's do (%d of %d Noonmarks on %d lands)" % [three_out, total, lands])

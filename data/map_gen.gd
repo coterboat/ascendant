@@ -36,7 +36,7 @@ const TRIES := 4000
 
 ## 12-23: bigger lands. A size is a letter in the id after the seats ("" the small land of always, whose every id still makes the
 ## land it made). `per`: provinces a part, from-to; `apart`: moves between rival capitals, from-to; `forts`: a part's forts besides
-## its capital; `throws`, `pushes`, `reach`: how hard the spots are looked for (a big land is tighter); `spread`: no fort beside another, its twins too; `board` and, for two seats, `axis` (the mirror's x), or for three `scale` (the wheel's radii) and `centre`.
+## its capital; `throws`, `pushes`, `reach`: how hard the spots are looked for (a big land is tighter); `spread`: no fort beside another, its twins too; `hollow`: the share of a wheel's radius left empty at its middle; `board` and, for two seats, `axis` (the mirror's x), or for three `scale` (the wheel's radii) and `centre`.
 const SIZES := ["", "m", "l"]
 const SIZE_NAMES := {"": "small", "m": "medium", "l": "large"}
 const SHAPES := {
@@ -45,7 +45,7 @@ const SHAPES := {
 	"2l": {"per": [16, 16], "apart": [7, 10], "forts": 3, "board": Vector2(1340, 820), "throws": 40, "spread": true},
 	"3": {"per": [6, 7], "apart": [5, 6], "forts": 1, "board": Vector2(790, 625), "centre": Vector2(395, 380), "scale": Vector2(375, 345)},
 	"3m": {"per": [8, 8], "apart": [5, 7], "forts": 1, "board": Vector2(860, 675), "centre": Vector2(430, 412), "scale": Vector2(410, 377), "pushes": 200, "reach": 0.9, "spread": true},
-	"3l": {"per": [10, 10], "apart": [6, 8], "forts": 2, "board": Vector2(1070, 858), "centre": Vector2(535, 509), "scale": Vector2(515, 474), "pushes": 200, "reach": 0.9, "spread": true},
+	"3l": {"per": [10, 10], "apart": [6, 8], "forts": 2, "board": Vector2(1070, 858), "centre": Vector2(535, 509), "scale": Vector2(515, 474), "pushes": 200, "reach": 0.9, "spread": true, "hollow": 0.3},
 }
 const BOARD2 := Vector2(1000, 600)
 const AXIS_X := 500.0
@@ -198,7 +198,7 @@ static func _wheel_spots(rng: RandomNumberGenerator, per: int) -> Array:
 	var near: float = NEAR[3]
 	var out := [Vector2(_unit(), 0)]
 	while out.size() < per:
-		var p: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(rng.randf_range(-60.0, 60.0))) * _unit() * sqrt(rng.randf_range(0.04, float(_shape.get("reach", 0.7))))
+		var p: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(rng.randf_range(-60.0, 60.0))) * _unit() * sqrt(rng.randf_range(maxf(0.04, pow(float(_shape.get("hollow", 0.0)), 2.0)), float(_shape.get("reach", 0.7))))
 		if _on_board(p):
 			out.append(p)
 	for step in int(_shape.get("pushes", 40)):
@@ -251,6 +251,8 @@ static func _twins(p: Vector2, seats: int) -> Array:
 
 ## Whether a wheel spot and its twins all stand well inside the board.
 static func _on_board(p: Vector2) -> bool:
+	if p.length() < float(_shape.get("hollow", 0.0)) * _unit():  # 12-23: a large wheel keeps its middle empty (an inland sea), or it is too crowded to read
+		return false
 	for twin in _twins(p, 3):
 		var b := _to_board(twin)
 		if b.x < 70.0 or b.x > float(_shape.board.x) - 70.0 or b.y < 35.0 or b.y > float(_shape.board.y) - 65.0:
