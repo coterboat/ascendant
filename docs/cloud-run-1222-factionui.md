@@ -4,8 +4,8 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is a538750 ("the Candlewake's wax is painted, with weight and light"); after it only this log and the pictures.
-- **Suite:** **2,662 passed, 0 failed (all 244 files)** on a538750 with `tools/test_parallel.sh` on a clean worktree (merged base 2,650; this lane adds 12 tests, one of which runs the 51-check live probe). Compile check 685 scripts, 0 failed.
+- **Head:** the last code commit is 0fecea0 ("the Candlewake's flame is about 26 px on a button"); after it only this log and the pictures.
+- **Suite:** **2,662 passed, 0 failed (all 244 files)** on 0fecea0 with `tools/test_parallel.sh` on a clean worktree (merged base 2,650; this lane adds 12 tests, one of which runs the 51-check live probe). Compile check 685 scripts, 0 failed.
 - **Where the three looks stand:**
   - **Crown: decided** (Alex): vellum panels, blue plaques.
   - **Clans:** round two plus quiet outlined buttons on a bone card and the pale-on-pale fixes (the director: "exactly right, keep them").
@@ -19,8 +19,8 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
   - **Light and motion** as the pass before: a wavering flame and its light on what is chosen or under the pointer; a panel's wax runs
     down into place in 0.65 s when it appears; a button let go swells and recovers in 0.7 s; every 2.6 to 5.2 s a drop swells under
     one panel and falls. All off under the reduced-motion setting.
-  - **Measured:** the one-panel test scene draws a frame in 18 to 20 ms on this box's software renderer while everything on it is
-    redrawn every frame (about 30 frames a second in the capture, 36 frames in 1.1 s: `r6_candlewake_live.gif`). A whole game screen
+  - **Measured:** the one-panel test scene draws a frame in 16 to 20 ms on this box's software renderer while everything on it is
+    redrawn every frame (about 30 frames a second in the capture, 36 frames in 0.9 s: `r6_candlewake_live.gif`). A whole game screen
     here is still about a frame a second, for reasons that are the 3D board's, not the look's.
 - **For Alex to judge:** the kit is a Review Table batch, `review/candlewake_wax_kit/` (six pieces; five in use, the corner slump not
   yet). A verdict there installs nothing by itself: `COST.md` in the batch says how to drop a rejected piece.
@@ -31,8 +31,7 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
   - **Battle viewer pictures:** with the integration lane and the unproven `--battle` tool.
   - **Motion and cursor for the Crown and the Clans:** not started.
 - **Unverified:** the painted pieces are stretched, not nine-sliced: on a very wide panel the foot's painted drips smear sideways, and on
-  a short plaque it is squashed; I looked at the menu, the province card, the top bar and the test scene, not every panel. The drips
-  have a small flat head where they leave the foot. One box's wax can lie over the box below (foot and drip together hang at most
+  a short plaque it is squashed; I looked at the menu, the province card, the top bar and the test scene, not every panel. One box's wax can lie over the box below (foot and drip together hang at most
   about 60 px under a tall panel, 25 under a short plaque). Nobody has played with it. And as before: press sounds unheard, no real
   graphics card, no whole game played in a look.
 - **Tools:** `tools/shots/skin_shots.gd --faction=melt_demo` (motion strip, frame time, real-time frames), `--battle` (unproven), the rest as before.
@@ -41,12 +40,12 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 | pictures | what it shows | what is still wrong |
 |---|---|---|
-| `r6_candlewake_panel_2x.jpg` | one panel and three buttons at twice life size: a shaded foot slumping off the panel into a pool, a side run each side, drips, a falling drop; each button under its own lip and foot | the drips are small beside the foot and have a flat head; the side runs read as rods laid against the panel more than as wax that ran |
+| `r6_candlewake_panel_2x.jpg` | one panel and three buttons at twice life size: a shaded foot slumping off the panel into a pool, a side run each side, drips, a falling drop; each button under its own lip and foot | retaken on 0fecea0 with the pointer on a button (the flame). The side runs still read as rods laid against the panel more than as wax that ran; the in-game triptychs below were taken one commit earlier, with the smaller flame and thinner drips |
 | `r6_candlewake_menu_2x.jpg` | the game menu in a real game, twice life size | the five buttons' wax is similar in weight even though each differs in shape |
 | `r6_candlewake_4_menu.jpg`, `r6_candlewake_1_map.jpg` | today / the first melting pass / painted wax, at play size | at play size the foot is the part that reads; the lip and side runs are thin |
 | `r6_candlewake_2_chronicle.jpg`, `_3_report`, `_5_settings`, `r6_candlewake_seal.jpg` | the same for the other screens | the Chronicle's cards do not drip (clipped by the list); the seal's plaque has a lip and foot but its lantern is still dark against the sea |
-| `r6_candlewake_motion_strip.jpg` | four rows of exact frames from the test scene: opening, flame, press, drop | the flame is about 14 px; the press is a swelling of the button's foot, easy to miss |
-| `r6_candlewake_live.gif` | 36 frames as this box drew them in real time (1.1 s): the panel melting in with the pointer on a button and a drop starting | 360 px, 128 colours; a GIF, not a video |
+| `r6_candlewake_motion_strip.jpg` | four rows of exact frames from the test scene: opening, flame, press, drop | the press is a swelling of the button's foot, easy to miss (the flame is about 26 px since 0fecea0) |
+| `r6_candlewake_live.gif` | 36 frames as this box drew them in real time (0.9 s): the panel melting in with the pointer on a button and a drop starting | 360 px, 128 colours; a GIF, not a video |
 
 ## Melting, second pass: pictures (files starting `r5_`; the drawn shape, now the fallback)
 
