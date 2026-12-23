@@ -145,6 +145,7 @@ var map_canvas: Control
 var hud: TableHud
 var selection_host := SelectionHost.new()
 var lens_host := LensHost.new()
+var army_view: ArmyView  # playtest note 1 (12-22): the Armies button, panel and keys (R, N)
 var lens_ui: LensUi  # UX-7: the six lenses on this screen (keys 1 to 6, the legend card, the picker, both boards)
 var ui_cancel := UiCancel.new()
 var cards: SelectionCards  # the army card, the province card and one order's card: the selection host's presenter (UX-3, UX-4)
@@ -233,6 +234,7 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 	_announce_selection(false)
 	_follow_ruler_panel()
 	lens_ui.refresh()  # UX-7: the active lens for this state (off for a new session or seat)
+	army_view.refresh()  # playtest note 1: the Armies panel for this state (closed for a new session or seat)
 	_sync_board()
 	_refresh_order_marks()
 
@@ -493,6 +495,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		lens_host.clear()
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
+	elif not _typing() and army_view.handle_key(k):  # playtest note 1: R the Armies panel, N the next army without orders
+		if is_inside_tree():
+			get_viewport().set_input_as_handled()
+
+
+## True while a text field has the keyboard (a letter is text there, not a key of the map).
+func _typing() -> bool:
+	var fo := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return fo is LineEdit or fo is TextEdit
 
 
 ## A right-click on the 2D map's empty sea closes the topmost thing, like Esc (the 3D board does the same from its own
@@ -875,6 +886,7 @@ func _build_table() -> void:
 	hud.tray_slot().order_pressed.connect(show_order)
 	hud.tray_slot().order_cancelled.connect(cancel_order)
 	lens_ui = LensUi.new(self)  # UX-7: registers the lenses with the host, the legend card and the Lenses button
+	army_view = ArmyView.new(self)  # playtest note 1: the Armies button, the panel and its keys
 
 
 ## The Table's layers in the one cancel dispatcher (§1.4): the map screen's own modals, the selection card, the lens and the
