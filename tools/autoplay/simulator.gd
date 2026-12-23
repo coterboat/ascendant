@@ -728,7 +728,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				out.append({"check": "hostile_armies_share_province", "detail": "%s holds armies of %s after the turn." % [pid, ", ".join(owners)]})
 		elif provinces.has(pid) and provinces[pid].owner != owners[0] \
 				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()) \
-				and not freed.has(pid):  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end
+				and not freed.has(pid) \
+				and DefenseRules.contester(state, provinces[pid]) != owners[0]:  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end; the delay design: contested, not yet taken
 			out.append({"check": "occupied_not_captured", "detail": "%s holds only %s armies but belongs to '%s'." % [pid, owners[0], provinces[pid].owner]})
 	var spent := {}
 	var income := {}
