@@ -157,6 +157,31 @@ static func _preset_rows(faction_id: String) -> Array:
 static var tithed_clans := false
 
 
+## A proposal, off (12-23, docs/cloud-run-1222-pace.md "Big maps"): what pays for every province (Heavy Tithes, Tithe of Light) pays
+## in full on a faction's first `flat_tithes` provinces and half beyond; 0 is the game as it ships. "First" is by province id, so
+## it is the same provinces every turn. A switch of the running program, not of the game: the bench sets it (ASCENDANT_TITHES=flat5).
+static var flat_tithes := 0
+
+
+## Whether `province_id` is one of the provinces `faction_id` is paid in full for (flat_tithes; always, while that is off).
+static func paid_in_full(state: GameState, faction_id: String, province_id: String) -> bool:
+	if flat_tithes <= 0:
+		return true
+	var ids := []
+	for p in state.provinces:
+		if p.owner == faction_id:
+			ids.append(p.id)
+	ids.sort()
+	return ids.find(province_id) < flat_tithes
+
+
+## What a per-province payer pays on `owned` provinces at `per` each: all of them, or (flat_tithes) the first few in full and half beyond.
+static func flat_pay(owned: int, per: int) -> int:
+	if flat_tithes <= 0 or owned <= flat_tithes:
+		return per * owned
+	return per * flat_tithes + per * (owned - flat_tithes) / 2
+
+
 static func _as_played(rows: Array) -> Array:
 	if not tithed_clans:
 		return rows
@@ -1299,8 +1324,10 @@ static func province_income_parts(state: GameState, province_id: String, ruler_a
 	var fid := p.owner
 	if not fid.is_empty():
 		if has_mandate(state, fid, HEAVY_TITHES):
-			mods.append({"key": HEAVY_TITHES, "name": mandate_name(HEAVY_TITHES), "value": TITHE_GOLD,
-				"note": "mandate: every province you own earns %d more" % TITHE_GOLD})
+			var full := paid_in_full(state, fid, p.id)
+			mods.append({"key": HEAVY_TITHES, "name": mandate_name(HEAVY_TITHES), "value": TITHE_GOLD if full else TITHE_GOLD / 2,
+				"note": ("mandate: every province you own earns %d more" % TITHE_GOLD) if flat_tithes <= 0
+					else "mandate: %d more on your first %d provinces, half beyond" % [TITHE_GOLD, flat_tithes]})
 		var court := live_ability_value(state, fid, ROYAL_COURT)
 		if court > 0:
 			var army := ruler_army(state, fid)

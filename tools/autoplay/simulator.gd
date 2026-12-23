@@ -142,6 +142,12 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
+	# 12-23, two proposals for big maps, both off as shipped: ASCENDANT_TITHES=flat5 (per-province payers pay half beyond the first 5
+	# provinces) and ASCENDANT_WAKE=free6 (the Wake costs no gold before turn 6)
+	if OS.get_environment("ASCENDANT_TITHES").begins_with("flat"):
+		RulerRules.flat_tithes = int(OS.get_environment("ASCENDANT_TITHES").trim_prefix("flat"))
+	if OS.get_environment("ASCENDANT_WAKE").begins_with("free"):
+		MarkRules.free_wake_until = int(OS.get_environment("ASCENDANT_WAKE").trim_prefix("free"))
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play

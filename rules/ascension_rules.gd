@@ -946,8 +946,8 @@ static func income_parts(state: GameState, province: Province) -> Array:
 				if p.owner == fid:
 					owned += 1
 			var per := int(fx.tithe_per_province)
-			out.append(_part(nid, per * owned, "%s: %d gold for each of your %s" % [_part_name(nid), per,
-				_count(owned, "province", "provinces")]))
+			out.append(_part(nid, RulerRules.flat_pay(owned, per), "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
+				_count(owned, "province", "provinces"), "" if RulerRules.flat_tithes <= 0 else ", half beyond the first %d" % RulerRules.flat_tithes]))
 	return out
 
 
