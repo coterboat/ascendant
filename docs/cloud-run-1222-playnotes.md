@@ -5,10 +5,9 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map).
 - **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
-  test battles spread over frames), 2 (army
-  markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
+  test battles spread over frames), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
   `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane).
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
@@ -46,6 +45,39 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 2: what an army is, and who is in it
+
+His words: "I like that I can select armies by clicking on them, above a fort or wherever they are on an area. I just want that to be a
+little bit more obvious, like what those armies are and even who's in them."
+
+**Kept:** an army is still clicked where it stands; no plate changed size or place.
+
+**Built** (`world3d/board_overlay.gd`, the 3D board):
+- **A tag over each army's plate** while the board is zoomed in enough to show its figures (the same switch that swaps the far-zoom stands
+  for the units, so zoomed out to the whole map the plates stand alone as before): the plate's own count, who leads it, and its two most
+  numerous unit types with their numbers: "4 · Knight Captain · 1 Crossbowmen, 1 Knights +1". A ruler's says whose ruler it is.
+  The tags of every army in a province stack above the plates there, top to bottom in the plates' left-to-right order, each edged in its
+  owner's colour and starting with its plate's count, so two armies on one fort are two separate lines and two separate plates to click.
+- **The plate lights under the pointer** (the selection's white border, a lighter fill); the hand cursor and the white selected border were
+  already there. With note 1: your own plates are filled in your colour and wear the orders ring or tick.
+- **The hover is the roster in a short card:** fighters and rough strength, orders, what a click does, every unit type with its number;
+  held to 14 lines with the codex link kept (it was a screen tall).
+- **Rivals:** a rival's army in clear sight has a tag like yours. A glimpse or a remembered ghost has none: its plate says "≈20" and nothing
+  lists units the seat has not counted.
+
+**Garrisons:** this game has no garrison apart from armies; the armies standing in a fort are its garrison. A Free Hold's garrison is an
+army too and gets a tag when seen clearly.
+
+**The two things he praised, left alone and already held by tests:** besieging armies spreading out round the walls
+(`tests/test_board3d_sieges.gd`, the camp ring) and the swap between the stand and the units as the zoom changes
+(`tests/test_board_polish.gd`, the stand switch and its blend). Both files pass on this build; the tags follow the same switch.
+
+Picture: `2_army_tags_before_after.jpg` (the same camera on a fort with the Clans' garrison and two of the Crown's armies: before; after;
+after with the pointer on a plate). Tested: `tests/test_army_tags.gd` (4 new) and 16 plate, board and codex test files.
+Still wrong: "1 Fangthrowers" (a unit's name is already plural, a count of one reads oddly); the tags are text, not unit icons; with four
+or more armies folded behind a "+N" chip only the plates showing have tags; the 2D map has none of this; at the whole-map zoom there are
+no tags by design, so "who is in it" there is the hover or the Armies panel.
 
 ## Note 13: the storm toggle over a fort
 

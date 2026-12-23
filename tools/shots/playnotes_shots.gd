@@ -213,3 +213,42 @@ func _scene_n13() -> void:
 	toggle = ov.storm_toggle("stonegate")
 	print("INFO one army away: ", toggle.text.replace("\n", " / "))
 	await _shot("one_away")
+
+
+## Scene n2 (note 2, what an army is and who is in it): a fort with two of the Crown's armies and the Clans' garrison on it, at the
+## normal zoom (the figures show), the camera in the same place on any build; then the pointer on one of the plates.
+func _scene_n2() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	st.current_turn = 3
+	var fort := st.find_province("stonegate")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2) - 3
+	fort.siege_since = 2
+	st.find_province("westwatch").owner = "kingdom"
+	var first: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	first.location = "stonegate"
+	var second := Army.new()
+	second.id = "kingdom-41"
+	second.owner = "kingdom"
+	second.location = "stonegate"
+	for u in first.units + first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	var foe: Army = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_province("stonegate")
+	game.map.dismiss_selection_card()
+	game.map.board.focus_on("stonegate", true)
+	await create_timer(5.0).timeout
+	await _shot("fort")
+	var ov = game.map.board.overlay
+	var plate: Control = ov._army_plates.get(second.id)
+	if plate != null:
+		_motion(plate.get_global_rect().get_center())
+		await create_timer(1.8).timeout
+		await _shot("hover")

@@ -1165,6 +1165,10 @@ func _build_army_plates() -> void:
 		(p as Node).queue_free()
 	_army_plates.clear()
 	_army_group.clear()
+	for tag in _army_tags.values():
+		remove_child(tag)
+		(tag as Node).queue_free()
+	_army_tags.clear()
 	for c in _stack_chips.values():
 		remove_child(c)
 		(c as Node).queue_free()
@@ -1225,7 +1229,10 @@ func _build_army_plates() -> void:
 			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hb.add_child(mk)
-		pc.tooltip_text = army_tooltip(a.id, false) + plate_click_note(st, a)
+		## Playtest notes 2 and 5: what a click here does comes before the roster and the general notes, which are what is cut when the
+		## hover is held to its length (capped_plate_tip)
+		var click_note := plate_click_note(st, a).strip_edges()
+		pc.tooltip_text = (click_note + "\n\n" if not click_note.is_empty() else "") + army_tooltip(a.id, false)
 		var loss: String = RulerFace.tooltip(st, map.viewing_faction_id, a)
 		if not loss.is_empty() and not RulerFace.has_line(pc.tooltip_text):  ## the 2D badge's hover, read above, may carry it already
 			pc.tooltip_text = loss + "\n\n" + pc.tooltip_text  ## hovering the face (and its plate): what losing this army costs
@@ -1241,6 +1248,15 @@ func _build_army_plates() -> void:
 		add_child(pc)
 		_army_plates[a.id] = pc
 		_army_group[a.id] = "%s|%s" % [a.location, a.owner]
+		## Playtest note 2 (12-22): the plate lights under the pointer (it is a thing to click), and its army's tag says who is in it
+		var lit := sb.duplicate() as StyleBoxFlat
+		lit.border_color = UiPalette.SELECTION
+		lit.bg_color = sb.bg_color.lightened(0.12)
+		pc.mouse_entered.connect(func(): pc.add_theme_stylebox_override("panel", lit))
+		pc.mouse_exited.connect(func(): pc.add_theme_stylebox_override("panel", sb))
+		var words := plate_detail(st, a)
+		if not words.is_empty():
+			_army_tags[a.id] = _make_army_tag(a, words, col)
 		pc.tooltip_text = plate_facts(a) + pc.tooltip_text
 		if own:
 			## Playtest note 1: the order pip on the plate's corner (drawn over its edge, so the plate keeps its size): a ring while the
@@ -1248,7 +1264,10 @@ func _build_army_plates() -> void:
 			var idle: bool = not ArmyRoster.has_orders(map.orders, a.id)
 			pc.set_meta("idle", idle)
 			pc.draw.connect(func(): ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, idle))
-			pc.tooltip_text = pc.tooltip_text + "\n\n" + (IDLE_TIP if idle else ORDERED_TIP)  # after the facts: a plate's hover leads with its fighters
+			# after the facts: a plate's hover leads with its fighters, then says whether the army has its orders
+			var facts := plate_facts(a)
+			pc.tooltip_text = facts + (IDLE_TIP if idle else ORDERED_TIP) + "\n\n" + pc.tooltip_text.substr(facts.length())
+		pc.tooltip_text = capped_plate_tip(pc.tooltip_text)
 		_want_odds_mark(st, a)
 	var count := {}
 	for id in _army_group:
@@ -1258,11 +1277,134 @@ func _build_army_plates() -> void:
 			_stack_chips[key] = _make_stack_chip(String(key), int(count[key]), st, seats)
 
 
+## Playtest note 2 (12-22, the owner: "I like that I can select armies by clicking on them, above a fort or wherever they are on an
+## area. I just want that to be a little bit more obvious, like what those armies are and even who's in them."): a tag over each army's
+## plate while the board is zoomed in enough to show its figures (the armies' stands are off): the plate's count, who leads it, and its
+## two most numerous unit types with their numbers ("12 · Warchief · 8 War Bears, 3 Tuskers +1"). The plate keeps its size, so nothing
+## about where plates stand changes; the tags of every army in a province stack above the plates there, in the plates' left-to-right
+## order from the top, each starting with its plate's own count and edged in its owner's colour. Only what the seat may know: a rival's army in clear sight; a glimpse or a memory has no tag
+## (its plate already says "≈20"), and a ruler's says whose ruler it is.
+const TAG_TYPES := 2
+var _army_tags := {}  ## army id -> PanelContainer
+var _tags_on := false
+
+
+## Playtest notes 2 and 5: a plate's hover is the roster and what a click does, never taller than a hover may be (TooltipText.MAX_LINES);
+## its last paragraph, the codex link, is kept when the rest is cut.
+static func capped_plate_tip(text: String) -> String:
+	var at := text.rfind("\n\nCodex:")
+	if at < 0:
+		return TooltipText.capped(text)
+	var tail := text.substr(at)
+	return TooltipText.capped(text.substr(0, at), TooltipText.MAX_LINES - tail.split("\n").size() + 1) + tail
+
+
+## The words of army `a`'s tag ("" for none): its leader and its main unit types with their numbers.
+func plate_detail(st: GameState, a: Army) -> String:
+	if Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR:
+		return ""
+	if a.ruler != null:
+		var f := st.find_faction(a.owner)
+		return "%s, ruler of the %s" % [RulerRules._cap(TurnReportText.army_name(st, a.id, a.owner)), f.faction_name if f != null else a.owner]
+	var counts := {}
+	var names := []
+	for u in a.units:
+		var n := String(u.type.name)
+		if not counts.has(n):
+			counts[n] = 0
+			names.append(n)
+		counts[n] += 1
+	names.sort_custom(func(x, y): return int(counts[x]) > int(counts[y]) or (int(counts[x]) == int(counts[y]) and String(x) < String(y)))
+	var parts := []
+	for n in names.slice(0, TAG_TYPES):
+		parts.append("%d %s" % [int(counts[n]), n])
+	var rest := 0
+	for n in names.slice(TAG_TYPES):
+		rest += int(counts[n])
+	var units := ", ".join(parts) + (" +%d" % rest if rest > 0 else "")
+	var lead := String(a.commander.type.name) if a.commander != null and a.commander.type != null else ""
+	if units.is_empty():
+		return lead
+	return "%s · %s" % [lead, units] if not lead.is_empty() else units
+
+
+func army_tag(aid: String) -> Control:
+	return _army_tags.get(aid)
+
+
+func _make_army_tag(a: Army, words: String, col: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "ArmyTag_%s" % a.id.validate_node_name()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the plate under it is the thing to click
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiPalette.PANEL_BG, 0.86)
+	sb.border_color = Color(col, 0.9)
+	sb.border_width_left = 3
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	pc.add_theme_stylebox_override("panel", sb)
+	var lb := Label.new()
+	lb.name = "Words"
+	lb.text = "%s · %s" % [plate_text(board.map.state, a), words]
+	lb.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
+	lb.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(lb)
+	pc.visible = false
+	add_child(pc)
+	return pc
+
+
+## The tags stand above their armies' row of plates while the figures show (the stands are off) and no turn is playing: one line an
+## army, in the plates' left-to-right order, the first just over the row. They join `placed`, so the order tokens keep clear of them.
+func _place_army_tags(groups_in_order: Array, placed: Array) -> void:
+	var on: bool = not _playing and board.stands != null and not bool(board.stands.on)
+	_tags_on = on
+	var rows := {}
+	for id in _army_plates:
+		var pc: Control = _army_plates[id]
+		var tag: Control = _army_tags.get(id)
+		if tag == null:
+			continue
+		if not on or not pc.visible:
+			tag.visible = false
+			continue
+		var key := String(_army_group.get(id, "")).get_slice("|", 0)  # every army in the province, whoever's: one stack of tags, none over another
+		if not rows.has(key):
+			rows[key] = []
+		(rows[key] as Array).append(id)
+	for key in rows:
+		var ids: Array = rows[key]
+		ids.sort_custom(func(x, y): return (_army_plates[x] as Control).position.x < (_army_plates[y] as Control).position.x)
+		var left := INF
+		var top := INF
+		for id in ids:
+			var pc: Control = _army_plates[id]
+			left = minf(left, pc.position.x)
+			top = minf(top, pc.position.y)
+		var tall := 0.0
+		for id in ids:
+			var sized: Control = _army_tags[id]
+			if sized.size.x <= 1.0:
+				sized.reset_size()
+			tall += sized.size.y + 1.0
+		var y := top - tall  # the leftmost plate's tag is the top line, the rightmost's the one just over the row
+		for id in ids:
+			var tag: Control = _army_tags[id]
+			tag.position = Vector2(left, y).round()
+			tag.visible = true
+			placed.append(Rect2(tag.position, tag.size))
+			y += tag.size.y + 1.0
+
+
 ## Playtest note 1 (12-22): how strongly an own army's plate is filled with its owner's colour, the pip's radius and its hover lines.
 const OWN_FILL := 0.5
 const PIP_R := 6.5
-const IDLE_TIP := "No orders this turn (the ring on its plate). N selects your next army without orders; R lists every army."
-const ORDERED_TIP := "It has its orders this turn (the tick on its plate)."
+const IDLE_TIP := "No orders this turn (the ring). N selects the next idle army."  ## one hover line: no wider than a wrapped one
+const ORDERED_TIP := "It has its orders this turn (the tick)."
 
 
 ## True for an army of the viewer's own that is really there (not a fog stand-in): the ones whose plates carry the fill and the pip.
@@ -1403,7 +1545,7 @@ func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(pc.get_child(0) as Control).add_child(mark)
 	var who := TurnReportText.army_name(board.map.state, mine.id, mine.owner)
-	pc.tooltip_text = "%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text]
+	pc.tooltip_text = capped_plate_tip("%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text])
 
 
 ## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
@@ -1696,6 +1838,7 @@ func _process(_delta: float) -> void:
 	for c in _stack_chips.values():  ## a chip whose group shows every plate (or none) hides; one in use is never hidden a frame (its hover)
 		if not chips_shown.has(c):
 			(c as Control).visible = false
+	_place_army_tags(order, placed)
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
 	_place_storm_toggles(placed)
