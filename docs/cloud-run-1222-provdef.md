@@ -14,10 +14,9 @@ also slowly build up over time to a certain level."
 - **What is on:** the new game screen has a picker on the Seed line: Province defence off / levies /
   strong levies / contested (the delay). It starts on "levies" here because `DefenseRules.DEFAULT = true`; set that constant to
   `false` and it starts on "off" (what the director wants on the play branch). Quick start follows the constant too.
-- **Suite:** the last full run was 2,676 passed, 3 failed, on the commit before a65e7db; those 3 were fixed and their files rerun
-  green. Every commit since had the files it touches rerun, not the whole suite (about an hour on this box). The last three small
-  commits (shield on contested land, the bench check, the picture tool) had `test_province_defense` run before them (36 passed)
-  and one replayed game after, not a test run each.
+- **Suite:** full run on 12-23, started on ced74be: 2,686 passed, 0 failed, 244 of 244 files; compile check 685 scripts, 0 failed.
+  I edited the new game screen, the Chronicle model, the battle banner and the raise check while it ran, so the 13 files
+  those touch were rerun on dfa2dc5 afterwards: 211 passed, 0 failed.
 - **To see it:** New game or Quick start. Every province you own wears a small shield with its level. Click a province of yours:
   the card has one line, "Defense 2 of 4 (Watch) · 3 next turn", with "Raise (5 gold)" at its end. March an army at a rival
   province nobody holds: the forecast names the levy and gives odds.
@@ -36,8 +35,7 @@ also slowly build up over time to a certain level."
 - **The tracer records the decided turn now** (the turn from which the winner led in provinces to the end); the rows already
   saved do not have it. Next: one 30-game row of the delay against off on Highnoon with the pace lane's shared check, no more.
 - **Not done:** duels were never finished (stopped three times for higher-priority runs, then benches were stopped); "decided
-  turn" is not a column my tracer records; a wall counting for a strong levy at an empty fort was not built; no full-suite run
-  on the final head.
+  turn" is not a column my tracer records; a wall counting for a strong levy at an empty fort was not built.
 
 ## For Alex
 
