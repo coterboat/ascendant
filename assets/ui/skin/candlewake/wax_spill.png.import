@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2vsqh4dqwck7"
-path="res://.godot/imported/wax_run.png-764588c2028300d628f064b338778632.ctex"
+uid="uid://7solbcacb5aa"
+path="res://.godot/imported/wax_spill.png-67e03ae8a2778625ff7b8dd879c3e47f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/skin/candlewake/wax_run.png"
-dest_files=["res://.godot/imported/wax_run.png-764588c2028300d628f064b338778632.ctex"]
+source_file="res://assets/ui/skin/candlewake/wax_spill.png"
+dest_files=["res://.godot/imported/wax_spill.png-67e03ae8a2778625ff7b8dd879c3e47f.ctex"]
 
 [params]
 

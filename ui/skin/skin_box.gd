@@ -199,9 +199,11 @@ func _wax(item: RID, rect: Rect2, big: bool) -> void:
 
 
 ## The wax in painted pieces: gravity decides where each goes. A thin lip along the top (on a button it sags a little over the
-## face's upper edge), on a panel one run down each side that starts high and travels down, the foot as a sagging curtain (turned
-## left or right by the seed), two or three drips of very different length under a panel (none to two under a button) and a pool at
-## the panel's low corner. Everything grows as a panel opens and swells when a button is let go.
+## face's upper edge). On a panel the lip spills over each top corner and runs down the side, tapering, to a bulb at a different
+## height each side. A panel's foot is a sagging curtain (turned left or right by the seed) with one or two runs leaving it, their
+## tops lost inside the curtain, and a pool at the low corner. A button or card mostly has no foot at all: about one in four has a
+## short sag, a third of its width at most, at one end or the middle; any of them gives a sag for a moment when it is let go.
+## Everything grows as a panel opens.
 func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	# seeded by the control it is drawn on (plain buttons share one box from the theme, and must still each melt their own way)
@@ -210,38 +212,59 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	var grown := 1.0 if born_ms < 0 else clampf(float(clock_ms - born_ms) / float(melt_ms), 0.0, 1.0)
 	grown = grown * grown * (3.0 - 2.0 * grown)
 	var let_go: int = released.get(flat.get_instance_id(), -1)
-	var squash := 1.0 + (1.6 * (1.0 - clampf(float(clock_ms - let_go) / 700.0, 0.0, 1.0)) if let_go >= 0 else 0.0)
+	var fresh := (1.0 - clampf(float(clock_ms - let_go) / 700.0, 0.0, 1.0)) if let_go >= 0 else 0.0  # 1 as a button is let go, 0 soon after
 	var tint := Color(1, 1, 1, flat.bg_color.a)
 	var lean_right := rng.randf() < 0.5
 	var x0 := rect.position.x
 	var x1 := rect.end.x
 	var lip := SkinData.texture(faction, "wax_lip")
+	var lh := 6.0 if big else rng.randf_range(3.0, 4.2)
 	if lip != null:
-		var lh := 6.0 if big else rng.randf_range(3.0, 4.2)
 		RenderingServer.canvas_item_add_texture_rect(item, Rect2(x0 - 3.0, rect.position.y - lh * (0.6 if big else 0.45), rect.size.x + 6.0, lh), lip.get_rid(), false, tint)
-	var run := SkinData.texture(faction, "wax_run")
-	if run != null and big and rect.size.y >= 120.0:  # down each side, from somewhere high to the foot
+	var spill := SkinData.texture(faction, "wax_spill")
+	if spill != null and big and rect.size.y >= 120.0:
+		# one side's spill is short and the other's long (which is which goes with the lean); neither reaches the foot
+		var room := minf(rect.size.y, 420.0)
 		for left in [true, false]:
-			var w := rng.randf_range(11.0, 17.0)
-			var from := rect.position.y + rect.size.y * rng.randf_range(0.02, 0.55)
-			var length := (rect.end.y - from) * rng.randf_range(0.45, 0.95) * (0.4 + 0.6 * grown)
-			RenderingServer.canvas_item_add_texture_rect(item, Rect2((x0 - w * 0.62) if left else (x1 - w * 0.38), from, w, length), run.get_rid(), false, tint)
+			var long_side: bool = left != lean_right
+			var w := rng.randf_range(15.0, 19.0) if long_side else rng.randf_range(11.0, 14.0)
+			var length := room * (rng.randf_range(0.42, 0.62) if long_side else rng.randf_range(0.14, 0.26)) * (0.4 + 0.6 * grown)
+			# its fat head sits on the lip, over the corner; the taper hugs the panel's edge
+			RenderingServer.canvas_item_add_texture_rect(item, Rect2((x0 - w * 0.6) if left else (x1 - w * 0.4), rect.position.y - lh * 0.8, w, length), spill.get_rid(), false, tint)
 	var foot := SkinData.texture(faction, "wax_foot")
-	var fh := (rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) if big else rng.randf_range(9.0, 14.0)) * soft * (0.3 + 0.7 * grown) * squash
-	var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
-	if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
-		RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(across.position.x * 2.0 + across.size.x, 0)))
-	RenderingServer.canvas_item_add_texture_rect(item, across, foot.get_rid(), false, tint)
-	RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
 	var drip := SkinData.texture(faction, "wax_drip")
-	var count: int = rng.randi_range(1, 2) if big and rect.size.y >= SkinData.FRAME_MIN.y else 0  # the curtain has its own runs: a panel adds one or two long ones
-	for i in count:
-		var share: float = [1.0, 0.45, 0.22][(i + rng.randi_range(0, 2)) % 3]
-		var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.07, 0.93)
-		var w := rng.randf_range(13.0, 19.0) * (0.75 + 0.25 * share)
-		var length := (0.45 + 0.55 * share) * rng.randf_range(32.0, 48.0) * grown * soft
-		if length > 3.0:
-			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.2, w, length), drip.get_rid(), false, tint)
+	var fh := 0.0
+	if big:
+		fh = rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) * (0.3 + 0.7 * grown)
+		var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
+		if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
+			RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(across.position.x * 2.0 + across.size.x, 0)))
+		RenderingServer.canvas_item_add_texture_rect(item, across, foot.get_rid(), false, tint)
+		RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+		# the curtain has its own runs: a tall panel adds one or two long ones. Each starts well up inside the curtain, where the
+		# piece's top has faded to nothing, so no join shows; it ends 60 px under the panel at most.
+		var count: int = rng.randi_range(1, 2) if rect.size.y >= SkinData.FRAME_MIN.y else 0
+		for i in count:
+			var share: float = [1.0, 0.45, 0.22][(i + rng.randi_range(0, 2)) % 3]
+			var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.07, 0.93)
+			var w := rng.randf_range(13.0, 19.0) * (0.75 + 0.25 * share)
+			var below := (0.3 + 0.7 * share) * rng.randf_range(10.0, 18.0) * grown
+			if below > 2.0:
+				RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.1, w, fh * 0.9 + below), drip.get_rid(), false, tint)
+	else:
+		var sags := rng.randf() < 0.26
+		var where: float = [0.0, 0.5, 1.0][rng.randi_range(0, 2)]
+		var sw := minf(rect.size.x / 3.0, rng.randf_range(54.0, 90.0))
+		var sh := rng.randf_range(12.0, 17.0) * minf(sw / 54.0, 1.0) * soft * (1.0 + 1.2 * fresh if sags else fresh)
+		var piece := SkinData.texture(faction, "wax_sag")
+		if sh > 1.5 and piece != null:
+			fh = sh
+			var sag := Rect2(lerpf(x0 - 2.0, x1 + 2.0 - sw, where), rect.end.y - 2.0, sw, sh)
+			# the piece's fat end is on its left and it thins to the right: at the button's right end it is turned round
+			if where > 0.75 or (where > 0.25 and lean_right):
+				RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(sag.position.x * 2.0 + sag.size.x, 0)))
+			RenderingServer.canvas_item_add_texture_rect(item, sag, piece.get_rid(), false, tint)
+			RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
 	var pool := SkinData.texture(faction, "wax_pool")
 	if pool != null and big:
 		var pw := rng.randf_range(54.0, 80.0)

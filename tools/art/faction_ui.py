@@ -221,9 +221,16 @@ def wax_kit(faction):
     """The melting look's wax, from the painted kit (assets/ui/skin/_src/candlewake_wax_*.png, cut out by Ludo): each piece trimmed
     to its own bounds and scaled to the size it is drawn from. SkinBox places and stretches them per box; a piece that is missing
     (rejected in review) falls back to the drawn shape."""
-    for piece, name, size, crop in (("wax_top_lip", "wax_lip.png", (512, 40), None), ("wax_side_run", "wax_run.png", (64, 256), None),
-            ("wax_foot_curtain", "wax_foot.png", (512, 200), (0.0, 0.42, 1.0, 1.0)), ("wax_long_drip", "wax_drip.png", (56, 256), (0.0, 0.33, 1.0, 1.0)),
-            ("wax_pool", "wax_pool.png", (256, 80), None)):
+    # (source piece, built file, size, crop of the trimmed piece, share of its height over which its top fades in)
+    for piece, name, size, crop, fade in (("wax_top_lip", "wax_lip.png", (512, 40), None, 0.0),
+            # a spill over a panel's top corner: the long drip whole, its fat head on the lip, tapering to its bulb
+            ("wax_long_drip", "wax_spill.png", (64, 320), None, 0.0),
+            ("wax_foot_curtain", "wax_foot.png", (512, 200), (0.0, 0.42, 1.0, 1.0), 0.0),
+            # a run from the foot: the drip without its head, its top fading in so no flat join shows where it leaves the curtain
+            ("wax_long_drip", "wax_drip.png", (56, 256), (0.0, 0.33, 1.0, 1.0), 0.4),
+            # a button's short sag: the curtain's low end, two runs wide, its cut end tapered up to nothing (see below)
+            ("wax_foot_curtain", "wax_sag.png", (224, 120), (0.0, 0.42, 0.45, 1.0), -0.5),
+            ("wax_pool", "wax_pool.png", (256, 80), None, 0.0)):
         src = find("%s_%s" % (faction, piece))
         if src is None:
             continue
@@ -231,7 +238,19 @@ def wax_kit(faction):
         img = img.crop(img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
         if crop:
             img = img.crop((int(crop[0] * img.width), int(crop[1] * img.height), int(crop[2] * img.width), int(crop[3] * img.height)))
-        img.resize(size, Image.LANCZOS).save(os.path.join(OUT, faction, name))
+        img = img.resize(size, Image.LANCZOS)
+        if fade > 0.0:
+            px = np.asarray(img).astype(np.float64)
+            ramp = np.clip(np.arange(size[1]) / (fade * size[1]), 0.0, 1.0) ** 1.5
+            px[..., 3] *= ramp[:, None]
+            img = Image.fromarray(np.uint8(px), "RGBA")
+        elif fade < 0.0:  # the right-hand share of the piece thins away: its lower edge curves up to meet the top at the end
+            px = np.asarray(img).astype(np.float64)
+            yy, xx = np.mgrid[0:size[1], 0:size[0]].astype(np.float64)
+            t = np.clip((xx - size[0] * (1.0 + fade)) / (size[0] * -fade), 0.0, 1.0)
+            px[..., 3] *= np.clip((size[1] * (1.0 - t ** 1.7) * 0.8 + size[1] * 0.2 * (1.0 - t) - yy) / 3.0, 0.0, 1.0)
+            img = Image.fromarray(np.uint8(px), "RGBA")
+        img.save(os.path.join(OUT, faction, name))
 
 
 def veil(faction):

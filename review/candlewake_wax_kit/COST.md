@@ -2,7 +2,7 @@
 
 Six painted pieces of wax for the Candlewake's melting interface (docs/cloud-run-1222-factionui.md). Five are in use now, built into
 `assets/ui/skin/candlewake/wax_*.png` by `tools/art/faction_ui.py`; the corner slump is not used yet. **A verdict here installs nothing by
-itself:** to drop a rejected piece, delete its entry (`wax_lip`, `wax_run`, `wax_foot`, `wax_drip`, `wax_pool`) from the Candlewake's row in
+itself:** to drop a rejected piece, delete its entry (`wax_lip`, `wax_spill`, `wax_foot`, `wax_drip`, `wax_pool`) from the Candlewake's row in
 `ui/skin/skin_data.gd`; without the foot or the drip the wax falls back to the plain drawn shape.
 
 Every prompt was this block plus the piece's own line: "Game interface piece made of melting candle wax: pale warm tallow, soft and glossy, with a paler highlight where the light catches it and a warm darker shade underneath, slightly translucent at its thin edges, painted with soft shading and no dark outline, seen flat from the front, single piece centred with empty margin on every side, plain flat dark slate-blue background, no text, no candle, no flame. Piece: "

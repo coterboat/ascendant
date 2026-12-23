@@ -29,7 +29,7 @@ class_name SkinData
 ##            is drawn outside the box's rect or within 2 px of its edge: no control moves and no word is covered. In motion (off
 ##            under the reduced-motion setting): a new panel's runs grow as it opens, a pressed button sags further, and now and
 ##            then a drop forms under a panel and falls. The wax is painted pieces where the look has them (wax_lip along the
-##            top, wax_run down a panel's sides, wax_foot as the sagging foot, wax_drip for each run, wax_pool at the slumped
+##            top, wax_spill over a panel's top corners, wax_foot as the sagging foot, wax_drip for each run, wax_pool at the slumped
 ##            corner), placed and stretched per box by the box's own seed; without a piece, that part is drawn as a plain shape.
 ##   tag      optional: a third face for text tags (a Label with a box of its own), with its inks in tag_ink (the Candlewake's
 ##            tags are tallow-pale with dark ink: small lights in a dark interface)
@@ -86,7 +86,7 @@ const LOOKS := {
 		"border": Color("#6A6058"),
 		"ink": [Color("#F1ECE0"), Color("#BDB6CF"), Color("#7E7896")],
 		"frame": "candlewake/frame.png", "trim": "candlewake/trim.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png",
-		"glow": "candlewake/glow.png", "melt": true, "wax_lip": "candlewake/wax_lip.png", "wax_run": "candlewake/wax_run.png", "wax_foot": "candlewake/wax_foot.png",
+		"glow": "candlewake/glow.png", "melt": true, "wax_lip": "candlewake/wax_lip.png", "wax_spill": "candlewake/wax_spill.png", "wax_foot": "candlewake/wax_foot.png", "wax_sag": "candlewake/wax_sag.png",
 		"wax_drip": "candlewake/wax_drip.png", "wax_pool": "candlewake/wax_pool.png", "wax": Color("#E8D3A2"), "wax_shade": Color("#B98F58"), "wax_line": Color("#1A120A"),
 		"tag": {"ground": Color("#DAD0B8"), "light": true, "worst": Color("#C4B99F"), "texture": "", "accent": Color("#8A4A12")},
 		"tag_ink": [Color("#1F1A14"), Color("#473D30"), Color("#62574A")], "gold_ink": Color("#6A3A00"),
