@@ -414,6 +414,30 @@ of 89d41cb6. 240 games, 37 minutes on the clock, 130 process-minutes. Rows: `doc
 - "Largest army" here is all of a faction's armies together at their peak, at recruit prices; the rows do not split armies.
 - No problems in 240 games; 3 Noonfork games reach the turn cap.
 
+### The duel twin: 120 duels a pairing on the integration head, with the seat split
+
+`claude/ascendant-play-1222` at ab217c77, local worktree, nothing pushed to it; the Twin Isle, a new game's defaults (hired
+commanders on, Standard). Seats swap every other game, so each faction sits first in 60. 360 duels, 111 process-minutes (10, 25 and
+20 s a duel). Rows and the full lines: `docs/bench-1222/pace/play-branch-duels/`. Ranges are 95%.
+
+| pairing | decisive; unfinished; median turns | first-named wins | when it sits first | when it sits second | the first seat wins | seeds 1-60 / 61-120 |
+|---|---|---|---|---|---|---|
+| Crown v Clans | 120; 0; 22 | **40%** (32-49) | 42% (30-54) | 38% (27-51) | 52% (43-60) | 45% / 35% |
+| Crown v Candlewake | 117; 3; 23.5 | **55%** (46-63) | 67% (54-78) | 42% (31-55) | 62% (53-71) | 65% / 44% |
+| Clans v Candlewake | 117; 3; 24 | **63%** (54-71) | 55% (42-67) | 71% (59-81) | 42% (33-51) | 63% / 63% |
+| all three | 354 | | | | **52%** (47-57) | |
+
+- **Are the Candlewake under 40?** Against the Crown, no: 45% (37-54). Against the Clans they read 37% (29-46): under, but the range
+  reaches 46, so 120 duels do not settle it. What is clearer is the other side of that row: **the Clans win 60% of their duels with
+  the Crown and 63% with the Candlewake**, the top edge of the duel band and over it, in a game where they are 29% of games of three.
+- **Is the first seat an advantage? Not in general:** 52% of 354 (47-57). Pair by pair it points both ways: the first seat wins
+  62% of Crown v Candlewake and 42% of Clans v Candlewake.
+- **Crown v Candlewake does depend on the seat in these 120** (the Crown 67% first, 42% second, 25 points), which is what the
+  commanders lane saw in 60. But the same pairing differs by 21 points between seeds 1-60 and 61-120, and both halves hold each
+  seat equally often. A gap that large appears with no cause at all in this pairing, so I will not call the seat effect real.
+  The other two pairings show 4 and 16 points by seat.
+- No problems in 360 duels; 6 unfinished at turn 60, all with the Candlewake.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
