@@ -667,3 +667,45 @@ func test_a_ruler_and_a_lone_fighter_are_not_offered_a_split() -> void:
 	assert_true(view.panel.list.find_child("Split", true, false) == null, "nor a ruler's own army")
 	map.get_parent().remove_child(map)
 	map.free()
+
+
+## The 2D map (no 3D board): its army badges follow the queued musters too. A merge is one badge with everyone, a split two, a cancel back.
+func test_the_2d_maps_badges_show_a_merge_and_a_split_at_once() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = s.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	s.armies.append(second)
+	var each := first.units.size()
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var region := map.regions[first.location] as ProvinceRegion
+	var own := func() -> Array:
+		return region.army_box.get_children().filter(func(c): return bool(c.get_meta("own", false)) and not c.is_queued_for_deletion()).map(func(c): return String(c.name))
+	var badge := func(id: String) -> Button:
+		return region.army_box.get_node_or_null("Army_%s" % id.validate_node_name()) as Button
+	assert_eq(own.call().size(), 3, "the ruler's and the two armies: %s" % str(own.call()))
+	assert_eq(map.queue_muster(MusterOrder.merge(second.id, first.id)), "")
+	assert_eq(own.call().size(), 2, "merged: one badge fewer, at once")
+	assert_true(badge.call(second.id) == null, "the merged army's badge is gone")
+	assert_eq(badge.call(first.id).text, TooltipText.count(2 * each, "unit"), "and the other counts everyone")
+	map.select_army("")
+	badge.call(first.id).pressed.emit()
+	assert_eq(map.selected_army_id, first.id, "the new badge selects its army")
+	map.cancel_order(0)
+	assert_eq(own.call().size(), 3, "cancelled: both badges back")
+	assert_eq(badge.call(first.id).text, TooltipText.count(each, "unit"))
+	assert_eq(map.queue_muster(MusterOrder.transfer(first.id, "", [0])), "")
+	assert_eq(own.call().size(), 4, "a split's new army has its badge at once")
+	# rivals' badges are never touched
+	for rid in map.regions:
+		for c in (map.regions[rid] as ProvinceRegion).army_box.get_children():
+			if not bool(c.get_meta("own", false)):
+				assert_false(c.is_queued_for_deletion(), "a rival's badge stays")
+	map.get_parent().remove_child(map)
+	map.free()

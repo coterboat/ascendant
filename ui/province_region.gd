@@ -219,7 +219,10 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	box.add_child(army_box)
 	for a in state.armies:
 		if a.location == p.id:
-			army_box.add_child(_army_badge(state, a, seats, viewer))
+			var badge := _army_badge(state, a, seats, viewer)
+			badge.set_meta("own", a.owner == viewer and not viewer.is_empty())
+			army_box.add_child(badge)
+	_own_sig = _own_signature(state, viewer)
 	for f in state.factions:
 		if f.capital == p.id and not RulerRules.countdown_text(state, f.id).is_empty():
 			countdown_badge = _countdown_badge(state, f.id)
@@ -315,6 +318,39 @@ func _draw_lens() -> void:
 	draw_colored_polygon(_polygon, fill["mute"])
 	if (fill["colour"] as Color).a > 0.0:
 		draw_colored_polygon(_polygon, fill["colour"])
+
+
+## Playtest notes 4 and 10 (12-22): the viewer's own armies here as the queued musters leave them (MapScreen.board_state): a merge is one
+## badge at once, a split two. Only the viewer's own badges are rebuilt (a rival's carries its fog sighting, and no muster moves it).
+## Returns whether anything changed.
+var _own_sig := ""
+
+
+func _own_signature(board: GameState, viewer: String) -> String:
+	var parts := []
+	for a in board.armies:
+		if a.location == province_id and a.owner == viewer:
+			parts.append("%s:%d:%d" % [a.id, a.units.size(), a.engines])
+	return "|".join(parts)
+
+
+func show_own_armies(board: GameState, seats: Array, viewer: String) -> bool:
+	if army_box == null or board == null or viewer.is_empty():
+		return false
+	var sig := _own_signature(board, viewer)
+	if sig == _own_sig:
+		return false
+	_own_sig = sig
+	for c in army_box.get_children():
+		if bool(c.get_meta("own", false)):
+			army_box.remove_child(c)
+			c.queue_free()
+	for a in board.armies:
+		if a.location == province_id and a.owner == viewer:
+			var badge := _army_badge(board, a, seats, viewer)
+			badge.set_meta("own", true)
+			army_box.add_child(badge)
+	return true
 
 
 ## M5-2: the fog of war on this region, for `viewer` (its view `state`, its memory and its view at the start of the last

@@ -1438,6 +1438,7 @@ func _orders_changed() -> void:
 	clear_preview()
 	_follow_vanished_army()
 	_update_gold_label()  # playtest note 8: the gold left to spend, at once
+	_show_mustered_badges()
 	_update_map_marks()
 	_show_details()
 	if ruler_panel != null and ruler_panel.visible:
@@ -1445,6 +1446,19 @@ func _orders_changed() -> void:
 	_sync_board()
 	_refresh_order_marks()
 	orders_changed.emit()
+
+
+## Playtest notes 4 and 10 (12-22): the 2D map's army badges follow the queued musters, as the 3D board's plates do: a merged army is one
+## badge at once, a split two (ProvinceRegion.show_own_armies; only the viewer's own badges change).
+func _show_mustered_badges() -> void:
+	if state == null or viewing_faction_id.is_empty():
+		return
+	var board := board_state()
+	var seats := seat_order()
+	for id in regions:
+		var region := regions[id] as ProvinceRegion
+		if region != null and region.show_own_armies(board, seats, viewing_faction_id):
+			region._apply_text_floor()  # the new badges take the board's least text size (UI-FIT)
 
 
 ## Newcomer round 2 (turn 19): "Merge all" merged the selected army into its partner, the army was gone from the board those orders
