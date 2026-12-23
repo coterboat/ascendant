@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 OUT=${1:?out dir}; shift
 FACTIONS=${*:-kingdom beasts candlewake}
 for f in $FACTIONS; do
-	for state in off on; do
+	for state in ${STATES:-off on}; do
 		xvfb-run -a -s "-screen 0 1600x900x24" "${GODOT:-godot}" --path . --rendering-driver opengl3 -s res://tools/shots/skin_shots.gd -- \
 			--out="$OUT" --faction="$f" --only="$state" ${SHOT_ARGS:-} 2>&1 | grep -E "^shot |SCRIPT ERROR|look shown" -A1 | grep -v "^--"
 	done

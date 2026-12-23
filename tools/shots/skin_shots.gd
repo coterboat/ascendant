@@ -11,6 +11,7 @@ const BUILDS := {"kingdom": "warrior_king", "candlewake": "the_long_procession"}
 var out := ""
 var faction := "kingdom"
 var only := ""
+var trial := ""  # --trial=ROW: a row of SkinData.TRIALS in place of the faction's own look (an alternative, for comparison)
 var game: GameScreen
 
 
@@ -24,6 +25,8 @@ func _initialize() -> void:
 			faction = a.trim_prefix("--faction=")
 		elif a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
+		elif a.begins_with("--trial="):
+			trial = a.trim_prefix("--trial=")
 		elif a.begins_with("--scale="):
 			scale = int(a.trim_prefix("--scale="))
 		elif a.begins_with("--size="):
@@ -41,7 +44,9 @@ func _initialize() -> void:
 	s.ui_scale = scale
 	s.save()
 	s.apply(self)
-	root.gui_disable_input = true
+	root.gui_embed_subwindows = true  # a tooltip is a window of its own: keep it inside the picture
+	if not trial.is_empty():
+		FactionSkin.set_trial(faction, trial)
 	_run()
 
 
@@ -111,4 +116,23 @@ func _run() -> void:
 		for p in root.find_children("*", "SettingsPanel", true, false):
 			p.close()
 		game.close_menu()
+		# A real tooltip: the pointer rests on the card's Recruit button until the game shows it.
+		game.map.select_province(game.session.state_for(faction).find_faction(faction).capital)
+		await create_timer(1.5).timeout
+		var targets := root.find_children("RecruitButton", "Button", true, false).filter(func(x): return x.is_visible_in_tree())
+		if not targets.is_empty():
+			var at: Vector2 = (targets[0] as Control).get_global_rect().get_center() * root.content_scale_factor
+			for step in 3:
+				var m := InputEventMouseMotion.new()
+				m.position = at + Vector2(step, 0)
+				m.global_position = m.position
+				root.push_input(m)
+				await create_timer(0.15).timeout
+			await create_timer(1.6).timeout
+			await _shot("6_tooltip", state)
+			var away := InputEventMouseMotion.new()
+			away.position = Vector2(900, 880)
+			away.global_position = away.position
+			root.push_input(away)
+		game.map.select_province("")
 	quit()
