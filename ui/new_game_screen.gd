@@ -278,7 +278,7 @@ func config() -> Dictionary:
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
 		out["land_win"] = true
-	if pace() != PaceData.QUICK:
+	if pace() != PaceData.QUICK and pace_matters():
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if defense_on():
 		out["defense"] = true  # 12-22: province defense (DefenseRules)
@@ -290,6 +290,12 @@ func config() -> Dictionary:
 ## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
 func pace() -> String:
 	return PaceData.DEFAULT if pace_picker == null or pace_picker.selected < 0 else String(PaceData.ORDER[pace_picker.selected])
+
+
+## Whether the pace changes anything in the game as ticked: it sets research costs (paths) and forts' recruits (sieges). Without
+## either the picker is greyed and the config carries no pace.
+func pace_matters() -> bool:
+	return paths_on() or sieges_on()
 
 
 ## Picks pace `id`; "" or a name that isn't one picks Quick, the pace of every game from before paces.
@@ -859,6 +865,8 @@ func _refresh() -> void:
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
 	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
+	if pace_picker != null:
+		pace_picker.disabled = not pace_matters()
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()

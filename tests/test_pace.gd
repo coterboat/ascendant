@@ -217,6 +217,12 @@ func test_the_new_game_screen_picks_the_pace() -> void:
 	assert_eq(screen.pace_picker.tooltip_text, CodexLink.with_link(NewGameScreen.pace_tooltip(), "pace"))
 	for pace in PaceData.ORDER:
 		assert_true(NewGameScreen.pace_tooltip().contains("%s:" % PaceData.pace_name(pace)), "the tooltip has %s's one line" % pace)
+	screen.set_all_systems(false)
+	assert_false(screen.config().has("pace"), "with no research and no forts the pace sets nothing, so the config carries none")
+	assert_true(screen.pace_picker.disabled, "and the picker is greyed")
+	screen.set_all_systems(true)
+	assert_false(screen.pace_picker.disabled)
+	assert_eq(screen.config().get("pace"), PaceData.DEFAULT)
 	screen.set_pace(PaceData.QUICK)
 	assert_false(screen.config().has("pace"), "Quick's config is the config from before paces")
 	assert_eq(GameScreen.starting_state(screen.config()).pace, "")
