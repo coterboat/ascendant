@@ -1655,6 +1655,10 @@ func _build() -> void:
 	rules_box.add_child(officers_toggle)  # 12-22
 	rules_box.add_child(casters_toggle)  # 12-23: the commanders lane's box, beside the rule it belongs to
 	defense_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	defense_picker.fit_to_longest_item = false  # 12-23: as wide as its shortest entry (a longer one is cut, whole in the list and on hover): the ending's picker needs the room at 1280
+	defense_picker.clip_text = true
+	defense_picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	defense_picker.custom_minimum_size = Vector2(124, 0)
 	rules_box.add_child(defense_picker)  # the provdef lane's picker (off, levies, strong levies, contested), moved here from the seed's row
 	var rules_gap := Control.new()
 	rules_gap.name = "RulesGap"
@@ -1663,7 +1667,7 @@ func _build() -> void:
 	back_button = Button.new()
 	back_button.name = "BackButton"
 	back_button.text = "Back"
-	back_button.custom_minimum_size = Vector2(160, 56)
+	back_button.custom_minimum_size = Vector2(120, 56)
 	back_button.add_theme_font_size_override("font_size", 22)
 	back_button.tooltip_text = "Go back without starting a game (Esc)."
 	back_button.pressed.connect(back)
