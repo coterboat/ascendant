@@ -89,7 +89,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "winner_seat": r.winner_seat, "draw": r.draw,
-		"by_land": r.get("by_land", false), "race": race, "prizes": r.get("prizes", []), "mended": int(r.get("mended", 0)),  # 12-22: the simulator's log of the prize provinces
+		"by_land": r.get("by_land", false), "race": race, "prizes": r.get("prizes", []), "hosts": r.get("hosts", []), "sites": r.get("sites", {}), "mended": int(r.get("mended", 0)),  # 12-22: the simulator's log of the prize provinces
 		"map": String(options.map) if not OS.get_environment("ASCENDANT_MAP").begins_with("new") \
 			else MapGen.id_for(3, first_seed + g, OS.get_environment("ASCENDANT_MAP").trim_prefix("new").trim_prefix("-")),  # 12-23: the new land it was played on (the simulator made it)
 		"neutrals": OS.get_environment("ASCENDANT_NEUTRALS"),

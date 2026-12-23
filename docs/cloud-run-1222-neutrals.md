@@ -541,7 +541,7 @@ code 47c9b02dd29c (bb11056). Reports: `docs/bench-1222/neutrals/check-merged-lan
 - **The Clans: 15 of 60 on, 14 of 60 off.** No change from landmarks. On the merged tree they are at 23-25%, up from 15% on this
   lane's own branch (commanders and the Clans' feeding on a win came with the merge).
 - **The hit point ledger fix holds:** 0 problems with landmarks on (it was 1).
-- **The one number to watch: Noonfork with landmarks on, the Crown 19 of 30** (13 with them off), the Candlewake 6 (10). At 30
+- **Followed up in 4 below: it was luck.** The one number to watch was Noonfork with landmarks on, the Crown 19 of 30 (13 with them off), the Candlewake 6 (10). At 30
   games that can be luck and the tool says so for the Candlewake. I have not looked for the cause. If it is real, the first
   suspects are what only the Crown turns to account on Noonfork's landmarks: 3 research a turn on a Noonmark (was 2) and the
   Counting Stones.
@@ -618,6 +618,35 @@ on every land, which is the point of making one part and repeating it.
 | `18_new_land_large_for_two.jpg` | a large land for two (wilds2l-1), 32 provinces, with an inland sea where no road runs | at this zoom a plate is small; it is the same camera fit as every map |
 | `19_new_land_large_for_three.jpg` | a large land for three (wilds3l-1), 30 provinces | the middle is dense: badges sit on neighbours' plates in places; Crownkeep's own strength badges overlap its name |
 | `20_new_game_land_sizes.jpg` | the new game screen on "Large land, three", its picture and its line | six entries for new lands make the Map picker eleven long; the entries are short ("Medium land, two") because the screen has no width to spare at 1280 x 720 |
+
+### 4. The Noonfork number, followed up: 60 more games on and off, the same seeds (31-90)
+
+The check had the Crown at 19 of 30 on Noonfork with landmarks on, 13 with them off. Sixty more games each way on the merged
+tree (three_way, land win, commanders on, Standard; the rows now record who broke which host and what each faction's landmarks
+pay it at turns 10 and 20; read with `tools/autoplay/landmark_stats.py`). Reports: `docs/bench-1222/neutrals/noonfork-merged-landmarks-*-seeds31-90.md`.
+
+| seeds 31-90 | Crown | Clans | Candlewake | median turns | problems |
+|---|---|---|---|---|---|
+| Landmarks on | 29 (48%) | 9 (15%) | 21 (35%), 1 draw | 28 | 0 |
+| off (Varied) | 30 (50%) | 12 (20%) | 18 (30%) | 30 | 0 |
+
+- **The Crown's 63% was luck.** On the next 60 seeds landmarks do not help the Crown (29 against 30). Over all 90 games it is
+  53% on, 48% off. The same seed has the same winner on and off in 29 of 60 games, so landmarks do change who wins, just not toward one side.
+- **The Crown does not get the Noonmark first.** With landmarks on a Noonwatch is first broken at a median turn 22 by the Crown
+  and turn 22 by the Candlewake (51 and 53 Noonwatches broken in 60 games), turn 24 by the Clans (18). Knights do not break it cheaper or sooner.
+- **The Clans are out of the landmark game, and that is the finding.** What a faction's landmarks pay it a turn, on average:
+
+| | turn 10: gold, research | turn 20: gold, research | holds any landmark at turn 20 |
+|---|---|---|---|
+| Crown | 3.6, 0.8 | 6.4, 2.6 | 54 of 57 games |
+| Candlewake | 3.8, 0.9 | 5.4, 1.9 | 51 of 57 |
+| Clans | 1.5, 0.8 | 1.2, 0.5 | 20 of 57 |
+
+  The Old Moot Ground, the Clans' own site (it heals their armies), is first taken by the Crown 62 times, the Candlewake 53 and
+  the Clans 28 (three stand on Noonfork). Its Den falls at a median turn 4 to the Crown and to the Clans, turn 9 to the Candlewake.
+  The Clans take the fewest of every landmark, their own included, and hold less at turn 20 than at turn 10.
+- With landmarks off the same shape shows in the Noonmarks alone: held at turn 20 by the Crown in 25 games, the Candlewake 19, the Clans 6.
+- **Not fixed, as told.** What I would try first if asked: nothing on the landmarks; this is the Clans not expanding after turn 4, which the provdef and faction lanes already have.
 
 ## The design as it was sent (12-23; what was built of it is the section above)
 
