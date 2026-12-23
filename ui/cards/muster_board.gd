@@ -29,6 +29,7 @@ var engines_going := 0
 var split_button: Button = null
 var merge_button: Button = null
 var swap_button: Button = null
+var give_button: Button = null  # 12-22: in a game with hired commanders, sends this army's commander to the partner army
 var engines_button: Button = null  # only for an army that carries engines: sends the stepper's engines to the partner army
 var engines_row: HBoxContainer = null
 var engines_label: Label = null
@@ -177,6 +178,8 @@ func _add_buttons(me: Army) -> void:
 	split_button = _make_button("SplitButton", "Split")
 	merge_button = _make_button("MergeAllButton", "Merge all")
 	swap_button = _make_button("SwapCommandersButton", "Swap commanders")
+	if OfficerRules.in_play(_board) and me.ruler == null:
+		give_button = _make_button("GiveCommanderButton", "Give commander")  # 12-22: the labelled way to move a leader across
 	if me.engines > 0 and me.ruler == null:
 		engines_button = _make_button("SendEnginesButton", "Send engines")
 	for pair in _button_pairs():
@@ -191,6 +194,8 @@ func _add_buttons(me: Army) -> void:
 ## [[button, kind]] of the buttons this card has.
 func _button_pairs() -> Array:
 	var out := [[split_button, "split"], [merge_button, "merge"], [swap_button, "swap"]]
+	if give_button != null:
+		out.append([give_button, "give"])
 	if engines_button != null:
 		out.append([engines_button, "engines"])
 	return out
@@ -229,6 +234,10 @@ func button_order(kind: String) -> MusterOrder:
 			return MusterOrder.merge(army_id, partner_id) if not partner_id.is_empty() else null
 		"swap":
 			return MusterOrder.swap(army_id, partner_id) if not partner_id.is_empty() else null
+		"give":
+			# 12-22: the commander alone, to the partner army (which must have none: one leads each army)
+			var mine := _board.find_army(army_id)
+			return MusterOrder.transfer(army_id, partner_id, [], true, 0) if not partner_id.is_empty() and mine != null and mine.commander != null else null
 		"engines":
 			# The stepper's engines alone, to the partner army (an engines-only transfer: the partner carries them)
 			return MusterOrder.transfer(army_id, partner_id, [], false, engines_going) if not partner_id.is_empty() and engines_going > 0 else null
@@ -240,7 +249,7 @@ const WHEN := "It is an order: it happens first when the turn resolves, before a
 
 
 func _refresh_buttons() -> void:
-	var texts := {"split": "Split", "merge": "Merge all", "swap": "Swap commanders", "engines": "Send engines"}
+	var texts := {"split": "Split", "merge": "Merge all", "swap": "Swap commanders", "engines": "Send engines", "give": "Give commander to"}
 	for pair in _button_pairs():
 		var b: Button = pair[0]
 		var kind := String(pair[1])
@@ -267,6 +276,15 @@ func _refresh_buttons() -> void:
 					TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
 				if order == null:
 					why = "You have no other army here to swap commanders with."
+			"give":
+				var led := _board.find_army(army_id)
+				var who := OfficerRules.short_name(led.commander) if led != null and led.commander != null else "its commander"
+				body = "%s leaves this army and leads your partner army (%s) from now on; this army goes on without a leader. One leads each army, so the partner must have none: if it has one, swap them. %s" % [
+					who, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
+				if led == null or led.commander == null:
+					why = "This army has no commander to give. Hire one where you recruit."
+				elif order == null:
+					why = "You have no other army here to give the commander to. Armies muster only within one province."
 			"engines":
 				body = "Send the engines the stepper says (%d) from this army to your partner army (%s), without any fighters: it carries them from here on. %s" % [
 					engines_going, TurnReportText.army_name(_board, partner_id, _fid()) if not partner_id.is_empty() else "none yet", WHEN]
@@ -281,6 +299,8 @@ func _refresh_buttons() -> void:
 				why = String(check.reason)
 				ruler_alone = String(check.get("code", "")) == "ruler_army"
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
+		if kind == "give":
+			b.text = "Give commander" if partner_id.is_empty() else "Give commander to %s" % _short_partner()
 		var title := String(texts[kind])
 		if kind == "merge" and not partner_id.is_empty():
 			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
@@ -486,7 +506,12 @@ func _render(f: Dictionary) -> void:
 	for row in f.outside:
 		_line(RulerRules._cap(String(row.text)) + ".", UiPalette.GILT, "ForecastBlessing")
 	if bool(f.info.get("commander_left", false)):
-		_line("Both armies have a commander, so the commander of %s stays behind as an army of its own." % TurnReportText.army_name(_board, String(f.info.from), _fid()),
+		var stays := _board.find_army(String(f.info.from))
+		var named := stays != null and stays.commander != null and not stays.commander.given_name.is_empty()  # 12-22: by name
+		_line(("One leads each army: %s leads on, and %s stays behind here as an army of its own." % [
+			OfficerRules.short_name(_board.find_army(String(f.info.to)).commander) if _board.find_army(String(f.info.to)) != null else "its commander",
+			OfficerRules.short_name(stays.commander)]) if named \
+			else "Both armies have a commander, so the commander of %s stays behind as an army of its own." % TurnReportText.army_name(_board, String(f.info.from), _fid()),
 			UiPalette.TEXT_SECONDARY, "ForecastCommander")
 	for d in f.dropped:
 		_line(String(d.text), UiPalette.NEGATIVE.lightened(0.25), "ForecastDropped")

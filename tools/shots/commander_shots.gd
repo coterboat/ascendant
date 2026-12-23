@@ -80,4 +80,29 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	_press("Hire_%s" % OfficerRules.kinds(f)[2].id)
 	await _shot("3_hire_queued_%s" % me)
+	# a second army at the capital under the dear kind, as a turn after the hire and a few recruits; then the Muster board
+	var s2: GameState = game.map.state
+	var f2 := s2.find_faction(me)
+	var second := Army.new()
+	second.id = s2.new_army_id(me)
+	second.owner = me
+	second.location = f2.capital
+	second.units.append(Unit.new(f2.unit_types[0], me))
+	second.units.append(Unit.new(f2.unit_types[1], me))
+	second.commander = Unit.new(OfficerRules.kinds(f2)[2], me)
+	second.commander.given_name = OfficerRules.next_name(s2, f2, second.commander.type)
+	WickRules.light(s2, second)
+	s2.armies.append(second)
+	game.map.orders.clear() if game.map.orders.has_method("clear") else null
+	game.map.set_state(s2, me)
+	game.map.select_army(second.id)
+	await create_timer(1.0).timeout
+	for sc in root.find_children("*", "ScrollContainer", true, false):
+		if sc.is_visible_in_tree() and sc.get_v_scroll_bar().max_value > sc.size.y:
+			sc.scroll_vertical = 330
+	await create_timer(0.3).timeout
+	var merge := root.find_children("MergeAllButton", "Button", true, false).filter(func(x): return x.is_visible_in_tree())
+	if not merge.is_empty():
+		merge[0].mouse_entered.emit()
+	await _shot("4_muster_merge_%s" % me)
 	quit()

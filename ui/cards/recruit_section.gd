@@ -549,11 +549,11 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 				notes.append(_add_reason.bind(ut, String(fc.reason)))
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)
+		b.icon = null  # three to a row: the name and the price, whole
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_font_size_override("font_size", 14)
-		b.add_theme_constant_override("icon_max_width", 34)
-		b.add_theme_constant_override("h_separation", 6)
+		b.add_theme_color_override("font_color", UiPalette.GILT)
 		b.custom_minimum_size = Vector2(0, 56)
-		b.clip_text = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link(b, OfficerRules.CODEX)
 		var type_id: String = ut.id

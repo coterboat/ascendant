@@ -1429,7 +1429,9 @@ func hireable_commanders(province_id: String = "") -> Array:
 	var p := view.find_province(province_id if not province_id.is_empty() else f.capital)
 	if p == null or (view.sieges and not SiegeRules.may_recruit(p.fort_level, f.commander_type)):
 		return []
-	return OfficerRules.kinds(f)
+	var out := OfficerRules.kinds(f)
+	out.sort_custom(func(a, b): return a.cost < b.cost)  # the cheap one first
+	return out
 
 
 ## What can be recruited at the fort `province_id`: the roster, and the siege engine at a keep or a citadel, in the recruit rows' stable
