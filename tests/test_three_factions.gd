@@ -237,6 +237,8 @@ func _without_temperaments(config: Dictionary) -> Dictionary:
 	out.erase("temperaments")
 	assert_eq(out.get("pace"), PaceData.DEFAULT, "12-22: Quick start plays the default pace")  # the dice themselves are as before
 	out.erase("pace")
+	assert_eq(out.get("defense", false), DefenseRules.DEFAULT, "12-22: Quick start plays province defense when new games do")
+	out.erase("defense")
 	return out
 
 

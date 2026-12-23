@@ -80,6 +80,8 @@ var dead: Dictionary = {}
 ## 12-22 (docs/cloud-run-1222-pace.md): the pace this game plays (a PaceData.PRESETS id): what research costs and how many recruits a
 ## fort takes a turn. "" is Quick, the numbers every game had before paces, and only another pace is saved, so older saves load at Quick.
 var pace: String = ""
+## 12-22: province defense (DefenseRules): every owned province keeps a levy. Saved only when true, with each province's level.
+var defense: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -224,6 +226,8 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 	if on.fog and not state.setup_fog(errors):
 		return null
 	state.land_win = on.land_win and EliminationRules.in_play(state)
+	if on.defense:
+		DefenseRules.setup(state)  # 12-22: province defense, last: every owner is seated by now
 	return state
 
 
@@ -234,7 +238,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win"]:
+	for key in ["sieges", "independents", "fog", "land_win", "defense"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -731,6 +735,9 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not DeadRules.validate(self, errors):
 		ok = false
+	for msg in DefenseRules.problems(self):  # 12-22: province defense
+		_report(errors, msg)
+		ok = false
 	if not _validate_views(errors):
 		ok = false
 	return ok
@@ -776,7 +783,7 @@ func _living_rulers_on_map(errors) -> bool:
 func to_dict() -> Dictionary:
 	var province_dicts := []
 	for p in provinces:
-		province_dicts.append(p.to_dict(sieges))
+		province_dicts.append(p.to_dict(sieges, defense))
 
 	var faction_dicts := []
 	for f in factions:
@@ -826,6 +833,8 @@ func to_dict() -> Dictionary:
 			d["dead"] = DeadRules.dead_copy(dead)
 	if not pace.is_empty():
 		d["pace"] = pace  # 12-22: only a game at another pace than Quick carries the key
+	if defense:
+		d["defense"] = true  # 12-22: only a game with province defense carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -853,7 +862,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents", "land_win"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null

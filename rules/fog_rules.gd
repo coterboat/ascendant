@@ -39,6 +39,8 @@ class_name FogRules
 ##   siege_since                                      seen: kept where the view holds both the owner's armies and
 ##                                                    another faction's (with two factions, every siege is in clear
 ##                                                    sight of both sides)
+##   Province.defense (12-22, DefenseRules)           seen: your own, and a rival's where the province is in clear sight or
+##                                                    glimpsed; DefenseData.UNKNOWN elsewhere. defense_wait: the owner's alone.
 ##   Army.engines                                     seen in clear sight only: the rival's engines in a province are
 ##                                                    pooled and spread over its stand-ins (at most 3 each; a siege
 ##                                                    counts at most FortData.SIEGE.engines_max = 3 anyway). Glimpsed
@@ -700,6 +702,11 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			c["siege_since"] = 0  # set below, once the view's armies are known
 			c["owned_since"] = p.owned_since
 			c["lost"] = p.lost.duplicate()
+		if state.defense:
+			# 12-22 (province defense): your own levies, and a rival's where you see the province; elsewhere unknown.
+			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED
+			c["defense"] = p.defense if known else DefenseData.UNKNOWN
+			c["defense_wait"] = p.defense_wait if String(p.owner) == viewer else 0
 		provinces.append(c)
 	# Factions: the viewer's whole; each rival's public facts and what the viewer knows.
 	var factions := []
@@ -775,6 +782,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
 		if not state.dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(state.dead)
+	if state.defense:
+		d["defense"] = true  # 12-22: a rule of the game
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true

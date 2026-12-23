@@ -1300,6 +1300,21 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 	return reason
 
 
+## 12-22 (province defense): queues a Defend order for `province_id` (the province card's Raise defense). "" or the reason.
+func queue_defend(province_id: String) -> String:
+	var before := _orders_about()
+	var reason := orders.queue_defend(province_id)
+	if reason.is_empty():
+		var p := state.find_province(province_id)
+		status_text = "Defense raised at %s: %s %d next turn." % [p.name, DefenseData.levy_name(viewing_faction_id), DefenseRules.next_level(state, p, 1)]
+	else:
+		status_text = reason
+	_status_about(before, [about_province(province_id)])
+	_order_sound(reason, "")
+	_orders_changed()
+	return reason
+
+
 ## M3c S-3: queues a Fortify order for `province_id` (the fort panel's Fortify or Upgrade). "" or the reason.
 func queue_fortify(province_id: String) -> String:
 	var before := _orders_about()
@@ -1454,6 +1469,19 @@ func _update_map_marks() -> void:
 	_update_vassal_marks()
 	_update_province_rule_marks()
 	_update_fortify_ghosts()
+	_update_defense_chips()
+
+
+## 12-22 (province defense): the shield on each of the viewer's provinces follows a queued raise ("2 > 3"), on both boards.
+func _update_defense_chips() -> void:
+	if state == null or orders == null or not DefenseRules.in_play(state):
+		return
+	for id in regions:
+		var chip: DefenseChip = regions[id].defense_chip
+		if chip != null and is_instance_valid(chip):
+			chip.set_raised(state, 1 if orders.defend_index(id) >= 0 else 0)
+	if board != null and board.overlay != null and board.overlay.has_method("set_defense_raised"):
+		board.overlay.set_defense_raised(state, orders)
 
 
 ## M3c S-3: a scaffold ghost on the plate of each province the viewer has a Fortify order for. Only the viewer's

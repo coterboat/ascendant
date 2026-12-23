@@ -184,6 +184,9 @@ var seed_edit: LineEdit
 var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
+## 12-22: whether the game this screen starts plays province defense (DefenseRules). No box: the screen is full at 1600x900
+## (tests/test_screens_fit.gd), so the one switch is DefenseRules.DEFAULT; set_all_systems(false), the basic game, turns it off.
+var defense := DefenseRules.DEFAULT
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -277,6 +280,8 @@ func config() -> Dictionary:
 		out["land_win"] = true
 	if pace() != PaceData.QUICK:
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
+	if defense_on():
+		out["defense"] = true  # 12-22: province defense (DefenseRules)
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -468,6 +473,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
+		set_defense(true if last_game.get("defense", DefenseRules.DEFAULT) else false)  # 12-22: a game from before the rule gets the default
 	new_seed(int(last_game.get("seed", -1)))
 
 
@@ -676,6 +682,14 @@ func set_land_win(on: bool) -> void:
 	land_win_toggle.set_pressed_no_signal(on)
 
 
+func set_defense(on: bool) -> void:
+	defense = on
+
+
+func defense_on() -> bool:
+	return defense
+
+
 func land_win_on() -> bool:
 	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
 
@@ -684,6 +698,7 @@ func land_win_on() -> bool:
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
+	defense = on and DefenseRules.DEFAULT  # 12-22: off with the rest is the basic game as it always was
 	_refresh()
 
 
@@ -739,6 +754,8 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
 	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
+	if DefenseRules.DEFAULT:
+		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
 	return out
 
 

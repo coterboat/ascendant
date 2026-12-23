@@ -50,6 +50,8 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		return _with_sight(state, faction_id, order, army,  # M3c: which row of §3.9
 			_fort_move(state, faction_id, order, other_orders, army, here, dest, text, arrival), other_orders)
 	var garrison := state.garrison_at(dest.id)
+	var levy_line := DefenseRules.forecast_line(state, dest, faction_id, FogData.MEMORY)  # 12-22: "" where no levy would meet you
+	var levy_said := false
 	if garrison != null and enemies == [IndependentData.FACTION_ID]:
 		# IND-1 (#142): a garrison never moves, so there is no border meeting to warn about.
 		text += " %s holds it for the %s: a garrison never moves, so you fight a battle there and it defends (%s). Win, and %s is yours with %d gold per turn. Lose, and your army is destroyed while the garrison keeps its wounds: a garrison never heals, so a second attack meets fewer." % [
@@ -67,6 +69,11 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		else:
 			text += " %s has an army there: if it stays, you fight a battle and it defends (%s). If it moves toward you instead, you meet on the border, where nobody gets terrain." % [
 				" and ".join(names), defender_ground(dest)]
+	elif dest.owner != faction_id and not levy_line.is_empty():
+		# 12-22 (province defense): no army, but its levy holds the ground.
+		levy_said = true
+		text += " No army holds %s, but %s It holds the ground (%s). Win, and %s is yours with %d gold per turn." % [
+			dest.name, levy_line.left(1).to_lower() + levy_line.substr(1), defender_ground(dest), dest.name, dest.income]
 	elif dest.owner != faction_id:
 		would_capture = true
 		text += " %s is undefended: if no enemy army arrives too, you capture it and gain %d gold per turn." % [dest.name, dest.income]
@@ -74,9 +81,11 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		if int(raid.gold) > 0:
 			text = text.trim_suffix(".") + ", and %d gold at once (%s: %s)." % [int(raid.gold),
 				AscensionRules.node_name(String(raid.node)), AscensionRules.times_text(int(raid.times))]
+	if not levy_line.is_empty() and not levy_said:
+		text += " " + levy_line.replace("defends it", "fights beside them")  # 12-22: beside the armies there
 	return _with_sight(state, faction_id, order, army, {"ok": true, "code": "", "reason": "", "from": here.id, "to": dest.id,
-		"via": order.via, "arrival_turn": arrival, "enemy_present": not enemies.is_empty(), "would_capture": would_capture, "text": text},
-		other_orders)
+		"via": order.via, "arrival_turn": arrival, "enemy_present": not enemies.is_empty() or not levy_line.is_empty(),
+		"would_capture": would_capture, "text": text}, other_orders)
 
 
 ## M3c (§9.2): the move forecast into a fort in a game with sieges says which row of §3.9 it will be, if the other
@@ -136,6 +145,14 @@ static func _fort_move(state: GameState, fid: String, order: MoveOrder, others: 
 		if order.via.is_empty() and not border_rivals(state, fid, dest.id).is_empty():
 			# Newcomer round 3 (t13, t14): no battle at the walls, but an army inside may march out toward you (a swap, TurnResolver).
 			out.text += " If an army inside marches out toward you instead, you meet on the border, where nobody gets walls or ground."
+		return out
+	var levy_line := DefenseRules.forecast_line(state, dest, fid, FogData.MEMORY)  # 12-22: an empty fort's levy meets you in the open
+	if not levy_line.is_empty():
+		out.siege_row = "levy"
+		out.enemy_present = true
+		out.text += " No army is inside, but %s You fight it in the open before the %s, where it holds the ground (%s) and gets no walls. Win, and you take the %s (walls %d of %d)." % [
+			levy_line.left(1).to_lower() + levy_line.substr(1), SiegeRules.level_word(dest.fort_level), neutral_fort_ground(dest),
+			SiegeRules.level_word(dest.fort_level), dest.walls, SiegeRules.walls_max(dest.fort_level)]
 		return out
 	out.siege_row = "empty"
 	out.would_capture = true
@@ -300,9 +317,19 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 				by_faction[a.owner] = []
 				defenders.append(a.owner)
 			by_faction[a.owner].append(a)
+	# 12-22 (province defense): the province's levy fights on its owner's side and holds the ground; at a fort only when the
+	# owner has no army there, and then in the open (TurnResolver._levy_battle).
+	var levy := DefenseRules.levy_against(state, province_id, faction_id, FogData.MEMORY)
+	if levy != null and DefenseRules.at_fort(state, province) and not defenders.is_empty():
+		levy = null  # other armies meet at the empty fort first (SiegeRules.next_battle); not forecast with the levy
+	if levy != null:
+		if not by_faction.has(levy.owner):
+			by_faction[levy.owner] = []
+			defenders.append(levy.owner)
+		by_faction[levy.owner].append(levy)
 	if defenders.is_empty():
 		return {"ok": false, "text": "No enemy army is in %s, so there is no battle to forecast." % province.name}
-	if state.sieges and province.fort_level > 0:
+	if state.sieges and province.fort_level > 0 and levy == null:
 		# M3c (§9.2): at a fort the battle is whatever SiegeRules.next_battle plans, fought as a chain on each seed.
 		var moves := []
 		for a in by_faction[faction_id]:
@@ -320,8 +347,12 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		sides.append({"faction": fid, "armies": by_faction[fid]})
 	var ctx := {"kind": "province", "defender": defenders[0] if defenders.size() == 1 else "", "province": province,
 		"province_ids": [province_id], "state": state}
+	if levy != null:
+		ctx.defender = levy.owner
 	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
+	if levy != null:
+		odds["levy"] = levy.units.size()
 	return odds
 
 
@@ -1589,7 +1620,7 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 	var out := {"ok": false, "code": "", "reason": "", "province": province_id, "level": 0, "cost": 0, "gold_left": 0,
 		"stands": 0, "recruit_from": 0, "recruits": 0, "walls": 0, "text": ""}
 	var view := RulerRules.state_after_orders(state, faction_id, orders)
-	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 	var priced := TurnResolver.price_recruits(view, faction_id, paid + [FortifyOrder.new(province_id)])
 	var r: Dictionary = priced.results.back()
 	if not r.ok:
@@ -1630,7 +1661,7 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 static func recruit_room(state: GameState, faction_id: String, unit_type_id: String, at: String = "", orders: Array = [], upto: int = 40) -> Dictionary:
 	var out := {"max": 0, "price": 0, "gold_before": 0, "gold_after": [], "count": 0, "limit": 0, "stop_code": "", "stop_reason": ""}
 	var view := RulerRules.state_after_orders(state, faction_id, orders)
-	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 	var more := []
 	for i in upto:
 		more.append(RecruitOrder.new(unit_type_id, at))
@@ -1672,7 +1703,7 @@ static func recruit_at(state: GameState, faction_id: String, unit_type_id: Strin
 		out.text = out.reason
 		return out
 	out.name = ut.name
-	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 	var priced := TurnResolver.price_recruits(view, faction_id, paid + [RecruitOrder.new(unit_type_id, at)], null, 0,
 		TurnResolver.marches_of(orders))
 	var r: Dictionary = priced.results.back()
@@ -2211,7 +2242,7 @@ const DANGER_SAFE_RATIO := 3.0
 ## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there. Under fog it is judged at the top of what
 ## is glimpsed (the most they could have), and only a danger fights the shown numbers too, for its first figure.
 static func _danger_from(state: GameState, viewer: String, p: Province, fid: String, armies: Array, mine: Array) -> Dictionary:
-	if mine.is_empty():
+	if mine.is_empty() and DefenseRules.levy_against(state, p.id, fid, FogData.MEMORY) == null:
 		return {"kind": "open", "odds": {}}
 	var kind := "battle"
 	if state.sieges and p.fort_level > 0 and p.owner != viewer and SiegeRules.besiegers(state, p.id).any(func(a): return a.owner == viewer):
@@ -2255,6 +2286,10 @@ static func danger_ratio(state: GameState, viewer: String, p: Province, attacker
 	for a in state.armies:
 		if a.owner == viewer and a.location == p.id:
 			ours += _rough_power(a)
+	if p.owner == viewer and not attackers.is_empty():
+		var levy := DefenseRules.levy_against(state, p.id, String(attackers[0].owner), FogData.MEMORY)  # 12-22: the levy counts
+		if levy != null:
+			ours += _rough_power(levy)
 	if kind == "relief":
 		for a in SiegeRules.garrison(state, p.id):
 			if a.ruler == null and a.owner != viewer:
@@ -2328,6 +2363,10 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
 				who, p.name, odds]
 	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
+	if DefenseRules.in_play(state) and not state.armies.any(func(a): return a.owner == viewer and a.location == p.id):
+		# 12-22: only the levy stands there
+		return "Danger, %s %s. %s could attack %s, held only by its %s.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), where,
+			DefenseData.levy_name(viewer), stake]
 	if short:
 		return "Danger, %s %s. %s could attack here.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), stake]
 	return "Danger, %s %s. %s could attack your armies at %s this turn.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), where, stake]
@@ -3284,7 +3323,7 @@ static func second_rank(state: GameState, faction_id: String, unit_type_id: Stri
 static func cast_budget(state: GameState, faction_id: String, orders: Array = []) -> Dictionary:
 	var view := RulerRules.state_after_orders(state, faction_id, orders)
 	var reserved := MagicRules.queued_gold(view, faction_id, orders)
-	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder)
+	var paid := orders.filter(func(o): return o is RecruitOrder or o is FortifyOrder or o is DefendOrder)
 	var g := gold_after_recruits(view, faction_id, paid, orders, reserved)
 	var text := "Gold after your queued rituals and recruits: %d." % int(g.gold_after)
 	var lines := [{"label": "Gold now", "value": int(g.gold_now), "note": "in your treasury"}]

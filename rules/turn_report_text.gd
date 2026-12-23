@@ -226,6 +226,9 @@ static func army_name(state: GameState, army_id: String, owner: String = "", rul
 	var a: Army = state.find_army(army_id) if state != null else null
 	if a != null and a.ruler != null:
 		return a.ruler.type.name
+	if DefenseData.is_levy(army_id):  # 12-22: "the Stonegate Watch", a province's levy, named for its province
+		var lp: Province = state.find_province(army_id.trim_prefix(DefenseData.ARMY_PREFIX)) if state != null else null
+		return DefenseRules.levy_title(state, lp, owner) if lp != null else "the levy"
 	if army_id.begins_with(IndependentData.ARMY_PREFIX):  # IND-1: "the Highcrag Hillguard", named for its province
 		var p: Province = state.find_province(army_id.trim_prefix(IndependentData.ARMY_PREFIX)) if state != null else null
 		if p != null:

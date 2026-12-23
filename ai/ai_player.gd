@@ -376,6 +376,7 @@ var _foe_cache := {}  # #131: _foe_side's cache of the foe summaries for _recrui
 var _sieges := AISieges.new()
 var _fog := AIFog.new()  # M5-4: stale ghosts, the top of each sighting and scouting in a fog game (ai/ai_fog.gd)
 var _scratch_top: GameState = null  # M5-4: _scratch for the top of the view (the capital's defence), made once per plan
+var _defend: Array = []  # 12-22: the provinces whose levy this plan raises (_plan_defense), [] without province defense
 var _gold_reserved := 0  # M3c: gold set aside for Fortify and engines before the troops are planned (0 without sieges)
 var _magic := AIMagic.new()  # M5-10: the research plan's mages, rituals and Tithe of Blood (ai/ai_magic.gd); nothing runs without magic
 var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the troops (0 without magic)
@@ -434,12 +435,14 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	if _state.sieges:
 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
 	_magic.plan()  # M5-10: rituals from the armies that hold anyway, their gold set aside before the troops are planned (nothing without magic)
+	_plan_defense()  # 12-22: levies raised on a threatened border, their gold set aside before the troops are planned (nothing without province defense)
 	if _level != "easy":
 		_recruit_plan = _plan_recruits(_armies_ending_at(_me.capital))
 	_race.march_on()
 	_guard_holds()  # IND-1: no march into a garrison the armies going there together can't beat
 	out.append_array(_checked_moves())
 	out.append_array(_magic.checked(out))  # M5-10: the casts, after the moves they were planned around and before the recruits they were priced for
+	out.append_array(_defend.map(func(pid): return DefendOrder.new(String(pid))))  # 12-22: before the recruits, so their gold is theirs
 	if _state.sieges:
 		out.append_array(_sieges.siege_orders(out))
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
@@ -457,6 +460,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_ctx = {}
 	_threat_cache = {}
 	_holds = {}
+	_defend = []
 	_arrival = {}
 	_hunt = {}
 	_foe_cache = {}
@@ -684,6 +688,15 @@ func _collect_armies() -> void:
 			_foes.append(a)
 	_mine.sort_custom(func(x, y): return x.id < y.id)
 	_foes.sort_custom(func(x, y): return x.id < y.id)
+	if DefenseRules.in_play(_state):
+		# 12-22 (province defense): a rival province no army stands in is held by its levy, a price on it as a garrison is.
+		# (Where a rival army stands too, Forecast.battle_odds counts the levy beside it.)
+		for p in _state.provinces:
+			if p.owner.is_empty() or p.owner == _fid or _holds.has(p.id) or _foes.any(func(a): return a.location == p.id):
+				continue
+			var levy := DefenseRules.levy_against(_state, p.id, _fid)
+			if levy != null:
+				_holds[p.id] = levy
 	_scratch_top = null
 	_fog.refresh()  # M5-4: the top of the view's sightings (null in a game without fog)
 	_wick.refresh()  # CW-6: every known flame for the rough guess, and our harbours (nothing where no seated faction keeps a flame)
@@ -2346,6 +2359,54 @@ func _hold(a: Army) -> void:
 	_moves.erase(a.id)
 	_vias.erase(a.id)
 	_busy[a.id] = true
+
+
+# --- 12-22: province defense (DefenseRules) ----------------------------------------------------------
+
+## The share of our free gold a plan may spend on levies, the most provinces it raises in a turn, and how near a rival army must
+## stand (in moves) for a province to count as threatened. Troops come first: a levy can't march.
+const DEFENSE_GOLD_SHARE := 0.2
+const DEFENSE_RAISES := {"easy": 1, "normal": 2}
+const DEFENSE_REACH := 2
+
+## Chooses the provinces whose levy we raise this turn (_defend) and sets their gold aside: our land that a rival's army could
+## reach within DEFENSE_REACH moves and that none of our armies ends the turn in, the nearest threat first, then the richest
+## province. Never everywhere: at most DEFENSE_RAISES a turn, within DEFENSE_GOLD_SHARE of the gold not already spoken for.
+func _plan_defense() -> void:
+	_defend = []
+	if not DefenseRules.in_play(_state):
+		return
+	var budget := floori(DEFENSE_GOLD_SHARE * float(maxi(0, _me.gold - _gold_reserved - _ritual_gold)))
+	var rows := []
+	for p in _state.provinces:
+		if p.owner != _fid or DefenseRules.level(_state, p) >= DefenseData.CAP or not _armies_ending_at(p.id).is_empty():
+			continue
+		var near := 999
+		for f in _foes:
+			near = mini(near, _d(f.location, p.id))
+		if near > DEFENSE_REACH:
+			continue
+		rows.append({"pid": p.id, "near": near, "income": p.income + (100 if p.id == _me.capital else 0)})
+	rows.sort_custom(func(x, y):
+		if x.near != y.near:
+			return x.near < y.near
+		if x.income != y.income:
+			return x.income > y.income
+		return String(x.pid) < String(y.pid))
+	var names := []
+	for row in rows:
+		if _defend.size() >= int(DEFENSE_RAISES[_level]) or budget < DefenseData.COST:
+			break
+		_defend.append(String(row.pid))
+		names.append(_province_name(String(row.pid)))
+		budget -= DefenseData.COST
+	if _defend.is_empty():
+		return
+	_gold_reserved += DefenseData.COST * _defend.size()
+	_stats["defense_raised"] = _defend.size()
+	_note("Raising the %s at %s: an enemy army is near and no army of ours holds it." % [DefenseData.levy_name(_fid), " and ".join(names)])
+	if _level == "easy":
+		_recruit_plan = _plan_recruits([])
 
 
 # --- IND-1: Free Holds garrisons (#142) ------------------------------------------------------------

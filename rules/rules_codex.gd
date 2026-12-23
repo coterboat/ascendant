@@ -209,6 +209,22 @@ const ENTRIES := {
 		"title": "Empty forts",
 		"text": "A fort with nobody inside falls to the first army that walks in, as any province does, with its level and its walls as they are; any construction there is razed. Its new owner can recruit there from " + FortData.CAPTURE_WAIT_WORDS[FortData.CAPTURE_WAIT] + ". If its owner's army and an enemy arrive together, they meet in the open and the winner holds it. A fort only delays an enemy if someone holds it.",
 	},
+	# 12-22 (province defense): DefenseRules, numbers from DefenseData
+	"province_defense": {
+		"title": "Province defense",
+		"text": "Every province you own keeps a levy of up to %d weak defenders who never leave it:" % DefenseData.CAP
+			+ " it grows to %d by itself," % DefenseData.NATURAL + " %d gold raises it by 1, and whoever takes the province starts from 0." % DefenseData.COST
+			+ " The number on a province's shield is its defense: that many levy fighters (%d hit points," % DefenseData.STATS.hp
+			+ " attack %d," % DefenseData.STATS.attack + " defense %d," % DefenseData.STATS.defense + " morale %d each)." % DefenseData.STATS.morale
+			+ " When an enemy army marches in they fight on your side and hold the ground, beside any army of yours there or alone, so they get the terrain's bonus. Every levy fighter that falls is a level lost, the survivors are whole again next turn, and if you lose the battle the level is 0."
+			+ " A province gains a level for every %d turns in a row with no battle and no enemy army there," % DefenseData.GROW_TURNS
+			+ " up to %d;" % DefenseData.NATURAL + " land you hold when the game starts begins at %d." % DefenseData.START
+			+ " Raise defense on a province's card adds a level for %d gold," % DefenseData.COST
+			+ " one level a turn in each province, up to %d. It is paid with your recruits, from the same gold, and stands from the next turn." % DefenseData.CAP
+			+ " At a fort, in a game with forts and sieges, it is walls or levy, never both: the levy fights only when no army of yours is there, in the open before the fort, and the walls do nothing for it."
+			+ " Each faction's levy has its own name and the trait of that faction's basic troop; a province's card names it. Mandates and paths leave a levy alone."
+			+ " Under fog of war you see a rival province's defense where you see the province; elsewhere its shield shows a question mark, and forecasts assume %d." % DefenseData.NATURAL,
+	},
 	"trait_siege_engine": {
 		"title": "Siege Engine",
 		"text": FortData.ENGINE_RULE

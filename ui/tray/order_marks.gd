@@ -54,7 +54,7 @@ static func class_of(order) -> String:
 		return "march"
 	if order is RecruitOrder:
 		return "recruit"
-	if order is FortifyOrder:
+	if order is FortifyOrder or order is DefendOrder:  # 12-22: a levy raised wears the fortify mark
 		return "fortify"
 	if order is SiegeOrder:
 		return "siege"
@@ -238,6 +238,10 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 		m.place = o.province
 		m.label = _pname(st, o.province)
 		m.board = SiegeRules.level_name(mini((p.fort_level if p != null else 0) + 1, FortData.MAX_BUILT))
+	elif o is DefendOrder:  # 12-22
+		m.place = o.province
+		m.label = _pname(st, o.province)
+		m.board = "+1 defense"
 	elif o is SiegeOrder:
 		var where: String = o.province
 		if o.is_sally():
