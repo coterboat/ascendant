@@ -12,7 +12,7 @@
   verdicts are in the table below).
 - **Wiring, all of it:** `ui/chronicle/` (`OWN_ART`, `NoticeArt.own_path`, three files), `ui/spell_icons.gd` (`preview_keys`),
   `world3d/models.json` (two rows), `world3d/world_view.gd` (`map_homes`). No rule, no data, no save format.
-- **Suite:** see "Tests" at the foot.
+- **Suite:** 2,655 passed, 0 failed (baseline 2,650); compile check 680 scripts, 0 failed.
 - **Still to do by a person:** judge `review/cw_portraits_redo` (two portraits, two takes each).
 
 ## For Alex
@@ -173,4 +173,9 @@ Not staged: a medallion inside a live Chronicle stack (the sheet uses the game's
 
 ## Tests
 
-SUITE_RESULT
+- Full suite on the branch (Godot 4.5.1, headless): **2,655 passed, 0 failed** (the baseline on `a52f85e` was 2,650; the five more are
+  `tests/test_art_in_1222.gd`). An earlier run on the assets alone failed two tests in `tests/test_cw_gaps.gd` that asserted the
+  Candlewake's portraits and banner were still waiting on review; they are updated (Job 2, Proof).
+- `tools/compile_check.gd`: 680 scripts checked, 0 failed.
+- `python3 tools/review/test_review.py`: OK.
+- Not run: a game played by hand on Noonfork. The pictures are staged scenes, not play.
