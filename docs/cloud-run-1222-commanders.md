@@ -269,6 +269,25 @@ A real but small move: the worst stacks are halved, the typical army is the same
 only when a commander happens to be waiting; it does not yet hire one *for* a stack in the field, and the Candlewake's host-gathering
 still ignores command. Those are the next two steps if this is the direction.
 
+**The Candlewake's computer gathers its bands (12-23).** The harvest lane's replay found the Candlewake's trouble is the opposite
+of doom stacks: at turn 20 they stand as 17.5 armies in 5.7 places, and 257 of 483 battles against rivals had no leader present
+(22 won). So I did not cap their host-gathering. Built instead (`AIPlayer._sweep_bands`, off with `ASCENDANT_SWEEP=0`; only a people
+that keeps a flame, in a game with hired commanders): a march by a leaderless army into a province where a rival's army stands is
+dropped unless a led army of theirs stands or marches there too; and a leaderless army of at most 6 units, idle, with no enemy
+adjacent and outside their capital and forts, merges into a led host in its province (only when that does not cool the host) or
+steps through their own land toward the nearest one. Measured with the shared `tools/balance/check.py` on the play branch
+(fa4fdcb) with this branch merged in, CHECK size, commanders on:
+
+| | Noonfork, 30 games: Crown / Clans / Candlewake | Highnoon | pooled | rival battles a game | quiet last-third turns |
+|---|---|---|---|---|---|
+| before (`ASCENDANT_SWEEP=0`) | 30 / 43 / 23 | 80 / 20 / 0 (the tool stopped at 10 games) | 42 / 38 / **18** of 40 | 7 | 51% |
+| gathering | 43 / 37 / 20 | 40 / 27 / 30 (30 games) | 42 / 32 / **25** of 60 | 7 | 51% |
+
+The Candlewake move from 18% to 25% pooled, and on Highnoon from 0 of 10 to 9 of 30; rival battles and quiet turns are the same, so
+it is not more passive by those two measures; 0 problems. At these sizes (30 games is about 17 points either way) that is a hint,
+not a finding, and on Noonfork alone they did not move. Not measured: their armies and places at turn 20, and battles fought with
+no leader; those need the harvest lane's recorder.
+
 **Does a merge show at once? (the director's check, `tests/test_officers_ui.gd`, last test.)** Yes, in the state the screens draw
 from: the moment a merge is ordered, `MapScreen.board_state()` has one army with the summed fighters, the Armies panel's rows have
 one row for it with "Leads 8/6: 2 over, -1 morale in battle", the army joined takes a march that same turn and arrives with
