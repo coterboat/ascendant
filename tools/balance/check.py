@@ -270,7 +270,7 @@ def run(tier, rules, label, jobs, maps, stop, use_cache):
         ok = problems == 0 and unfinished <= 1 and len(pooled) == spec["games"]
         print("SMOKE %s: %d problems, %d of %d games at the turn cap" % ("passes" if ok else "FAILS", problems, unfinished, len(pooled)))
     cpu = sum(g.get("ms", 0) for g in everything) / 60000.0
-    print("cost: %.1f minutes on the clock; the games themselves %.1f process-minutes (%s)" % (
+    print("cost: %.1f minutes on the clock now; the games took %.1f process-minutes when they were played (%s)" % (
         (time.time() - t0) / 60.0, cpu, ", ".join("%s %.0f s a game" % kv for kv in secs.items()) or "all from the cache"))
     return 0 if ok and problems == 0 else 1
 
