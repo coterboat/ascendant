@@ -142,6 +142,13 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
+	# 12-22 (commanders' bench): ASCENDANT_COMMAND=0 plays without the command rule; ASCENDANT_INSPIRE=1 and ASCENDANT_WARCHIEF=25 try numbers
+	if OS.get_environment("ASCENDANT_COMMAND") == "0":
+		OfficerRules.command_limit = false
+	if not OS.get_environment("ASCENDANT_INSPIRE").is_empty():
+		OfficerRules.inspire_morale = int(OS.get_environment("ASCENDANT_INSPIRE"))
+	if not OS.get_environment("ASCENDANT_WARCHIEF").is_empty():
+		OfficerRules.cost_trial["warchief"] = int(OS.get_environment("ASCENDANT_WARCHIEF"))
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests
@@ -238,6 +245,8 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in siege_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
+	if options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"):
+		OfficerRules.setup(start)  # 12-22: hired commanders, by the option or the bench's environment
 	if options.get("independents", false):
 		var ind_errors := []
 		if not start.setup_independents(ind_errors):  # IND-1 (#142): Free Holds garrisons in every neutral province
@@ -272,7 +281,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
-		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST")))}  # 12-22: the bench plays a harvest design by the environment
+		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
+		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1")}  # 12-22: and hired commanders (OfficerRules)
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
 		return null
@@ -744,6 +754,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
+				and not (OfficerRules.in_play(state) and OfficerRules.EVENT_TYPES.has(type)) \
 				and not (MendRules.on(state) and type == "mended") \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \

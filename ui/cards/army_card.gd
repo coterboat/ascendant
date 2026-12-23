@@ -183,6 +183,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	who.max_lines_visible = MEMBERS_LINES
 	who.text = members_line(state, a, who.get_theme_font("font"), 15, MEMBERS_W)
+	_add_leader(a, box)  # 12-22: who leads it, in a game with hired commanders
 	if mine:
 		_add_actions(a, box)  # pinned: SelectionCards lifts it out of the scroll
 		_add_orders(a, box)
@@ -909,3 +910,38 @@ func _build_stand_in(a: Army) -> void:
 			TooltipText.plain("Seeing them exactly", RulesCodex.text("sight")), UiPalette.TEXT_SECONDARY, box)
 		how.name = "SeeExactly"
 		link(how, "vision")
+
+
+## 12-22 (docs/cloud-run-1222-commanders.md): who leads this army, on its own line under its members, in a game with hired commanders
+## (nothing in any other game): "Led by Ser Aldric Vane, Knight Captain" in gilt, "Led by King Corvane I" for a ruler's army, or "No
+## commander: hire one where you recruit" for an army without. The hover says what the leader gives.
+func _add_leader(a: Army, box: Control) -> void:
+	if not OfficerRules.in_play(state):
+		return
+	var text := OfficerRules.led_by(a, RulerRules.current_name(state, a.owner) if a.ruler != null else "")
+	var tip := ""
+	var colour := UiPalette.GILT
+	var ruler_army := OfficerRules.leading_ruler(state, a)
+	if a.ruler != null:
+		var led := OfficerRules.ruler_led(state, a.owner)
+		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
+		tip = OfficerRules.ruler_rule()
+	elif ruler_army != null:
+		text = "Led by %s" % RulerRules.current_name(state, a.owner)
+		tip = OfficerRules.ruler_rule()
+	elif a.commander != null:
+		tip = "%s. %s %s" % [RecruitSection.hire_line(a.commander.type), OfficerRules.trait_text(a.commander.type.trait_id), OfficerRules.line(a.commander.type.id)]
+	else:
+		text = "No commander"
+		colour = UiPalette.TEXT_SECONDARY
+		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
+	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	if not leads.is_empty():
+		text += " · " + leads
+		tip += " " + OfficerRules.command_rule()
+		if leads.contains("morale in battle"):
+			colour = UiPalette.NEGATIVE.lightened(0.25)
+	var l := add_text(text, TooltipText.plain(text, tip), colour, box)
+	l.name = "ArmyLeader"
+	l.add_theme_font_size_override("font_size", 15)
+	link(l, OfficerRules.CODEX)

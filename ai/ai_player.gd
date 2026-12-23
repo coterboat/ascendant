@@ -604,6 +604,7 @@ func last_plan_stats() -> Dictionary:
 
 func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: String) -> void:
 	_state = state
+	command_on = OfficerRules.in_play(state)  # 12-22
 	_fid = faction_id
 	_rng = rng if rng != null else SeededRNG.new(0)
 	_level = difficulty if DIFFICULTIES.has(difficulty) else "normal"
@@ -1830,6 +1831,15 @@ func _seen_fighters(faction_id: String) -> int:
 
 ## Units to recruit this turn, in order, for the army that will stand in the capital after this
 ## turn's moves (`base`, our armies there). Recruits appear there, so they are next turn's garrison.
+## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
+## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
+static var hire_commanders := true
+## 12-22: whether the game being planned has the command rule (set as a plan begins; the static estimates read it).
+static var command_on := false
+const OFFICER_RICH := 40
+const OFFICER_UNITS := 4
+
+
 func _plan_recruits(base: Array) -> Array:
 	var cap := _state.find_province(_me.capital)
 	if cap == null or cap.owner != _fid:
@@ -1857,6 +1867,8 @@ func _plan_recruits(base: Array) -> Array:
 				break
 			var pick: UnitType = affordable[_rng.randi_range(0, affordable.size() - 1)]
 			out.append(pick)
+			if pick.is_commander and OfficerRules.in_play(_state):
+				pool.erase(pick)  # 12-22: one hire a turn
 			if _state.magic:
 				garrison.append(_recruit_unit(pick))
 			gold -= _price(pick)
@@ -1869,12 +1881,36 @@ func _plan_recruits(base: Array) -> Array:
 	for a in base:
 		if a.commander != null:
 			has_cmd = true
+	if not has_cmd and OfficerRules.in_play(_state):
+		var our_ruler := RulerRules.ruler_army(_state, _fid)
+		has_cmd = our_ruler != null and our_ruler.location == _me.capital  # 12-22: the ruler leads the unled army it stands with
 	var threatened := _capital_threatened()
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)
 		units.append(_recruit_unit(cmd))
 		gold -= _price(cmd)
+		has_cmd = true
+	# 12-22 (OfficerRules): in a game with hired commanders, a garrison nobody leads may hire one this turn. The plain kinds are
+	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
+	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
+	# units to lead simply hires the dear kind first.
+	var kinds: Array = []
+	# The command rule: a garrison with more units than its leaders command wants another leader.
+	var stretched := false
+	if has_cmd and OfficerRules.in_play(_state) and OfficerRules.command_limit:
+		stretched = int(OfficerRules.armies_command(_state, base).get("morale", 0)) < 0
+	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched):
+		has_cmd = false
+		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
+		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
+		if not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
+			out.append(dear[0])
+			units.append(_recruit_unit(dear[0]))
+			gold -= _price(dear[0])
+			has_cmd = true
+		else:
+			kinds = all.filter(func(k): return not OfficerData.is_march_trait(k.trait_id))
 	var value := _recruit_value(units, foe_units)
 	for _i in 40:
 		var best: UnitType = null
@@ -1886,7 +1922,7 @@ func _plan_recruits(base: Array) -> Array:
 		var sliver: UnitType = null
 		var sliver_gain := 0.0
 		var sliver_value := value
-		for ut in roster:
+		for ut in roster + (kinds if not has_cmd else []):
 			var price := _price(ut)
 			if price > gold or price <= 0:
 				continue
@@ -1914,6 +1950,8 @@ func _plan_recruits(base: Array) -> Array:
 			best_value = sliver_value
 		if best == null:
 			break
+		if best.is_commander:
+			has_cmd = true  # 12-22: one leads the garrison, and one hire a turn
 		out.append(best)
 		units.append(_recruit_unit(best))
 		gold -= _price(best)
@@ -2097,6 +2135,10 @@ static func _trait_power(s: Dictionary, foe: Dictionary) -> float:
 		m += AutoBattleResolver.COMMANDER_MORALE if keep >= 1.0 else AutoBattleResolver.COMMANDER_MORALE * keep
 	if s.inspire:
 		m += AutoBattleResolver.INSPIRE_MORALE if keep >= 1.0 else AutoBattleResolver.INSPIRE_MORALE * keep
+	if command_on:
+		# 12-22: the command rule, roughly: every commander counted as the usual kind (it doesn't know which leads)
+		var cmds := int(s.get("commanders", 0))
+		m += OfficerRules.overstretch_of(int(s.regulars), cmds * OfficerData.COMMAND_OTHER if cmds > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * int(foe.bears))
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0
@@ -2810,8 +2852,7 @@ func _build_ctx() -> void:
 	var stats := {}
 	for f in _state.factions:
 		var types: Array = f.unit_types.duplicate()
-		if f.commander_type != null:
-			types.append(f.commander_type)
+		types.append_array(OfficerRules.kinds(f))  # 12-22: hired commanders' kinds
 		for ut in types:
 			var st := RulerRules.unit_stats(_state, f.id, ut.id)
 			if st.get("ok", false):
@@ -3382,6 +3423,9 @@ func _power_units(units: Array, foe_units: Array) -> float:
 		m += AutoBattleResolver.INSPIRE_MORALE
 	if ruler:
 		m += RulerData.RULER_MORALE
+	if OfficerRules.in_play(_state):  # 12-22: the command rule, roughly
+		var can := (OfficerData.COMMAND_OTHER if led else 0) + (OfficerData.COMMAND_RULER if ruler else 0)
+		m += OfficerRules.overstretch_of(int(regulars), can if can > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * foe_bears) + foe_dread
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0

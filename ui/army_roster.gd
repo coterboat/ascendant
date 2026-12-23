@@ -91,6 +91,8 @@ static func leader_of(board: GameState, a: Army) -> String:
 		var f := board.find_faction(a.owner) if board != null else null
 		return "ruler of the %s" % f.faction_name if f != null else "ruler"
 	if a.commander != null and a.commander.type != null:
+		if not a.commander.given_name.is_empty():
+			return "%s · %s" % [OfficerRules.full_name(a.commander), OfficerRules.leads_text(board, a)]  # 12-22 (commanders lane): by name, in a game with hired commanders
 		return a.commander.type.name
 	return NO_COMMANDER
 

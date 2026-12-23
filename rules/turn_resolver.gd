@@ -165,15 +165,18 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var clashes := _movement(s, moves, events)
 
 	var battle_sites := {}  # province id -> true where a province battle happened
+	var led := OfficerRules.roll(s)  # 12-22: who leads what as the battles begin ({} without hired commanders)
 	for clash in clashes:
 		_border_battle(s, resolver, rng, clash, events)
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
+	OfficerRules.fallen(s, led, events)  # 12-22: the named commanders the battles took
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
 	_capture(s, battle_sites, events)
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
+	OfficerRules.tend(s, events)  # 12-22: games with hired commanders only: Baggage Train and Lick Wounds heal
 	_income(s, events)
 	MendRules.step(s, events, moved)  # 12-23: games with resting only: who neither marched nor fought mends a little
 	_research_phase(s, events)  # M4: games with paths only
@@ -447,6 +450,9 @@ static func recruitable_type(faction: Faction, unit_type_id: String, state: Game
 			return ut
 	if faction.commander_type and faction.commander_type.id == unit_type_id:
 		return faction.commander_type
+	for kind in faction.officer_types:  # 12-22: hired commanders' other kinds (empty without them)
+		if kind.id == unit_type_id:
+			return kind
 	if state != null and state.sieges and String(FortData.engine_for(faction.id).get("id", "")) == unit_type_id:
 		return SiegeRules.engine_type(faction.id)
 	return null
@@ -499,6 +505,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 	var at_counts := {}  # M3c: fort province id -> recruits ordered there
 	var carriers := {}  # M3c: fort province id -> {"room": engines it can still take, "army": a non-ruler army is there}
 	var fortified := 0  # M3c: Fortify orders paid
+	var hired := 0  # 12-22: commanders hired in this list (OfficerData.HIRES_A_TURN, in a game with hired commanders)
 	var results := []
 	for order in orders:
 		if order is FortifyOrder:
@@ -520,6 +527,12 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 		if engine and _carrier_room(state, faction_id, place, carriers, marches) <= 0:
 			check = _reject("engine_no_army", "%s need an army at %s to carry them%s: recruit troops there first, or march an army in. No gold is spent." % [
 				SiegeRules.engine_plural(faction_id), _province_name(state, place), _no_carrier_why(state, faction_id, place, marches)])
+		if check.is_empty() and ut != null and ut.is_commander and OfficerRules.in_play(state):
+			if hired >= OfficerData.HIRES_A_TURN:
+				check = _reject("one_commander_a_turn", "Only %d commander answers your call each turn, and you have already ordered one. Order the %s next turn. No gold is spent." % [
+					OfficerData.HIRES_A_TURN, ut.name])
+			else:
+				hired += 1
 		if check.is_empty():
 			var price := RulerRules.recruit_price(state, faction_id, ut)
 			gold -= price
@@ -1776,6 +1789,8 @@ static func _recruitment(s: GameState, recruits: Dictionary, events: Array, star
 				# CW-2 (§2.1): the army it named is no longer there, so the recruits form a new army, and the report says so.
 				joined = "%s was no longer there to join, so they form a new army: the %s." % [
 					RulerRules._cap(TurnReportText.army_name(s, String(placed.fell_back), fid)), army_label(s, army)]
+			elif ut.is_commander and army.commander != null and not army.commander.given_name.is_empty():  # 12-22: a hired commander is named
+				joined = "%s %s the %s." % [army.commander.given_name, "leads a new army:" if placed.created else "now leads", army_label(s, army)]
 			elif placed.created:
 				joined = "They form a new army: the %s." % army_label(s, army)
 			elif ut.is_commander:
@@ -1868,13 +1883,15 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	elif not into.is_empty():
 		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
 		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
-				and (not ut.is_commander or named.commander == null):
+				and (not ut.is_commander or (named.commander == null and OfficerRules.leading_ruler(s, named) == null)):
 			army = named
 		else:
 			fell_back = into
 	else:
 		for a in _sorted_armies(s):
 			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
+				if ut.is_commander and OfficerRules.leading_ruler(s, a) != null:
+					continue  # 12-22: the ruler leads that one
 				army = a
 				break
 	if army == null:
@@ -1896,6 +1913,8 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	var max_hp := unit.current_hp
 	if ut.is_commander:
 		army.commander = unit
+		if OfficerRules.in_play(s):
+			unit.given_name = OfficerRules.next_name(s, faction, ut)  # 12-22: a hired commander is a person
 	else:
 		max_hp = RulerRules.unit_max_hp(s, unit)
 		unit.current_hp = AscensionRules.arrival_hp(s, faction.id, ut, max_hp)  # M2-2: the maximum; M4-2: Blood Levy

@@ -13,6 +13,11 @@ const _LEVERS := MendData.LEVERS  # 12-23: the levers of resting
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
+## 12-22: the hired commanders' kinds (OfficerData), whose prices "hired_commanders" reads.
+const _CROWN_KINDS := OfficerData.KINDS.kingdom
+const _CLANS_KINDS := OfficerData.KINDS.beasts
+const _WAKE_KINDS := OfficerData.KINDS.candlewake
+const _COMMAND_RULE := "Every leader commands so many units: a cheap commander %d," % OfficerData.COMMAND_CHEAP + " the usual kind %d," % OfficerData.COMMAND_USUAL + " the dear kind %d," % OfficerData.COMMAND_DEAR + " a ruler %d." % OfficerData.COMMAND_RULER + " Leaders fighting on one side add theirs together, and a side with no leader commands %d." % OfficerData.COMMAND_NONE + " Every %d units beyond that cost the side 1 morale in battle," % OfficerData.COMMAND_STEP + " at most %d. Two led armies are steadier than one great stack under one leader." % OfficerData.COMMAND_MAX
 
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
 const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
@@ -257,6 +262,42 @@ const ENTRIES := {
 	"commander": {
 		"title": "Commander",
 		"text": "The leader of an army: the Knight Captain for the Aurel Crown, the Warchief for the Thornmane Clans. An army has at most one, and it is not counted among the army's units. In battle it fights from the back line, so enemies reach it only after every unit in front of it has fallen. While it stands, its side gets extra morale and the commander's own trait: Inspire or Pack Leader.",
+	},
+	# --- 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules). The numbers are OfficerData's.
+	"hired_commanders": {
+		"title": "Hiring commanders",
+		"text": "In a game with Hired commanders (a box on the new game screen) a commander is a named person you hire for gold where you recruit: at your capital, and with forts at any keep or citadel you own. The recruit list has a row for them above the units.\n"
+			+ "One leads each army. An army has one commander or none, and a ruler's army is the ruler alone: no units and no commander join it. An army without a commander moves and fights like any other; it only lacks what a leader gives.\n"
+			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
+			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % OfficerData.OLD_COSTS.knight_captain + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
+			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % OfficerData.OLD_COSTS.warchief + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
+			+ " A third people, where it plays, has its own page.\n"
+			+ "Rulers. Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it; march the ruler alone and they part. An army the ruler leads takes no commander. A ruler still fights in its own rank, and its death costs what it always did.\n"
+			+ "Command. " + _COMMAND_RULE + " An army's card says it: \"Leads 4/6\". The numbers count units, not hit points; commanders, rulers and summoned creatures are not units.\n"
+			+ "The price rises. Your first %d living commanders cost their list price;" % OfficerData.FREE + " every living commander beyond that makes the next one %d gold dearer, and the price's hover shows it." % OfficerData.STEP + " You hire at most %d a turn.\n" % OfficerData.HIRES_A_TURN
+			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
+			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
+	},
+	"hired_commanders_wake": {
+		"faction": "candlewake",
+		"title": "The Candlewake's commanders",
+		"text": "In a game with Hired commanders (see Hiring commanders) the Candlewake hire three kinds: the Pallbearer (%d gold, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick)." % _WAKE_KINDS[1].cost
+			+ " A commander never cools the army it joins, and its own blows don't follow the flame: only the regulars fight at flame minus 1.",
+	},
+	"trait_baggage_train": {
+		"faction": "kingdom",
+		"title": "Baggage Train (the Lord Marshal)",
+		"text": OfficerData.MARCH_TRAITS["Baggage Train"].text + " It works anywhere on the map, in the last steps of the turn. It heals units only: not the Lord Marshal, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_lick_wounds": {
+		"faction": "beasts",
+		"title": "Lick Wounds (the Packmother)",
+		"text": OfficerData.MARCH_TRAITS["Lick Wounds"].text + " A battle on a border counts. It heals units only: not the Packmother, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_trimmed_wick": {
+		"faction": "candlewake",
+		"title": "Trimmed Wick (the Wick-Trimmer)",
+		"text": OfficerData.MARCH_TRAITS["Trimmed Wick"].text + " In the Wick step a quiet turn outside a harbour would drop the flame by 1; under a Wick-Trimmer it stops at %d." % OfficerData.TRIM_FLOOR + " It lifts nothing above that, and it ends when the Wick-Trimmer falls or leaves the army. A trait of the march: it changes no battle.",
 	},
 	"units": {
 		"title": "Units",
@@ -1574,6 +1615,10 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 
 
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
+## 12-22: whether the game the screens show plays with hired commanders (GameScreen sets it with shown_factions). Display only.
+static var shown_officers: bool = false
+
+
 static func text(id: String) -> String:
 	return text_for(id, shown_factions, shown_map)
 
@@ -1596,6 +1641,13 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
+	if shown_officers:  # 12-22: in a game with hired commanders the old commanders' prices are the tuned ones
+		for kind in OfficerData.OLD_COSTS:
+			for row in FactionData.rows():
+				if String(row.commander.id) == kind:
+					var was := int(row.commander.cost)
+					var now := int(OfficerData.OLD_COSTS[kind])
+					t = t.replace("%s %d" % [row.commander.name, was - was / 5], "%s %d" % [row.commander.name, now - now / 5])
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t
