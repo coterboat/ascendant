@@ -304,7 +304,7 @@ func _add_rest_line(a: Army, box: Control) -> void:
 	if f.is_empty() or not f.fighters.any(func(x): return int(x.before) < int(x.max)):
 		return
 	var n: Array = f.fighters.filter(func(x): return int(x.heal) > 0)
-	var line := add_text(String(f.why) if bool(f.battle) or n.is_empty() else "Mends %d hit points this turn. %s" % [
+	var line := add_text(("No healing: %s" % String(f.why)) if (not bool(f.battle) and n.is_empty()) else String(f.why) if bool(f.battle) else "Mends %d hit points by next turn. %s" % [
 		n.reduce(func(t, x): return t + int(x.heal), 0), f.why], "", UiPalette.POSITIVE if not bool(f.battle) and not n.is_empty() else UiPalette.TEXT_SECONDARY, box)
 	line.name = "RestLabel"
 	line.add_theme_font_size_override("font_size", 15)

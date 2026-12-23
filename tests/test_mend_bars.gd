@@ -105,3 +105,55 @@ func test_a_rivals_bars_carry_no_forecast() -> void:
 		assert_eq((c as UnitStrip.Chip).heal, 0, "no green on a rival's bar")
 		assert_false(String(c.tooltip_text).contains("next turn"), "and nothing about next turn in its hover")
 	_close(map)
+
+
+## The director, 12-23: the bars must be big enough to carry it, and the army as a whole must say it too: a line in the Armies panel
+## and a green up-tick on the army's plate on the map.
+func test_the_army_says_it_as_a_whole_in_the_panel_and_on_its_plate() -> void:
+	assert_true(UnitStrip.BAR_H >= 8.0, "a unit's bar is at least 8 px tall (%s)" % UnitStrip.BAR_H)
+	var map := _open()
+	var army := _army(map)
+	var entry: Dictionary = map.orders.mend_entry(army.id)
+	var glance: Dictionary = map.orders.mend_glance(army.id)
+	assert_eq(int(glance.total), int(entry.total), "the glance is the forecast's total")
+	assert_eq(String(glance.text), "+%d hp next turn" % int(entry.total), "in words")
+	map.army_view.open()
+	var row: Control = map.army_view.panel.list.get_node_or_null(NodePath("Row_%s" % army.id.validate_node_name()))
+	var label := row.find_child("Mend", true, false) as Label
+	assert_true(label != null and label.text == String(glance.text), "the army's row in the Armies panel says it: %s" % (label.text if label else "no label"))
+	var to := String(map.state.find_province(army.location).neighbors[0])
+	map.queue_move(army.id, to)
+	var marching: Dictionary = map.orders.mend_glance(army.id)
+	assert_true(int(marching.total) < int(glance.total), "ordered to march, it mends less")
+	row = map.army_view.panel.list.get_node_or_null(NodePath("Row_%s" % army.id.validate_node_name()))
+	label = row.find_child("Mend", true, false) as Label
+	assert_eq(label.text if label != null else "", String(marching.text), "and the row follows at once: %s" % String(marching.text))
+	_close(map)
+
+
+func test_the_plate_on_the_map_wears_the_up_tick_only_while_the_army_will_mend() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true, "healing": MendData.default_rules()})
+	var army: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	army.location = s.find_faction("kingdom").capital
+	for u in army.units:
+		u.current_hp = maxi(1, u.type.hp / 2)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.overlay.refresh()
+	var plate: Control = b.overlay._army_plates[army.id]
+	assert_eq(int(plate.get_meta("mends", 0)), int(map.orders.mend_entry(army.id).total), "resting wounded: the plate carries the forecast's gain")
+	assert_true(int(plate.get_meta("mends", 0)) > 0, "which is more than nothing, so the up-tick is drawn")
+	assert_true(String(plate.tooltip_text).contains(String(map.orders.mend_glance(army.id).text)), "and its hover says how much")
+	map.queue_move(army.id, String(s.find_province(army.location).neighbors[0]))
+	b.overlay.refresh()
+	plate = b.overlay._army_plates[army.id]
+	assert_eq(int(plate.get_meta("mends", 0)), int(map.orders.mend_glance(army.id).total), "ordered to march: the plate follows the forecast")
+	for a in s.armies:
+		if a.owner != "kingdom":
+			assert_false((b.overlay._army_plates[a.id] as Control).has_meta("mends"), "a rival's plate says nothing of its healing")
+	map.free()

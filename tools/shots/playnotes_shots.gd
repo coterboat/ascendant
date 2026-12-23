@@ -268,6 +268,7 @@ func _scene_n7() -> void:
 	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
 	game.map.select_army(army.id)
 	game.map.disarm_move()
+	await _key(KEY_R)
 	await create_timer(2.0).timeout
 	await _shot("resting_bars")
 	var strip = game.map.details.find_child("UnitStrip", true, false)

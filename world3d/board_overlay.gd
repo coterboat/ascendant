@@ -1317,6 +1317,18 @@ func _build_army_plates() -> void:
 			var idle: bool = not ArmyRoster.has_orders(map.orders, a.id)
 			pc.set_meta("idle", idle)
 			pc.draw.connect(func(): ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, idle))
+			## Playtest note 7: a small green up-tick on the plate's lower corner while the army's wounded will mend by next turn
+			## (OrdersController.mend_glance, the rules' forecast with the orders as they stand); the hover says how much.
+			var mend: Dictionary = map.orders.mend_glance(a.id) if MendRules.on(st) else {"total": 0, "text": ""}
+			pc.set_meta("mends", int(mend.total))
+			if int(mend.total) > 0:
+				pc.draw.connect(func():
+					var c := Vector2(pc.size.x - 1.0, pc.size.y - 1.0)
+					var tri := PackedVector2Array([c + Vector2(0, -7), c + Vector2(6, 3), c + Vector2(-6, 3)])
+					pc.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9.5), c + Vector2(8.5, 4.5), c + Vector2(-8.5, 4.5)]), UiPalette.KEYLINE_INK)
+					pc.draw_colored_polygon(tri, UiPalette.POSITIVE))
+			if not String(mend.text).is_empty():
+				pc.tooltip_text = pc.tooltip_text + "\n\n" + ("Its wounded: %s." % String(mend.text))
 			# after the facts: a plate's hover leads with its fighters, then says whether the army has its orders
 			var facts := plate_facts(a)
 			pc.tooltip_text = facts + (IDLE_TIP if idle else ORDERED_TIP) + "\n\n" + pc.tooltip_text.substr(facts.length())
@@ -1476,7 +1488,7 @@ func _orders_sig(map: Control) -> String:
 	for a in map.state.armies:
 		if a.owner == String(map.viewing_faction_id) and ArmyRoster.has_orders(map.orders, a.id):
 			out.append(a.id)
-	return ",".join(out)
+	return ",".join(out) + "|" + str(map.orders.orders().size())  # any change of orders may change who mends (note 7)
 
 
 ## Ticket 16 (12-17): "Fighters: 37 · rough strength 598" on the hover of every army plate, the same two numbers as the army card, so your army

@@ -10,8 +10,10 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
   fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 (join, leave, merge, split, on the
   commanders lane's rules when its instant-merge functions land); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
-- **One test to watch:** `tests/test_plate_anchors.gd` failed in 2 of 5 full runs here, a different plate each time, and passes every
-  time it is run by itself, also on a loaded box. Not understood yet.
+- **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
+  positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
+  seconds (0.35), so beside a full suite it could read plates in mid-move. The probe now waits until the positions read the same three
+  times running. If it goes red again, that explanation was wrong.
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -90,10 +92,17 @@ interface or its tests.
   unhurt);
 - order a march and the green goes at once; cancel it and it is back. Rivals' bars carry nothing.
 
-Picture: `7_health_next_turn.jpg` (resting, the hover, the same army ordered to march, its hover). Tested: `tests/test_mend_bars.gd` (4 new).
-Still wrong: the bars are 4 px tall, so the segment is small; there is no army-wide bar or "+15 next turn" on the map's plates or in the
-Armies panel (the card's green line, the harvest lane's, says the army's total); the unit hover under the two new lines is still the
-unit's full description, cut to 14 lines.
+**Made bigger on the director's word (12-23: "too small to be the thing he asked for"):** the unit bars are 9 px tall (they were 5) and
+next turn's part is a clearly lighter green with the notch (the hatching did not read and is gone). The army says it as a whole in three
+places: the card's line ("Mends 15 hit points by next turn. Resting in your fort at Crownkeep: each wounded fighter mends 10% of its
+full health." or "No healing: It marches this turn, so it doesn't rest."; the line is the harvest lane's, reworded), its row in the
+Armies panel ("+15 hp next turn" in green, "no healing" in grey), and a small green up-tick on the lower corner of its plate on the
+map, with the amount in the plate's hover. All from `OrdersController.mend_glance`, the same forecast. Harvest's lower rates
+(9b990b4: a tenth a turn in your own fort) are merged, so the sentence in the picture is the game's.
+
+Picture: `7_health_next_turn.jpg` (card, map plate and panel: resting, then the same army ordered to march). Tested:
+`tests/test_mend_bars.gd` (6). Still wrong: the unit hover under the two new lines is still the unit's full description, cut to 14
+lines; the up-tick is small; no figure for the realm as a whole.
 
 ## Note 9: a captured fort cannot recruit at once
 

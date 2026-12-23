@@ -10,7 +10,7 @@ extends HFlowContainer
 ##
 ## Only for an army the viewer sees exactly: a rival's stand-in under fog has no true fighters, so it never gets a strip.
 
-const BAR_H := 5.0
+const BAR_H := 9.0  ## playtest note 7 (12-23): tall enough to carry next turn's segment (it was 5)
 const BAR_GAP := 2.0
 const GAP := 4
 
@@ -40,8 +40,8 @@ static func make(state: GameState, army: Army, portrait: Vector2 = Vector2(40, 4
 
 ## Playtest note 7 (12-22): shows next turn's healing on the strip's bars from `entry`, one army's entry of MendRules.forecast (the
 ## rules' own forecast with the orders as they stand; OrdersController.mend_entry). Each fighter's bar keeps its solid part and gains a
-## lighter, hatched segment with a notch at its end, up to where it will be when the next turn begins; a fighter that will lose hit
-## points (a guttering flame, a curse) gets a hatched red one back from the end of its bar. Nothing is drawn for an army that fights
+## clearly lighter segment with a notch at its end, up to where it will be when the next turn begins; a fighter that will lose hit
+## points (a guttering flame, a curse) gets a dark, red-edged one back from the end of its bar. Nothing is drawn for an army that fights
 ## this turn (the forecast is then only what it would get unhurt). Each chip's hover gains one line: "26/58 hp · +14 next turn", and
 ## the forecast's own sentence for why, or why not. {} clears it.
 func show_mending(entry: Dictionary) -> void:
@@ -226,18 +226,16 @@ class Chip extends Control:
 		draw_rect(Rect2(inner.position, Vector2(inner.size.x * f, inner.size.y)), colour)
 		if heal == 0:
 			return
-		# Note 7: next turn's part, lighter and hatched, with a notch at its end: read by its pattern and its edge, not by colour alone
+		# Note 7: next turn's part, with a notch at its end: read by its edge as well as its colour
 		var nf := next_fraction()
 		var a := inner.position.x + inner.size.x * minf(f, nf)
 		var b := inner.position.x + inner.size.x * maxf(f, nf)
 		var seg := Rect2(a, inner.position.y, maxf(b - a, 2.0), inner.size.y)
-		var tint: Color = UiPalette.POSITIVE if heal > 0 else UiPalette.NEGATIVE
-		draw_rect(seg, Color(tint.lightened(0.45), 0.55) if heal > 0 else Color(UiPalette.KEYLINE_INK, 0.55))
-		var x := seg.position.x - seg.size.y
-		while x < seg.end.x:
-			var p0 := Vector2(maxf(x, seg.position.x), seg.end.y - (maxf(x, seg.position.x) - x))
-			var p1 := Vector2(minf(x + seg.size.y, seg.end.x), seg.position.y + (x + seg.size.y - minf(x + seg.size.y, seg.end.x)))
-			draw_line(p0, p1, tint, 1.0)
-			x += 3.0
+		# a gain is a clearly lighter green beside the solid part; a loss is the dark of the empty bar with a red edge
+		if heal > 0:
+			draw_rect(seg, UiPalette.POSITIVE.lightened(0.55))
+		else:
+			draw_rect(seg, Color(UiPalette.KEYLINE_INK, 0.7))
+			draw_rect(seg, UiPalette.NEGATIVE, false, 1.0)
 		var notch := seg.end.x if heal > 0 else seg.position.x
 		draw_line(Vector2(notch, bar.position.y - 2.0), Vector2(notch, bar.end.y + 2.0), UiPalette.TEXT_PRIMARY, 1.5)

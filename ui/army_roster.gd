@@ -71,6 +71,7 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 			"orders": mine,
 			"order_text": ", ".join(texts) if not texts.is_empty() else NO_ORDERS,
 			"idle": mine.is_empty(),
+			"mend": orders.mend_glance(a.id) if orders != null and MendRules.on(board) else {"total": 0, "text": "", "why": ""},  # note 7
 			"note": _siege_note(board, a),
 		})
 	# The ruler's army first, then by army number. Never by orders: a row that moved when its army was given a march would slide

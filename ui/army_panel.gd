@@ -225,6 +225,14 @@ func _row(r: Dictionary) -> Control:
 	under.add_child(icon)
 	under.move_child(icon, 1)
 	under.add_theme_constant_override("separation", 4)
+	var mend: Dictionary = r.get("mend", {})
+	if not String(mend.get("text", "")).is_empty():  # playtest note 7: what the army's wounded get back by next turn, or that they get nothing
+		var heal := _label("Mend", String(mend.text), UiPalette.TYPE_SMALL, UiPalette.POSITIVE if int(mend.get("total", 0)) > 0 else
+			(UiPalette.NEGATIVE.lightened(0.25) if int(mend.get("total", 0)) < 0 else UiPalette.TEXT_SECONDARY))
+		heal.autowrap_mode = TextServer.AUTOWRAP_OFF
+		lines.add_child(heal)
+		if not String(mend.get("why", "")).is_empty():
+			b.tooltip_text += "\n\n" + TooltipText.wrap_text(String(mend.why))
 	return row
 
 

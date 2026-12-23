@@ -781,6 +781,27 @@ func mend_forecast() -> Dictionary:
 	return _mend
 
 
+## An army's healing in a few words, for a list or a plate: {"total": hit points it gains by next turn (negative: loses), "text": "+15 hp
+## next turn" | "-3 hp next turn" | "no healing" (somebody is hurt and nothing mends) | "" (nobody is hurt, or it fights this turn so
+## nothing honest can be said), "why": the forecast's own sentence}.
+func mend_glance(army_id: String) -> Dictionary:
+	var e := mend_entry(army_id)
+	if e.is_empty():
+		return {"total": 0, "text": "", "why": ""}
+	var hurt: bool = (e.fighters as Array).any(func(f): return int(f.before) < int(f.max))
+	var total := int(e.total)
+	var text := ""
+	if bool(e.battle):
+		text = ""
+	elif total > 0:
+		text = "+%d hp next turn" % total
+	elif total < 0:
+		text = "%d hp next turn" % total
+	elif hurt:
+		text = "no healing"
+	return {"total": 0 if bool(e.battle) else total, "text": text, "why": String(e.why)}
+
+
 func mend_entry(army_id: String) -> Dictionary:
 	return mend_forecast().get(army_id, {})
 
