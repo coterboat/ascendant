@@ -17,9 +17,9 @@ researched minus the spells. By turn 15, everything was researched, and I was ju
 - **Bench it:** `ASCENDANT_PACE=standard` (or `quick`, `long`). `tools/autoplay/bench.sh` plays Standard unless told. For the pace's own
   measures: `godot --headless --path . -s tools/autoplay/pace_trace.gd -- --games 120 --pace standard --jsonl OUT.jsonl`, then
   `python3 tools/autoplay/pace_report.py LABEL OUT.jsonl`.
-- **Suite:** full run on the merged tree (daf79ba): 2,717 passed, 7 failed, all seven in three files that pin the new game screen's
-  config and met the new "pace" key. Fixed, and at head those three and every file that touches the new game screen or the pace
-  (44 files, 624 tests) pass. Compile check: 0 failed.
+- **Suite:** 2,724 passed, 0 failed (all 247 files), run on 34f8305; only this log, bench rows and one tool line changed after it.
+  Compile check: 696 scripts, 0 failed, after taking the province-defense lane's own later fix to `tools/autoplay/defense_trace.gd`
+  (it did not parse as first pushed).
 - **Open:** For Alex 2, 3 and 7. Long has no duels and only a short bench.
 
 ## For Alex
