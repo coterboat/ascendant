@@ -130,6 +130,11 @@ of a new game, a new event type, a new row of the faction audit), so every one w
 | the same **after** the retune (89d41cb6's rules) | Crown v Clans: Crown **45%** (27 of 60). Crown v Candlewake: Crown **65%** (39 of 60). Clans v Candlewake: Clans **63%** (38 of 60). 0 problems | Crown-Clans is in the 40-60 band; **the Candlewake now lose both their duels at about 64%**. The commanders lane's own bench read 52 and 60 on those two; the seeds and seat rotation differ |
 | Highnoon, Varied neutrals, hired commanders on, land win on, 60 games (ab5dbedd) | Crown 40 / Clans 42 / Candlewake 18; median 31 turns, decided turn 21, rival battles 11 a game, quiet last-third turns 39%, 0 problems | against the pace lane's row without commanders (53 / 15 / 32, decided 17): commanders move about 27 points to the Clans there |
 
+**Duels at 120 a pairing, played by the pace lane on this branch at ab217c77** (the current code; commanders on): Crown v Clans: Crown
+40%; Crown v Candlewake: Crown 55% (67% sitting first, 42% second); Clans v Candlewake: Clans 63%. 0 problems. With twice the games
+the Crown-Candlewake duel reads in band (the 60-game row above read 65%), and the faction on top in duels is the Clans (60% and 63%).
+Rows on that lane's branch, `docs/bench-1222/pace/play-branch-duels/`.
+
 **The 120-game row of the first brief, played by the pace lane on this branch at 89d41cb6** (hired commanders on, Free Holds, Standard):
 Noonfork Crown 36.7 / Clans 28.3 / Candlewake 32.5, median 25 turns, decided 16; Highnoon 40.8 / 30.0 / 29.2, median 31, decided 20.5;
 pooled 240 games 38.8 / 29.2 / 30.8, 0 problems. Its rows are on that lane's branch (`docs/bench-1222/pace/play-branch-120/`).
