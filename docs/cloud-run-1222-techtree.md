@@ -42,8 +42,7 @@ save, replay and fixture plays today's tree. From the command line: `-- --deep-r
 `ASCENDANT_RESEARCH=deep`, or `research_trace.gd -- --deep`.
 
 **One faction at a time.** A faction with a row in `DeepPathData.TREES` researches its deep tree in a deep game; a faction
-without one plays today's path and Magic tab in the same game. Built so far: **the Aurel Crown and the Thornmane Clans**.
-The Candlewake play today's tree in a deep game until theirs is built (their rows are in the design note).
+without one plays today's path and Magic tab in the same game. Built: **all three**, the Aurel Crown first, then the Thornmane Clans, then the Candlewake (each its own commit).
 
 **How it sits beside today's tree.** A deep node has its own id (`d_crown_...`) and may *grant* nodes of today's tree: the deep
 Oath of the Dawn grants today's `crown_oath_dawn`, Dawn Chapels grants `sunlance`, Celestial Host grants `crown_celestial_host`.
@@ -60,7 +59,7 @@ does. On a deep tree today's nodes cannot be bought ("Sunlance comes with Dawn C
 - The computer: `AIPaths.choose_road`, `deep_sequence`, `deep_order_for`; `AIPlayer._plan_research`.
 - Screens: `ResearchPanel._deep_tree` and `_deep_card`, `PathView.deep_rows`, the new game screen's `research_picker`.
 - Codex: "Research: Deep" and a page a road (`road_crown_dawn` ...).
-- Tests: `tests/test_deep_research.gd` (22).
+- Tests: `tests/test_deep_research.gd` (24).
 - Pictures of the panel: `tools/shots/deep_research_shots.gd` makes `panel_1_unsworn.jpg` and `panel_2_iron_crown.jpg` (staged
   states, the panel alone). What is still wrong in them: a card's short line is cut where it is long ("Sunspears, Seraph");
   the cards have no art yet; the Magic tab is still there and its eight cards all read "comes with ..." (it should become
@@ -103,7 +102,31 @@ except where a row waits on another lane (marked there).
 | The High Moot | Iron Discipline's rule | every commander recruits where it stands |
 | The Hundred Banners | commanders cost half; keeps and citadels take 2 more recruits | commanders lane |
 
-Four Clans nodes and two Crown nodes give a mandate's rule by research (free to a ruler who already holds the mandate). That was
+**The Candlewake as built, where they differ from the design note.**
+
+| node | built tonight | the design's, not built |
+|---|---|---|
+| the Dead Remember (their own source) | 1 research for every province of theirs in Deep Wake (the capital starts there) | as designed |
+| Re-pouring | wounded heal a fifth a turn in a harbour | as designed |
+| Corpse-Candles | every fort takes 1 more recruit | upkeep (harvest lane): the risen cost none |
+| Pallbearers | a Lamplighter costs 10 less, hired at a palisade | commanders lane |
+| Window-Lights | your land sees two provinces out | "sees out of the Wake" only |
+| Lych-Ways | the dead rise every 3 turns where they rise | as designed |
+| Grave-Gleaning | every Harvest raises one more (the Swelling's rule) | "a Lamplighter's army raises one after a win over a rival's four or more" |
+| Oath of the Procession | Tallow Levy's rule: Wickwardens cost 5 | Death-Duty: one rises when land reaches the Wake-Line |
+| The Long Procession | candlebeasts poured on the Wake-Line | as designed |
+| Nothing Wasted | Kindling's rule: new armies start at flame 2 | half a destroyed army rises at the capital |
+| Lamp-Posts | captured land is a harbour for 2 turns (games with forts) | as designed |
+| Wick-Trimmers | an army led by a commander keeps its flame on an idle turn | "never below flame 1" |
+| Oath of the Lamp | King's Roads' rule: two provinces through your own land | harbour to harbour |
+| The Beacon Chain | land next to a fort of yours is a harbour | as designed |
+| The Noon That Never Ended | all your land is a harbour | as designed |
+
+A caution kept in view: the benches say the Candlewake gain from anything that makes a win cheap or a flame safe. Grave-Gleaning
+as built is the Swelling's rule without its conditions, and Wick-Trimmers as built is stronger than designed. Both are the
+first numbers to cut if the Candlewake run over 42%.
+
+Four Clans nodes, three Candlewake nodes and two Crown nodes give a mandate's rule by research (free to a ruler who already holds the mandate). That was
 the quick way to give a node a real verb tonight; it is also a design question (For Alex 8 in the note).
 
 **Known gaps in the build.**

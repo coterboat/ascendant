@@ -32,6 +32,7 @@ def main():
                + (f" (first: {next(g['first_problem'] for g in games if g['first_problem'])})" if any(g['first_problem'] for g in games) else "") + ".")
     out += ["", "| | wins | tree (list price) | winner: spent / share of tree / nodes | every seat: spent / share / nodes | research gained (winner / seat) | paths taken | battles a game (rivals / Free Holds) |",
             "|---|---|---|---|---|---|---|---|"]
+    path_notes = []
     per_node = collections.defaultdict(lambda: collections.defaultdict(list))
     orders = collections.defaultdict(collections.Counter)
     for fid in NAMES:
@@ -42,8 +43,11 @@ def main():
         def cell(sel):
             if not sel:
                 return "none"
-            return f"{med([r['spent'] for _, r in sel]):.0f} / {100 * med([r['spent'] / max(1, r['tree']) for _, r in sel]):.0f}% / {med([len(r['nodes']) for _, r in sel]):.0f}"
+            # "own_nodes": the nodes it bought (on a deep tree, without today's nodes that came with them)
+            return f"{med([r['spent'] for _, r in sel]):.0f} / {100 * med([r['spent'] / max(1, r['tree']) for _, r in sel]):.0f}% / {med([r.get('own_nodes', len(r['nodes'])) for _, r in sel]):.0f}"
         paths = collections.Counter(r["path"] or "(none)" for _, r in rows)
+        won_paths = collections.Counter(r["path"] or "(none)" for _, r in won)
+        path_notes.append(f"- {NAMES[fid]}, wins by path: " + ", ".join(f"{k} {won_paths[k]} of {v}" for k, v in paths.most_common()))
         out.append(f"| {NAMES[fid]} | {wins[fid]} ({100 * wins[fid] / n:.1f}%) | {tree:.0f} | {cell(won)} | {cell(rows)} | "
                    f"{med([r['gained'] for _, r in won]):.0f} / {med([r['gained'] for _, r in rows]):.0f} | "
                    f"{', '.join(f'{k} {v}' for k, v in paths.most_common())} | "
@@ -52,6 +56,7 @@ def main():
             for i, (nid, turn) in enumerate(r["nodes"]):
                 per_node[fid][nid].append((i + 1, turn))
             orders[fid][" > ".join(nid for nid, _ in r["nodes"][:4])] += 1
+    out += [""] + path_notes
     out += ["", "## Research a turn (winner, median)", "", "| turn | rate | gained so far |", "|---|---|---|"]
     for t in (1, 5, 10, 15, 20, 25, 30, 35, 40):
         rates, sums = [], []
