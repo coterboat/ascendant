@@ -15,6 +15,7 @@ sort of random map generation mechanics would look like."
   use the new game screen or the generator were run again on the final tree: 438 passed, 0 failed. Compile check 762 scripts, 0 failed.
   **Final tree (cfb3e92, the Noonmarks moved and the large wheel thinned): the whole suite, one clean run, 2,952 passed, 0 failed,
   271 files.** After it only this log and pictures 16-19 changed.
+- **For Alex (12-23): how the factions line up on 180 generated lands** is its own section near the end: Candlewake behind (20%), Crown 42%, Clans 36%; seats even.
 - **Earlier (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
 - **State:** built, playable, pushed, **off by default**. As a rule it does what was asked: with the new neutrals games of three run a
   little longer (median 27 turns on Noonfork, 25 today), the first Noonmark's guard is broken around turn 17 and never by turn 8 there, and
@@ -606,7 +607,7 @@ on every land, which is the point of making one part and repeating it.
 - **The games are longer, as asked:** a game of three runs a median 32.5 turns on a medium land and 38.5 on a large one (25-27
   on Noonfork), and two of thirty large games were still going at the bench's 60-turn cap.
 - **The first Noonmark** falls at a median turn 13 (medium) and 14 (large); by turn 8 in 1 and 2 games of 30.
-- **Not mine to fix, but new: on bigger new lands the factions change places.** The Clans, lowest on every fixed map, win 43% of
+- **(Superseded by the 60-land row in "For Alex: how the factions line up": this lead did not hold.)** Not mine to fix, but new: on bigger new lands the factions change places. The Clans, lowest on every fixed map, win 43% of
   games of three on large lands and beat both others one on one (61-63% against the Crown, 63-74% against the Candlewake); the
   Crown wins 20% of games of three on large lands. Thirty games a row: a lead, not a finding.
 - Reports: `docs/bench-1222/neutrals/new-lands-medium-three.md`, `-large-three.md`, `-medium-duels.md`, `-large-duels.md`.
@@ -660,6 +661,103 @@ pay it at turns 10 and 20; read with `tools/autoplay/landmark_stats.py`). Report
   The Clans take the fewest of every landmark, their own included, and hold less at turn 20 than at turn 10.
 - With landmarks off the same shape shows in the Noonmarks alone: held at turn 20 by the Crown in 25 games, the Candlewake 19, the Clans 6.
 - **Not fixed, as told.** What I would try first if asked: nothing on the landmarks; this is the Clans not expanding after turn 4, which the provdef and faction lanes already have.
+
+## 12-23, for Alex: how the factions line up on generated lands (one run, no tuning)
+
+Alex asked to "see how the factions line up" on "multiple randomly generated maps". One run on `claude/ascendant-play-1222` at
+51d9429 (it has this lane's final generator), in a local worktree, nothing pushed there. Games of three, every game on a land
+made from its own seed (seeds 1-60 a size, so 180 different lands), each of the six seat orders ten times a size. As a new game
+starts: hired commanders on, Standard pace, Free Holds (the classic neutrals: no Noonmarks, no landmarks), mending as shipped;
+win by land on, as in the earlier rows. Rows and reports: `docs/bench-1222/neutrals/lineup-play-51d9429/` (read with
+`tools/autoplay/lineup.py`). "Provinces after turn 20" is over the games still going then, a faction already out counting as 0.
+
+### small: 60 games
+
+| faction | wins | share | 95% range | out first | provinces after turn 10 | after turn 20 |
+|---|---|---|---|---|---|---|
+| Crown | 18 | 30% | 20-43% | 13 | 5.8 | 6.0 |
+| Clans | 28 | 47% | 35-59% | 13 | 5.9 | 5.9 |
+| Candlewake | 12 | 20% | 12-32% | 13 | 5.4 | 7.0 |
+
+- Wins by seat: 17 / 21 / 20. Draws 0. Unfinished at the cap: 2.
+- Median length 24.0 turns (all games; shortest 11, longest 60). Won by land: 51.
+- Games that reached turn 10: 60; turn 20: 41.
+- Problems: 0 rule violations, 0 errors.
+
+### medium: 60 games
+
+| faction | wins | share | 95% range | out first | provinces after turn 10 | after turn 20 |
+|---|---|---|---|---|---|---|
+| Crown | 29 | 48% | 36-61% | 10 | 6.5 | 8.5 |
+| Clans | 18 | 30% | 20-43% | 19 | 7.7 | 7.8 |
+| Candlewake | 11 | 18% | 11-30% | 18 | 6.4 | 6.8 |
+
+- Wins by seat: 21 / 18 / 19. Draws 1. Unfinished at the cap: 1.
+- Median length 29.0 turns (all games; shortest 15, longest 60). Won by land: 43.
+- Games that reached turn 10: 60; turn 20: 48.
+- Problems: 0 rule violations, 0 errors.
+
+### large: 60 games
+
+| faction | wins | share | 95% range | out first | provinces after turn 10 | after turn 20 |
+|---|---|---|---|---|---|---|
+| Crown | 28 | 47% | 35-59% | 14 | 8.3 | 11.5 |
+| Clans | 18 | 30% | 20-43% | 21 | 7.6 | 8.0 |
+| Candlewake | 13 | 22% | 13-34% | 19 | 7.5 | 8.3 |
+
+- Wins by seat: 18 / 20 / 21. Draws 0. Unfinished at the cap: 1.
+- Median length 27.0 turns (all games; shortest 13, longest 60). Won by land: 44.
+- Games that reached turn 10: 60; turn 20: 52.
+- Problems: 0 rule violations, 0 errors.
+
+### pooled: 180 games
+
+| faction | wins | share | 95% range | out first | provinces after turn 10 | after turn 20 |
+|---|---|---|---|---|---|---|
+| Crown | 75 | 42% | 35-49% | 37 | 6.9 | 8.8 |
+| Clans | 64 | 36% | 29-43% | 53 | 7.1 | 7.3 |
+| Candlewake | 36 | 20% | 15-26% | 50 | 6.4 | 7.4 |
+
+- Wins by seat: 56 / 59 / 60. Draws 1. Unfinished at the cap: 4.
+- Median length 27.0 turns (all games; shortest 11, longest 60). Won by land: 138.
+- Games that reached turn 10: 180; turn 20: 141.
+- Problems: 0 rule violations, 0 errors.
+
+### Duels on medium lands, 60 a pairing (30 lands a pairing, each played from both seats; seeds 1-30, 31-60, 61-90)
+
+| pairing | decisive | first-named wins | 95% range | median turns | problems |
+|---|---|---|---|---|---|
+| Crown against Clans | 60 | Crown 23 (38%) | 27-51% | 20 | 0 |
+| Crown against Candlewake | 59 (1 draw) | Crown 40 (68%) | 55-78% | 24 | 0 |
+| Clans against Candlewake | 59 (1 at the cap) | Clans 36 (61%) | 48-72% | 21 | 0 |
+
+The first seat won 81 of 178 decisive duels (46%).
+
+### What this shows, and what 60 cannot
+
+- **A share of 60 games is good to about 12 points either way.** So a single size's row can tell 20% from 45%, and cannot tell
+  30% from 40%. Pooled, 180 games are good to about 7 points.
+- **The Candlewake are behind on generated lands, and that is solid:** 20% of 180 games of three (range 15-26%, a fair share
+  is 33%), under a third at every size, and they lose both duels (32% to the Crown, 39% to the Clans; both ranges clear of half
+  or touching it).
+- **The Crown beats the Candlewake one on one (68%, range 55-78%)** and loses to the Clans one on one (38%, range 27-51%: likely,
+  not certain; the range reaches past half).
+- **Crown against Clans in games of three depends on the size, as far as 60 can say:** on small lands the Clans win 47% and the
+  Crown 30%; on medium and large the Crown wins 47-48% and the Clans 30%. Each of those ranges overlaps the other's, so the
+  flip between small and bigger lands is a lead, not a finding. Pooled they are 42% and 36%, which 180 games cannot separate.
+- **My earlier lead does not hold.** Thirty games on large lands with the Varied neutrals had the Clans at 43% and the Crown at
+  20%. Here, with Free Holds and twice the games, large lands are Crown 47%, Clans 30%. Different neutrals and a later commit, so
+  the two rows are not the same experiment; but nobody should repeat "the Clans lead on big lands" from the first one.
+- **The Clans stop growing; the others do not.** After turn 10 the Clans hold as much land as anyone (7.1 provinces pooled, the
+  Crown 6.9, the Candlewake 6.4). After turn 20 they hold 7.3; the Crown 8.8 and the Candlewake 7.4. On large lands it is the
+  starkest: Clans 7.6 then 8.0, Crown 8.3 then 11.5. They also go out first most often (53 games of 180; Crown 37).
+- **Seats are even:** 56 / 59 / 60 wins over 180 games. The lands are not favouring a chair.
+- **Length:** median 24 turns on small, 29 on medium, 27 on large. With Free Holds a bigger land does not make a much longer
+  game between computers (138 of 180 end by land); the 38-turn large games of the earlier row were with Varied neutrals, whose
+  guarded Noonmarks slow the land race. 4 of 180 were unfinished at the 60-turn cap.
+- **No rule problems** in 180 games of three and 180 duels.
+- **What this cannot show:** anything about people playing; anything about Varied or Landmarks on these lands (not in this run);
+  whether a difference of under about 12 points at one size is real; or why. It is computers at Normal against each other.
 
 ## The design as it was sent (12-23; what was built of it is the section above)
 
