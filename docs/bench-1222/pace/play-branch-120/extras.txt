@@ -1,0 +1,27 @@
+## noonfork.jsonl.gz 120 games
+  Crown 44 wins 36.7% (95% range 29-46)
+  Clans 34 wins 28.3% (95% range 21-37)
+  Candlewake 39 wins 32.5% (95% range 25-41)
+  turn-12 land leader wins 53% of 115
+  income a province t10: Crown 11.5 (5.6 held); Clans 8.7 (3.9 held); Candlewake 8.3 (6.6 held)
+  income a province t20: Crown 11.3 (5.8 held); Clans 8.7 (5.8 held); Candlewake 8.7 (6.0 held)
+  all armies together (median): Crown peak 900.5 gold / 57 bodies, at t20 694.5; Clans peak 762.5 gold / 59 bodies, at t20 604.5; Candlewake peak 805 gold / 79.5 bodies, at t20 719
+  noonfork.jsonl.gz      120 games | Crown 37%, Clans 28%, Candlewake 32% | median 25 turns, decided 16, 3 at the cap | rival battles 6 a game | quiet last-third turns 52% | problems 0
+## highnoon.jsonl.gz 120 games
+  Crown 49 wins 40.8% (95% range 32-50)
+  Clans 36 wins 30.0% (95% range 23-39)
+  Candlewake 35 wins 29.2% (95% range 22-38)
+  turn-12 land leader wins 42% of 120
+  income a province t10: Crown 10.7 (6.6 held); Clans 8.0 (6.6 held); Candlewake 8.1 (6.3 held)
+  income a province t20: Crown 11.1 (8.6 held); Clans 8.5 (6.9 held); Candlewake 8.6 (7.7 held)
+  all armies together (median): Crown peak 1451.5 gold / 89 bodies, at t20 694; Clans peak 994.5 gold / 85.5 bodies, at t20 591; Candlewake peak 1193 gold / 125 bodies, at t20 703
+  highnoon.jsonl.gz      120 games | Crown 41% (out, could be luck), Clans 30%, Candlewake 29% | median 31 turns, decided 20.5, 0 at the cap | rival battles 10 a game | quiet last-third turns 41% | problems 0
+## pooled 240 games
+  Crown 93 wins 38.8% (95% range 33-45)
+  Clans 70 wins 29.2% (95% range 24-35)
+  Candlewake 74 wins 30.8% (95% range 25-37)
+  turn-12 land leader wins 47% of 235
+  income a province t10: Crown 11.1 (6.1 held); Clans 8.3 (5.3 held); Candlewake 8.2 (6.5 held)
+  income a province t20: Crown 11.2 (7.3 held); Clans 8.5 (6.4 held); Candlewake 8.6 (7.0 held)
+  all armies together (median): Crown peak 1109 gold / 73 bodies, at t20 694; Clans peak 842 gold / 68 bodies, at t20 595; Candlewake peak 1013.5 gold / 99 bodies, at t20 706
+  pooled                 240 games | Crown 39%, Clans 29%, Candlewake 31% | median 28 turns, decided 18, 3 at the cap | rival battles 8 a game | quiet last-third turns 46% | problems 0

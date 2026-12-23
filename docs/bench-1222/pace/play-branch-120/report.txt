@@ -1,0 +1,6 @@
+# balance check: the play branch 89d41cb6 as a new game starts, 120 a map
+code 3c52e326f857, rules: ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard, 4 processes
+noonfork               120 games | Crown 37%, Clans 28%, Candlewake 32% | median 25 turns, decided 16, 3 at the cap | rival battles 6 a game | quiet last-third turns 52% | problems 0
+highnoon               120 games | Crown 41% (out, could be luck), Clans 30%, Candlewake 29% | median 31 turns, decided 20.5, 0 at the cap | rival battles 10 a game | quiet last-third turns 41% | problems 0
+pooled (2 maps)        240 games | Crown 39%, Clans 29%, Candlewake 31% | median 28 turns, decided 18, 3 at the cap | rival battles 8 a game | quiet last-third turns 46% | problems 0
+cost: 37.2 minutes on the clock now; the games took 130.1 process-minutes when they were played (noonfork 21 s a game, highnoon 44 s a game)

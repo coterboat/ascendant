@@ -388,6 +388,32 @@ Free Holds. 30 games a map, 10 minutes. Rows: `docs/bench-1222/pace/play-branch-
 - **It is a longer, later game than this lane's baseline:** Highnoon is decided on turn 23 here (17 on my tree) and Noonfork on
   turn 18 (15), with more fights between rivals (8 and 13 a game against 5 and 11). One game of 60 reached the turn cap.
 
+### The 120-game row on the integration head: are the Candlewake really low?
+
+`claude/ascendant-play-1222` at 89d41cb6 (the Clans' commanders back at their design prices), in a local worktree, nothing pushed to
+it, as a new game starts there (`--rules "ASCENDANT_OFFICERS=1"`, Free Holds). The head moved to c11f5722 while this ran; the row is
+of 89d41cb6. 240 games, 37 minutes on the clock, 130 process-minutes. Rows: `docs/bench-1222/pace/play-branch-120/`.
+
+| | Crown | Clans | Candlewake | median; decided; at the cap | rival battles; quiet late turns | the turn-12 land leader wins |
+|---|---|---|---|---|---|---|
+| Noonfork, 120 | 36.7% (29-46) | 28.3% (21-37) | 32.5% (25-41) | 25; 16; 3 | 6; 52% | 53% |
+| Highnoon, 120 | 40.8% (32-50) | 30.0% (23-39) | 29.2% (22-38) | 31; 20.5; 0 | 10; 41% | 42% |
+| **pooled, 240** | **38.8%** (33-45) | **29.2%** (24-35) | **30.8%** (25-37) | 28; 18; 3 | 8; 46% | 47% |
+
+| pooled | Crown | Clans | Candlewake |
+|---|---|---|---|
+| income a province, turn 10 (provinces held) | 11.1 (6.1) | 8.3 (5.3) | 8.2 (6.5) |
+| income a province, turn 20 | 11.2 (7.3) | 8.5 (6.4) | 8.6 (7.0) |
+| all its armies together at their largest: gold, bodies (median game) | 1,109; 73 | 842; 68 | 1,014; 99 |
+| on Highnoon alone | 1,452; 89 | 995; 86 | 1,193; 125 |
+
+- **The Candlewake are not low. The 23% of 60 was luck:** 74 wins of 240, 30.8%, and inside the band on each map.
+- **Everyone is in band pooled.** The one mark outside is the Crown at 40.8% on Highnoon, a win over the edge, which 120 games
+  cannot tell from 40.
+- **The Crown still earns a third more a province** (11 against 8.3) and fields the dearest armies, and wins 39%. Gold was not it.
+- "Largest army" here is all of a faction's armies together at their peak, at recruit prices; the rows do not split armies.
+- No problems in 240 games; 3 Noonfork games reach the turn cap.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
