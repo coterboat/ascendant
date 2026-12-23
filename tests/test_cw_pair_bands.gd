@@ -108,6 +108,26 @@ func test_w3_reads_only_the_games_with_a_harvest_ruler() -> void:
 	assert_false(bool(tallow.w.W3), "no Harvest ruler, no W3 reading")
 
 
+func test_p1c_judges_each_side_of_the_candlewakes_path() -> void:
+	var rs := []
+	for i in 10:
+		var red := _game("kingdom>candlewake", i, "candlewake" if i < 5 else "kingdom", 14, [], 0, "harvest_moot", 4)
+		red["fork"] = "red_wake"
+		var gold := _game("beasts>candlewake", i, "candlewake" if i < 8 else "beasts", 14, [], 0, "ninth_chandlers_vigil")
+		gold["fork"] = "golden_wake"
+		rs.append_array([red, gold])
+	rs.append(_game("kingdom>candlewake", 11, "kingdom", 14))  # saved before the fork was kept: counts for neither
+	var f := PairMatrix.forks(rs)
+	assert_eq(f.keys().size(), 2)
+	assert_eq([f.red_wake.wins, f.red_wake.decisive, f.red_wake.ok], [5, 10, true])
+	assert_eq([f.golden_wake.wins, f.golden_wake.decisive, f.golden_wake.ok], [8, 10, false], "80% is outside 40-60%")
+	assert_eq(f.red_wake.w3, 0.2, "4 of the 20 regulars it gained")
+	assert_eq(f.golden_wake.w3, -1.0, "Mother Tallow has no Harvest to read")
+	var md := PairMatrix.to_markdown(PairMatrix.judge(rs))
+	assert_true(md.contains("**P1c**") and md.contains("80%") and md.contains("band 20-30%"), md)
+	assert_false(PairMatrix.to_markdown(PairMatrix.judge(rs.slice(20))).contains("P1c"), "nothing to say of older results")
+
+
 func test_a_candlewake_game_logs_what_the_bands_read() -> void:
 	var cell: Dictionary = PairMatrix.plan().filter(func(c): return String(c.id) == "candlewake>kingdom")[0]
 	var r: Dictionary = PairMatrix.play_cell(cell, [1], 4)[0]

@@ -243,3 +243,12 @@ func test_the_victory_screen_names_the_candlewake_and_the_long_vigil() -> void:
 		"without a game the capital keeps its name")
 	assert_true(screen2.province_labels()[0].text.begins_with("Candlewake: "), "named without a game too: %s" % screen2.province_labels()[0].text)
 	_free(screen2)
+
+
+## CW-7's lookups, brought over from cw-7-screens on 12-22: the Candlewake's mage and summons live in MagicData's PREVIEW_ tables, and the
+## art asks which faction a unit is of before it looks for a picture.
+func test_the_art_knows_the_candlewakes_mage_and_summons() -> void:
+	for id in MagicData.PREVIEW_SUMMONS:
+		assert_eq(Art.unit_faction(String(id)), "candlewake", String(id))
+	assert_eq(Art.unit_faction(String(MagicData.PREVIEW_MAGES.candlewake.id)), "candlewake")
+	assert_eq(Art.unit_faction(String(MagicData.MAGES.kingdom.id)), "kingdom", "the shipped ones as before")
