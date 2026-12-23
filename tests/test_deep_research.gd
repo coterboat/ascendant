@@ -765,3 +765,43 @@ func test_the_crowns_gold_for_land_tapers_on_a_deep_tree() -> void:
 		for part in AscensionRules.income_parts(today, p):
 			paid_today += int(part.value)
 	assert_eq(paid_today, 2 * n, "today's tree pays as it always did")
+
+
+func test_the_panel_shows_the_oath_track_what_is_held_the_three_steps_and_the_next_deed() -> void:
+	assert_eq(DeepResearch.oath_column(_state(), CROWN), {}, "a single-currency deep game has no Oath track to show")
+	var s := _with(_tracks(), [_id("Remount Stables")])
+	var bare := DeepResearch.oath_column(s, CROWN)
+	assert_eq(bare.steps.map(func(st): return String(st.line)), ["Oath · 10", "Becoming · 14", "Height · 30"], "before a road is chosen: the steps and their prices")
+	s.find_faction(CROWN).renown = 6
+	AscensionRules.set_target(s, CROWN, _id("Oath of the Forge"))
+	var col := DeepResearch.oath_column(s, CROWN)
+	assert_eq(String(col.name), "Fealty")
+	assert_eq(int(col.held), 6)
+	assert_eq(col.steps.map(func(st): return String(st.line)), ["Oath of the Forge · 6 of 10", "Living Iron · 14", "The Iron Law · 30"])
+	assert_eq(String(col.steps[0].state), "chosen")
+	assert_eq(String(col.deed_line), "Raise a palisade: +3 Fealty", "nothing newly taken: the deed named is a palisade")
+	var taken: Province = null
+	for p in s.provinces:
+		if p.owner.is_empty() or IndependentData.is_independent(p.owner):
+			taken = p
+			break
+	taken.owner = CROWN
+	s.current_turn = 4  # turn 5 is being played; taken on turn 3, it pays at the end of turn 6
+	taken.owned_since = 3
+	assert_eq(String(DeepResearch.oath_column(s, CROWN).deed_line), "Hold %s 2 more turns: +2 Fealty" % taken.name)
+	var sworn := _with(s, [_id("Oath of the Forge")])
+	assert_eq(String(DeepResearch.oath_column(sworn, CROWN).steps[0].line), "Oath of the Forge · done")
+	var clans := DeepResearch.oath_column(s, CLANS)
+	assert_eq(String(clans.name), "Glory")
+	assert_true(String(clans.deed_line).ends_with("Glory"), "the Clans are told their own deed: %s" % String(clans.deed_line))
+	var panel := ResearchPanel.new()
+	panel.show_for(s, CROWN, [], true)
+	var band := panel.find_child("OathTrack", true, false)
+	assert_true(band != null, "the Oath track is in the panel's second column")
+	assert_eq(band.find_child("Held", true, false).text, "Fealty: 6 held")
+	assert_eq(band.find_child("Step_oath", true, false).text, "Oath of the Forge · 6 of 10")
+	assert_true(band.find_child("NextDeed", true, false).text.begins_with("Hold "))
+	assert_false(band.find_child("Held", true, false).tooltip_text.is_empty(), "how it is earned is on hover")
+	panel.show_for(_state(), CROWN, [], true)
+	assert_true(panel.find_child("OathTrack", true, false) == null, "and none in a single-currency game")
+	panel.free()
