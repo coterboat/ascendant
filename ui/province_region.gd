@@ -105,6 +105,8 @@ var fort_chip: FortChip = null
 var enchantment_badges: EnchantmentBadges = null
 ## 12-22: the dead that lie here (DeadChip), or null.
 var dead_chip: DeadChip = null
+## 12-22: the levy's level (DefenseChip), or null.
+var defense_chip: DefenseChip = null
 ## M3c S-3: true while the viewer has a Fortify order here (a dashed scaffold ghost; set_fortify_ghost).
 var fortify_ghost := false
 var ghost_marker: Control = null
@@ -206,6 +208,9 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	if enchantment_badges != null:
 		box.add_child(enchantment_badges)
 
+	defense_chip = DefenseChip.make(state, p.id, viewer, 0, codex_requested.emit)  # 12-22: the levy's level, always shown
+	if defense_chip != null:
+		box.add_child(defense_chip)
 	dead_chip = DeadChip.make(state, p.id, viewer, codex_requested.emit)  # 12-22: the dead that lie here, always shown
 	if dead_chip != null:
 		box.add_child(dead_chip)

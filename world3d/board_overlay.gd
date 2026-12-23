@@ -425,6 +425,12 @@ func _build_province_plates() -> void:
 			pl["chip"] = chip
 		elif chip != null:
 			chip.free() ## a quiet fort's level is its model's, and its walls are the detail's: no chip until it warns
+		## 12-22 (province defense): the levy's level, always shown; a raise the viewer queued shows as "2 > 3"
+		var raised := 1 if ms == st and map.orders != null and map.orders.defend_index(p.id) >= 0 else 0
+		var levy: DefenseChip = DefenseChip.make(ms, p.id, map.viewing_faction_id, raised, map.request_codex)
+		if levy != null:
+			_marks_row(pl).add_child(levy)
+			pl["defense"] = levy
 		var dead: DeadChip = DeadChip.make(ms, p.id, map.viewing_faction_id, map.request_codex) ## 12-22: the dead that lie here, always shown
 		if dead != null:
 			_marks_row(pl).add_child(dead)
@@ -522,6 +528,14 @@ func _stat(part: String, icon: String, colour: Color, text: String, tip: String,
 
 
 ## The row of marks that warn, under the name; made when the first mark comes.
+## 12-22 (province defense): the viewer queued or cancelled a raise: each plate's shield follows (MapScreen._update_defense_chips).
+func set_defense_raised(state: GameState, orders) -> void:
+	for pid in _plates:
+		var chip = _plates[pid].get("defense")
+		if chip != null and is_instance_valid(chip):
+			(chip as DefenseChip).set_raised(state, 1 if orders.defend_index(pid) >= 0 else 0)
+
+
 func _marks_row(pl: Dictionary) -> HBoxContainer:
 	var marks: HBoxContainer = pl.get("marks")
 	if marks == null:

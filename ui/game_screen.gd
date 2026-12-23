@@ -439,6 +439,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var flags := {}
 	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
+	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	for arg in args:
 		if arg.begins_with("--harvest="):
