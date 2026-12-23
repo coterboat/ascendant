@@ -14,6 +14,7 @@ signal rival_chosen(army_id: String)
 signal next_idle_pressed
 signal march_chosen(army_id: String, province_id: String)
 signal cancel_chosen(order_index: int)
+signal merge_chosen(army_id: String, into_id: String)
 signal destination_hovered(army_id: String, province_id: String)
 signal destination_left
 signal rivals_toggled(on: bool)
@@ -225,6 +226,14 @@ func _row(r: Dictionary) -> Control:
 	under.add_child(icon)
 	under.move_child(icon, 1)
 	under.add_theme_constant_override("separation", 4)
+	var mend: Dictionary = r.get("mend", {})
+	if not String(mend.get("text", "")).is_empty():  # playtest note 7: what the army's wounded get back by next turn, or that they get nothing
+		var heal := _label("Mend", String(mend.text), UiPalette.TYPE_SMALL, UiPalette.POSITIVE if int(mend.get("total", 0)) > 0 else
+			(UiPalette.NEGATIVE.lightened(0.25) if int(mend.get("total", 0)) < 0 else UiPalette.TEXT_SECONDARY))
+		heal.autowrap_mode = TextServer.AUTOWRAP_OFF
+		lines.add_child(heal)
+		if not String(mend.get("why", "")).is_empty():
+			b.tooltip_text += "\n\n" + TooltipText.wrap_text(String(mend.why))
 	return row
 
 
@@ -275,6 +284,38 @@ func _action_box(actions: Dictionary) -> Control:
 			mb.mouse_entered.connect(func(): destination_hovered.emit(army, pid))
 			mb.mouse_exited.connect(func(): destination_left.emit())
 			flow.add_child(mb)
+	for mg in actions.get("merges", []):
+		var into := String(mg.id)
+		var gb := Button.new()
+		gb.name = "Merge_%s" % into.validate_node_name()
+		gb.text = "Merge into %s · %d together" % [String(mg.name), int(mg.fighters)]
+		gb.focus_mode = Control.FOCUS_NONE
+		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gb.clip_text = true
+		gb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+		gb.tooltip_text = TooltipText.wrap_text("At once: one army of %d fighters, on the board and in this list from now. It can still march this turn, and it costs no turn. Its token in the tray takes it back." % int(mg.fighters))
+		gb.pressed.connect(func(): merge_chosen.emit(army, into))
+		box.add_child(gb)
+	var ruler: Dictionary = actions.get("ruler", {})
+	if not ruler.is_empty():  # playtest note 4: joining and leaving the ruler, in words (ArmyView._ruler_actions)
+		var said := _label("RulerLine", String(ruler.get("text", "")), UiPalette.TYPE_SMALL, UiPalette.GILT)
+		box.add_child(said)
+		for rb in ruler.get("buttons", []):
+			var jb := Button.new()
+			jb.name = "Ruler_%d" % box.get_child_count()
+			jb.text = String(rb.label)
+			jb.focus_mode = Control.FOCUS_NONE
+			jb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			jb.clip_text = true
+			jb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+			jb.tooltip_text = TooltipText.wrap_text(String(rb.get("tip", "")))
+			var who := String(rb.army)
+			var to := String(rb.get("to", ""))
+			if to.is_empty():
+				jb.pressed.connect(func(): army_chosen.emit(who))
+			else:
+				jb.pressed.connect(func(): march_chosen.emit(who, to))
+			box.add_child(jb)
 	for o in actions.get("orders", []):
 		var index := int(o.index)
 		var cb := Button.new()

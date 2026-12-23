@@ -131,9 +131,10 @@ func _build_gone() -> void:
 	var name := TurnReportText.army_name(state, target, viewing_faction_id)
 	var number := int(into.number)
 	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
-	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
-		name, number, name, RulerRules._cap(name), number],
-		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+	# Playtest note 10: merged at once, and said so. It read "merges ... when the turn ends ... it can't march on its own this turn".
+	var line := add_text("Merged into %s (order %d in your tray): they are one army now. Give %s its march and everyone goes. To keep them apart, cancel order %d from its token in the tray." % [
+		name, number, name, number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army. It shows on the board at once and costs no turn: the army they became can march this turn. The tray's token %d takes it back until you end the turn." % number),
 		UiPalette.TEXT_PRIMARY)
 	line.name = "MergedLine"
 	link_key(line, "muster")
@@ -191,6 +192,8 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
+	if mine and orders != null:
+		strip.show_mending(orders.mend_entry(a.id))  # playtest note 7: where each bar will be next turn, with the orders as they stand
 	box.add_child(strip)
 	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 
@@ -303,7 +306,7 @@ func _add_rest_line(a: Army, box: Control) -> void:
 	if f.is_empty() or not f.fighters.any(func(x): return int(x.before) < int(x.max)):
 		return
 	var n: Array = f.fighters.filter(func(x): return int(x.heal) > 0)
-	var line := add_text(String(f.why) if bool(f.battle) or n.is_empty() else "Mends %d hit points this turn. %s" % [
+	var line := add_text(("No healing: %s" % String(f.why)) if (not bool(f.battle) and n.is_empty()) else String(f.why) if bool(f.battle) else "Mends %d hit points by next turn. %s" % [
 		n.reduce(func(t, x): return t + int(x.heal), 0), f.why], "", UiPalette.POSITIVE if not bool(f.battle) and not n.is_empty() else UiPalette.TEXT_SECONDARY, box)
 	line.name = "RestLabel"
 	line.add_theme_font_size_override("font_size", 15)

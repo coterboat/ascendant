@@ -41,6 +41,11 @@ func _init() -> void:
 	name = "ProvinceCard"
 
 
+## "Recruits from turn 9": a captured fort's wait in the fewest words (the plate on the map and the card's button say the same).
+static func recruit_wait_words(wait: Dictionary) -> String:
+	return "Recruits from turn %d" % int(wait.get("from", 0))
+
+
 func _build() -> void:
 	var p: Province = state.find_province(province_id) if state else null
 	if p == null:
@@ -121,6 +126,19 @@ func _add_actions(p: Province) -> void:
 		recruit_button.button_pressed = cards.section_open("recruit")
 		recruit_button.toggled.connect(func(on: bool): cards.open_section("recruit", on))
 		actions.add_child(recruit_button)
+	# Playtest note 9 (12-22, the owner: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."): a fort
+	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
+	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.
+	var wait: Dictionary = SiegeRules.recruit_wait(state, viewing_faction_id, province_id) if can_act else {"turns": 0}
+	if int(wait.turns) > 0:
+		if recruit_button == null:
+			recruit_button = action_button("RecruitButton", "Recruit", "recruit", "", "recruit")
+			actions.add_child(recruit_button)
+		recruit_button.toggle_mode = false
+		recruit_button.disabled = true
+		recruit_button.text = recruit_wait_words(wait)
+		recruit_button.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
+		link_key(recruit_button, "empty_fort")
 	var panel := FortPanel.make(map, province_id, false, cards.section_open("fort"))
 	if panel != null:
 		fort_panel = panel

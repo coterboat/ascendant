@@ -245,7 +245,10 @@ func button_order(kind: String) -> MusterOrder:
 
 
 ## When a muster happens, in one line (the muster codex entry, F1 on any of these, has the rest).
-const WHEN := "It is an order: it happens first when the turn resolves, before any march, so a new army can be given its own move this turn."
+## Playtest notes 4 and 10 (12-22, the owner: "Merging armies should be instantaneous. You shouldn't have to waste a turn."): it is, and
+## the words said the opposite. A muster shows on the board at once and costs nobody a turn: the armies as they will be are the ones
+## you see, select and march now.
+const WHEN := "It takes effect at once: the armies as they will be are the ones you see and order now, and each can still march this turn. It costs no turn. (Its token in the tray takes it back.)"
 
 
 func _refresh_buttons() -> void:
@@ -314,10 +317,10 @@ func _refresh_buttons() -> void:
 		CodexLink.attach(b, MusterRules.CODEX, map.request_codex)  # the tooltip changed: end it with the codex line again
 
 
-## Newcomer round 6: the Merge button's words: "Merge all into the Crown's 2nd · no march": into which army, and that the army merged
-## in gives up its march this turn.
+## The Merge button's words: "Merge into the Crown's 2nd · they march as one": into which army, and (playtest note 10) that nothing
+## is lost by it: the one army they become can march this turn. It said "· no march", which read as a turn wasted.
 static func merge_label(into: String) -> String:
-	return "Merge all into %s · no march" % into
+	return "Merge into %s · they march as one" % into
 
 
 ## Newcomer round 6: the Merge hover's lead: "Merge everything in this army into your partner army: the Crown's 3rd (this army) goes into
@@ -325,9 +328,9 @@ static func merge_label(into: String) -> String:
 ## everyone with it." `into` "" while there is no partner army.
 static func merge_text(this_army: String, into: String) -> String:
 	if into.is_empty():
-		return "Merge everything in this army into another army of yours here. The army merged in can't march on its own this turn: only the army it joins can, and it takes everyone with it."
-	return "Merge everything in this army into your partner army: %s (this army) goes into %s with everyone in it. %s can't march on its own this turn: only %s can, and it takes everyone with it." % [
-		this_army, into, RulerRules._cap(this_army), into]
+		return "Merge everything in this army into another army of yours here, at once. From then on they are one army: it can still march this turn, and takes everyone with it."
+	return "Merge everything in this army into your partner army, at once: %s (this army) goes into %s with everyone in it. From then on they are one army: %s can still march this turn, and takes everyone with it." % [
+		this_army, into, into]
 
 
 func _short_partner() -> String:

@@ -10,7 +10,7 @@ extends HFlowContainer
 ##
 ## Only for an army the viewer sees exactly: a rival's stand-in under fog has no true fighters, so it never gets a strip.
 
-const BAR_H := 5.0
+const BAR_H := 9.0  ## playtest note 7 (12-23): tall enough to carry next turn's segment (it was 5)
 const BAR_GAP := 2.0
 const GAP := 4
 
@@ -38,9 +38,43 @@ static func make(state: GameState, army: Army, portrait: Vector2 = Vector2(40, 4
 	return strip
 
 
+## Playtest note 7 (12-22): shows next turn's healing on the strip's bars from `entry`, one army's entry of MendRules.forecast (the
+## rules' own forecast with the orders as they stand; OrdersController.mend_entry). Each fighter's bar keeps its solid part and gains a
+## clearly lighter segment with a notch at its end, up to where it will be when the next turn begins; a fighter that will lose hit
+## points (a guttering flame, a curse) gets a dark, red-edged one back from the end of its bar. Nothing is drawn for an army that fights
+## this turn (the forecast is then only what it would get unhurt). Each chip's hover gains one line: "26/58 hp · +14 next turn", and
+## the forecast's own sentence for why, or why not. {} clears it.
+func show_mending(entry: Dictionary) -> void:
+	var list: Array = entry.get("fighters", [])
+	var by_kind := {}
+	for f in list:
+		by_kind["%s|%d" % [String(f.kind), int(f.index)]] = f
+	var unit_i := 0
+	for c in chips():
+		var chip := c as Chip
+		var key := "ruler|-1" if chip.is_ruler else ("commander|-1" if chip.is_commander else "unit|%d" % unit_i)
+		if not chip.is_ruler and not chip.is_commander:
+			unit_i += 1
+		var f: Dictionary = by_kind.get(key, {})
+		chip.set_mending(f, bool(entry.get("battle", false)), String(entry.get("why", "")))
+
+
 ## The chips, in order (commander first): tests and ARM-1 read them.
 func chips() -> Array:
 	return get_children().filter(func(c): return c is Chip)
+
+
+## One fighter's healing in a line: "26/58 hp · +14 next turn", "58/58 hp · full", "26/58 hp · no healing next turn",
+## "26/58 hp · fights this turn" (no forecast: it may be hurt), "26/58 hp · -3 next turn".
+static func mending_line(hp: int, max_hp: int, heal: int, battle: bool) -> String:
+	var head := "%d/%d hp" % [hp, max_hp]
+	if battle:
+		return "%s · fights this turn" % head
+	if heal > 0:
+		return "%s · +%d next turn" % [head, heal]
+	if heal < 0:
+		return "%s · %d next turn" % [head, heal]
+	return "%s · %s" % [head, "full" if hp >= max_hp else "no healing next turn"]
 
 
 func _unit_chip(state: GameState, army: Army, u: Unit, is_commander: bool, request_codex: Callable) -> Chip:
@@ -95,6 +129,8 @@ class Chip extends Control:
 	var max_hp := 0
 	var bar_h := 0.0
 	var picked := false
+	var heal := 0  ## note 7: the hit points it gains (or, negative, loses) by the start of next turn; 0 for none or unknown
+	var _base_tip := ""
 	var pick_toggle: Callable = Callable()
 	var drag_data: Callable = Callable()
 	var drag_label: Callable = Callable()
@@ -147,6 +183,28 @@ class Chip extends Control:
 		card.position = Vector2.ZERO
 		custom_minimum_size = Vector2(card.custom_minimum_size.x, card.custom_minimum_size.y + bar_h)
 
+	## Note 7: next turn's healing for this fighter (`f`: its row of MendRules.forecast's "fighters"; {} for none), `battle` when its army
+	## fights this turn, `why` the forecast's sentence for the army.
+	func set_mending(f: Dictionary, battle: bool, why: String) -> void:
+		if _base_tip.is_empty():
+			_base_tip = tooltip_text
+		heal = 0 if f.is_empty() or battle else int(f.get("heal", 0))
+		if not f.is_empty() and bar_h > 0.0:
+			max_hp = maxi(int(f.get("max", max_hp)), hp)
+			var line := UnitStrip.mending_line(hp, max_hp, heal, battle)
+			var parts := PackedStringArray()
+			for part in f.get("parts", []):
+				parts.append("%s %s%d" % [String(part.source), "+" if int(part.hp) > 0 else "", int(part.hp)])
+			if not battle and not parts.is_empty():
+				line += " (%s)" % ", ".join(parts)  # where it comes from, in the forecast's own words: "Rest +6, Mending Light +4"
+			var said := "%s\n%s" % [line, TooltipText.wrap_text(why)] if not why.is_empty() else line
+			tooltip_text = TooltipText.capped_keep_link("%s\n\n%s" % [said, _base_tip])  # note 5: no hover taller than a hover may be
+		queue_redraw()
+
+	## Where the bar will stand when the next turn begins, 0 to 1 (fraction() when nothing changes).
+	func next_fraction() -> float:
+		return clampf(float(hp + heal) / float(maxi(max_hp, 1)), 0.0, 1.0)
+
 	## The fraction of its hit points the fighter has left, 0 to 1.
 	func fraction() -> float:
 		return clampf(float(hp) / float(maxi(max_hp, 1)), 0.0, 1.0)
@@ -166,3 +224,18 @@ class Chip extends Control:
 		var colour := UiPalette.POSITIVE if f > 0.5 else (UiPalette.GILT if f > 0.25 else UiPalette.NEGATIVE)
 		var inner := bar.grow(-1.0)
 		draw_rect(Rect2(inner.position, Vector2(inner.size.x * f, inner.size.y)), colour)
+		if heal == 0:
+			return
+		# Note 7: next turn's part, with a notch at its end: read by its edge as well as its colour
+		var nf := next_fraction()
+		var a := inner.position.x + inner.size.x * minf(f, nf)
+		var b := inner.position.x + inner.size.x * maxf(f, nf)
+		var seg := Rect2(a, inner.position.y, maxf(b - a, 2.0), inner.size.y)
+		# a gain is a clearly lighter green beside the solid part; a loss is the dark of the empty bar with a red edge
+		if heal > 0:
+			draw_rect(seg, UiPalette.POSITIVE.lightened(0.55))
+		else:
+			draw_rect(seg, Color(UiPalette.KEYLINE_INK, 0.7))
+			draw_rect(seg, UiPalette.NEGATIVE, false, 1.0)
+		var notch := seg.end.x if heal > 0 else seg.position.x
+		draw_line(Vector2(notch, bar.position.y - 2.0), Vector2(notch, bar.end.y + 2.0), UiPalette.TEXT_PRIMARY, 1.5)

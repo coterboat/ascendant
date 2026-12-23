@@ -88,8 +88,8 @@ func _map(map_id: String) -> void:
 		await create_timer(0.1).timeout
 	await _frames(4)
 	board.fit_whole(true)
-	await _frames(30)
 	var ov = board.overlay
+	await _settle(ov)
 	var t = board.wv.terrain
 	var shown := 0
 	for a in s.armies:
@@ -106,6 +106,26 @@ func _map(map_id: String) -> void:
 		if chip.is_visible_in_tree():
 			_plate(map_id, "the +N chip of " + String(key), String(key).get_slice("|", 0), Rect2(chip.position, chip.size), board, ov)
 	_check(shown >= s.provinces.size() / 2, "%s: the plates show (%d)" % [map_id, shown])
+
+
+## Waits until the plates stand still. It waited 30 frames, and a headless frame takes no fixed time: on a busy machine (the whole suite
+## running beside it) the armies' far-zoom stands were still blending in when the positions were read, and the plates, which hang from
+## the armies' anchors, were read in mid-move: a different plate failed each time, and never when the probe ran alone (12-23, two of
+## five full runs). Now: real time passes (the blend is timed in seconds), and the positions must read the same three times running.
+func _settle(ov) -> void:
+	var last := ""
+	var same := 0
+	for i in 80:
+		await create_timer(0.1).timeout
+		await _frames(2)
+		var now := ""
+		for id in ov._army_plates:
+			var pc: Control = ov._army_plates[id]
+			now += "%s:%s:%s;" % [id, pc.position.round(), pc.is_visible_in_tree()]
+		same = same + 1 if now == last else 0
+		last = now
+		if same >= 3:
+			return
 
 
 func _plate(map_id: String, what: String, loc: String, r: Rect2, board: Board3D, ov) -> void:

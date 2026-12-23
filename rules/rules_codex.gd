@@ -638,8 +638,8 @@ const ENTRIES := {
 	"rest": {
 		"title": "Rest",
 		"text": "In a turn an army neither marches nor fights, it rests, and each of its wounded units and its commander mend: %d%% of their full health in a fort of yours," % MendData.FORT_PCT
-			+ " %d%% on your own open land, rounded up." % MendData.LAND_PCT
-			+ " So a badly hurt unit needs four or five turns in a fort, and about twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
+			+ " and the same on your own open land but only every second turn. It is rounded up."
+			+ " So a badly hurt unit needs about six turns in a fort, and twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
 			+ " Everything else that heals adds to this and needs no rest: a ruler's own healing, Mending Light, blessings, Feast of Victory, and the paths' Hallowed Land and Forges."
 			+ " The Free Holds' garrisons never mend. An army's card says how much it will mend this turn with your orders as they stand, or why it won't.",
 	},

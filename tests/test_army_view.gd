@@ -421,3 +421,109 @@ func test_a_folded_stack_of_your_own_wears_the_ring_and_keeps_its_size() -> void
 			if not String(theirs_key).ends_with("|kingdom"):
 				assert_eq(ov._fold_facts(ov._stack_chips[theirs_key], []), "", "a rival's chip says nothing more")
 	map.free()
+
+
+# --- joining and leaving the ruler (playtest note 4, on the commanders lane's OfficerRules) -----------------
+
+func _officers() -> GameState:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true, "officers": true})
+	assert_true(OfficerRules.in_play(s), "the fixture is a game with hired commanders")
+	return s
+
+
+func test_join_and_leave_the_ruler_are_said_in_words_and_are_marches() -> void:
+	var s := _officers()
+	var ruler: Army = RulerRules.ruler_army(s, "kingdom")
+	var army: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	army.commander = null  # an army without a commander
+	var next_door := String(s.find_province(ruler.location).neighbors[0])
+	s.find_province(next_door).owner = "kingdom"
+	army.location = next_door
+	var map := _open(s, "kingdom")
+	var view: ArmyView = map.army_view
+	view.open()
+	# the unled army, next door to the ruler: Join is a march to the ruler
+	view.choose(army.id)
+	var acts: Dictionary = view._actions(map.board_state(), "kingdom").get("ruler", {})
+	var who := RulerRules._cap(RulerRules.current_name(s, "kingdom"))
+	assert_eq((acts.buttons as Array).size(), 1, "one way to join: %s" % [acts])
+	assert_eq(String(acts.buttons[0].label), "Join %s at %s" % [who, s.find_province(ruler.location).name], "in words, with where")
+	var join := view.panel.list.find_children("Ruler_*", "Button", true, false)
+	assert_eq(join.size(), 1, "the button is in the army's row")
+	(join[0] as Button).pressed.emit()
+	var moves: Array = map.orders.orders().filter(func(o): return o is MoveOrder and o.army_id == army.id)
+	assert_true(moves.size() == 1 and String(moves[0].to) == ruler.location, "pressing it orders the march to the ruler's province, through the map's own order")
+	map.cancel_order(0)
+	# standing together: the ruler leads it, and Leave selects the ruler to march alone
+	army.location = ruler.location
+	map.set_state(s, "kingdom")
+	view.open()
+	assert_eq(OfficerRules.ruler_led(s, "kingdom").id, army.id, "the rules: the ruler leads the army it stands with")
+	view.choose(army.id)
+	acts = view._actions(map.board_state(), "kingdom").get("ruler", {})
+	assert_true(String(acts.text).begins_with("Led by %s" % who), "the led army's row says who leads it: %s" % String(acts.text))
+	assert_eq(String(acts.buttons[0].label), "Leave: select %s" % who, "and how they part")
+	(view.panel.list.find_children("Ruler_*", "Button", true, false)[0] as Button).pressed.emit()
+	assert_eq(map.selected_army_id, ruler.id, "Leave selects the ruler, whose own march parts them")
+	acts = view._actions(map.board_state(), "kingdom").get("ruler", {})
+	assert_true(String(acts.text).contains("leads %s" % TurnReportText.army_name(s, army.id, "kingdom")), "the ruler's row says which army it leads: %s" % String(acts.text))
+	_close(map)
+
+
+func test_no_ruler_lines_in_a_game_without_hired_commanders() -> void:
+	var s := _three()
+	var map := _open(s, "kingdom")
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose("kingdom-40")
+	assert_true((view._actions(map.board_state(), "kingdom").get("ruler", {}) as Dictionary).is_empty(), "the rule is off: nothing about joining a ruler")
+	assert_true(view.panel.list.find_children("Ruler_*", "Button", true, false).is_empty() and view.panel.list.find_child("RulerLine", true, false) == null, "and no line for it")
+	_close(map)
+
+
+# --- merging is at once (playtest notes 4 and 10) ------------------------------------------------------
+
+func test_a_merge_from_the_list_is_one_army_at_once_and_it_marches_the_same_turn() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = s.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	s.armies.append(second)
+	var together := Forecast.fighters_of(first) + Forecast.fighters_of(second)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.sync()
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose(second.id)
+	var button := view.panel.list.find_child("Merge_%s" % first.id.validate_node_name(), true, false) as Button
+	assert_true(button != null, "the selected army's row offers the merge, in words")
+	assert_true(button.text.begins_with("Merge into ") and button.text.contains("%d together" % together), "with what they come to: %s" % button.text)
+	button.pressed.emit()
+	# at once, everywhere
+	assert_true(view.panel.row_of(second.id) == null and view.panel.row_of(first.id) != null, "the list has one row for them")
+	assert_true(view.panel.text().contains(TooltipText.count(together, "fighter")), "with the fighters of both")
+	assert_false(b.overlay._army_plates.has(second.id), "the board has one plate: the merged army's own is gone")
+	assert_eq(b.overlay.plate_text(map.board_state(), map.board_state().find_army(first.id)), str(together), "and it counts everyone")
+	assert_false(b.armies.armies.has(second.id), "one formation stands there")
+	assert_eq(map.selected_army_id, first.id, "the selection follows to the army they became")
+	# and it marches this turn
+	var to := String(s.find_province(first.location).neighbors[0])
+	assert_eq(map.queue_move(first.id, to), "", "the merged army takes its march in the same turn")
+	# undo splits them back
+	map.cancel_order(1)
+	map.cancel_order(0)
+	assert_true(b.overlay._army_plates.has(second.id) and b.armies.armies.has(second.id), "cancelling the merge stands the two armies again, plate and figures")
+	assert_true(view.panel.row_of(second.id) != null, "and the list has two rows")
+	map.get_parent().remove_child(map)
+	map.free()

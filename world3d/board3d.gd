@@ -320,7 +320,11 @@ func _build_world() -> void:
 func sync() -> void:
 	if not prepared or map == null:
 		return
-	var st: GameState = map.state
+	## Playtest note 10 (12-22, the owner: "Merging armies should be instantaneous"): the board stands the armies as the viewer's queued
+	## musters leave them (MapScreen.board_state, the board every order is already planned on), so a merge is one formation under one
+	## plate the moment it is ordered and a split is two; cancelling the muster stands them back. It stood the turn's start until the
+	## turn resolved, so a merge looked like nothing had happened. With no muster queued the two are the same state.
+	var st: GameState = map.board_state() if map.has_method("board_state") else map.state
 	if st != null and st != shown and not _playing:
 		stand(st)
 	if not closeup.is_empty() and map.selected_province_id != closeup:
@@ -1507,9 +1511,9 @@ func click(local: Vector2) -> void:
 func click_army(aid: String, plate: bool = false, cycle: bool = true) -> void:
 	if map == null or map.state == null:
 		return
-	var army: Army = map.state.find_army(aid)  # the formation clicked stands on the real board
+	var army: Army = map.board_army(aid)  # the formation clicked stands on the board the queued musters leave (note 10)
 	if army == null:
-		army = map.board_army(aid)
+		army = map.state.find_army(aid)
 	if army == null:
 		return
 	if plate and map.has_method("click_army_plate"):
