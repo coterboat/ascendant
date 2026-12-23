@@ -1854,6 +1854,8 @@ const BAND_MAX := 6
 ## The fewest units an unled army has to be for a commander to be sent to it.
 const HOST_MIN := 6
 static var sweep_bands := true
+## Whether a people that keeps a flame hires a leader whenever more of its armies are unled than led (ASCENDANT_WICKHIRE=0: off).
+static var wick_hires := true
 
 
 func _sweep_bands(planned: Array) -> void:
@@ -1861,14 +1863,17 @@ func _sweep_bands(planned: Array) -> void:
 		return
 	var led := []  # our armies with a leader and units
 	var bands := []
+	var lone := []  # our commanders with no units: a hire that found every army at the capital led
 	for a in TurnResolver._sorted_armies(_state):
+		if a.owner == _fid and a.ruler == null and a.units.is_empty() and a.commander != null:
+			lone.append(a)
 		if a.owner != _fid or a.ruler != null or a.units.is_empty():
 			continue
 		if a.commander != null or OfficerRules.leading_ruler(_state, a) != null:
 			led.append(a)
 		else:
 			bands.append(a)
-	if led.is_empty() or bands.is_empty():
+	if (led.is_empty() and lone.is_empty()) or bands.is_empty():
 		return
 	var marches := {}  # army id -> its MoveOrder
 	for o in planned:
@@ -1891,7 +1896,7 @@ func _sweep_bands(planned: Array) -> void:
 		if main == null or b.units.size() > main.units.size():
 			main = b
 	if main != null and main.units.size() >= HOST_MIN and not marches.has(main.id):
-		for h in led:
+		for h in lone + led:
 			if h.commander == null or h.units.size() * 2 > main.units.size() or marches.has(h.id):
 				continue
 			if _foes.any(func(e): return _d(e.location, h.location) <= 1):
@@ -1910,8 +1915,8 @@ func _sweep_bands(planned: Array) -> void:
 					break
 				continue
 			var at := _state.find_province(h.location)
-			if at == null or (at.owner == _fid and (at.is_capital or at.has_fort or at.fort_level > 0)):
-				continue  # a garrison's leader stays with it
+			if at == null or (not h.units.is_empty() and at.owner == _fid and (at.is_capital or at.has_fort or at.fort_level > 0)):
+				continue  # a garrison's leader stays with it (a commander with no units is nobody's garrison)
 			var step := ""
 			var step_d := _d(h.location, main.location)
 			for n in at.neighbors:
@@ -2090,12 +2095,33 @@ func _plan_recruits(base: Array) -> Array:
 	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
 	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
 	# units to lead simply hires the dear kind first.
+	# 12-23 (tools/autoplay/leader_trace.gd: in duels the Candlewake's computer won 38 of 79 battles it fought with a leader and 0
+	# of 28 without, and only 2 of its 11 armies had one): a people that keeps a flame hires a plain commander whenever more of its
+	# armies march unled than led, whatever the garrison's sum says. One a turn, the cheapest first; the leader finds its host
+	# (_sweep_bands).
+	var wick_hired := false
+	if hire_commanders and wick_hires and _wick.on and OfficerRules.in_play(_state) and not out.any(func(k): return k.is_commander):
+		var led_n := 0
+		var unled_n := 0
+		for a in _mine:
+			if a.ruler == null and not a.units.is_empty():
+				if a.commander != null:
+					led_n += 1
+				else:
+					unled_n += 1
+		var plain: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0 and not OfficerData.is_march_trait(k.trait_id) and not OfficerRules.is_caster(k))
+		plain.sort_custom(func(x, y): return _price(x) < _price(y))
+		if unled_n > led_n and not plain.is_empty() and _price(plain[0]) <= gold:
+			out.append(plain[0])
+			units.append(_recruit_unit(plain[0]))
+			gold -= _price(plain[0])
+			wick_hired = true
 	var kinds: Array = []
 	# The command rule: a garrison with more units than its leaders command wants another leader.
 	var stretched := false
 	if has_cmd and OfficerRules.in_play(_state) and OfficerRules.command_limit:
 		stretched = int(OfficerRules.armies_command(_state, base).get("morale", 0)) < 0
-	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched):
+	if hire_commanders and OfficerRules.in_play(_state) and (not has_cmd or stretched) and not wick_hired:
 		has_cmd = false
 		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
 		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
