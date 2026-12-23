@@ -14,9 +14,12 @@ was merged, what broke and was fixed, what was looked at, and what was not.
 | Pace | **Standard** | New game, bottom row: "Pace" (Quick, Standard, Long) | `data/pace.gd` `DEFAULT` |
 | Faction looks | **on** | Settings: "Faction looks" | `ui/settings_store.gd` `faction_looks` |
 | Announcement panels | **All** | Settings: "Announcements" (All, Major only, Off) | `ui/herald/herald_settings.gd` `default_mode` |
-| Province levies | **off** (the box is not ticked) | New game, bottom row: "Province levies"; or `-- --defense` | `rules/defense_rules.gd` `DEFAULT` |
-| Levies that delay a capture (design B) | **off** | none | the game's flag `defense_delay`; the bench: `ASCENDANT_DEFENSE_DELAY=1` |
-| Stronger levies | **off** | none | the game's flag `defense_strong`; the bench: `ASCENDANT_DEFENSE_STRONG=1` |
+| Province defence (levies) | **off** (the picker starts on "Province defence: off") | New game, bottom row: the picker; or `-- --defense` | `rules/defense_rules.gd` `DEFAULT` |
+| Levies that delay a capture ("contested") | **off** | the same picker: "contested" | the game's flag `defense_delay`; the bench: `ASCENDANT_DEFENSE_DELAY=1` |
+| Stronger levies | **off** | the same picker: "strong levies" | the game's flag `defense_strong`; the bench: `ASCENDANT_DEFENSE_STRONG=1` |
+| Neutrals (who holds the unowned land) | **Free Holds**, the game as it ships | New game: the picker beside Independents ("Neutrals: Free Holds / Varied / Shuffled") | `ui/new_game_screen.gd` `NEUTRALS_DEFAULT` |
+| Map | **the Twin Isle** (two seats), **Noonfork** (three) | New game: "Map" (Highnoon, 28 provinces, is in the list) | |
+| The Pack Feeds (a Clans army that wins mends a tenth at once) | **on** (the harvest lane's new Clans baseline) | with healing: `-- --healing=off` turns all resting off | `data/mending.gd`: the lever's `"on"` |
 | Levies give no spoils (a diagnosis switch) | **off** | none | the bench: `ASCENDANT_DEFENSE_NOSPOILS=1` |
 | Win by land (games of three) | **on** | New game: "Win by land" (shows with three seats) | `ui/new_game_screen.gd` `LAND_WIN_DEFAULT` |
 | Candlewake (preview) | **off** | New game: "Candlewake (preview)" | never saved; a rematch ticks it again |
@@ -41,7 +44,20 @@ that the director asked for (levies off).
 | 6 | `claude/ascendant-factionui-1222` | 1c62c305 | none |
 | + | e2da733 (on `claude/ascendant-tickets-1217`) | e2da733 | none. `design/UX_WAR_TABLE.md` 3.4: order numbers stay for the turn. Merged on the owner's yes, relayed by the director; a merge of an existing commit, not an edit made here |
 
-Not merged, by the director's word: `claude/ascendant-neutrals-1222`, `claude/ascendant-techtree-1222`, `claude/ascendant-landwin-1222`.
+**The second pass (12-23, about 06:10 UTC), on top of the first, in this order:**
+
+| # | branch | head | conflicts |
+|---|---|---|---|
+| 7 | `claude/ascendant-pace-1222` (first: it carries the shared balance check, `tools/balance/check.py`) | 473dfd1b | none |
+| 8 | `claude/ascendant-harvest-1222` (The Pack Feeds, lower resting rates, a bolder computer) | 339e24e0 | none |
+| 9 | `claude/ascendant-playnotes-1222` (army tags, storm toggle, health next turn, instant merges, Join and Leave the ruler) | da001a39 | 2 files, both "the same lines arrived twice": this branch's side kept |
+| 10 | `claude/ascendant-commanders-1222` (command size, a ruler leads the unled army it stands with) | fbe623d8 | none |
+| 11 | `claude/ascendant-announce-1222` | 1cad9a2f, then e4d3fb6b | `ui/path_view.gd`: its glance line and the pace's cost, both kept |
+| 12 | `claude/ascendant-provdef-1222` (the Province defence picker) | d65b91ca | `ui/new_game_screen.gd`: its picker taken, my tick box dropped, the picker moved to the Rules row; `DEFAULT` still `false` |
+| 13 | `claude/ascendant-factionui-1222` (painted wax for the Candlewake) | 3cfa9399 | `ui/skin/faction_skin.gd`: its new box code with the no-crest mark kept |
+| 14 | `claude/ascendant-neutrals-1222` (varied neutrals, Highnoon), **on the director's word of 06:04** | 413b02be | 10 files, all keep-both; `GameState._finish` now takes harvest, healing, upkeep, commanders, pace and neutrals |
+
+Not merged, by the director's word: `claude/ascendant-techtree-1222` (its pickers are off by default; it can come last), `claude/ascendant-landwin-1222`.
 
 **How the conflicts were settled.** Every one was two lanes adding a line at the same place (a new field of the game's state, a new flag
 of a new game, a new event type, a new row of the faction audit), so every one was settled by keeping both. No lane's line was dropped.
@@ -56,8 +72,8 @@ of a new game, a new event type, a new row of the faction audit), so every one w
    had each put their control at an end of the seed's row. Together the row was crowded and pushed the panel 36 px off a 1280 window
    (`test_screens_fit` failed). A row of their own in the body made the default screen scroll at 1600x900 (the same test). The pinned row
    beside Back and Start had the room and costs no height. Undo: revert the commit "New game screen: pace, hired commanders...".
-3. **Province levies got a box** (not ticked), as the director allowed, so it can be tried without a launch switch. Its hover says it is
-   still being balanced. Undo: delete the `DefenseToggle` block in `ui/new_game_screen.gd`.
+3. **Province defence is a picker on the Rules row** ("off", "levies", "strong levies", "contested"), starting on off. It is the
+   provdef lane's own picker, moved here from the seed's row at the director's word; the tick box this lane first made is gone.
 4. **Quick start hires commanders** (`quick_start_config` adds `officers` when `OFFICERS_DEFAULT`): the commanders lane ticked the box on
    the New game screen but Quick start did not ask for them, so the two ways to start a game played different rules. Undo: delete the
    two lines; `tests/test_three_factions.gd` has one line to match.
@@ -146,6 +162,10 @@ battle. This box draws with a software renderer: colours are brighter than a rea
   (`tools/shots/integration_shots.gd`, then JPEGs into `docs/cloud-run-1222-play-shots/`), push.
 - **Traps:**
   - `rules/defense_rules.gd` `DEFAULT` must stay `false` after every provdef merge (that lane keeps it `true`).
+  - `GameState._finish` takes positional arguments from six lanes: harvest, healing, upkeep, commanders, pace, neutrals. Every lane
+    that adds one conflicts there; add at the end and at both call sites.
+  - After a merge that touches `rules/`, `ai/`, `data/` or `tools/autoplay/`, the shared balance check's cache key changes: the first
+    `tools/balance/check.py` run repopulates `balance-cache/`; commit it.
   - The pace branch carries old merges of provdef and commanders; merge those lanes' own heads after it.
   - New controls for the New game screen go on the bottom "Rules" row or in the six boxes; the seed's row is full, and the default
     screen has about 10 px of height to spare at 1600x900.
@@ -160,8 +180,15 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 1. **Play this branch: `claude/ascendant-play-1222`.** It has tonight's interface work in one build: your playtest fixes (the Armies
    panel, gold left, Round N, Watch playing by itself, the shorter texts, rival marches, the lag fix), the research queue and the
    announcement panels, hired commanders, the pace picker, and the three faction looks.
-2. **On Windows:** open the project with **Godot 4.5.1** if you have it. 4.7 plays it, but it rewrites the `.import` files; if you play
-   on 4.7, don't commit what it changed (`git checkout -- .` afterwards puts them back).
+2. **On Windows**, in the project's folder:
+
+   ```
+   git fetch origin && git checkout claude/ascendant-play-1222 && git pull
+   "C:\path\to\Godot_v4.7-stable_win64.exe" --path .
+   ```
+
+   (or open the folder in the Godot project list and press F5). 4.7 plays it, but it rewrites `.import` files as it opens the project:
+   never commit those; `git checkout -- .` afterwards puts them back. With 4.5.1 nothing is rewritten.
 3. **What a new game plays without you touching anything:** all six systems, healing, forts that recruit a turn after capture, hired
    commanders, Standard pace, the faction looks, announcements. **Province levies are off**: their balance isn't right yet. To try them,
    tick "Province levies" at the bottom of the New game screen.
@@ -169,9 +196,9 @@ battle. This box draws with a software renderer: colours are brighter than a rea
    - (a) The New game screen now has a "Rules" group at the bottom, beside Back and Start: Pace, Hired commanders, Province levies.
      **My pick: keep it there**; the seed's row could not hold them (picture `setup_1_newgame_as_it_opens.jpg`). To undo: revert the
      commit named in choice 2 above.
-   - (b) With the Chronicle open, the top-left plaque's gold line is cut by the rivals' plaque (picture `kingdom_6_plan.jpg`). It is the
-     longer "Gold 125 left of 160" line meeting the narrower top bar. **My pick: the playnotes lane shortens the line while the Chronicle
-     is open** ("Gold 125/160"). Not done here: it is that lane's text.
+   - (b) With the Chronicle open, the top-left plaque's gold line was cut by the rivals' plaque. **Fixed in the second pass:** while
+     the Chronicle is open and orders are queued it reads "Gold 125 left of 160 (+14)", without "per turn"; the hover has the whole sum.
+     To undo: revert the commit "The realm plaque's gold line drops 'per turn'...".
    - (c) If you play from seat 2 in a game of three, that now works (it did not before tonight; see "What was fixed", 4).
 5. **What still looks wrong** is the right-hand column of the pictures table above. The two that matter most: (b), and the empty band at
    the top of the army card.
