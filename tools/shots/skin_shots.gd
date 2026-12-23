@@ -11,6 +11,7 @@ const BUILDS := {"kingdom": "warrior_king", "candlewake": "the_long_procession"}
 var out := ""
 var faction := "kingdom"
 var only := ""
+var battle := false  # --battle: the battle report and viewer instead of the five screens
 var trial := ""  # --trial=ROW: a row of SkinData.TRIALS in place of the faction's own look (an alternative, for comparison)
 var game: GameScreen
 
@@ -25,6 +26,8 @@ func _initialize() -> void:
 			faction = a.trim_prefix("--faction=")
 		elif a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
+		elif a == "--battle":
+			battle = true
 		elif a.begins_with("--trial="):
 			trial = a.trim_prefix("--trial=")
 		elif a.begins_with("--scale="):
@@ -57,6 +60,58 @@ func _shot(screen: String, state: String) -> void:
 	print("shot ", faction, " ", screen, " ", state)
 
 
+class Fixed extends Node:
+	var fid := ""
+	func skin_faction() -> String:
+		return fid
+
+
+## --battle: a saved game with battles (tests/fixtures/saves/newcomer5_turn22.json), shown in `faction`'s look whoever plays it: the
+## battle report and the battle being watched (the Simple view).
+func _battle() -> void:
+	await process_frame
+	BattleFx.save_settings({"view": "simple"}, GameSettings.default_path)
+	ChronicleSettings.default_auto_open = "never"
+	game = load("res://ui/game_screen.tscn").instantiate()
+	root.add_child(game)
+	var save: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/saves/newcomer5_turn22.json"))
+	print("load: '", game.load_game(save), "'")
+	while not BattleStage3D.land_ready():
+		await process_frame
+	await create_timer(4.0).timeout
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	game.close_report()
+	var events: Array = game.session.battle_events()
+	for tries in 6:
+		if not events.is_empty():
+			break
+		game.end_turn()
+		await create_timer(8.0).timeout
+		game.close_report()
+		events = game.session.battle_events()
+	print("battles: ", events.size())
+	var fixed := Fixed.new()
+	root.add_child(fixed)
+	fixed.fid = faction
+	FactionSkin.current.source = fixed
+	for state in ["off", "on"]:
+		if not only.is_empty() and only != state:
+			continue
+		FactionSkin.set_enabled(state == "on")
+		await create_timer(0.5).timeout
+		if events.is_empty():
+			break
+		game.open_battle_report(events[0])
+		await _shot("7_battle_report", state)
+		print("watch: '", game.watch_battle(events[0]), "'")
+		await create_timer(5.0).timeout
+		await _shot("8_battle_watch", state)
+		game.battle_host.close()
+		await create_timer(0.5).timeout
+	quit()
+
+
 func _setup() -> void:
 	await process_frame
 	var ng: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
@@ -75,6 +130,9 @@ func _setup() -> void:
 func _run() -> void:
 	if faction == "setup":
 		_setup()
+		return
+	if battle:
+		_battle()
 		return
 	await process_frame
 	ChronicleSettings.default_auto_open = "never"

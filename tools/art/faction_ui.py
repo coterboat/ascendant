@@ -36,9 +36,11 @@ LOOKS = {
         "raised": {"src": "beasts_bone", "ground": "#DCCDA9", "worst": "#BFAE87", "light": True, "depth": 0.6},
         "rule": (0xD9, 0xCB, 0xA8), "rule2": (0x6B, 0x2A, 0x20)},
     "candlewake": {
-        "tile": {"src": "candlewake_iron", "ground": "#121116", "worst": "#26242C", "light": False, "depth": 0.85},
+        # its panels carry a warm glow (glow.png) on top of the texture, so the texture itself stops at #201E24 and the glow's
+        # brightest point brings its worst pixel to #302927, the bound the inks are measured against
+        "tile": {"src": "candlewake_iron", "ground": "#121116", "worst": "#201E24", "light": False, "depth": 0.9},
         "raised": {"src": "candlewake_tile", "ground": "#1F1D26", "worst": "#2F2C36", "light": False, "depth": 0.7},
-        "rule": (0xB4, 0xA2, 0xEA), "rule2": (0x3A, 0x30, 0x5C), "halo": (0x6E, 0x5A, 0xB0)},
+        "rule": (0x8C, 0x80, 0x74), "rule2": (0x24, 0x20, 0x1E), "halo": (0xB8, 0x7A, 0x2A)},
 }
 
 
@@ -175,17 +177,44 @@ def edge(faction):
                 d.rectangle(box, fill=carve + (170,))
         d.line((6, 13, 13, 6), fill=(0xA0, 0x2A, 0x1C, 230), width=3)
         d.line((n - 7, n - 14, n - 14, n - 7), fill=(0xA0, 0x2A, 0x1C, 230), width=3)
-    else:  # tallow running down from the top edge, in runs of uneven length; soot gathering along the bottom
-        n = 112  # wider than it is tall: the 80 px between the corners repeat, so the runs don't read as a comb
-        img = Image.new("RGBA", (n, 48), (0, 0, 0, 0))
+    else:  # a candle's warm light along the bottom of the face (the tallow itself hangs under the box: drip.png)
         d = ImageDraw.Draw(img)
-        wax = (0xCF, 0xC6, 0xB4)
-        d.rounded_rectangle((5, 2, n - 6, 5), radius=2, fill=wax + (150,))  # the pooled edge
-        for x, h, a, w in ((13, 8, 165, 3), (36, 10, 175, 3), (55, 5, 140, 2), (79, 9, 170, 3), (98, 6, 150, 2)):  # five fat runs, none past 5 logical px
-            d.rounded_rectangle((x - w, 3, x + w, 3 + h), radius=w, fill=wax + (a,))
-            d.ellipse((x - w - 1, 3 + h - 3, x + w + 1, 3 + h + 2), fill=wax + (a,))
-        d.rectangle((4, 42, n - 5, 44), fill=(0, 0, 0, 90))
+        for i, a in enumerate((70, 50, 32, 16, 6)):
+            d.line((5, n - 5 - i, n - 6, n - 5 - i), fill=(0xFF, 0xB0, 0x48, a), width=1)
     img.save(os.path.join(OUT, faction, "edge.png"))
+
+
+def wax_strip(width, height):
+    """The middle of the wax strip (its ends cut off, so it repeats along an edge), scaled to `width` x `height`."""
+    src = find("candlewake_waxstrip")
+    if src is None:
+        return None
+    img = Image.open(src).convert("RGBA")
+    img = img.crop(img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
+    img = img.crop((int(img.width * 0.10), 0, int(img.width * 0.90), img.height))
+    return img.resize((width, height), Image.LANCZOS)
+
+
+def cap(faction):
+    """The Candlewake's tallow hangs under its boxes, outside them, so it never runs into a box's own words: cap.png under panels
+    (18 px drawn), drip.png under buttons and cards (9 px drawn), each repeated along the bottom edge."""
+    strip = wax_strip(420, 36)
+    if strip is not None:
+        strip.save(os.path.join(OUT, faction, "cap.png"))
+        wax_strip(230, 18).save(os.path.join(OUT, faction, "drip.png"))  # the same, small, under buttons and cards
+
+
+def glow(faction):
+    """A candle's light from the top of the panel: warm, strongest under the top edge (7 in 100 at most), gone 100 px down."""
+    n, m = 512, 200
+    y = np.mgrid[0:n, 0:n][0].astype(np.float64)
+    x = np.mgrid[0:n, 0:n][1].astype(np.float64)
+    down = np.clip(1.0 - y / m, 0.0, 1.0) ** 1.4
+    side = np.clip(np.minimum(x, n - 1 - x) / m, 0.0, 1.0) ** 0.7
+    img = np.zeros((n, n, 4), dtype=np.uint8)
+    img[..., 0], img[..., 1], img[..., 2] = 255, 180, 80
+    img[..., 3] = np.uint8(down * side * 0.07 * 255.0)
+    Image.fromarray(img, "RGBA").save(os.path.join(OUT, faction, "glow.png"))
 
 
 def veil(faction):
@@ -208,6 +237,8 @@ def build(faction):
     edge(faction)
     if faction == "candlewake":
         veil(faction)
+        cap(faction)
+        glow(faction)
     for name, size in (("crest", 100), ("knot", 36), ("seal", 132)):
         # the seal's emblem stands over the map: a look may give it a halo of its own (the Candlewake's lantern is black on the sea)
         img = cutout("%s_%s" % (faction, name), size, 4 if name == "seal" else 3, LOOKS[faction].get("halo", (0x12, 0x10, 0x16)) if name == "seal" else (0x12, 0x10, 0x16))

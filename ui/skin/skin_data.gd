@@ -20,6 +20,15 @@ class_name SkinData
 ##            panels at least TRIM_MIN (the top bar's plaques, the end-turn seal)
 ##   edge     a small nine-patch drawn inside the border of raised faces at least EDGE_MIN (never on a text tag)
 ##   veil     optional: a black-and-clear nine-patch stretched over a framed panel under its frame (it can only darken)
+##   glow     optional: a warm nine-patch (GLOW_MARGIN px corners) stretched over a panel at least GLOW_MIN: a candle's light from
+##            its top edge. It lightens, so the face's texture must stop at the face's "under_glow" colour and the face's worst
+##            pixel is what the glow's brightest point makes of that (the test measures both).
+##   cap, drip  optional: a strip hung under a panel's bottom edge (cap) and under a button's or card's (drip), outside the box, so
+##            it never meets the box's own words (the Candlewake's running tallow)
+##   tag      optional: a third face for text tags (a Label with a box of its own), with its inks in tag_ink (the Candlewake's
+##            tags are tallow-pale with dark ink: small lights in a dark interface)
+##   quiet    (a face may say) true on a light raised face: a button standing on a card of the same face draws no plaque of its
+##            own, only an inked outline, so a card of buttons is one plaque and not a plaque full of plaques
 ##   crest    an ornament hung on the middle of the top edge of panels at least CREST_MIN
 ##   knot     the ornament in the middle of every divider
 ##   seal     the emblem that stands on the corner of the end-turn seal (the node named "Seal")
@@ -31,6 +40,8 @@ const FRAME_MARGIN := 60  # texture pixels (drawn at half size: 30 logical px co
 const TRIM_MARGIN := 40
 const EDGE_MARGIN := 16
 const VEIL_MARGIN := 96
+const GLOW_MARGIN := 200
+const GLOW_MIN := Vector2(220, 220)
 const EDGE_MIN := Vector2(40, 26)
 const TRIM_MIN := Vector2(110, 44)
 const FRAME_MIN := Vector2(150, 96)
@@ -54,19 +65,23 @@ const LOOKS := {
 	"beasts": {
 		"name": "Thornmane Clans", "mood": "hide, carved bone and war paint",
 		"tile": {"ground": Color("#2C1E12"), "light": false, "worst": Color("#3B2A1A"), "texture": "beasts/panel.webp", "accent": Color("#EADBB8")},
-		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C")},
+		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C"), "quiet": true},
 		"border": Color("#8A6A45"),
 		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
 		"knot": "beasts/knot.png", "seal": "beasts/seal.png", "font": "beasts/display.ttf", "click": "ui_click_beasts",
 	},
 	"candlewake": {
-		"name": "Candlewake", "mood": "black iron, tallow and a cold lilac flame",
-		"tile": {"ground": Color("#121116"), "light": false, "worst": Color("#26242C"), "texture": "candlewake/panel.webp", "accent": Color("#C9B2FF")},
-		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#C9B2FF")},
-		"border": Color("#5E5870"),
+		"name": "Candlewake", "mood": "black iron, running tallow and candlelight",
+		"tile": {"ground": Color("#121116"), "light": false, "worst": Color("#302927"), "texture": "candlewake/panel.webp", "accent": Color("#FFB648"),
+			"under_glow": Color("#201E24")},
+		"raised": {"ground": Color("#1F1D26"), "light": false, "worst": Color("#2F2C36"), "texture": "candlewake/raised.webp", "accent": Color("#FFB648")},
+		"border": Color("#6A6058"),
 		"ink": [Color("#F1ECE0"), Color("#BDB6CF"), Color("#7E7896")],
 		"frame": "candlewake/frame.png", "trim": "candlewake/trim.png", "edge": "candlewake/edge.png", "veil": "candlewake/veil.png",
+		"glow": "candlewake/glow.png", "cap": "candlewake/cap.png", "drip": "candlewake/drip.png",
+		"tag": {"ground": Color("#DAD0B8"), "light": true, "worst": Color("#C4B99F"), "texture": "", "accent": Color("#8A4A12")},
+		"tag_ink": [Color("#1F1A14"), Color("#473D30"), Color("#62574A")], "gold_ink": Color("#6A3A00"),
 		"crest": "candlewake/crest.png", "knot": "candlewake/knot.png", "seal": "candlewake/seal.png", "font": "candlewake/display.ttf",
 		"click": "ui_click_candlewake",
 	},
@@ -124,6 +139,8 @@ static func is_light(faction_id: String, kind: String) -> bool:
 ## The texture of a look: a face's ("tile", "raised") or an ornament's ("frame", "crest", ...). Null when the look has none.
 static func texture(faction_id: String, key: String) -> Texture2D:
 	var l := look(faction_id)
+	if key == "tag":
+		return null  # a tag's face is flat
 	var rel := String((l.get(key, {}) as Dictionary).get("texture", "")) if FACES.has(key) else String(l.get(key, ""))
 	if rel.is_empty():
 		return null
@@ -220,7 +237,7 @@ static func ink(faction_id: String, kind: String, c: Color) -> Color:
 	var f := face(faction_id, kind)
 	if f.is_empty() or not bool(f.light):
 		return c
-	var inks: Array = look(faction_id).ink
+	var inks: Array = look(faction_id).get("tag_ink" if kind == "tag" else "ink", look(faction_id).ink)
 	var out: Color
 	if is_gilt(c) and look(faction_id).has("gold_ink"):
 		out = look(faction_id).gold_ink

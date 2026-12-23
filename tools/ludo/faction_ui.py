@@ -39,7 +39,7 @@ def main(argv):
         rid = "asc_fui1222_%s_v%d" % (aid, tries + 1)
         prompt = batch["blocks"][asset["block"]] + asset["prompt"]
         params = {"image_type": asset["type"], "prompt": prompt, "art_style": asset["art_style"],
-                  "perspective": "Any perspective", "aspect_ratio": "ar_1_1", "n": 1, "augment_prompt": False}
+                  "perspective": "Any perspective", "aspect_ratio": asset.get("aspect", "ar_1_1"), "n": 1, "augment_prompt": False}
         try:
             job = ludo.run_job("/assets/image", params, rid)
             url = ludo.result_urls(job["result"])[0]

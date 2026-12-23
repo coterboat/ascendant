@@ -278,5 +278,29 @@
   "credits": 0.5,
   "prompt": "",
   "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "candlewake_iron",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_iron_v2",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: a sheet of black wrought iron stained with soot, with faint vertical streaks where melted wax has run and dried, a few scorch marks and dull grey scuffs, no rivets, no cracks, no pattern.",
+  "when": "2026-12-23 02:23"
+ },
+ {
+  "id": "candlewake_waxstrip",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_waxstrip_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.",
+  "when": "2026-12-23 02:24"
+ },
+ {
+  "id": "candlewake_waxstrip",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_waxstrip_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-23 02:24"
  }
 ]

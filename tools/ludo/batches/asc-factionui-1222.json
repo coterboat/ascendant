@@ -125,7 +125,8 @@
    "art_style": "Hand-Painted",
    "block": "T",
    "round": 2,
-   "prompt": "black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks."
+   "prompt": "a sheet of black wrought iron stained with soot, with faint vertical streaks where melted wax has run and dried, a few scorch marks and dull grey scuffs, no rivets, no cracks, no pattern.",
+   "prompt_v1": "black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks."
   },
   {
    "id": "kingdom_seal",
@@ -153,6 +154,16 @@
    "cutout": true,
    "round": 2,
    "prompt": "a black wrought iron hand lantern holding one fat pale tallow candle with a pale lilac flame, melted wax running down over the iron."
+  },
+  {
+   "id": "candlewake_waxstrip",
+   "type": "ui_asset",
+   "art_style": "Cel-Shaded",
+   "block": "O",
+   "cutout": true,
+   "round": 3,
+   "prompt": "a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.",
+   "aspect": "ar_16_9"
   }
  ]
 }

@@ -97,6 +97,14 @@ static func set_trial(faction_id: String, row: String) -> void:
 		current.faction = ""  # the next frame puts the look on afresh
 
 
+## For a screen that draws its own text, lines or marks in `_draw`: `colour` as it must be drawn where `item` stands under the look
+## on screen (re-inked dark on a light face, unchanged anywhere else and with no look). Labels and buttons need none of this.
+static func ink_here(item: CanvasItem, colour: Color) -> Color:
+	if current == null or current.faction.is_empty() or not item is Control:
+		return colour
+	return SkinData.ink(current.faction, current.face_under(item), colour)
+
+
 ## Switches every look on or off at once (Settings). Off puts today's interface back on the next frame.
 static func set_enabled(on: bool) -> void:
 	enabled = on
@@ -243,6 +251,7 @@ func _walk_in(node: Node) -> void:
 		if not node.theme_changed.is_connected(_on_theme_changed):
 			node.theme_changed.connect(_on_theme_changed.bind(node))
 		dress(node)
+		(node as Control).queue_redraw()  # a screen that draws for itself draws again for the new look (ink_here)
 	for child in node.get_children(true):
 		_walk_in(child)
 
@@ -272,26 +281,56 @@ func dress(c: Control) -> void:
 
 func _dress_boxes(c: Control) -> void:
 	var off := faction.is_empty()
+	# A button standing on a card of its own face, where the look asks for quiet (SkinData "quiet"): no plaque inside a plaque.
+	var hush := false
+	if not off and c is BaseButton and not (c is Button and (c as Button).flat):
+		var under := face_under(c.get_parent())
+		hush = SkinData.FACES.has(under) and bool(SkinData.face(faction, under).get("quiet", false))
+	var lent: Array = c.get_meta(&"skin_lent", [])  # boxes this layer put on a plain button to quiet it: taken off again
 	for box_name in BOX_NAMES:
 		var key := StringName("skin_" + box_name)
+		if lent.has(box_name) and (off or not hush) and c.has_theme_stylebox_override(box_name) and c.get_theme_stylebox(box_name) is SkinBox:
+			c.remove_theme_stylebox_override(box_name)
+			lent.erase(box_name)
+			if c.has_meta(key):
+				c.remove_meta(key)
 		if not c.has_theme_stylebox_override(box_name):
 			if c.has_meta(key):
 				c.remove_meta(key)
+			if hush and [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"].has(box_name):
+				var plain := c.get_theme_stylebox(box_name)
+				if plain is SkinBox and (plain as SkinBox).kind == "raised":
+					var own := SkinBox.wrap((plain as SkinBox).flat, faction, false, "raised")
+					own.quiet = true
+					c.add_theme_stylebox_override(box_name, own)
+					lent.append(box_name)
 			continue
 		var box := c.get_theme_stylebox(box_name)
 		if box is SkinBox:
 			var worn := box as SkinBox
-			if off:
+			if off and not lent.has(box_name):
 				c.remove_meta(key)
 				c.add_theme_stylebox_override(box_name, worn.flat)
-			elif worn.faction != faction:
-				c.add_theme_stylebox_override(box_name, SkinBox.wrap(worn.flat, faction, worn.edged, worn.ground, worn.role))
+			elif worn.faction != faction and not off:
+				var again := SkinBox.wrap(worn.flat, faction, worn.edged, worn.ground, worn.role)
+				again.quiet = hush and again.kind == "raised"
+				c.add_theme_stylebox_override(box_name, again)
+			elif worn.quiet != (hush and worn.kind == "raised"):
+				worn.quiet = hush and worn.kind == "raised"
+				worn.emit_changed()
 		elif box is StyleBoxFlat and not off and SkinBox.wants(box):
 			c.set_meta(key, box)
 			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box. A box with no face of its
 			# own (an outline) takes the accent of the face it stands on. The end-turn seal is the look's showpiece.
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
-			c.add_theme_stylebox_override(box_name, SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role))
+			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)
+			fresh.quiet = hush and fresh.kind == "raised"
+			c.add_theme_stylebox_override(box_name, fresh)
+	if lent.is_empty():
+		if c.has_meta(&"skin_lent"):
+			c.remove_meta(&"skin_lent")
+	else:
+		c.set_meta(&"skin_lent", lent)
 
 
 ## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured

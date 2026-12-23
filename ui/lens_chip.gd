@@ -118,4 +118,4 @@ class _Pips extends Control:
 				draw_circle(c, LensChip.PIP_R, colour)
 				draw_arc(c, LensChip.PIP_R, 0.0, TAU, 16, UiPalette.KEYLINE_INK, 1.2, true)
 			else:
-				draw_arc(c, LensChip.PIP_R - 0.5, 0.0, TAU, 16, Color(UiPalette.TEXT_SECONDARY, 0.7), 1.2, true)
+				draw_arc(c, LensChip.PIP_R - 0.5, 0.0, TAU, 16, Color(FactionSkin.ink_here(self, UiPalette.TEXT_SECONDARY), 0.7), 1.2, true)
