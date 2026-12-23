@@ -1,13 +1,62 @@
 # Cloud run 2026-12-22: the owner's notes while he plays
 
 Branch `claude/ascendant-playnotes-1222`, from `claude/ascendant-harvest-1222` a52f85e (the build Alex is playing). One run of commits per
-note, each built and tested on Godot 4.5.1 and pushed before the next is started. No rule, number, default or computer-play change.
+note, each built and tested on Godot 4.5.1 and pushed before the next is started. No rule, number, default or computer-play change;
+the one file under `rules/` with a change of substance is `rules/fog_rules.gd` (a view that failed to load, below), and
+`rules/auto_battle_resolver.gd` gained a counter used only to measure.
 
-## HANDOFF (kept current)
+## HANDOFF (kept current; written for the morning of 12-23)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge; part 4: Split from the Armies panel with a picker), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: 7b551b0, 2760 passed, 0 failed, 257 files.
-- **Queue, in the director's order:** rest of 5 part 2 (turn report, a Plan row that opens; the
-  fog guesses as one line on the hover card; the forecast's test battles spread over frames).
+**Head:** the tip of `claude/ascendant-playnotes-1222` (this handoff is the only change after 0cf104a). **Whole suite on 0cf104a:**
+2765 passed, 0 failed, 258 files (`tools/test_parallel.sh`, Godot 4.5.1); `tools/compile_check.gd` 708 scripts, 0 failed. Twenty-eight
+three-seat bench games (seeds 1-28) play with no "view does not load" after the fog fix; before it, one of the sixteen played did.
+
+### To try first, in the order a game brings them
+
+1. **Army tags and the marks on the plates (notes 2, 5).** On the 3D board each of your armies' plates is filled in your colour, with a
+   ring while it has no orders and a tick once it has. Hover a plate: it lights, and a tag over it says who is in it. An order is one
+   line everywhere (card, tray, Plan): "→ Thornvale · turn 3 · likely win". The Plan shows the same recruit twice as one line
+   ("1–2 Recruit Crossbowmen ×2 · 20 gold").
+2. **The gold (note 8).** The top bar reads "Gold 17 left of 45 (+14 per turn)" and goes down as you queue recruits; a unit you
+   can't pay for is greyed, with the sum in its hover.
+3. **The Armies panel: R (note 1).** Every army of yours, ruler first: where it is, its orders in one line, fighters, strength, and
+   "+15 hp next turn". Click a row: the army is selected, the board flashes where it stands, and "March to" buttons are under the row.
+   N goes to the next army without orders, Shift+N back. "Rival armies in sight" at the foot lists what you can see.
+4. **Merge, three ways (notes 4, 10).** Two armies in one province: (a) drag one's plate onto the other's on the board (three or
+   more fold behind a "+2" chip: hover it to open the group first); (b) in the Armies panel, "Merge into the Crown's 1st · 7
+   together"; (c) the card's "Merge into ...". At once there is one plate, one row, one roster, and the army marches the same turn.
+   Undo: the "× Merge" line under the row, the tray chip's cross, or Cancel muster.
+5. **Split (notes 4, 10).** Armies panel, "Split…": − and + a kind of fighter, then "Split off 2 as a new army · 2 stay". The new
+   army stands at once with its own plate and row, selected, ready to march. An army marching in this turn shows greyed, "joins
+   when it arrives · next turn". With hired commanders on, the ruler's Join and Leave are said in words under the row.
+6. **Health next turn (note 7).** A wounded fighter's bar carries a lighter green piece with a notch: what it mends by next turn.
+   The army's card says "Mends 15 hit points by next turn" or why not; order a march and the green goes at once.
+7. **The storm toggle (note 13).** Besiege a fort: a "Storm" toggle sits over the fort on the board and applies to every army of yours
+   there that has no order to march out. On the card the odds are one line ("Storm now: likely win, 88%...").
+8. **A captured fort (note 9).** Its plate and its Recruit button read "Recruits from turn N" until it takes recruits; on the first
+   turn it does, the Chronicle has a card "Stonegate can recruit now".
+9. **Rival marches (note 11).** When the turn plays out, a rival's march you could see is an arrow in its colour with its size; an army
+   that comes out of the dark is a drop-in arrow with no direction (the fog rule is unchanged). If you lose a fort, the camera frames
+   it, below the playback bar, and the caption steps aside from the arrows.
+10. **Watch and the battle (notes 3, 6).** Watch plays by itself; the label reads "Round 3", with no "of at most N".
+11. **The delay after selecting an army (note 12)** should be gone: the small odds marks now wait for the pointer to rest.
+
+Also: `Review Table.cmd` at the repository's top opens the Review Table on Windows.
+
+### Not done, and decided not to do (the director agreed, 12-23)
+
+- The turn report's text was left: the Chronicle's cards are already a headline, a sentence and "Details".
+- A Plan row does not unfold in place: a click on it opens that order's card at its place.
+- The hover forecast still runs its test battles in one frame (splitting `Forecast.battle_odds` across frames under the odds-agree
+  tests was not worth the risk; the delay reported was the quick-odds churn).
+- No multi-select or "all idle" order; no drag on the 2D map; the split picker takes fighters from the back of each kind (the card's
+  portraits pick one exactly) and has no engines; the caption only steps sideways.
+- `AIFog.trusted_view` still prints "the view without its old ghosts does not load" in some three-seat games and falls back: computer
+  play, left to the pace lane.
+
+### For whoever works here next
+
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge; part 4: Split from the Armies panel with a picker), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: 0cf104a, 2765 passed, 0 failed, 258 files.
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
   positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
   seconds (0.35), so beside a full suite it could read plates in mid-move. The probe now waits until the positions read the same three
