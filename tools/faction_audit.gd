@@ -41,7 +41,7 @@ const MARKS := {
 	"data/maps/noonfork.gd": [9, "safe: Noonfork's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home (MapRegistry.home_capital)"],
 	"data/map_gen.gd": [3, "safe: a new land keeps the same three fixed capital ids as Noonfork, and the third is the Candlewake's home; every seat gets the same land whoever sits there"],
 	"data/paths.gd": [23, "safe: each faction's path by faction and unit; the Candlewake's (CW-4, #255) waits behind the preview (PathData.PREVIEW_PATHS and the other PREVIEW_ tables)"],
-	"data/officers.gd": [11, "safe: hired commanders by faction (12-22): each faction's two more kinds and its list of names, all three factions' (OfficerData.KINDS, NAMES)"],
+	"data/officers.gd": [12, "safe: hired commanders by faction (12-22): each faction's two more kinds and its list of names, all three factions' (OfficerData.KINDS, NAMES)"],
 	"data/rulers.gd": [8, "safe: rulers by faction (one hit is the word 'kingdom' in a ruler's flavour); Half-Death and Mother Tallow (CW-2, #253) wait behind the preview (PREVIEW_RULERS), and Harvest names the Wickwardens it raises"],
 	"rules/army.gd": [1, "safe: a comment's example army id"],
 	"rules/auto_battle_resolver.gd": [1, "safe: a border battle's two provinces, not two factions"],

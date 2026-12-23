@@ -604,6 +604,7 @@ func last_plan_stats() -> Dictionary:
 
 func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: String) -> void:
 	_state = state
+	command_on = OfficerRules.in_play(state)  # 12-22
 	_fid = faction_id
 	_rng = rng if rng != null else SeededRNG.new(0)
 	_level = difficulty if DIFFICULTIES.has(difficulty) else "normal"
@@ -1770,6 +1771,8 @@ func _seen_fighters(faction_id: String) -> int:
 ## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
 ## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
 static var hire_commanders := true
+## 12-22: whether the game being planned has the command rule (set as a plan begins; the static estimates read it).
+static var command_on := false
 const OFFICER_RICH := 40
 const OFFICER_UNITS := 4
 
@@ -2061,6 +2064,10 @@ static func _trait_power(s: Dictionary, foe: Dictionary) -> float:
 		m += AutoBattleResolver.COMMANDER_MORALE if keep >= 1.0 else AutoBattleResolver.COMMANDER_MORALE * keep
 	if s.inspire:
 		m += AutoBattleResolver.INSPIRE_MORALE if keep >= 1.0 else AutoBattleResolver.INSPIRE_MORALE * keep
+	if command_on:
+		# 12-22: the command rule, roughly: every commander counted as the usual kind (it doesn't know which leads)
+		var cmds := int(s.get("commanders", 0))
+		m += OfficerRules.overstretch_of(int(s.regulars), cmds * OfficerData.COMMAND_OTHER if cmds > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * int(foe.bears))
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0
@@ -3345,6 +3352,9 @@ func _power_units(units: Array, foe_units: Array) -> float:
 		m += AutoBattleResolver.INSPIRE_MORALE
 	if ruler:
 		m += RulerData.RULER_MORALE
+	if OfficerRules.in_play(_state):  # 12-22: the command rule, roughly
+		var can := (OfficerData.COMMAND_OTHER if led else 0) + (OfficerData.COMMAND_RULER if ruler else 0)
+		m += OfficerRules.overstretch_of(int(regulars), can if can > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * foe_bears) + foe_dread
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0

@@ -279,6 +279,87 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 	return String(e.get("text", ""))
 
 
+# --- command -----------------------------------------------------------------------------------------
+
+## How many units a leader commands: a commander by its kind, a ruler COMMAND_RULER.
+static func command_of(unit: Unit, is_ruler: bool = false) -> int:
+	if is_ruler:
+		return OfficerData.COMMAND_RULER
+	if unit == null or unit.type == null:
+		return 0
+	return int(OfficerData.COMMAND.get(unit.type.id, OfficerData.COMMAND_OTHER))
+
+
+## The morale `units` units lose under leaders who command `command` between them (0 or negative): 1 for every COMMAND_STEP
+## units beyond it, at most COMMAND_MAX.
+static func overstretch_of(units: int, command: int) -> int:
+	return -mini(OfficerData.COMMAND_MAX, maxi(0, units - command) / OfficerData.COMMAND_STEP)
+
+
+## A battle side's overstretch now, from its fighter records (AutoBattleResolver._fighter): its standing units against what its
+## standing leaders command (COMMAND_NONE with none).
+static func overstretch(fighters: Array) -> int:
+	var c := side_command(fighters)
+	return overstretch_of(int(c.units), int(c.command))
+
+
+## {"units", "command", "leaders"} of a battle side's fighter records, counting only who stands.
+static func side_command(fighters: Array) -> Dictionary:
+	var units := 0
+	var command := 0
+	var leaders := 0
+	for f in fighters:
+		if not f.alive:
+			continue
+		if f.cmd or f.get("ruler", false):
+			command += command_of(f.unit, f.get("ruler", false))
+			leaders += 1
+		elif not f.type.summoned:
+			units += 1
+	return {"units": units, "command": command if leaders > 0 else OfficerData.COMMAND_NONE, "leaders": leaders}
+
+
+## The same for armies standing together (a province's, or one army): {"units", "command", "leaders", "morale"}. For cards and
+## forecasts; `state` only says whether the rule is on ({} when it is not).
+static func armies_command(state: GameState, armies: Array) -> Dictionary:
+	if not in_play(state):
+		return {}
+	var units := 0
+	var command := 0
+	var leaders := 0
+	for a in armies:
+		for u in a.units:
+			if not u.type.summoned:
+				units += 1
+		for lead in [[a.commander, false], [a.ruler, true]]:
+			if lead[0] != null:
+				command += command_of(lead[0], lead[1])
+				leaders += 1
+	if leaders == 0:
+		command = OfficerData.COMMAND_NONE
+	return {"units": units, "command": command, "leaders": leaders, "morale": overstretch_of(units, command)}
+
+
+## "Leads 4/6" for an army on its own; with more units than command, "Leads 9/6: 3 over, no penalty yet" or
+## "Leads 14/6: 8 over, -2 morale in battle". "" when the rule is off.
+static func leads_text(state: GameState, army: Army) -> String:
+	var c := armies_command(state, [army])
+	if c.is_empty():
+		return ""
+	var head := "%s %d/%d" % ["Leads" if int(c.leaders) > 0 else "Unled, commands", int(c.units), int(c.command)]
+	var over := int(c.units) - int(c.command)
+	if over <= 0:
+		return head
+	return "%s: %d over, %s" % [head, over, "%d morale in battle" % int(c.morale) if int(c.morale) < 0 else "no penalty yet"]
+
+
+## The rule in a sentence, for hovers and the Codex.
+static func command_rule() -> String:
+	return "Every leader commands so many units (a cheap commander %d, the usual kind %d, the dear kind %d, a ruler %d), and leaders fighting on one side add theirs together; a side with no leader commands %d. Every %d units beyond that cost the side 1 morale, at most %d. Two led armies are steadier than one great stack under one leader." % [
+		OfficerData.COMMAND_CHEAP, OfficerData.COMMAND_USUAL, OfficerData.COMMAND_DEAR, OfficerData.COMMAND_RULER,
+		OfficerData.COMMAND_NONE, OfficerData.COMMAND_STEP, OfficerData.COMMAND_MAX]
+
+
 # --- checks -------------------------------------------------------------------------------------------
 
 ## The officers half of validate(): only a game with the switch may hold the extra kinds.

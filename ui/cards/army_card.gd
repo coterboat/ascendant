@@ -908,6 +908,12 @@ func _add_leader(a: Army, box: Control) -> void:
 		text = "No commander"
 		colour = UiPalette.TEXT_SECONDARY
 		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
+	var leads := OfficerRules.leads_text(state, a) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	if not leads.is_empty():
+		text += " · " + leads
+		tip += " " + OfficerRules.command_rule()
+		if leads.contains("morale in battle"):
+			colour = UiPalette.NEGATIVE.lightened(0.25)
 	var l := add_text(text, TooltipText.plain(text, tip), colour, box)
 	l.name = "ArmyLeader"
 	l.add_theme_font_size_override("font_size", 15)

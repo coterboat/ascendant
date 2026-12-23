@@ -14,6 +14,22 @@ const STEP := 10
 ## Hires a faction may order in one turn.
 const HIRES_A_TURN := 1
 
+## Command (12-22, Alex: "add army size somehow under commander ... so you don't just have one giant doom stack"). Every leader
+## commands so many units; a side in a battle commands the sum of its standing leaders', or COMMAND_NONE with no leader at all. Every
+## COMMAND_STEP units beyond that cost the side 1 morale, at most COMMAND_MAX. Units are counted, not hit points; commanders, rulers and
+## summoned creatures are not units. The start armies (3 or 4 units and a commander) are well inside it.
+const COMMAND := {"banneret": 4, "fang_sworn": 4, "pallbearer": 4, "knight_captain": 6, "warchief": 6, "lamplighter": 6,
+	"lord_marshal": 8, "packmother": 8, "wick_trimmer": 8}
+const COMMAND_CHEAP := 4
+const COMMAND_USUAL := 6
+const COMMAND_DEAR := 8
+const COMMAND_OTHER := 6  # a commander of any other kind (the Free Holds' Hold Captain)
+const COMMAND_RULER := 10
+const COMMAND_NONE := 4
+const COMMAND_STEP := 4
+const COMMAND_MAX := 3
+const OVERSTRETCHED := "Overstretched"
+
 ## The march traits. A trait of the map: it does its work at the end of the turn, on the army its commander leads.
 const BAGGAGE_TRAIN := "Baggage Train"
 const LICK_WOUNDS := "Lick Wounds"

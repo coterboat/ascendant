@@ -787,7 +787,7 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			# M4-3: paths. "paths": the game has them (the report then carries "people"); the rest only
 			# ever change in a battle with path parts, a path trait or Dread Lands.
 			"paths": state is GameState and AscensionRules.has_paths(state), "people": people_of(state, sd.faction),
-			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0,
+			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0, "command_rule": OfficerRules.in_play(state),
 			"red_harvest": RED_HARVEST_GOLD if state is GameState and RulerRules.has_mandate(state, sd.faction, RED_HARVEST) else 0,
 			"wings_reach": 0.0, "wings_targets": {}, "wings_kills": [], "iron_hits": 0, "healed": 0,
 			# M5-7: magic. Only _setup_magic, in a game with magic, ever changes these.
@@ -1438,6 +1438,11 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		parts[_blessing_part(side)] = int(side.blessed)  # M5-7: Dawn Blessing (CW-5: or Candlemass), counted at the battle's start
 	if int(side.get("toll", 0)) > 0 and side.fighters.any(func(f): return f.alive and f.trait == TOLL):
 		parts[TOLL] = int(side.toll)  # CW-2: the enemies fallen so far, while a Lamplighter stands
+	if bool(side.get("command_rule", false)):
+		# 12-22 (OfficerRules, games with hired commanders): more units than the side's standing leaders command cost it morale
+		var over := OfficerRules.overstretch(side.fighters)
+		if over < 0:
+			parts[OfficerData.OVERSTRETCHED] = over
 	var value: int = side.base_morale
 	for p in parts:
 		value += parts[p]

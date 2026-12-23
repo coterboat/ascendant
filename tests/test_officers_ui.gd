@@ -100,11 +100,12 @@ func test_the_army_card_says_who_leads() -> void:
 	map.select_army(a.id)
 	var line := _find(map.details, "ArmyLeader") as Label
 	assert_true(line != null)
-	assert_eq(line.text, "Led by %s, Knight Captain" % a.commander.given_name)
+	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6" % a.commander.given_name)
+	assert_true(line.tooltip_text.contains("Every 4 units beyond"))
 	assert_true(line.tooltip_text.contains("+2 morale while it stands"))
 	map.select_army(unled.id)
 	var none := _find(map.details, "ArmyLeader") as Label
-	assert_eq(none.text, "No commander")
+	assert_eq(none.text, "No commander · Unled, commands 2/4")
 	assert_true(none.tooltip_text.contains("moves and fights as any army does"))
 	var ruler := RulerRules.ruler_army(s, CROWN)
 	map.select_army(ruler.id)
