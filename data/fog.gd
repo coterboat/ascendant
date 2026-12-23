@@ -58,7 +58,8 @@ const AUDIENCE := {
 	"siege_ended": {"whole": "factions", "others": "none"},
 	"walls_repaired": {"whole": "actor", "others": "none"},
 	"construction_started": {"whole": "actor", "others": "none"},
-	"defense_raised": {"whole": "actor", "others": "none"},  # 12-22: a rival sees the new level where it sees the province
+	"defense_raised": {"whole": "actor", "others": "none"},
+	"province_contested": {"whole": "factions", "others": "none"},  # design B: the two it concerns; everyone reads it off the province  # 12-22: a rival sees the new level where it sees the province
 	"construction_halted": {"whole": "actor", "others": "none"},
 	"construction_razed": {"whole": "factions", "others": "none"},
 	"fort_built": {"whole": "actor", "others": "rebuilt"},

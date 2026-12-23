@@ -289,7 +289,10 @@ func _defense_text(p: Province, ordered: bool) -> String:
 		return "Defense ? (%s, out of sight)" % name
 	var now := DefenseRules.level(state, p)
 	var next := DefenseRules.next_level(state, p, 1 if ordered else 0)
-	var text := "Defense %d of %d (%s)" % [now, DefenseData.CAP, name]
+	var text := "Defense %d of %d (%s)" % [now, DefenseRules.cap(state, p), name]
+	var by := DefenseRules.contester(state, p)
+	if not by.is_empty():
+		return "%s · contested by %s" % [text, TurnReportText.faction_short(state, by)]
 	return text if next == now or p.owner != viewing_faction_id else "%s · %d next turn" % [text, next]
 
 

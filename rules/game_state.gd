@@ -79,6 +79,8 @@ var harvest: String = ""
 var dead: Dictionary = {}
 ## 12-22: province defense (DefenseRules): every owned province keeps a levy. Saved only when true, with each province's level.
 var defense: bool = false
+## Design B of province defense (off; DefenseRules.delays): beating a levy takes the province a turn later. Saved only when true.
+var defense_delay: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -220,6 +222,7 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 	state.land_win = on.land_win and EliminationRules.in_play(state)
 	if on.defense:
 		DefenseRules.setup(state)  # 12-22: province defense, last: every owner is seated by now
+		state.defense_delay = on.defense_delay
 	return state
 
 
@@ -230,7 +233,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win", "defense"]:
+	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay"]:
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -825,6 +828,8 @@ func to_dict() -> Dictionary:
 			d["dead"] = DeadRules.dead_copy(dead)
 	if defense:
 		d["defense"] = true  # 12-22: only a game with province defense carries the key
+	if defense_delay:
+		d["defense_delay"] = true
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -852,7 +857,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense", "defense_delay"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null

@@ -158,6 +158,23 @@ func test_every_event_type_follows_the_audience_table() -> void:
 		for v in Kit.SEATS:
 			_expect(e, v, FogRules.filter_events([e], v, levied, raised.new_state), levied)
 		types[String(e.type)] = true
+	# Design B (off): beating a levy contests the province; the two it concerns are told.
+	var delayed := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true, "defense_delay": true}, {}, [])
+	var gate := delayed.find_province("westwatch")
+	gate.owner = CROWN
+	gate.defense = 1
+	var raider := Army.new()
+	raider.id = delayed.new_army_id(CLANS)
+	raider.owner = CLANS
+	raider.location = "stonegate"
+	for i in 6:
+		raider.units.append(Unit.new(delayed.find_faction(CLANS).unit_types[0], CLANS))
+	delayed.armies.append(raider)
+	var contested := TurnResolver.resolve(delayed, {CLANS: [MoveOrder.new(raider.id, "westwatch")]}, 8)
+	for e in contested.events.filter(func(e): return String(e.type) == "province_contested"):
+		for v in Kit.SEATS:
+			_expect(e, v, FogRules.filter_events([e], v, delayed, contested.new_state), delayed)
+		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)
 	for t in ["army_moved", "battle", "captured", "recruited", "income"]:

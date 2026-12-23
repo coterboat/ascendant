@@ -707,6 +707,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED
 			c["defense"] = p.defense if known else DefenseData.UNKNOWN
 			c["defense_wait"] = p.defense_wait if String(p.owner) == viewer else 0
+			if p.has("contested"):
+				c["contested"] = p.contested.duplicate()  # design B: public, as who owns a province is
 		provinces.append(c)
 	# Factions: the viewer's whole; each rival's public facts and what the viewer knows.
 	var factions := []
@@ -782,6 +784,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			d["dead"] = DeadRules.dead_copy(state.dead)
 	if state.defense:
 		d["defense"] = true  # 12-22: a rule of the game
+	if state.defense_delay:
+		d["defense_delay"] = true
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true

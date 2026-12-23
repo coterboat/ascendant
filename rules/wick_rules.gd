@@ -232,6 +232,8 @@ static func battle_facts(events: Array) -> Dictionary:
 			kindled[String(e.numbers.kindled.get("army", ""))] = true
 		if not BATTLE_TYPES.has(String(e.get("type", ""))):
 			continue
+		if DefenseRules.no_spoils and bool(e.get("numbers", {}).get("levy", {}).get("alone", false)):
+			continue  # the diagnosis switch: beating a lone levy is no battle to feed a flame
 		var destroyed: Array = e.get("numbers", {}).get("destroyed", [])
 		for aid in e.get("armies", []):
 			fought[String(aid)] = true

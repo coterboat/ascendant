@@ -72,8 +72,10 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 	elif dest.owner != faction_id and not levy_line.is_empty():
 		# 12-22 (province defense): no army, but its levy holds the ground.
 		levy_said = true
-		text += " No army holds %s, but %s It holds the ground (%s). Win, and %s is yours with %d gold per turn." % [
-			dest.name, levy_line.left(1).to_lower() + levy_line.substr(1), defender_ground(dest), dest.name, dest.income]
+		text += " No army holds %s, but %s It holds the ground (%s)." % [
+			dest.name, levy_line.left(1).to_lower() + levy_line.substr(1), defender_ground(dest)]
+		var delay := DefenseRules.delay_line(state, dest)
+		text += " " + (delay if not delay.is_empty() else "Win, and %s is yours with %d gold per turn." % [dest.name, dest.income])
 	elif dest.owner != faction_id:
 		would_capture = true
 		text += " %s is undefended: if no enemy army arrives too, you capture it and gain %d gold per turn." % [dest.name, dest.income]

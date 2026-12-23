@@ -502,3 +502,80 @@ func test_new_games_play_it_by_the_one_switch_and_older_configs_do_not() -> void
 	assert_true(s.defense)
 	var session := GameSession.new(s, [CROWN, CLANS], 3)
 	assert_eq(SaveGame.config_for(session, 3).get("defense"), true, "a rematch keeps it")
+
+
+# --- design B, off by default: a beaten levy delays the capture a turn ----------------------------------------
+
+func _delay_game() -> GameState:
+	var s := _game({"defense_delay": true})
+	assert_true(DefenseRules.delays(s))
+	return s
+
+
+func test_design_b_is_off_unless_asked_for() -> void:
+	var s := _game()
+	assert_false(s.defense_delay)
+	assert_false(s.to_dict().has("defense_delay"))
+	assert_eq(DefenseRules.cap(s, s.find_province("westwatch")), DefenseData.CAP)
+	assert_false(GameState.create(7, [CROWN, CLANS], {"defense_delay": true}, {}, []).defense_delay, "never without province defense itself")
+
+
+func test_design_b_beating_a_levy_contests_the_province_and_takes_it_a_turn_later() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var r := _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]})
+	var p: Province = r.new_state.find_province("westwatch")
+	assert_eq(p.owner, CROWN, "beaten, not taken")
+	assert_eq(DefenseRules.contester(r.new_state, p), CLANS)
+	assert_eq(_events(r, "province_contested").size(), 1)
+	assert_true(_events(r, "captured").is_empty())
+	assert_eq(TurnResolver.income_of(r.new_state, CROWN).by_province.get("westwatch", 0), p.income, "the owner still earns it")
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(r.new_state.to_dict())), [])
+	assert_eq(JSON.stringify(back.to_dict()), JSON.stringify(r.new_state.to_dict()), "it saves and loads")
+	var r2 := _turn(r.new_state)
+	var p2: Province = r2.new_state.find_province("westwatch")
+	assert_eq(p2.owner, CLANS, "the army stayed: it falls")
+	assert_true(p2.contested.is_empty())
+	assert_eq(String(_events(r2, "captured")[0].cause), "held_a_turn")
+
+
+func test_design_b_the_claim_lapses_when_the_army_leaves_or_is_driven_out() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var after: GameState = _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]}).new_state
+	var left := _turn(after, {CLANS: [MoveOrder.new(host.id, "stonegate")]})
+	assert_eq(left.new_state.find_province("westwatch").owner, CROWN, "it marched off: nothing lost but the levy")
+	assert_true(left.new_state.find_province("westwatch").contested.is_empty())
+	var relief := _army(after, CROWN, "crownkeep", 14)
+	var driven := _turn(after, {CROWN: [MoveOrder.new(relief.id, "westwatch")]})
+	var p: Province = driven.new_state.find_province("westwatch")
+	if driven.new_state.find_army(host.id) == null:
+		assert_eq(p.owner, CROWN, "the owner came back and won")
+		assert_true(p.contested.is_empty())
+
+
+func test_design_b_open_land_stops_at_the_natural_level_and_a_fort_does_not() -> void:
+	var s := _delay_game()
+	var open := _own(s, "westwatch", CROWN, DefenseData.NATURAL)
+	assert_false(open.has_fort or open.is_capital)
+	assert_eq(DefenseRules.cap(s, open), DefenseData.NATURAL)
+	assert_eq(String(DefenseRules.check_raise(s, CROWN, "westwatch").get("code", "")), "defense_full")
+	var cap := s.find_province(s.find_faction(CROWN).capital)
+	assert_eq(DefenseRules.cap(s, cap), DefenseData.CAP)
+	assert_true(DefenseRules.check_raise(s, CROWN, cap.id).is_empty())
+
+
+func test_design_b_the_computer_stays_to_take_what_it_contests() -> void:
+	var s := _delay_game()
+	_own(s, "westwatch", CROWN, 1)
+	s.armies = s.armies.filter(func(a): return a.owner != CROWN)
+	var host := _army(s, CLANS, "stonegate", 6)
+	var after: GameState = _turn(s, {CLANS: [MoveOrder.new(host.id, "westwatch")]}).new_state
+	var moves := _plan(after, CLANS).filter(func(o): return o is MoveOrder and o.army_id == host.id)
+	assert_true(moves.is_empty(), "it holds where it stands")
+	var fc := Forecast.move(s, CLANS, MoveOrder.new(host.id, "westwatch"))
+	assert_true(String(fc.text).contains("contested"), fc.text)

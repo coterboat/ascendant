@@ -247,8 +247,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in fog_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
+	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
+		start.defense_delay = OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1"
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -277,7 +279,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
-		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
+		"defense": defense_on(options), "defense_delay": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1",  # 12-22: province defense, by the environment as the land win is
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST")))}  # 12-22: the bench plays a harvest design by the environment
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
@@ -739,7 +741,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
-				and not (DefenseRules.in_play(state) and type == "defense_raised") \
+				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
