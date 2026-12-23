@@ -216,13 +216,19 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 
 ## HANDOFF (kept current)
 
-- **Head and suite:** 073999eb: **2957 passed, 0 failed in 272 files**, compile check 763 / 0. It adds the neutrals lane's a95a56cd
+- **Head and suite:** 709022e8: **2961 passed, 0 failed in 274 files**, compile check 765 / 0. It adds the pace lane's c4b00987, the
+  balance ledger (`balance-ledger/ledger.jsonl`, appended by `tools/balance/check.py` on every run; commit it with `balance-cache/`;
+  keep the `merge=union` line in `.gitattributes`). That head also carries two bench switches that are off as shipped and touch rule
+  files (`ASCENDANT_TITHES=flat5`, `ASCENDANT_WAKE=free6`); in `AscensionRules.income_parts` the tithe goes through
+  `RulerRules.flat_pay` on the deep tree's count, which is the old sum with both off. The recorder's code key changed, so the first
+  check after this replays its games.
+- Before that, 073999eb: 2957 passed, 0 failed in 272 files, compile check 763 / 0. It adds the neutrals lane's a95a56cd
   (medium and large generated lands in the Map picker; on a generated land each seat's Noonmark stands in its own part) to e589f6b3.
 - Before that, e589f6b3: 2952 passed, 0 failed in 272 files, compile check 763 / 0. It is 7db95a85 (code 8141ade9, 2940 / 0)
   plus the neutrals lane's Landmarks head bb11056b ("Neutrals: Landmarks", a fourth setting of the picker beside Independents; off). Pictures were retaken on c11f5722
   (every lane's final head but the fog fix).
 - **Not merged, ready to try:** the commanders lane's work after f512594a (its branch, final head d4b587a); see the note under the switch table.
-- **Nothing else is coming tonight** (the director, 13:01 UTC). The rolling integration ends here.
+- The ledger came after the director's "nothing else tonight" (13:01 UTC), at the owner's request.
 - **Rolling integration:** when a lane pushes, `git fetch origin <branch>`, `git merge --no-ff FETCH_HEAD`, record the head in the table
   above, `tools/test_parallel.sh` (about 35 minutes with 4 jobs), retake the affected pictures
   (`tools/shots/integration_shots.gd`, then JPEGs into `docs/cloud-run-1222-play-shots/`), push.
