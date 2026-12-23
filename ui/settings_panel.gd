@@ -344,9 +344,6 @@ func _build() -> void:
 	review_picker = _picker("ReviewPicker", ChronicleSettings.REVIEWS.map(func(m): return String(PlanPage.REVIEW_NAMES[m])))
 	review_picker.item_selected.connect(func(i: int): set_review(String(ChronicleSettings.REVIEWS[i])))
 	_row(box, "Review orders", review_picker, PlanPage.review_tooltip())
-	herald_picker = _picker("HeraldPicker", Herald.MODES.map(func(m): return String(Herald.MODE_NAMES[m])))  # 12-22
-	herald_picker.item_selected.connect(func(i: int): set_announcements(String(Herald.MODES[i])))
-	_row(box, "Announcements", herald_picker, TooltipText.plain("Announcements", Herald.MODE_HELP))
 	box.add_child(_label("SoundLabel", "Sound", 26, UiPalette.GILT))
 	for key in GameSettings.VOLUME_BUSES:
 		_volume_row(box, String(key))
@@ -390,6 +387,9 @@ func _build() -> void:
 		"A short shake of the battle screen for a big hit or a fallen ruler. Reduced motion turns it off whatever this says. Applies from the next battle you open."))
 	screen_shake_toggle.toggled.connect(set_screen_shake)
 	battles.add_child(screen_shake_toggle)
+	herald_picker = _picker("HeraldPicker", Herald.MODES.map(func(m): return String(Herald.MODE_NAMES[m])))  # 12-22: in the shorter column, so the panel still fits 1280x720
+	herald_picker.item_selected.connect(func(i: int): set_announcements(String(Herald.MODES[i])))
+	_row(battles, "Announcements", herald_picker, TooltipText.plain("Announcements", Herald.MODE_HELP))
 
 	# MVP-1 (#141): the first-game guide card shows once; this brings it back.
 	battles.add_child(_label("HelpLabel", "Help", 26, UiPalette.GILT))
