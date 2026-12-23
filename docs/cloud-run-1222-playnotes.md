@@ -5,14 +5,65 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done:** note 1, the army view (below).
-- **Next:** the next note from the director, in arrival order.
-- **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. Note 1 adds `tests/test_army_view.gd` (17 tests).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself).
+- **Queue, in the director's order:** 12 (the slow 4th, 5th... order into one province: profile, share one forecast), 5 (too much text: one
+  glance line, detail on hover, method in the Codex; Plan one line an order), 11 (rival marches shown; a lost fort seen and reported), 2 (army
+  markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
+  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
+  toggle over a besieged fort), and `Review Table.cmd` for Windows.
+- **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
+  its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
   The cloud's software renderer is brighter than a real card, and its trees are white dots.
 - **Traps:** the looks lane (`claude/ascendant-factionui-1222`) is changing theme and panel styling. This lane takes every colour and frame
   from `UiPalette` and `TableHud.plaque_style` and edits neither. It does touch `ui/table_layout.gd` (one new floating piece) and
   `world3d/board_overlay.gd` (the army plates); if that lane restyles the army plates, the fill in `_build_army_plates` is the line to merge by hand.
+  A chip or plate that gets wider moves a stack off its province: `tests/test_plate_stack.gd` catches it.
+
+## Note 8: the gold on screen did not go down (a bug)
+
+His words: "The gold is not updating on the UI in real time. When I select recruit knights, it doesn't actually bring the gold down. It just
+places the knight ready to recruit, but then gold doesn't go down. So it looks like I still have 47 gold, but I'm still able to click knights,
+and then I'm getting an error message." And: "it thinks I have fewer gold than I actually do ... Some variable is off somewhere."
+
+**Reproduced on 4.5.1** (so not an engine difference): the Crown, 47 gold, Knights at 20, clicked five times at the capital.
+
+| click | treasury | queued | the top bar showed | the check compared against | answer |
+|---|---|---|---|---|---|
+| 1 | 47 | 20 | Gold 47 | 47 | queued |
+| 2 | 47 | 40 | Gold 47 | 27 | queued |
+| 3 | 47 | 40 | Gold 47 | 7 | "Knights cost 20 gold, but you only have 7 gold left." |
+
+**Which figure was wrong: the top bar.** The check's arithmetic is right (47 less the two Knights already queued is 7), nothing is counted
+twice and nothing hidden is reserved; gold-paid rituals and Fortify are the only other things that take gold, and both are in the same sum.
+The bar showed the treasury and was only redrawn when a turn began. The "error" was the rules' polite refusal on the card, not a script error.
+
+**Fixed:** one figure, `OrdersController.spendable()` (treasury, queued, left).
+- The top bar: "Gold 7 left of 47 (+14 per turn)" the moment an order is queued or cancelled; "Gold 47" again with nothing queued.
+- The recruit rows: a unit the gold left can't pay for is greyed; its hover says "Needs 20 gold: 47 − 40 queued = 7 left."
+- A refusal that still happens (a "x5" that runs out part way) ends with the sum: "(47 − 40 queued = 7 left.)"
+- The card's "Gold after recruits" and the Plan's foot already read the same forecast; `tests/test_gold_left.gd` holds all three to it.
+
+Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
+`test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
+greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Note 3: "Round X"
+
+His words: "In the battle screen, it says round one of at most eight. It just needs to say round X." The phrase was built in three places:
+the battle's banner (`BattlePlayer`), the battle's round label (`BattleSimpleView`) and the battle report's round heading. All three say
+"Round 3" now. The 3D stage shows the player's banner, so it follows. The report heading's hover still says how many rounds a battle can
+run, and a battle that runs to the cap keeps its own caption line. Tested: `test_battle_player` (1 new), `test_battle_simple_view`,
+`test_battle_report_viewer`, `test_battle_stage3d`.
+
+## Note 6: Watch plays
+
+His words: "When I click watch for a battle, it should automatically start playing. I shouldn't have to press play." Every way into the
+battle screen is a Watch (the map marker, the Chronicle, the turn report, the next battle of the queue) and goes through `BattleHost`, so
+there was nothing to keep as it was: a battle opens playing at the speed set in Settings, and Space or the play button pauses and resumes.
+There was no autoplay setting; `BattleHost.autoplay` is the switch in code. Tested: `test_battle_host` (1 new), `test_battle_space` (its
+probe expected "paused at the start": now "playing", Space pauses, Space again plays), `test_battle_controls`, `test_battle_of_the_turn`,
+`test_endgame_ui`, `test_watch_entry_ui`, `test_turn_flow`, `test_turn_start`.
 
 ## Note 1: an army view
 
