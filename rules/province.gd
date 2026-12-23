@@ -31,6 +31,7 @@ var defense_wait: int = 0  # quiet turns counted toward the next level of natura
 # --- 12-22 (NeutralData, NeutralRules): saved only when set, so every other game saves exactly as before ---
 var hold: String = ""  # the kind of neutral holder it started under ("toll", "den", "town", "noonwatch"; "" a Free Hold)
 var prize: String = ""  # its prize (a NeutralData.PRIZES id: a Noonmark), "" for none
+var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:
 	return "%s (%s, income %d)" % [name, terrain, income]
@@ -61,6 +62,8 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 		d["hold"] = hold
 	if not prize.is_empty():
 		d["prize"] = prize
+	if guard > 0:
+		d["guard"] = guard
 	if sieges:
 		d["fort_level"] = fort_level
 		d["walls"] = walls
@@ -107,6 +110,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 		if group == null:
 			return null
 		p.set(key, _int_fields(group, ["to", "left", "turn", "owned_since"]))
+	p.guard = Serial.to_int(data.get("guard", 0))
 	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p

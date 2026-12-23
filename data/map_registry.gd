@@ -25,11 +25,13 @@ class_name MapRegistry
 const DEFAULT := "isle"
 const Noonfork := preload("res://data/maps/noonfork.gd")
 const Highnoon := preload("res://data/maps/highnoon.gd")
-## The maps, in the picker's order.
-const ORDER := ["isle", "noonfork", "highnoon"]
+const Longmarch := preload("res://data/maps/longmarch.gd")
+const Broadmead := preload("res://data/maps/broadmead.gd")
+## The maps, in the picker's order. Longmarch and Broadmead are fixed test maps of other shapes (12-23).
+const ORDER := ["isle", "noonfork", "highnoon", "longmarch", "broadmead"]
 ## The wheels: maps of three alike thirds, each a script with NAME, DESCRIPTION, PROVINCES, THIRDS, SHAPE, BOARD, CENTRE, SCALE and
 ## AXIS_DEG (data/maps/noonfork.gd says what each is), and optionally HUB (a province in the middle) and EXTENT (land_extent).
-const WHEELS := {"noonfork": Noonfork, "highnoon": Highnoon}
+const WHEELS := {"noonfork": Noonfork, "highnoon": Highnoon, "longmarch": Longmarch, "broadmead": Broadmead}
 
 static var _positions := {} ## map id -> {province id: Vector2}, filled on first use
 

@@ -610,6 +610,7 @@ func setup_independents(errors = null, neutral_set: String = "") -> bool:
 		if plan.has(p.id):
 			p.hold = "" if String(plan[p.id].hold) == NeutralData.HOLD else String(plan[p.id].hold)
 			p.prize = String(plan[p.id].prize)
+			p.guard = int(plan[p.id].get("guard", 0))
 		for type_id in NeutralRules.roster(p):
 			army.units.append(Unit.new(types[type_id], IndependentData.FACTION_ID))
 		if NeutralData.has_captain(p.hold, p.income):

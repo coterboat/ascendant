@@ -695,7 +695,7 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		var c := {}
 		for key in ["id", "name", "terrain", "income", "neighbors", "owner", "is_capital", "has_fort"]:
 			c[key] = p[key] if not (p[key] is Array) else p[key].duplicate()
-		for key in ["hold", "prize"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
+		for key in ["hold", "prize", "guard"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
 			if p.has(key):
 				c[key] = p[key]
 		if state.sieges:

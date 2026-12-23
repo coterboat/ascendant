@@ -303,6 +303,68 @@ Made by `tools/shots/neutral_shots.gd` on this box's software renderer (the whit
 | `10_three_new_lands_varied.jpg` | three generated lands for three (seeds 1-3) with the kinds and Noonmarks placed | cropped from three screens; the left capital's plate is cut on the first |
 | `11_twin_isle_varied_and_two_shuffles.jpg` | the rule's Twin Isle beside two shuffles | the east half is under fog, so only its pips show |
 
+## 12-23, second brief: two more test maps, the guard by distance, the shared check
+
+After the first final note the director asked for: the landmarks design (the last section, sent, waiting for a yes), two more
+fixed maps for three of other shapes, and a fix for the Noonmark falling by turn 8 on generated lands. From here balance is read
+with the pace lane's shared tool (`tools/balance/check.py` on `claude/ascendant-pace-1222`), not 120-game rows.
+
+**State:** head d61ab49 for code; **suite 2,678 passed, 0 failed** on it (the whole suite, on a copy). After it only this log,
+bench rows and `tools/balance/land_fairness.gd` (terrain columns) changed.
+
+**Two test maps** (both wheels like Noonfork, so every corner is the same land and no capital-swapped copy is needed; both name
+their own holders and prizes; both in the Map picker after Highnoon; `tests/test_maps_fixed_three.gd`):
+- **Longmarch** (`longmarch`, 21 provinces): a ring with no middle. The only road between two neighbours runs through one walled
+  gate town, so each player has two fronts and every war is at a chokepoint. Capitals 6 apart. Each player's Noonmark is behind
+  its own capital: a prize that is yours to break, not contested.
+- **Broadmead** (`broadmead`, 28 provinces): Highnoon's points with twelve more roads (51), every province small and poor and held
+  by three fighters, no fort but the capitals, and one rich High Noonmark in the middle. The opposite of Longmarch.
+- Cost: two data files; no art.
+
+**Fairness, with terrain** (`land_fairness.gd` now prints plains-forest-hills within 2 and within 4 moves of each capital):
+
+| map | neutrals | provinces, roads | capitals apart | Noonmarks | per seat: moves to a Noonmark / gold within 2 moves / strength on it / easiest first step / plains-forest-hills within 2, within 4 |
+|---|---|---|---|---|---|
+| Noonfork | varied (3 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 18, 24 | 5-5-5 | 3 | 3 / 30 / 8 / 1 / 1-1-2, 2-5-4; 3 / 30 / 8 / 1 / 1-1-2, 2-5-4; 3 / 30 / 8 / 1 / 1-1-2, 2-5-4 |
+| Highnoon | varied (12 hold, 3 toll, 3 den, 3 town, 4 noonwatch) | 28, 39 | 6-6-6 | 4 | 3 / 41 / 10 / 1 / 1-2-3, 3-5-7; 3 / 41 / 10 / 1 / 1-2-3, 3-5-7; 3 / 41 / 10 / 1 / 1-2-3, 3-5-7 |
+| Longmarch | varied (6 hold, 3 toll, 3 den, 3 town, 3 noonwatch) | 21, 27 | 6-6-6 | 3 | 1 / 34 / 10 / 1 / 1-2-2, 1-3-5; 1 / 34 / 10 / 1 / 1-2-2, 1-3-5; 1 / 34 / 10 / 1 / 1-2-2, 1-3-5 |
+| Broadmead | varied (21 hold, 3 toll, 0 den, 0 town, 1 noonwatch) | 28, 51 | 6-6-6 | 1 | 4 / 28 / 6 / 1 / 3-2-1, 6-4-5; 4 / 28 / 6 / 1 / 3-2-1, 6-4-5; 4 / 28 / 6 / 1 / 3-2-1, 6-4-5 |
+
+Every seat reads the same on every map, terrain included. So the Crown's lead on the bigger maps is not its corner.
+
+**The shared check tier** (30 games of three a map, Standard pace, Varied, win by land on; played on a local scratch merge of the
+pace lane's f3c56e7 into d61ab49, not pushed):
+
+```
+noonfork                30 games | Crown 43% (out, could be luck), Clans 17% (out, could be luck), Candlewake 40% | median 25 turns, decided 17.5, 0 at the cap | rival battles 4.5 a game | quiet last-third turns 42% | problems 0   [12 from the cache]
+highnoon                30 games | Crown 53% (out, could be luck), Clans 13% (out, could be luck), Candlewake 33% | median 31 turns, decided 17.5, 0 at the cap | rival battles 11 a game | quiet last-third turns 40% | problems 0
+longmarch               30 games | Crown 47% (out, could be luck), Clans 13% (out, could be luck), Candlewake 37% | median 28.5 turns, decided 14, 1 at the cap | rival battles 4 a game | quiet last-third turns 55% | problems 0
+broadmead               10 games | Crown 80% (OUT), Clans 0% (out, could be luck), Candlewake 20% (out, could be luck) | median 37.5 turns, decided 19.5, 0 at the cap | rival battles 13 a game | quiet last-third turns 60% | problems 0   [STOPPED EARLY after 10 of 30: Crown 8 of 10 is clearly out of band]
+pooled (4 maps)        100 games | Crown 51% (OUT), Clans 13% (OUT), Candlewake 35% | median 30 turns, decided 16, 1 at the cap | rival battles 7 a game | quiet last-third turns 47% | problems 0
+cost: 25.1 minutes on the clock now; the games took 66.4 process-minutes when they were played (noonfork 22 s a game, highnoon 55 s a game, longmarch 37 s a game, broadmead 54 s a game)
+```
+
+- No rule problems on any map. The Clans are low everywhere (13-17%) and the Crown high on everything bigger than Noonfork; both
+  are with the harvest and tech tree lanes as faction questions.
+- **Broadmead is the clearest reading of the Crown question:** it is the plains-heavy map (6 plains within four moves of a capital
+  against Highnoon's 3 and Noonfork's 2) and the Crown won 8 of the 10 games played before the tool stopped it as clearly out of
+  band. That fits the pace lane's guess that the Crown's per-province and per-plains gold scales with the land. It is a test map
+  doing its job, not a map to balance by hand.
+- Longmarch has the most quiet late turns (55%): with one gate between each pair, a war that stalls at a gate stays stalled.
+- The merge needed hand work in `rules/game_state.gd` (`_finish` takes both lanes' new arguments) and `rules/province.gd` (one
+  doubled line); the rest was both sides adding lines.
+
+**The guard by distance** (`NeutralData.GUARD_FAR`, `GUARD_NEAR`; `Province.guard`, saved only when set): a Noonwatch the rule
+places has 2 more fighters for each move it stands nearer than 4 to a capital, so 15 three moves out (Noonfork, new lands) and 17
+two moves out (the Twin Isle). A map that names its own prizes keeps their size. On generated lands, seeds 1-30: the first guard
+was broken by turn 8 in **1 game of 30 (5 before, on the same seeds)**, median turn 11.5 (10.5), earliest 8 (7). It is still
+earlier there than on the hand-made maps. Rows: `new_lands_varied_deeper_guard_seeds_1-30.jsonl`. Not re-measured: Noonfork and
+the Twin Isle with the deeper guard (the 120-game rows above were played with 13).
+
+**Not done from the director's earlier notes:** the Noonwatch mending by half (it is in the design as a number on the host, not
+built or measured); per-kind spoils (the same); battles a game and quiet turns in my own 120-game rows (the check tier's lines
+above carry them).
+
 ## Design, not built: landmarks, guardian hosts and discoveries (12-23, for Alex's word before building)
 
 Alex: "special landmarks both on the map and then also discoverable through either events, through winning battles, etc. There

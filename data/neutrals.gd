@@ -43,6 +43,11 @@ const DEN := "den"
 const TOWN := "town"
 const NOONWATCH := "noonwatch"
 
+## A Noonwatch the rule places stands deeper the nearer it is to a capital (12-23: on generated lands a guard three moves out fell
+## by turn 8 in 7 games of 60): GUARD_NEAR more fighters for each move nearer than GUARD_FAR. A map that names its own prizes
+## keeps their own size.
+const GUARD_FAR := 4
+const GUARD_NEAR := 2
 const TOLL_GOLD := 2  # what a Toll Company takes from each province next to it, each turn
 const LEAGUE_RETURNS := 1  # fallen fighters a Hearth Town gets back each turn
 
@@ -244,6 +249,8 @@ static func plan(map_id: String, rows: Array, set_id: String, seed_value: int = 
 		var k := String(kind_of.get(c, HOLD))
 		for pid in classes[c]:
 			out[pid] = {"hold": k, "prize": NOONMARK if k == NOONWATCH else ""}
+			if k == NOONWATCH:
+				out[pid]["guard"] = int(PRIZES[NOONMARK].guard) + GUARD_NEAR * maxi(0, GUARD_FAR - int(info[c].d1))
 	return out
 
 

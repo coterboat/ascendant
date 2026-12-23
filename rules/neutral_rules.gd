@@ -48,7 +48,10 @@ static func in_play(state: GameState) -> bool:
 
 ## The unit type ids `p`'s garrison starts with, in order.
 static func roster(p: Province) -> Array:
-	return NeutralData.garrison_units(p.hold, p.terrain, p.income, int(NeutralData.prize(p.prize).get("guard", 0)) if p.hold == NeutralData.NOONWATCH else 0)
+	var size := 0
+	if p.hold == NeutralData.NOONWATCH:
+		size = p.guard if p.guard > 0 else int(NeutralData.prize(p.prize).get("guard", 0))
+	return NeutralData.garrison_units(p.hold, p.terrain, p.income, size)
 
 
 ## 1 to 4 for a neutral province with a garrison standing in it, else 0.

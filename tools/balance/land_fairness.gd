@@ -3,7 +3,8 @@ extends SceneTree
 ## For each map id given (MapRegistry ids, or "new2:SEED" / "new3:SEED" for a land made from a seed) and each set of neutrals:
 ## its provinces and roads, the moves between rival capitals, and per seat: moves to the nearest Noonmark, the gold a turn of the
 ## neutral provinces within REACH moves of its capital (what a start can take by about turn 5), the strength (tiers summed) that
-## stands on them, and the weakest first step beside its capital.
+## stands on them, the weakest first step beside its capital, and (12-23) the land by terrain within 2 and within 4 moves, as
+## plains/forest/hills (a faction's path can pay by terrain, so alike roads and gold are not the whole of "alike").
 ##   godot --headless --path . -s tools/balance/land_fairness.gd -- [--sets=varied,shuffled] [--seed=N] MAP [MAP ...]
 const REACH := 2
 
@@ -21,7 +22,7 @@ func _initialize() -> void:
 			maps.append(MapGen.id_for(int(arg.substr(3, 1)), int(arg.get_slice(":", 1))))
 		else:
 			maps.append(arg)
-	print("| map | neutrals | provinces, roads | capitals apart | Noonmarks | per seat: moves to a Noonmark / gold within %d moves / strength on it / easiest first step |" % REACH)
+	print("| map | neutrals | provinces, roads | capitals apart | Noonmarks | per seat: moves to a Noonmark / gold within %d moves / strength on it / easiest first step / plains-forest-hills within 2, within 4 |" % REACH)
 	print("|---|---|---|---|---|---|")
 	for map_id in maps:
 		for set_id in sets:
@@ -61,7 +62,14 @@ func _row(map_id: String, set_id: String, game_seed: int) -> String:
 				strength += tier
 			if int(d[pid]) == 1:
 				first = mini(first, tier)
-		seats.append("%d / %d / %d / %d" % [near, gold, strength, first])
+		var land := {2: {"plains": 0, "forest": 0, "hills": 0}, 4: {"plains": 0, "forest": 0, "hills": 0}}
+		for pid in by_id:
+			if pid != c:
+				for reach in land:
+					if int(d.get(pid, 99)) <= reach:
+						land[reach][String(by_id[pid].terrain)] += 1
+		seats.append("%d / %d / %d / %d / %d-%d-%d, %d-%d-%d" % [near, gold, strength, first, land[2].plains, land[2].forest, land[2].hills,
+			land[4].plains, land[4].forest, land[4].hills])
 	var kinds := {}
 	for pid in plan:
 		kinds[String(plan[pid].hold)] = int(kinds.get(String(plan[pid].hold), 0)) + 1
