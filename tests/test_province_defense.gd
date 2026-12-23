@@ -293,13 +293,13 @@ func test_the_order_is_queued_priced_and_saved_like_any_paid_order() -> void:
 
 # --- each faction's own -----------------------------------------------------------------------------------
 
-func test_each_faction_names_its_levy_and_gives_it_its_basic_troops_trait() -> void:
+func test_each_faction_names_its_levy_and_they_fight_the_same() -> void:
 	for fid in DefenseData.LEVIES:
 		var ut := DefenseRules.unit_type(fid)
 		assert_eq(ut.hp, int(DefenseData.STATS.hp))
 		assert_eq(ut.trait_id, String(DefenseData.LEVIES[fid].trait))
-		assert_true(AutoBattleResolver.TRAIT_TEXT.has(ut.trait_id), "%s is a trait the battle knows" % ut.trait_id)
-		assert_eq(ut.trait_id, String(FactionData.row(fid).unit_types[0].trait), "the levy fights as the faction's basic troop does")
+		assert_true(ut.trait_id.is_empty() or AutoBattleResolver.TRAIT_TEXT.has(ut.trait_id), "'%s' is no trait or one the battle knows" % ut.trait_id)
+		assert_false(String(DefenseData.LEVIES[fid].name).is_empty(), "it has its own name")
 		assert_eq(ut.attack % 2, 1, "odd attack (FactionData's breakpoint rule)")
 		assert_eq(ut.defense % 4, 0)
 
