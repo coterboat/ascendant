@@ -2089,6 +2089,7 @@ func _process(_delta: float) -> void:
 	if _playing:
 		_play_label.text = _play_text()
 		_update_caption()
+		_clear_caption_of_arrows()
 	queue_redraw()
 
 
@@ -3006,6 +3007,61 @@ func _update_caption() -> void:
 	_caption.reset_size()
 	if not hung:
 		_caption.position = Vector2(round((size.x - _caption.size.x) * 0.5), _play_bar.position.y + _play_bar.size.y + 10.0)
+
+
+## Playtest note 11's remainder (the director: "move the caption, not the action"): the phase caption never lies on a march arrow that is
+## playing. Where the Table put it (under the playback bar) is its place; while an arrow passes under that place it steps sideways, the
+## least it must, and goes back when the arrow is gone. caption_shift is the pure part: `rect` where it stands, `arrows` the polylines
+## (the overlay's coordinates), `lo`..`hi` how far left and right it may stand. Returns the x to add (0 when it is clear, or when no
+## place within reach is).
+const CAPTION_STEP := 40.0
+var _caption_home := Vector2(INF, INF)  ## where the Table last put the caption
+var _caption_put := Vector2(INF, INF)  ## where this overlay last moved it
+
+
+static func caption_shift(rect: Rect2, arrows: Array, lo: float, hi: float) -> float:
+	var hit := func(r: Rect2) -> bool:
+		var g := r.grow(8.0)
+		for pts: PackedVector2Array in arrows:
+			for i in range(1, pts.size()):
+				var a: Vector2 = pts[i - 1]
+				var b: Vector2 = pts[i]
+				var n := maxi(int(a.distance_to(b) / 6.0), 1)
+				for k in n + 1:
+					if g.has_point(a.lerp(b, float(k) / n)):
+						return true
+		return false
+	if not hit.call(rect):
+		return 0.0
+	var k := 1
+	while k * CAPTION_STEP <= maxf(rect.position.x - lo, hi - rect.end.x):
+		for dx in [k * CAPTION_STEP, -k * CAPTION_STEP]:
+			var moved := Rect2(rect.position + Vector2(dx, 0), rect.size)
+			if moved.position.x >= lo and moved.end.x <= hi and not hit.call(moved):
+				return dx
+		k += 1
+	return 0.0
+
+
+func _clear_caption_of_arrows() -> void:
+	if _caption == null or not _caption.visible:
+		return
+	if _caption.position != _caption_put:
+		_caption_home = _caption.position  ## the Table (or _update_caption) placed it since
+	var arrows := []
+	for a in play_march_arrows():
+		arrows.append(a.points)
+	var lo := 8.0
+	var hi := size.x - 8.0
+	var hud = board.map.get("hud") if board != null and board.map != null else null
+	if hud != null and hud.has_method("framing_area"):
+		var frame: Rect2 = hud.framing_area()
+		var inv := get_global_transform().affine_inverse()
+		lo = (inv * frame.position).x
+		hi = (inv * frame.end).x
+	var dx := caption_shift(Rect2(_caption_home, _caption.size), arrows, lo, hi)
+	_caption.position = _caption_home + Vector2(dx, 0)
+	_caption_put = _caption.position
 
 
 ## The phase the caption shows now ({} between phases, or when nothing plays).

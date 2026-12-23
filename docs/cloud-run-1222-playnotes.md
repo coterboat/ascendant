@@ -7,7 +7,7 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 - **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge; part 4: Split from the Armies panel with a picker), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: 171fe81, 2754 passed, 0 failed, 257 files.
 - **Queue, in the director's order:** rest of 5 part 2 (turn report, a Plan row that opens; the
-  fog guesses as one line on the hover card; the forecast's test battles spread over frames); the playback caption never on an arrow; the bench's "view does not load: owner's
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames); the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
   positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
@@ -63,6 +63,9 @@ Engines are not in the picker (the card's stepper sends those); a ruler's own ar
 Picture: `10_split_from_panel_strip.jpg` (real pointer). Tested: `tests/test_army_view.gd` (23, two new).
 **The 2D map** (cb0e94c+1): its army badges follow the queued musters as the 3D plates do: merged is one badge with everyone, a split
 two, a cancel back; only the viewer's own badges are rebuilt (`ProvinceRegion.show_own_armies`). Tested in `tests/test_army_view.gd` (24).
+**An army marching in** (the commanders lane, from the director): musters come before marches, so a merge with an army that arrives
+this turn waits a turn. The Armies panel now says so under the row, greyed: "Merge into the Crown's 3rd: joins when it arrives · next
+turn" (from both armies' rows), with the reason on hover. No rule changed.
 **Not built:** dragging a badge on the 2D map; picking individual wounded fighters (the picker takes from the back of each
 kind; the card's portraits pick exactly).
 
@@ -97,7 +100,7 @@ a province does nothing (marching is still a click on the land).
 - **Tried and taken back:** cutting every codex-linked hover to 14 lines in one place. 23 tests failed, rightly: the breakdown hovers
   ("every number has its breakdown") are the layer where the detail belongs. Hovers are cut where they are prose, one by one.
 
-Picture: `5b_plan_grouped.jpg`. Tested: `tests/test_plan_page.gd` (17, two new), `tests/test_text_diet.gd` (8, two new).
+Picture: `5b_plan_grouped.jpg`. Tested: `tests/test_plan_page.gd` (15, two new), `tests/test_text_diet.gd` (8, two new).
 **Still to do in part 2:** the province card's facts (lean already: 61 words at the capital), the turn report, the storm forecast, a Plan
 row that opens, the hover forecast's test battles spread over frames.
 
@@ -226,8 +229,12 @@ never writes a number. **Built:**
 - the capture's line in the turn report already said "can recruit there from turn N" (checked, unchanged), and the march forecast into a
   fort already says "you can recruit there from turn N".
 
-Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (3 new). Not done: a line in the turn report on the turn a
-fort becomes ready (the report is built from the turn's events, and there is no such event); the 2D map's plate.
+Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (4). Not done: the 2D map's plate.
+
+**The other end of the wait (12-23):** on the first turn the fort takes recruits, the Chronicle's "Needs you" has a card "Stonegate can
+recruit now" ("Stonegate takes recruits from this turn: you took it on turn 4. Select it and press Recruit."), which goes when a recruit
+is ordered there, and the turn after. The rules write no event for it (the harvest lane said to derive it), so it is read from the
+state: `ChronicleModel.fort_ready_needs`. No picture.
 
 ## Note 2: what an army is, and who is in it
 
@@ -326,6 +333,11 @@ not shown; the board has an arrow for every march of the playback and none outsi
 ignores a far capture that is not the viewer's), and the 13 board and playback test files. Still wrong: the caption is translucent over the
 map and can still sit on part of an arrow; at 4x the Movement phase is short; a rival's arrow does not carry its size.
 To see it: any turn in which a rival you can see moves; in his case, empty a fort next to a rival army and end the turn.
+
+**The caption and the arrows (12-23, the director: "move the caption, not the action"):** while a march arrow passes under the place
+the Table gives the phase caption, the caption steps sideways by the least it must (40 px at a time, inside the framing area) and goes
+back when the arrow is gone (`BoardOverlay.caption_shift`, pure; tested in `tests/test_rival_marches.gd`, 6). Picture:
+`11_caption_clear.jpg`. It only steps sideways: an arrow that fills the whole width under the bar would still pass under it.
 
 ## Note 5: too much text (part 1: the glance line, the card, the tray, the Plan, the hovers)
 

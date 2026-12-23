@@ -163,3 +163,23 @@ func test_an_arrival_out_of_the_dark_is_marked_where_it_lands_and_never_where_it
 		assert_false(JSON.stringify(arrows).contains(from), "the province it left is nowhere in what the board draws")
 	b.skip_playback()
 	b.map.free()
+
+
+## The director (12-23): "move the caption, not the action". The phase caption steps aside from a march arrow that would pass under it,
+## by the least it must, stays inside the frame, and does not move when it is clear.
+func test_the_caption_steps_off_a_march_arrow_and_stays_when_clear() -> void:
+	var Overlay = load("res://world3d/board_overlay.gd")
+	var rect := Rect2(500, 120, 200, 50)
+	var clear := [PackedVector2Array([Vector2(100, 400), Vector2(900, 420)])]
+	assert_eq(Overlay.caption_shift(rect, clear, 0.0, 1200.0), 0.0, "an arrow elsewhere leaves it where the Table put it")
+	assert_eq(Overlay.caption_shift(rect, [], 0.0, 1200.0), 0.0)
+	var under := [PackedVector2Array([Vector2(560, 60), Vector2(560, 300)])]  # straight down through the caption's left part
+	var dx: float = Overlay.caption_shift(rect, under, 0.0, 1200.0)
+	assert_true(dx != 0.0, "an arrow under it moves it")
+	var moved := Rect2(rect.position + Vector2(dx, 0), rect.size)
+	assert_false(moved.grow(8.0).has_point(Vector2(560, 140)), "off the arrow")
+	assert_true(absf(dx) <= 3 * Overlay.CAPTION_STEP, "by the least it must (%.0f)" % dx)
+	assert_true(moved.position.x >= 0.0 and moved.end.x <= 1200.0, "inside the frame")
+	assert_eq(moved.position.y, rect.position.y, "only sideways")
+	# nowhere to go: it stays put rather than leave the frame
+	assert_eq(Overlay.caption_shift(rect, under, 490.0, 710.0), 0.0)

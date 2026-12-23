@@ -709,3 +709,36 @@ func test_the_2d_maps_badges_show_a_merge_and_a_split_at_once() -> void:
 				assert_false(c.is_queued_for_deletion(), "a rival's badge stays")
 	map.get_parent().remove_child(map)
 	map.free()
+
+
+## The commanders lane, from the director (12-23): a merge with an army that marches in this turn waits a turn (musters come before
+## marches). The row says so, greyed, in the agreed words, instead of offering nothing.
+func test_an_army_marching_in_is_shown_as_a_merge_for_next_turn() -> void:
+	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "rulers": true})
+	var first: Army = s.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var next_door := String(s.find_province(first.location).neighbors[0])
+	var second := Army.new()
+	second.id = s.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = next_door
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	s.armies.append(second)
+	var map := load(MAP_SCENE).instantiate() as MapScreen
+	map.set_state(s, "kingdom")
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var view: ArmyView = map.army_view
+	view.open()
+	view.choose(first.id)
+	assert_true(view.panel.list.find_children("MergeLater_*", "Button", true, false).is_empty(), "nothing marches in yet")
+	assert_eq(map.queue_move(second.id, first.location), "")
+	view.choose(first.id)
+	var later := view.panel.list.find_child("MergeLater_%s" % second.id.validate_node_name(), true, false) as Button
+	assert_true(later != null and later.disabled, "the army marching in is named, greyed")
+	assert_true(later.text.ends_with("joins when it arrives · next turn"), later.text)
+	assert_true(view.panel.list.find_child("Merge_%s" % second.id.validate_node_name(), true, false) == null, "and no merge is offered now")
+	# seen from the marching army: the one it marches to
+	view.choose(second.id)
+	assert_true(view.panel.list.find_child("MergeLater_%s" % first.id.validate_node_name(), true, false) != null, "the marching army's row says it too")
+	map.get_parent().remove_child(map)
+	map.free()

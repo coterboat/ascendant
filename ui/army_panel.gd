@@ -17,6 +17,9 @@ signal cancel_chosen(order_index: int)
 signal merge_chosen(army_id: String, into_id: String)
 signal split_chosen(army_id: String, unit_indices: Array)
 
+## The commanders lane's agreed words (12-23) for a merge with an army that is still on the march this turn.
+const MERGE_LATER := "joins when it arrives · next turn"
+
 ## The split picker's state, kept across rebuilds of the list: {"army", "open", "counts" (kind id -> how many go)}.
 var _split := {"army": "", "open": false, "counts": {}}
 signal destination_hovered(army_id: String, province_id: String)
@@ -393,6 +396,17 @@ func _action_box(actions: Dictionary) -> Control:
 		gb.tooltip_text = TooltipText.wrap_text("At once: one army of %d fighters, on the board and in this list from now. It can still march this turn, and it costs no turn. Its token in the tray takes it back." % int(mg.fighters))
 		gb.pressed.connect(func(): merge_chosen.emit(army, into))
 		box.add_child(gb)
+	for lt in actions.get("later", []):  # an army marching in (or the one this army marches to): no merge this turn, and why
+		var lb := Button.new()
+		lb.name = "MergeLater_%s" % String(lt.id).validate_node_name()
+		lb.text = "Merge into %s: %s" % [String(lt.name), MERGE_LATER]
+		lb.disabled = true
+		lb.focus_mode = Control.FOCUS_NONE
+		lb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lb.clip_text = true
+		lb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+		lb.tooltip_text = TooltipText.plain("Not this turn", "Armies merge only where both stand when the turn begins, and a merge is done before any march. These two are together only after this turn's march: merge them next turn, at once and for no turn.")
+		box.add_child(lb)
 	_add_split(box, army, actions.get("kinds", []))
 	var ruler: Dictionary = actions.get("ruler", {})
 	if not ruler.is_empty():  # playtest note 4: joining and leaving the ruler, in words (ArmyView._ruler_actions)
