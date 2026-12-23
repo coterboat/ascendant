@@ -723,6 +723,12 @@ win by land on, as in the earlier rows. Rows and reports: `docs/bench-1222/neutr
 - Games that reached turn 10: 180; turn 20: 141.
 - Problems: 0 rule violations, 0 errors.
 
+**In the balance ledger** (the pace lane's `balance-ledger/ledger.jsonl`, append-only): seven lines from this lane, each made
+at the commit that played its games: the three sizes of this run (play branch 51d9429), the two 30-land Varied rows from before
+the Noonmarks moved (3e225ed, marked superseded), and Noonfork seeds 31-90 with Landmarks on and off (ff707fc). The duels are
+not in it: `pairs.gd` writes a file the ledger's reader does not take; their reports are in the folder above. The rows kept in
+that folder are now the whole rows (per-turn land curve included), with `land_size` and `provinces` on every game.
+
 ### Duels on medium lands, 60 a pairing (30 lands a pairing, each played from both seats; seeds 1-30, 31-60, 61-90)
 
 | pairing | decisive | first-named wins | 95% range | median turns | problems |
