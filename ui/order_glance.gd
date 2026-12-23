@@ -14,7 +14,7 @@ extends RefCounted
 ##   tip(c, index) -> String           the hover card: the title, the line, a march's glance lines (its codex link adds where the rule is)
 ##   gold_line(c) -> String            "Gold 28 − 20 = 8 · next turn 29"
 
-const TIP_LINES := 8
+const TIP_LINES := 12
 
 
 static func line(c: OrdersController, index: int) -> String:
@@ -121,6 +121,16 @@ static func tip(c: OrdersController, index: int) -> String:
 		var army: Army = view.find_army(o.army_id) if view != null else null
 		if army != null:
 			out.append("%s, from %s" % [RulerRules._cap(TurnReportText.army_title(view, army, false)), _place(c, army.location)])  # which army: the line says only where to
+		# Under fog: what the seat has seen of each rival there, in a line ("about 12 (9-15)"): a number to plan on (the director, 12-23).
+		# How the forecast uses it is the Codex's.
+		if view != null and Forecast.is_fog_view(view):
+			var rivals := []
+			for x in view.armies:
+				if x.location == o.to and x.owner != c.faction_id and not rivals.has(x.owner):
+					rivals.append(x.owner)
+			rivals.sort()
+			for fid in rivals:
+				out.append(PlanModel.first_sentence(Forecast.sighting_text(view, c.faction_id, String(fid), o.to)))
 		for l in MoveGlance.for_order(c, index).get("lines", []):
 			out.append(String(l))
 	else:

@@ -14,6 +14,11 @@ class_name OfficerRules
 const EVENT_TYPES := ["commander_tended", "commander_fell"]
 const PHASE := "income"
 const CODEX := "hired_commanders"
+## Bench knobs (tools/autoplay/simulator.gd sets them from the environment; a game as played never does): the command rule on or
+## off, Inspire's morale in a game with hired commanders, and prices to try for the old kinds over OfficerData.OLD_COSTS.
+static var command_limit := true
+static var inspire_morale := AutoBattleResolver.INSPIRE_MORALE
+static var cost_trial := {}
 
 
 static func in_play(state) -> bool:
@@ -27,6 +32,8 @@ static func setup(state: GameState) -> void:
 	for f in state.factions:
 		if f.officer_types.is_empty():
 			f.officer_types = make_types(f.id)
+			if f.commander_type != null and (OfficerData.OLD_COSTS.has(f.commander_type.id) or cost_trial.has(f.commander_type.id)):
+				f.commander_type.cost = int(cost_trial.get(f.commander_type.id, OfficerData.OLD_COSTS.get(f.commander_type.id, f.commander_type.cost)))  # the tuned price, in this game only
 	for a in TurnResolver._sorted_armies(state):
 		if a.commander != null and a.commander.given_name.is_empty():
 			var f := state.find_faction(a.owner)
@@ -275,6 +282,127 @@ static func event_sentence(state: GameState, e: Dictionary) -> String:
 			return "%s, %s of %s, fell in battle at %s." % [String(n.get("commander", "")), String(n.get("kind_name", "")),
 				f.faction_name if f != null else "its realm", where]
 	return String(e.get("text", ""))
+
+
+# --- a ruler at the head of an army (12-22, Alex: "They should be able to do both") --------------------------
+
+## The army `faction_id`'s ruler leads, or null when it rides alone: the first army of its own (by id) standing in the ruler's
+## province that has units and no commander. Nothing is stored: who leads is read from the board, so a ruler leads by standing
+## with an unled army and rides alone by marching off without it. One leads each army: an army the ruler leads takes no
+## commander (commander_refusal), and an army with a commander is led by that commander, with the ruler beside it.
+static func ruler_led(state: GameState, faction_id: String) -> Army:
+	if not in_play(state):
+		return null
+	var ruler := RulerRules.ruler_army(state, faction_id)
+	if ruler == null:
+		return null
+	for a in TurnResolver._sorted_armies(state):
+		if a.owner == faction_id and a.location == ruler.location and a.ruler == null and a.commander == null and not a.units.is_empty():
+			return a
+	return null
+
+
+## The ruler's army that leads `army`, or null.
+static func leading_ruler(state: GameState, army: Army) -> Army:
+	if army == null or army.ruler != null or not in_play(state):
+		return null
+	var led := ruler_led(state, army.owner)
+	return RulerRules.ruler_army(state, army.owner) if led != null and led.id == army.id else null
+
+
+## Why `army` takes no commander ("" when it may): its ruler leads it.
+static func commander_refusal(state: GameState, army: Army) -> String:
+	if leading_ruler(state, army) == null:
+		return ""
+	var who := RulerRules.current_name(state, army.owner)
+	return "%s leads %s, and one leads each army. March %s off on its own first, or give the commander to another army." % [
+		RulerRules._cap(who), TurnReportText.army_name(state, army.id, army.owner), who]
+
+
+## The rule in a sentence, for hovers and the Codex.
+static func ruler_rule() -> String:
+	return "Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it, march the ruler alone and they part. A ruler commands %d units. An army the ruler leads takes no commander; an army with a commander is led by the commander, with the ruler fighting beside it as always." % OfficerData.COMMAND_RULER
+
+
+# --- command -----------------------------------------------------------------------------------------
+
+## How many units a leader commands: a commander by its kind, a ruler COMMAND_RULER.
+static func command_of(unit: Unit, is_ruler: bool = false) -> int:
+	if is_ruler:
+		return OfficerData.COMMAND_RULER
+	if unit == null or unit.type == null:
+		return 0
+	return int(OfficerData.COMMAND.get(unit.type.id, OfficerData.COMMAND_OTHER))
+
+
+## The morale `units` units lose under leaders who command `command` between them (0 or negative): 1 for every COMMAND_STEP
+## units beyond it, at most COMMAND_MAX.
+static func overstretch_of(units: int, command: int) -> int:
+	return -mini(OfficerData.COMMAND_MAX, maxi(0, units - command) / OfficerData.COMMAND_STEP)
+
+
+## A battle side's overstretch now, from its fighter records (AutoBattleResolver._fighter): its standing units against what its
+## standing leaders command (COMMAND_NONE with none).
+static func overstretch(fighters: Array) -> int:
+	var c := side_command(fighters)
+	return overstretch_of(int(c.units), int(c.command))
+
+
+## {"units", "command", "leaders"} of a battle side's fighter records, counting only who stands.
+static func side_command(fighters: Array) -> Dictionary:
+	var units := 0
+	var command := 0
+	var leaders := 0
+	for f in fighters:
+		if not f.alive:
+			continue
+		if f.cmd or f.get("ruler", false):
+			command += command_of(f.unit, f.get("ruler", false))
+			leaders += 1
+		elif not f.type.summoned:
+			units += 1
+	return {"units": units, "command": command if leaders > 0 else OfficerData.COMMAND_NONE, "leaders": leaders}
+
+
+## The same for armies standing together (a province's, or one army): {"units", "command", "leaders", "morale"}. For cards and
+## forecasts; `state` only says whether the rule is on ({} when it is not).
+static func armies_command(state: GameState, armies: Array) -> Dictionary:
+	if not in_play(state):
+		return {}
+	var units := 0
+	var command := 0
+	var leaders := 0
+	for a in armies:
+		for u in a.units:
+			if not u.type.summoned:
+				units += 1
+		for lead in [[a.commander, false], [a.ruler, true]]:
+			if lead[0] != null:
+				command += command_of(lead[0], lead[1])
+				leaders += 1
+	if leaders == 0:
+		command = OfficerData.COMMAND_NONE
+	return {"units": units, "command": command, "leaders": leaders, "morale": overstretch_of(units, command)}
+
+
+## "Leads 4/6" for an army on its own; with more units than command, "Leads 9/6: 3 over, no penalty yet" or
+## "Leads 14/6: 8 over, -2 morale in battle". "" when the rule is off.
+static func leads_text(state: GameState, army: Army, ruler_army: Army = null) -> String:
+	var c := armies_command(state, [army, ruler_army] if ruler_army != null else [army])
+	if c.is_empty():
+		return ""
+	var head := "%s %d/%d" % ["Leads" if int(c.leaders) > 0 else "Unled, commands", int(c.units), int(c.command)]
+	var over := int(c.units) - int(c.command)
+	if over <= 0:
+		return head
+	return "%s: %d over, %s" % [head, over, "%d morale in battle" % int(c.morale) if int(c.morale) < 0 else "no penalty yet"]
+
+
+## The rule in a sentence, for hovers and the Codex.
+static func command_rule() -> String:
+	return "Every leader commands so many units (a cheap commander %d, the usual kind %d, the dear kind %d, a ruler %d), and leaders fighting on one side add theirs together; a side with no leader commands %d. Every %d units beyond that cost the side 1 morale, at most %d. Two led armies are steadier than one great stack under one leader." % [
+		OfficerData.COMMAND_CHEAP, OfficerData.COMMAND_USUAL, OfficerData.COMMAND_DEAR, OfficerData.COMMAND_RULER,
+		OfficerData.COMMAND_NONE, OfficerData.COMMAND_STEP, OfficerData.COMMAND_MAX]
 
 
 # --- checks -------------------------------------------------------------------------------------------

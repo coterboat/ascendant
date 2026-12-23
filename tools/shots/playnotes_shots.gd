@@ -160,3 +160,191 @@ func _scene_n11() -> void:
 	await create_timer(1.0).timeout
 	await _shot("after")
 	print("INFO report rows: ", game.session.turn_report_for("kingdom").events.map(func(e): return String(e.get("type", ""))))
+
+
+## Scene n13 (note 13, the storm toggle): the Crown's two armies at the walls of the Clans' keep at Stonegate, a garrison inside.
+## The fort before the toggle is pressed, then after (the storm ordered), then with one army ordered away.
+func _scene_n13() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var fort := st.find_province("stonegate")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2) - 3
+	st.current_turn = 3
+	fort.siege_since = 2
+	st.find_province("westwatch").owner = "kingdom"
+	var mine: Array = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)
+	var first: Army = mine[0]
+	first.location = "stonegate"
+	var second := Army.new()
+	second.id = "kingdom-41"
+	second.owner = "kingdom"
+	second.location = "stonegate"
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	var foe: Army = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	var errors := []
+	if st.deep_copy(errors) == null:
+		print("INFO staged state is not valid: ", errors)
+		return
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_province("stonegate")
+	game.map.dismiss_selection_card()
+	game.map.board.focus_on("stonegate", true, game.map.board.framing_area())
+	await create_timer(4.0).timeout
+	await _shot("off")
+	var ov = game.map.board.overlay
+	var toggle: Button = ov.storm_toggle("stonegate") if ov.has_method("storm_toggle") else null
+	print("INFO toggle ", toggle != null, " text ", toggle.text.replace("\n", " / ") if toggle != null else "")
+	if toggle == null:
+		return
+	await _click(toggle.get_global_rect().get_center())
+	await create_timer(3.0).timeout
+	toggle = ov.storm_toggle("stonegate")
+	print("INFO after click: ", toggle.text.replace("\n", " / "), " orders ", game.map.orders.order_texts().size())
+	await _shot("on")
+	game.map.queue_move(second.id, "westwatch")
+	await create_timer(3.0).timeout
+	toggle = ov.storm_toggle("stonegate")
+	print("INFO one army away: ", toggle.text.replace("\n", " / "))
+	await _shot("one_away")
+
+
+## Scene n2 (note 2, what an army is and who is in it): a fort with two of the Crown's armies and the Clans' garrison on it, at the
+## normal zoom (the figures show), the camera in the same place on any build; then the pointer on one of the plates.
+func _scene_n2() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	st.current_turn = 3
+	var fort := st.find_province("stonegate")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2) - 3
+	fort.siege_since = 2
+	st.find_province("westwatch").owner = "kingdom"
+	var first: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	first.location = "stonegate"
+	var second := Army.new()
+	second.id = "kingdom-41"
+	second.owner = "kingdom"
+	second.location = "stonegate"
+	for u in first.units + first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	var foe: Army = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_province("stonegate")
+	game.map.dismiss_selection_card()
+	game.map.board.focus_on("stonegate", true)
+	await create_timer(5.0).timeout
+	await _shot("fort")
+	var ov = game.map.board.overlay
+	var plate: Control = ov._army_plates.get(second.id)
+	if plate != null:
+		_motion(plate.get_global_rect().get_center())
+		await create_timer(1.8).timeout
+		await _shot("hover")
+
+
+## Scene n7 (note 7, next turn's healing on the bars): the Crown's first army, wounded, resting in its capital's fort with its card
+## open; then the same army ordered to march. Resting is on, as a new game has it.
+func _scene_n7() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true, "healing": MendData.default_rules()})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var army: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var k := 0
+	for u in army.units:
+		u.current_hp = maxi(1, u.type.hp * (1 + k % 3) / 4)
+		k += 1
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_army(army.id)
+	game.map.disarm_move()
+	await _key(KEY_R)
+	await create_timer(2.0).timeout
+	await _shot("resting_bars")
+	var strip = game.map.details.find_child("UnitStrip", true, false)
+	if strip != null:
+		_motion((strip.chips()[1] as Control).get_global_rect().get_center())
+	await create_timer(1.6).timeout
+	await _shot("resting")
+	_motion(Vector2(900, 700))
+	game.map.queue_move(army.id, String(st.find_province(army.location).neighbors[0]))
+	game.map.select_army(army.id)
+	game.map.disarm_move()
+	await create_timer(1.5).timeout
+	await _shot("marching_bars")
+	strip = game.map.details.find_child("UnitStrip", true, false)
+	if strip != null:
+		_motion((strip.chips()[1] as Control).get_global_rect().get_center())
+	await create_timer(1.6).timeout
+	await _shot("marching")
+
+
+## Scene n9 (note 9, a captured fort's wait): the Crown holding Stonegate's keep since this turn: its plate on the map and its card.
+func _scene_n9() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	st.current_turn = 4
+	var fort := st.find_province("stonegate")
+	fort.owner = "kingdom"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2)
+	fort.owned_since = st.current_turn
+	var errors := []
+	if st.deep_copy(errors) == null:
+		print("INFO staged state is not valid: ", errors)
+		return
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_province("stonegate")
+	game.map.board.focus_on("stonegate", true, game.map.board.framing_area())
+	await create_timer(4.0).timeout
+	await _shot("fort")
+
+
+## Scene n10 (notes 4 and 10, merging is at once): two of the Crown's armies in its capital. Frame 1: two plates, two rows. Frame 2: one
+## real click on "Merge into ..." in the Armies panel: one plate with the summed count, one row, one roster. Frame 3: the merged army
+## given its march in the same turn.
+func _scene_n10() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var first: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	var second := Army.new()
+	second.id = st.new_army_id("kingdom")
+	second.owner = "kingdom"
+	second.location = first.location
+	for u in first.units:
+		second.units.append(Unit.new(u.type, "kingdom"))
+	st.armies.append(second)
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	await _key(KEY_R)
+	var view = game.map.army_view
+	view.choose(second.id)
+	game.map.disarm_move()
+	await create_timer(3.0).timeout
+	await _shot("1_two")
+	var button := view.panel.list.find_child("Merge_%s" % first.id.validate_node_name(), true, false) as Button
+	print("INFO merge button ", button != null, " ", button.text if button != null else "")
+	if button == null:
+		return
+	await _click(button.get_global_rect().get_center())
+	_motion(Vector2(900, 760))
+	await create_timer(3.0).timeout
+	print("INFO after the click: selected ", game.map.selected_army_id, " orders ", game.map.orders.orders().size(), " rows ", view.rows().size())
+	await _shot("2_merged")
+	game.map.queue_move(first.id, String(st.find_province(first.location).neighbors[0]))
+	game.map.select_army(first.id)
+	game.map.disarm_move()
+	await create_timer(3.0).timeout
+	await _shot("3_marching")

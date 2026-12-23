@@ -1176,8 +1176,8 @@ func queue_muster(order: MusterOrder) -> String:
 	if reason.is_empty() and order.kind == MusterOrder.MERGE:
 		# Newcomer round 2: the merged army couldn't march that turn, and nothing said so.
 		var into := TurnReportText.army_name(orders.view_state(), order.to_army, viewing_faction_id)
-		status_text = "Merge ordered. %s can't march on its own this turn; march %s.%s" % [
-			RulerRules._cap(TurnReportText.army_name(state, order.from_army, viewing_faction_id)), into, _removed_text(orders.last_removed())]
+		# Playtest note 10 (12-22): merged at once, and said so: it read "can't march on its own this turn", as if a turn were lost.
+		status_text = "Merged into %s: march it and everyone goes.%s" % [into, _removed_text(orders.last_removed())]  # short: it must fit the status slot's two lines
 	elif reason.is_empty():
 		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
 			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]

@@ -131,9 +131,10 @@ func _build_gone() -> void:
 	var name := TurnReportText.army_name(state, target, viewing_faction_id)
 	var number := int(into.number)
 	# Newcomer round 2: the merged army can't march on its own this turn, and nothing said so.
-	var line := add_text("This army merges into %s when the turn ends (order %d in your tray). A merge is an order: it can't march on its own this turn, but %s can, and takes everyone with it. %s's card shows them together. To keep it apart, cancel order %d from its token in the tray." % [
-		name, number, name, RulerRules._cap(name), number],
-		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army, when the turn ends. Until you end the turn it is only an order: the tray's token %d cancels it." % number),
+	# Playtest note 10: merged at once, and said so. It read "merges ... when the turn ends ... it can't march on its own this turn".
+	var line := add_text("Merged into %s (order %d in your tray): they are one army now. Give %s its march and everyone goes. To keep them apart, cancel order %d from its token in the tray." % [
+		name, number, name, number],
+		TooltipText.plain("Merge", "A merge moves every fighter, the commander (if the army it joins has none) and the engines into the other army. It shows on the board at once and costs no turn: the army they became can march this turn. The tray's token %d takes it back until you end the turn." % number),
 		UiPalette.TEXT_PRIMARY)
 	line.name = "MergedLine"
 	link_key(line, "muster")
@@ -191,6 +192,8 @@ func _build_panel(a: Army, mine: bool) -> void:
 
 	# Hit points are shown for your own army, and for any army in a game without fog (the state is the truth there).
 	strip = UnitStrip.make(state, a, Vector2(40, 40), map.request_codex, mine or not FogView.active(state))
+	if mine and orders != null:
+		strip.show_mending(orders.mend_entry(a.id))  # playtest note 7: where each bar will be next turn, with the orders as they stand
 	box.add_child(strip)
 	_face_hover(strip.get_node_or_null("Chip_ruler") as Control, a)  # the ruler's face: what losing this army costs (RulerFace)
 
@@ -303,7 +306,7 @@ func _add_rest_line(a: Army, box: Control) -> void:
 	if f.is_empty() or not f.fighters.any(func(x): return int(x.before) < int(x.max)):
 		return
 	var n: Array = f.fighters.filter(func(x): return int(x.heal) > 0)
-	var line := add_text(String(f.why) if bool(f.battle) or n.is_empty() else "Mends %d hit points this turn. %s" % [
+	var line := add_text(("No healing: %s" % String(f.why)) if (not bool(f.battle) and n.is_empty()) else String(f.why) if bool(f.battle) else "Mends %d hit points by next turn. %s" % [
 		n.reduce(func(t, x): return t + int(x.heal), 0), f.why], "", UiPalette.POSITIVE if not bool(f.battle) and not n.is_empty() else UiPalette.TEXT_SECONDARY, box)
 	line.name = "RestLabel"
 	line.add_theme_font_size_override("font_size", 15)
@@ -918,14 +921,26 @@ func _add_leader(a: Army, box: Control) -> void:
 	var text := OfficerRules.led_by(a, RulerRules.current_name(state, a.owner) if a.ruler != null else "")
 	var tip := ""
 	var colour := UiPalette.GILT
+	var ruler_army := OfficerRules.leading_ruler(state, a)
 	if a.ruler != null:
-		tip = "A ruler's army is the ruler alone: no units and no commander join it. One leads each army."
+		var led := OfficerRules.ruler_led(state, a.owner)
+		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
+		tip = OfficerRules.ruler_rule()
+	elif ruler_army != null:
+		text = "Led by %s" % RulerRules.current_name(state, a.owner)
+		tip = OfficerRules.ruler_rule()
 	elif a.commander != null:
 		tip = "%s. %s %s" % [RecruitSection.hire_line(a.commander.type), OfficerRules.trait_text(a.commander.type.trait_id), OfficerRules.line(a.commander.type.id)]
 	else:
 		text = "No commander"
 		colour = UiPalette.TEXT_SECONDARY
 		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
+	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	if not leads.is_empty():
+		text += " · " + leads
+		tip += " " + OfficerRules.command_rule()
+		if leads.contains("morale in battle"):
+			colour = UiPalette.NEGATIVE.lightened(0.25)
 	var l := add_text(text, TooltipText.plain(text, tip), colour, box)
 	l.name = "ArmyLeader"
 	l.add_theme_font_size_override("font_size", 15)

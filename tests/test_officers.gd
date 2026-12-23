@@ -60,6 +60,12 @@ func test_on_every_faction_has_three_kinds_in_its_own_words() -> void:
 			assert_eq(TurnResolver.recruitable_type(f, ut.id), ut, "%s can be hired" % ut.name)
 			assert_eq(ut.attack % 2, 1, "%s: attack values are odd (FactionData's breakpoint rule)" % ut.name)
 			assert_true(ut.defense % 4 <= 1, "%s: defense is a multiple of 4 or one more" % ut.name)
+	# the bench's one tuning pass: in this game the Knight Captain is dearer and the Warchief cheaper; without the switch they are not
+	assert_eq(s.find_faction("kingdom").commander_type.cost, 45)
+	assert_eq(s.find_faction("beasts").commander_type.cost, 30)
+	assert_eq(s.find_faction("candlewake").commander_type.cost, 30)
+	assert_eq(_three(false).find_faction("kingdom").commander_type.cost, 35)
+	assert_true(RulesCodex.text("hired_commanders").contains("the Knight Captain (45, Inspire)"))
 	assert_true(s.validate())
 	assert_eq(OfficerRules.kinds(s.find_faction(IndependentData.FACTION_ID)).size(), 1, "the Free Holds keep their one Hold Captain")
 
@@ -118,7 +124,7 @@ func test_hiring_names_the_commander_and_the_price_rises_past_two() -> void:
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", banneret), 30)
 	assert_true(RulerRules.price_text(s2, "kingdom", banneret).contains("2 commanders in your pay"), RulerRules.price_text(s2, "kingdom", banneret))
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", f.unit_types[0]), f.unit_types[0].cost, "units cost what they did")
-	assert_eq(RulerRules.recruit_price(s2, "beasts", OfficerRules.kind(s2.find_faction("beasts"), "fang_sworn")), 20, "each realm counts its own")
+	assert_eq(RulerRules.recruit_price(s2, "beasts", OfficerRules.kind(s2.find_faction("beasts"), "fang_sworn")), 15, "each realm counts its own")
 	# a dead commander makes the next one cheaper again
 	hired[0].commander = null
 	assert_eq(RulerRules.recruit_price(s2, "kingdom", banneret), 20)
@@ -263,3 +269,65 @@ func test_the_cheap_kinds_fight_with_traits_the_battle_already_knows() -> void:
 			var battles: Array = r.events.filter(func(e): return e.type == "battle")
 			assert_eq(battles.size(), 1, "%s fought" % ut.name)
 			assert_true(r.new_state.validate(), "%s: the state after the battle is sound" % ut.name)
+
+
+# --- command (12-22: "add army size somehow under commander") ---------------------------------------------------
+
+func test_command_by_kind_and_what_being_over_it_costs() -> void:
+	var s := _duel(true)
+	var f := s.find_faction("kingdom")
+	assert_eq(OfficerRules.command_of(Unit.new(OfficerRules.kind(f, "banneret"), "kingdom")), 4)
+	assert_eq(OfficerRules.command_of(Unit.new(f.commander_type, "kingdom")), 6)
+	assert_eq(OfficerRules.command_of(Unit.new(OfficerRules.kind(f, "lord_marshal"), "kingdom")), 8)
+	assert_eq(OfficerRules.command_of(null, true), 10, "a ruler commands most")
+	assert_eq(OfficerRules.overstretch_of(6, 6), 0)
+	assert_eq(OfficerRules.overstretch_of(7, 6), 0, "one over is still free")
+	assert_eq(OfficerRules.overstretch_of(8, 6), -1)
+	assert_eq(OfficerRules.overstretch_of(12, 6), -3)
+	assert_eq(OfficerRules.overstretch_of(40, 6), -4, "never more than 4")
+	# the start army is inside it, and says so
+	var mine := _first_army(s, "kingdom")
+	assert_eq(OfficerRules.leads_text(s, mine), "Leads 3/6")
+	for i in 7:
+		mine.units.append(Unit.new(f.unit_types[0], "kingdom"))
+	assert_eq(OfficerRules.leads_text(s, mine), "Leads 10/6: 4 over, -2 morale in battle")
+	mine.commander = null
+	assert_eq(OfficerRules.leads_text(s, mine), "Unled, commands 10/4: 6 over, -3 morale in battle")
+	assert_eq(OfficerRules.leads_text(_duel(false), mine), "", "no such rule without the switch")
+	# two led armies together command the sum
+	var other := Army.new()
+	other.commander = Unit.new(f.commander_type, "kingdom")
+	mine.commander = Unit.new(f.commander_type, "kingdom")
+	assert_eq(OfficerRules.armies_command(s, [mine, other]).command, 12)
+	assert_eq(OfficerRules.armies_command(s, [mine, other]).morale, 0)
+
+
+func _battle(on: bool, crown_units: int, led: bool) -> Dictionary:
+	var s := GameState.create(5, ["kingdom", "beasts"], {"rulers": true, "officers": on})
+	var mine := _first_army(s, "kingdom")
+	mine.units.clear()
+	for i in crown_units:
+		mine.units.append(Unit.new(s.find_faction("kingdom").unit_types[0], "kingdom"))
+	if not led:
+		mine.commander = null
+	var foe := _first_army(s, "beasts")
+	foe.location = s.find_province(mine.location).neighbors[0]
+	RulerRules.ruler_army(s, "kingdom").location = s.find_province(mine.location).neighbors[1]  # the ruler is elsewhere: its command of 10 would count
+	var r := TurnResolver.resolve(s, {"beasts": [MoveOrder.new(foe.id, mine.location)]}, TurnResolver.seed_for_turn(s))
+	var battles: Array = r.events.filter(func(e): return e.type == "battle")
+	assert_eq(battles.size(), 1)
+	for side in battles[0].numbers.log.sides:
+		if side.faction == "kingdom":
+			return side.start_morale
+	return {}
+
+
+func test_a_great_stack_under_one_leader_fights_with_less_heart() -> void:
+	var led: Dictionary = _battle(true, 14, true)
+	assert_eq(int(led.parts.get(OfficerData.OVERSTRETCHED, 0)), -4, "14 units under a Knight Captain's 6: %s" % [led.parts])
+	assert_eq(int(led.parts.get("commander", 0)), 2, "the leader's own morale is still there")
+	var unled: Dictionary = _battle(true, 14, false)
+	assert_eq(int(unled.parts.get(OfficerData.OVERSTRETCHED, 0)), -4, "no leader commands 4: 10 over")
+	assert_eq(int(unled.morale), int(led.morale) - 4, "and it has no leader's +2 and no Inspire: the worst of the three")
+	assert_false(_battle(true, 6, true).parts.has(OfficerData.OVERSTRETCHED), "six under a Captain: nothing")
+	assert_false(_battle(false, 14, true).parts.has(OfficerData.OVERSTRETCHED), "and without the switch the battle is the old one")

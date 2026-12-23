@@ -659,6 +659,7 @@ func _set_map_for(faction_id: String) -> void:
 	var st := session.state_for(eyes)
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
+		RulesCodex.shown_officers = st.officers  # 12-22: the Codex quotes the tuned commander prices in such a game
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
 		_use_map(st.map_id)

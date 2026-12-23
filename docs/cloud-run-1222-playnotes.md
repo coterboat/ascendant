@@ -5,12 +5,14 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed).
-- **Queue, in the director's order:** 5 part 2 (recruit, the battle forecast and the turn report get the same cut; the march forecast's
-  test battles spread over frames), 2 (army
-  markers say what and who), 4+10 (join, leave, merge, split, on the commanders lane's rules), 7 (next turn's healing on the bars, from
-  `MendRules.forecast`, harvest lane), 9 (a captured fort says when it recruits, from `SiegeRules.recruit_wait`, harvest lane), 13 (the storm
-  toggle over a besieged fort).
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel).
+- **Queue, in the director's order:** 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames); the playback caption never on an arrow; the bench's "view does not load: owner's
+  and a rival's army in one province with no siege" warning.
+- **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
+  positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
+  seconds (0.35), so beside a full suite it could read plates in mid-move. The probe now waits until the positions read the same three
+  times running. If it goes red again, that explanation was wrong.
 - **Suite:** `tools/test_parallel.sh`; a52f85e was 2650 passed, 0 failed in 243 files. By the director's word (12-23), a small fix is pushed on
   its own affected test files, and the whole suite is run once per batch of pushes; each note below says which it had.
 - **Pictures:** `tools/shots/playnotes_shots.gd` (scene `n1`; `--scale=1.25` is Large text, `--seat=candlewake` a new game from that seat).
@@ -47,6 +49,193 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Notes 4 and 10, part 2: a merge looks done the moment it is ordered
+
+The director's word (12-23): "rewording is not enough ... the merge must LOOK done the moment he orders it."
+
+**Built (no rule changed; a muster was already carried out first in the turn):**
+- the 3D board now stands the armies as the queued musters leave them (`MapScreen.board_state()`, the same board the orders screen
+  already planned on). Order a merge and at once there is one plate with both counts and one formation; order a split and the new army
+  stands as a second plate at once; cancel the muster and the board goes back;
+- the Armies panel has a button under the selected army for each army it can merge with: "Merge into the Crown's 1st · 7 together".
+  One click; the panel then has one row, the merged army is selected, its card shows one roster, and its "March to" buttons are right
+  there, so the march is the next click, in the same turn;
+- undo is the "× Merge" order under the row, the tray's chip, or "Cancel muster" on the card.
+
+Picture: `10_merge_at_once_strip.jpg` (two armies; one click; marching, same turn). Tested: `tests/test_army_view.gd` (21, one new: merge
+from the list, one row, marches the same turn, cancel splits it back) and 64 board, muster, fog and playback files, 632 passed.
+
+**Not built:** dragging one plate onto another on the map (the panel button and the card's drag are the ways in); a picker for which
+fighters split off from the panel (the card's Split has it); "Leads 7/6" shows on the card only in a game with commanders switched on
+(the commanders lane's flag), and the picture's game has it off; the 2D map still shows armies as they stood at turn start.
+
+## Notes 4 and 10: merging, splitting, and the ruler's army (part 1: the words)
+
+His words: "It's also unintuitive to me how to merge units into my ruler's army and vice versa." And: "Merging armies should be
+instantaneous. You shouldn't have to waste a turn."
+
+**How it works today, written down** (the rules' own text, the code, and the commanders lane's reading agree):
+- Two armies of yours in one province can muster: **split** (the fighters you tick, or the back half, become a new army), **transfer** (drag
+  fighters to the other army), **merge** (everything into the other army), **swap commanders**. All of it is on the army's card under
+  "Armies here".
+- **A muster already costs no turn.** Musters are carried out first when the turn resolves, before any march, and the orders screen plans on
+  the board after them: a split's new army exists at once and can be marched this turn; after a merge the army that was joined marches
+  this turn with everyone in it. Only the army merged IN has no march of its own, because it is no longer a separate army.
+- **Why it felt like a wasted turn:** the words. The button read "Merge all into the Crown's 2nd · no march", its hover "can't march on its
+  own this turn", the status "Merge ordered. X can't march on its own this turn", the card "merges ... when the turn ends".
+- **Recruits** join the armies at the fort they are bought at when the turn ends (a new army there, or the one the card names), and can be
+  merged from the next turn.
+- **The ruler:** on this branch a ruler travels alone; its army takes no units and never musters ("A ruler travels alone: it can't be
+  split, merged or swapped"). So merging units into the ruler's army was impossible, which is why he could not find how. Alex has since
+  said a ruler should be able to do both; that rule is the commanders lane's (`OfficerRules`, on `claude/ascendant-commanders-1222`).
+
+**Done in this part (no rule changed):** the words now say what happens. Button: "Merge into the Crown's 2nd · they march as one". Hover:
+"... at once ... From then on they are one army: the Crown's 2nd can still march this turn, and takes everyone with it. It takes effect
+at once ... It costs no turn." Status: "Merged into the Crown's 2nd: march it and everyone goes." The merged-in army's card: "Merged into
+X (order N in your tray): they are one army now. Give X its march and everyone goes." Trying to march the merged-in army: "X is part of
+Y now ... March Y, which takes everyone with it, or cancel order N to keep them apart." Undo is the order's token in the tray, as before.
+
+**Part 2, the ruler (commanders lane merged at 9a8e41a; its rule, `OfficerRules`, in games with "hired commanders" ticked):** nothing is
+ordered to join or leave a ruler. The ruler leads the first army without a commander that it stands with, and rides alone by marching
+off. So Join and Leave are marches, and the Armies panel says them in words under the selected row (the army card's "Led by ..." line is
+the commanders lane's): for an army with no commander next door to the ruler, a button "Join King Corvane I at Crownkeep" (it orders
+that march); for the army the ruler leads, "Led by King Corvane I, who rides with this army's march." and "Leave: select King Corvane I";
+for the ruler, "... leads the Crown's 1st. To leave it, march ... alone." or "... rides alone. To lead an army, stand with one that has
+no commander.", with "Join the Crown's 3rd at Westwatch" for each such army next door. Tested: two more tests in `test_army_view` (19).
+
+**Not done yet:** a count-or-type picker beyond ticking portraits and dragging; any change to the simultaneous-turn rules (none is needed
+for "instant": the board already shows the armies as they will be).
+
+Tested: the muster, odds, status and newcomer test files, with these expectations changed to the new words: `test_newcomer6_teach`,
+`test_odds_agree`, `test_order_status`, `test_muster_card`.
+
+## Follow-ups the director asked for (12-23)
+
+- **A rival that comes out of the dark** (his decision: a march that ends in land the seat owns or sees should be seen arriving). Looked at
+  first: every province next to your own land is in your sight, so a one-step march into your land is always seen leaving, and was already
+  drawn whole. What was not marked is a rival turning up in a province you can see into from one you cannot. The seat's report already
+  held that as a new sighting; the board now marks it during the Movement phase with an arrow dropping straight onto the province in the
+  rival's colour, with its size as the seat sees it. **It is not drawn from a border, and the fog rule is unchanged:** a direction of
+  approach would tell the seat which hidden province the army left, and the fog-proof tests exist to hold that a rival's hidden orders
+  never change what a seat is shown. If he wants the direction shown all the same, that is a fog rule change with those tests rewritten.
+- **A rival's arrow carries its size:** the plate's own words beside the arrow's start ("≈5" for a glimpsed column, the count where the
+  seat knows it).
+- **One of a unit is singular** on the army tags: "1 Fangthrower", "1 Crossbowman".
+- **The fog sighting is one line on the order's hover card** ("about 12 (9-15)..."), before the glance lines; the card may now be 12 lines.
+- **The storm toggle grows with the zoom**, from the smallest text a player reads at the whole map to a large button close up.
+- Not done yet: moving the playback caption off an arrow (the frame now keeps the action below it, but the caption is not moved).
+
+Tested: `test_rival_marches` (a fifth test: an arrival out of the dark is marked where it lands and never where it came from),
+`test_army_tags` (a fifth), `test_storm_toggle` (a fourth), `test_text_diet` (its fixture is now a real seat's view under fog).
+
+## Note 7: how much health comes back next turn
+
+His words: "It's also not clear when or how much health a unit is going to get back from waiting its turn. So that needs to show up. Kind
+of how Total War does it: let's say a unit has 25% of their health. If they're going to recover another 25% of that health the next turn,
+it'll show green, showing where that bar would be the next turn, what that gap looks like."
+
+**The rules are the harvest lane's** (merged at 31d0c98: `MendRules`, resting on in a new game). The bars read one function,
+`MendRules.forecast(state, faction, orders)`, through `OrdersController.mend_entry`, worked out once per change of orders. It covers every
+source (rest, a province rule, Mending Light, the ruler's own healing, blessings, curses, a guttering flame). No rate is written in the
+interface or its tests.
+
+**Built** (`ui/cards/unit_strip.gd`, on the army card, the "Armies here" rows and wherever the strip is drawn for your own army):
+- each unit's bar keeps its solid part and gains a lighter, hatched segment with a notch at its end, up to where it will be when the next
+  turn begins. The hatch and the notch are the non-colour cue. A fighter that will LOSE hit points (a guttering flame, a curse) gets a
+  hatched red segment back from the end of its bar;
+- the unit's hover starts with one line: "2/8 hp · +6 next turn (Rest +2, Mending Light +4)", then the forecast's own sentence ("Resting in
+  your fort at Crownkeep: each wounded fighter mends 15% of its full health.");
+- when nothing comes: "2/8 hp · no healing next turn" and the forecast's reason ("It marches this turn, so it doesn't rest."); at full health
+  "8/8 hp · full"; an army that fights this turn shows no segment and says "fights this turn" (the forecast is then only what it would get
+  unhurt);
+- order a march and the green goes at once; cancel it and it is back. Rivals' bars carry nothing.
+
+**Made bigger on the director's word (12-23: "too small to be the thing he asked for"):** the unit bars are 9 px tall (they were 5) and
+next turn's part is a clearly lighter green with the notch (the hatching did not read and is gone). The army says it as a whole in three
+places: the card's line ("Mends 15 hit points by next turn. Resting in your fort at Crownkeep: each wounded fighter mends 10% of its
+full health." or "No healing: It marches this turn, so it doesn't rest."; the line is the harvest lane's, reworded), its row in the
+Armies panel ("+15 hp next turn" in green, "no healing" in grey), and a small green up-tick on the lower corner of its plate on the
+map, with the amount in the plate's hover. All from `OrdersController.mend_glance`, the same forecast. Harvest's lower rates
+(9b990b4: a tenth a turn in your own fort) are merged, so the sentence in the picture is the game's.
+
+Picture: `7_health_next_turn.jpg` (card, map plate and panel: resting, then the same army ordered to march). Tested:
+`tests/test_mend_bars.gd` (6). Still wrong: the unit hover under the two new lines is still the unit's full description, cut to 14
+lines; the up-tick is small; no figure for the realm as a whole.
+
+## Note 9: a captured fort cannot recruit at once
+
+His words: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."
+
+The wait is the rules' (`SiegeRules.recruit_wait`, harvest lane; it is one turn there now). The interface reads the turn from it and
+never writes a number. **Built:**
+- the fort's plate on the map wears "Recruits from turn 6", always on, until it takes recruits (the 3D board; only for its owner);
+- on its card the Recruit button stays in its place, greyed, and reads "Recruits from turn 6", with the rules' sentence on hover ("You took
+  Stonegate on turn 4: it takes recruits from turn 6 (next turn).") and the codex entry for taking a fort;
+- the capture's line in the turn report already said "can recruit there from turn N" (checked, unchanged), and the march forecast into a
+  fort already says "you can recruit there from turn N".
+
+Picture: `9_recruits_from_turn.jpg`. Tested: `tests/test_recruit_wait_ui.gd` (3 new). Not done: a line in the turn report on the turn a
+fort becomes ready (the report is built from the turn's events, and there is no such event); the 2D map's plate.
+
+## Note 2: what an army is, and who is in it
+
+His words: "I like that I can select armies by clicking on them, above a fort or wherever they are on an area. I just want that to be a
+little bit more obvious, like what those armies are and even who's in them."
+
+**Kept:** an army is still clicked where it stands; no plate changed size or place.
+
+**Built** (`world3d/board_overlay.gd`, the 3D board):
+- **A tag over each army's plate** while the board is zoomed in enough to show its figures (the same switch that swaps the far-zoom stands
+  for the units, so zoomed out to the whole map the plates stand alone as before): the plate's own count, who leads it, and its two most
+  numerous unit types with their numbers: "4 · Knight Captain · 1 Crossbowmen, 1 Knights +1". A ruler's says whose ruler it is.
+  The tags of every army in a province stack above the plates there, top to bottom in the plates' left-to-right order, each edged in its
+  owner's colour and starting with its plate's count, so two armies on one fort are two separate lines and two separate plates to click.
+- **The plate lights under the pointer** (the selection's white border, a lighter fill); the hand cursor and the white selected border were
+  already there. With note 1: your own plates are filled in your colour and wear the orders ring or tick.
+- **The hover is the roster in a short card:** fighters and rough strength, orders, what a click does, every unit type with its number;
+  held to 14 lines with the codex link kept (it was a screen tall).
+- **Rivals:** a rival's army in clear sight has a tag like yours. A glimpse or a remembered ghost has none: its plate says "≈20" and nothing
+  lists units the seat has not counted.
+
+**Garrisons:** this game has no garrison apart from armies; the armies standing in a fort are its garrison. A Free Hold's garrison is an
+army too and gets a tag when seen clearly.
+
+**The two things he praised, left alone and already held by tests:** besieging armies spreading out round the walls
+(`tests/test_board3d_sieges.gd`, the camp ring) and the swap between the stand and the units as the zoom changes
+(`tests/test_board_polish.gd`, the stand switch and its blend). Both files pass on this build; the tags follow the same switch.
+
+Picture: `2_army_tags_before_after.jpg` (the same camera on a fort with the Clans' garrison and two of the Crown's armies: before; after;
+after with the pointer on a plate). Tested: `tests/test_army_tags.gd` (4 new) and 16 plate, board and codex test files.
+Still wrong: "1 Fangthrowers" (a unit's name is already plural, a count of one reads oddly); the tags are text, not unit icons; with four
+or more armies folded behind a "+N" chip only the plates showing have tags; the 2D map has none of this; at the whole-map zoom there are
+no tags by design, so "who is in it" there is the hover or the Armies panel.
+
+## Note 13: the storm toggle over a fort
+
+His words: "When a fort is ready to siege, there should be a big button hanging over the fort that's basically a toggle saying storm at
+the end of this [turn]." And: "that would take all armies that don't have move orders out of the province to automatically go inside and
+attack the fort."
+
+**How storming works today (no rule changed):** a storm is already the FORT's order, not an army's: one `SiegeOrder` for the province, and
+every army of yours there, and every one marching in this turn, takes part. An army you order away keeps its march and is left out. So
+what he asked for is what the rules do; it was reachable only as a "Storm now" tick on an army's card or in the fort panel.
+
+**Built** (`world3d/board_overlay.gd`): one toggle hanging over each fort someone else holds where an army of yours stands, or onto whose
+walls a march of yours is queued. Line one is the state, "Storm at end of turn" or, lit, "Storming at end of turn". Line two is the glance:
+"2 armies · likely win 23/24 · ~4 of 7 fall · walls 3". One click each way, through `MapScreen.set_storm`, the same call as the card's tick,
+so the tray ("1 Storm Stonegate"), the board token, the Plan and the cards agree. Order one of the armies away and it drops out of the
+count and the odds ("1 army · likely loss · ..."); cancel that march and it is back. While the rules refuse a storm the same spot says
+"No storm this turn" with the walls, greyed, and the rules' reason on hover. The odds are worked out while the player rests (note 12's
+pace), never on the click; building the toggle fights nothing.
+
+**The question about other orders:** the only orders that keep an army in the province are a ritual (Cast) and a muster (split, merge);
+neither stops it storming, and the rules count it in. A sally is the garrison's, not the besieger's.
+
+Picture: `13_storm_toggle.jpg` (off, on after one real click, one army ordered away). Tested: `tests/test_storm_toggle.gd` (3 new) and the
+30 plate, board, siege, fort and tray test files. Still wrong: the toggle is on the 3D board only (the 2D map keeps the card's tick); it
+finds a spot clear of the plates but does not grow or shrink with zoom; at the whole-map zoom several besieged forts close together
+would crowd; "storm from turn N" is not said when a storm is refused, only the rules' reason on hover.
 
 ## Note 11: rival armies were not seen to march
 

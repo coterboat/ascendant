@@ -14,6 +14,24 @@ const STEP := 10
 ## Hires a faction may order in one turn.
 const HIRES_A_TURN := 1
 
+## Command (12-22, Alex: "add army size somehow under commander ... so you don't just have one giant doom stack"). Every leader
+## commands so many units; a side in a battle commands the sum of its standing leaders', or COMMAND_NONE with no leader at all. Every
+## COMMAND_STEP units beyond that cost the side 1 morale, at most COMMAND_MAX. Units are counted, not hit points; commanders, rulers and
+## summoned creatures are not units. The start armies (3 or 4 units and a commander) are well inside it. First set at 1 morale for
+## every 4 over, at most 3: tools/balance/command_duel.gd showed that moved no battle (a stack of 12 under one Captain won 37% with
+## the rule and 37% without), so it is 1 for every 2, at most 4: a Captain's whole gift (his +2 and Inspire's +2) is gone at 8 over.
+const COMMAND := {"banneret": 4, "fang_sworn": 4, "pallbearer": 4, "knight_captain": 6, "warchief": 6, "lamplighter": 6,
+	"lord_marshal": 8, "packmother": 8, "wick_trimmer": 8}
+const COMMAND_CHEAP := 4
+const COMMAND_USUAL := 6
+const COMMAND_DEAR := 8
+const COMMAND_OTHER := 6  # a commander of any other kind (the Free Holds' Hold Captain)
+const COMMAND_RULER := 10
+const COMMAND_NONE := 4
+const COMMAND_STEP := 2
+const COMMAND_MAX := 4
+const OVERSTRETCHED := "Overstretched"
+
 ## The march traits. A trait of the map: it does its work at the end of the turn, on the army its commander leads.
 const BAGGAGE_TRAIN := "Baggage Train"
 const LICK_WOUNDS := "Lick Wounds"
@@ -40,13 +58,13 @@ const KINDS := {
 	"kingdom": [
 		{"id": "banneret", "name": "Banneret", "hp": 16, "attack": 11, "defense": 9, "morale": 10, "cost": 20, "trait": "Shield Wall",
 			"line": "A landed knight under his own small banner: the cheapest way to see that a second army does not march unled."},
-		{"id": "lord_marshal", "name": "Lord Marshal", "hp": 24, "attack": 11, "defense": 13, "morale": 12, "cost": 45, "trait": BAGGAGE_TRAIN,
+		{"id": "lord_marshal", "name": "Lord Marshal", "hp": 24, "attack": 11, "defense": 13, "morale": 12, "cost": 50, "trait": BAGGAGE_TRAIN,
 			"line": "The Crown's master of roads and wagons. His army mends on the march, wherever it rests a turn."},
 	],
 	"beasts": [
-		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 20, "trait": "Berserk",
+		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 15, "trait": "Berserk",
 			"line": "A champion sworn to the blood of the Fang. Cheap, loud, and enough to keep a warband together."},
-		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 45, "trait": LICK_WOUNDS,
+		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 40, "trait": LICK_WOUNDS,
 			"line": "She feeds the pack from what it kills. An army that wins under her is whole again sooner."},
 	],
 	"candlewake": [
@@ -56,6 +74,10 @@ const KINDS := {
 			"line": "It goes from candle to candle with its shears, all night. No flame it tends goes out."},
 	],
 }
+## What the commander each faction already has costs in a game with hired commanders, where it differs from FactionData's price
+## (OfficerRules.setup). The 12-22 bench: at 35 the Knight Captain, whose Inspire doubles a leader's morale, won the Crown 62% of
+## its duels and the Clans fell to 21% of games of three; so the Captain is dearer and the Clans' leaders cheaper.
+const OLD_COSTS := {"knight_captain": 45, "warchief": 30}
 ## The Codex line of the commander each faction already has.
 const OLD_LINES := {
 	"knight_captain": "A captain of the Crown's knights. The line stands straighter while one is behind it.",

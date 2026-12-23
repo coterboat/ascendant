@@ -1981,13 +1981,15 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	elif not into.is_empty():
 		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
 		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
-				and (not ut.is_commander or named.commander == null):
+				and (not ut.is_commander or (named.commander == null and OfficerRules.leading_ruler(s, named) == null)):
 			army = named
 		else:
 			fell_back = into
 	else:
 		for a in _sorted_armies(s):
 			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
+				if ut.is_commander and OfficerRules.leading_ruler(s, a) != null:
+					continue  # 12-22: the ruler leads that one
 				army = a
 				break
 	if army == null:

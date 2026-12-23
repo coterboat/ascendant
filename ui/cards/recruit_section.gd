@@ -558,11 +558,14 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 				notes.append(_add_reason.bind(ut, String(fc.reason)))
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id)
-		b.icon = null  # three to a row: the name and the price, whole
+		# three to a row: the face above, then the name and the price, whole
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width", 40)
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", UiPalette.GILT)
-		b.custom_minimum_size = Vector2(0, 56)
+		b.custom_minimum_size = Vector2(0, 92)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link(b, OfficerRules.CODEX)
 		var type_id: String = ut.id
@@ -571,6 +574,21 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		else:
 			b.pressed.connect(map.queue_recruit.bind(type_id))
 		row.add_child(b)
+	# Where a hire would go, always one line under the row (so nothing moves): the army he will lead, or that every army here has a
+	# leader and he will wait as an army of his own.
+	var place := view.find_province(at if not at.is_empty() else f.capital)
+	var unled: Army = null
+	for a in TurnResolver._sorted_armies(view):
+		if place != null and a.owner == f.id and a.location == place.id and a.ruler == null and a.commander == null \
+				and OfficerRules.leading_ruler(view, a) == null:
+			unled = a
+			break
+	var goes := add_text("A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
+		else "Every army here has a leader: a hire waits here as an army of his own.",
+		TooltipText.plain("Where a hire goes", "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
+		UiPalette.TEXT_SECONDARY)
+	goes.name = "HireGoes"
+	goes.add_theme_font_size_override("font_size", 14)
 
 
 var hire_refused := false

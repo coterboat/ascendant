@@ -183,12 +183,13 @@ func refresh() -> void:
 		if _hold_state == map.state and not _hold_orders.is_empty():
 			hold_all()  ## an order: no plate moves under the pointer for it (ticket 17)
 		_hold_orders = given
-	var sig := "%s|%s|%s|%s|%s" % [map.state.get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered),
+	var sig := "%s|%s|%s|%s|%s" % [(map.board_state() if map.has_method("board_state") else map.state).get_instance_id(), map.selected_army_id, board.armies.armies.size(), JSON.stringify(board.armies.gathered),
 		_orders_sig(map)]
 	if sig != _army_sig and not _playing:
 		_army_sig = sig
 		_build_army_plates()
 	_build_order_marks()
+	_build_storm_toggles()
 	if map.has_method("table"):  # the Table moved a piece (the card grew, the window changed): the tokens find their spots again
 		var hud: Control = map.table()
 		if hud != null and hud.has_signal("layout_changed") and not hud.is_connected("layout_changed", _on_table_layout):
@@ -204,6 +205,180 @@ func refresh() -> void:
 	move_child(_caption, get_child_count() - 1)
 	move_child(_closeup_chip, get_child_count() - 1)
 	queue_redraw()
+
+
+## Playtest note 13 (12-22, the owner): "When a fort is ready to siege, there should be a big button hanging over the fort that's
+## basically a toggle saying storm at the end of this [turn]. And that would take all armies that don't have move orders out of the
+## province to automatically go inside and attack the fort." One toggle over each fort the viewer's armies stand at or are marching
+## onto this turn, set through MapScreen.set_storm: the fort's one storm order, the same the army card's "Storm now" tick and the fort
+## panel set, so the tray, the Plan and the cards agree. The rules already make a storm the fort's, not an army's: every army of yours
+## there, and every one marching in, storms; an army ordered away keeps its march and is left out. While the rules refuse a storm, the
+## same spot says so in a few words (the rules' reason is its hover). Its second line is the glance: who storms, the odds and the
+## walls; the odds are worked out while the player rests (work_one_storm, the quick-odds pace), never on the click.
+const STORM_ON := "Storming at end of turn"
+const STORM_OFF := "Storm at end of turn"
+const STORM_NO := "No storm this turn"
+var _storm_toggles := {}  ## province id -> Button
+var _storm_sig := ""
+var _storm_jobs: Array = []  ## province ids whose toggle still waits for its odds
+var _storm_odds := {}  ## "province|orders" -> the odds words, kept for the turn
+
+
+## The provinces that get a storm toggle now: a fort someone else holds where the viewer has an army, or onto whose walls a march
+## of the viewer's is queued (a march that would besiege).
+func storm_places() -> Array:
+	var map: Control = board.map
+	var out := []
+	if map == null or map.state == null or map.orders == null or _playing or not map.state.sieges:
+		return out
+	var me := String(map.viewing_faction_id)
+	var st: GameState = map.state
+	for p in st.provinces:
+		if p.owner == me or p.fort_level <= 0:
+			continue
+		if st.armies.any(func(a): return a.owner == me and a.location == p.id and not Vision.is_stand_in(a)):
+			out.append(p.id)
+	var list: Array = map.orders.orders()
+	for i in list.size():
+		var pid := String(map.orders.storm_target(i))
+		if not pid.is_empty() and not out.has(pid):
+			out.append(pid)
+	return out
+
+
+func storm_toggle(pid: String) -> Button:
+	return _storm_toggles.get(pid)
+
+
+func _build_storm_toggles() -> void:
+	var map: Control = board.map
+	var places := storm_places()
+	var sig := "%s|%s|%s" % [map.state.get_instance_id() if map.state != null else 0, str(map.orders.orders()) if map.orders != null else "", ",".join(places)]
+	if sig == _storm_sig:
+		return
+	_storm_sig = sig
+	for b in _storm_toggles.values():
+		remove_child(b)
+		(b as Node).queue_free()
+	_storm_toggles.clear()
+	_storm_jobs.clear()
+	for pid in places:
+		var b := Button.new()
+		b.name = "StormToggle_%s" % String(pid).validate_node_name()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.icon = UiIcons.icon("siege", 22)
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_constant_override("h_separation", 8)
+		b.add_theme_color_override("font_pressed_color", UiPalette.GILT)
+		b.add_theme_color_override("icon_pressed_color", UiPalette.GILT)
+		b.add_theme_color_override("icon_normal_color", UiPalette.TEXT_PRIMARY)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var place := String(pid)
+		b.toggled.connect(func(on: bool):
+			board.stop_glide()
+			map.set_storm(place, on))
+		CodexLink.attach(b, "storm", map.request_codex)
+		add_child(b)
+		_storm_toggles[pid] = b
+		_fill_storm_toggle(String(pid))
+		if not _storm_odds.has(_storm_key(String(pid))) and map.orders.storm_check(String(pid)).is_empty():
+			_storm_jobs.append(String(pid))
+	if not _storm_jobs.is_empty():
+		_drain_odds.call_deferred()
+	_dirty = true
+
+
+func _storm_key(pid: String) -> String:
+	var map: Control = board.map
+	return "%d|%s|%s" % [map.state.current_turn, pid, str(map.orders.orders())]
+
+
+## The toggle's words now: its state on the first line, the glance on the second (who storms, the odds once worked out, the walls).
+func _fill_storm_toggle(pid: String) -> void:
+	var b: Button = _storm_toggles.get(pid)
+	var map: Control = board.map
+	if b == null or map.orders == null:
+		return
+	var st: GameState = map.board_state()
+	var p := st.find_province(pid)
+	var on: bool = map.orders.storm_index(pid) >= 0
+	var check: Dictionary = map.orders.storm_check(pid)
+	var me := String(map.viewing_faction_id)
+	var coming := {}
+	for o in map.orders.orders():
+		if o is MoveOrder:
+			coming[o.army_id] = o.to
+	var armies := 0
+	for a in st.armies:
+		if a.owner == me and ((a.location == pid and not coming.has(a.id)) or String(coming.get(a.id, "")) == pid):
+			armies += 1
+	var who := TooltipText.count(armies, "army", "armies")
+	var odds := String(_storm_odds.get(_storm_key(pid), ""))
+	var walls := "walls %d" % p.walls
+	b.set_pressed_no_signal(on)
+	b.disabled = not check.is_empty() and not on
+	if b.disabled:
+		b.text = "%s\n%s" % [STORM_NO, walls]
+		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
+	else:
+		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty()))
+		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance]
+		var what := "On: %s storm %s's walls when the turn ends. Click to wait instead." % [who, p.name] if on \
+			else "Off: your armies besiege %s and its walls drop each turn. Click, and %s storm it when this turn ends." % [p.name, who]
+		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
+			what + " Every army of yours there or marching in takes part; one you order away keeps its march and is left out.")
+	CodexLink.attach(b, "storm", map.request_codex)
+	b.reset_size()
+
+
+## Works out the odds of one waiting storm toggle (the fort's own siege forecast, FortView's, cached) and writes them on it. False
+## when none waits.
+func work_one_storm() -> bool:
+	if _storm_jobs.is_empty():
+		return false
+	var pid := String(_storm_jobs.pop_front())
+	var map: Control = board.map
+	if map == null or map.orders == null or not _storm_toggles.has(pid):
+		return true
+	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
+	var odds: Dictionary = fc.get("storm_odds", {})
+	_storm_odds[_storm_key(pid)] = Forecast.odds_tight(odds) if bool(odds.get("ok", false)) and odds.has("label") else ""
+	_fill_storm_toggle(pid)
+	_dirty = true
+	return true
+
+
+## The storm toggle's text size at board zoom `z` (0 the whole map, 1 closest): never under the floor a player reads at.
+static func storm_font_px(z: float) -> int:
+	return int(round(lerpf(float(UiPalette.TYPE_FLOOR), 21.0, clampf(z, 0.0, 1.0))))
+
+
+## Each toggle hangs over its fort, clear of the plates placed so far (`taken`, which it joins).
+func _place_storm_toggles(taken: Array) -> void:
+	var t = board.wv.terrain
+	for pid in _storm_toggles:
+		var b: Button = _storm_toggles[pid]
+		if t.index_of(pid) < 0:
+			b.visible = false
+			continue
+		## it grows with the zoom, from a plate's size at the whole map to a button a thumb could press close up
+		var px := storm_font_px(float(board.zoom))
+		if int(b.get_meta("px", 0)) != px:
+			b.set_meta("px", px)
+			b.add_theme_font_size_override("font_size", px)
+			b.icon = UiIcons.icon("siege", px + 5)
+			b.reset_size()
+		var at: Vector2 = board.project(t.centre_of(pid), 14.0)
+		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
+		var spot := _clear_spot(want, taken)
+		if not spot.has_area():
+			spot = want
+		b.visible = at.x > -9000.0
+		b.position = spot.position.round()
+		taken.append(Rect2(b.position, b.size))
 
 
 ## UX-4 (design/UX_WAR_TABLE.md §3.4): the numbered marks of the viewer's own queued orders, replacing the dashed plate that was over each
@@ -1008,6 +1183,47 @@ func _update_province_marks() -> void:
 				b2.text = cb.text if play_text.is_empty() else play_text
 				b2.tooltip_text = cb.tooltip_text
 				b2.set_meta(CodexLink.META, CodexLink.key_at(cb))
+		_update_wait_badge(pl, String(id))
+
+
+## Playtest note 9 (12-22): a fort the viewer has just taken wears "Recruits from turn N" on its plate, always on, until it takes
+## recruits (SiegeRules.recruit_wait: the rules' own wait, with their sentence on hover). Only on the viewer's own forts.
+func _update_wait_badge(pl: Dictionary, pid: String) -> void:
+	var map: Control = board.map
+	var st: GameState = map.state
+	var wait: Dictionary = SiegeRules.recruit_wait(st, String(map.viewing_faction_id), pid) if st != null and not _playing else {"turns": 0}
+	var b: Label = pl.get("wait")
+	if int(wait.turns) <= 0:
+		if b != null:
+			b.visible = false
+		return
+	if b == null:
+		b = Label.new()
+		b.name = "RecruitWait"
+		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(UiPalette.PANEL_BG, 0.92)
+		style.border_color = UiPalette.TEXT_SECONDARY
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(6)
+		style.content_margin_left = 5
+		style.content_margin_right = 5
+		b.add_theme_stylebox_override("normal", style)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_marks_row(pl).add_child(b)
+		pl["wait"] = b
+	b.visible = true
+	b.text = ProvinceCard.recruit_wait_words(wait)
+	b.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
+
+
+## The words of province `pid`'s recruit-wait mark ("" when it shows none): tests.
+func wait_badge_text(pid: String) -> String:
+	var pl: Dictionary = _plates.get(pid, {})
+	var b: Label = pl.get("wait")
+	return b.text if b != null and b.visible else ""
 
 
 func _build_army_plates() -> void:
@@ -1016,12 +1232,16 @@ func _build_army_plates() -> void:
 		(p as Node).queue_free()
 	_army_plates.clear()
 	_army_group.clear()
+	for tag in _army_tags.values():
+		remove_child(tag)
+		(tag as Node).queue_free()
+	_army_tags.clear()
 	for c in _stack_chips.values():
 		remove_child(c)
 		(c as Node).queue_free()
 	_stack_chips.clear()
 	var map: Control = board.map
-	var st: GameState = map.state
+	var st: GameState = map.board_state() if map.has_method("board_state") else map.state  # note 10: the armies as the queued musters leave them
 	var seats: Array = map.seat_order()
 	for a in st.armies:
 		var seat: int = UiPalette.seat_index(st, a.owner, seats)
@@ -1076,7 +1296,10 @@ func _build_army_plates() -> void:
 			mk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hb.add_child(mk)
-		pc.tooltip_text = army_tooltip(a.id, false) + plate_click_note(st, a)
+		## Playtest notes 2 and 5: what a click here does comes before the roster and the general notes, which are what is cut when the
+		## hover is held to its length (capped_plate_tip)
+		var click_note := plate_click_note(st, a).strip_edges()
+		pc.tooltip_text = (click_note + "\n\n" if not click_note.is_empty() else "") + army_tooltip(a.id, false)
 		var loss: String = RulerFace.tooltip(st, map.viewing_faction_id, a)
 		if not loss.is_empty() and not RulerFace.has_line(pc.tooltip_text):  ## the 2D badge's hover, read above, may carry it already
 			pc.tooltip_text = loss + "\n\n" + pc.tooltip_text  ## hovering the face (and its plate): what losing this army costs
@@ -1092,6 +1315,15 @@ func _build_army_plates() -> void:
 		add_child(pc)
 		_army_plates[a.id] = pc
 		_army_group[a.id] = "%s|%s" % [a.location, a.owner]
+		## Playtest note 2 (12-22): the plate lights under the pointer (it is a thing to click), and its army's tag says who is in it
+		var lit := sb.duplicate() as StyleBoxFlat
+		lit.border_color = UiPalette.SELECTION
+		lit.bg_color = sb.bg_color.lightened(0.12)
+		pc.mouse_entered.connect(func(): pc.add_theme_stylebox_override("panel", lit))
+		pc.mouse_exited.connect(func(): pc.add_theme_stylebox_override("panel", sb))
+		var words := plate_detail(st, a)
+		if not words.is_empty():
+			_army_tags[a.id] = _make_army_tag(a, words, col)
 		pc.tooltip_text = plate_facts(a) + pc.tooltip_text
 		if own:
 			## Playtest note 1: the order pip on the plate's corner (drawn over its edge, so the plate keeps its size): a ring while the
@@ -1099,7 +1331,22 @@ func _build_army_plates() -> void:
 			var idle: bool = not ArmyRoster.has_orders(map.orders, a.id)
 			pc.set_meta("idle", idle)
 			pc.draw.connect(func(): ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, idle))
-			pc.tooltip_text = pc.tooltip_text + "\n\n" + (IDLE_TIP if idle else ORDERED_TIP)  # after the facts: a plate's hover leads with its fighters
+			## Playtest note 7: a small green up-tick on the plate's lower corner while the army's wounded will mend by next turn
+			## (OrdersController.mend_glance, the rules' forecast with the orders as they stand); the hover says how much.
+			var mend: Dictionary = map.orders.mend_glance(a.id) if MendRules.on(st) else {"total": 0, "text": ""}
+			pc.set_meta("mends", int(mend.total))
+			if int(mend.total) > 0:
+				pc.draw.connect(func():
+					var c := Vector2(pc.size.x - 1.0, pc.size.y - 1.0)
+					var tri := PackedVector2Array([c + Vector2(0, -7), c + Vector2(6, 3), c + Vector2(-6, 3)])
+					pc.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9.5), c + Vector2(8.5, 4.5), c + Vector2(-8.5, 4.5)]), UiPalette.KEYLINE_INK)
+					pc.draw_colored_polygon(tri, UiPalette.POSITIVE))
+			if not String(mend.text).is_empty():
+				pc.tooltip_text = pc.tooltip_text + "\n\n" + ("Its wounded: %s." % String(mend.text))
+			# after the facts: a plate's hover leads with its fighters, then says whether the army has its orders
+			var facts := plate_facts(a)
+			pc.tooltip_text = facts + (IDLE_TIP if idle else ORDERED_TIP) + "\n\n" + pc.tooltip_text.substr(facts.length())
+		pc.tooltip_text = capped_plate_tip(pc.tooltip_text)
 		_want_odds_mark(st, a)
 	var count := {}
 	for id in _army_group:
@@ -1109,11 +1356,130 @@ func _build_army_plates() -> void:
 			_stack_chips[key] = _make_stack_chip(String(key), int(count[key]), st, seats)
 
 
+## Playtest note 2 (12-22, the owner: "I like that I can select armies by clicking on them, above a fort or wherever they are on an
+## area. I just want that to be a little bit more obvious, like what those armies are and even who's in them."): a tag over each army's
+## plate while the board is zoomed in enough to show its figures (the armies' stands are off): the plate's count, who leads it, and its
+## two most numerous unit types with their numbers ("12 · Warchief · 8 War Bears, 3 Tuskers +1"). The plate keeps its size, so nothing
+## about where plates stand changes; the tags of every army in a province stack above the plates there, in the plates' left-to-right
+## order from the top, each starting with its plate's own count and edged in its owner's colour. Only what the seat may know: a rival's army in clear sight; a glimpse or a memory has no tag
+## (its plate already says "≈20"), and a ruler's says whose ruler it is.
+const TAG_TYPES := 2
+var _army_tags := {}  ## army id -> PanelContainer
+var _tags_on := false
+
+
+## Playtest notes 2 and 5: a plate's hover is the roster and what a click does, never taller than a hover may be (TooltipText.MAX_LINES);
+## its last paragraph, the codex link, is kept when the rest is cut.
+static func capped_plate_tip(text: String) -> String:
+	return TooltipText.capped_keep_link(text)
+
+
+## The words of army `a`'s tag ("" for none): its leader and its main unit types with their numbers.
+func plate_detail(st: GameState, a: Army) -> String:
+	if Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR:
+		return ""
+	if a.ruler != null:
+		var f := st.find_faction(a.owner)
+		return "%s, ruler of the %s" % [RulerRules._cap(TurnReportText.army_name(st, a.id, a.owner)), f.faction_name if f != null else a.owner]
+	var counts := {}
+	var names := []
+	for u in a.units:
+		var n := String(u.type.name)
+		if not counts.has(n):
+			counts[n] = 0
+			names.append(n)
+		counts[n] += 1
+	names.sort_custom(func(x, y): return int(counts[x]) > int(counts[y]) or (int(counts[x]) == int(counts[y]) and String(x) < String(y)))
+	var parts := []
+	for n in names.slice(0, TAG_TYPES):
+		parts.append(TooltipText.unit_count(int(counts[n]), String(n)))
+	var rest := 0
+	for n in names.slice(TAG_TYPES):
+		rest += int(counts[n])
+	var units := ", ".join(parts) + (" +%d" % rest if rest > 0 else "")
+	var lead := String(a.commander.type.name) if a.commander != null and a.commander.type != null else ""
+	if units.is_empty():
+		return lead
+	return "%s · %s" % [lead, units] if not lead.is_empty() else units
+
+
+func army_tag(aid: String) -> Control:
+	return _army_tags.get(aid)
+
+
+func _make_army_tag(a: Army, words: String, col: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "ArmyTag_%s" % a.id.validate_node_name()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the plate under it is the thing to click
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiPalette.PANEL_BG, 0.86)
+	sb.border_color = Color(col, 0.9)
+	sb.border_width_left = 3
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	pc.add_theme_stylebox_override("panel", sb)
+	var lb := Label.new()
+	lb.name = "Words"
+	lb.text = "%s · %s" % [plate_text(board.map.state, a), words]
+	lb.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
+	lb.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(lb)
+	pc.visible = false
+	add_child(pc)
+	return pc
+
+
+## The tags stand above their armies' row of plates while the figures show (the stands are off) and no turn is playing: one line an
+## army, in the plates' left-to-right order, the first just over the row. They join `placed`, so the order tokens keep clear of them.
+func _place_army_tags(groups_in_order: Array, placed: Array) -> void:
+	var on: bool = not _playing and board.stands != null and not bool(board.stands.on)
+	_tags_on = on
+	var rows := {}
+	for id in _army_plates:
+		var pc: Control = _army_plates[id]
+		var tag: Control = _army_tags.get(id)
+		if tag == null:
+			continue
+		if not on or not pc.visible:
+			tag.visible = false
+			continue
+		var key := String(_army_group.get(id, "")).get_slice("|", 0)  # every army in the province, whoever's: one stack of tags, none over another
+		if not rows.has(key):
+			rows[key] = []
+		(rows[key] as Array).append(id)
+	for key in rows:
+		var ids: Array = rows[key]
+		ids.sort_custom(func(x, y): return (_army_plates[x] as Control).position.x < (_army_plates[y] as Control).position.x)
+		var left := INF
+		var top := INF
+		for id in ids:
+			var pc: Control = _army_plates[id]
+			left = minf(left, pc.position.x)
+			top = minf(top, pc.position.y)
+		var tall := 0.0
+		for id in ids:
+			var sized: Control = _army_tags[id]
+			if sized.size.x <= 1.0:
+				sized.reset_size()
+			tall += sized.size.y + 1.0
+		var y := top - tall  # the leftmost plate's tag is the top line, the rightmost's the one just over the row
+		for id in ids:
+			var tag: Control = _army_tags[id]
+			tag.position = Vector2(left, y).round()
+			tag.visible = true
+			placed.append(Rect2(tag.position, tag.size))
+			y += tag.size.y + 1.0
+
+
 ## Playtest note 1 (12-22): how strongly an own army's plate is filled with its owner's colour, the pip's radius and its hover lines.
 const OWN_FILL := 0.5
 const PIP_R := 6.5
-const IDLE_TIP := "No orders this turn (the ring on its plate). N selects your next army without orders; R lists every army."
-const ORDERED_TIP := "It has its orders this turn (the tick on its plate)."
+const IDLE_TIP := "No orders this turn (the ring). N selects the next idle army."  ## one hover line: no wider than a wrapped one
+const ORDERED_TIP := "It has its orders this turn (the tick)."
 
 
 ## True for an army of the viewer's own that is really there (not a fog stand-in): the ones whose plates carry the fill and the pip.
@@ -1136,7 +1502,7 @@ func _orders_sig(map: Control) -> String:
 	for a in map.state.armies:
 		if a.owner == String(map.viewing_faction_id) and ArmyRoster.has_orders(map.orders, a.id):
 			out.append(a.id)
-	return ",".join(out)
+	return ",".join(out) + "|" + str(map.orders.orders().size())  # any change of orders may change who mends (note 7)
 
 
 ## Ticket 16 (12-17): "Fighters: 37 · rough strength 598" on the hover of every army plate, the same two numbers as the army card, so your army
@@ -1181,12 +1547,13 @@ func _drain_odds() -> void:
 	if _odds_busy:
 		return
 	_odds_busy = true
-	while not _odds_queue.is_empty() and is_inside_tree():
+	while (not _odds_queue.is_empty() or not _storm_jobs.is_empty()) and is_inside_tree():
 		await get_tree().process_frame
 		if not is_inside_tree():
 			break
 		if odds_may_work(Time.get_ticks_msec()):
-			_work_one_odds()
+			if not work_one_storm():  # a storm toggle's odds first: the player is looking at it
+				_work_one_odds()
 			_odds_worked_ms = Time.get_ticks_msec()
 	_odds_busy = false
 
@@ -1253,7 +1620,7 @@ func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(pc.get_child(0) as Control).add_child(mark)
 	var who := TurnReportText.army_name(board.map.state, mine.id, mine.owner)
-	pc.tooltip_text = "%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text]
+	pc.tooltip_text = capped_plate_tip("%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text])
 
 
 ## Newcomer round 3: what a click on army `a`'s plate does, when that needs saying (MapScreen.click_army_plate): the next army in its
@@ -1546,8 +1913,10 @@ func _process(_delta: float) -> void:
 	for c in _stack_chips.values():  ## a chip whose group shows every plate (or none) hides; one in use is never hidden a frame (its hover)
 		if not chips_shown.has(c):
 			(c as Control).visible = false
+	_place_army_tags(order, placed)
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
+	_place_storm_toggles(placed)
 	_taken = blocked.duplicate()  ## UI-CLUTTER: what the Chronicle's markers keep clear of
 	for tok in _order_marks:
 		if (tok as Control).visible:
@@ -2316,6 +2685,7 @@ var _play_owners := {}  # province id -> owner id, the captures the playback has
 func begin_playback(plan: Dictionary, after: GameState) -> void:
 	_playing = true
 	_play_marches = (plan.get("marches", []) as Array).duplicate(true)
+	_play_arrivals = _arrivals_of(plan, board.shown if board.shown != null else after, after)
 	_play_owners = {}
 	_built_for = null  # the plates' warning marks (cut off, the fort chip, an heir countdown) as the turn starts: marks_state
 	refresh()
@@ -2333,6 +2703,7 @@ func begin_playback(plan: Dictionary, after: GameState) -> void:
 func end_playback() -> void:
 	_playing = false
 	_play_marches = []
+	_play_arrivals = []
 	_play_owners = {}
 	_built_for = null  # the marks catch up with the turn's end (the board's refresh after the playback rebuilds them)
 	if board.map != null and board.map.state != null:
@@ -2348,13 +2719,43 @@ func end_playback() -> void:
 ## holds), as an arrow along its road in its owner's colour while the Movement phase plays. The figures did walk; with the plates
 ## hidden during a playback, a rival's small column on a far road was easy to miss. Your own are white, as your queued moves are.
 var _play_marches: Array = []
+## A rival army that turns up, this turn, in a province the seat sees at the turn's end without the seat having seen it march
+## there (it came out of the dark): the playback's own sightings (Playback.plan's, from the seat's report), marked with a short arrow
+## dropping onto the province in its owner's colour. No direction is drawn: where it came from is not the seat's to know, and the
+## fog-proof tests (a rival's hidden orders never change what a seat is shown) hold that. [{"owner", "province", "size"}]
+var _play_arrivals: Array = []
+
+
+## The arrivals out of the dark in `plan`: its sightings of rivals that are new at their province (no stand-in of that faction stood
+## there in `before`, the seat's view as the turn began) and that no seen march of the plan ends in.
+func _arrivals_of(plan: Dictionary, before: GameState, after: GameState) -> Array:
+	var out := []
+	var me := String(board.map.viewing_faction_id)
+	var walked := {}
+	for m in plan.get("marches", []):
+		var hops: Array = m.get("hops", [])
+		if not hops.is_empty() and not bool(m.get("to_border", false)):
+			walked["%s|%s" % [String(m.get("owner", "")), String(hops.back())]] = true
+	var seen := {}
+	for sgt in plan.get("sightings", []):
+		var owner := String(sgt.get("owner", ""))
+		var pid := String(sgt.get("province", ""))
+		var key := "%s|%s" % [owner, pid]
+		if bool(sgt.get("gone", false)) or String(sgt.get("kind", "")) != "sighting_changed" or owner == me or owner.is_empty() or seen.has(key) or walked.has(key):
+			continue
+		if before != null and before.armies.any(func(a): return a.owner == owner and a.location == pid):
+			continue  # it stood there already: its sighting only changed
+		seen[key] = true
+		var army: Army = after.find_army(String(sgt.get("id", ""))) if after != null else null
+		out.append({"owner": owner, "province": pid, "size": plate_text(after, army) if army != null else ""})
+	return out
 
 
 ## [{"owner", "from", "to", "to_border", "points": PackedVector2Array in this overlay's pixels}] for the marches drawn now ([] outside
 ## the Movement phase of a playback).
 func play_march_arrows() -> Array:
 	var out := []
-	if not _playing or _play_marches.is_empty() or board == null or not board.prepared:
+	if not _playing or (_play_marches.is_empty() and _play_arrivals.is_empty()) or board == null or not board.prepared:
 		return out
 	var now: Dictionary = board.armies.phase_now()
 	if not ["movement", "rituals", ""].has(String(now.get("key", ""))):
@@ -2370,8 +2771,22 @@ func play_march_arrows() -> Array:
 		if bool(m.get("to_border", false)):
 			pts[pts.size() - 1] = pts[pts.size() - 2].lerp(pts[pts.size() - 1], 0.5)  # it was seen as far as the border
 		out.append({"owner": String(m.get("owner", "")), "from": String(hops[0]), "to": String(hops[hops.size() - 1]),
-			"to_border": bool(m.get("to_border", false)), "points": _trim(pts, 26.0, 26.0)})
+			"to_border": bool(m.get("to_border", false)), "points": _trim(pts, 26.0, 26.0), "size": _march_size(m), "arrival": false})
+	for a in _play_arrivals:
+		if t.index_of(String(a.province)) < 0:
+			continue
+		var at: Vector2 = board.project(t.centre_of(String(a.province)), 1.5)
+		out.append({"owner": String(a.owner), "from": "", "to": String(a.province), "to_border": false,
+			"points": PackedVector2Array([at + Vector2(0, -92), at + Vector2(0, -30)]), "size": String(a.size), "arrival": true})
 	return out
+
+
+## How big a marching army is, as its plate would say it: the count for an army the seat knows exactly, the sighting's "≈N" for a
+## rival's seen column ("" when the seat's view holds no such army).
+func _march_size(m: Dictionary) -> String:
+	var before: GameState = board.shown if board.shown != null else board.map.state
+	var a: Army = before.find_army(String(m.get("alias_of", m.get("army", "")))) if before != null else null
+	return plate_text(before, a) if a != null else ""
 
 
 func _draw_play_marches() -> void:
@@ -2393,6 +2808,13 @@ func _draw_play_marches() -> void:
 		draw_polyline(shaft, col, 6.0, true)
 		draw_colored_polygon(PackedVector2Array([tip + dir * 3.0, base + side * 15.0, base - side * 15.0]), ARROW_HALO)
 		draw_colored_polygon(PackedVector2Array([tip, base + side * 11.0, base - side * 11.0]), col)
+		## how many march: the plate's own words beside the arrow's start (a rival's column is no bigger or smaller than the seat saw)
+		var words := String(a.get("size", ""))
+		if not words.is_empty() and String(a.owner) != me:
+			var font := get_theme_default_font()
+			var at: Vector2 = pts[0] + (side * 16.0 if not bool(a.get("arrival", false)) else Vector2(10, 4))
+			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, ARROW_HALO)
+			draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.lightened(0.3))
 
 
 ## The turn's phases on the playback bar ("Movement  ›  [Battles]  ›  Recruits", the one playing now in

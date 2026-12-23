@@ -71,6 +71,7 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 			"orders": mine,
 			"order_text": ", ".join(texts) if not texts.is_empty() else NO_ORDERS,
 			"idle": mine.is_empty(),
+			"mend": orders.mend_glance(a.id) if orders != null and MendRules.on(board) else {"total": 0, "text": "", "why": ""},  # note 7
 			"note": _siege_note(board, a),
 		})
 	# The ruler's army first, then by army number. Never by orders: a row that moved when its army was given a march would slide
@@ -91,7 +92,7 @@ static func leader_of(board: GameState, a: Army) -> String:
 		return "ruler of the %s" % f.faction_name if f != null else "ruler"
 	if a.commander != null and a.commander.type != null:
 		if not a.commander.given_name.is_empty():
-			return OfficerRules.full_name(a.commander)  # 12-22 (commanders lane): by name, in a game with hired commanders
+			return "%s · %s" % [OfficerRules.full_name(a.commander), OfficerRules.leads_text(board, a)]  # 12-22 (commanders lane): by name, in a game with hired commanders
 		return a.commander.type.name
 	return NO_COMMANDER
 

@@ -236,6 +236,8 @@ static func _plan_transfer(state: GameState, order: MusterOrder, from: Army, to:
 	if order.commander and to != null and to.commander != null:
 		return _no("two_commanders", "%s already has a commander, %s, and an army keeps only one. Swap the commanders instead, or move the units alone." % [
 			_cap(_name(state, to)), to.commander.type.name])
+	if order.commander and to != null and not OfficerRules.commander_refusal(state, to).is_empty():
+		return _no("ruler_leads", OfficerRules.commander_refusal(state, to))  # 12-22: one leads each army
 	if order.engines < 0:
 		return _no("bad_engines", "An order can't move a negative number of engines.")
 	if order.engines > from.engines:
@@ -259,8 +261,9 @@ static func _plan_transfer(state: GameState, order: MusterOrder, from: Army, to:
 
 
 static func _plan_merge(state: GameState, from: Army, to: Army) -> Dictionary:
-	var commander_moves := from.commander != null and to.commander == null
-	var commander_left := from.commander != null and to.commander != null
+	var ruler_leads := OfficerRules.leading_ruler(state, to) != null  # 12-22: the ruler leads the army joined, so the commander stays behind
+	var commander_moves := from.commander != null and to.commander == null and not ruler_leads
+	var commander_left := from.commander != null and (to.commander != null or ruler_leads)
 	if from.units.is_empty() and not commander_moves and from.engines <= 0:
 		# (with engines to send, the merge still moves them: the commander stays behind as an army of its own)
 		return _no("nothing_to_merge", "Nothing would move: %s has no units or siege engines, and %s already has a commander, so its commander stays." % [

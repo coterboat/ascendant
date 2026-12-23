@@ -23,7 +23,7 @@ func _initialize() -> void:
 	for g in range(int(ThreeWay._arg(args, "--from", "0")), mini(int(ThreeWay._arg(args, "--to", "20")), int(ThreeWay._arg(args, "--games", "20")))):
 		_tally = {}
 		for fid in ThreeWay.FACTIONS:
-			_tally[fid] = {"hired": {}, "gold": 0, "fell": 0, "healed": 0, "led": 0, "armies": 0}
+			_tally[fid] = {"hired": {}, "gold": 0, "fell": 0, "healed": 0, "led": 0, "armies": 0, "largest": 0, "over": 0}
 		var seats: Array = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
 		var r := Simulator.play_game(first + g, seats, ["ai", "ai", "ai"], Simulator.TURN_CAP, Callable(), {"rulers": true, "paths": true,
 			"magic": true, "sieges": true, "independents": true, "fog": true, "map": ThreeWay.MAP, "fog_probe": false, "land_win": true,
@@ -55,6 +55,8 @@ func _on_turn(_turn: int, _start: GameState, state: GameState, events: Array) ->
 		if _tally.has(a.owner) and a.ruler == null and not a.units.is_empty():
 			_tally[a.owner].armies += 1
 			_tally[a.owner].led += int(a.commander != null)
+			_tally[a.owner].largest = maxi(int(_tally[a.owner].largest), a.units.size())
+			_tally[a.owner].over += int(int(OfficerRules.armies_command(state, [a]).get("morale", 0)) < 0)
 
 
 func _report(files: Array) -> void:
@@ -68,12 +70,13 @@ func _report(files: Array) -> void:
 			problems += int(row.errors) + int(row.violations)
 			for fid in row.tally:
 				if not sum.has(fid):
-					sum[fid] = {"hired": {}, "gold": 0, "fell": 0, "healed": 0, "led": 0, "armies": 0, "won": 0}
+					sum[fid] = {"hired": {}, "gold": 0, "fell": 0, "healed": 0, "led": 0, "armies": 0, "won": 0, "largest": [], "over": 0}
 				var t: Dictionary = row.tally[fid]
 				for k in t.hired:
 					sum[fid].hired[k] = int(sum[fid].hired.get(k, 0)) + int(t.hired[k])
-				for key in ["gold", "fell", "healed", "led", "armies"]:
-					sum[fid][key] += int(t[key])
+				for key in ["gold", "fell", "healed", "led", "armies", "over"]:
+					sum[fid][key] += int(t.get(key, 0))
+				sum[fid].largest.append(int(t.get("largest", 0)))
 				sum[fid].won += int(String(row.winner) == fid)
 	print("%d games, %d problems" % [games, problems])
 	print("| faction | won | hired a game, by kind | gold on them a game | fell a game | healed by march traits a game | armies with a leader |")
@@ -85,3 +88,10 @@ func _report(files: Array) -> void:
 			kinds.append("%s %.1f" % [k, float(s.hired[k]) / games])
 		print("| %s | %d | %s | %.0f | %.1f | %.0f hp | %d%% |" % [fid, s.won, ", ".join(kinds) if not kinds.is_empty() else "none", float(s.gold) / games,
 			float(s.fell) / games, float(s.healed) / games, roundi(100.0 * s.led / maxi(1, s.led + 0 * s.armies) * s.led / maxi(1, s.armies)) if false else roundi(100.0 * s.led / maxi(1, s.armies))])
+	print("")
+	print("| faction | largest army in a game: median, most | army-turns over its own leader's command |")
+	print("|---|---|---|")
+	for fid in sum:
+		var big: Array = sum[fid].largest
+		big.sort()
+		print("| %s | %d, %d units | %d%% |" % [fid, big[big.size() / 2], big.back(), roundi(100.0 * sum[fid].over / maxi(1, sum[fid].armies))])

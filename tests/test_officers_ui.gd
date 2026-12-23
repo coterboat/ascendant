@@ -49,7 +49,7 @@ func test_the_recruit_list_offers_the_three_kinds_above_the_units() -> void:
 		var names: Array = row.get_children().map(func(b): return String(b.name))
 		assert_eq(names, ["Hire_banneret", "Hire_knight_captain", "Hire_lord_marshal"], "the cheap one first")
 		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold")
-		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n45 gold")
+		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold")
 		var tip := (_find(row, "Hire_lord_marshal") as Button).tooltip_text
 		assert_true(tip.contains("Baggage Train"), "the hover names the trait")
 		assert_true(tip.contains("makes the next one 10 gold dearer"), "and the price rule")
@@ -100,17 +100,25 @@ func test_the_army_card_says_who_leads() -> void:
 	map.select_army(a.id)
 	var line := _find(map.details, "ArmyLeader") as Label
 	assert_true(line != null)
-	assert_eq(line.text, "Led by %s, Knight Captain" % a.commander.given_name)
+	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6" % a.commander.given_name)
+	assert_true(line.tooltip_text.contains("Every 2 units beyond"))
 	assert_true(line.tooltip_text.contains("+2 morale while it stands"))
+	var ruler := RulerRules.ruler_army(s, CROWN)
+	var home := ruler.location
+	ruler.location = s.find_province(home).neighbors[0]
+	map.set_state(s, CROWN)
 	map.select_army(unled.id)
 	var none := _find(map.details, "ArmyLeader") as Label
-	assert_eq(none.text, "No commander")
+	assert_eq(none.text, "No commander · Unled, commands 2/4")
 	assert_true(none.tooltip_text.contains("moves and fights as any army does"))
-	var ruler := RulerRules.ruler_army(s, CROWN)
+	ruler.location = home
+	map.set_state(s, CROWN)
 	map.select_army(ruler.id)
 	var king := _find(map.details, "ArmyLeader") as Label
-	assert_eq(king.text, "Led by %s" % RulerRules.current_name(s, CROWN))
-	assert_true(king.tooltip_text.contains("One leads each army"))
+	assert_eq(king.text, "Leads the Crown's 3rd", "the ruler stands with an army nobody leads, so it leads it")
+	assert_true(king.tooltip_text.contains("they part"), king.tooltip_text)
+	map.select_army(unled.id)
+	assert_eq((_find(map.details, "ArmyLeader") as Label).text, "Led by %s · Leads 2/10" % RulerRules.current_name(s, CROWN))
 	map.free()
 	# and nothing in the game as it was
 	var plain := _game(false)
@@ -124,6 +132,7 @@ func test_give_commander_moves_the_leader_to_an_army_without_one() -> void:
 	var s := _game(true)
 	var a := Kit.crown(s)
 	var b := Kit.army(s, CROWN, "crownkeep", ["spearmen", "spearmen"])
+	RulerRules.ruler_army(s, CROWN).location = s.find_province("crownkeep").neighbors[0]  # away: at home the ruler would lead the unled army
 	var map := _map(s)
 	map.select_army(a.id)
 	var board := _find(map.details, "ArmiesHere") as MusterBoard
@@ -189,9 +198,10 @@ func test_the_computer_hires_a_commander_for_a_garrison_nobody_leads() -> void:
 	var s := GameState.create(11, [CROWN, CLANS], {"rulers": true, "officers": true})
 	var mine := Kit.crown(s)
 	mine.commander = null
+	RulerRules.ruler_army(s, CROWN).location = s.find_province(mine.location).neighbors[0]  # away: at home the ruler would lead it
 	for i in 4:
 		mine.units.append(Unit.new(s.find_faction(CROWN).unit_types[0], CROWN))
-	s.find_faction(CROWN).gold = 40
+	s.find_faction(CROWN).gold = 60
 	var orders := AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5))
 	var hires: Array = orders.filter(func(o): return o is RecruitOrder and OfficerRules.kind(s.find_faction(CROWN), o.unit_type_id) != null)
 	assert_eq(hires.size(), 1, "one hire, for the army nobody leads")
@@ -204,3 +214,54 @@ func test_the_computer_hires_a_commander_for_a_garrison_nobody_leads() -> void:
 	var off := AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5))
 	AIPlayer.hire_commanders = true
 	assert_true(off.filter(func(o): return o is RecruitOrder and ["banneret", "lord_marshal"].has(o.unit_type_id)).is_empty())
+
+
+func test_a_ruler_leads_the_unled_army_it_stands_with_and_rides_with_it() -> void:
+	var s := _game(true)
+	var led := Kit.army(s, CROWN, "crownkeep", ["spearmen", "spearmen"])
+	var ruler := RulerRules.ruler_army(s, CROWN)
+	assert_eq(OfficerRules.ruler_led(s, CROWN).id, led.id, "the Crown's 1st has a Captain; the unled 3rd is the ruler's")
+	assert_eq(OfficerRules.leading_ruler(s, led).id, ruler.id)
+	assert_true(OfficerRules.leading_ruler(s, Kit.crown(s)) == null, "a commander's army is the commander's")
+	assert_true(OfficerRules.ruler_led(_game(false), CROWN) == null, "no such rule without the switch")
+	# one leads each army: it takes no commander, by transfer or by hire
+	var refusal := MusterForecast.refusal(s, CROWN, MusterOrder.transfer(Kit.crown(s).id, led.id, [], true, 0))
+	assert_eq(String(refusal.code), "ruler_leads")
+	assert_true(String(refusal.reason).contains("one leads each army"), String(refusal.reason))
+	var hired: GameState = TurnResolver.resolve(s, {CROWN: [RecruitOrder.new("banneret")]}, TurnResolver.seed_for_turn(s)).new_state
+	assert_true(hired.find_army(led.id).commander == null, "the hire does not push the ruler aside: he forms his own army")
+	# march the army and the ruler rides with it, as its own order
+	var map := _map(s)
+	var to: String = s.find_province("crownkeep").neighbors[0]
+	assert_eq(map.orders.queue_move(led.id, to), "")
+	assert_eq(map.orders.ruler_rode, ruler.id)
+	var moves: Array = map.orders.orders().filter(func(o): return o is MoveOrder)
+	assert_eq(moves.map(func(o): return o.army_id), [led.id, ruler.id])
+	var after: GameState = TurnResolver.resolve(s, {CROWN: map.orders.orders()}, TurnResolver.seed_for_turn(s)).new_state
+	if after.find_army(led.id) != null and RulerRules.ruler_army(after, CROWN) != null:
+		assert_eq(RulerRules.ruler_army(after, CROWN).location, after.find_army(led.id).location, "they arrive together")
+	map.free()
+	# march the ruler alone and nobody follows
+	var alone := _map(s)
+	assert_eq(alone.orders.queue_move(ruler.id, to), "")
+	assert_eq(alone.orders.orders().filter(func(o): return o is MoveOrder).size(), 1, "the ruler rides alone when it is the one ordered")
+	alone.free()
+
+
+func test_the_hire_row_says_where_a_hire_goes_and_the_codex_quotes_this_games_prices() -> void:
+	var s := _game(true)
+	var map := _map(s)
+	var section := _open_recruit(map, "crownkeep")
+	assert_eq((_find(section, "HireGoes") as Label).text, "Every army here has a leader: a hire waits here as an army of his own.")
+	map.free()
+	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
+	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
+	var two := _map(s)
+	# the ruler leads the 3rd, so the hire goes to the next unled army, the 4th
+	assert_eq((_find(_open_recruit(two, "crownkeep"), "HireGoes") as Label).text, "A hire will lead the Crown's 4th.")
+	two.free()
+	RulesCodex.shown_officers = true
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 36"), RulesCodex.text("mandate_muster_grounds"))
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Warchief 24"))
+	RulesCodex.shown_officers = false
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 28"))

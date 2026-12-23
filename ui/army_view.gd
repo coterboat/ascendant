@@ -47,6 +47,7 @@ func _init(p_map: Control) -> void:
 	panel.next_idle_pressed.connect(func(): next_idle(1))
 	panel.march_chosen.connect(_march)
 	panel.cancel_chosen.connect(_cancel)
+	panel.merge_chosen.connect(_merge)
 	panel.destination_hovered.connect(_hover_destination)
 	panel.destination_left.connect(func(): map.leave_preview())
 	panel.rivals_toggled.connect(func(_on: bool): refresh())
@@ -167,7 +168,59 @@ func _actions(board: GameState, viewer: String) -> Dictionary:
 	var mine := []
 	for i in ArmyRoster.order_indexes(map.orders, army.id):
 		mine.append({"index": i, "text": OrderGlance.line(map.orders, i), "tip": OrderGlance.line(map.orders, i)})
-	return {"army": army.id, "marches": marches, "orders": mine}
+	# Playtest notes 4 and 10: merging from the list, one click, through the map's own muster order. Each other army of yours standing
+	# here that the rules let this one merge into (MusterForecast.refusal: never a ruler's own, never across provinces).
+	var merges := []
+	if army.ruler == null:
+		for other: Army in board.armies:
+			if other.owner != viewer or other.id == army.id or other.location != army.location:
+				continue
+			if MusterForecast.refusal(board, viewer, MusterOrder.merge(army.id, other.id)).is_empty():
+				merges.append({"id": other.id, "name": TurnReportText.army_name(board, other.id, viewer), "fighters": Forecast.fighters_of(other) + Forecast.fighters_of(army)})
+	return {"army": army.id, "marches": marches, "orders": mine, "ruler": _ruler_actions(board, army), "merges": merges}
+
+
+## Playtest note 4 (12-22: "how to merge units into my ruler's army and vice versa"), in a game with hired commanders (the commanders
+## lane's OfficerRules): nothing is ordered to join or leave a ruler. The ruler leads the first army without a commander it stands
+## with, and rides alone by marching off. So Join and Leave are marches, and the row says them in words: {"text", "buttons":
+## [{"label", "tip", "army" (the army that marches, or the one to select), "to" (a province; "" to select instead)}]}, {} outside such a game.
+func _ruler_actions(board: GameState, army: Army) -> Dictionary:
+	if not OfficerRules.in_play(board):
+		return {}
+	var me := String(map.viewing_faction_id)
+	var ruler: Army = RulerRules.ruler_army(board, me)
+	if ruler == null:
+		return {}
+	var who := RulerRules._cap(RulerRules.current_name(board, me))
+	var led: Army = OfficerRules.ruler_led(board, me)
+	var buttons := []
+	if army.id == ruler.id:
+		var here := board.find_province(ruler.location)
+		for other: Army in board.armies:
+			if other.owner != me or other.ruler != null or other.commander != null or other.units.is_empty():
+				continue
+			if here != null and here.neighbors.has(other.location):
+				var name := TurnReportText.army_name(board, other.id, me)
+				buttons.append({"label": "Join %s at %s" % [name, board.find_province(other.location).name],
+					"tip": "%s marches to %s and leads %s from next turn: it has no commander." % [who, board.find_province(other.location).name, name],
+					"army": ruler.id, "to": other.location})
+		var text := "%s leads %s. To leave it, march %s alone." % [who, TurnReportText.army_name(board, led.id, me), who] if led != null \
+			else "%s rides alone. To lead an army, stand with one that has no commander." % who
+		return {"text": text, "buttons": buttons}
+	if led != null and led.id == army.id:
+		return {"text": "Led by %s, who rides with this army's march." % who, "buttons": [{"label": "Leave: select %s" % who,
+			"tip": "Selects %s. March %s alone and they part; this army goes on unled, or takes a commander." % [who, who], "army": ruler.id, "to": ""}]}
+	if army.commander != null or army.units.is_empty():
+		return {}
+	var mine := board.find_province(army.location)
+	if army.location == ruler.location:
+		return {"text": "%s is here, leading %s: the first army here without a commander." % [who, TurnReportText.army_name(board, led.id, me) if led != null else "nobody"], "buttons": []}
+	if mine != null and mine.neighbors.has(ruler.location):
+		buttons.append({"label": "Join %s at %s" % [who, board.find_province(ruler.location).name],
+			"tip": "This army marches to %s. %s leads the first army without a commander that stands with it." % [board.find_province(ruler.location).name, who],
+			"army": army.id, "to": ruler.location})
+		return {"text": "No commander. %s is next door." % who, "buttons": buttons}
+	return {}
 
 
 func _march(army_id: String, province_id: String) -> void:
@@ -175,6 +228,14 @@ func _march(army_id: String, province_id: String) -> void:
 		return
 	map.leave_preview()
 	map.queue_move(army_id, province_id)  # the reason it was refused, if it was, shows on the army's card (MapScreen.status_text)
+
+
+## Merges the selected army into `into`, at once (MapScreen.queue_muster: the board shows one army from this moment, and the
+## selection follows it).
+func _merge(army_id: String, into: String) -> void:
+	if map.orders == null or String(map.selected_army_id) != army_id:
+		return
+	map.queue_muster(MusterOrder.merge(army_id, into))
 
 
 func _cancel(index: int) -> void:
