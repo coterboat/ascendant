@@ -50,7 +50,7 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		return _with_sight(state, faction_id, order, army,  # M3c: which row of §3.9
 			_fort_move(state, faction_id, order, other_orders, army, here, dest, text, arrival), other_orders)
 	var garrison := state.garrison_at(dest.id)
-	var levy_line := DefenseRules.forecast_line(state, dest, faction_id)  # 12-22: "" where no levy would meet you
+	var levy_line := DefenseRules.forecast_line(state, dest, faction_id, FogData.MEMORY)  # 12-22: "" where no levy would meet you
 	var levy_said := false
 	if garrison != null and enemies == [IndependentData.FACTION_ID]:
 		# IND-1 (#142): a garrison never moves, so there is no border meeting to warn about.
@@ -146,7 +146,7 @@ static func _fort_move(state: GameState, fid: String, order: MoveOrder, others: 
 			# Newcomer round 3 (t13, t14): no battle at the walls, but an army inside may march out toward you (a swap, TurnResolver).
 			out.text += " If an army inside marches out toward you instead, you meet on the border, where nobody gets walls or ground."
 		return out
-	var levy_line := DefenseRules.forecast_line(state, dest, fid)  # 12-22: an empty fort's levy meets you in the open
+	var levy_line := DefenseRules.forecast_line(state, dest, fid, FogData.MEMORY)  # 12-22: an empty fort's levy meets you in the open
 	if not levy_line.is_empty():
 		out.siege_row = "levy"
 		out.enemy_present = true
@@ -319,7 +319,7 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 			by_faction[a.owner].append(a)
 	# 12-22 (province defense): the province's levy fights on its owner's side and holds the ground; at a fort only when the
 	# owner has no army there, and then in the open (TurnResolver._levy_battle).
-	var levy := DefenseRules.levy_against(state, province_id, faction_id)
+	var levy := DefenseRules.levy_against(state, province_id, faction_id, FogData.MEMORY)
 	if levy != null and DefenseRules.at_fort(state, province) and not defenders.is_empty():
 		levy = null  # other armies meet at the empty fort first (SiegeRules.next_battle); not forecast with the levy
 	if levy != null:
@@ -2217,7 +2217,7 @@ const DANGER_SAFE_RATIO := 3.0
 ## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there. Under fog it is judged at the top of what
 ## is glimpsed (the most they could have), and only a danger fights the shown numbers too, for its first figure.
 static func _danger_from(state: GameState, viewer: String, p: Province, fid: String, armies: Array, mine: Array) -> Dictionary:
-	if mine.is_empty() and DefenseRules.levy_against(state, p.id, fid) == null:
+	if mine.is_empty() and DefenseRules.levy_against(state, p.id, fid, FogData.MEMORY) == null:
 		return {"kind": "open", "odds": {}}
 	var kind := "battle"
 	if state.sieges and p.fort_level > 0 and p.owner != viewer and SiegeRules.besiegers(state, p.id).any(func(a): return a.owner == viewer):
@@ -2262,7 +2262,7 @@ static func danger_ratio(state: GameState, viewer: String, p: Province, attacker
 		if a.owner == viewer and a.location == p.id:
 			ours += _rough_power(a)
 	if p.owner == viewer and not attackers.is_empty():
-		var levy := DefenseRules.levy_against(state, p.id, String(attackers[0].owner))  # 12-22: the levy counts
+		var levy := DefenseRules.levy_against(state, p.id, String(attackers[0].owner), FogData.MEMORY)  # 12-22: the levy counts
 		if levy != null:
 			ours += _rough_power(levy)
 	if kind == "relief":

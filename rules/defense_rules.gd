@@ -115,13 +115,15 @@ static func at_fort(state: GameState, p: Province) -> bool:
 
 ## The levy that would meet an army of `attacker` marching into `province_id` on the board as `state` shows it, or null:
 ## none in the attacker's own land, and at a fort none while an army of the owner's stands there (walls or levy).
-static func levy_against(state: GameState, province_id: String, attacker: String) -> Army:
+## `ghost` is the view note level of an army only remembered there (a forecast on a player's view passes it): such an army is not
+## there as far as the viewer knows, so it doesn't stand the levy down.
+static func levy_against(state: GameState, province_id: String, attacker: String, ghost: String = "") -> Army:
 	var p: Province = state.find_province(province_id) if state != null else null
 	if p == null or p.owner.is_empty() or p.owner == attacker:
 		return null
 	if at_fort(state, p):
 		for a in state.armies:
-			if a.location == province_id and a.owner == p.owner and String(a.seen.get("level", "")) != FogData.MEMORY:
+			if a.location == province_id and a.owner == p.owner and (ghost.is_empty() or String(a.seen.get("level", "")) != ghost):
 				return null
 	return levy(state, province_id)
 
@@ -267,8 +269,8 @@ static func detail(state: GameState, p: Province) -> String:
 
 
 ## One line for a move forecast into `p`: "The Stonegate Watch (2 levies) fights too." "" when none would.
-static func forecast_line(state: GameState, p: Province, attacker: String) -> String:
-	var army := levy_against(state, p.id if p != null else "", attacker)
+static func forecast_line(state: GameState, p: Province, attacker: String, ghost: String = "") -> String:
+	var army := levy_against(state, p.id if p != null else "", attacker, ghost)
 	if army == null:
 		return ""
 	var n := army.units.size()

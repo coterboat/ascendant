@@ -222,7 +222,7 @@ const ENTRIES := {
 			+ " Raise defense on a province's card adds a level for %d gold," % DefenseData.COST
 			+ " one level a turn in each province, up to %d. It is paid with your recruits, from the same gold, and stands from the next turn." % DefenseData.CAP
 			+ " At a fort, in a game with forts and sieges, it is walls or levy, never both: the levy fights only when no army of yours is there, in the open before the fort, and the walls do nothing for it."
-			+ " The Aurel Crown's levy is its Watch (Shield Wall), the Thornmane Clans' their Hearthkin (Berserk), the Candlewake's its Tapers (Pall). Mandates and paths leave a levy alone."
+			+ " Each faction's levy has its own name and the trait of that faction's basic troop; a province's card names it. Mandates and paths leave a levy alone."
 			+ " Under fog of war you see a rival province's defense where you see the province; elsewhere its shield shows a question mark, and forecasts assume %d." % DefenseData.NATURAL,
 	},
 	"trait_siege_engine": {
