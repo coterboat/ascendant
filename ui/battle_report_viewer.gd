@@ -475,7 +475,7 @@ func _add_rounds() -> void:
 	for r in _report.get("rounds", []):
 		var n := int(r.get("round", 0))
 		var heading := _text(box, "Round %d" % n,
-			_tip("Round %d of at most %d" % [n, cap], "Every unit and commander still standing attacks once, all at the same time, so a unit that falls still strikes that round."), 20, UiPalette.TEXT_PRIMARY)
+			_tip("Round %d" % n, "Every unit and commander still standing attacks once, all at the same time, so a unit that falls still strikes that round. A battle is fought in at most %d rounds." % cap), 20, UiPalette.TEXT_PRIMARY)
 		heading.name = "Round%d" % n
 		var highlights: Array = r.get("highlights", [])
 		var line := String(r.get("line", ""))
