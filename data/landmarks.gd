@@ -16,7 +16,7 @@ const ROWS := {
 	"noonmark": {"name": "Noonmark", "gives": "+4 gold, +3 research a turn", "gold": 4, "research": 3},
 	"halfway": {"name": "the Halfway Mountain", "gives": "+8 gold, +3 research a turn", "gold": 8, "research": 3, "teaches": []},
 	"counting_stones": {"name": "the Counting Stones", "gives": "+3 research a turn", "research": 3},
-	"moot_ground": {"name": "the Old Moot Ground", "gives": "+2 gold a turn; Clans armies resting here are whole again", "gold": 2, "deed": 1,
+	"moot_ground": {"name": "the Old Moot Ground", "gives": "+2 gold a turn; Clans armies resting here heal", "gold": 2, "deed": 1,
 		"speaks_to": "beasts", "extra": "heal"},
 	"barrowfield": {"name": "the Barrowfield", "gives": "+2 gold a turn; Candlewake armies resting here gain a flame", "gold": 2, "deed": 1,
 		"speaks_to": "candlewake", "extra": "kindle"},

@@ -155,7 +155,7 @@ static func line(state: GameState, p: Province, full: bool = false) -> String:
 		parts.append("%s, strength %d of %d: %s." % [garrison_name(p), t, NeutralData.TIER_MAX, String(row.short)])
 	if has_site(p):
 		parts.append(prize_line(state, p) if full else prize_short(state, p))
-	return " ".join(parts)
+	return ("\n" if hosts(state) and not full else " ").join(parts)  # 12-23: a landmark's card says who holds it and what it gives on a line each
 
 
 ## What `p`'s prize or landmark is and pays its holder: {"name" ("the Sun-Nail"), "sort" ("Noonmark"; "" when the name says it),
@@ -311,7 +311,7 @@ static func _hp(a: Army) -> int:
 
 
 static func _the(name: String) -> String:
-	return name if name.begins_with("the ") or name.begins_with("Old ") else "the %s" % name
+	return name if name.begins_with("Old ") else "the %s" % name
 
 
 ## 12-23: the landmarks' part of the turn's end, in a game of hosts (after captures; `battle_sites`: where a province battle was
