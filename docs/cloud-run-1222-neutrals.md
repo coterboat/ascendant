@@ -302,3 +302,111 @@ Made by `tools/shots/neutral_shots.gd` on this box's software renderer (the whit
 | `9_highnoon_start.jpg` | Highnoon, turn 1, the whole map | crowded at full zoom-out: 28 name plates; fine one step in |
 | `10_three_new_lands_varied.jpg` | three generated lands for three (seeds 1-3) with the kinds and Noonmarks placed | cropped from three screens; the left capital's plate is cut on the first |
 | `11_twin_isle_varied_and_two_shuffles.jpg` | the rule's Twin Isle beside two shuffles | the east half is under fog, so only its pips show |
+
+## Design, not built: landmarks, guardian hosts and discoveries (12-23, for Alex's word before building)
+
+Alex: "special landmarks both on the map and then also discoverable through either events, through winning battles, etc. There
+should also be varied armies, maybe even unique armies with set randomized army sets that'll always be a challenge that players
+will need armies. A lot of this is in the Dominions series... And Age of Wonders as well."
+
+**What I took from each.** From Dominions' magic sites: a site is a small rule-bender tied to a province, most are hidden until
+someone looks, each gives one thing (gems there, research and deeds here; a recruit; a thing only that site teaches), and finding
+one is news. From Age of Wonders' structures and wonders: the best ones are on the map from turn 1 under a guard you can size up
+before you march, the guard is a themed stack and not a random pile, and clearing it pays at once and then every turn. Not taken:
+Dominions' dozens of sites a map (one line each has to fit a province card here), and Age of Wonders' roaming stacks.
+
+**One sentence a new player learns:** a landmark is a named place in a province that pays whoever owns the province; some are on
+the map under a guard, some are found.
+
+### Landmarks (`data/landmarks.gd`, one row each; "held" is owning the province)
+
+Fields: `id`, `name`, `kind`, `yield` (a turn, for the holder: research, deed, gold), `find` (once, for the first taker), `power`
+(the one line), `teaches` (a short list the tech tree lane owns: the holder picks one, a node no research opens), `hidden`,
+`found_by`, `guard` (a host below), `speaks_to` (a faction that gets more from it). Yields are the tech tree lane's: a lore site
+pays 3 research a turn, a deed site 1 of the holder's deed currency (Fealty, Glory, Remembrance).
+
+| landmark | on the map? | what it gives its holder | guard |
+|---|---|---|---|
+| **Noonmark** (the Sun-Nail, the Pouring, the Upward Stair; built) | visible | 3 research and 4 gold a turn | Noonwatch |
+| **The Halfway Mountain** (High Noonmark; built) | visible | 3 research, 8 gold, and one pick from its teaching list | the Last Marshal's host (unique) |
+| **The Counting Stones** (standing stones; the art exists) | visible | 3 research a turn | Stonewardens |
+| **The Drowned Archive** | visible | no yield: the first faction to hold it picks one of three workings (Found Lore); a later holder picks from what is left | the Archive's Keepers |
+| **Moot Hall of the Hearth League** | visible | 1 deed a turn | Hearth League Muster |
+| **The Long Eye** (a watchtower; the art exists) | visible | you see every province within two moves of it, fog or not | a Toll Company |
+| **The Old Mill** (the art exists) | visible | 6 gold a turn; an army that ends a quiet turn there heals as in your capital | a Free Company |
+| **The Barrowfield** (speaks to the Candlewake) | visible | 1 deed a turn; for the Candlewake also: 2 dead lie there every turn to be raised | the Barrow Watch |
+| **The Old Moot Ground** (speaks to the Clans) | visible | 1 deed a turn; for the Clans also: Elkhorns can be recruited there | a Wildkin Den |
+| **The Reliquary** (speaks to the Crown) | visible | 1 deed a turn; for the Crown also: the province counts as a fort for recruiting | Hearth League Muster |
+| **A hold's ledger** | hidden: found by beating a record-keeping Free Hold | 10 research, once | (the hold itself) |
+| **A buried noonstone** | hidden: found by owning the province 4 turn ends running | 1 research a turn from then on | none |
+| **The Elk-run** | hidden: found by winning any battle in that forest | Elkhorns can be recruited there (2 a turn) | Old Antler (unique), who comes out when it is found |
+| **A sealed stair** | hidden: found by a ruler or commander spending a turn searching the province (a new order) | one pick from a teaching list | none; the search costs the turn |
+
+A map has few: the Twin Isle 2 visible and 2 hidden, Noonfork 3 and 3, Highnoon 7 and 4. Hidden ones are dealt from the game's
+seed among provinces that fit, alike for every seat.
+
+### Guardian hosts (`data/hosts.gd`): a named set piece, a fixed core, the rest dealt by seed
+
+Fields: `id`, `name`, `tier`, `core` (always there), `slots` and `pool` (that many more, drawn by the game's seed, so two games'
+Noonwatches differ but both are Noonwatches), `captain`, `mend` (the share that comes back each turn: 0, a half, all), `spoils`
+(whether beating it relights a flame and feeds Harvest), `reward` (once, to whoever breaks it).
+
+| host | tier | core + dealt | mends | spoils | notes |
+|---|---|---|---|---|---|
+| Free Company / Hillguard / Wildkin | 1-2 | today's 3-5 | no | **no** | a sure win feeds nobody |
+| Toll Company | 1-2 | 2 Tollmen + 1-2 of {Tollmen, Slingers} | no | no | taxes its neighbours; its strongbox (12 gold) to whoever beats it |
+| Wildkin Den | 2 | 2 Wildkin, 1 Elkhorns + 2-3 of {Wildkin, Elkhorns, Slingers} | its living, fully | no | |
+| Hearth League Muster | 3 | 3 Town Watch, a captain + 4 of {Town Watch, Free Spears, Slingers} | 1 fallen a turn | yes | |
+| Stonewardens, the Archive's Keepers, the Barrow Watch | 3 | a themed core of 3 + 4 from the host's own pool of five | a half | yes | three hosts, one shape |
+| Noonwatch | 4 | 6 Noonwardens, a captain + 7 of {Noonwardens, Town Watch, Elkhorns, Slingers} | **a half** (today: all) | yes | see below |
+| **The Last Marshal's host** (unique, the Halfway Mountain) | 4+ | the Marshal (a commander with Inspire), 8 Noonwardens + 9 dealt | a half | yes | one a map |
+| **Old Antler** (unique, the Elk-run) | 3 | Old Antler (a great elk: one very strong fighter), 4 Elkhorns | its living, fully | yes | appears when the Elk-run is found |
+
+- **Scaled so a start cannot take one:** tier 3 needs the start army and about 60-100 gold more in one army, tier 4 about 230,
+  the Marshal about 300 (measured by `tools/balance/neutral_odds.gd`, as today). A guard also grows one fighter for each move it
+  stands closer than 3 to the nearest capital, which is the fix for prizes falling by turn 8 on generated lands.
+- **Mending by half is the change Alex asked for:** a strong guard can be worn down over two attacks made within two turns, and
+  is whole again if you wait. The Noonwatch moves from "all" to "a half" as a number on the host.
+- **Spoils per host** is the provdef lane's finding made data: small sure wins feed nobody's flame or Harvest; hard fights do.
+- **All hosts stay put.** One roaming kind (a host that leaves a broken landmark to retake it) is possible later, behind its own switch.
+- New fighters wear the Free Holds' figures until their art is judged. On the map: today's pips, and a small icon of the landmark.
+
+### Discovery
+
+Four ways, all data on the landmark (`found_by`): winning a battle in the province; owning it N turn ends running; a ruler or
+commander searching it for a turn (a new order: the army stands still and does nothing else; a province says "searched, nothing
+here" afterwards, so nobody searches twice); an event. A discovery is the public event `landmark_found` (province, faction,
+landmark, how), with its own announcement panel and picture (one row in the announce lane's table). Under fog a rival is told
+only if it sees the province; the landmark then shows on its map too.
+
+### Events (`data/map_events.gd`): four rows to start, built to grow
+
+Each row: when it can fire (turn window, who qualifies), its text, a choice where one earns it, and what it does.
+1. **Shepherds' tale** (turns 4-10, a faction that owns a hills province): "they speak of stones that count the days." Reveals
+   where one hidden landmark is (not what it is) to that faction alone.
+2. **A ledger for sale** (turns 6-14, a faction next to a Free Hold): pay 15 gold for 10 research now, or refuse.
+3. **The guard is restless** (turn 12 on, a visible landmark nobody has taken): its host gains two fighters; everyone is told.
+   This is the clock on a wall nobody attacks.
+4. **Old Antler stirs** (when the Elk-run's forest first changes hands): the Elk-run is revealed to everyone and Old Antler stands there.
+
+Events are rolled from the game's seed in the turn's own resolution, so a replay has the same events.
+
+### Placement (the rule `NeutralData.plan` already follows, extended)
+
+The contested middle is richer than home ground: teaching and lore sites go to the provinces most evenly far from two capitals,
+faction and deed sites one step nearer a home, gold and sight sites near home. Every seat reaches the same kinds at the same
+distances (a kind goes to a province and its twins), and `tools/balance/land_fairness.gd` prints it. The seed gives the same map.
+
+### Art (Ludo, cap 300, nothing in the game unjudged)
+
+One Review Table batch: 10 landmark pictures for the map and the announcement panel (three already have world art: the stones,
+the mill, the watchtower), and portraits for the two unique guardians and three new host fighters. Placeholders meanwhile: the
+gilt sun for every landmark, the Free Holds' figures for every fighter.
+
+### Build order, each step behind a "Landmarks" setting beside Neutrals, off by default
+
+1. Hosts as data (core + dealt slots, mend share, spoils, strongbox), the Noonwatch on a half; the guard scaled by distance.
+2. `data/landmarks.gd` with the visible ones, their yields and powers; the Noonmark becomes the first row.
+3. Hidden landmarks and the three plain ways to find them; `landmark_found`.
+4. The search order, the teaching pick (with the tech tree lane's lists), the four events.
+5. The art batch.
