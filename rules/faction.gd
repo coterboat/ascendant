@@ -30,6 +30,9 @@ var ruler_unit_type: UnitType = null
 var research_points: int = 0  # the research pool: whole points, never lost (§2.2)
 var research_target: String = ""  # the node being researched (PathData id), or ""; private to this faction
 var researched: Array = []  # [{"node": PathData id, "turn": the turn it was done at the end of}], in order
+## 12-22 research queue: the node ids lined up after the target, in order (AscensionRules.advance_queue starts the next one in the
+## research phase a project completes in). Private like the target. Saved only when not empty, so older saves read and write as before.
+var research_queue: Array = []
 var path_branch: String = ""  # the side of the fork its Oath swore to ("celestial_host", ...), or ""
 
 # --- magic (M5, design/M5_MAGIC_FOG.md §5.1, §6.4, §14). Rules: MagicRules. ---
@@ -94,6 +97,8 @@ func to_dict(with_path: bool = false, with_magic: bool = false) -> Dictionary:
 		d["research_points"] = research_points
 		d["research_target"] = research_target
 		d["researched"] = done
+		if not research_queue.is_empty():
+			d["research_queue"] = research_queue.duplicate()
 		d["path_branch"] = path_branch
 	if with_magic:
 		d["spellbook"] = spellbook_copy(spellbook)
@@ -173,6 +178,10 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Fact
 			return null
 		f.researched.append({"node": String(node), "turn": Serial.to_int(done_list[i].get("turn", 0))})
 	f.research_points = Serial.to_int(data.get("research_points", 0))
+	var queued = Serial.expect(data, "research_queue", TYPE_ARRAY, errors, who, [])  # absent in every save before the queue
+	if queued == null:
+		return null
+	f.research_queue = Serial.to_string_array(queued)
 
 	# Magic (M5): only present in a game with magic (see to_dict). MagicRules.validate checks them against
 	# GameState.magic.

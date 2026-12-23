@@ -154,6 +154,7 @@ func open_panel() -> void:
 	if panel == null:
 		panel = ResearchPanel.new()
 		panel.research_requested.connect(queue)
+		panel.plan_requested.connect(queue_plan)  # 12-22: the research queue
 		panel.spellbook_requested.connect(queue_spellbook)  # M5-5: the Magic tab's battle spellbook
 		panel.preview_requested.connect(open_preview)
 		panel.codex_requested.connect(game.open_codex)
@@ -187,13 +188,31 @@ func open_preview(node_id: String) -> void:
 ## Queues a ResearchOrder for the current player through the session. Returns "" or the rules' reason,
 ## which the panel shows in its status line either way.
 func queue(node_id: String) -> String:
-	var why := game.session.queue_research(node_id)
+	# 12-22: with a queue behind the target, "Research this" puts the node first and keeps the rest waiting behind it
+	var plan := game.session.research_plan()
+	var why := game.session.queue_research(node_id) if plan.size() < 2 \
+		else game.session.queue_research_plan(AscensionRules.plan_with_head(game.map.state, viewer(), node_id, game.session.current_orders()))
 	var status := why
 	if why.is_empty():
 		var fc := Forecast.research(game.map.state, viewer(), game.session.current_orders())
 		status = "Research order given: %s It replaces any research order you gave this turn, and you can cancel it from its token in the tray until you end the turn." % String(fc.get("text", ""))
 		if game.map.has_method("_orders_changed"):
 			game.map._orders_changed()  # the tray's token, End turn's count and this chip
+	if panel != null and panel.visible:
+		panel.set_orders(game.session.current_orders(), status)
+	return why
+
+
+## 12-22 research queue: the whole plan after a click in the panel (a card's Queue, a row's Sooner, Later or Remove), as one research
+## order through the session. Returns "" or the rules' reason, shown in the panel's status line either way.
+func queue_plan(plan: Array) -> String:
+	var why := game.session.queue_research_plan(plan)
+	var status := why
+	if why.is_empty():
+		var names := plan.map(func(nid): return AscensionRules.node_name(String(nid)))
+		status = "Research queue set: %s. When one is done the next starts the same turn, and spare points carry over." % ", then ".join(names)
+		if game.map.has_method("_orders_changed"):
+			game.map._orders_changed()
 	if panel != null and panel.visible:
 		panel.set_orders(game.session.current_orders(), status)
 	return why

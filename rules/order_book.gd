@@ -244,7 +244,7 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		return SiegeRules.check_siege_order(board, faction_id, order, moves, given)
 	if order is ResearchOrder:
 		# M4: one per turn, but a new one replaces the queued one (submit), so only the rule is checked here.
-		return AscensionRules.check_research(board, faction_id, order.node_id)
+		return AscensionRules.check_research_order(board, faction_id, order)
 	return {"code": "unknown_order", "reason": "That is not an order this game knows. Orders are moves, recruits, sacrifices and research."}
 
 
@@ -379,7 +379,8 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 	if order is SacrificeOrder:
 		return "Sacrifice for %s" % RulerRules.mandate_name(order.mandate_id)
 	if order is ResearchOrder:
-		return "Research %s" % AscensionRules.node_name(order.node_id)
+		return "Research %s" % AscensionRules.node_name(order.node_id) if order.queue.is_empty() \
+			else "Research %s, then %s" % [AscensionRules.node_name(order.node_id), AscensionRules.queue_names(order.queue)]
 	if order is CastOrder:  # M5-5
 		var where := " on %s" % TurnResolver._province_name(state, order.target) if not order.target.is_empty() else ""
 		return "Cast %s%s" % [MagicRules.spell_name(order.ritual), where]
@@ -449,7 +450,11 @@ static func order_from_dict(data: Dictionary, errors = null):
 		"sacrifice":
 			return SacrificeOrder.new(str(data.get("mandate", "")))
 		"research":
-			return ResearchOrder.new(str(data.get("node", "")), bool(data.get("auto", false)))
+			var research := ResearchOrder.new(str(data.get("node", "")), bool(data.get("auto", false)))
+			if data.get("then") is Array:  # 12-22: the queue behind the target
+				research.sets_queue = true
+				research.queue = Serial.to_string_array(data.get("then"))
+			return research
 		"fortify":  # M3c
 			return FortifyOrder.new(str(data.get("province", "")))
 		"siege":  # M3c
