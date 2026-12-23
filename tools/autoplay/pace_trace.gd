@@ -7,7 +7,7 @@ extends SceneTree
 ##   godot --headless --path . -s tools/autoplay/pace_trace.gd -- --games 60 --seed 1 [--from K --to M] --jsonl OUT.jsonl
 ##     [--strong FACTION]   that faction's seat plays "ai_aggressive" (the stand-in for a competent person), the others "ai"
 ##     [--pace ID]          the pace preset the games play (PaceData); default ASCENDANT_PACE, else the game's default
-##     ASCENDANT_MAP3=<map id>  the games of three on another map for three (as three_way.gd, where a lane has one)
+##     [--map ID]           the games of three on another map for three (MapRegistry id; default ASCENDANT_MAP3, else Noonfork)
 ##     [--duel A,B]         a game of two on the Twin Isle between those factions instead (seats swap on odd games)
 
 const Simulator := preload("res://tools/autoplay/simulator.gd")
@@ -23,12 +23,13 @@ func _initialize() -> void:
 	var strong := ThreeWay._arg(args, "--strong", "")
 	var pace := ThreeWay._arg(args, "--pace", OS.get_environment("ASCENDANT_PACE"))
 	var duel := ThreeWay._arg(args, "--duel", "")
+	var map_id := ThreeWay._arg(args, "--map", OS.get_environment("ASCENDANT_MAP3"))
 	var out := FileAccess.open(ThreeWay._arg(args, "--jsonl", "user://pace.jsonl"), FileAccess.WRITE)
 	for g in range(int(ThreeWay._arg(args, "--from", "0")), mini(int(ThreeWay._arg(args, "--to", "60")), int(ThreeWay._arg(args, "--games", "60")))):
 		_rows = []
 		var seats: Array = ThreeWay.ORDERS[g % ThreeWay.ORDERS.size()].map(func(k): return ThreeWay.FACTIONS[k])
 		var options := {"rulers": true, "paths": true, "magic": true, "sieges": true, "independents": true, "fog": true,
-			"map": OS.get_environment("ASCENDANT_MAP3") if not OS.get_environment("ASCENDANT_MAP3").is_empty() else ThreeWay.MAP,
+			"map": map_id if not map_id.is_empty() else ThreeWay.MAP,
 			"fog_probe": false, "land_win": true, "on_turn": _on_turn}
 		if not duel.is_empty():
 			seats = Array(duel.split(","))
@@ -42,7 +43,7 @@ func _initialize() -> void:
 		var policies := seats.map(func(fid): return "ai_aggressive" if fid == strong else "ai")
 		var t0 := Time.get_ticks_msec()
 		var r := Simulator.play_game(first + g, seats, policies, Simulator.TURN_CAP, Callable(), options)
-		out.store_line(JSON.stringify({"seed": first + g, "seats": seats, "strong": strong, "pace": pace, "winner": r.winner, "draw": r.draw,
+		out.store_line(JSON.stringify({"seed": first + g, "map": "isle" if not duel.is_empty() else (map_id if not map_id.is_empty() else ThreeWay.MAP), "seats": seats, "strong": strong, "pace": pace, "winner": r.winner, "draw": r.draw,
 			"finished": r.finished, "turns": r.turns, "by_land": r.get("by_land", false),
 			"fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction, "turn": o.turn, "by": o.by}),
 			"violations": r.violations.size(), "errors": r.errors.size() + r.script_errors.size(),
