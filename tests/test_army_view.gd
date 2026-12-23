@@ -218,6 +218,23 @@ func test_n_steps_through_the_armies_without_orders() -> void:
 	_close(map)
 
 
+func test_the_keys_wait_under_the_handoff_cover() -> void:
+	var s := _three()
+	var map := _open(s, "kingdom")
+	var covered := [true]
+	map.cover_check = func(): return covered[0]
+	map._unhandled_key_input(_key(KEY_R))
+	map._unhandled_key_input(_key(KEY_N))
+	assert_false(map.army_view.is_open(), "under the cover R opens nothing")
+	assert_eq(map.selected_army_id, "", "and N selects nothing")
+	covered[0] = false
+	map._unhandled_key_input(_key(KEY_R))
+	assert_true(map.army_view.is_open(), "uncovered, R opens the panel through the map's own key handler")
+	map._unhandled_key_input(_key(KEY_N))
+	assert_ne(map.selected_army_id, "", "and N selects an army")
+	_close(map)
+
+
 func test_esc_closes_the_card_first_and_then_the_panel() -> void:
 	var s := _three()
 	var map := _open(s, "kingdom")

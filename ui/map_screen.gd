@@ -146,6 +146,7 @@ var hud: TableHud
 var selection_host := SelectionHost.new()
 var lens_host := LensHost.new()
 var army_view: ArmyView  # playtest note 1 (12-22): the Armies button, panel and keys (R, N)
+var cover_check := Callable()  # the game screen's: true while the handoff cover or a modal overlay hides the map (the army keys wait)
 var lens_ui: LensUi  # UX-7: the six lenses on this screen (keys 1 to 6, the legend card, the picker, both boards)
 var ui_cancel := UiCancel.new()
 var cards: SelectionCards  # the army card, the province card and one order's card: the selection host's presenter (UX-3, UX-4)
@@ -495,7 +496,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		lens_host.clear()
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
-	elif not _typing() and army_view.handle_key(k):  # playtest note 1: R the Armies panel, N the next army without orders
+	elif not _typing() and not (cover_check.is_valid() and bool(cover_check.call())) and army_view.handle_key(k):  # playtest note 1: R the Armies panel, N the next army without orders
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
 
