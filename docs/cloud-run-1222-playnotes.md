@@ -5,9 +5,9 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 ## HANDOFF (kept current)
 
-- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98.
+- **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a).
 - **Queue, in the director's order:** 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
-  fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 part 2 (the ruler leading an army: Join and Leave in words, on the commanders lane's `OfficerRules`, once its branch is merged here); the playback caption never on an arrow; the bench's "view does not load: owner's
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
   positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
@@ -76,8 +76,15 @@ at once ... It costs no turn." Status: "Merged into the Crown's 2nd: march it an
 X (order N in your tray): they are one army now. Give X its march and everyone goes." Trying to march the merged-in army: "X is part of
 Y now ... March Y, which takes everyone with it, or cancel order N to keep them apart." Undo is the order's token in the tray, as before.
 
-**Not done yet:** the ruler leading an army (Join / Leave in words on the card and in the Armies panel) waits on merging the commanders
-lane's branch; a count-or-type picker beyond ticking portraits and dragging; any change to the simultaneous-turn rules (none is needed
+**Part 2, the ruler (commanders lane merged at 9a8e41a; its rule, `OfficerRules`, in games with "hired commanders" ticked):** nothing is
+ordered to join or leave a ruler. The ruler leads the first army without a commander that it stands with, and rides alone by marching
+off. So Join and Leave are marches, and the Armies panel says them in words under the selected row (the army card's "Led by ..." line is
+the commanders lane's): for an army with no commander next door to the ruler, a button "Join King Corvane I at Crownkeep" (it orders
+that march); for the army the ruler leads, "Led by King Corvane I, who rides with this army's march." and "Leave: select King Corvane I";
+for the ruler, "... leads the Crown's 1st. To leave it, march ... alone." or "... rides alone. To lead an army, stand with one that has
+no commander.", with "Join the Crown's 3rd at Westwatch" for each such army next door. Tested: two more tests in `test_army_view` (19).
+
+**Not done yet:** a count-or-type picker beyond ticking portraits and dragging; any change to the simultaneous-turn rules (none is needed
 for "instant": the board already shows the armies as they will be).
 
 Tested: the muster, odds, status and newcomer test files, with these expectations changed to the new words: `test_newcomer6_teach`,

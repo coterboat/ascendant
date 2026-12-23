@@ -283,6 +283,26 @@ func _action_box(actions: Dictionary) -> Control:
 			mb.mouse_entered.connect(func(): destination_hovered.emit(army, pid))
 			mb.mouse_exited.connect(func(): destination_left.emit())
 			flow.add_child(mb)
+	var ruler: Dictionary = actions.get("ruler", {})
+	if not ruler.is_empty():  # playtest note 4: joining and leaving the ruler, in words (ArmyView._ruler_actions)
+		var said := _label("RulerLine", String(ruler.get("text", "")), UiPalette.TYPE_SMALL, UiPalette.GILT)
+		box.add_child(said)
+		for rb in ruler.get("buttons", []):
+			var jb := Button.new()
+			jb.name = "Ruler_%d" % box.get_child_count()
+			jb.text = String(rb.label)
+			jb.focus_mode = Control.FOCUS_NONE
+			jb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			jb.clip_text = true
+			jb.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
+			jb.tooltip_text = TooltipText.wrap_text(String(rb.get("tip", "")))
+			var who := String(rb.army)
+			var to := String(rb.get("to", ""))
+			if to.is_empty():
+				jb.pressed.connect(func(): army_chosen.emit(who))
+			else:
+				jb.pressed.connect(func(): march_chosen.emit(who, to))
+			box.add_child(jb)
 	for o in actions.get("orders", []):
 		var index := int(o.index)
 		var cb := Button.new()
