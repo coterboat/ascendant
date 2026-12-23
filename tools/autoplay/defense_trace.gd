@@ -42,9 +42,15 @@ static func play(g: int, first_seed: int) -> Dictionary:
 		by[fid] = {"raises": 0, "gold": 0, "income": 0, "alone": 0, "alone_held": 0, "beside": 0, "beside_held": 0, "levies_lost": 0,
 			"took_levied": 0, "took_open": 0, "attacks_on_levy": 0, "lost_to_levy": 0, "battles": 0, "attacks": 0, "attacks_lost": 0,
 			"attacks_weaker": 0, "contested": 0, "answered": 0, "taken_after_hold": 0}
+	var flags := {}  # the switches as the game itself had them, read inside the game (a row proves which rule it played)
 	var fought := []  # per turn: whether any battle was fought anywhere
 	var claims := {}  # design B: province id -> the owner whose levy was beaten there last turn
 	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		flags["defense"] = state.defense
+		flags["strong"] = state.defense_strong
+		flags["delay"] = state.defense_delay
+		flags["no_spoils"] = DefenseRules.no_spoils
+		flags["seats"] = state.factions.size()
 		var any := false
 		var open_claims := claims.duplicate()
 		claims.clear()
@@ -105,7 +111,7 @@ static func play(g: int, first_seed: int) -> Dictionary:
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], Simulator.TURN_CAP, Callable(), options)
 	var last := fought.slice(fought.size() - maxi(1, fought.size() / 3))
 	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "turns": r.turns, "by_land": r.get("by_land", false),
-		"finished": r.finished, "fallen": r.get("fallen_order", []).size(), "by": by,
+		"flags": flags, "finished": r.finished, "fallen": r.get("fallen_order", []).size(), "by": by,
 		"quiet_last_third": last.count(false), "last_third": last.size(), "quiet": fought.count(false),
 		"errors": r.errors.size() + r.script_errors.size() + r.violations.size()}
 
@@ -138,7 +144,10 @@ static func report(rows: Array) -> String:
 				total[fid][key] = int(total[fid].get(key, 0)) + int(row.by[fid][key])
 	turns.sort()
 	var median: float = float(turns[turns.size() / 2]) if turns.size() % 2 == 1 else (turns[turns.size() / 2 - 1] + turns[turns.size() / 2]) / 2.0
-	var lines := ["%d games. Won: Crown %.1f%% / Clans %.1f%% / Candlewake %.1f%%. Median %.1f turns. By land %d, put out %d, unfinished %d, errors %d. Turns with no battle anywhere in the last third: %.1f%% (%.1f a game)." % [
+	var seen := {}
+	for row in rows:
+		seen[JSON.stringify(row.get("flags", {}))] = int(seen.get(JSON.stringify(row.get("flags", {})), 0)) + 1
+	var lines := ["Switches as read inside the games: %s" % JSON.stringify(seen), "%d games. Won: Crown %.1f%% / Clans %.1f%% / Candlewake %.1f%%. Median %.1f turns. By land %d, put out %d, unfinished %d, errors %d. Turns with no battle anywhere in the last third: %.1f%% (%.1f a game)." % [
 		rows.size(), 100.0 * int(wins.get("kingdom", 0)) / n, 100.0 * int(wins.get("beasts", 0)) / n, 100.0 * int(wins.get("candlewake", 0)) / n, median,
 		by_land, out_n, unfinished, errors, 100.0 * quiet / maxf(1.0, float(third)), float(quiet) / n], "",
 		"| a game, per faction | battles | attacks | ...lost | ...made with the smaller force | levy alone: battles (held) | beside an army (held) | levy fighters lost | taken through a levy | taken with nobody there | contested (owner kept it) | raises | gold on levies (of income) |",
