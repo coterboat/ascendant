@@ -31,7 +31,7 @@ const MARKS := {
 	"ai/ai_paths.gd": [9, "safe: each preset's path plan by faction: the Crown's and the Clans', and the Candlewake's Golden or Red Wake lean (three presets)"],
 	"data/build_presets.gd": [3, "safe: presets by faction; the Candlewake's three (CW-2, #253) wait behind the preview (PREVIEW_PRESETS)"],
 	"data/factions.gd": [22, "fixed: the faction rows themselves, the Candlewake's behind the preview (PREVIEW_FACTIONS; CW-12 #263 adds the candlebeasts' three rows), LEGACY_PAIR, and capitals derived from the seated factions (capitals_for)"],
-	"data/dead.gd": [9, "safe: (three of them the filed procession_dear row) the harvest designs of 12-22 name the Candlewake units that rise and the ones that can't be bought; which faction raises is read from its row (DeadRules.raiser), and a game without the Candlewake plays none"],
+	"data/dead.gd": [10, "safe: 12-23: the Taken Field's 'rival' is any other player; (three of them the filed procession_dear row) the harvest designs of 12-22 name the Candlewake units that rise and the ones that can't be bought; which faction raises is read from its row (DeadRules.raiser), and a game without the Candlewake plays none"],
 	"data/mending.gd": [3, "safe: one row a lever, each naming the faction it is for (LEVERS \"faction\"); MendRules reads it from the row, and a faction without one just rests"],
 	"data/fog.gd": [1, "fixed: the Gleaners are the Candlewake's scouts (SCOUTS, CW-2 #253, §4.1)"],
 	"data/forts.gd": [3, "fixed: one siege engine per faction, the Candlewake's Guttering Ram with CW-2 (#253); a faction with no engine row would recruit none (SiegeRules.engine_type is null)"],

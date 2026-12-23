@@ -274,6 +274,45 @@ func test_the_reaping_raises_one_for_every_few_dead_at_once() -> void:
 	assert_true(r.new_state.find_army(a.id) != null)
 
 
+## 12-23: the Taken Field pays for a win over a rival on land that isn't theirs, whoever leads, and leaves Half-Death's own Harvest alone.
+func test_the_taken_field_pays_only_for_a_rival_beaten_abroad() -> void:
+	var giants := ["hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick", "hundred_wick"]
+	var dead := ["spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen"]
+	var per := int(DeadData.RULES.taken.per)
+	for land in ["neutral", "theirs", "own"]:
+		var s := _game("taken")
+		var pid := _field(s)
+		if land != "neutral":
+			s.find_province(pid).owner = CROWN if land == "theirs" else WAKE
+		var a := _army(s, WAKE, pid, giants)
+		_army(s, CROWN, pid, dead)
+		var r := _turn(s)
+		assert_eq(String(_of(r, "battle")[0].numbers.winner), WAKE, land)
+		var rose := _of(r, "harvest")
+		if land == "own":
+			assert_eq(rose, [], "a battle on their own land raises none")
+			continue
+		assert_eq(int(rose[0].numbers.count), 9 / per, land)
+		assert_eq(r.new_state.find_army(a.id).units.filter(func(u): return u.type.id == "wickwardens").size(), 9 / per, "they join the army that won")
+		assert_true(r.new_state.dead.is_empty())
+	# A Free Hold's garrison raises none.
+	var h := _game("taken", {"rulers": true, "independents": true})
+	var held: String = h.armies.filter(func(x): return x.owner == IndependentData.FACTION_ID)[0].location
+	_army(h, WAKE, held, giants + giants)
+	var g := _turn(h)
+	assert_eq(String(_of(g, "battle")[0].numbers.winner), WAKE)
+	assert_eq(_of(g, "harvest"), [], "nor does one against only a Free Hold")
+	# Half-Death's own Harvest comes too, in the same battle.
+	var led := _game("taken", {"rulers": true}, {WAKE: "harvest_moot"})
+	var at := _field(led)
+	RulerRules.ruler_army(led, WAKE).location = at
+	_army(led, WAKE, at, giants)
+	_army(led, CROWN, at, dead)
+	var both := _of(_turn(led), "harvest")
+	assert_eq(both.size(), 2, "Harvest and the Taken Field")
+	assert_eq(both.map(func(e): return int(e.numbers.count)), [WickRules.harvest_count(led, WAKE, true), 9 / per])
+
+
 func test_the_procession_can_t_buy_its_line_and_says_why() -> void:
 	var s := _game("procession")
 	s.find_faction(WAKE).gold = 500
@@ -342,7 +381,7 @@ func test_the_words_of_a_design_show_only_in_its_game() -> void:
 		RulesCodex.shown_harvest = id
 		assert_true(RulesCodex.shown_for("the_dead", [CROWN, WAKE]) and RulesCodex.text("the_dead").length() > 60, id)
 		assert_true(RulesCodex.text("ability_harvest").contains("Half-Death"), id)
-		assert_ne(RulerRules.ability_text("half_death", 1), plain, id)
+		assert_eq(RulerRules.ability_text("half_death", 1) == plain, bool(DeadData.RULES[id].get("beside", false)), "%s: Half-Death's words change unless its Harvest stays" % id)
 		assert_false(RulerRules.ability_short("half_death", 4).is_empty())
 		RulesCodex.shown_harvest = ""
 	assert_eq(RulerRules.ability_text("half_death", 1), plain)
@@ -397,7 +436,7 @@ func test_the_page_on_fighting_them_tells_the_rule_in_play() -> void:
 	for rule in DeadData.RULES:
 		RulesCodex.shown_harvest = rule
 		var t := RulesCodex.text("fighting_the_candlewake")
-		assert_false(t.contains("in its own province (Harvest)"), rule)
+		assert_eq(t.contains("in its own province (Harvest)"), bool(DeadData.RULES[rule].get("beside", false)), rule)
 		assert_eq(t.contains("bury them all"), DeadData.RULES[rule].has("lie"), rule)
 	RulesCodex.shown_harvest = ""
 
