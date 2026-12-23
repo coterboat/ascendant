@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var at := args.find("--report")
 	if at >= 0:
-		print(report(ThreeWay.read_lines(args.slice(at + 1).filter(func(a): return not a.begins_with("--")))))
+		print(report(ThreeWay.read_lines(Array(args.slice(at + 1)).filter(func(a): return not String(a).begins_with("--")))))
 		quit(0)
 		return
 	var games := int(ThreeWay._arg(args, "--games", "30"))

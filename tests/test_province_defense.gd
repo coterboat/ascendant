@@ -394,13 +394,16 @@ func test_the_computer_raises_a_threatened_province_and_not_a_safe_one() -> void
 	var s := _game()
 	assert_true(_plan(s, CROWN).filter(func(o): return o is DefendOrder).is_empty(), "no enemy near: nothing raised")
 	_own(s, "westwatch", CROWN, 1)
-	_army(s, CLANS, "stonegate", 3)
+	var raiders := _army(s, CLANS, "stonegate", 1)
 	var raises := _plan(s, CROWN).filter(func(o): return o is DefendOrder)
 	assert_false(raises.is_empty(), "an enemy army next to land no army holds")
 	assert_true(raises.size() <= int(AIPlayer.DEFENSE_RAISES.normal))
 	assert_eq(raises[0].province, "westwatch", "the nearest threat first")
 	var r := _turn(s, {CROWN: _plan(s, CROWN)})
 	assert_true(_events(r, "order_rejected").is_empty(), "every order it gives is one the turn accepts: %s" % [_events(r, "order_rejected")])
+	for i in 9:
+		raiders.units.append(Unit.new(s.find_faction(CLANS).unit_types[0], CLANS))
+	assert_true(_plan(s, CROWN).filter(func(o): return o is DefendOrder).is_empty(), "against a host a levy would only die: the gold goes to troops")
 	var off := GameState.create(7, [CROWN, CLANS], {}, {}, [])
 	off.find_province("westwatch").owner = CROWN
 	_army(off, CLANS, "stonegate", 3)

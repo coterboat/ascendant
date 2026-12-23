@@ -2349,10 +2349,15 @@ func _hold(a: Army) -> void:
 const DEFENSE_GOLD_SHARE := 0.2
 const DEFENSE_RAISES := {"easy": 1, "normal": 2}
 const DEFENSE_REACH := 2
+## A raise is bought only where the levy, one stronger, would be at least this strong against every rival army that near (the rough
+## guess, the levy holding the ground). 12-22 bench: without it the computers spent 7% of their income on levies that never held once
+## (a rival only marches on a levy it beats), and the poorest faction, the Clans, fell from 26% of games of three to 15%.
+const DEFENSE_HOLD := 0.8
 
 ## Chooses the provinces whose levy we raise this turn (_defend) and sets their gold aside: our land that a rival's army could
 ## reach within DEFENSE_REACH moves and that none of our armies ends the turn in, the nearest threat first, then the richest
-## province. Never everywhere: at most DEFENSE_RAISES a turn, within DEFENSE_GOLD_SHARE of the gold not already spoken for.
+## province, and only where the raised levy could hold against what is near (DEFENSE_HOLD). Never everywhere: at most DEFENSE_RAISES
+## a turn, within DEFENSE_GOLD_SHARE of the gold not already spoken for.
 func _plan_defense() -> void:
 	_defend = []
 	if not DefenseRules.in_play(_state):
@@ -2367,6 +2372,14 @@ func _plan_defense() -> void:
 			near = mini(near, _d(f.location, p.id))
 		if near > DEFENSE_REACH:
 			continue
+		var levy := DefenseRules.levy(_state, p.id)
+		if levy == null:
+			levy = Army.new()
+			levy.owner = _fid
+			levy.location = p.id
+		levy.units.append(Unit.new(DefenseRules.unit_type(_fid), _fid))  # as it would stand next turn
+		if _ratio([levy], _foes.filter(func(f): return _d(f.location, p.id) <= DEFENSE_REACH), HOLD_BONUS, 1.0) < DEFENSE_HOLD:
+			continue  # it would only die: the gold is better spent on troops
 		rows.append({"pid": p.id, "near": near, "income": p.income + (100 if p.id == _me.capital else 0)})
 	rows.sort_custom(func(x, y):
 		if x.near != y.near:
