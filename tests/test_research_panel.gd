@@ -140,11 +140,10 @@ func test_every_card_shows_its_node_state_with_the_plain_reason() -> void:
 				if not String(st.reason).is_empty():
 					assert_true(state_label.tooltip_text.contains(TooltipText.wrap_text(String(st.reason)).split("\n")[0]), "%s's state explains why: %s" % [nid, st.reason])
 				if st.state == AscensionRules.CLOSED:
-					var why := _label_in(panel, nid, "Reason")
-					assert_true(why != null and why.visible, "a closed node shows its reason on the card")
-					if why:
-						assert_eq(why.text, String(st.reason))
-						assert_true(why.text.begins_with("Closed: you swore"), why.text)
+					# 12-22 (too much text): the card says "Closed"; why is one hover away, on the state line and on the name
+					assert_eq(state_label.text, "Closed")
+					assert_true(String(st.reason).begins_with("Closed: you swore"), String(st.reason))
+					assert_true(_label_in(panel, nid, "Name").tooltip_text.replace("\n", " ").contains(String(st.reason).left(40)), "a closed node's reason is on its name's hover")
 				var can: bool = st.state == AscensionRules.AVAILABLE
 				assert_eq(panel.buttons.has(nid) and not panel.buttons[nid].disabled and panel.buttons[nid].text != "What it brings", can,
 					"%s can be chosen exactly when it is available" % nid)
@@ -162,14 +161,13 @@ func test_the_research_box_names_the_capital_alone_before_any_capture() -> void:
 	var cap := s.find_province(s.find_faction(CROWN).capital).name
 	AscensionRules.set_target(s, CROWN, "crown_charters")
 	var panel := _panel(s, CROWN)
-	var parts := panel.sidebar.find_child("RateParts", true, false) as Label
-	assert_true(parts != null, "the box says where research comes from")
-	if parts:
-		assert_eq(parts.text, "%s %d" % [cap, capital])
+	# 12-22 (too much text): the box is one line, "5 a turn · 0 saved"; where it comes from is its hover, and so is the forecast's sentence
+	var rate := panel.sidebar.find_child("RateLabel", true, false) as Label
+	assert_eq(rate.text, "%d a turn · 0 saved" % capital)
+	assert_true(rate.tooltip_text.contains("%s (capital): %d" % [cap, capital]), rate.tooltip_text)
+	assert_false(rate.tooltip_text.contains("0 other provinces 0"), rate.tooltip_text)
 	var text := panel.sidebar.find_child("TargetText", true, false) as Label
-	assert_true(text != null and text.text.contains("You gain %d a turn (%s %d)," % [capital, cap, capital]), text.text if text else "no Researching line")
-	# The breakdown behind the box still shows its "0 other provinces: +0" line: a sum, which says where more research would come from.
-	assert_true(parts == null or parts.tooltip_text.contains("%s (capital): %d" % [cap, capital]), parts.tooltip_text if parts else "")
+	assert_true(text != null and text.tooltip_text.replace("\n", " ").contains("You gain %d a turn (%s %d)," % [capital, cap, capital]), text.tooltip_text if text else "no Researching line")
 	panel.free()
 
 
@@ -187,7 +185,9 @@ func test_the_sidebar_shows_research_per_turn_the_pool_and_the_target() -> void:
 	assert_true(target.text.begins_with("Market Charters: 4 of 10"), target.text)
 	var fc := Forecast.research(s, CROWN)
 	var text := panel.sidebar.find_child("TargetText", true, false) as Label
-	assert_eq(text.text, String(fc.text), "the target's forecast is Forecast.research's")
+	assert_eq(text.text, "Done turn %d, in %d turns" % [int(fc.done_turn), int(fc.eta)], "one line: when it is done")
+	assert_true(text.tooltip_text.replace("\n", " ").contains(String(fc.text)), "the whole of Forecast.research's sentence is on its hover")
+	assert_eq(rate.text, "%d a turn · 4 saved" % int(rb.total))
 	for side in ["celestial_host", "living_iron"]:
 		var route := panel.sidebar.find_child("Route_%s" % side, true, false) as Label
 		assert_true(route != null, "the road to %s is shown" % side)
