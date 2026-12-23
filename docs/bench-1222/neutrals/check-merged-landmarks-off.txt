@@ -1,0 +1,6 @@
+# balance check: landmarks-off
+code 47c9b02dd29c, rules: ASCENDANT_NEUTRALS=varied ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard, 4 processes
+noonfork                30 games | Crown 43% (out, could be luck), Clans 23% (out, could be luck), Candlewake 33% | median 26 turns, decided 18.5, 0 at the cap | rival battles 6 a game | quiet last-third turns 38% | problems 0
+highnoon                30 games | Crown 50% (out, could be luck), Clans 23% (out, could be luck), Candlewake 27% | median 31 turns, decided 21.5, 0 at the cap | rival battles 8 a game | quiet last-third turns 42% | problems 0
+pooled (2 maps)         60 games | Crown 47% (out, could be luck), Clans 23% (out, could be luck), Candlewake 30% | median 28 turns, decided 19.5, 0 at the cap | rival battles 7 a game | quiet last-third turns 40% | problems 0
+cost: 10.6 minutes on the clock now; the games took 34.4 process-minutes when they were played (noonfork 30 s a game, highnoon 38 s a game)

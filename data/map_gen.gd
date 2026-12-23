@@ -13,9 +13,9 @@ class_name MapGen
 ## province with fewer than two roads. A land is kept only if it is one piece, rival capitals are 5 or 6 moves apart, a capital has
 ## 2 or 3 roads, and there are at least two ways across; otherwise the dice are thrown again.
 ##
-##   is_id(id)            "wilds2-482913" or "wilds3-482913": seats, then the seed
-##   id_for(seats, seed)  the id
-##   seats_of(id), seed_of(id)
+##   is_id(id)            "wilds2-482913" or "wilds3-482913": seats, then the seed; "wilds2m-", "wilds3l-": a medium or large land
+##   id_for(seats, seed, size)  the id (size "" small, as always; "m" medium, 24 provinces; "l" large, 32, or 30 for three: the province textures are 32 wide, Vision.WIDTH)
+##   seats_of(id), size_of(id), seed_of(id)
 ##   make(id)             {"name", "description", "provinces" (MapData.PROVINCES' shape), "positions", "board", "symmetry", "twins"}
 ##
 ## CAREFUL: a save holds only the id, so a change to what make() gives for an id moves the provinces of saved games. Give a changed
@@ -34,6 +34,19 @@ const MIN_APART := 5 ## moves between rival capitals (5 on both hand-made maps)
 const MAX_APART := 6
 const TRIES := 4000
 
+## 12-23: bigger lands. A size is a letter in the id after the seats ("" the small land of always, whose every id still makes the
+## land it made). `per`: provinces a part, from-to; `apart`: moves between rival capitals, from-to; `forts`: a part's forts besides
+## its capital; `throws`, `pushes`, `reach`: how hard the spots are looked for (a big land is tighter); `spread`: no fort beside another, its twins too; `board` and, for two seats, `axis` (the mirror's x), or for three `scale` (the wheel's radii) and `centre`.
+const SIZES := ["", "m", "l"]
+const SIZE_NAMES := {"": "small", "m": "medium", "l": "large"}
+const SHAPES := {
+	"2": {"per": [7, 8], "apart": [5, 6], "forts": 1, "board": Vector2(1000, 600)},
+	"2m": {"per": [12, 12], "apart": [6, 8], "forts": 2, "board": Vector2(1200, 720), "throws": 40, "spread": true},
+	"2l": {"per": [16, 16], "apart": [7, 10], "forts": 3, "board": Vector2(1340, 820), "throws": 40, "spread": true},
+	"3": {"per": [6, 7], "apart": [5, 6], "forts": 1, "board": Vector2(790, 625), "centre": Vector2(395, 380), "scale": Vector2(375, 345)},
+	"3m": {"per": [8, 8], "apart": [5, 7], "forts": 1, "board": Vector2(860, 675), "centre": Vector2(430, 412), "scale": Vector2(410, 377), "pushes": 200, "reach": 0.9, "spread": true},
+	"3l": {"per": [10, 10], "apart": [6, 8], "forts": 2, "board": Vector2(1070, 858), "centre": Vector2(535, 509), "scale": Vector2(515, 474), "pushes": 200, "reach": 0.9, "spread": true},
+}
 const BOARD2 := Vector2(1000, 600)
 const AXIS_X := 500.0
 ## Three seats: the wheel of Noonfork's board.
@@ -61,10 +74,11 @@ const LAND_LAST := ["Reach", "Marches", "Shore", "Vale", "Holm", "Strand", "Fell
 
 static var _made := {} ## id -> make()'s answer
 static var _lock := Mutex.new() ## the 3D land is baked on another thread, which asks too
+static var _shape: Dictionary = SHAPES["2"] ## the land being made (under the lock)
 
 
-static func id_for(seats: int, seed_value: int) -> String:
-	return "%s%d-%d" % [PREFIX, seats, maxi(seed_value, 0)]
+static func id_for(seats: int, seed_value: int, size: String = "") -> String:
+	return "%s%d%s-%d" % [PREFIX, seats, size, maxi(seed_value, 0)]
 
 
 static func is_id(id: String) -> bool:
@@ -74,13 +88,45 @@ static func is_id(id: String) -> bool:
 	if parts.size() != 2 or parts[1].length() > 18:
 		return false
 	for kind in KINDS:
-		if id == id_for(kind, parts[1].to_int()):
-			return true
+		for size in SIZES:
+			if id == id_for(kind, parts[1].to_int(), size):
+				return true
 	return false
 
 
 static func seats_of(id: String) -> int:
-	return id.trim_prefix(PREFIX).get_slice("-", 0).to_int()
+	return id.trim_prefix(PREFIX).left(1).to_int()
+
+
+## "" for a small land, "m" or "l".
+static func size_of(id: String) -> String:
+	return id.trim_prefix(PREFIX).get_slice("-", 0).substr(1)
+
+
+## The lands the new game screen offers, in its order: ["2", "2m", "2l", "3", "3m", "3l"] (SHAPES' keys).
+static func offered() -> Array:
+	var out := []
+	for kind in KINDS:
+		for size in SIZES:
+			out.append("%d%s" % [kind, size])
+	return out
+
+
+## "New land for two: medium".
+static func kind_name(kind: String) -> String:
+	return "New land for %s: %s" % ["two" if kind.left(1) == "2" else "three", SIZE_NAMES[kind.substr(1)]]
+
+
+## How many provinces a land of `kind` has: "14-16", "24".
+static func kind_provinces(kind: String) -> String:
+	var seats := kind.left(1).to_int()
+	var per: Array = SHAPES[kind].per
+	return "%d" % (seats * int(per[0])) if per[0] == per[1] else "%d-%d" % [seats * int(per[0]), seats * int(per[1])]
+
+
+## "2", "3m": the SHAPES key of a land, and what the new game screen's picker holds for it.
+static func kind_of(id: String) -> String:
+	return id.trim_prefix(PREFIX).get_slice("-", 0)
 
 
 static func seed_of(id: String) -> int:
@@ -92,7 +138,8 @@ static func make(id: String) -> Dictionary:
 	_lock.lock()
 	var out: Dictionary = _made.get(id, {})
 	if out.is_empty() and is_id(id):
-		out = _make(seats_of(id), seed_of(id))
+		_shape = SHAPES[kind_of(id)]
+		out = _make(seats_of(id), seed_of(id), size_of(id))
 		_made[id] = out
 	_lock.unlock()
 	return out
@@ -100,11 +147,11 @@ static func make(id: String) -> Dictionary:
 
 # --- making a land -----------------------------------------------------------------------------------
 
-static func _make(seats: int, seed_value: int) -> Dictionary:
+static func _make(seats: int, seed_value: int, size: String = "") -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s%d:%d" % [PREFIX, seats, seed_value])
+	rng.seed = hash("%s%d%s:%d" % [PREFIX, seats, size, seed_value])
 	for attempt in TRIES:
-		var per := rng.randi_range(6, 7) if seats == 3 else rng.randi_range(7, 8)
+		var per := rng.randi_range(int(_shape.per[0]), int(_shape.per[1]))
 		var part := _spots(rng, seats, per)
 		if part.is_empty():
 			continue
@@ -126,12 +173,14 @@ static func _spots(rng: RandomNumberGenerator, seats: int, per: int) -> Array:
 	if seats == 3:
 		return _wheel_spots(rng, per)
 	var near: float = NEAR[seats]
-	var out := [Vector2(95, rng.randi_range(200, 400))]
+	var board: Vector2 = _shape.board
+	var axis := board.x * 0.5
+	var out := [Vector2(95, rng.randi_range(int(board.y / 3.0), int(board.y * 2.0 / 3.0)))]
 	while out.size() < per:
 		var best := Vector2.ZERO
 		var best_room := near
-		for i in 10:
-			var p := Vector2(rng.randi_range(80, int(AXIS_X - near * 0.5)), rng.randi_range(65, 535))
+		for i in int(_shape.get("throws", 10)):
+			var p := Vector2(rng.randi_range(80, int(axis - near * 0.5)), rng.randi_range(65, int(board.y) - 65))
 			var room := _room(p, out, -1, seats)
 			if room > best_room:
 				best_room = room
@@ -147,10 +196,10 @@ static func _wheel_spots(rng: RandomNumberGenerator, per: int) -> Array:
 	var near: float = NEAR[3]
 	var out := [Vector2(_unit(), 0)]
 	while out.size() < per:
-		var p: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(rng.randf_range(-60.0, 60.0))) * _unit() * sqrt(rng.randf_range(0.04, 0.7))
+		var p: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(rng.randf_range(-60.0, 60.0))) * _unit() * sqrt(rng.randf_range(0.04, float(_shape.get("reach", 0.7))))
 		if _on_board(p):
 			out.append(p)
-	for step in 40:
+	for step in int(_shape.get("pushes", 40)):
 		var moved := false
 		for i in range(1, per):
 			var push := Vector2.ZERO
@@ -188,12 +237,13 @@ static func _room(p: Vector2, spots: Array, skip: int, seats: int) -> float:
 
 ## The wheel's radius in its round frame (Terrain3D measures the territories in the same frame).
 static func _unit() -> float:
-	return sqrt(SCALE.x * SCALE.y)
+	var scale: Vector2 = _shape.get("scale", SCALE)
+	return sqrt(scale.x * scale.y)
 
 
 static func _twins(p: Vector2, seats: int) -> Array:
 	if seats == 2:
-		return [p, Vector2(2.0 * AXIS_X - p.x, p.y)]
+		return [p, Vector2(float(_shape.board.x) - p.x, p.y)]
 	return [p, p.rotated(TAU / 3.0), p.rotated(2.0 * TAU / 3.0)]
 
 
@@ -201,13 +251,13 @@ static func _twins(p: Vector2, seats: int) -> Array:
 static func _on_board(p: Vector2) -> bool:
 	for twin in _twins(p, 3):
 		var b := _to_board(twin)
-		if b.x < 70.0 or b.x > BOARD3.x - 70.0 or b.y < 35.0 or b.y > BOARD3.y - 65.0:
+		if b.x < 70.0 or b.x > float(_shape.board.x) - 70.0 or b.y < 35.0 or b.y > float(_shape.board.y) - 65.0:
 			return false
 	return true
 
 
 static func _to_board(p: Vector2) -> Vector2:
-	return CENTRE + p.rotated(deg_to_rad(AXIS_DEG)) / _unit() * SCALE
+	return Vector2(_shape.centre) + p.rotated(deg_to_rad(AXIS_DEG)) / _unit() * Vector2(_shape.scale)
 
 
 ## Every province's spot: part 0's, then its twins', so province i of part k is k * per + i.
@@ -253,6 +303,7 @@ static func _roads(rng: RandomNumberGenerator, at: Array, seats: int, per: int) 
 			links[road.x].append(road.y)
 			links[road.y].append(road.x)
 	if not _good(links, seats, per, 99):
+		_why("no roads")
 		return {}
 	var order := groups.keys()
 	for i in range(order.size() - 1, 0, -1): # shuffled by this land's own dice
@@ -270,15 +321,22 @@ static func _roads(rng: RandomNumberGenerator, at: Array, seats: int, per: int) 
 		for road in groups[key]:
 			links[road.x].erase(road.y)
 			links[road.y].erase(road.x)
-		if not _good(links, seats, per, MAX_APART):
+		if not _good(links, seats, per, int(_shape.apart[1])):
 			for road in groups[key]:
 				links[road.x].append(road.y)
 				links[road.y].append(road.x)
-	if links[0].size() > 3 or not _good(links, seats, per, MAX_APART) or _apart(links, per) < MIN_APART:
+	if links[0].size() > 3 or not _good(links, seats, per, int(_shape.apart[1])) or _apart(links, per) < int(_shape.apart[0]):
+		_why("capital roads" if links[0].size() > 3 else ("capitals %d apart" % _apart(links, per)))
 		return {}
 	for i in n:
 		links[i].sort()
 	return links
+
+
+## For tools/balance/land_fairness.gd: why a throw of the dice gave no land, counted (`why_not`; nothing reads it in a game).
+static var why_not := {}
+static func _why(reason: String) -> void:
+	why_not[reason] = int(why_not.get(reason, 0)) + 1
 
 
 ## Moves from province `from` to each one it can reach.
@@ -327,9 +385,19 @@ static func _terrains(rng: RandomNumberGenerator, links: Dictionary, per: int) -
 		return []
 	out[near[rng.randi_range(0, near.size() - 1)]] = "plains"
 	var spots := range(1, per).filter(func(i): return out[i] == null and mine[i] in [2, 3] and mine[i] + theirs[i] <= mine[per] + 1)
+	var n := links.size()
+	if bool(_shape.get("spread", false)):  # 12-23, the bigger lands: no fort beside its own twin
+		spots = spots.filter(func(i): return not range(1, n / per).any(func(k): return links[i].has((i + k * per) % n)))
 	if spots.is_empty():
 		return []
 	out[spots[rng.randi_range(0, spots.size() - 1)]] = "fort"
+	for more in int(_shape.forts) - 1:  # 12-23, the bigger lands: each further fort two moves or more from every capital and fort, its own twins too
+		var forts := range(n).filter(func(j): return j % per == 0 or out[j % per] == "fort")  # every part's
+		var free := range(1, per).filter(func(i): return out[i] == null and forts.all(func(f): return not links[f].has(i)) \
+			and not range(1, n / per).any(func(k): return links[i].has((i + k * per) % n)))
+		if free.is_empty():
+			return []
+		out[free[rng.randi_range(0, free.size() - 1)]] = "fort"
 	var bag := ["forest", "forest", "hills"]
 	for extra in per - 6:
 		bag.append(["hills", "forest", "plains"][rng.randi_range(0, 2)])
@@ -349,7 +417,9 @@ static func _write(rng: RandomNumberGenerator, seats: int, per: int, at: Array, 
 	for k in seats:
 		for i in per:
 			var name: String = CAPITAL_NAMES[k]
-			if i > 0:
+			while i > 0 and (name == CAPITAL_NAMES[k] or names.has(name)):  # a big land can draw a name twice: the dice go again
+				if first.is_empty():
+					first = FIRST.duplicate()
 				var last: Array = LAST[kinds[i]]
 				name = String(first.pop_at(rng.randi_range(0, first.size() - 1))) + String(last[rng.randi_range(0, last.size() - 1)])
 			names.append(name)
@@ -375,7 +445,8 @@ static func _write(rng: RandomNumberGenerator, seats: int, per: int, at: Array, 
 		"description": "A new land made from the seed for %s players: %d provinces, %s, rival capitals %d moves apart. The same seed always makes the same land." % [
 			"two" if seats == 2 else "three", ids.size(), alike, apart],
 		"provinces": provinces, "positions": positions, "twins": twins,
-		"board": BOARD2 if seats == 2 else BOARD3,
-		"symmetry": {"mode": "mirror", "axis_x": AXIS_X} if seats == 2 else {"mode": "rotate3", "centre": CENTRE, "scale": SCALE, "axis_deg": AXIS_DEG},
+		"board": Vector2(_shape.board),
+		"symmetry": {"mode": "mirror", "axis_x": float(_shape.board.x) * 0.5} if seats == 2 else {"mode": "rotate3", "centre": Vector2(_shape.centre),
+			"scale": Vector2(_shape.scale), "axis_deg": AXIS_DEG},
 		"tries": tries,
 	}

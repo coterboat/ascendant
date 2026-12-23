@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Simulator := preload("res://tools/autoplay/simulator.gd")
 const Terrain3D := preload("res://world3d/terrain3d.gd")
 const Vision := preload("res://world3d/vision.gd")
+const WorldView := preload("res://world3d/world_view.gd")
 const CROWN := "kingdom"
 const CLANS := "beasts"
 const WAKE := "candlewake"
@@ -138,4 +139,112 @@ func test_the_new_game_screen_offers_new_lands() -> void:
 func test_the_computers_finish_a_game_on_a_new_land() -> void:
 	var r := Simulator.play_game(3, [CROWN, CLANS], ["ai", "ai"], Simulator.TURN_CAP, Callable(), {"sieges": true, "independents": true, "map": "wilds2-3", "fog_probe": false})
 	assert_true(r.finished, "finished: %d turns" % r.turns)
+	assert_eq(r.violations.size() + r.errors.size() + r.script_errors.size(), 0, "cleanly: %s" % [(r.violations + r.errors + r.script_errors).slice(0, 2)])
+
+
+# --- 12-23: medium and large new lands (docs/cloud-run-1222-neutrals.md) -----------------------------
+
+func test_a_bigger_land_has_its_size_in_its_id_and_a_small_one_keeps_its_own() -> void:
+	assert_eq(MapGen.id_for(2, 5), "wilds2-5", "a small land's id is what it was")
+	assert_eq(MapGen.id_for(2, 5, "m"), "wilds2m-5")
+	assert_eq(MapGen.id_for(3, 5, "l"), "wilds3l-5")
+	assert_eq([MapGen.seats_of("wilds3l-5"), MapGen.size_of("wilds3l-5"), MapGen.seed_of("wilds3l-5"), MapGen.kind_of("wilds3l-5")], [3, "l", 5, "3l"])
+	assert_eq([MapGen.seats_of("wilds2-5"), MapGen.size_of("wilds2-5"), MapGen.kind_of("wilds2-5")], [2, "", "2"])
+	for bad in ["wilds2x-5", "wilds2ml-5", "wildsm-5", "wilds4m-5", "wilds2m-"]:
+		assert_false(MapRegistry.has(bad), "%s is no map" % bad)
+	assert_eq([MapRegistry.seats("wilds2l-5"), MapRegistry.seats("wilds3m-5")], [2, 3])
+	assert_eq(MapGen.offered(), ["2", "2m", "2l", "3", "3m", "3l"])
+	assert_eq(MapGen.kind_name("3m"), "New land for three: medium")
+	assert_eq([MapGen.kind_provinces("2"), MapGen.kind_provinces("2m"), MapGen.kind_provinces("2l"), MapGen.kind_provinces("3l")], ["14-16", "24", "32", "30"])
+
+
+func test_every_bigger_land_is_sound_and_fair() -> void:
+	var want := {"2m": 24, "3m": 24, "2l": 32, "3l": 30}
+	for kind in want:
+		var seats := int(String(kind).left(1))
+		var shape: Dictionary = MapGen.SHAPES[kind]
+		for s in 12:
+			var id := MapGen.id_for(seats, s * 7919, String(kind).substr(1))
+			var rows := MapRegistry.provinces(id)
+			var at := MapRegistry.positions(id)
+			var board := MapRegistry.board_size(id)
+			var per := rows.size() / seats
+			assert_eq(rows.size(), int(want[kind]), "%s: its provinces" % id)
+			assert_true(rows.size() <= Vision.WIDTH, "%s: the province textures hold it" % id)
+			assert_eq(board, Vector2(shape.board), "%s: its own board" % id)
+			var extent := MapRegistry.land_extent(id)
+			var wheel: Vector2 = shape.get("scale", Vector2.ONE)  # a wheel is made round and drawn a little squashed
+			var squash := minf(wheel.x, wheel.y) / sqrt(wheel.x * wheel.y)
+			var names := {}
+			for i in rows.size():
+				var p: Dictionary = rows[i]
+				names[p.name] = true
+				assert_true(p.neighbors.size() >= 2, "%s: %s has two roads or more" % [id, p.id])
+				assert_true(at[p.id].x > 50 and at[p.id].x < board.x - 50 and at[p.id].y > 25 and at[p.id].y < board.y - 50, "%s: %s stands on the board" % [id, p.id])
+				assert_true(at[p.id].x + 100.0 < extent.x - 60.0 and at[p.id].y + 100.0 < extent.y - 60.0, "%s: %s stands on the baked land" % [id, p.id])
+				for other in rows.slice(i + 1):
+					assert_true(at[p.id].distance_to(at[other.id]) >= float(MapGen.NEAR[seats]) * squash - 0.5, "%s: %s and %s have room for their plates" % [id, p.id, other.id])
+				var q: Dictionary = rows[(i + per) % rows.size()]
+				for key in ["terrain", "income", "has_fort", "is_capital"]:
+					assert_eq(q[key], p[key], "%s: %s is %s's twin: %s" % [id, q.id, p.id, key])
+				var turned: Array = p.neighbors.map(func(n): return rows[(_index(rows, n) + per) % rows.size()].id)
+				turned.sort()
+				var theirs: Array = q.neighbors.duplicate()
+				theirs.sort()
+				assert_eq(theirs, turned, "%s: %s's roads are %s's" % [id, q.id, p.id])
+			assert_eq(names.size(), rows.size(), "%s: every province has its own name" % id)
+			var steps := _steps(id, "crownkeep")
+			assert_eq(steps.size(), rows.size(), "%s: one piece" % id)
+			for cap in MapRegistry.capital_ids(id).slice(1):
+				assert_true(steps[cap] >= int(shape.apart[0]) and steps[cap] <= int(shape.apart[1]), "%s: rival capitals %d moves apart" % [id, steps[cap]])
+			assert_eq(MapRegistry.forts(id).size(), (1 + int(shape.forts)) * seats, "%s: a citadel and %d forts each" % [id, int(shape.forts)])
+			var forts: Array = rows.filter(func(p): return p.is_capital or p.has_fort).map(func(p): return String(p.id))
+			for f in forts:
+				for g in forts:
+					if f != g:
+						assert_true(int(_steps(id, f)[g]) >= 2, "%s: the forts %s and %s are not neighbours" % [id, f, g])
+
+
+func test_a_bigger_land_gives_the_land_it_gave_draws_and_plays() -> void:
+	var pins := {"wilds2m-482913": "eb5a98e3592f8bb8", "wilds3m-482913": "a4363fcacb13325d", "wilds2l-482913": "a893bedf622c6f6d", "wilds3l-482913": "e9305a5648d71f35"}
+	for id in pins:
+		var rows := MapRegistry.provinces(id)
+		var said := "%s: %s" % [MapRegistry.display_name(id), " ".join(rows.map(func(p): return "%s%s%d%s" % [p.id, String(p.terrain).left(1), p.income, p.neighbors.size()]))]
+		assert_eq(said.sha256_text().left(16), pins[id], "%s is %s" % [id, said])
+	for id in ["wilds2l-3", "wilds3l-3"]:
+		var t: RefCounted = Terrain3D.build(6.0, MapRegistry.land_noise(id), id)
+		for p in MapRegistry.provinces(id):
+			assert_eq(t.province_at(MapRegistry.positions(id)[p.id]), p.id, "%s: %s stands on its own land" % [id, p.id])
+			for n in p.neighbors:
+				var mid: Vector2 = (t.centre_of(p.id) + t.centre_of(n)) * 0.5
+				assert_true(t.crossing(p.id, n) != mid, "%s: %s and %s share a border" % [id, p.id, n])
+		assert_eq(WorldView.width_error(t.ids.size()), "", "%s: the province textures hold it" % id)
+	# the rule places its holders and prizes on a land this size, alike for every seat
+	for id in ["wilds2l-3", "wilds3l-3", "wilds3m-3"]:
+		var seats := MapRegistry.seats(id)
+		var plan := NeutralData.plan(id, MapRegistry.provinces(id), NeutralData.VARIED, 3)
+		var prizes := plan.values().filter(func(r): return not String(r.get("prize", "")).is_empty()).size()
+		assert_true(prizes >= seats and prizes % seats == 0, "%s: %d prizes, as many for each seat" % [id, prizes])
+
+
+func test_the_new_game_screen_offers_the_three_sizes_and_the_computers_finish_a_large_land() -> void:
+	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
+	var labels := []
+	for i in screen.map_picker.item_count:
+		labels.append(screen.map_picker.get_item_text(i))
+	for kind in MapGen.offered():
+		assert_true(labels.has(MapGen.kind_name(kind)), "the picker offers %s" % MapGen.kind_name(kind))
+	assert_true(screen.set_map("wilds3l-41"), "a large land for three can be picked")
+	assert_eq(screen.config().get("map"), "wilds3l-41")
+	assert_eq(screen.map_seats(), 3)
+	screen.set_seed(42)
+	assert_eq(screen.config().get("map"), "wilds3l-42", "another seed, another large land")
+	assert_true(screen.is_valid(), "and can start: %s" % screen.error_text())
+	screen.set_map("wilds2m-42")
+	assert_eq([screen.config().get("map"), screen.map_seats()], ["wilds2m-42", 2])
+	assert_true(MapPreview.picture("wilds2m-42").get_width() > 0, "the picture draws")
+	screen.free()
+	var r := Simulator.play_game(3, [CROWN, CLANS, WAKE], ["ai", "ai", "ai"], Simulator.TURN_CAP, Callable(),
+		{"sieges": true, "independents": true, "neutrals": NeutralData.VARIED, "land_win": true, "map": "wilds3l-3", "fog_probe": false})
+	assert_true(r.finished or r.turns == Simulator.TURN_CAP, "played to an end or to the cap: %d turns" % r.turns)  # a large land can outlast the bench's cap
 	assert_eq(r.violations.size() + r.errors.size() + r.script_errors.size(), 0, "cleanly: %s" % [(r.violations + r.errors + r.script_errors).slice(0, 2)])

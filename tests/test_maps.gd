@@ -400,7 +400,7 @@ func test_the_new_game_screen_picks_the_map() -> void:
 	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
 	assert_eq(screen.map_id(), MapRegistry.DEFAULT, "the old map is picked at first")
 	assert_false(screen.config().has("map"), "and the config has no map key, as before")
-	assert_eq(screen.map_picker.item_count, MapRegistry.ids().size() + MapGen.KINDS.size(), "every map is offered, and a new land for two and for three")
+	assert_eq(screen.map_picker.item_count, MapRegistry.ids().size() + MapGen.offered().size(), "every map is offered, and a new land for two and for three")
 	assert_true(screen.set_map(NOON), "Noonfork can be picked")
 	assert_eq(screen.config().get("map"), NOON, "the config names it")
 	assert_true(screen.map_label.text.contains(MapRegistry.description(NOON)), "the line under the picker is its description")

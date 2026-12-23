@@ -1,6 +1,6 @@
 extends SceneTree
 ## 12-22 (docs/cloud-run-1222-neutrals.md): the fairness numbers of a map with its neutral holders placed, seat by seat.
-## For each map id given (MapRegistry ids, or "new2:SEED" / "new3:SEED" for a land made from a seed) and each set of neutrals:
+## For each map id given (MapRegistry ids, or "new2:SEED" / "new3:SEED" for a land made from a seed, "new2m:", "new3l:" for a medium or large one) and each set of neutrals:
 ## its provinces and roads, the moves between rival capitals, and per seat: moves to the nearest Noonmark, the gold a turn of the
 ## neutral provinces within REACH moves of its capital (what a start can take by about turn 5), the strength (tiers summed) that
 ## stands on them, the weakest first step beside its capital, and (12-23) the land by terrain within 2 and within 4 moves, as
@@ -19,7 +19,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--seed="):
 			game_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("new"):
-			maps.append(MapGen.id_for(int(arg.substr(3, 1)), int(arg.get_slice(":", 1))))
+			maps.append(MapGen.id_for(int(arg.substr(3, 1)), int(arg.get_slice(":", 1)), arg.get_slice(":", 0).substr(4)))  # "new3m:7"
 		else:
 			maps.append(arg)
 	print("| map | neutrals | provinces, roads | capitals apart | Noonmarks | per seat: moves to a Noonmark / gold within %d moves / strength on it / easiest first step / plains-forest-hills within 2, within 4 |" % REACH)

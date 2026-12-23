@@ -132,9 +132,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		options: Dictionary = {}) -> Dictionary:
 	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch, for every game the bench plays
 	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
-	if OS.get_environment("ASCENDANT_MAP") == "new":
+	var land := OS.get_environment("ASCENDANT_MAP")  # 12-23: "new-m", "new-l": a medium or a large one
+	if land == "new" or land == "new-m" or land == "new-l":
 		options = options.duplicate()
-		options["map"] = MapGen.id_for(seat_factions.size(), game_seed)
+		options["map"] = MapGen.id_for(seat_factions.size(), game_seed, land.trim_prefix("new").trim_prefix("-"))
 	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
