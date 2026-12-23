@@ -6,9 +6,10 @@ Branch `claude/ascendant-commanders-1222`, from `claude/ascendant-harvest-1222` 
 
 - **State (12-23):** two stages built and pushed. Stage 1: hired commanders (three kinds a people, names, rising price). Stage 2:
   command size, a ruler leads the unled army it stands with, caster commanders (behind their own unticked box). Merged in: playnotes
-  4086bf9, harvest 142f880. **Suite:** the full run on the caster head 6c431a6 passed every file but `test_plate_anchors`, a board
-  probe that passes run alone; after then merging the playnotes lane's newest head only the affected files were rerun (159 tests, all
-  pass). **Balance, Noonfork only:** see "The second bench"; in duels commanders make the Clans too strong, and no pass was run on it.
+  4086bf9, harvest 339e24e (the Pack Feeds). **Suite: full run on the final head f512594, every file passes but one test,**
+  `test_tooltip_diet` (the Merge button's hover is 9 lines, over that test's limit): it is the playnotes lane's reworded hover and
+  fails on that lane's own head too. **Balance:** the Clans' commanders are back at design prices; Twin Isle duels 51 / 52 / 60,
+  Noonfork threes (30 games) 36.7 / 30.0 / 33.3; see "The Clans' commander prices, retuned".
 - **Switches for benches:** `ASCENDANT_OFFICERS=1` (hired commanders), `ASCENDANT_COMMAND=0` (without the command rule),
   `ASCENDANT_CASTERS=1` (caster commanders), `ASCENDANT_COSTS="warchief=35,fang_sworn=20"` (trial prices), `ASCENDANT_INSPIRE=1`.
 - **Read first:** "For Alex", then "Second stage". The stage-1 sections below them are as written that night and say where the
