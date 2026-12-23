@@ -9,13 +9,41 @@ researched minus the spells. By turn 15, everything was researched, and I was ju
 
 ## HANDOFF (kept current)
 
-HANDOFF_BODY
+- **State:** built, playable, pushed. Standard is the new default; Quick is the game as it was; Long exists and is only lightly measured.
+- **To see it:** New game. On the seed's row: "Pace: Standard". Hover it for one line a preset; right-click for the Codex page.
+  In a game the research panel, the Magic tab, the fort panel and the Codex all quote that game's numbers.
+- **The one table:** `data/pace.gd`. A row is a preset: eight research prices by kind, four recruit limits by fort level.
+  `PaceData.DEFAULT` is what a new game starts at.
+- **Bench it:** `ASCENDANT_PACE=standard` (or `quick`, `long`). `tools/autoplay/bench.sh` plays Standard unless told. For the pace's own
+  measures: `godot --headless --path . -s tools/autoplay/pace_trace.gd -- --games 120 --pace standard --jsonl OUT.jsonl`, then
+  `python3 tools/autoplay/pace_report.py LABEL OUT.jsonl`.
+- **Suite:** full run on the merged tree (daf79ba): 2,717 passed, 7 failed, all seven in three files that pin the new game screen's
+  config and met the new "pace" key. Fixed, and at head those three and every file that touches the new game screen or the pace
+  (44 files, 624 tests) pass. Compile check: 0 failed.
+- **Open:** see "The bench" (the Clans) and For Alex 2 and 3.
 
 ## For Alex
 
 Each is a choice, my pick, and how to undo it.
 
-FOR_ALEX_BODY
+1. **Standard is the default.** New games and Quick start play it. My pick: yes. Undo: pick Quick on the new game screen, or for
+   good `PaceData.DEFAULT = QUICK` in `data/pace.gd`.
+2. **At Standard the path costs what it did; the spells cost about double.** A spell ritual is 20 research (was 15), a mastery 35 (20),
+   a greater working 55 (25). Path first, the path is still yours around turn 12, and then the spells last until about turn 27
+   instead of 22, so there is something to choose through the end of a game. I first made the Oath and the transformation dearer
+   too, and that failed: the Crown won 58% of games of three (see "The cuts tried"). My pick: keep the path as it is. If you want
+   the path slower anyway, that is Long (Oath 30, transformation 50), or edit Standard's row.
+3. **At Standard a fort takes fewer recruits a turn:** a citadel 5 (was 8), a keep 3 (was 4), a palisade 2 as before. In computer
+   games this changes nothing you can measure: they rarely have gold for more. It binds only a rich player: at 130 gold a turn a
+   capital and a keep no longer take 12 Spearmen, they take 8 soldiers, so you buy better ones or take and build forts. My pick:
+   being measured as this is written (see "The bench"): keep it only if the Clans do no worse with it. Undo: Standard's "recruits" row back to `[0, 2, 4, 8]`.
+4. **Pace did not make games longer, and I left it so.** The median computer game is 25 turns at Quick and 27 at Standard, and it is
+   decided around turn 16 at both. Length is set by the race for land (12 of 18 provinces), the map and the Free Holds, which is the
+   maps lane's work. The one lever of mine that would stretch it is income, and less gold slows the first five turns, which you
+   liked. Undo: nothing to undo; if you want it, it is one more row in the table (a province's gold).
+5. **Research still comes from land:** 5 for the capital, 1 for each other province. It was already something you fight over, so I
+   left it. No choice needed.
+6. **Older saves load as Quick,** and a rematch keeps its game's pace.
 
 ## The baseline he felt (Quick, which is the game as it was)
 
@@ -39,11 +67,40 @@ Rows: `docs/bench-1222/pace/quick/`. Tools: `tools/autoplay/pace_trace.gd` plays
 - **A "competent seat":** Normal with the aggressive temperament against two Normals, 48 games. It wins 56% instead of a third, its games
   run 23.5 turns, and its research lands on the same turns. No script here stomps like a person; the path-first reading is the proxy.
 
-BASELINE_TABLE
+Medians by turn (land / income / gold in hand after income / army at recruit prices):
+
+| turn | Crown land / income / gold unspent / army | Clans land / income / gold unspent / army | Candlewake land / income / gold unspent / army | winner land / income / army / research a turn / nodes |
+|---|---|---|---|---|
+| 1 (120 games) | 2 / 25 / 31 / 60 | 2 / 21 / 22 / 66 | 2 / 17 / 20 / 97 | 2 / 21 / 70 / 6 / 0 |
+| 3 (120 games) | 3 / 34 / 38 / 100 | 4 / 34 / 35 / 115 | 3 / 23 / 27 / 130 | 3 / 31 / 116 / 7 / 2 |
+| 5 (120 games) | 4 / 45 / 48.5 / 160 | 4 / 34 / 35 / 165 | 4 / 33.5 / 39 / 180 | 4 / 41 / 176 / 8 / 3 |
+| 8 (120 games) | 5 / 59 / 59 / 266 | 3 / 27 / 34 / 246.5 | 6 / 49 / 52 / 255 | 6 / 58 / 266 / 10 / 4 |
+| 10 (120 games) | 5 / 63 / 65 / 342 | 3 / 27 / 34 / 311 | 6.5 / 52.5 / 55.5 / 331 | 6 / 60 / 342 / 10 / 5 |
+| 12 (120 games) | 6 / 65.5 / 70 / 433 | 4 / 33 / 35 / 375 | 6 / 51 / 53.5 / 423 | 7 / 68 / 445 / 11 / 6 |
+| 15 (114 games) | 6 / 70 / 75 / 570 | 4 / 35.5 / 39.5 / 459 | 6 / 49.5 / 54 / 550 | 7 / 71 / 587 / 11 / 8 |
+| 20 (89 games) | 6 / 70 / 79 / 761 | 4 / 38 / 51 / 598 | 6 / 52 / 58 / 770 | 8 / 73.5 / 821.5 / 12 / 11 |
+| 25 (66 games) | 6 / 71.5 / 83.5 / 1015.5 | 5 / 48.5 / 58 / 838 | 4.5 / 39.5 / 51 / 1038.5 | 9 / 94 / 1154 / 13 / 13 |
+| 30 (43 games) | 5 / 60 / 70 / 1136 | 7 / 56 / 87 / 1000 | 4 / 44 / 52 / 1279 | 9 / 83.5 / 1286.5 / 13 / 13 |
+| 35 (27 games) | 5 / 62 / 72 / 1475 | 5 / 49 / 72 / 1073 | 4 / 46 / 60 / 1704 | 8.5 / 77.5 / 1474 / 12.5 / 13 |
+| 40 (19 games) | 7 / 80 / 86 / 1583 | 5 / 48 / 59 / 1150 | 5 / 47 / 60 / 1943 | 8.5 / 79.5 / 1726.5 / 12.5 / 13 |
 
 ## The target, and what the levers can reach
 
-TARGET_BODY
+The director's steer: decided around turns 25-35, over by about 40, the last research landing in the final third, the first five
+turns as brisk as today. What I aimed at, after the baseline:
+
+| | today (Quick) | target for Standard | Standard, measured |
+|---|---|---|---|
+| first node; army at turn 5 | turn 2; 160-180 gold | the same | turn 2; 160-180 |
+| transformation (computer) | turn 10-12 | first cut: 13-15; after the tune: the same as today | turn 10-12 |
+| path done, taken path first | turn 12 | first cut: 15-17; after the tune: 12 | turn 12 |
+| everything done, path first | turn 22 (73% of winners get there) | turn 27-30 | turn 27 (47% of winners) |
+| median game; decided | 25 turns; turn 16 | about 30; 20-25 | 27 turns; turn 16 |
+| games over 40 turns; at the cap | 18 of 120; 1 | few | 20 of 120; 3 |
+
+**What the levers can and cannot reach.** Research price moves when research lands, and nothing else: games are no longer, and no
+later decided. So "decided around 25-35" is not something this lane's levers deliver without slowing gold, and I did not slow gold
+(For Alex 4). What Standard does deliver is the thing he named: research no longer runs out near the middle of the game.
 
 ## What was built
 
@@ -63,15 +120,78 @@ TARGET_BODY
   `pairs.gd`, the tests) play Quick unless told, so nothing recorded moves.
 - **Tests:** `tests/test_pace.gd` (12).
 
-PRESET_TABLE
+| | tier I | tier II | Oath | transformation | spell I | ritual II | mastery | greater working III | whole tree | palisade / keep / citadel recruits |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Quick** (the game as it was) | 10 | 15 | 20 | 30 | 10 | 15 | 20 | 25 | 215 | 2 / 4 / 8 |
+| **Standard** (default) | 10 | 15 | 20 | 30 | 10 | 20 | 35 | 55 | 285 | 2 / 3 / 5 |
+| **Long** | 10 | 20 | 30 | 50 | 10 | 25 | 45 | 70 | 370 | 2 / 3 / 4 |
+
+Pictures (`docs/cloud-run-1222-pace-shots/`): `1_new_game_pace_picker.jpg` (the picker, open), `2_research_long.jpg` (the research panel
+at Long: every card and the road to each transformation at Long's prices), `3_codex_forts_standard.jpg` (the Codex's fort page at
+Standard: "a palisade 2, a keep 3, a citadel 5"). What is still wrong in them: the picker says "Pace: Standard" and nothing of what
+that means until you hover; in a game nothing on the top bar says which pace you are playing (the Codex page does).
 
 ## The bench
 
-BENCH_BODY
+Games of three: Noonfork, seeds 1-120, every system on, the land win on, Normal in every seat, no province defense.
+Rows and full reports: `docs/bench-1222/pace/`.
+
+| | Quick | Standard |
+|---|---|---|
+| Crown / Clans / Candlewake wins | 35.8% / 25.8% / 37.5% | 38.3% / **20.0%** / 39.2% |
+| median length; quarter over; at the cap | 25; 33; 1 | 27; 35; 3 |
+| decided (median turn) | 16 | 16 |
+| ends: land / last standing / cap | 110 / 9 / 1 | 111 / 6 / 3 |
+| the winner's transformation; half the tree; everything | 11; 11; 22 | 10; 12; 27 |
+| winners who finish the tree | 70% | 47% |
+| path first: path done; everything | 12; 22 | 12; 27 |
+| army at turn 5 / 12 / 20 (winner) | 176 / 445 / 822 | 178 / 468 / 840 |
+| gold left unspent before income, turn 20 (all seats, median) | 5 | 6 |
+| same winner as Quick on the same seed | | 70 of 120 |
+
+**The Clans are under the band at Standard: 24 wins of 120 (20%), against 31 at Quick.** They were one win over the floor before
+(the land lane's log says the same). Only 70 of 120 seeds keep their winner, and the two halves disagree (seeds 1-60: 17 at Quick, 15
+at Standard; seeds 61-120: 14 and 9), so 7 wins is inside what reshuffling the games does; but the band is the band, and it is
+broken. Being measured as this is written: the same Standard with Quick's fort limits, to see whether the recruit limit is what
+costs them (they are the faction of many cheap bodies). The land lane's Heavy Tithes proposal for the Clans (+8 points at Quick,
+waiting for Alex) is the fix that is already built.
+
+**The computer copes.** It leaves no more gold unspent at Standard than at Quick, at any turn. Its research never stalls: 99% of
+seats reach their transformation.
+
+**One problem in 120:** seed 72, turn 25, the invariant "occupied_not_captured" (Ravenhold holds only Clans armies but belongs to
+the Candlewake). The capture rule is not something this lane touched; replay it with
+`pace_trace.gd -- --games 72 --from 71 --pace standard`.
+
+### The cuts tried
+
+One tune was allowed, and it went on the Crown.
+
+| cut | Oath / transformation | ritual / mastery / greater working | games | Crown | Clans | Candlewake | Quick's Crown on the same seeds |
+|---|---|---|---|---|---|---|---|
+| first | 35 / 60 (tier II 20) | 20 / 35 / 50 | 58 | 46.6% | 24.1% | 25.9% | 36% |
+| second | 30 / 50 (tier II 20) | 20 / 30 / 45 | 48 | **58.3%** | 14.6% | 27.1% | 44% |
+| **kept** | 20 / 30, as Quick | 20 / 35 / 55 | 120 | 38.3% | 20.0% | 39.2% | 35.8% |
+
+A dearer path puts the transformation at turn 14-17 instead of 10-12, and computer games are decided around turn 12-16. The Crown
+is paid by its tier I nodes (Market Charters); the Clans and the Candlewake by their Oath and transformation. Twelve games with
+only the research changed showed the same lean (Crown 6, Clans 4, Candlewake 1, where Quick gave 3, 2 and 6) and twelve with only
+the fort limits changed did not (3, 3, 4 against 3, 2, 5). **What was traded:** at Standard the path is as quick as ever, so "everything
+but the spells by turn 12" still holds; what changed is that the spells now last to the end. Long carries the dearer path, with this
+warning on it.
+
+Duels (six cells, seeds 1-30 each) and Long: being played as this is written.
 
 ## Merged
 
-MERGED_BODY
+Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
+panels), `claude/ascendant-provdef-1222` (a65e7db: province levies) and `claude/ascendant-commanders-1222` (0585407: its design page).
+
+- Province defense and the pace both add a game flag in the same five places; both kept.
+- The research queue's forecast (`Forecast.research_plan`) now adds up the game's pace; `tests/test_pace.gd` holds it.
+- The bench in this log plays **without** province defense (that lane's bench switch is `ASCENDANT_DEFENSE=1`), so the pace's numbers
+  are the pace's alone. New games in the app have both.
+- Not merged, because not pushed when this was written: the harvest lane's healing, fort wait and upkeep, and the maps lane.
 
 ## Found on the way
 
