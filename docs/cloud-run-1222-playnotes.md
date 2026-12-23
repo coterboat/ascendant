@@ -7,8 +7,7 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 
 - **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98; notes 4 and 10 (merging says it is at once; Join and Leave the ruler in words, on the commanders lane's rules, merged at 9a8e41a; part 2: the board, the Armies panel and the card show a merge or split the moment it is ordered, with a Merge button in the panel; part 3: drag a plate onto another to merge; part 4: Split from the Armies panel with a picker), note 5 part 2 begun (Plan groups the same recruit, recruit/muster hovers and the storm line cut). Last full suite: 171fe81, 2754 passed, 0 failed, 257 files.
 - **Queue, in the director's order:** rest of 5 part 2 (turn report, a Plan row that opens; the
-  fog guesses as one line on the hover card; the forecast's test battles spread over frames); the bench's "view does not load: owner's
-  and a rival's army in one province with no siege" warning.
+  fog guesses as one line on the hover card; the forecast's test battles spread over frames).
 - **`tests/test_plate_anchors.gd`** failed in 2 of 5 full runs, a different plate each time, never alone. Found: its probe read plate
   positions 30 frames after framing the map, but a headless frame takes no fixed time and the armies' far-zoom stand blend is timed in
   seconds (0.35), so beside a full suite it could read plates in mid-move. The probe now waits until the positions read the same three
@@ -49,6 +48,25 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## The bench's "the view of X does not load" (a bug; the pace lane's three-seat games)
+
+The pace lane: about 30 of 120 three-seat computer games print "FogRules.view_state: the view of beasts does not load: Province holds
+armies of its owner and of another faction, but no siege is recorded there", after which that seat has no view for the turn and the
+simulator stops on a null ("Nonexistent function 'find_faction' in base 'Nil'").
+
+**Reproduced here** (their seed did not show it on this branch, the rules having moved; game 8 of
+`ASCENDANT_LAND=1 godot --headless --path . -s tools/autoplay/three_way.gd -- --games 9 --from 8 --seed 1` does, on turn 19).
+**Cause:** the Clans remembered a Candlewake army at Gloamwood from turn 9; on turn 19 they learned the Crown's ruler was there (the
+province is the Crown's, no fort). The view held both. An owner's army and another faction's stand together only as a recorded siege
+at a fort, so the state refused to load and the seat was handed nothing.
+**Fix (`FogRules.possible_stand_ins`, in building the view):** where both sides would stand in a province with no siege the view can
+show, the remembered armies of the side seen longer ago are dropped (they left or fell; had they stayed there would be a siege). Only
+remembered stand-ins are dropped, never an army in sight, a sighting of this turn, or the viewer's own. Nothing new of the true state
+is read. A view that loaded before is unchanged (every case this touches was a view that failed), so no recorded game moves.
+The same game now plays through with no error. Tested: `tests/test_fog_possible.gd` (5).
+**Not touched:** `AIFog.trusted_view`'s own message ("the view without its old ghosts does not load: ... records a siege since turn 11,
+but ... are not both there"): there the computer falls back to the view with its ghosts, which is computer play, the pace lane's. Told.
 
 ## Notes 4 and 10, part 4: Split from the Armies panel
 
