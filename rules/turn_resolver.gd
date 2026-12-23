@@ -1664,7 +1664,7 @@ static func _take_fort(s: GameState, p: Province, fid: String, previous: String)
 
 
 ## The first turn the owner of `p` may recruit there by the wait after a capture (M3c, §2.3): 1 for an owner from
-## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (a fort taken on turn 7 takes recruits from 9).
+## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (with a wait of 1, a fort taken on turn 7 takes recruits from 9).
 static func recruit_from_turn(p: Province) -> int:
 	return 1 if p.owned_since <= 0 else p.owned_since + FortData.CAPTURE_WAIT + 1
 

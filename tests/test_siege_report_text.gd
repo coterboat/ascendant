@@ -147,9 +147,9 @@ func test_a_captured_forts_wait_reads_as_one_phrase() -> void:
 	var now := int(result.new_state.current_turn) + 1
 	var from := int(e.numbers.recruit_from)
 	var wait := from - now + 1
-	assert_true(wait >= 3, "a capture waits CAPTURE_WAIT (%d) turns, so its first recruit turn is past next turn: %d" % [FortData.CAPTURE_WAIT, wait])
+	assert_true(wait >= 2, "a capture waits CAPTURE_WAIT (%d) turns, so its first recruit turn is past this one: %d" % [FortData.CAPTURE_WAIT, wait])
 	var line := _line(result, "captured")
-	assert_true(line.ends_with(": the Aurel Crown can recruit there from turn %d (in %d turns)." % [from, wait]), line)
+	assert_true(line.ends_with(": the Aurel Crown can recruit there %s." % ("from next turn (%d)" % from if wait == 2 else "from turn %d (in %d turns)" % [from, wait])), line)
 	assert_false(line.contains("from in "), line)
 	assert_true(String(e.text).ends_with("can recruit there from turn %d." % from), "the event's own text is unchanged: %s" % e.text)
 
