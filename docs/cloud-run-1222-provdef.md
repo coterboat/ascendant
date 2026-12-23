@@ -7,7 +7,12 @@ also slowly build up over time to a certain level."
 
 ## HANDOFF (kept current)
 
-- **State:** built and playable. Suite and bench: see "Measured" below (filled in as they finish).
+- **State:** built, playable, pushed. **It works as a rule and fails its balance band as measured:** in computer games of three the Clans
+  win 17.5% with it (25.8% without; the band is 25-42%) and the Candlewake 45.0% (37.5%). Two tunes did not fix that. It is left ON
+  on this branch so Alex can play it; see "Measured" and For Alex 1.
+- **Suite:** the last full run was 2,676 passed, 3 failed, on the commit before a65e7db; those 3 were fixed and their files rerun
+  green. Every commit since had the files it touches rerun (the computer-player, autoplay, Codex and audit files and this lane's own),
+  not the whole suite. A full run takes about an hour on this box.
 - **To see it:** New game: the box "Province defense" is ticked. Every province you own wears a small shield with its level. Click a
   province of yours: the card has one line, "Defense: Watch 2 of 4", with "Raise (5 gold)" at its end. March an army at a rival
   province nobody holds: the forecast names the levy and gives odds.
@@ -27,25 +32,37 @@ also slowly build up over time to a certain level."
 
 Each is a choice, my pick, and how to undo it.
 
-1. **A level is a fighter, not a bonus.** "Defense 2" means two levy fighters stand there (6 hit points, attack 7, defense 4; a Crown
+1. **Keep it on while it fails the band?** With the rule the Clans win 17.5% of computer games of three and the Candlewake 45%.
+   I left it on because you asked for it and wanted to feel it, and the miss is between computers. **My pick: play it, and don't
+   merge it to the others' branches as "on" until the Clans are back over 25%.** Off: `DefenseRules.DEFAULT = false`. The next thing
+   I would try is levy attack 5, not 7 (the Clans' troops have defense 4-5 and take the most from every levy they walk through), then
+   natural level 1.
+2. **A level is a fighter, not a bonus.** "Defense 2" means two levy fighters stand there (6 hit points, attack 7, defense 4; a Crown
    Spearman is 8 / 9 / 7). I picked this over "+N defense to armies there" because it also answers the empty province, and you can
    watch it in the battle. Undo: there is no half-way; turn the rule off (`DefenseRules.DEFAULT = false`).
-2. **The numbers.** Grows to 2 by itself, 1 level every 3 quiet turns. 5 gold a level, one level a turn in each province, cap 4.
+3. **The numbers.** Grows to 2 by itself, 1 level every 3 quiet turns. 5 gold a level, one level a turn in each province, cap 4.
    All in `data/defense.gd` (`NATURAL`, `GROW_TURNS`, `COST`, `RAISES_A_TURN`, `CAP`, `STATS`).
-3. **Raised levels stay.** A province you paid up to 4 stays at 4 until someone kills them; only the natural growth stops at 2. I
+4. **Raised levels stay.** A province you paid up to 4 stays at 4 until someone kills them; only the natural growth stops at 2. I
    left decay out: one more thing to explain, and the cap already stops turtling. If the bench says the leader sits behind 4s, the
    lever is a decay back to 2.
-4. **It stands from next turn, like a recruit.** You can't raise a levy in the turn the raid arrives. I picked this because every
+5. **It stands from next turn, like a recruit.** You can't raise a levy in the turn the raid arrives. I picked this because every
    other thing gold buys arrives after the battles. The other way (it stands at once) makes 5 gold a sure block on any scout.
-5. **Captured land starts from 0** and waits the full 3 turns. This is the anti-snowball half: what the leader just took is soft.
-6. **Forts: walls or levy, never both.** With an army inside, the levy stays out of it. With nobody inside it fights in the open, no
+6. **Captured land starts from 0** and waits the full 3 turns. This is the anti-snowball half: what the leader just took is soft.
+7. **Forts: walls or levy, never both.** With an army inside, the levy stays out of it. With nobody inside it fights in the open, no
    walls. So an empty keep is no longer free, and a held keep is exactly as strong as it was.
-7. **Faction twist: each levy has its basic troop's trait** (Watch: Shield Wall; Hearthkin: Berserk; Tapers: Pall), same numbers.
-   Undo: set `"trait": ""` in `DefenseData.LEVIES`.
-8. **Under fog** you see a rival's level where you see the province; out of sight the shield says "?" and forecasts assume 2.
-9. **The switch is a box on the new game screen**, ticked. I first made every new game play it with no box; that changed the
-   start of every hand-built test game, so I moved it to where "Win by land" lives. Cost: one more line on that screen.
-10. **Natural growth makes no line in the turn report.** The shield changes and the card says "3 next turn"; a paid raise does get
+8. **Faction twist: names only, for now.** Watch, Hearthkin, Tapers. I first gave each its basic troop's trait (Shield Wall, Berserk,
+   Pall) and took them off when the bench broke; the bench then showed they were not the cause (Clans 16.7% with, 17.5% without).
+   They are a one-word change each: `"trait"` in `DefenseData.LEVIES`. **My pick: leave them off until the band is fixed**, so
+   there is one thing less to untangle.
+9. **Under fog** you see a rival's level where you see the province; out of sight the shield says "?" and forecasts assume 2.
+10. **The switch is a constant, not a box.** The new game screen is full at 1600x900 (a test holds it to that), so there is no
+    "Province defense" box: `DefenseRules.DEFAULT` decides for every new game and Quick start. A config that doesn't ask for it (an
+    older save, a hand-built game) plays without.
+11. **The computer buys few levies.** Only where the levy, one stronger, could hold against the rival armies within two moves. The
+    first computer bought 15-21 a game and none ever held. Undo: `AIPlayer.DEFENSE_HOLD = 0.0`.
+12. **A warning only at your capital.** "Could attack Crownkeep, held only by its Watch" replaces "could walk into" there. Other
+    provinces with no army get no warning line today, with or without a levy; I did not add one (more text).
+13. **Natural growth makes no line in the turn report.** The shield changes and the card says "3 next turn"; a paid raise does get
     a line. You asked for less text. Undo: emit an event in `DefenseRules.grow_step`.
 
 ## How land is defended today (read before designing)
@@ -77,8 +94,8 @@ Each is a choice, my pick, and how to undo it.
 5. **Forts: the walls or the levy, never both.** At a fort the levy fights only when no army of yours is inside, and then in the open,
    without the walls. It stops a scout walking into an empty keep. With an army inside, the walls do the work and the levy stays out of it.
 6. **Fog:** you see a rival province's level where you see the province (in sight or glimpsed); elsewhere the shield shows "?".
-7. **Each faction's own:** the Crown's **Watch** (Shield Wall, as its Spearmen), the Clans' **Hearthkin** (Berserk, as their Tuskers),
-   the Candlewake's **Tapers** (Pall, as their Wickwardens). Same numbers otherwise.
+7. **Each faction's own:** the Crown's **Watch**, the Clans' **Hearthkin**, the Candlewake's **Tapers**. (As designed each had its
+   basic troop's trait; they are off since the bench, see For Alex 8.)
 8. **The computer** raises defense only in a province a rival army could reach this turn or next and that none of its armies holds, and
    keeps gold for troops first. When it picks what to attack it counts the levy as it counts a Free Holds garrison.
 
@@ -96,3 +113,38 @@ the province card one line ("Defense: Watch 2 of 4 · 3 next turn") with "Raise 
 ("No army holds Westwatch, but the Westwatch Watch (2 levies) defends it."), and the usual odds line under it.
 
 **Old saves** load as they were saved: without the rule (their record must replay to the same game). New games have it.
+
+## Measured
+
+Games of three: `three_way.gd`, Noonfork, every system on, land win on, the computer at Normal, capital guard on, seeds 1-120. The
+"without" row is the harvest lane's (`docs/bench-1222/harvest/today`); this tree with the rule off replays it (seeds 1-5 checked:
+same winners, lengths and falls). Rows: `docs/bench-1222/provdef/`. Luck moves a win rate about 4 points at 120 games.
+
+| games of three | Crown / Clans / Candlewake (25-42%) | seat 1 / 2 / 3 | median length | mean | won by land | ...with nobody out | factions put out | unfinished |
+|---|---|---|---|---|---|---|---|---|
+| without the rule | 35.8 / 25.8 / 37.5 | 30.8 / 38.3 / 30.0 | 25 | 28.1 | 110 | 61 | 67 | 1 |
+| with it, first computer (`on-first-ai`) | 47.5 / **15.0** / 37.5 | 29.2 / 42.5 / 28.3 | 23 | 25.2 | 113 | 58 | 69 | 0 |
+| ...computer buys only where a levy could hold (`on-ai-tuned`) | 35.8 / **16.7** / **45.8** | 32.5 / 34.2 / 31.7 | 23.5 | 26.1 | 104 | 51 | 83 | 2 |
+| ...and identical levies, **as it stands** (`on`) | 35.8 / **17.5** / **45.0** | 30.0 / 35.0 / 33.3 | 23 | 26.5 | 105 | 55 | 77 | 2 |
+
+**What the levies did, first computer** (`defense_trace.gd`, 24 games, a game, per faction; `trace-first-ai`):
+
+| | raises bought | gold on them | share of income | battles a levy fought alone (held) | levy fighters lost | provinces a rival took through a levy | ...took with nobody there |
+|---|---|---|---|---|---|---|---|
+| Crown | 21.6 | 108 | 6.5% | 6.0 (0) | 17.8 | 6.6 | 1.5 |
+| Clans | 15.7 | 79 | 7.8% | 5.8 (0) | 14.1 | 5.3 | 0.8 |
+| Candlewake | 15.0 | 75 | 7.4% | 5.5 (0) | 14.5 | 5.4 | 1.2 |
+
+**Reading it.**
+- **It did what he felt was missing.** Land taken with nobody there fell to about 1 a game for each faction; about 6 times a game
+  an army had to fight its way in. No invariant broke and no game errored in 360 games.
+- **It is not an anti-snowball lever as built, and it does not lengthen the game.** Games are 1.5-2 turns shorter, not longer, and
+  more factions are put out (77 against 67). A levy alone never held (the computer only marches on one it beats), so it taxes
+  every capture a few hit points instead of stopping any.
+- **That tax is not even.** The Clans pay it most and the Candlewake least. What I checked: it is not the computer's spending
+  (fixed: the Crown came back to 35.8, the Clans did not) and not the traits. What I have not checked, and think it is: the Clans'
+  troops have defense 4-5 against a levy's attack 7, they heal least, and they expand by many small captures.
+- **What I traded with the tunes:** the computer now rarely buys levies, so a person will mostly meet the natural 2 on a
+  computer's land; and the factions' levies differ in name only.
+
+**Duels:** (filled in when they finish)
