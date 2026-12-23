@@ -365,7 +365,7 @@ func test_own_plates_wear_the_order_pip_and_rivals_none() -> void:
 	assert_true(ov.is_own(army), "the viewer's army is its own")
 	assert_true(ov.plate_idle(army.id), "no orders: its plate wears the ring")
 	var plate: Control = ov._army_plates[army.id]
-	assert_true(String(plate.tooltip_text).begins_with(Overlay.IDLE_TIP), "and its hover starts with it")
+	assert_true(String(plate.tooltip_text).ends_with(Overlay.IDLE_TIP), "and its hover says so, after its fighters")
 	var own_bg: Color = (plate.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
 	for a in s.armies:
 		if a.owner != "kingdom":
@@ -378,7 +378,7 @@ func test_own_plates_wear_the_order_pip_and_rivals_none() -> void:
 	ov.refresh()
 	assert_false(ov.plate_idle(army.id), "ordered to march: the tick")
 	var after: Control = ov._army_plates[army.id]
-	assert_true(String(after.tooltip_text).begins_with(Overlay.ORDERED_TIP), "its hover says it has its orders")
+	assert_true(String(after.tooltip_text).ends_with(Overlay.ORDERED_TIP), "its hover says it has its orders")
 	assert_true(after.get_combined_minimum_size().y == size_before.y, "the pip is drawn on the corner: the plate is no taller for it")
 	map.free()
 

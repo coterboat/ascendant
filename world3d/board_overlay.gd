@@ -1083,7 +1083,7 @@ func _build_army_plates() -> void:
 			var idle: bool = not ArmyRoster.has_orders(map.orders, a.id)
 			pc.set_meta("idle", idle)
 			pc.draw.connect(func(): ArmyPanel.OrderPip.draw_pip(pc, Vector2(pc.size.x - 1.0, 1.0), PIP_R, idle))
-			pc.tooltip_text = (IDLE_TIP if idle else ORDERED_TIP) + "\n\n" + pc.tooltip_text
+			pc.tooltip_text = pc.tooltip_text + "\n\n" + (IDLE_TIP if idle else ORDERED_TIP)  # after the facts: a plate's hover leads with its fighters
 		_want_odds_mark(st, a)
 	var count := {}
 	for id in _army_group:
