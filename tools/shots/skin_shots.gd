@@ -197,6 +197,39 @@ func _melt_demo() -> void:
 	for i in 6:
 		SkinBox.clock_override = clock + 60 + i * 280
 		await _demo_shot("drop", i)
+	# Real time: the clock let go. How long a frame takes here while the panel melts in and a drop falls (everything redrawn
+	# every frame), and those frames as they come, with the time each took, for a moving picture.
+	SkinBox.clock_override = -1
+	await _demo_frames(5)
+	panel.visible = false
+	await _demo_frames(2)
+	panel.visible = true
+	skin._next_drop_ms = Time.get_ticks_msec() + 700
+	buttons[0].mouse_entered.emit()
+	var t0 := Time.get_ticks_usec()
+	for i in 60:
+		await process_frame
+	var plain_ms := float(Time.get_ticks_usec() - t0) / 60000.0
+	print("FRAME_MS drawing every frame: %.1f" % plain_ms)
+	panel.visible = false
+	await _demo_frames(2)
+	panel.visible = true
+	skin._next_drop_ms = Time.get_ticks_msec() + 500
+	var frames: Array = []
+	var last := Time.get_ticks_msec()
+	for i in 36:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_msec()
+		frames.append([root.get_texture().get_image().get_region(Rect2i(20, 20, 480, 480)), now - last])
+		last = now
+	var times := []
+	for i in frames.size():
+		(frames[i][0] as Image).save_png(out.path_join("live_%02d.png" % i))
+		times.append(int(frames[i][1]))
+	var f := FileAccess.open(out.path_join("live_times.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(times))
+	f.close()
+	print("LIVE frames ", frames.size(), " ms each ", times)
 	quit()
 
 

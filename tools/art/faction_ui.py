@@ -217,6 +217,23 @@ def glow(faction):
     Image.fromarray(img, "RGBA").save(os.path.join(OUT, faction, "glow.png"))
 
 
+def wax_kit(faction):
+    """The melting look's wax, from the painted kit (assets/ui/skin/_src/candlewake_wax_*.png, cut out by Ludo): each piece trimmed
+    to its own bounds and scaled to the size it is drawn from. SkinBox places and stretches them per box; a piece that is missing
+    (rejected in review) falls back to the drawn shape."""
+    for piece, name, size, crop in (("wax_top_lip", "wax_lip.png", (512, 40), None), ("wax_side_run", "wax_run.png", (64, 256), None),
+            ("wax_foot_curtain", "wax_foot.png", (512, 200), (0.0, 0.42, 1.0, 1.0)), ("wax_long_drip", "wax_drip.png", (56, 256), (0.0, 0.2, 1.0, 1.0)),
+            ("wax_pool", "wax_pool.png", (256, 80), None)):
+        src = find("%s_%s" % (faction, piece))
+        if src is None:
+            continue
+        img = Image.open(src).convert("RGBA")
+        img = img.crop(img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
+        if crop:
+            img = img.crop((int(crop[0] * img.width), int(crop[1] * img.height), int(crop[2] * img.width), int(crop[3] * img.height)))
+        img.resize(size, Image.LANCZOS).save(os.path.join(OUT, faction, name))
+
+
 def veil(faction):
     """The Candlewake's panels are candle-lit: clear in the middle, soot-dark toward every edge (a black nine-patch, 96 px corners)."""
     n, m = 256, 96
@@ -239,6 +256,7 @@ def build(faction):
         veil(faction)
         cap(faction)
         glow(faction)
+        wax_kit(faction)
     for name, size in (("crest", 100), ("knot", 36), ("seal", 132)):
         # the seal's emblem stands over the map: a look may give it a halo of its own (the Candlewake's lantern is black on the sea)
         img = cutout("%s_%s" % (faction, name), size, 4 if name == "seal" else 3, LOOKS[faction].get("halo", (0x12, 0x10, 0x16)) if name == "seal" else (0x12, 0x10, 0x16))
