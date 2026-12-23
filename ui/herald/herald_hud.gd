@@ -37,7 +37,7 @@ func viewer() -> String:
 	if s == null or s.phase() != GameSession.Phase.ORDERS or game.is_watching() or game.handoff.visible:
 		return ""
 	var fid := s.current_player()
-	return "" if s.is_computer(fid) or s.state().find_faction(fid) == null else fid
+	return "" if s.is_computer(fid) or not s.players().has(fid) else fid
 
 
 ## Whether the panels tell news of event type `type` now (Herald.covers): the game screen then leaves its own notice of it down.

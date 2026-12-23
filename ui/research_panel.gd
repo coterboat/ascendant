@@ -594,7 +594,7 @@ func _fill_queue() -> void:
 			b.name = String(act.key).capitalize()
 			b.text = String(act.text)
 			b.focus_mode = Control.FOCUS_NONE
-			b.add_theme_font_size_override("font_size", 14)
+			b.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
 			b.custom_minimum_size = Vector2(30, 26)
 			b.disabled = not can_order or (act.plan as Array).is_empty()
 			b.tooltip_text = TooltipText.plain(String(act.title), String(act.tooltip))
