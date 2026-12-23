@@ -11,7 +11,8 @@ const GLANCE_CHARS := 64
 
 ## The Crown under fog, with a march into a garrison, two recruits and (where the game has it) research queued.
 func _open() -> MapScreen:
-	var s := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "independents": true, "rulers": true, "fog": true})
+	var truth := GameState.create(4, ["kingdom", "beasts"], {"sieges": true, "independents": true, "rulers": true, "fog": true})
+	var s := FogRules.view_state(truth, "kingdom")  # what the seat is shown, as the game screen hands it to the map
 	var map: MapScreen = load(MAP_SCENE).instantiate()
 	map.set_state(s, "kingdom")
 	(Engine.get_main_loop() as SceneTree).root.add_child(map)
@@ -49,6 +50,13 @@ func test_every_order_is_one_line_and_its_hover_a_short_card() -> void:
 	assert_true(line0.begins_with("→ %s · turn %d" % [map.state.find_province(march.to).name, map.state.current_turn + 2]), "where and when: %s" % line0)
 	var label := String(c.march_odds(march.army_id, march.to).odds.get("label", ""))
 	assert_true(not label.is_empty() and line0.contains(label), "and the battle's verdict, the forecast's own label (%s)" % label)
+	# under fog the hover keeps what the seat has seen of the rival there, as one line: a number to plan on
+	var view := c.view_state()
+	assert_true(Forecast.is_fog_view(view), "the fixture is a seat's view under fog")
+	for a in view.armies:
+		if a.location == march.to and a.owner != "kingdom":
+			var seen_line := PlanModel.first_sentence(Forecast.sighting_text(view, "kingdom", a.owner, march.to))
+			assert_true(OrderGlance.tip(c, 0).replace("\n", " ").contains(seen_line.left(40)), "the sighting is on the hover card: %s" % seen_line)
 	assert_eq(OrderGlance.risky(c, 0), Forecast.loss_risky(c.march_odds(march.army_id, march.to).odds) or Forecast.loss_risky(c.arrival_odds(march.army_id, march.to)),
 		"a verdict to stop for is flagged from the same forecast")
 	_close(map)

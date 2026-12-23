@@ -177,6 +177,18 @@ static func capped(text: String, max_lines: int = MAX_LINES) -> String:
 	return "\n".join(kept)
 
 
+## A unit type's name for a count of `n`: the roster's names are plural ("Fangthrowers", "Crossbowmen"), so one of them is "1
+## Fangthrower", "1 Crossbowman". Any other count, and a name that is not a plural, is returned as it is.
+static func unit_count(n: int, name: String) -> String:
+	var one := name
+	if n == 1:
+		if name.ends_with("men"):
+			one = name.substr(0, name.length() - 3) + "man"
+		elif name.ends_with("s") and not name.ends_with("ss"):
+			one = name.substr(0, name.length() - 1)
+	return "%d %s" % [n, one]
+
+
 ## capped(), for a hover that ends with its codex link (CodexLink.with_link's last paragraph): the link is kept and the rest is cut.
 static func capped_keep_link(text: String, max_lines: int = MAX_LINES) -> String:
 	var at := text.rfind("\n\nCodex:")

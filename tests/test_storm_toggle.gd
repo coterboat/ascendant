@@ -123,3 +123,9 @@ func test_a_refusal_shows_in_the_toggles_place() -> void:
 		assert_true(t.disabled and t.text.begins_with(Overlay.STORM_NO), "refused: it says no storm this turn: %s" % t.text)
 		assert_true(t.tooltip_text.replace("\n", " ").contains(String(check.reason).left(30)), "with the rules' reason on hover")
 	map.free()
+
+
+func test_the_toggle_grows_with_the_zoom() -> void:
+	assert_eq(Overlay.storm_font_px(0.0), UiPalette.TYPE_FLOOR, "at the whole map it is as small as text may be")
+	assert_true(Overlay.storm_font_px(1.0) > Overlay.storm_font_px(0.4) and Overlay.storm_font_px(0.4) > Overlay.storm_font_px(0.0), "and bigger the closer the camera")
+	assert_eq(Overlay.storm_font_px(5.0), Overlay.storm_font_px(1.0), "never beyond its largest")

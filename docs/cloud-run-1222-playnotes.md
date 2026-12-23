@@ -6,11 +6,9 @@ note, each built and tested on Godot 4.5.1 and pushed before the next is started
 ## HANDOFF (kept current)
 
 - **Done and pushed:** note 1 (the army view), note 8 (gold left to spend), note 3 (round label), note 6 (Watch plays by itself), note 12 (the churn after selecting an army), note 5 part 1 (the glance line; card, tray, Plan and hovers cut down), `Review Table.cmd`, note 11 (rival marches drawn; the lost fort framed), note 13 (the storm toggle over a fort), note 2 (army tags on the map), note 7 (next turn's healing on the unit bars) and note 9 (a captured fort says when it recruits), on the harvest lane's rules, merged at 31d0c98.
-- **Queue, in the director's order:** the fog change he decided (a rival's march that ENDS in land the seat owns or sees is drawn from the
-  edge of its sight inward); 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
+- **Queue, in the director's order:** 5 part 2 (recruit panel, province card, turn report, storm forecast; identical orders grouped in the Plan; the
   fog guesses as one line on the hover card; the forecast's test battles spread over frames); 4+10 (join, leave, merge, split, on the
-  commanders lane's rules when its instant-merge functions land); small ones from the "still wrong" lists (one "Fangthrower", the storm
-  toggle scaling with zoom, a rival's arrow carrying its size, the caption never on an arrow); the bench's "view does not load: owner's
+  commanders lane's rules when its instant-merge functions land); the playback caption never on an arrow; the bench's "view does not load: owner's
   and a rival's army in one province with no siege" warning.
 - **One test to watch:** `tests/test_plate_anchors.gd` failed in 2 of 5 full runs here, a different plate each time, and passes every
   time it is run by itself, also on a loaded box. Not understood yet.
@@ -50,6 +48,25 @@ The bar showed the treasury and was only redrawn when a turn began. The "error" 
 Tested: `test_gold_left` (3 new), `test_map_screen`, `test_table_hud` (one expectation updated: the bar now leads with what is left),
 `test_fort_panel`, `test_order_status`, `test_map_mandates`, `test_plan_page`. Still wrong: the Fortify button and the "x5" buttons are not
 greyed by the same figure (they refuse, with the sum). To see it: select your capital, Recruit, click Knights and watch the top left.
+
+## Follow-ups the director asked for (12-23)
+
+- **A rival that comes out of the dark** (his decision: a march that ends in land the seat owns or sees should be seen arriving). Looked at
+  first: every province next to your own land is in your sight, so a one-step march into your land is always seen leaving, and was already
+  drawn whole. What was not marked is a rival turning up in a province you can see into from one you cannot. The seat's report already
+  held that as a new sighting; the board now marks it during the Movement phase with an arrow dropping straight onto the province in the
+  rival's colour, with its size as the seat sees it. **It is not drawn from a border, and the fog rule is unchanged:** a direction of
+  approach would tell the seat which hidden province the army left, and the fog-proof tests exist to hold that a rival's hidden orders
+  never change what a seat is shown. If he wants the direction shown all the same, that is a fog rule change with those tests rewritten.
+- **A rival's arrow carries its size:** the plate's own words beside the arrow's start ("≈5" for a glimpsed column, the count where the
+  seat knows it).
+- **One of a unit is singular** on the army tags: "1 Fangthrower", "1 Crossbowman".
+- **The fog sighting is one line on the order's hover card** ("about 12 (9-15)..."), before the glance lines; the card may now be 12 lines.
+- **The storm toggle grows with the zoom**, from the smallest text a player reads at the whole map to a large button close up.
+- Not done yet: moving the playback caption off an arrow (the frame now keeps the action below it, but the caption is not moved).
+
+Tested: `test_rival_marches` (a fifth test: an arrival out of the dark is marked where it lands and never where it came from),
+`test_army_tags` (a fifth), `test_storm_toggle` (a fourth), `test_text_diet` (its fixture is now a real seat's view under fog).
 
 ## Note 7: how much health comes back next turn
 

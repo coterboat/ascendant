@@ -119,3 +119,47 @@ func test_the_frame_holds_the_province_the_viewer_lost() -> void:
 	assert_eq(var_to_str(reach.call(far, c.view_before)), var_to_str(own_only), "a change of hands that is neither the viewer's loss nor its gain leaves the frame alone")
 	assert_true(t.index_of("westwatch") >= 0, "")
 	b.map.free()
+
+
+## The director's call (12-23): a rival that walks out of the dark into land the seat sees is shown arriving. It is marked where it
+## arrives, with its size as the seat sees it, and with no direction: where it came from stays hidden, whichever way it came.
+func test_an_arrival_out_of_the_dark_is_marked_where_it_lands_and_never_where_it_came_from() -> void:
+	var s := GameState.with_sieges(9001, {}, {"rulers": true})
+	s.setup_fog([])
+	var foe: Army = s.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	var sight := FogRules.sight(s, "kingdom")
+	# walk the Clans' army, under the veil, to a province next to one the Crown can see into
+	var from := ""
+	var to := ""
+	for p in s.provinces:
+		if String(sight.get(p.id, FogRules.VEILED)) != FogRules.VEILED or p.owner == "kingdom":
+			continue
+		for n in p.neighbors:
+			if String(sight.get(String(n), FogRules.VEILED)) != FogRules.VEILED and s.find_province(String(n)).owner != "kingdom" \
+					and not s.armies.any(func(a): return a.location == String(n)):
+				from = p.id
+				to = String(n)
+		if not from.is_empty():
+			break
+	assert_false(from.is_empty(), "the map has a veiled province next to one the Crown glimpses")
+	if from.is_empty():
+		return
+	foe.location = from
+	s.find_province(from).owner = "beasts"
+	var res: Dictionary = TurnResolver.resolve(s, {"kingdom": [], "beasts": [MoveOrder.new(foe.id, to)]}, TurnResolver.seed_for_turn(s))
+	var t := FogRules.turn_for(res["events"], "kingdom", s, res["new_state"], FogRules.new_memory(s, "kingdom"), FogRules.new_intel(s, "kingdom"))
+	var plan := Playback.plan(t.view_before, t.events, t.view_after)
+	assert_true(plan.marches.filter(func(m): return String(m.owner) == "beasts").is_empty(), "the fog rule is unchanged: no march of theirs, it left from under the veil")
+	var b := _board({"view_after": t.view_after})
+	assert_true(b.play_turn(t.view_before, t.events, t.view_after), "the turn plays")
+	var arrows: Array = b.overlay.play_march_arrows().filter(func(a): return String(a.owner) == "beasts")
+	assert_eq(arrows.size(), 1, "the arrival is marked")
+	if arrows.size() == 1:
+		assert_true(bool(arrows[0].arrival) and String(arrows[0].to) == to, "at the province it turned up in")
+		assert_eq(String(arrows[0].from), "", "with no origin")
+		assert_false(String(arrows[0].size).is_empty(), "and its size as the seat sees it (%s)" % String(arrows[0].size))
+		var pts: PackedVector2Array = arrows[0].points
+		assert_true(is_equal_approx(pts[0].x, pts[1].x) and pts[0].y < pts[1].y, "an arrow straight down onto the province: no direction of approach")
+		assert_false(JSON.stringify(arrows).contains(from), "the province it left is nowhere in what the board draws")
+	b.skip_playback()
+	b.map.free()

@@ -351,6 +351,11 @@ func work_one_storm() -> bool:
 	return true
 
 
+## The storm toggle's text size at board zoom `z` (0 the whole map, 1 closest): never under the floor a player reads at.
+static func storm_font_px(z: float) -> int:
+	return int(round(lerpf(float(UiPalette.TYPE_FLOOR), 21.0, clampf(z, 0.0, 1.0))))
+
+
 ## Each toggle hangs over its fort, clear of the plates placed so far (`taken`, which it joins).
 func _place_storm_toggles(taken: Array) -> void:
 	var t = board.wv.terrain
@@ -359,6 +364,13 @@ func _place_storm_toggles(taken: Array) -> void:
 		if t.index_of(pid) < 0:
 			b.visible = false
 			continue
+		## it grows with the zoom, from a plate's size at the whole map to a button a thumb could press close up
+		var px := storm_font_px(float(board.zoom))
+		if int(b.get_meta("px", 0)) != px:
+			b.set_meta("px", px)
+			b.add_theme_font_size_override("font_size", px)
+			b.icon = UiIcons.icon("siege", px + 5)
+			b.reset_size()
 		var at: Vector2 = board.project(t.centre_of(pid), 14.0)
 		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
 		var spot := _clear_spot(want, taken)
@@ -1354,7 +1366,7 @@ func plate_detail(st: GameState, a: Army) -> String:
 	names.sort_custom(func(x, y): return int(counts[x]) > int(counts[y]) or (int(counts[x]) == int(counts[y]) and String(x) < String(y)))
 	var parts := []
 	for n in names.slice(0, TAG_TYPES):
-		parts.append("%d %s" % [int(counts[n]), n])
+		parts.append(TooltipText.unit_count(int(counts[n]), String(n)))
 	var rest := 0
 	for n in names.slice(TAG_TYPES):
 		rest += int(counts[n])
@@ -2647,6 +2659,7 @@ var _play_owners := {}  # province id -> owner id, the captures the playback has
 func begin_playback(plan: Dictionary, after: GameState) -> void:
 	_playing = true
 	_play_marches = (plan.get("marches", []) as Array).duplicate(true)
+	_play_arrivals = _arrivals_of(plan, board.shown if board.shown != null else after, after)
 	_play_owners = {}
 	_built_for = null  # the plates' warning marks (cut off, the fort chip, an heir countdown) as the turn starts: marks_state
 	refresh()
@@ -2664,6 +2677,7 @@ func begin_playback(plan: Dictionary, after: GameState) -> void:
 func end_playback() -> void:
 	_playing = false
 	_play_marches = []
+	_play_arrivals = []
 	_play_owners = {}
 	_built_for = null  # the marks catch up with the turn's end (the board's refresh after the playback rebuilds them)
 	if board.map != null and board.map.state != null:
@@ -2679,13 +2693,43 @@ func end_playback() -> void:
 ## holds), as an arrow along its road in its owner's colour while the Movement phase plays. The figures did walk; with the plates
 ## hidden during a playback, a rival's small column on a far road was easy to miss. Your own are white, as your queued moves are.
 var _play_marches: Array = []
+## A rival army that turns up, this turn, in a province the seat sees at the turn's end without the seat having seen it march
+## there (it came out of the dark): the playback's own sightings (Playback.plan's, from the seat's report), marked with a short arrow
+## dropping onto the province in its owner's colour. No direction is drawn: where it came from is not the seat's to know, and the
+## fog-proof tests (a rival's hidden orders never change what a seat is shown) hold that. [{"owner", "province", "size"}]
+var _play_arrivals: Array = []
+
+
+## The arrivals out of the dark in `plan`: its sightings of rivals that are new at their province (no stand-in of that faction stood
+## there in `before`, the seat's view as the turn began) and that no seen march of the plan ends in.
+func _arrivals_of(plan: Dictionary, before: GameState, after: GameState) -> Array:
+	var out := []
+	var me := String(board.map.viewing_faction_id)
+	var walked := {}
+	for m in plan.get("marches", []):
+		var hops: Array = m.get("hops", [])
+		if not hops.is_empty() and not bool(m.get("to_border", false)):
+			walked["%s|%s" % [String(m.get("owner", "")), String(hops.back())]] = true
+	var seen := {}
+	for sgt in plan.get("sightings", []):
+		var owner := String(sgt.get("owner", ""))
+		var pid := String(sgt.get("province", ""))
+		var key := "%s|%s" % [owner, pid]
+		if bool(sgt.get("gone", false)) or String(sgt.get("kind", "")) != "sighting_changed" or owner == me or owner.is_empty() or seen.has(key) or walked.has(key):
+			continue
+		if before != null and before.armies.any(func(a): return a.owner == owner and a.location == pid):
+			continue  # it stood there already: its sighting only changed
+		seen[key] = true
+		var army: Army = after.find_army(String(sgt.get("id", ""))) if after != null else null
+		out.append({"owner": owner, "province": pid, "size": plate_text(after, army) if army != null else ""})
+	return out
 
 
 ## [{"owner", "from", "to", "to_border", "points": PackedVector2Array in this overlay's pixels}] for the marches drawn now ([] outside
 ## the Movement phase of a playback).
 func play_march_arrows() -> Array:
 	var out := []
-	if not _playing or _play_marches.is_empty() or board == null or not board.prepared:
+	if not _playing or (_play_marches.is_empty() and _play_arrivals.is_empty()) or board == null or not board.prepared:
 		return out
 	var now: Dictionary = board.armies.phase_now()
 	if not ["movement", "rituals", ""].has(String(now.get("key", ""))):
@@ -2701,8 +2745,22 @@ func play_march_arrows() -> Array:
 		if bool(m.get("to_border", false)):
 			pts[pts.size() - 1] = pts[pts.size() - 2].lerp(pts[pts.size() - 1], 0.5)  # it was seen as far as the border
 		out.append({"owner": String(m.get("owner", "")), "from": String(hops[0]), "to": String(hops[hops.size() - 1]),
-			"to_border": bool(m.get("to_border", false)), "points": _trim(pts, 26.0, 26.0)})
+			"to_border": bool(m.get("to_border", false)), "points": _trim(pts, 26.0, 26.0), "size": _march_size(m), "arrival": false})
+	for a in _play_arrivals:
+		if t.index_of(String(a.province)) < 0:
+			continue
+		var at: Vector2 = board.project(t.centre_of(String(a.province)), 1.5)
+		out.append({"owner": String(a.owner), "from": "", "to": String(a.province), "to_border": false,
+			"points": PackedVector2Array([at + Vector2(0, -92), at + Vector2(0, -30)]), "size": String(a.size), "arrival": true})
 	return out
+
+
+## How big a marching army is, as its plate would say it: the count for an army the seat knows exactly, the sighting's "≈N" for a
+## rival's seen column ("" when the seat's view holds no such army).
+func _march_size(m: Dictionary) -> String:
+	var before: GameState = board.shown if board.shown != null else board.map.state
+	var a: Army = before.find_army(String(m.get("alias_of", m.get("army", "")))) if before != null else null
+	return plate_text(before, a) if a != null else ""
 
 
 func _draw_play_marches() -> void:
@@ -2724,6 +2782,13 @@ func _draw_play_marches() -> void:
 		draw_polyline(shaft, col, 6.0, true)
 		draw_colored_polygon(PackedVector2Array([tip + dir * 3.0, base + side * 15.0, base - side * 15.0]), ARROW_HALO)
 		draw_colored_polygon(PackedVector2Array([tip, base + side * 11.0, base - side * 11.0]), col)
+		## how many march: the plate's own words beside the arrow's start (a rival's column is no bigger or smaller than the seat saw)
+		var words := String(a.get("size", ""))
+		if not words.is_empty() and String(a.owner) != me:
+			var font := get_theme_default_font()
+			var at: Vector2 = pts[0] + (side * 16.0 if not bool(a.get("arrival", false)) else Vector2(10, 4))
+			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, ARROW_HALO)
+			draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.lightened(0.3))
 
 
 ## The turn's phases on the playback bar ("Movement  ›  [Battles]  ›  Recruits", the one playing now in

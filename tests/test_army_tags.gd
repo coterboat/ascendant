@@ -52,7 +52,7 @@ func _expected(a: Army) -> String:
 	names.sort_custom(func(x, y): return int(counts[x]) > int(counts[y]) or (int(counts[x]) == int(counts[y]) and String(x) < String(y)))
 	var parts := []
 	for n in names.slice(0, Overlay.TAG_TYPES):
-		parts.append("%d %s" % [int(counts[n]), n])
+		parts.append(TooltipText.unit_count(int(counts[n]), String(n)))
 	var rest := 0
 	for n in names.slice(Overlay.TAG_TYPES):
 		rest += int(counts[n])
@@ -140,3 +140,11 @@ func test_a_glimpsed_rival_has_no_tag() -> void:
 			assert_eq(ov.plate_detail(view, a), "", "%s is a glimpse or a memory: its plate says \"≈N\" and nothing lists its units" % a.id)
 			assert_true(ov.army_tag(a.id) == null, "and it has no tag")
 	b.map.free()
+
+
+func test_one_of_a_unit_is_singular() -> void:
+	assert_eq(TooltipText.unit_count(1, "Fangthrowers"), "1 Fangthrower")
+	assert_eq(TooltipText.unit_count(1, "Crossbowmen"), "1 Crossbowman")
+	assert_eq(TooltipText.unit_count(2, "Crossbowmen"), "2 Crossbowmen")
+	assert_eq(TooltipText.unit_count(1, "War Bear"), "1 War Bear", "a name that is not a plural is left alone")
+	assert_eq(TooltipText.unit_count(3, "Knights"), "3 Knights")
