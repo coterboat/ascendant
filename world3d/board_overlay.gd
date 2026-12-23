@@ -425,6 +425,20 @@ func _build_province_plates() -> void:
 			pl["chip"] = chip
 		elif chip != null:
 			chip.free() ## a quiet fort's level is its model's, and its walls are the detail's: no chip until it warns
+		## 12-22 (NeutralRules): how strong the neutral holder is (1-4 pips) and whether the province is a Noonmark (the gilt sun),
+		## always shown, so a march is weighed before it is ordered; the hover is the province card's one line
+		if NeutralRules.in_play(ms) and (NeutralRules.tier(ms, p) > 0 or not p.prize.is_empty()):
+			var hold := _HoldMark.new()
+			hold.name = "HoldMark"
+			hold.tier = NeutralRules.tier(ms, p)
+			hold.prize = not p.prize.is_empty()
+			hold.custom_minimum_size = Vector2((17 if hold.prize else 0) + hold.tier * 10 + 2, 15)
+			hold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hold.mouse_filter = Control.MOUSE_FILTER_PASS
+			hold.tooltip_text = TooltipText.plain(NeutralRules.garrison_name(p) if hold.tier > 0 else RulerRules._cap(NeutralRules.prize_name(ms, p)), NeutralRules.line(ms, p, true))
+			CodexLink.attach(hold, NeutralRules.PRIZE_CODEX if hold.prize else NeutralRules.CODEX, map.request_codex)
+			_marks_row(pl).add_child(hold)
+			pl["hold"] = hold
 		var dead: DeadChip = DeadChip.make(ms, p.id, map.viewing_faction_id, map.request_codex) ## 12-22: the dead that lie here, always shown
 		if dead != null:
 			_marks_row(pl).add_child(dead)
@@ -1302,6 +1316,13 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 ## M3c S-4: whether `pid`'s plate carries the fort chip (tests).
 func has_fort_chip(pid: String) -> bool:
 	return _plates.has(pid) and _plates[pid].get("chip") != null
+
+
+## 12-22: the neutral holder's mark on `pid`'s plate: {"tier" (0-4 pips), "prize" (the Noonmark's sun)}, {} when it has none (tests).
+func hold_mark(pid: String) -> Dictionary:
+	if not _plates.has(pid) or _plates[pid].get("hold") == null:
+		return {}
+	return {"tier": int(_plates[pid]["hold"].tier), "prize": bool(_plates[pid]["hold"].prize)}
 
 
 ## M3c S-4: whether `pid`'s plate carries the cut-off mark beside its gold (tests).
@@ -2491,6 +2512,33 @@ class _CutMark extends Control:
 		draw_line(a, a + Vector2(9, 0), UiPalette.KEYLINE_INK, 4.0)
 		draw_line(a, a + Vector2(9, 0), colour, 2.0)
 		draw_colored_polygon(PackedVector2Array([a + Vector2(12, 0), a + Vector2(7, -4), a + Vector2(7, 4)]), colour)
+
+
+## 12-22 (NeutralRules): a neutral holder's strength, one slate pip per tier (1-4), after a gilt sun when the province is a Noonmark.
+class _HoldMark extends Control:
+	var tier := 0
+	var prize := false
+
+	func _draw() -> void:
+		var x := 1.0
+		var cy := size.y * 0.5
+		if prize:
+			var c := Vector2(x + 7, cy)
+			for i in 8:
+				var d := Vector2.RIGHT.rotated(TAU * i / 8.0)
+				draw_line(c + d * 4.5, c + d * 7.0, UiPalette.KEYLINE_INK, 3.0, true)
+				draw_line(c + d * 4.5, c + d * 6.5, UiPalette.GILT, 1.6, true)
+			draw_circle(c, 4.2, UiPalette.KEYLINE_INK)
+			draw_circle(c, 3.2, UiPalette.GILT)
+			x += 17
+		for i in tier:
+			var c := Vector2(x + 5, cy)
+			var pip := PackedVector2Array([c + Vector2(0, -6), c + Vector2(4.5, 0), c + Vector2(0, 6), c + Vector2(-4.5, 0)])
+			draw_colored_polygon(pip, Color("#D9D4C8") if tier < NeutralData.TIER_MAX else UiPalette.NEGATIVE.lightened(0.25))
+			var closed := pip.duplicate()
+			closed.append(pip[0])
+			draw_polyline(closed, UiPalette.KEYLINE_INK, 1.2, true)
+			x += 10
 
 
 ## The Wild Spreads' sprout (M4-2): the province turns to forest at the end of the turn.

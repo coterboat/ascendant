@@ -440,9 +440,12 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
+	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
 		if arg.begins_with("--harvest="):
 			flags["harvest"] = arg.trim_prefix("--harvest=")
+		if arg.begins_with("--neutrals="):
+			flags["neutrals"] = arg.trim_prefix("--neutrals=")
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
