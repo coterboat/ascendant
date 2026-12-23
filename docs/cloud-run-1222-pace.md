@@ -368,6 +368,26 @@ A share of 30 is known to within 17.
 - **Stale-game warning:** none of these trees has the Clans' mend-on-a-win, upkeep, resting, levies, or research priced by map
   size. Each of those moves the same numbers.
 
+### The game Alex plays tomorrow: the CHECK tier on the integration branch
+
+`claude/ascendant-play-1222` at ab5dbedd, in a local worktree (nothing pushed to it), as a new game starts there: Standard, resting
+and mending on (with the Clans' "the pack feeds"), hired commanders on (`--rules "ASCENDANT_OFFICERS=1"`), levies and upkeep off,
+Free Holds. 30 games a map, 10 minutes. Rows: `docs/bench-1222/pace/play-branch-check/`.
+
+| | Crown / Clans / Candlewake | 95% range of each | median; decided | rival battles; quiet late turns | income a province, turn 10 | turn 20 |
+|---|---|---|---|---|---|---|
+| Noonfork, 30 | 37% / 37% / 23% | 22-54 / 22-54 / 12-41 | 27; 18 | 8; 50% | 11.2 / 8.7 / 8.0 | 11.0 / 8.6 / 8.9 |
+| Highnoon, 30 | 40% / 37% / 23% | 25-58 / 22-54 / 12-41 | 32; 23 | 13; 36% | 10.7 / 7.8 / 7.9 | 11.0 / 8.1 / 8.6 |
+| **pooled, 60** | **38% / 37% / 23%** | 27-51 / 26-49 / 14-35 | 30.5; 20 | 10; 43% | | |
+
+- **The Crown is at 38% pooled, under the 45% the director set as the line, so the stronger flatten (A2) was not built or run.**
+- **The Clans are mended, on both maps, and without more gold:** a Clans province still pays 7.8-8.7 against the Crown's 11. The
+  heal and the commanders did it, not income. Level gold was never the thing to chase.
+- **The Candlewake are now the low ones:** 7 of 30 on each map. 14 of 60 is a range of 14-35%, so it may be nothing; it is the
+  share to watch in the integration lane's FULL run.
+- **It is a longer, later game than this lane's baseline:** Highnoon is decided on turn 23 here (17 on my tree) and Noonfork on
+  turn 18 (15), with more fights between rivals (8 and 13 a game against 5 and 11). One game of 60 reached the turn cap.
+
 ## Merged
 
 Merged into this branch on 12-23, after their pushes: `claude/ascendant-announce-1222` (dab6671: the research queue, the announcement
