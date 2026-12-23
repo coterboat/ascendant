@@ -62,6 +62,17 @@ In the first table, sixty games can't prove the leader's drop (about 13 points e
 **Is stomping still fun?** Not asked of a person. The stand-in is one computer at Normal against two at Easy, 60 games each way. The strong one won 55% without upkeep and 47% with it. Once it had
 the most land and an army half again as big as the next, it won 25 of 26 without and 18 of 20 with; from there victory took 5 turns without and 7.5 with, and from a quarter bigger 11.5 either way.
 
+**A lift for the Candlewake, built, off: the Taken Field.** On the play branch they win 7 of 30 games on each map, with as much land and the biggest average army late on. So this pays for a won battle, not
+for land: any army of theirs that beats a rival on land they don't own raises one Wickwarden for every 4 enemy dead. Half-Death's Harvest is unchanged; a win at home or over a Free Hold pays nothing.
+Switch: "Harvest: the Taken Field" beside the preview box, or `ASCENDANT_HARVEST=taken` on the bench. Rows: `docs/bench-1222/taken-field/`, 60 games of three on the play branch, against the pace lane's row without it:
+
+| | wins Crown / Clans / Candlewake | the Candlewake on Noonfork, Highnoon | rival battles | decided |
+|---|---|---|---|---|
+| none | 38 / 37 / 23 | 23%, 23% | 10 | turn 20 |
+| the Taken Field | 37 / 35 / 27 (17-39) | 30%, 23% | 9 | turn 17 |
+
+Two more wins in 60 is no evidence that it helps. It stays off, and no duels were run with it.
+
 ## What is and is not in this branch (checked 12-22 against every branch on GitHub)
 
 Everything on GitHub is in this branch, except what this table says and the interface-looks lane that started from it tonight (`claude/ascendant-factionui-1222`).
