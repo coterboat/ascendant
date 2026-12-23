@@ -5,13 +5,13 @@ Branch `claude/ascendant-announce-1222`, from `claude/ascendant-harvest-1222` a5
 ## HANDOFF (kept current)
 
 - **Done, both asks.** A: research can be queued (rules, saves, panel, top bar). B: announcement panels (one component, a table of
-  events, a setting). Tests: `tests/test_research_queue.gd` (14), `tests/test_herald.gd` (19). Full suite: see "Suite" below.
+  events, a setting). Tests: `tests/test_research_queue.gd` (14), `tests/test_herald.gd` (19). Full suite 2,683 green (see "Suite").
 - **No rule number changed.** Research was never lost in this game, so the queue changes no pace for people or the computer. The
   harvest lane was told; its benches stay valid.
 - **To see it:** New game with Paths on. Research (top bar) > Research this on a card, then **Queue** on others; the top bar reads
   "then: X". End turns: when a project is done a panel comes up in the middle of the screen, after the marches have played.
   The Oath of the Forge: Crown, research Drillyard and Market Charters, then swear the Oath of the Forge (about turn 9 at the
-  capital's 5 a turn). Settings > Announcements: All / Major only / Off.
+  capital's 5 a turn). Settings > Announcements (right-hand column): All / Major only / Off.
 - **Pictures:** `tools/shots/announce_shots.gd` makes them (header says how, and what is staged).
 - **Next, if this session stops:** (1) merge with the other lanes (see "Merging"); (2) the commanders lane's names into the
   "commander slain" panel (one field, `Herald._commander_lost`); (3) For Alex 3 and 5 if he says yes.
@@ -127,4 +127,7 @@ research pool so the Oath falls on turn 3; pictures 6 and 7 are four made-up eve
 
 ## Suite
 
-(filled in below as runs finish)
+- Head with the code (the commit before this log line): **2,683 passed, 0 failed, 245 of 245 files, 0 script errors** (`tools/test_parallel.sh`, Godot 4.5.1);
+  `tools/compile_check.gd`: 685 scripts, 0 failed. Baseline was 2,650; the 33 new tests are this lane's.
+- The run before it failed 2 (`test_screens_fit`): the new Settings row made the settings panel too tall at 1280x720. The row moved
+  to the right-hand column (under the battle settings) and the run above is the one after that.
