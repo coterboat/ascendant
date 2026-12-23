@@ -228,7 +228,20 @@ panels), `claude/ascendant-provdef-1222` (a65e7db: province levies) and `claude/
 - The research queue's forecast (`Forecast.research_plan`) now adds up the game's pace; `tests/test_pace.gd` holds it.
 - The bench in this log plays **without** province defense (that lane's bench switch is `ASCENDANT_DEFENSE=1`), so the pace's numbers
   are the pace's alone. New games in the app have both.
-- Not merged, because not pushed when this was written: the harvest lane's healing, fort wait and upkeep, and the maps lane.
+- **Not merged: what those lanes pushed afterwards.** By the end of this run harvest had 19 new commits (healing, the fort wait,
+  upkeep), commanders 21, province defense 12, announce 5, and two lanes had started (`claude/ascendant-neutrals-1222`,
+  `claude/ascendant-techtree-1222`). A trial merge of the four conflicts in 14 files, several of them between those lanes rather
+  than with this one (`rules/game_state.gd`, `rules/fog_rules.gd`, `rules/save_game.gd`, `rules/turn_resolver.gd`, `ai/ai_player.gd`,
+  `tools/autoplay/simulator.gd`, `tools/faction_audit.gd`, `ui/game_screen.gd`, `ui/new_game_screen.gd`, `ui/path_view.gd`,
+  `ui/chronicle/chronicle_model.gd`). That is one integration job for whoever brings the evening together, not a fifth copy of it
+  here; and this lane's bench would not describe the result anyway (upkeep changes gold).
+- **For whoever merges:** the pace touches other code in exactly two calls. A new caller of `AscensionRules.node_cost` passes the
+  pace of the state it reads (`state.pace`), and so does a new caller of `SiegeRules.recruit_limit`; a screen with no state passes
+  `PaceData.shown`. A new kind of research node needs a price in every row of `data/pace.gd`
+  (`tests/test_pace.gd::test_every_pace_prices_every_node_and_fort` fails until it has one; unpriced, it costs its own cost at
+  every pace). A new game flag goes beside `pace` in the same five places province defense's did.
+- **The tech-tree lane started from this branch at d6ad72c,** when Standard still had the fort limit (5 / 3 / 2). Its baseline is of
+  that Standard. Today's Standard has Quick's forts.
 
 ## Found on the way
 
