@@ -249,6 +249,30 @@ func test_a_prize_taken_and_any_new_event_is_a_row_of_data() -> void:
 	panel.free()
 
 
+func test_landmarks_found_and_great_hosts_broken() -> void:
+	# the neutrals lane's events (rules/neutral_rules.gd on claude/ascendant-neutrals-1222), read by their numbers alone
+	var s := _state()
+	var found := _event("landmark_found", ["rivermarch"], [CROWN], {"landmark": "ledger", "name": "a hold's ledger", "how": "battle", "research": 10, "turn": 3})
+	var mine := _one(s, CROWN, found)
+	assert_eq(String(mine.title), "You found a hold's ledger")
+	assert_eq(mine.lines, ["Found at Rivermarch, after the battle there.", "It gives you 10 research, once."])
+	assert_eq([String(mine.tier), String(mine.action)], ["major", "map"])
+	var theirs := _one(s, CLANS, found)
+	assert_eq(String(theirs.title), "The Aurel Crown found a hold's ledger")
+	assert_eq(theirs.lines, ["Found at Rivermarch, after the battle there."], "what it paid them is not a second line")
+	assert_eq(String(theirs.tier), "minor")
+	assert_eq(String(mine.picture), "", "no painting is installed yet: the medallion stands in")
+	assert_eq(Herald.LANDMARK_ART % "ledger", "res://assets/ui/landmarks/ledger.webp", "where an accepted one goes")
+	var great := _event("host_broken", ["rivermarch"], [CLANS], {"host": "barrow_watch", "name": "the Barrow Watch", "tier": 4, "strongbox": 30, "spoils": true})
+	assert_eq(String(_one(s, CLANS, great).title), "You broke the Barrow Watch")
+	assert_eq(_one(s, CLANS, great).lines, ["Its strongbox paid you 30 gold."])
+	assert_eq(String(_one(s, CROWN, great).title), "The Thornmane Clans broke the Barrow Watch")
+	var lesser := _event("host_broken", ["rivermarch"], [CLANS], {"host": "x", "name": "the Ford Guard", "tier": 3, "strongbox": 10})
+	assert_eq(_one(s, CLANS, lesser), {}, "a lesser host is a headline in the Chronicle, not a panel")
+	for quiet in ["host_grew", "landmark_rested", "hold_mended"]:
+		assert_eq(_one(s, CROWN, _event(quiet, ["rivermarch"], [CROWN], {"name": "x"})), {}, "%s is a line at most" % quiet)
+
+
 func test_a_commander_that_fell_with_its_army() -> void:
 	var s := _state()
 	var before := s.deep_copy([])
