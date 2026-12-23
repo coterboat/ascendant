@@ -308,17 +308,13 @@ func _magic_column(col: Dictionary) -> VBoxContainer:
 
 func _fill_magic_sidebar() -> void:
 	var s := PathView.sidebar(state, viewer_fid, orders, true, carried_research())
-	_heading(sidebar, "Research per turn", "research_points")
-	var rate := _label(sidebar, String(s.rate_text), 17, UiPalette.TEXT_PRIMARY)
+	_heading(sidebar, "Research", "research_points")  # 12-22 (too much text): one line each, the rest on hover, as on the path's tab
+	var rate := _label(sidebar, String(s.rate_glance), 17, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
 	_bd(rate, s.rate)
-	var pool := _label(sidebar, String(s.pool_text), 16, UiPalette.TEXT_PRIMARY)
-	pool.name = "PoolLabel"
-	_bd(pool, s.progress)
-	var target := _label(sidebar, String(s.target_text), 14, UiPalette.TEXT_SECONDARY)
+	var target := _label(sidebar, String(s.target_glance) if not String(s.target_glance).is_empty() else "Nothing chosen", 15, UiPalette.TEXT_SECONDARY)
 	target.name = "TargetText"
-	target.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bd(target, s.progress)
+	_bd(target, _with_words(s.progress, String(s.target_text)))
 	if bool(s.complete):
 		var sold := _label(sidebar, "Nothing is left to research: each turn your research is sold for gold.", 15, UiPalette.GILT)
 		sold.name = "SoldLabel"
@@ -531,30 +527,18 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var cost_row := HBoxContainer.new()  # "10" beside the research flask: the cost, said once
-		cost_row.name = "CostRow"
-		cost_row.add_theme_constant_override("separation", 3)
-		cost_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var flask := TextureRect.new()
-		flask.texture = UiIcons.icon("research", 16)
-		flask.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		flask.modulate = UiPalette.TEXT_SECONDARY
-		flask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cost_row.add_child(flask)
-		var cost_label := _label(cost_row, str(int(c.cost)), 15, UiPalette.TEXT_PRIMARY)
-		cost_label.name = "Cost"
-		cost_label.set_meta("breakdown", PathView.cost_breakdown(nid))
-		cost_label.tooltip_text = TooltipText.from_breakdown(PathView.cost_breakdown(nid))
-		CodexLink.attach(cost_label, "research", codex_requested.emit)
-		top.add_child(cost_row)
+		top.add_child(_cost_chip(nid, int(c.cost)))
 	else:
 		var kind_label := _label(top, kind, 15, UiPalette.TEXT_SECONDARY)
 		kind_label.name = "Kind"
 		kind_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		kind_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(_cost_chip(nid, int(c.cost)))  # 12-22: an arcana card says its cost once too, here, and has no line for it
 	var effect := _label(box, String(c.get("short", c.effect)) if glance else String(c.effect), 14, UiPalette.TEXT_SECONDARY)
 	effect.name = "Effect"
 	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not glance:
+		effect.max_lines_visible = 2  # 12-22: two rows on an arcana card too; the whole of it is the hover
 	if glance:
 		# two rows at most, the rest behind "…" and on hover. A trimmed label asks for no height of its own, so it is given the rows it
 		# needs at the card's text width.
@@ -585,13 +569,6 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 		why.set_meta("breakdown", c.breakdown)
 		why.tooltip_text = TooltipText.from_breakdown(c.breakdown)
 		CodexLink.attach(why, "fork", codex_requested.emit)
-	if not glance:  # a path card's cost is on its state line
-		var number := _label(box, String(c.number_text), 14, UiPalette.TEXT_PRIMARY)
-		number.name = "Numbers"
-		number.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		number.set_meta("breakdown", c.breakdown)
-		number.tooltip_text = TooltipText.from_breakdown(c.breakdown)
-		CodexLink.attach(number, String(c.breakdown.get("codex", "research")), codex_requested.emit)
 	if not String(c.get("delay_line", "")).is_empty():  # M5-8 (§4, §11.2): what researching this first does to your transformation
 		var delay: Dictionary = c.delay
 		var d := _label(box, String(c.delay_line), 13, UiPalette.GILT if int(delay.delay) > 0 else UiPalette.TEXT_SECONDARY)
@@ -622,8 +599,28 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	return panel
 
 
+## "10" beside the research flask: a card's cost, said once, with the breakdown of where the number comes from.
+func _cost_chip(nid: String, cost: int) -> HBoxContainer:
+	var cost_row := HBoxContainer.new()
+	cost_row.name = "CostRow"
+	cost_row.add_theme_constant_override("separation", 3)
+	cost_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var flask := TextureRect.new()
+	flask.texture = UiIcons.icon("research", 16)
+	flask.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	flask.modulate = UiPalette.TEXT_SECONDARY
+	flask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cost_row.add_child(flask)
+	var cost_label := _label(cost_row, str(cost), 15, UiPalette.TEXT_PRIMARY)
+	cost_label.name = "Cost"
+	cost_label.set_meta("breakdown", PathView.cost_breakdown(nid))
+	cost_label.tooltip_text = TooltipText.from_breakdown(PathView.cost_breakdown(nid))
+	CodexLink.attach(cost_label, "research", codex_requested.emit)
+	return cost_row
+
+
 const TRANSFORMATION_ART_H := 104.0
-const OATH_ART_H := 72.0
+const OATH_ART_H := 92.0
 const NODE_ART := Vector2(52, 52)
 const CARD_TEXT_W := 228.0  # a card's text width in the four-column tree
 
@@ -748,14 +745,12 @@ func _card_button(c: Dictionary) -> Button:
 
 func _fill_sidebar(own: bool) -> void:
 	var s := PathView.sidebar(state, showing_fid, orders if own else [], own, carried_research() if own else "")
-	_heading(sidebar, "Research per turn", "research_points")
-	var rate := _label(sidebar, String(s.rate_text), 18, UiPalette.TEXT_PRIMARY)
+	# 12-22 (too much text): the sidebar is a glance too. One line for the pace and the pool, one for when the project is done, one
+	# for each road; where each number comes from and the full forecast are on hover, as on the cards.
+	_heading(sidebar, "Research", "research_points")
+	var rate := _label(sidebar, String(s.rate_glance), 18, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
 	_bd(rate, s.rate)
-	# "Crownkeep 5, 4 other provinces 4", or "Crownkeep 5" alone (#281); a line of its own, so a capital named "the ..." starts with a capital
-	var short := _label(sidebar, RulerRules._cap(String(AscensionRules.research_rate(state, showing_fid).short)), 14, UiPalette.TEXT_SECONDARY)
-	short.name = "RateParts"
-	_bd(short, s.rate)
 	if not own:
 		sidebar.add_child(HSeparator.new())
 		_heading(sidebar, "Their Oath", "oath")
@@ -775,9 +770,6 @@ func _fill_sidebar(own: bool) -> void:
 		secret.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_tip(secret, "Research targets are private", RulesCodex.text("research_order"), "research_order")
 		return
-	var pool := _label(sidebar, String(s.pool_text), 17, UiPalette.TEXT_PRIMARY)
-	pool.name = "PoolLabel"
-	_bd(pool, s.progress)
 	sidebar.add_child(HSeparator.new())
 	_heading(sidebar, "Researching", "research")
 	if String(s.target).is_empty():
@@ -798,18 +790,16 @@ func _fill_sidebar(own: bool) -> void:
 		bar.custom_minimum_size = Vector2(0, 14)
 		bar.tooltip_text = TooltipText.from_breakdown(s.progress)
 		sidebar.add_child(bar)
-		var fc := _label(sidebar, String(s.target_text), 14, UiPalette.TEXT_SECONDARY)
+		var fc := _label(sidebar, String(s.target_glance), 15, UiPalette.TEXT_SECONDARY)
 		fc.name = "TargetText"
-		fc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_bd(fc, s.progress)
+		_bd(fc, _with_words(s.progress, String(s.target_text)))
 	_fill_queue()
 	if not s.routes.is_empty():
 		sidebar.add_child(HSeparator.new())
-		_heading(sidebar, "The road to each transformation", "transformation")
+		_heading(sidebar, "Roads", "transformation")
 		for r in s.routes:
-			var l := _label(sidebar, String(r.text), 14, PathView.FORK_COLOURS.get(String(AscensionRules.branch_data(String(r.branch)).get("colour", "")), UiPalette.TEXT_PRIMARY))
+			var l := _label(sidebar, String(r.glance), 15, PathView.FORK_COLOURS.get(String(AscensionRules.branch_data(String(r.branch)).get("colour", "")), UiPalette.TEXT_PRIMARY))
 			l.name = "Route_%s" % String(r.branch)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_bd(l, r.breakdown)
 	sidebar.add_child(HSeparator.new())
 	var sw := _label(sidebar, String(s.sworn_text), 14, UiPalette.TEXT_SECONDARY)
@@ -821,6 +811,14 @@ func _fill_sidebar(own: bool) -> void:
 		var whole := status_label.tooltip_text  # the whole order line (it may end in "..."), then where its numbers come from
 		_bd(status_label, s.progress)
 		status_label.tooltip_text = "%s\n\n%s" % [whole, status_label.tooltip_text]
+
+
+## The breakdown `b` with `words` (the forecast's whole sentence) leading its description: what a glance line's hover says.
+func _with_words(b: Dictionary, words: String) -> Dictionary:
+	var out := b.duplicate(true)
+	if not words.is_empty():
+		out["description"] = ("%s %s" % [words, String(b.get("description", ""))]).strip_edges()
+	return out
 
 
 func _bd(l: Label, b: Dictionary) -> void:

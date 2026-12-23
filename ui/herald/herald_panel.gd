@@ -169,6 +169,9 @@ func _art(it: Dictionary) -> Control:
 		var art := PathArt.pick(node, String(it.get("faction", "")))
 		if art.texture != null:
 			return PathArt.rect(art.texture, NODE_ART_SIZE, String(art.kind) == "unit")
+	var own_picture := Art.texture(String(it.get("picture", ""))) if not String(it.get("picture", "")).is_empty() else null
+	if own_picture != null:  # the event's own painting (a landmark)
+		return PathArt.rect(own_picture, NODE_ART_SIZE)
 	var portrait: Dictionary = it.get("portrait", {})
 	if portrait.has("unit"):
 		return Art.portrait_card(String(portrait.unit), PORTRAIT_SIZE, String(portrait.get("faction", "")))

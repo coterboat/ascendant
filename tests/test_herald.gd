@@ -216,6 +216,37 @@ func test_a_rivals_greater_working_and_the_land_win() -> void:
 	assert_eq(String(own[0].title), "You are close to a win by land")
 
 
+func test_a_prize_taken_and_any_new_event_is_a_row_of_data() -> void:
+	# the neutrals lane's public event (NeutralRules.prize_event), read by its numbers alone: inert until that lane is merged
+	var s := _state()
+	var e := _event("prize_taken", ["rivermarch"], [CLANS], {"prize": "noonmark", "name": "the Sun-Nail", "gold": 4, "research": 2, "first": true, "guard": true, "turn": 3})
+	var seen := _one(s, CROWN, e)
+	assert_eq(String(seen.title), "The Sun-Nail falls to the Thornmane Clans")
+	assert_eq(seen.lines, ["It pays them 4 gold and 2 research a turn."])
+	assert_eq([String(seen.tier), String(seen.action), String(seen.province)], ["major", "map", "rivermarch"])
+	var mine := _one(s, CLANS, e)
+	assert_eq(String(mine.title), "The Sun-Nail is yours")
+	assert_eq(mine.lines, ["It pays you 4 gold and 2 research a turn."])
+	var lost := _one(s, CROWN, _event("prize_taken", ["rivermarch"], [CLANS, CROWN], {"name": "the Sun-Nail", "gold": 4}))
+	assert_eq(String(lost.title), "The Sun-Nail is lost")
+	assert_eq(lost.lines, ["The Thornmane Clans took it at Rivermarch."])
+	assert_eq(_one(s, CROWN, _event("hold_mended", ["rivermarch"], [], {"kind": "den"})), {}, "a garrison mending is the Chronicle's")
+	# a landmark found or taken would be one row: its words from the event's own numbers ({n_name}), its picture named by the event
+	var rules: Array = Herald.RULES
+	var row := ["landmark_found", "you", "minor", 52, "good", "province_taken", "", "{n_name} discovered", "{n_gives}", "", "map"]
+	assert_eq(row.size(), (rules[0] as Array).size(), "a row is eleven cells")
+	var f := Herald.fields(_event("landmark_found", ["rivermarch"], [CROWN], {"name": "the Glass Orchard", "gives": "Your mages learn faster here.",
+		"picture": "res://assets/ui/paths/path_kingdom.webp"}), "you", {"state": s, "viewer": CROWN, "turn": 3, "events": [], "before": null})
+	assert_eq(Herald._fill(String(row[7]), f), "the Glass Orchard discovered")
+	assert_eq(Herald._fill(String(row[8]), f), "Your mages learn faster here.")
+	assert_eq(String(f.picture), "res://assets/ui/paths/path_kingdom.webp")
+	assert_eq(Herald.variant(_event("landmark_found", [], [CLANS, CROWN], {}), {"state": s, "viewer": CROWN}), "lost")
+	var panel := HeraldPanel.new()
+	panel.present([{"id": "l", "title": "T", "lines": ["L"], "image": "province_taken", "kind": "land", "picture": String(f.picture)}])
+	assert_eq(String(panel.art_slot.get_child(0).name), "Picture", "the event's own painting is the panel's picture")
+	panel.free()
+
+
 func test_a_commander_that_fell_with_its_army() -> void:
 	var s := _state()
 	var before := s.deep_copy([])

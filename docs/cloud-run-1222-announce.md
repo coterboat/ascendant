@@ -116,8 +116,15 @@ concept art." Done from art that exists; **nothing generated, 0 of the 80 credit
   line ("Done turn 4", "Needs Drillyard", "Closed"). The kind, the full effect with today's numbers and why a node is closed are
   on hover and behind "What it brings". The two paragraphs at the foot: the help text is the hover of a "?" button (a click opens
   the codex), the order line is one row with the whole of it on hover.
-- **Not cut:** the sidebar (the "Researching" paragraph and the two road lines are still wordy) and the Magic tab's cards. Say
-  the word and they get the same treatment.
+- **The sidebar and the Magic tab are cut too** (second pass): the sidebar is "5 a turn · 0 saved", the project with its bar and
+  "Done turn 2, in 2 turns", the queue, and one line a road ("Living Iron: 70 to go · 14 turns"); the forecast's sentence and every
+  sum are on hover. An arcana card says its cost once beside its name and caps its effect at two rows.
+- **Oath pictures recut** wider (head and shoulders, the strip 92 px tall); the Oath of Blood is now a closer cut of the red figure
+  of the transformations sheet, so all four Clans pictures share a ground.
+- **A prize taken** (the neutrals lane's `prize_taken`) has its panel: "The Sun-Nail falls to the Thornmane Clans / It pays them 4
+  gold and 2 research a turn." It reads the event's own numbers, so it does nothing until that lane is merged. Any new event is
+  now one row of `Herald.RULES`: `{n_<key>}` is the event's own number or word, `{taker}`/`{loser}` the factions, and a
+  `picture` (a `res://` image) in its numbers is shown in place of the medallion: a landmark found or taken needs no code.
 
 | node | picture |
 |---|---|
@@ -159,8 +166,8 @@ research pool so the Oath falls on turn 3; pictures 6 and 7 are four made-up eve
 | `6_several_capital.jpg` | 1 of 4, Skip the rest (3), Show me | staged events |
 | `7_several_ruler.jpg` | 2 of 4, the ruler's portrait | staged events; nothing animates: the panel appears, it does not unfurl |
 
-| `8_research_kingdom_before_after.jpg` | the Crown's research screen, before and after | the Oath strips crop the figure at the chest; the sidebar is still a column of text |
-| `8_research_beasts_before_after.jpg` | the Clans' | Raiding Parties wears the crest (the gap); the Oath of Blood's white background stands out from the other three |
+| `8_research_kingdom_before_after.jpg` | the Crown's research screen, before and after | the Candlewake picture below predates the second pass (sidebar cut, Oath recut) |
+| `8_research_beasts_before_after.jpg` | the Clans' | Raiding Parties wears the crest (the gap) |
 | `8_research_candlewake_before_after.jpg` | the Candlewake's, on a scratch merge with the art lane | portraits, not scenes, so the two sides differ only by colour at a glance |
 | `9_research_candlewake_gaps_today.jpg` | the Candlewake's on this branch alone | no pictures until the art lane merges |
 

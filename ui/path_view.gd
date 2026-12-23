@@ -247,6 +247,8 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 		"progress": {}, "target": "", "target_name": "", "cost": 0, "forecast": {}, "target_text": "", "routes": [],
 		"people": AscensionRules.people_name(state, fid), "sworn_text": sworn_text(state, fid, own),
 		"complete": AscensionRules.all_complete(state, fid), "carried": ""}  # M5-5: the arcana too, in a magic game
+	out["rate_glance"] = "%d a turn" % int(rate.total)
+	out["target_glance"] = ""
 	if not own:
 		return out
 	var view := view_state(state, fid, orders)
@@ -260,6 +262,7 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	var pool := AscensionRules.research_points(view, fid)
 	out.pool = pool
 	out.pool_text = "Research saved: %d" % pool
+	out.rate_glance = "%d a turn · %d saved" % [int(rate.total), pool]
 	out.progress = Breakdown.research_progress(state, fid, orders)
 	out.forecast = fc
 	out.target = String(fc.get("target", ""))
@@ -267,6 +270,8 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.cost = int(fc.get("cost", 0))
 	out.target_text = String(fc.get("text", ""))
 	out.carried = String(fc.target) if auto else ""
+	if not String(out.target).is_empty() and bool(fc.get("ok", false)):
+		out.target_glance = "Never at this pace" if int(fc.eta) < 0 else ("Done this turn" if int(fc.eta) == 1 else "Done turn %d, in %d turns" % [int(fc.done_turn), int(fc.eta)])
 	if auto:
 		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
 			String(fc.name), out.target_text]
@@ -298,6 +303,7 @@ static func route(state: GameState, fid: String, side: String) -> Dictionary:
 	var desc := "Everything still to research to become %s, as the board stands now: %s. Capturing or losing a province changes the pace by %d a turn, so this is a guide." % [
 		AscensionRules.branch_ref(side), when, int(PathData.RESEARCH.province)]
 	return {"branch": side, "text": text, "eta": turns, "to_go": to_go,
+		"glance": "%s: %d to go · %s" % [name, to_go, "never" if turns < 0 else eta_short(turns)],
 		"breakdown": {"title": "The road to %s" % AscensionRules.branch_ref(side), "description": desc, "lines": lines,
 			"total_label": "Research still to go", "total": to_go, "codex": "transformation"}}
 

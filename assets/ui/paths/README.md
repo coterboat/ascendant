@@ -13,8 +13,8 @@ a node with no file here falls back to a unit portrait, a codex plate or the fac
 | `beasts_thorn_wild.webp` | `thornmane/thornmane_transformations.jpg`, the left figure |
 | `beasts_blood_pact.webp` | `thornmane/thornmane_transformations.jpg`, the right figure |
 | `beasts_oath_grove.webp` | `thornmane/thornmane_leader.jpg` |
-| `beasts_oath_blood.webp` | `thornmane/thornmane_bloodgod.jpg`, the right figure |
+| `beasts_oath_blood.webp` | `thornmane/thornmane_transformations.jpg`, the right figure, closer |
 | `path_kingdom.webp` | `crown/celestial_transformation_ex2.jpg` (right half) beside `crown/black_armuy.jpg` |
 | `path_beasts.webp` | `thornmane/thornmane_transformations.jpg`, a strip across both figures |
 
-Transformations 480x270, Oaths 480x200, headers 1200x300, webp q88. To change a cut, crop again from the same source.
+Transformations 480x270, Oaths 480x173, headers 1200x300, webp q88. To change a cut, crop again from the same source.
