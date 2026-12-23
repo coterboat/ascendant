@@ -62,9 +62,9 @@ const KINDS := {
 			"line": "The Crown's master of roads and wagons. His army mends on the march, wherever it rests a turn."},
 	],
 	"beasts": [
-		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 15, "trait": "Berserk",
+		{"id": "fang_sworn", "name": "Fang-Sworn", "hp": 20, "attack": 13, "defense": 5, "morale": 10, "cost": 20, "trait": "Berserk",
 			"line": "A champion sworn to the blood of the Fang. Cheap, loud, and enough to keep a warband together."},
-		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 40, "trait": LICK_WOUNDS,
+		{"id": "packmother", "name": "Packmother", "hp": 28, "attack": 13, "defense": 9, "morale": 12, "cost": 45, "trait": LICK_WOUNDS,
 			"line": "She feeds the pack from what it kills. An army that wins under her is whole again sooner."},
 	],
 	"candlewake": [
@@ -77,7 +77,10 @@ const KINDS := {
 ## What the commander each faction already has costs in a game with hired commanders, where it differs from FactionData's price
 ## (OfficerRules.setup). The 12-22 bench: at 35 the Knight Captain, whose Inspire doubles a leader's morale, won the Crown 62% of
 ## its duels and the Clans fell to 21% of games of three; so the Captain is dearer and the Clans' leaders cheaper.
-const OLD_COSTS := {"knight_captain": 45, "warchief": 30}
+## 12-23: with resting and the Pack Feeds in the build the cheap Clans commanders of that first pass (Warchief 30, Fang-Sworn 15,
+## Packmother 40) won the Clans 63-67% of their duels, so they are back at their design prices: on Twin Isle, 60 duels a pair, Crown v
+## Clans 51% for the Crown, Crown v Candlewake 52%, Clans v Candlewake 60% for the Clans (each about 12 points either way).
+const OLD_COSTS := {"knight_captain": 45}
 ## Caster commanders (12-23, docs/cloud-run-1222-commanders-casters.md; Alex: "spellcaster specific commanders ... the better
 ## spellcaster they are, the better those spells are"). Only a game with GameState.casters (which needs hired commanders and magic)
 ## has them. One a people: it casts its people's researched battle spells every round and its rituals, exactly as a mage does

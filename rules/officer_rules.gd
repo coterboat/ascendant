@@ -428,13 +428,13 @@ static func armies_command(state: GameState, armies: Array) -> Dictionary:
 	return {"units": units, "command": command, "leaders": leaders, "morale": overstretch_of(units, command)}
 
 
-## "Leads 4/6" for an army on its own; with more units than command, "Leads 9/6: 3 over, no penalty yet" or
-## "Leads 14/6: 8 over, -2 morale in battle". "" when the rule is off.
+## "Leads 4/6 units" for an army on its own; with more units than command, "Leads 7/6 units: 1 over, no penalty yet" or
+## "Leads 14/6 units: 8 over, -4 morale in battle". "" when the rule is off.
 static func leads_text(state: GameState, army: Army, ruler_army: Army = null) -> String:
 	var c := armies_command(state, [army, ruler_army] if ruler_army != null else [army])
 	if c.is_empty():
 		return ""
-	var head := "%s %d/%d" % ["Leads" if int(c.leaders) > 0 else "Unled, commands", int(c.units), int(c.command)]
+	var head := "%s %d/%d units" % ["Leads" if int(c.leaders) > 0 else "Unled, commands", int(c.units), int(c.command)]  # "units": the card's Fighters count has the leader in it, this has not
 	var over := int(c.units) - int(c.command)
 	if over <= 0:
 		return head

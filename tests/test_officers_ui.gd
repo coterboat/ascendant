@@ -100,7 +100,7 @@ func test_the_army_card_says_who_leads() -> void:
 	map.select_army(a.id)
 	var line := _find(map.details, "ArmyLeader") as Label
 	assert_true(line != null)
-	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6" % a.commander.given_name)
+	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6 units" % a.commander.given_name)
 	assert_true(line.tooltip_text.contains("Every 2 units beyond"))
 	assert_true(line.tooltip_text.contains("+2 morale while it stands"))
 	var ruler := RulerRules.ruler_army(s, CROWN)
@@ -109,7 +109,7 @@ func test_the_army_card_says_who_leads() -> void:
 	map.set_state(s, CROWN)
 	map.select_army(unled.id)
 	var none := _find(map.details, "ArmyLeader") as Label
-	assert_eq(none.text, "No commander · Unled, commands 2/4")
+	assert_eq(none.text, "No commander · Unled, commands 2/4 units")
 	assert_true(none.tooltip_text.contains("moves and fights as any army does"))
 	ruler.location = home
 	map.set_state(s, CROWN)
@@ -118,7 +118,7 @@ func test_the_army_card_says_who_leads() -> void:
 	assert_eq(king.text, "Leads the Crown's 3rd", "the ruler stands with an army nobody leads, so it leads it")
 	assert_true(king.tooltip_text.contains("they part"), king.tooltip_text)
 	map.select_army(unled.id)
-	assert_eq((_find(map.details, "ArmyLeader") as Label).text, "Led by %s · Leads 2/10" % RulerRules.current_name(s, CROWN))
+	assert_eq((_find(map.details, "ArmyLeader") as Label).text, "Led by %s · Leads 2/10 units" % RulerRules.current_name(s, CROWN))
 	map.free()
 	# and nothing in the game as it was
 	var plain := _game(false)
@@ -262,7 +262,7 @@ func test_the_hire_row_says_where_a_hire_goes_and_the_codex_quotes_this_games_pr
 	two.free()
 	RulesCodex.shown_officers = true
 	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 36"), RulesCodex.text("mandate_muster_grounds"))
-	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Warchief 24"))
+	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Warchief 28"), "the Warchief costs what it always did")
 	RulesCodex.shown_officers = false
 	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 28"))
 
@@ -284,7 +284,7 @@ func test_an_ordered_merge_is_one_army_at_once_and_marches_this_turn() -> void:
 	var rows: Array = ArmyRoster.rows(board, CROWN, map.orders).filter(func(r): return r.province_id == "crownkeep")
 	assert_eq(rows.size(), 1, "one row in the Armies panel")
 	assert_eq(int(rows[0].fighters), 9, "eight units and the Captain")
-	assert_true(String(rows[0].leader).contains("Leads 8/6: 2 over, -1 morale in battle"), String(rows[0].leader))
+	assert_true(String(rows[0].leader).contains("Leads 8/6 units: 2 over, -1 morale in battle"), String(rows[0].leader))
 	# it marches this turn, with everyone, in one order
 	var to: String = s.find_province("crownkeep").neighbors[0]
 	assert_eq(map.orders.queue_move(a.id, to), "")
@@ -316,7 +316,7 @@ func test_the_computer_splits_a_stack_to_a_waiting_commander() -> void:
 	var big := Kit.crown(s)
 	for i in 9:
 		big.units.append(Unit.new(s.find_faction(CROWN).unit_types[0], CROWN))
-	assert_eq(OfficerRules.leads_text(s, big), "Leads 12/6: 6 over, -3 morale in battle")
+	assert_eq(OfficerRules.leads_text(s, big), "Leads 12/6 units: 6 over, -3 morale in battle")
 	var spare := Kit.army(s, CROWN, big.location, [], "knight_captain")
 	s.find_faction(CROWN).gold = 0
 	var orders := AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5))

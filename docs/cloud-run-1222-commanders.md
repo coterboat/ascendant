@@ -235,6 +235,22 @@ changed no rule here; I sent the playnotes lane the functions to build drag-and-
 **Casters:** the three caster commanders are built behind their own box, unticked (`docs/cloud-run-1222-commanders-casters.md`,
 its first paragraph says what is and is not built). The four new spells are not.
 
+**The Clans' commander prices, retuned (12-23).** With resting and the harvest lane's Pack Feeds in the build, the cheap Clans
+commanders of my first pass (Warchief 30, Fang-Sworn 15, Packmother 40) won the Clans 63-67% of their duels; the integration lane's
+row on the play branch said the same (64%), with or without the Pack. They are back at their design prices: **Warchief 35,
+Fang-Sworn 20, Packmother 45** (the Knight Captain stays 45, the Lord Marshal 50). Rows in
+`docs/bench-1222/commanders/stage3-clans-prices/`, on this head with harvest 339e24e merged:
+
+| | Crown v Clans | Crown v Candlewake | Clans v Candlewake | Noonfork threes, 30 games: Crown / Clans / Candlewake |
+|---|---|---|---|---|
+| Twin Isle duels, 60 a pair (about 12 points either way) | Crown 51% | Crown 52% | Clans 60% | 36.7 / 30.0 / 33.3 (about 17 either way) |
+
+Two duels are inside 40-60 and the third sits on the edge (35 of 58 decisive games). I did not take the further step of a dearer
+Warchief: it would chase one point of a number that is 12 wide, and the Clans have no room to give in games of three. 0 problems.
+
+**Unit count wording:** the army card's "Leads 6/6" sat beside "Fighters: 7" and read like a miscount, so it now says "Leads 6/6
+units" (fighters count the leader; command counts units).
+
 **The computer and command size (12-23).** The trace showed the rule did not shape the computer: largest armies of 31 to 53 units,
 one Candlewake host of 160, under leaders who command 6 to 10. The 160 is not raised dead: it is 152 bought Combwardens, 62 of
 them recruited into one army at the capital 8 a turn, then gathered with 18 other bands on turn 28 by the Candlewake computer's own
