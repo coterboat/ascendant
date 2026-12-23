@@ -68,6 +68,12 @@ class Fixed extends Node:
 
 ## --battle: a saved game with battles (tests/fixtures/saves/newcomer5_turn22.json), shown in `faction`'s look whoever plays it: the
 ## battle report and the battle being watched (the Simple view).
+## A wait counted in frames: after a save is loaded the game may hold the clock still, and a timer would never ring.
+func _beat(seconds: float) -> void:
+	for frame in maxi(1, int(seconds * 20.0)):
+		await process_frame
+
+
 func _battle() -> void:
 	await process_frame
 	BattleFx.save_settings({"view": "simple"}, GameSettings.default_path)
@@ -76,18 +82,25 @@ func _battle() -> void:
 	root.add_child(game)
 	var save: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/saves/newcomer5_turn22.json"))
 	print("load: '", game.load_game(save), "'")
-	while not BattleStage3D.land_ready():
+	for frame in 900:
 		await process_frame
-	await create_timer(4.0).timeout
+		if BattleStage3D.land_ready():
+			break
+	print("land ready: ", BattleStage3D.land_ready())
+	for frame in 120:
+		await process_frame
+	print("step: settled")
 	if game.handoff.visible:
 		game.handoff.ready_button.pressed.emit()
+	print("step: cover")
 	game.close_report()
+	print("step: report closed")
 	var events: Array = game.session.battle_events()
 	for tries in 6:
 		if not events.is_empty():
 			break
 		game.end_turn()
-		await create_timer(8.0).timeout
+		await _beat(8.0)
 		game.close_report()
 		events = game.session.battle_events()
 	print("battles: ", events.size())
@@ -99,16 +112,21 @@ func _battle() -> void:
 		if not only.is_empty() and only != state:
 			continue
 		FactionSkin.set_enabled(state == "on")
-		await create_timer(0.5).timeout
+		await _beat(0.5)
 		if events.is_empty():
 			break
 		game.open_battle_report(events[0])
-		await _shot("7_battle_report", state)
+		await _beat(1.5)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out.path_join("%s_7_battle_report_%s.png" % [faction, state]))
+		print("shot ", faction, " 7_battle_report ", state)
 		print("watch: '", game.watch_battle(events[0]), "'")
-		await create_timer(5.0).timeout
-		await _shot("8_battle_watch", state)
+		await _beat(5.0)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out.path_join("%s_8_battle_watch_%s.png" % [faction, state]))
+		print("shot ", faction, " 8_battle_watch ", state)
 		game.battle_host.close()
-		await create_timer(0.5).timeout
+		await _beat(0.5)
 	quit()
 
 

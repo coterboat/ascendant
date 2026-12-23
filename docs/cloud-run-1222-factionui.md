@@ -4,19 +4,40 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is fd18ce4 (round two and its picture tools), on top of a merge of `claude/ascendant-harvest-1222` a52f85e; only this log and the pictures come after it.
-- **Suite:** **2,661 passed, 0 failed (all 244 files)** on fd18ce4 with `tools/test_parallel.sh` on a clean worktree (the merged base is 2,650; this lane adds 11 tests, one of which runs the 51-check live probe). Compile check: 685 scripts, 0 failed.
-- **Round two is built** (the director's note of 00:17: "push them further, make them really pop and feel unique"): each look has its
-  own text palette, so a face may be light; a display font per look; a trim on the top bar's plaques; an emblem on the end-turn seal;
-  tooltips, sliders and drop-down lists dressed; the Crown also built the other way round as a comparison. `claude/ascendant-harvest-1222`
-  (a52f85e) is merged in.
-- **Not done in round two:** panel motion (unroll, thump, gutter) and a cursor: not started. The battle viewer was not pictured (it takes
-  the look from the same layer; nobody has looked). Faction words: out of scope as told.
-- **Unverified:** everything round one listed (press sounds unheard, no real graphics card, no whole game played in a look), and for round
-  two: text drawn by a screen's own `_draw` code (a handful of places: battle cards, number badges, the wall bar's segments) is not
-  re-inked, so on a light face it may be pale; I saw the wall bar's pale segments on the Clans' bone card and nothing worse, but I only
-  looked at six screens per faction.
-- **Tools:** as round one, plus `tools/shots/skin_triptychs.py` (today / round one / round two) and `skin_shots.gd --trial=ROW`.
+- **Head:** the last code commit is a0366ce ("round three"); after it only the picture tools, this log and the pictures.
+- **Suite:** **2,662 passed, 0 failed (all 244 files)** on a0366ce with `tools/test_parallel.sh` on a clean worktree (merged base 2,650;
+  this lane adds 12 tests, one of which runs the 51-check live probe). Compile check 685 scripts, 0 failed (run before round three's last
+  edits; the suite loads every script).
+- **Round three is built** (the director's note of 02:21), in its order:
+  1. **The Candlewake, pushed:** tallow hangs *under* every panel, card and button, outside the box, so it never meets the box's own words;
+     text tags are tallow-pale with dark ink; panels carry a warm glow from their top edge; "selected" is flame amber; a new iron
+     texture replaces the one that read as cobbles; the frame is iron, not lilac. Still dark overall.
+  2. **Pale on pale:** `FactionSkin.ink_here(item, colour)` for anything a screen draws itself. The wall bar, the battle scrubber and
+     legend, the dead chip, the lens chip and legend and the fort glyph now ask it. A test scans every script under `ui/` and fails on
+     any light colour drawn in `_draw` without it, outside twelve named files that draw on a ground of their own (the map, portraits,
+     battle cards).
+  3. **The Clans' Chronicle, calmed:** a button standing on a bone card draws no plaque of its own, only an inked outline.
+- **Not done in round three:**
+  - **The battle viewer is not pictured.** I built the shot (`skin_shots.gd --battle`, a saved late game) and could not get a frame out of
+    it: after the save loads, this box's software renderer takes minutes per hundred frames, with or without the suite running. The
+    battle screens take the look from the same layer and their self-drawn scrubber and legend were patched by reading the code, but
+    **nobody has seen a battle in any look.**
+  - **Panel motion and cursor:** not started, again.
+- **Unverified:** as before (press sounds unheard, no real graphics card, no whole game played), and: the self-drawn sweep was done by
+  reading code and by the test, not by looking at every screen. Forecast, standings, codex, research and the armies panel are built
+  from Labels and Buttons, which the layer inks by itself; I did not open them under a look. The Candlewake's tallow under a button can
+  overlap whatever sits within 9 px below that button.
+- **Tools:** as before, plus `PREFIX=r3_ MID="ROUND TWO" LAST="ROUND THREE" tools/shots/skin_triptychs.py ROUND2_DIR ROUND3_DIR OUT`.
+
+## Round three: pictures (files starting `r3_`)
+
+Today / round two / round three of the same screen. OpenGL fallback: brighter than a real card.
+
+| pictures | what round three shows | what is still wrong |
+|---|---|---|
+| `r3_candlewake_1_map.jpg`, `_2_chronicle`, `_3_report`, `_4_menu`, `_5_settings`, `r3_candlewake_seal.jpg` | the Candlewake with tallow hanging under panels, cards and buttons, pale tallow tags, amber for selected, iron frame, streaked iron face | under buttons the tallow is 9 px and still reads as a beaded fringe more than as drips; under panels (18 px) it reads as wax. The warm glow is too faint to notice on this renderer. The lantern on the seal is still dark against the sea |
+| `r3_beasts_2_chronicle.jpg` and the other four `r3_beasts_*` | the Clans' cards with quiet outlined buttons inside; the wall bar with a dark edge | the filter row above the cards is still seven bone plaques in a row |
+| `r3_kingdom_*` (five and the seal) | the Crown, unchanged by round three but for self-drawn marks | as round two |
 
 ## For other lanes: how your new panel gets the look
 
@@ -24,7 +45,8 @@ Nothing to call. Any Control that enters the tree is dressed by the `Skin` autol
 whose StyleBoxFlat uses `UiPalette.PANEL_BG` / `PANEL_RAISED` / `PANEL_BORDER` / `GILT` (for instance `UiPalette.panel_style()`) is wrapped as
 it arrives, and again if you restyle it. A plain `Button`, tooltip, `HSeparator`, slider or drop-down takes the look from the project theme.
 Text needs nothing either: a Label or Button whose colour is one of `UiPalette`'s is re-inked if the face under it is light. Three things
-do **not** follow: colours you draw yourself in `_draw` (use dark-panel colours only on a box you also draw), a box in a colour that is
+do **not** follow by themselves: colours you draw yourself in `_draw` (wrap each in `FactionSkin.ink_here(self, colour)`; a test fails
+if a script under `ui/` draws a `UiPalette` text colour without it), a box in a colour that is
 not one of the interface's neutrals (it is left alone, and so is the text on it), and a subtree you mark with the meta `skin_off`.
 
 ## For Alex (round two)
@@ -83,6 +105,10 @@ texture against that bound and every ink against it.
 
 Seat 2's colour (cobalt, lightened as the game draws it) is 4.4:1 on today's raised panel and 4.2:1 on the three dark raised faces: the
 one pair under 4.5, and it was under it before. Disabled text is 3.2 to 3.7.
+
+## Round three: generated art
+
+Two more assets, 1.5 credits: `candlewake_iron` again ("a sheet of black wrought iron stained with soot, with faint vertical streaks where melted wax has run and dried, a few scorch marks and dull grey scuffs, no rivets, no cracks, no pattern.", 0.5; the first read as cobbles) and `candlewake_waxstrip` ("a long straight horizontal strip of pale cream melted candle wax, flat along its top edge, with eight wax drips of different lengths hanging down from it like icicles, evenly spread from the left end to the right end.", 1.0 with its cut-out). **19.0 credits in all three rounds, of the 400 allowed.**
 
 ## Round two: generated art
 
