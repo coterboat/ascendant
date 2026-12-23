@@ -950,13 +950,39 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		if not near.is_empty():
 			_capital_short = _ratio_units(recruits, _units(threat), bonus, 1.0) < 1.0
 		return
-	for a in home:
+	var stay: Array = home
+	if host_play.has("spare") and _level != "easy":
+		stay = _enough_home(home, recruits, threat, need, bonus)
+	for a in stay:
 		_hold(a)
+	if stay.size() < home.size():
+		_stats["spared"] = home.size() - stay.size()
+		_note("%s is safe with %s, so %s free to act." % [cap.name, _army_names(stay), "one more army is" if home.size() - stay.size() == 1 else "%d more armies are" % (home.size() - stay.size())])
 	var garrison: Array = recruits + _units(home)
 	if not near.is_empty() and _ratio_units(garrison, _units(threat), bonus, 1.0) < 1.0:
 		_capital_short = true
 	var where := _places_text(near if not near.is_empty() else far)
 	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
+
+
+## 12-23 (docs/cloud-run-1223-ai.md): how the computer uses its spare armies; each word is a change measured on its own.
+##   "spare"  the capital keeps only the armies it needs against enemies two or three moves off (_size_garrison); it used to keep all
+##   "token"  a fort is held by enough armies to hold it, or by none (AISieges.keep_garrisons); it used to keep its weakest army
+## The bench sets it (ASCENDANT_HOST="spare,token", or "off").
+static var host_play: Array = []
+
+
+## The fewest of our armies in the capital, strongest first, that with this turn's `recruits` are `need` times the `threat`; all
+## of them when even that falls short.
+func _enough_home(home: Array, recruits: Array, threat: Array, need: float, bonus: float) -> Array:
+	var by := home.duplicate()
+	by.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
+	var stay := []
+	for a in by:
+		stay.append(a)
+		if _ratio_units(recruits + _units(stay), _units(threat), bonus, 1.0) >= need:
+			return stay
+	return home
 
 
 ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after

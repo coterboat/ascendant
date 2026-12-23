@@ -371,10 +371,36 @@ func keep_garrisons(spare_only: bool = false) -> void:
 		if threats.is_empty():
 			continue
 		inside.sort_custom(func(x, y): return ai._army_power(x) < ai._army_power(y) or (ai._army_power(x) == ai._army_power(y) and x.id < y.id))
+		if AIPlayer.host_play.has("token") and ai._level != "easy":
+			var stay := _enough_inside(p.id, inside, threats)
+			if stay.is_empty():
+				_bump("forts_let_go")
+				continue
+			for a in stay:
+				ai._hold(a)
+			_bump("garrisons")
+			ai._note("Keeping %s in %s: enough to hold it against the enemy army at %s." % [ai._army_names(stay), p.name, ai._places_text(threats)])
+			continue
 		ai._hold(inside[0])
 		_bump("garrisons")
 		ai._note("Keeping %s in %s: an enemy army at %s could reach this %s this turn, and anyone takes an empty fort by walking in." % [
 			ai._army_names([inside[0]]), p.name, ai._places_text(threats), SiegeRules.level_word(p.fort_level)])
+
+
+## 12-23: the fewest of `inside`, weakest first, that hold the fort `pid` against the strongest single rival among `threats` at even
+## strength behind its walls by the rough guess; [] when all of them together don't (they march with the host instead of dying there).
+func _enough_inside(pid: String, inside: Array, threats: Array) -> Array:
+	var by := {}
+	for e in threats:
+		if not by.has(e.owner):
+			by[e.owner] = []
+		by[e.owner].append(e)
+	var stay := []
+	for a in inside:
+		stay.append(a)
+		if by.values().all(func(foes): return float(ai._ratio(stay, foes, ai._ground_bonus(pid), 1.0)) >= 1.0):
+			return stay
+	return []
 
 
 ## Enemy armies that could reach `pid` this turn, except garrisons that we besiege: they can't come out without

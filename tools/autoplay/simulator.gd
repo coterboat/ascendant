@@ -163,6 +163,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests
+	var host := OS.get_environment("ASCENDANT_HOST")  # 12-23: AIPlayer.host_play, by its words ("spare,token"), or "off"
+	if not host.is_empty():
+		AIPlayer.host_play = [] if host == "off" else Array(host.split(","))
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play
