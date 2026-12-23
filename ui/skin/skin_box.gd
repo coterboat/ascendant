@@ -177,7 +177,7 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 			PackedColorArray([Color(warm, light.a), Color(warm, light.a), Color(warm, 0.0), Color(warm, 0.0)]))
 		var flame := SkinData.texture(faction, "knot")
 		if flame != null:
-			var size := flame.get_size() * s * (1.5 if big else 1.15)
+			var size := flame.get_size() * s * (1.9 if big else 1.55)  # about 26 px tall on a button: seen at play size
 			var seed_no := float(flat.get_instance_id() % 97)
 			size.y *= 1.0 + 0.16 * sin(float(clock_ms) * 0.021 + seed_no) + 0.07 * sin(float(clock_ms) * 0.047 + seed_no * 2.0)
 			var lean := 1.6 * sin(float(clock_ms) * 0.013 + seed_no)
@@ -238,8 +238,8 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	for i in count:
 		var share: float = [1.0, 0.45, 0.22][(i + rng.randi_range(0, 2)) % 3]
 		var u := clampf((float(i) + rng.randf_range(0.15, 0.85)) / float(count), 0.07, 0.93)
-		var w := rng.randf_range(11.0, 16.0) * (0.75 + 0.25 * share)
-		var length := (0.5 + 0.5 * share) * rng.randf_range(30.0, 46.0) * grown * soft
+		var w := rng.randf_range(13.0, 19.0) * (0.75 + 0.25 * share)
+		var length := (0.45 + 0.55 * share) * rng.randf_range(32.0, 48.0) * grown * soft
 		if length > 3.0:
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.2, w, length), drip.get_rid(), false, tint)
 	var pool := SkinData.texture(faction, "wax_pool")

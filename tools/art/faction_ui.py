@@ -222,7 +222,7 @@ def wax_kit(faction):
     to its own bounds and scaled to the size it is drawn from. SkinBox places and stretches them per box; a piece that is missing
     (rejected in review) falls back to the drawn shape."""
     for piece, name, size, crop in (("wax_top_lip", "wax_lip.png", (512, 40), None), ("wax_side_run", "wax_run.png", (64, 256), None),
-            ("wax_foot_curtain", "wax_foot.png", (512, 200), (0.0, 0.42, 1.0, 1.0)), ("wax_long_drip", "wax_drip.png", (56, 256), (0.0, 0.2, 1.0, 1.0)),
+            ("wax_foot_curtain", "wax_foot.png", (512, 200), (0.0, 0.42, 1.0, 1.0)), ("wax_long_drip", "wax_drip.png", (56, 256), (0.0, 0.33, 1.0, 1.0)),
             ("wax_pool", "wax_pool.png", (256, 80), None)):
         src = find("%s_%s" % (faction, piece))
         if src is None:
