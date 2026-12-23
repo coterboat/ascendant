@@ -149,7 +149,14 @@ raided) and the rival's road as a weight.
 Full run on the first Crown commit (6223662), 4.5.1, one process a file: **2,739 passed, 4 failed, 248 of 248 files, 0 script
 errors.** The four were two files: `test_screens_fit` (the new picker made the new game screen's seed row 25 pixels too wide at
 1280x720: the picker is now "Research: Short / Deep" in a smaller face, and the file passes, 18 of 18) and `test_faction_audit`
-(the new data file and Codex pages needed their marks: added, 4 of 4). The final run at the head is below when it is done.
+(the new data file and Codex pages needed their marks: added, 4 of 4). 
+
+Full run at bb89a2d (all three deep trees, two tracks, the pace lane's final Standard merged in): **2,749 passed, 4 failed, 248 of
+248 files, 0 script errors.** The four, in three files, all from this lane and all fixed after it: `test_screens_fit` (the
+picker's third item, "Research: Two tracks", widened the new game screen's row: the button is now as wide as its pick),
+`test_chronicle_model` (the two new events, "trophies" and "deeds", needed Chronicle templates) and `test_codex_factions` (the
+shared pages named the Candlewake: each faction's deeds and sources now have a page of their own). Those files and every file
+this lane touches pass at the head (113 tests in 7 files); the whole suite was not run a third time.
 
 ### Two tracks (12-23): built, and its first bench
 

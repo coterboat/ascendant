@@ -589,7 +589,9 @@ func test_two_tracks_is_off_unless_asked_and_brings_the_deep_trees() -> void:
 	var p: Dictionary = DeepPathData.OATH_TRACK[CROWN].prices.standard
 	for pace in PaceData.ORDER:
 		assert_true(DeepPathData.OATH_TRACK[CROWN].prices.has(pace), "%s prices the Oath track" % pace)
-	assert_true(RulesCodex.text("oath_track").contains("cost %d, %d and %d Fealty at Standard" % [p.oath, p.becoming, p.height]), "the Codex quotes the prices")
+	assert_true(RulesCodex.text_for("deeds_kingdom", [CROWN]).contains("cost %d, %d and %d Fealty at Standard" % [p.oath, p.becoming, p.height]), "the Codex quotes the prices")
+	for fid in DeepPathData.OATH_TRACK:
+		assert_true(RulesCodex.ENTRIES.has("deeds_" + fid), "%s has its deeds page" % fid)
 	assert_eq(int(AscensionRules.research_rate(s, CROWN).rate), 7, "no Scriptoria there: the capital 5 and the ruler at home 2")
 	assert_false(s.to_dict().is_empty())
 	assert_true(GameState.from_dict(s.to_dict(), []).oath_track, "a save carries it")

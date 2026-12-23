@@ -1054,7 +1054,7 @@ const ENTRIES := {
 			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
 			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it."
 			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
-			+ " The Aurel Crown's is Scriptoria: 1 for every keep and citadel it holds. The Thornmane Clans' is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. The Candlewake's is the Dead Remember: 1 for every province of theirs in Deep Wake.",
+			+ " Each faction's own source has its own page (Deeds and sources).",
 	},
 	"road_crown_dawn": {
 		"faction": "kingdom",
@@ -1116,11 +1116,25 @@ const ENTRIES := {
 		"title": "The Lamp Road",
 		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Lamplit. It keeps your people as they are. Its six steps, in order: Opening, Lamp-Posts: In a game with forts, a province you capture is a harbour for your armies for the 2 turns after you take it. Work, Brighter Flare: A Hundred-Wick's Flare deals 1 more damage to each enemy it burns. Work, Wick-Trimmers: An army led by a commander of yours keeps its flame on a turn without a battle, wherever it stands. Oath, Oath of the Lamp: Swears the Lamp Road. The Lit Way: your armies can move two provinces in a turn inside your own land. Becoming, The Beacon Chain: Your people stay as they are. Every province next to a fort of yours is a harbour. Height, The Noon That Never Ended: On your own land your flames never fall: every province you own is a harbour.",
 	},
+	"deeds_kingdom": {
+		"faction": "kingdom",
+		"title": "Deeds and sources: the Aurel Crown",
+		"text": "In a game that plays Research: Deep, the Aurel Crown's own source of research is Scriptoria: 1 for every keep and citadel it holds. In a game that plays Research: Two tracks, Scriptoria pay nothing and its deeds earn Fealty, which is banked: 2 for a province it took, once it has held it 3 turns; 3 for a palisade it finishes and 4 for a keep; 2 for a battle it wins defending; 1 every second turn while it holds its capital. While a rival holds more land, its deeds count double. Its Oath, Becoming and Height cost 10, 14 and 30 Fealty at Standard pace.",
+	},
+	"deeds_beasts": {
+		"faction": "beasts",
+		"title": "Deeds and sources: the Thornmane Clans",
+		"text": "In a game that plays Research: Deep, the Thornmane Clans' own source of research is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. In a game that plays Research: Two tracks, Trophies pay nothing and their deeds earn Glory: 3 for a battle won against a rival; 1 for a Free Hold beaten, until turn 10; 1 for a province their armies take; 5 for a rival's fort; 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. Glory cannot be hoarded: what is earned above the price of the next step is lost. Their Oath, Becoming and Height cost 6, 10 and 30 Glory at Standard pace.",
+	},
+	"deeds_candlewake": {
+		"faction": "candlewake",
+		"title": "Deeds and sources: the Candlewake",
+		"text": "In a game that plays Research: Deep, the Candlewake's own source of research is the Dead Remember: 1 for every province of theirs in Deep Wake. In a game that plays Research: Two tracks, it pays nothing and their number is Remembrance, a tide that is never spent: 1 for every province of theirs on the Wake-Line and 3 for every one in Deep Wake, the capital aside, as they stand, added to what their deeds have left: 2 for a battle won by an army at its flame's cap, 1 on a turn their dead rise, and 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. A step is taken while Remembrance stands at its mark: 10, 24 and 54 at Standard pace.",
+	},
 	"oath_track": {
 		"title": "Research: Two tracks",
 		"text": "A new-game setting, off unless you pick it. It plays the deep research trees with one change: the Oath, the Becoming and the Height of a road are not bought with research. They are paid in a second number your faction earns by deeds, by playing as that faction plays. Research buys everything else. An Oath needs only its road's Opening there, and one Oath still closes the far half of your other three roads. You choose an Oath-track step as you choose research, and both go on side by side; when the number covers the step's price it is taken, and the next step of your road becomes the one you save toward."
-			+ " The Aurel Crown's number is Fealty: 2 for a province you took, once you have held it 3 turns; 3 for a palisade you finish and 4 for a keep; 2 for a battle you win defending; 1 every second turn while you hold your capital. While a rival holds more land than you, your deeds count double. Its steps cost 10, 14 and 30 Fealty at Standard pace. The Thornmane Clans' is Glory: 3 for a battle won against a rival; 1 for a Free Hold beaten, until turn 10; 1 for a province their armies take; 5 for a rival's fort; the same floor and the same doubling. Glory cannot be hoarded: what is earned above the price of the next step is lost. Its steps cost 6, 10 and 30."
-			+ " The Candlewake's is Remembrance, a tide that is never spent: 1 for every province of theirs on the Wake-Line and 3 for every one in Deep Wake, the capital aside, as they stand, added to what their deeds have left (2 for a battle won by an army at its flame's cap, 1 on a turn their dead rise, the same floor and doubling). A step is taken while Remembrance stands at its mark: 10, 24 and 54. In such a game the factions' own sources of research (Scriptoria, Trophies, the Dead Remember) pay nothing: the deeds pay the Oath track.",
+			+ " Each faction's number, its deeds and its prices have their own page (Deeds and sources). A faction without such a number yet buys its whole deep tree with research in the same game.",
 	},
 	"research": {
 		"title": "Research",

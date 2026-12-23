@@ -1369,6 +1369,7 @@ func _build() -> void:
 	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
 	research_picker.add_item("Research: Deep")
 	research_picker.add_item("Research: Two tracks")
+	research_picker.fit_to_longest_item = false  # the row has no room for the longest item at 1280x720; the button is as wide as its pick
 	research_picker.select(0)
 	research_picker.tooltip_text = CodexLink.with_link("Short: today's path and Magic tab, as they are.\nDeep (a proposal, the Aurel Crown first): four roads, one Oath sworn, spells found on the road. A faction without a deep tree yet plays today's.\nTwo tracks (a proposal, the Aurel Crown first): the deep trees, with the Oath, Becoming and Height paid by deeds, not research.", "deep_research")
 	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)

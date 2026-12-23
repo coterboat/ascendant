@@ -197,6 +197,9 @@ const TABLE := {
 		"rival": ["abroad", "oath_sworn", "abroad", "{Who} swore {node}", "{Who} are on the way to becoming the {branch}.", ""],
 	},
 	"path_healed": {"default": ["realm", "healing", "realm_minor", "The wounded healed", "{row}", "or"]},
+	# 12-22/23 (Research: Deep and Two tracks): research taken from battles won, and the deed currency earned
+	"trophies": {"default": ["realm", "healing", "realm_minor", "Trophies taken", "{row}", "or"]},
+	"deeds": {"default": ["realm", "healing", "realm_minor", "Deeds counted", "{row}", "or"]},
 	"mending": {"default": ["rulers", "healing", "rulers_minor", "Mending Light", "{row}", "or"]},
 	"ruler_healed": {"default": ["rulers", "healing", "rulers_minor", "Your ruler healed", "{row}", "or"]},
 	"sacrificed": {"default": ["rulers", "sacrifice", "rulers", "{mandate_name} bought", "{ruler_name} gave up {cost} power: kept power {kept_before} to {kept_after}.", "o"]},
@@ -288,7 +291,7 @@ const SKIPPED := ["game_over", "army_changed"]
 const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle", "captured", "recruited", "income", "wild_spread",
 	"walls_repaired", "walls_damaged", "walls_breached", "vassal_joined", "vassal_contested", "transformed", "summoned", "summon_faded",
 	"succession_waiting", "siege_started", "siege_lifted", "siege_ended", "sacrificed", "ruler_healed", "ruler_died", "ruler_arrived",
-	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "path_healed",
+	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "path_healed", "trophies", "deeds",
 	"oath_sworn", "mending", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
