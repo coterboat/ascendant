@@ -183,15 +183,62 @@ its Crown-Clans duels were played here.
 So the computer hires three or four a game and loses about half of them, but most of its armies still march unled, and it has not once
 healed with a march trait.
 
+## Second stage (from Alex's later notes the same night)
+
+**Rulers: "They should be able to do both."** Built as a rule read from the board, with nothing stored and no new order: **your ruler
+leads the first army without a commander that it stands with** (`OfficerRules.ruler_led`, `leading_ruler`). March that army and the
+ruler's own march is queued with it; march the ruler alone and they part. An army the ruler leads takes no commander: a transfer is
+refused ("ruler_leads", naming what to do), a merge leaves the incoming commander behind as his own army, and a hire goes to the next
+unled army. A ruler commands 10. What did *not* change: the ruler is still its own piece under the hood, still fights in its own
+rank, still dies and is succeeded exactly as before, and it already fought beside every army in its province with its +2 morale. So
+"leading" is marching as one, the command of 10, and the one-leader rule; I did not move units inside the ruler's army, which would
+have rewritten succession, fog, the Wick and every forecast. *Undo:* it is part of the switch. The computer does not tie its ruler to a
+marching army: its ruler stands where it stood, which already gives everything leading gives.
+
+**Command: "add army size somehow under commander."** `OfficerData.COMMAND`: a cheap commander commands 4 units, the usual kind 6,
+the dear kind 8, a ruler 10; leaders fighting on one side add theirs together; a side with no leader commands 4. **Every 2 units
+beyond that cost the side 1 morale in battle, at most 4.** Units still join and fight (no hard block), they just fight with less
+heart; at 8 over, a Knight Captain's whole gift is gone. The army card and the Armies panel say "Leads 4/6", and in red "Leads 14/6:
+8 over, -4 morale in battle". The start armies are inside it. Why a penalty and not "units over the limit get no bonus": morale is
+one number a side, so there is no "their" bonus to withhold. I first set it at 1 for every 4 (at most 3) and the test below showed it
+changed nothing, so it is twice as steep.
+
+Alex's test, `tools/balance/command_duel.gd`: the same Crown units against Clans warbands, 200 battles a cell.
+
+| the Crown's units | with the command rule | without it |
+|---|---|---|
+| 12, one stack under one Knight Captain | 86% | 86% |
+| 12, two armies of six, a Captain each | 100% | 100% |
+| 12, one stack, no leader | 0% | 1% |
+| 18, one stack under one Knight Captain | **2%** | 20% |
+| 18, three armies of six, a Captain each | 97% | 97% |
+| 18, one stack, no leader | 0% | 0% |
+
+So at 12 the rule does not yet decide a battle; at 18 a single-leader stack collapses. Two things to know: most of the gap between
+one stack and led armies is the extra Captains themselves (each is a strong fighter with +2 morale, 45 gold), not the rule; and an
+army with no leader at all loses nearly every time even without the rule, because +4 morale is that large in this game.
+
+**"Merging armies should be instantaneous."** In the rules it already is: musters resolve first, before any march, and the orders
+screen plans on the board after them, so a split's new army can march the same turn and a merged army marches with the army it
+joined. What reads as a wasted turn is the wording ("· no march", "merges when the turn ends") and that it is shown as an order. I
+changed no rule here; I sent the playnotes lane the functions to build drag-and-drop on (`OrdersController.queue_muster`,
+`view_state`, `MusterForecast.refusal/of`) and the new refusal code.
+
+**Casters:** design only, `docs/cloud-run-1222-commanders-casters.md`, waiting on four decisions listed at its end.
+
+**Also fixed from the first list:** the hire row has faces (the same borrowed portrait for all three kinds of a people) and a line
+under it saying where a hire goes ("A hire will lead the Crown's 4th." or "Every army here has a leader: a hire waits here as an
+army of his own."); the pictures are retaken at the tuned prices; the Muster Grounds Codex line quotes this game's prices.
+
+SECOND_BENCH
+
 ## What is not done
 
 - **The march traits are barely measured.** The computer hires the dear kind only when rich, so Baggage Train, Lick Wounds and Trimmed
   Wick have rules, tests and Codex pages but almost no bench games behind them. A person will be the first to really use them.
 - **The cheap kinds are thin.** Shield Wall, Berserk and Pall on a fighter in the back line do nothing until the line is gone. They are a
   cheap +2 morale and a name; if that is not enough, give each a small march trait of its own.
-- **A hire where every army is led arrives alone.** He forms his own army and you must move units to him on the Muster board.
-- **The Muster Grounds Codex line still quotes the shipped prices** ("Knight Captain 28"); in a game with hired commanders the hover on
-  the hire button is right and that Codex line is not.
+- **A hire where every army is led still arrives alone**, but the recruit list now says so before you pay.
 - **Fog:** a rival's commander is shown by kind, never by name. **Hot-seat:** nothing special was needed; each seat's card names its own.
 - **3D:** the new kinds use whatever figure the board gives an unknown commander id; I did not look at them in a battle.
 - **Two tests fail on this branch that are the playnotes lane's** (they fail on its own head 9dca90c): `test_mvp3_polish` (the Armies
