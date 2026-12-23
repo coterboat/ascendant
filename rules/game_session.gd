@@ -400,6 +400,10 @@ func describe_order(faction_id: String, order) -> String:
 			return "Recruit %s with %s for %d gold." % [ut.name, RulerRules.current_name(board, faction_id), price]
 		var where := TurnResolver.recruit_at(board, faction, order)  # M3c: a recruit at a fort names it
 		return "Recruit %s at %s for %d gold." % [ut.name, TurnResolver._province_name(board, faction.capital if where.is_empty() else where), price]
+	if order is DefendOrder:  # 12-22: province defense
+		var dp := board.find_province(order.province)
+		return "Raise the defense of %s by 1 for %d gold (to %d next turn)." % [TurnResolver._province_name(board, order.province),
+			DefenseData.COST, DefenseRules.next_level(board, dp, 1) if dp != null else 1]
 	if order is FortifyOrder:  # M3c
 		var to := SiegeRules.fortify_level(board, order.province)
 		return "Fortify %s: build %s there for %d gold (%d turns of work)." % [TurnResolver._province_name(board, order.province),
@@ -587,6 +591,11 @@ func queue_recruit(unit_type_id: String) -> String:
 ## sally by `army_id` (tied to the relief army `relief_id` when it is given). "" when accepted.
 func queue_fortify(province_id: String) -> String:
 	return queue_order(FortifyOrder.new(province_id))
+
+
+## 12-22 (games with province defense): queue a Defend order for `province_id`. "" when accepted.
+func queue_defend(province_id: String) -> String:
+	return queue_order(DefendOrder.new(province_id))
 
 
 func queue_storm(province_id: String) -> String:

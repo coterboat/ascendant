@@ -22,6 +22,10 @@ var siege_since: int = 0  # the turn (as players count) the current siege began;
 var owned_since: int = 0  # the turn its owner took it; 0 for owners from the start and for neutral provinces
 var lost: Dictionary = {}  # {} or {"faction", "owned_since", "turn"}: who lost it last, for the retake rule
 
+# --- province defense (12-22, DefenseRules): only in a game with GameState.defense, and only saved there ---
+var defense: int = 0  # the levy's level, 0..DefenseData.CAP; DefenseData.UNKNOWN (-1) in a view that can't see it
+var defense_wait: int = 0  # quiet turns counted toward the next level of natural growth, under DefenseData.GROW_TURNS
+
 func get_description() -> String:
 	return "%s (%s, income %d)" % [name, terrain, income]
 
@@ -36,7 +40,7 @@ static func describe(stat: String) -> String:
 
 ## `sieges` (GameState.to_dict passes GameState.sieges) adds the fort and siege fields; without it they are
 ## left out, so a game without sieges saves exactly as before.
-func to_dict(sieges: bool = false) -> Dictionary:
+func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 	var d := {
 		"id": id,
 		"name": name,
@@ -55,6 +59,9 @@ func to_dict(sieges: bool = false) -> Dictionary:
 		d["siege_since"] = siege_since
 		d["owned_since"] = owned_since
 		d["lost"] = lost.duplicate()
+	if with_defense:
+		d["defense"] = defense  # 12-22: only a game with province defense carries the keys
+		d["defense_wait"] = defense_wait
 	return d
 
 ## Returns null when a field has the wrong type, with a plain-language reason in `errors` (Serial
@@ -88,7 +95,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 		if group == null:
 			return null
 		p.set(key, _int_fields(group, ["to", "left", "turn", "owned_since"]))
-	for key in ["fort_level", "walls", "siege_since", "owned_since"]:
+	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p
 

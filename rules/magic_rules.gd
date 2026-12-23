@@ -2129,7 +2129,7 @@ static func _gold_left(state: GameState, faction_id: String, existing: Array) ->
 	var f := state.find_faction(faction_id)
 	var spending := []
 	for o in existing:
-		if o is RecruitOrder or o is FortifyOrder:
+		if o is RecruitOrder or o is FortifyOrder or o is DefendOrder:
 			spending.append(o)
 	var recruits := 0
 	if not spending.is_empty():
