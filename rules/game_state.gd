@@ -77,6 +77,9 @@ var marks: Dictionary = {}
 ## when there is something to save, so every other game saves as before.
 var harvest: String = ""
 var dead: Dictionary = {}
+## 12-22 (docs/cloud-run-1222-pace.md): the pace this game plays (a PaceData.PRESETS id): what research costs and how many recruits a
+## fort takes a turn. "" is Quick, the numbers every game had before paces, and only another pace is saved, so older saves load at Quick.
+var pace: String = ""
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -159,7 +162,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("pace", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -198,12 +201,12 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("pace", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "") -> GameState:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", pace_id: String = "") -> GameState:
 	if state == null:
 		return null
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
@@ -211,6 +214,11 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
 			return null
 		state.harvest = harvest_rule
+	if not pace_id.is_empty():
+		if not PaceData.exists(pace_id):
+			_report(errors, "There is no pace called '%s' in this version of the game." % pace_id)
+			return null
+		state.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if on.independents and not state.setup_independents(errors):
 		return null
 	if on.fog and not state.setup_fog(errors):
@@ -816,6 +824,8 @@ func to_dict() -> Dictionary:
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
 		if not dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(dead)
+	if not pace.is_empty():
+		d["pace"] = pace  # 12-22: only a game at another pace than Quick carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -954,6 +964,13 @@ static func from_dict(data, errors = null) -> GameState:
 	if harvest_rule == null:
 		return null
 	state.harvest = String(harvest_rule)
+	var pace_id = Serial.expect(data, "pace", TYPE_STRING, errors, WHO, "")  # 12-22: games at another pace than Quick
+	if pace_id == null:
+		return null
+	if not String(pace_id).is_empty() and not PaceData.exists(String(pace_id)):
+		_report(errors, "%s plays at a pace called '%s', which this version of the game doesn't have." % [WHO, pace_id])
+		return null
+	state.pace = "" if String(pace_id) == PaceData.QUICK else String(pace_id)
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

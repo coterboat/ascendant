@@ -269,7 +269,8 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
-		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST")))}  # 12-22: the bench plays a harvest design by the environment
+		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),
+		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: the bench plays a pace by the environment; unset, Quick  # 12-22: the bench plays a harvest design by the environment
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
 		return null
@@ -863,7 +864,7 @@ static func _check_sieges(prev: GameState, state: GameState, events: Array) -> A
 				out.append({"check": "recruited_at_cut_off", "detail": "%s recruited at %s, which was cut off at the start of the turn." % [fid, pid]})
 			if before.owner != fid or (before.owned_since > 0 and before.owned_since + FortData.CAPTURE_WAIT >= prev.current_turn + 1):
 				out.append({"check": "recruited_too_soon", "detail": "%s recruited at %s, which it had not held since the start of the previous turn." % [fid, pid]})
-			if int(per_fort[key]) > SiegeRules.recruit_limit(before.fort_level):
+			if int(per_fort[key]) > SiegeRules.recruit_limit(before.fort_level, prev.pace):
 				out.append({"check": "fort_limit_exceeded", "detail": "%s recruited %d at %s, a level %d fort." % [fid, per_fort[key], pid, before.fort_level]})
 	for p in state.provinces:
 		var before := prev.find_province(p.id)

@@ -769,6 +769,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)
 	if MarkRules.in_play(state):
 		d["marks"] = MarkRules.marks_copy(state.marks)  # CW-1: marks and scars are public, like terrain and owners (§3.1)
+	if not state.pace.is_empty():
+		d["pace"] = state.pace  # 12-22: the pace is a rule of the game, the same for everyone
 	if not state.harvest.is_empty():
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
 		if not state.dead.is_empty():

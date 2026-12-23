@@ -79,8 +79,10 @@ static func damage_look(level: int, walls: int) -> String:
 	return LOOKS[mini(lost, 2)]
 
 
-static func recruit_limit(level: int) -> int:
-	return int(level_data(level).recruits)
+## How many recruits a fort of `level` takes a turn at `pace` (GameState.pace; PaceData.recruits: "" is Quick, FortData's own
+## numbers). A rule passes the pace of the state it resolves.
+static func recruit_limit(level: int, pace: String = "") -> int:
+	return PaceData.recruits(pace, level)
 
 
 ## Whether a fort of `level` may recruit `ut`: troops at any fort, commanders and engines at a keep or citadel.
@@ -373,7 +375,7 @@ static func check_recruit_at(state: GameState, faction_id: String, place: String
 		var what := "%s need" % engine_plural(faction_id) if is_engine(ut) else "Commanders need"
 		return _reject("fort_level_too_low", "%s is %s: it recruits troops only. %s a keep or a citadel." % [sp.name,
 			fort_phrase(sp.fort_level), what])
-	var limit := recruit_limit(sp.fort_level)
+	var limit := recruit_limit(sp.fort_level, state.pace)
 	if count_before >= limit:
 		return _reject("fort_full", "%s has taken %d of its %d recruits this turn (%s)." % [sp.name, count_before, limit,
 			level_word(sp.fort_level)])
@@ -933,7 +935,7 @@ static func works_text(state: GameState, info: Dictionary, turn: int) -> String:
 				level_word(to), p.name, int(info.turns) - int(info.left), int(info.turns)]
 		"built":
 			return "The %s finished %s at %s (walls %d of %d). It takes recruits from next turn (%d), %d a turn." % [who, fort_phrase(to), p.name,
-				int(info.walls), walls_max(to), turn + 1, recruit_limit(to)]
+				int(info.walls), walls_max(to), turn + 1, recruit_limit(to, state.pace)]
 	return ""
 
 

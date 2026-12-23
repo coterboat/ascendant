@@ -1812,8 +1812,14 @@ func _plan_recruits(base: Array) -> Array:
 		out.append(cmd)
 		units.append(_recruit_unit(cmd))
 		gold -= _price(cmd)
+	# 12-22 (PaceData): at a pace where forts take fewer recruits, the slots can run out before the gold does. Then a pick is
+	# judged by what it adds for the slot it takes, not only for its gold: `per_slot` is the gold each slot left could spend.
+	var slots := _recruit_slots() - out.size()
 	var value := _recruit_value(units, foe_units)
 	for _i in 40:
+		if slots == 0:
+			break
+		var per_slot := float(gold) / float(slots) if slots > 0 else 0.0
 		var best: UnitType = null
 		var best_gain := 0.0
 		var best_value := value
@@ -1837,7 +1843,7 @@ func _plan_recruits(base: Array) -> Array:
 			var trial: Array = units.duplicate()
 			trial.append(_recruit_unit(ut))
 			var v := _recruit_value(trial, foe_units)
-			var gain := (v - value) / float(price)
+			var gain := (v - value) / maxf(float(price), per_slot)
 			if gain > best_gain + 0.000001:
 				best = ut
 				best_gain = gain
@@ -1855,7 +1861,20 @@ func _plan_recruits(base: Array) -> Array:
 		units.append(_recruit_unit(best))
 		gold -= _price(best)
 		value = best_value
+		slots -= 1
 	return out
+
+
+## How many recruits our forts take this turn (SiegeRules.recruit_limit over our forts no enemy stands in), or -1 for "no
+## limit worth planning for": a game without sieges, and Quick, where the computer picks exactly as it did before paces.
+func _recruit_slots() -> int:
+	if not _state.sieges or _state.pace.is_empty():
+		return -1
+	var n := 0
+	for p in _state.provinces:
+		if p.owner == _fid and p.fort_level > 0 and _foes_at(p.id).is_empty():
+			n += SiegeRules.recruit_limit(p.fort_level, _state.pace)
+	return maxi(n, 1)
 
 
 ## Whether an enemy army stands within RECRUIT_THREAT moves of our capital: this turn's recruits then stay to defend it
@@ -2929,7 +2948,7 @@ func _research_done_note(nid: String) -> String:
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
 		var when := ""
 		if AscensionRules.research_target(_state, _fid) == next:
-			var n := AscensionRules.eta(AscensionRules.node_cost(next), AscensionRules.research_points(_state, _fid),
+			var n := AscensionRules.eta(AscensionRules.node_cost(next, _state.pace), AscensionRules.research_points(_state, _fid),
 				int(AscensionRules.research_rate(_state, _fid).rate))
 			when = " in about %d %s" % [n, "turn" if n == 1 else "turns"] if n > 0 else ""
 		var odds := AIPaths.branch_odds(String(_preset.get("id", "")), _fid)

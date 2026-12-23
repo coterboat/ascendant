@@ -74,7 +74,7 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	var view := view_state(state, fid, orders) if own else state
 	var n := AscensionRules.node_data(nid)
 	var name := AscensionRules.node_name(nid)
-	var cost := AscensionRules.node_cost(nid)
+	var cost := AscensionRules.node_cost(nid, state.pace)
 	var side := String(n.get("branch", ""))
 	var out := {"node": nid, "name": name, "kind": AscensionRules.node_kind(nid), "kind_name": AscensionRules.kind_name(nid),
 		"cost": cost, "branch": side, "state": "", "state_line": "", "reason": "", "effect": String(n.get("text", "")),
@@ -86,18 +86,18 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 	if not own:
 		out.effect = their(String(out.effect))
 		out.detail = out.effect
-		out.breakdown = cost_breakdown(nid)
+		out.breakdown = cost_breakdown(nid, "", state.pace)
 		out.number_text = "%d research" % cost
 		match String(st.state):
 			AscensionRules.RESEARCHED:
 				out.state = AscensionRules.RESEARCHED
 				out.state_line = "Researched on turn %d" % done_turn
-				out.breakdown = cost_breakdown(nid, "They finished it at the end of turn %d." % done_turn)
+				out.breakdown = cost_breakdown(nid, "They finished it at the end of turn %d." % done_turn, state.pace)
 			AscensionRules.CLOSED:
 				out.state = AscensionRules.CLOSED
 				out.reason = their_closed_reason(view, fid)
 				out.state_line = "Closed: they swore the other Oath"
-				out.breakdown = cost_breakdown(nid, String(out.reason))
+				out.breakdown = cost_breakdown(nid, String(out.reason), state.pace)
 			_:
 				out.state = "unresearched"
 				out.state_line = "Not researched"
@@ -110,17 +110,17 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 		AscensionRules.RESEARCHED:
 			out.state_line = "Researched on turn %d" % done_turn
 			out.detail = "%s: %s." % [name, _cap(AscensionRules._effects_now(view, fid, nid, false))]
-			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason))
+			out.breakdown = cost_breakdown(nid, "%s Its effect works now." % String(out.reason), state.pace)
 			out.number_text = "%d research, paid" % cost
 		AscensionRules.CLOSED:
 			out.state_line = "Closed for the rest of the game"
 			out.detail = out.effect
-			out.breakdown = cost_breakdown(nid, out.reason)
+			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
 			out.number_text = "%d research" % cost
 		AscensionRules.NEEDS:
 			out.state_line = _needs_line(view, fid, nid)
 			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
-			out.breakdown = cost_breakdown(nid, out.reason)
+			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
 			out.number_text = "%d research" % cost
 		_:
 			out.can_research = true
@@ -185,12 +185,12 @@ static func ordinary_done(state: GameState, fid: String) -> int:
 
 ## A node's cost as a breakdown (one line), with `note` as its description: the panel's numbers on cards
 ## that are not open to research (researched, closed, needs) still explain themselves.
-static func cost_breakdown(nid: String, note: String = "") -> Dictionary:
+static func cost_breakdown(nid: String, note: String = "", pace: String = PaceData.shown) -> Dictionary:
 	var desc := note if not note.is_empty() else RulesCodex.text("path_node")
 	return {"title": "Cost of %s" % AscensionRules.node_name(nid), "description": desc,
-		"lines": [{"label": "A %s node" % AscensionRules.kind_name(nid), "value": AscensionRules.node_cost(nid),
+		"lines": [{"label": "A %s node" % AscensionRules.kind_name(nid), "value": AscensionRules.node_cost(nid, pace),
 			"note": "research points, from your land"}],
-		"total_label": "Research it costs", "total": AscensionRules.node_cost(nid), "codex": "path_node"}
+		"total_label": "Research it costs", "total": AscensionRules.node_cost(nid, pace), "codex": "path_node"}
 
 
 ## Why the enemy's other side is closed, in public words: "The Aurel Crown swore the Oath of the Dawn on
@@ -398,12 +398,12 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 		out.header = "Become %s? You swore %s on turn %d, so this is the road you are on: nothing more is closed." % [
 			AscensionRules.branch_ref(side), AscensionRules.node_ref(oath), AscensionRules.researched_turn(before, fid, oath)]
 		out.when = _when_trans(before, trans, trans_fc)
-		out.when_breakdown = Breakdown.research_progress(state, fid, orders, trans) if trans_fc.get("ok", false) else cost_breakdown(trans, String(trans_fc.get("reason", "")))
+		out.when_breakdown = Breakdown.research_progress(state, fid, orders, trans) if trans_fc.get("ok", false) else cost_breakdown(trans, String(trans_fc.get("reason", "")), state.pace)
 	else:
 		out.header = "Swear %s? It leads to %s and closes %s for the rest of the game." % [AscensionRules.node_ref(oath),
 			AscensionRules.branch_ref(side), AscensionRules.branch_ref(other)]
 		out.when = _when_oath(before, fid, oath, side, oath_fc)
-		out.when_breakdown = Breakdown.research_progress(state, fid, orders, oath) if oath_fc.get("ok", false) else cost_breakdown(oath, String(oath_fc.get("reason", "")))
+		out.when_breakdown = Breakdown.research_progress(state, fid, orders, oath) if oath_fc.get("ok", false) else cost_breakdown(oath, String(oath_fc.get("reason", "")), state.pace)
 
 	# 3. You gain.
 	var gain := []
@@ -444,7 +444,7 @@ static func preview(state: GameState, fid: String, nid: String, orders: Array = 
 		if not orule.is_empty():
 			bits.append("no %s" % String(AscensionRules.province_rule_data(String(orule.id)).get("name", "")).trim_prefix("the "))
 		lose.append({"text": "%s: %s." % [AscensionRules.node_name(other_trans), ", ".join(bits)], "breakdown": cost_breakdown(other_trans,
-			String(AscensionRules.node_data(other_trans).get("text", ""))), "tooltip": "",
+			String(AscensionRules.node_data(other_trans).get("text", "")), state.pace), "tooltip": "",
 			"codex": String(AscensionRules.node_data(other_trans).get("codex", "transformation"))})
 		var other_opens := String(ofx.get("opens_mandate", ""))
 		if not other_opens.is_empty():
@@ -548,7 +548,7 @@ static func _when_oath(state: GameState, fid: String, oath: String, side: String
 	var text := "Oath: %d research, %s at %d a turn." % [int(fc.cost), eta_words(int(fc.eta), int(fc.done_turn), state.current_turn), rate]
 	var then: Dictionary = fc.get("then", {})
 	if not then.is_empty() and int(then.get("done_turn", -1)) > 0:
-		text += " %s then needs %d more: about turn %d." % [_cap(AscensionRules.branch_ref(side)), AscensionRules.node_cost(trans),
+		text += " %s then needs %d more: about turn %d." % [_cap(AscensionRules.branch_ref(side)), AscensionRules.node_cost(trans, state.pace),
 			int(then.done_turn)]
 	return "%s %s" % [text, lock]
 

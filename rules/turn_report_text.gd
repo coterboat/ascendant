@@ -1324,7 +1324,7 @@ static func _fort_came_with(e: Dictionary, fname: String, ctx: Dictionary) -> St
 ## takes a different number), else from the state.
 static func _fort_word(numbers: Dictionary, pid: String, s: GameState) -> String:
 	for lv in FortData.LEVELS:
-		if int(lv.level) > 0 and int(lv.recruits) == int(numbers.get("limit", -1)):
+		if int(lv.level) > 0 and SiegeRules.recruit_limit(int(lv.level), s.pace if s != null else "") == int(numbers.get("limit", -1)):
 			return SiegeRules.level_word(int(lv.level))
 	var p := s.find_province(pid) if s != null else null
 	return SiegeRules.level_word(p.fort_level) if p != null else "fort"

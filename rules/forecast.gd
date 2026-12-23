@@ -997,7 +997,7 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	var check := AscensionRules.check_research(view, faction_id, target)
 	out.target = target
 	out.name = AscensionRules.node_name(target)
-	out.cost = AscensionRules.node_cost(target)
+	out.cost = AscensionRules.node_cost(target, view.pace)
 	if not check.is_empty():
 		out.code = check.code
 		out.reason = check.reason
@@ -1022,14 +1022,14 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	if AscensionRules.is_oath(target):
 		var side := String(AscensionRules.node_data(target).branch)
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
-		var m := AscensionRules.eta(AscensionRules.node_cost(next), int(out.carry), per_turn)
-		out.then = {"node": next, "name": AscensionRules.node_name(next), "cost": AscensionRules.node_cost(next),
+		var m := AscensionRules.eta(AscensionRules.node_cost(next, view.pace), int(out.carry), per_turn)
+		out.then = {"node": next, "name": AscensionRules.node_name(next), "cost": AscensionRules.node_cost(next, view.pace),
 			"eta": n + m if m > 0 else -1, "done_turn": out.done_turn + m if m > 0 else -1}
 		var other := AscensionRules.other_branch(faction_id, side)
 		out.text += " Swearing it closes %s for the rest of the game, but nothing is closed until it is done: until then you can change your research freely." % AscensionRules.branch_ref(other)
 		if m > 0:
 			out.text += " %s then needs %d more: about turn %d." % [RulerRules._cap(AscensionRules.branch_ref(side)),
-				AscensionRules.node_cost(next), int(out.then.done_turn)]
+				AscensionRules.node_cost(next, view.pace), int(out.then.done_turn)]
 	return out
 
 
@@ -1587,7 +1587,7 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 	out.gold_left = int(r.gold_after)
 	out.stands = turn + turns
 	out.recruit_from = turn + turns + 1
-	out.recruits = SiegeRules.recruit_limit(to)
+	out.recruits = SiegeRules.recruit_limit(to, view.pace)
 	out.walls = walls
 	out.text = "%s at %s: %d gold now (%d left after your recruits). Built at the end of turn %d if no enemy army stands there; you can recruit %d a turn there from turn %d. Walls %d: against a raid they hold %s, against %d or more troops %s, and they give +%d defense only if stormed. You can build one fort at a time." % [
 		SiegeRules.level_name(to), p.name, out.cost, out.gold_left, out.stands, out.recruits, out.recruit_from, walls,
@@ -2763,7 +2763,7 @@ static func arcana_delay(state: GameState, faction_id: String, node_id: String, 
 	var chain := MagicRules.reach_chain(view, faction_id, node_id)
 	var extra := 0
 	for nid in chain:
-		extra += AscensionRules.node_cost(String(nid))
+		extra += AscensionRules.node_cost(String(nid), view.pace)
 	var pool := AscensionRules.research_points(view, faction_id)
 	var rate := int(AscensionRules.research_rate(view, faction_id).rate)
 	var was := AscensionRules.eta(int(road.need), pool, rate)
@@ -2786,7 +2786,7 @@ static func arcana_delay(state: GameState, faction_id: String, node_id: String, 
 		out.text = "Researching this first doesn't move your transformation: it is still due at the end of turn %d." % before
 	var lines := []
 	for nid in chain:
-		lines.append({"label": AscensionRules.node_name(String(nid)), "value": AscensionRules.node_cost(String(nid)),
+		lines.append({"label": AscensionRules.node_name(String(nid)), "value": AscensionRules.node_cost(String(nid), view.pace),
 			"note": "this card" if String(nid) == node_id else "needed first"})
 	var desc := "The road to %s still needs %d research, which at %d a turn (with %d saved) is done at the end of turn %d. Put this first and it needs %d: turn %d. %s" % [
 		AscensionRules.branch_ref(side), int(road.need), rate, pool, before, int(road.need) + extra, after, RulesCodex.text("arcana")]

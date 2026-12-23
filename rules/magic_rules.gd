@@ -777,7 +777,7 @@ static func check_cast(state: GameState, faction_id: String, order, existing: Ar
 	if not knows(state, faction_id, order.ritual):
 		var st := AscensionRules.node_state(state, faction_id, order.ritual)
 		var how := " %s" % String(st.reason) if String(st.state) == AscensionRules.NEEDS else \
-			" Research it in the Magic tab (%d research)." % AscensionRules.node_cost(order.ritual)
+			" Research it in the Magic tab (%d research)." % AscensionRules.node_cost(order.ritual, state.pace)
 		return _refusal("not_known", "You don't know %s yet.%s" % [spell_name(order.ritual), how])
 	var army := state.find_army(order.army_id)
 	if army == null:
@@ -1627,7 +1627,7 @@ static func tithe_first_use(state: GameState, faction_id: String, fog: bool) -> 
 static func reach_cost(state: GameState, faction_id: String, node_id: String) -> int:
 	var total := 0
 	for nid in reach_chain(state, faction_id, node_id):
-		total += AscensionRules.node_cost(String(nid))
+		total += AscensionRules.node_cost(String(nid), state.pace)
 	return total
 
 
@@ -2031,7 +2031,7 @@ static func mage_gate_reason(state: GameState, faction_id: String, ut: UnitType)
 	for school in schools(faction_id):
 		var first := String(school_data(school).nodes[0])
 		firsts.append(spell_name(first))
-	var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0])) if not schools(faction_id).is_empty() else 0
+	var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0]), state.pace) if not schools(faction_id).is_empty() else 0
 	var text := "The %s can be recruited once the %s knows a spell. Research %s (%d research)." % [ut.name if ut else "mages",
 		_faction_display(state, faction_id), _or_list(firsts), cost]
 	var f := state.find_faction(faction_id)
@@ -2105,7 +2105,7 @@ static func how_to_get_mage(state: GameState, faction_id: String) -> String:
 		var firsts := []
 		for school in schools(faction_id):
 			firsts.append(spell_name(String(school_data(school).nodes[0])))
-		var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0])) if not schools(faction_id).is_empty() else 0
+		var cost := AscensionRules.node_cost(String(school_data(schools(faction_id)[0]).nodes[0]), state.pace) if not schools(faction_id).is_empty() else 0
 		return "To get %s, research a spell first (%s, %d research, in the Magic tab), then recruit them %s." % [mage, _or_list(firsts), cost, where]
 	return "To get %s, recruit them %s and cast from their army, or keep them in this one." % [mage, where]
 

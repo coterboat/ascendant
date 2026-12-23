@@ -541,7 +541,7 @@ static func price_recruits(state: GameState, faction_id: String, orders: Array, 
 				var level := start.find_province(place).fort_level if start.find_province(place) else 0
 				result["fort"] = place
 				result["count"] = at_counts[place]
-				result["limit"] = SiegeRules.recruit_limit(level)
+				result["limit"] = SiegeRules.recruit_limit(level, state.pace)
 				result["engine"] = engine
 			results.append(result)
 		else:
@@ -1544,7 +1544,7 @@ static func _sieges_phase(s: GameState, battle_sites: Dictionary, events: Array)
 						{"to": work.to, "left": work.left, "turns": work.turns}, SiegeRules.works_text(s, work, turn), "construction"))
 			"built":
 				events.append(_event("fort_built", SIEGES_PHASE, [p.id], [String(work.faction)], [], "construction",
-					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit(int(work.to)), "recruit_from": turn + 1},
+					{"level": work.to, "walls": work.walls, "recruits": SiegeRules.recruit_limit(int(work.to), s.pace), "recruit_from": turn + 1},
 					SiegeRules.works_text(s, work, turn), "fort_levels"))
 
 

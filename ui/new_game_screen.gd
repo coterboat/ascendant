@@ -197,6 +197,7 @@ var magic_toggle: CheckBox  # M5-5: "Magic": on by default; needs paths
 var fog_toggle: CheckBox  # M5-1: "Fog of war": on by default; works with any game
 var independents_toggle: CheckBox  # IND-1: "Independents": on by default; works with any game
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
+var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -274,9 +275,27 @@ func config() -> Dictionary:
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
 		out["land_win"] = true
+	if pace() != PaceData.QUICK:
+		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
+
+
+## 12-22 (docs/cloud-run-1222-pace.md): the pace picked (a PaceData.PRESETS id).
+func pace() -> String:
+	return PaceData.DEFAULT if pace_picker == null or pace_picker.selected < 0 else String(PaceData.ORDER[pace_picker.selected])
+
+
+## Picks pace `id`; "" or a name that isn't one picks Quick, the pace of every game from before paces.
+func set_pace(id: String) -> void:
+	pace_picker.select(PaceData.ORDER.find(PaceData.resolve(id)))
+	_refresh()
+
+
+## The pace picker's tooltip: one line a preset.
+static func pace_tooltip() -> String:
+	return TooltipText.plain("Pace", "\n".join(PaceData.ORDER.map(func(id): return String(PaceData.PRESETS[id].line))))
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
@@ -445,6 +464,8 @@ func prefill(last_game: Dictionary) -> void:
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
+	if last_game.has("players"):
+		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
@@ -717,6 +738,7 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	var out := {"players": [human, opponent], "seed": game_seed, "ai": {opponent: DEFAULT_LEVEL}, "builds": builds}
 	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
+	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
 	return out
 
 
@@ -727,6 +749,7 @@ static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
 
 
 func _open_builds() -> void:
+	PaceData.shown = pace()  # 12-22: the Codex quotes the picked pace's numbers
 	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
@@ -818,6 +841,7 @@ func _refresh() -> void:
 		paths_toggle.set_pressed_no_signal(false)  # M4-1: paths need rulers
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
+	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1221,6 +1245,16 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
+	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seats' heading (it costs no height); a line a preset in its tooltip
+	pace_picker = OptionButton.new()
+	pace_picker.name = "PacePicker"
+	pace_picker.add_theme_font_size_override("font_size", 16)
+	for id in PaceData.ORDER:
+		pace_picker.add_item("Pace: %s" % PaceData.pace_name(id))
+	pace_picker.select(PaceData.ORDER.find(PaceData.DEFAULT))
+	pace_picker.tooltip_text = pace_tooltip()
+	pace_picker.item_selected.connect(func(_i): _refresh())
+	seats_head.add_child(pace_picker)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)

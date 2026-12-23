@@ -1560,6 +1560,52 @@ const TITHED_CLANS_TEXT := [
 ]
 
 
+## 12-22 (docs/cloud-run-1222-pace.md): every phrase of the entries that quotes a number the pace sets (PaceData), as a format
+## string and the numbers it takes: a research key, a fort level's recruits ("r1"-"r3"), or a sum (pace_numbers). The entries are
+## written with Quick's numbers; paced() rewrites each phrase with the shown pace's. tests/test_pace.gd checks that no entry quotes
+## a number these phrases miss.
+const PACE_PHRASES := [
+	["path, tier I, %d research", ["tier1"]], ["path, tier II, %d research", ["tier2"]], ["path, Oath, %d research", ["oath"]],
+	["transformation, %d research", ["transformation"]], ["spell, tier I, %d research", ["spell_I"]],
+	["ritual, tier II, %d research", ["spell_II"]], ["mastery node, %d research", ["mastery"]], ["tier III, %d research", ["spell_III"]],
+	["two tier I nodes (%d research each), two tier II nodes (%d each", ["tier1", "tier2"]], ["is an Oath (%d)", ["oath"]],
+	["a transformation (%d)", ["transformation"]], ["%d research in all", ["path_total"]], ["An Oath costs %d research", ["oath"]],
+	["A transformation costs %d research", ["transformation"]], ["(tier I, %d research)", ["spell_I"]], ["(tier II, %d)", ["spell_II"]],
+	["the mastery node (%d)", ["mastery"]], ["(tier III, %d)", ["spell_III"]],
+	["A whole school is %d research; everything a faction can learn is %d.", ["school", "arcana_total"]],
+	["Each costs %d research and needs its school's ritual", ["spell_III"]],
+	["%d recruits a turn, troops only", ["r1"]], ["and takes %d, commanders and siege engines too;", ["r2"]], ["walls and takes %d.", ["r3"]],
+	["%d recruits a turn, commanders and siege engines included,", ["r2"]], ["%d recruits a turn, and", ["r3"]],
+	["all counting: a palisade %d, a keep %d, a citadel %d.", ["r1", "r2", "r3"]],
+]
+
+
+## The numbers PACE_PHRASES takes at `pace`: PaceData's research costs by key, "r1"-"r3" (a palisade's, a keep's and a citadel's
+## recruits a turn), and the sums the entries quote: "path_total" (the 6 nodes a faction can finish), "school" (one school's four
+## nodes) and "arcana_total" (both schools, with the one greater working a faction can learn).
+static func pace_numbers(pace: String) -> Dictionary:
+	var out: Dictionary = Dictionary(PaceData.row(pace).research).duplicate()
+	for level in [1, 2, 3]:
+		out["r%d" % level] = PaceData.recruits(pace, level)
+	out["path_total"] = 2 * int(out.tier1) + 2 * int(out.tier2) + int(out.oath) + int(out.transformation)
+	out["school"] = int(out.spell_I) + int(out.spell_II) + int(out.mastery) + int(out.spell_III)
+	out["arcana_total"] = 2 * int(out.school) - int(out.spell_III)
+	return out
+
+
+## Entry text `t` with every number the pace sets as `pace` has it (PACE_PHRASES); `t` itself at Quick, the numbers it is written in.
+static func paced(t: String, pace: String) -> String:
+	if PaceData.resolve(pace) == PaceData.QUICK or t.is_empty():
+		return t
+	var quick := pace_numbers(PaceData.QUICK)
+	var now := pace_numbers(pace)
+	for row in PACE_PHRASES:
+		var was: String = String(row[0]) % Array(row[1]).map(func(k): return quick[k])
+		if t.contains(was):
+			t = t.replace(was, String(row[0]) % Array(row[1]).map(func(k): return now[k]))
+	return t
+
+
 ## The text of entry `id` in a game that seats `factions` (any order; empty for the Crown and the Clans): the forts list names a
 ## seated faction's capital by the faction's `capital_name` where it has one (FactionData.capital_shown: "Crownkeep, Stonegate,
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
@@ -1568,6 +1614,7 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	var t := DeadRules.codex_text(shown_harvest, id)
 	if t.is_empty():
 		t = String(entry(id).get("text", ""))
+	t = paced(t, PaceData.shown)  # 12-22: research costs and recruit limits as the shown game's pace has them
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])

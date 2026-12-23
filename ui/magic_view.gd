@@ -111,7 +111,7 @@ static func needs_reason(state: GameState, fid: String, nid: String) -> String:
 			parts.append(AscensionRules.node_ref(rid))
 			oath_note = " Only that Oath opens %s: swearing the other Oath closes it for good." % AscensionRules.node_name(nid)
 		else:
-			parts.append("%s (%d research)" % [AscensionRules.node_name(rid), AscensionRules.node_cost(rid)])
+			parts.append("%s (%d research)" % [AscensionRules.node_name(rid), AscensionRules.node_cost(rid, state.pace)])
 	return "%s needs %s first.%s" % [AscensionRules.node_name(nid), MagicRules._and_list(parts), oath_note]
 
 
@@ -231,7 +231,7 @@ static func spellbook_rows(state: GameState, fid: String, orders: Array = []) ->
 			status = "%s: always known" % Serial.cap(RulerRules.current_name(view, fid))
 		elif not known:
 			var st := AscensionRules.node_state(view, fid, sid)
-			status = "closed" if String(st.state) == AscensionRules.CLOSED else "not researched (%d research)" % AscensionRules.node_cost(sid)
+			status = "closed" if String(st.state) == AscensionRules.CLOSED else "not researched (%d research)" % AscensionRules.node_cost(sid, view.pace)
 		var on: bool = not book.off.has(sid)
 		var tip := "%s\n\n%s\n\n%s" % [String(MagicRules.spell_data(sid).text), who_casts_text(view, fid, sid),
 			"On: your casters try it in this place each round." if on else "Off: your casters never cast it."]
@@ -412,7 +412,7 @@ static func mage_card(state: GameState, fid: String) -> String:
 			status = "known: %s" % ("%d damage" % int(n.value) if kind == "bolt" else ("every front-rank fighter in round 1" if MagicRules.spell_data(sid).has("round") else "%d units" % int(n.count)))
 		else:
 			var st := AscensionRules.node_state(state, fid, sid)
-			status = "closed" if String(st.state) == AscensionRules.CLOSED else "not researched (%d research)" % AscensionRules.node_cost(sid)
+			status = "closed" if String(st.state) == AscensionRules.CLOSED else "not researched (%d research)" % AscensionRules.node_cost(sid, state.pace)
 		lines.append("%d. %s: %s" % [i, MagicRules.spell_name(sid), status])
 		i += 1
 	lines.append("Casts instead of attacking; fights from the second rank: safe while your front rank is at least as big; Fangthrowers and Seraphs can always reach it.")
