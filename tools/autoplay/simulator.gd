@@ -325,6 +325,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
 		"defense": defense_on(options), "defense_delay": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1",
 		"defense_strong": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1",  # 12-22: province defense, by the environment as the land win is
+		"ending": str(options.get("ending", OS.get_environment("ASCENDANT_ENDING"))),  # 12-23: how it ends (RiteData.ENDINGS)
 		"neutrals": str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS"))),  # 12-22: the bench plays a set of neutrals by the environment
 		"deep_research": deep_on(options),  # 12-22: Research: Deep, by the environment too
 		"oath_track": tracks_on(options),  # 12-23: Research: Two tracks
@@ -534,6 +535,7 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 		result.winner = str(v.get("winner", ""))
 		result.draw = bool(v.get("draw", false))
 		result["by_land"] = bool(v.get("land", false))
+		result["by_rite"] = bool(v.get("rite", false))  # 12-23: the Ascension
 		result.winner_seat = seat_factions.find(result.winner) + 1
 	result["fallen_order"] = session.fallen_order()  # three seats: who went out when ([] in a two-seat game)
 	for f in final_state.factions:
@@ -825,6 +827,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (MendRules.on(state) and type == "mended") \
 				and not (OfficerRules.in_play(state) and OfficerRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
+				and not (RiteRules.in_play(state) and RiteRules.EVENT_TYPES.has(type)) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
 				and not (NeutralRules.in_play(state) and NeutralRules.EVENT_TYPES.has(type)) \

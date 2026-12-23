@@ -136,6 +136,8 @@ static func phases(state: GameState) -> Array:
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	if LandWin.in_play(state):
 		out.append(LandWin.PHASE)  # ...and after it the land is counted
+	if RiteRules.in_play(state):
+		out.append(RiteRules.PHASE)  # 12-23: or the Ascension
 	return out
 
 
@@ -156,7 +158,8 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var recruits := {}  # faction id -> Array of orders, in given order (recruits and, M3c, Fortify orders)
 	var siege_orders := {"storms": {}, "sallies": {}}  # M3c: the storms and sallies that passed their checks
 	var casts := {}  # M5-6: faction id -> its cast orders that passed their checks, in the order given
-	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted)
+	var rite_calls := []  # 12-23: the factions whose order to begin the Ascension passed
+	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted, rite_calls)
 	_rituals_phase(s, casts, events)  # M5-6: games with magic only, before anyone moves
 
 	var moved := {}  # army ids that left their province this turn (they are not holding)
@@ -168,6 +171,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var led := OfficerRules.roll(s)  # 12-22: who leads what as the battles begin ({} without hired commanders)
 	for clash in clashes:
 		_border_battle(s, resolver, rng, clash, events)
+	RiteRules.march_battles(s, resolver, rng, battle_sites, events)  # 12-23: the Free Holds reach an ascending ruler before any rival does
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
 	OfficerRules.fallen(s, led, events)  # 12-22: the named commanders the battles took
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
@@ -186,6 +190,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_enchantments_phase(s, events)  # M5-6: games with magic only
 	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
 	LandWin.step(s, events)  # games with the land win only: who holds two thirds of the land, for how long
+	RiteRules.step(s, rite_calls, events)  # 12-23: games with the Ascension only
 	DefenseRules.grow_step(s, battle_sites)  # 12-22: games with province defense only: the levies of quiet provinces grow
 
 	s.current_turn += 1
@@ -685,6 +690,10 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
+	var rite := RiteRules.income_cost(state, faction_id, total)  # 12-23: half the land's gold goes into the ground while its ruler ascends
+	if rite > 0:
+		modifiers[RiteRules.INCOME_KEY] = -rite
+		total -= rite
 	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.size(state, faction_id) + extra_size)) if UpkeepRules.on(state) else 0
 	if upkeep > 0:
 		modifiers[UpkeepRules.KEY] = -upkeep
@@ -843,7 +852,7 @@ static func _muster_events(s: GameState, fid: String, info: Dictionary, events: 
 ## and the ones that pass are recorded in `siege_orders` ({"storms": {province id: {faction id: true}},
 ## "sallies": {army id: {"faction", "with"}}}) for the battles phase.
 static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: Array, recruits: Dictionary, events: Array,
-		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}) -> void:
+		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}, rite_calls: Array = []) -> void:
 	var known := _faction_ids(s)
 	var unknown: Array = []
 	for key in orders_by_faction.keys():
@@ -919,6 +928,12 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					continue
 				defend_given[order.province] = int(defend_given.get(order.province, 0)) + 1
 				recruits[fid].append(order)
+			elif order is RiteOrder:
+				var check := RiteRules.check_begin(s, fid)  # 12-23
+				if not check.is_empty():
+					events.append(_rejected_event(s, fid, order, check, "orders"))
+				elif not rite_calls.has(fid):
+					rite_calls.append(fid)
 			elif order is SiegeOrder:
 				siege_list.append(order)  # M3c: checked after every move of this faction, below
 			elif order is SacrificeOrder:
@@ -2156,6 +2171,14 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
 	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	var rite := -int(inc.modifiers.get(RiteRules.INCOME_KEY, 0))
+	if rite > 0:  # 12-23
+		var into := "The Ascension %s %d gold." % ["took" if ruler_verb == "was" else "takes", rite]
+		return into if parts.is_empty() and upkeep <= 0 else "%s %s" % [_modifiers_sentence(parts, upkeep, inc, ruler_verb), into]
+	return _modifiers_sentence(parts, upkeep, inc, ruler_verb)
+
+
+static func _modifiers_sentence(parts: Array, upkeep: int, inc: Dictionary, ruler_verb: String) -> String:
 	var kept := "" if upkeep <= 0 else "Upkeep %s %d of the %d." % ["took" if ruler_verb == "was" else "takes", upkeep, int(inc.gross)]
 	if parts.is_empty():
 		return kept
@@ -2360,6 +2383,10 @@ static func _rejected_event(s: GameState, fid: String, order, check: Dictionary,
 		desc = "research %s" % node
 		order_dict = order.to_dict()
 		codex = "research_order"
+	elif order is RiteOrder:
+		desc = "begin the Ascension"  # 12-23
+		order_dict = order.to_dict()
+		codex = RiteRules.CODEX
 	elif order is DefendOrder:
 		desc = "raise the defense of %s" % _province_name(s, order.province)  # 12-22
 		provinces = [order.province] if s.find_province(order.province) != null else []

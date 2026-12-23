@@ -68,6 +68,10 @@ func submit(state: GameState, faction_id: String, order) -> String:
 		_last_dropped = _recheck(state, faction_id)  # M5-5: a cast drops its army's move, given before it; ARM-1: a muster re-checks the rest
 	elif order is MoveOrder and _has_siege_orders(faction_id):
 		_last_dropped = _recheck_sieges(state, faction_id)  # M3c: a sally by an army that now moves is dropped
+	if order is MoveOrder and _orders[faction_id].any(func(o): return o is RiteOrder) and ruler_marches(state, faction_id, [order]):
+		for o in _orders[faction_id].filter(func(x): return x is RiteOrder):  # 12-23: the ruler goes, so the rite does not begin
+			_orders[faction_id].erase(o)
+			_last_dropped.append({"order": o, "code": "ruler_marches", "reason": "your ruler marches instead.", "text": "%s removed: your ruler marches instead." % short_text(state, faction_id, o)})
 	if order is MoveOrder:
 		_last_dropped.append_array(_recheck_engines(state, faction_id))  # an engine its carrier now leaves is dropped at once
 	return ""
@@ -232,6 +236,12 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		return MagicRules.check_cast(board, faction_id, order, existing)  # M5-5
 	if order is SpellbookOrder:
 		return MagicRules.check_spellbook(board, faction_id, order)  # M5-5: one per turn, but a new one replaces it
+	if order is RiteOrder:  # 12-23
+		if existing.any(func(o): return o is RiteOrder):
+			return {"code": "second_rite", "reason": "You have already given the order to begin it this turn."}
+		if ruler_marches(board, faction_id, existing):
+			return {"code": "ruler_marches", "reason": "Your ruler is ordered to march this turn. They have to stay where they are to begin it."}
+		return RiteRules.check_begin(board, faction_id)
 	if order is SiegeOrder:
 		# M3c: against every queued move and siege order of the faction, wherever it comes in the list.
 		var moves := []
@@ -246,6 +256,12 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		# M4: one per turn, but a new one replaces the queued one (submit), so only the rule is checked here.
 		return AscensionRules.check_research_order(board, faction_id, order)
 	return {"code": "unknown_order", "reason": "That is not an order this game knows. Orders are moves, recruits, sacrifices and research."}
+
+
+## Whether one of `orders` marches `faction_id`'s ruler away (12-23: that and beginning the Ascension exclude each other).
+static func ruler_marches(state: GameState, faction_id: String, orders: Array) -> bool:
+	var army := RulerRules.ruler_army(state, faction_id)
+	return army != null and orders.any(func(o): return o is MoveOrder and o.army_id == army.id)
 
 
 ## Checks `orders` again in the order given, as submit() would take them one by one, against the state
@@ -371,6 +387,8 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 		return "Recruit %s at %s" % [unit, TurnResolver._province_name(state, f.capital) if f else "your capital"]
 	if order is FortifyOrder:  # M3c
 		return "Fortify %s" % TurnResolver._province_name(state, order.province)
+	if order is RiteOrder:  # 12-23
+		return "Begin %s" % RiteRules.rite_name(faction_id)
 	if order is DefendOrder:  # 12-22
 		return "Raise defense at %s" % TurnResolver._province_name(state, order.province)
 	if order is SiegeOrder:  # M3c
@@ -461,6 +479,8 @@ static func order_from_dict(data: Dictionary, errors = null):
 			return FortifyOrder.new(str(data.get("province", "")))
 		"defend":  # 12-22: province defense
 			return DefendOrder.new(str(data.get("province", "")))
+		"rite":  # 12-23: the Ascension
+			return RiteOrder.new()
 		"siege":  # M3c
 			var action := str(data.get("action", ""))
 			var target := str(data.get("province", "")) if action == SiegeOrder.STORM else str(data.get("army", ""))

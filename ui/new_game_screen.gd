@@ -206,6 +206,7 @@ const DEFENSE_MODES := [
 var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
 var defense_picker: OptionButton
 var casters_toggle: CheckBox  # 12-23: caster commanders; counts only with hired commanders and magic
+var ending_picker: OptionButton  # 12-23: "Ending: land" or "Ending: the Ascension" (RiteData.ENDINGS)
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -304,7 +305,9 @@ func config() -> Dictionary:
 			out["upkeep"] = UpkeepRules.TRIAL  # 12-23: only when picked, so a config without it is what it was
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
-	if land_win_on():
+	if ending() != RiteData.LAND:
+		out["ending"] = ending()  # 12-23: only when picked, so a config without it is what it was
+	elif land_win_on():
 		out["land_win"] = true
 	if casters_on():
 		out["casters"] = true  # 12-23
@@ -556,6 +559,8 @@ func prefill(last_game: Dictionary) -> void:
 	set_neutrals(str(last_game.get("neutrals", NEUTRALS_DEFAULT)) if not last_game.is_empty() else NEUTRALS_DEFAULT)  # 12-22: and the same neutrals
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
+	if last_game.has("players"):  # 12-23: a rematch ends the same way
+		set_ending(str(last_game.get("ending", RiteData.LAND)))
 	if last_game.has("players"):  # 12-22: a rematch plays the same province defence
 		set_defense_mode(mode_of(last_game))
 	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
@@ -815,6 +820,16 @@ func defense_on() -> bool:
 	return defense_mode != "off"
 
 
+## 12-23: how the game ends (a RiteData.ENDINGS id); the Ascension needs rulers.
+func ending() -> String:
+	return RiteData.ENDINGS[ending_picker.selected] if ending_picker != null and rulers_on() and ending_picker.selected >= 0 else RiteData.LAND
+
+
+func set_ending(id: String) -> void:
+	ending_picker.select(maxi(0, RiteData.ENDINGS.find(id)))
+	_refresh()
+
+
 func land_win_on() -> bool:
 	return land_win_toggle.button_pressed and seat_count() > SEAT_COUNT
 
@@ -1025,7 +1040,9 @@ func _refresh() -> void:
 		FactionSkin.wear_preview(seat_pickers[i], String(picked[i]) if i < picked.size() else "")
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
-		land_win_toggle.visible = seats > SEAT_COUNT
+		land_win_toggle.visible = seats > SEAT_COUNT and ending() == RiteData.LAND  # 12-23: the Ascension takes its place
+	if ending_picker != null:
+		ending_picker.disabled = not rulers_on()
 	var humans := 0
 	for i in seats:
 		if seat_kind(i + 1) == "human":
@@ -1660,6 +1677,18 @@ func _build() -> void:
 	upkeep_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(upkeep_picker, UpkeepRules.CODEX, codex_requested.emit)
 	rules_box.add_child(upkeep_picker)  # the play branch: with the other rules
+	ending_picker = OptionButton.new()  # 12-23 (docs/cloud-run-1223-ending.md)
+	ending_picker.name = "EndingPicker"
+	ending_picker.add_theme_font_size_override("font_size", 16)
+	ending_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for id in RiteData.ENDINGS:
+		ending_picker.add_item(String(RiteData.ENDING_NAMES[id]))
+		ending_picker.get_popup().set_item_tooltip(ending_picker.item_count - 1, TooltipText.wrap_text(String(RiteData.ENDING_HELP[id])))
+	ending_picker.select(RiteData.ENDINGS.find(RiteData.DEFAULT))
+	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "%s %s" % [RiteData.ENDING_HELP[RiteData.ASCENSION], "Needs Rulers."]), RiteRules.CODEX)
+	ending_picker.item_selected.connect(func(_i): _refresh())
+	CodexLink.attach(ending_picker, RiteRules.CODEX, codex_requested.emit)
+	rules_box.add_child(ending_picker)
 	start_button = Button.new()
 	start_button.name = "StartButton"
 	start_button.text = "Start"

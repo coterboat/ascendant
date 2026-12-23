@@ -470,6 +470,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
 	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
+	flags["ending"] = str(game_config.get("ending", ""))  # 12-23: how it ends (RiteData), or `-- --ending=ascension`
 	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
 		if arg.begins_with("--upkeep="):
@@ -478,6 +479,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 			flags["healing"] = arg.trim_prefix("--healing=")
 		if arg.begins_with("--harvest="):
 			flags["harvest"] = arg.trim_prefix("--harvest=")
+		if arg.begins_with("--ending="):
+			flags["ending"] = arg.trim_prefix("--ending=")
 		if arg.begins_with("--pace="):
 			flags["pace"] = arg.trim_prefix("--pace=")
 		if arg.begins_with("--neutrals="):
@@ -774,6 +777,7 @@ func _show_current_player(play: bool = true) -> void:
 func announce_turn_start() -> void:
 	if herald_hud != null:
 		herald_hud.begin()  # 12-22: the noteworthy news comes as a centred panel (announce(), last); its own notices stay down
+	announce_rite()  # 12-23: an Ascension begun, or in its last turn
 	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
@@ -2475,13 +2479,23 @@ func _refresh_opponent_labels() -> void:
 		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
 		for r in Standings.rows(map.state, viewer(), session.players()):
 			standing_rows[String(r.faction)] = r
-	var land := LandWin.status_line(map.state, viewer()) if session != null and not session.is_over() else {}
+	var rites := RiteRules.in_play(map.state)  # 12-23: the Ascension's count takes the land win's line
+	var land := {}
+	if session != null and not session.is_over():
+		land = RiteRules.status_line(map.state, viewer()) if rites else LandWin.status_line(map.state, viewer())
 	hud.land_label.visible = not land.is_empty()
 	if not land.is_empty():
 		hud.land_label.text = String(land.text)
 		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
-		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
-		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
+		var win_codex := RiteRules.CODEX if rites else LandWin.CODEX
+		var win_more := "Winning by land"
+		var win_text := RulesCodex.text(LandWin.CODEX)
+		if rites:
+			var count := RiteRules.countdown(map.state, viewer())
+			win_more = "The Ascension" if count.is_empty() else String(count.title)
+			win_text = RiteRules.rule_text(map.state) if count.is_empty() else String(count.text)
+		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain(win_more, win_text), win_codex)
+		CodexLink.attach(hud.land_label, win_codex, open_codex)
 	hud.fit_opponents()
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
@@ -3205,3 +3219,31 @@ static func rebuild_battle_log(game_session: GameSession, event: Dictionary) -> 
 	if not BattleLog.cross_check(out.log, numbers.get("report", {})).is_empty():
 		return {"log": {}, "errors": ["The rebuilt playback doesn't match this battle's report, so it isn't shown."]}
 	return {"log": out.log, "errors": []}
+
+
+# --- 12-23: the Ascension (RiteRules, docs/cloud-run-1223-ending.md) ---------------------------------------------------------------
+
+## The turn start's word on a rite that runs: the war horn when it is a rival's and new, or in its last turn; and, when the announcement
+## panels don't tell it (Settings), a notice on those turns. The line under the rivals counts it every turn. Returns the notice's text, or "".
+var _rite_noticed := {}
+
+
+func announce_rite() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var view := session.state_for(fid)
+	var c := RiteRules.countdown(view, fid)
+	if c.is_empty():
+		return ""
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	var fresh := int(RiteRules.rite_of(view, String(c.faction)).began) == view.current_turn
+	if _rite_noticed.has(key) or not (fresh or int(c.left) == 1):
+		return ""
+	_rite_noticed[key] = true
+	if not bool(c.mine):
+		sound_war_horn()
+	if _heralded("rite_began"):
+		return ""
+	_add_notice(String(c.title), String(c.text))
+	return String(c.text)

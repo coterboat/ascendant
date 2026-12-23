@@ -16,6 +16,7 @@ const SH_MODEL_LIT := preload("res://world3d/shaders/model_lit.gdshader")
 const SH_OUTLINE := preload("res://world3d/shaders/outline.gdshader")
 const SH_WATER := preload("res://world3d/shaders/water.gdshader")
 const WakeLook := preload("res://world3d/wake_look.gd") ## CW-8: the Wake on the land
+const RiteLight := preload("res://world3d/rite_light.gd")
 const WakeLights := preload("res://world3d/wake_lights.gd")
 const SH_BANNER := preload("res://world3d/shaders/banner.gdshader")
 const SH_GHOST := preload("res://world3d/shaders/ghost.gdshader")
@@ -49,6 +50,7 @@ var mark_img: Image ## WIDTH x 1 RGBA8: r a King's Roads destination, g a legal 
 var mark_tex: ImageTexture
 var wake_img: Image ## CW-8: WIDTH x 1 RGBA8, WakeLook.texels: r a live Wake's tint, g a cold wake's, b the melt, a the reach
 var wake_tex: ImageTexture
+var rite_light: Node3D = null ## 12-23: the pillar of light of an Ascension (RiteLight), made when one first runs
 var wake_lights: Node3D = null ## CW-8: the Wake's window flames and candle-posts (WakeLights), made when a Wake first shows
 var _wake_look := {}
 var wake_reach_tex: ImageTexture = null ## CW-8: the reach mask (wake_reach_of), made when a Wake first shows
@@ -450,6 +452,17 @@ func set_wake(look: Dictionary) -> void:
 		add_child(wake_lights)
 	if wake_lights != null:
 		wake_lights.sync(self, look, lad)
+
+
+## 12-23 (RiteRules): the light on each Noonmark where a ruler ascends. Nothing is made in a game that never has one.
+func set_rites(st: GameState) -> void:
+	if rite_light == null and RiteRules.running(st).is_empty():
+		return
+	if rite_light == null:
+		rite_light = RiteLight.new()
+		rite_light.name = "RiteLight"
+		add_child(rite_light)
+	rite_light.sync(terrain, st, bool(BattleFx.settings().get("reduced_motion", false)))
 
 
 ## CW-8: every building's [model material, its mesh] as the board stands now: the villages, landmarks and cottages (a material for

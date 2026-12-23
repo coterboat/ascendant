@@ -68,6 +68,10 @@ var view_of: String = ""
 ## The land win (LandWin; three seats): holding two thirds of the land at the end of two turns in a row wins. Saved only when true.
 var land_win: bool = false
 var land_held: Dictionary = {}  # {faction id: turn ends in a row it has held the share}, only a faction that is counting
+## 12-23 (RiteRules, docs/cloud-run-1223-ending.md): how the game ends: "" the land win or the last standing, "ascension" the rite, and
+## what stands of it (its Noonmarks, the rites that run). Both saved only when set.
+var ending: String = ""
+var rites: Dictionary = {}
 var independents: bool = false  # IND-1: neutral provinces hold Free Holds garrisons (IndependentData); saved only when true
 ## CW-1 (#252, design/CANDLEWAKE.md §3.1): the marks on the land, {province id: {"mark", "scar"}} (MarkRules), only non-empty
 ## entries; saved only in a game where a seated faction marks its land (MarkRules.in_play), so every other game saves as before.
@@ -191,7 +195,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")), String(flags.get("ending", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -230,12 +234,12 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")), String(flags.get("ending", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false, pace_id: String = "", neutral_set: String = "") -> GameState:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "", upkeep_rules: String = "", with_officers: bool = false, pace_id: String = "", neutral_set: String = "", ending_id: String = "") -> GameState:
 	if state == null or not state.set_healing(healing_rules, errors) or not state.set_upkeep(upkeep_rules, errors):
 		return null
 	if with_officers:
@@ -258,7 +262,15 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 		return null
 	if on.fog and not state.setup_fog(errors):
 		return null
-	state.land_win = on.land_win and EliminationRules.in_play(state)
+	if not RiteData.is_ending(ending_id):
+		_report(errors, "There is no ending called '%s' in this version of the game." % ending_id)
+		return null
+	if ending_id == RiteData.ASCENSION and not RulerRules.has_rulers(state):
+		_report(errors, "The Ascension needs rulers: tick Rulers, or pick the ending by land.")
+		return null
+	if ending_id == RiteData.ASCENSION:
+		RiteRules.setup(state)  # 12-23: after the neutrals, whose prizes are its Noonmarks
+	state.land_win = on.land_win and EliminationRules.in_play(state) and state.ending.is_empty()  # the Ascension takes the land win's place
 	if on.defense:
 		DefenseRules.setup(state)  # 12-22: province defense, last: every owner is seated by now
 		state.defense_delay = on.defense_delay
@@ -898,6 +910,9 @@ func to_dict() -> Dictionary:
 	if land_win:
 		d["land_win"] = true  # only a game with the land win carries the keys
 		d["land_held"] = land_held.duplicate()
+	if not ending.is_empty():
+		d["ending"] = ending  # 12-23: only a game with the Ascension carries the keys
+		d["rites"] = RiteRules.copy(rites)
 	if MarkRules.in_play(self):
 		d["marks"] = MarkRules.marks_copy(marks)  # CW-1: only a game where a faction marks its land carries the key
 	if casters:
@@ -1093,6 +1108,18 @@ static func from_dict(data, errors = null) -> GameState:
 	for pid in site_data:
 		if site_data[pid] is Dictionary:
 			state.sites[str(pid)] = {"id": str(site_data[pid].get("id", "")), "held": Serial.to_int(site_data[pid].get("held", 0)), "by": str(site_data[pid].get("by", ""))}
+	var ending_id = Serial.expect(data, "ending", TYPE_STRING, errors, WHO, "")  # 12-23: games with the Ascension
+	if ending_id == null:
+		return null
+	if not RiteData.is_ending(String(ending_id)):
+		_report(errors, "%s ends by '%s', which this version of the game doesn't have." % [WHO, ending_id])
+		return null
+	state.ending = String(ending_id)
+	if RiteRules.in_play(state):
+		var rite_data = RiteRules.from_data(data.get("rites"), state, errors)
+		if rite_data == null:
+			return null
+		state.rites = rite_data
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

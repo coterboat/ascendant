@@ -707,6 +707,15 @@ const ENTRIES := {
 		"title": "Winning by land",
 		"text": "In a game of three made with Win by land ticked, there is a second way to win: hold two thirds of the map's provinces (12 of the 18 on Noonfork) at the end of two turns in a row. Everyone is told when a faction comes within two provinces of it. The first turn end you hold them starts the count and everyone is told: a notice, the turn report, the Chronicle, and a line under the rivals at the top right saying who wins and when. The others have that one turn to answer: take enough provinces from the leader that they hold fewer than 12 when it ends, and the count starts again from nothing. Any province counts the same, so an empty one behind the front is as good as a capital. Taking capitals still wins too: if the last rival's capital falls in the same turn, that decides it. The Standings button shows how much land each faction holds. The computers know this rule: they reach for the land when they are near it, and turn on whoever else is.",
 	},
+	# 12-23 (docs/cloud-run-1223-ending.md): rules/rite_rules.gd, data/rites.gd; tests/test_ascension_ending.gd checks the numbers
+	"ascension_rite": {
+		"title": "The Ascension",
+		"text": "In a game whose ending is the Ascension, land alone does not win. The sun has hung at golden hour for as long as anyone remembers, and at a Noonmark the day can be settled. The Noonmarks are marked on the map from the first turn."
+			+ " To begin: your faction holds half the provinces, or has finished its path; your ruler stands at a Noonmark you own; and you give the order on that province's card. It begins when the turn ends and takes 6 turns, 8 on a map of more than 20 provinces. If it stands to the end, you win."
+			+ " While it runs, your ruler has to stay there and half your land's gold goes into the ground. Every second turn the Free Holds march on the place, before any rival's battle there: 15 of theirs for every 100 fighters you have, then 25, 35 and 45. The number is told a turn ahead."
+			+ " Everyone is told, sees the count, and sees the place through any fog. To break it: take the place, or kill the ruler there. Or begin your own: while two run, each counts at half speed. A broken rite is not the end: that faction may begin again after 6 turns."
+			+ " Each people has its own strength in it. The Crown's Oath of Noon draws 2 Spearmen to the place each turn. The Clans' Long Hunt counts double on a turn they beat a rival in battle anywhere. In the Candlewake's Last Vigil the flames at the place stay full. Taking the last rival capital still wins.",
+	},
 	# 12-22 (docs/cloud-run-1222-pace.md): data/pace.gd. text_for writes the three lines from the table (pace_text).
 	"pace": {
 		"title": "Pace of play",

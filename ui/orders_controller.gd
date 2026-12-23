@@ -962,6 +962,8 @@ func order_text(index: int) -> String:
 		return MusterRules.order_text(muster_board_before(index), faction_id, o)
 	if o is FortifyOrder:  # M3c
 		return fortify_text(index)
+	if o is RiteOrder:  # 12-23
+		return RiteRules.preview_text(state, faction_id)
 	if o is DefendOrder:  # 12-22
 		return defend_text(index)
 	if o is SiegeOrder:  # M3c
@@ -1046,6 +1048,8 @@ func order_breakdown(index: int) -> Dictionary:
 		return Breakdown.research_progress(state, faction_id, orders())
 	if o is FortifyOrder:  # M3c
 		return fortify_breakdown(index)
+	if o is RiteOrder:  # 12-23
+		return _bd("Begin %s" % RiteRules.rite_name(faction_id), RiteRules.preview_text(state, faction_id), [], "Turns it takes", RiteRules.turns_needed(state))
 	if o is DefendOrder:  # 12-22
 		return defend_breakdown(index)
 	if o is SiegeOrder:  # M3c
@@ -1090,6 +1094,8 @@ func order_codex_kind(index: int) -> String:
 		return "cast_order"
 	if o is FortifyOrder:  # M3c
 		return "fortify_order"
+	if o is RiteOrder:  # 12-23
+		return RiteRules.CODEX
 	if o is DefendOrder:  # 12-22
 		return "province_defense"
 	if o is SiegeOrder:  # M3c
@@ -1383,6 +1389,25 @@ func queue_fortify(province_id: String) -> String:
 ## 12-22 (province defense): queues a Defend order for `province_id`. "" or the rules' reason.
 func queue_defend(province_id: String) -> String:
 	return _queue(DefendOrder.new(province_id))
+
+
+## 12-23 (the Ascension): queues the order to begin it. "" or the rules' reason.
+func queue_rite() -> String:
+	return _queue(RiteOrder.new())
+
+
+## The index of the queued order to begin the Ascension, or -1.
+func rite_index() -> int:
+	var list := orders()
+	for i in list.size():
+		if list[i] is RiteOrder:
+			return i
+	return -1
+
+
+## Why it can't be begun now, "" when it can.
+func rite_reason() -> String:
+	return String(OrderBook.check_order(state, faction_id, RiteOrder.new(), orders().filter(func(o): return not (o is RiteOrder))).get("reason", ""))
 
 
 ## The index of the queued Defend order for `province_id`, or -1.

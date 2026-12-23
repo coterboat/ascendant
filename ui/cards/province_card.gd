@@ -20,6 +20,7 @@ var fort_button: Button = null
 var recruit_section: RecruitSection = null
 var fort_panel: FortPanel = null
 var fortify: FortifyControls = null
+var rite_button: Button  # 12-23: begins the Ascension, null where it is not offered
 var defend_button: Button = null  # 12-22: Raise defense (province defense), only in your own land
 var fortify_button: Button = null  # the action row's Fortify toggle: opens the build button (FortifyControls) under the row
 var armies_box: VBoxContainer = null
@@ -140,6 +141,8 @@ func _add_actions(p: Province) -> void:
 		recruit_button.text = recruit_wait_words(wait)
 		recruit_button.tooltip_text = TooltipText.plain("No recruits here yet", String(wait.text))
 		link_key(recruit_button, "empty_fort")
+	if can_act and RiteRules.is_site(state, province_id):
+		_add_rite_button(p)
 	var panel := FortPanel.make(map, province_id, false, cards.section_open("fort"))
 	if panel != null:
 		fort_panel = panel
@@ -219,6 +222,7 @@ func _add_facts(p: Province) -> void:
 			UiPalette.GILT if NeutralRules.has_site(p) else UiPalette.TEXT_SECONDARY)
 		neutral_label.name = "NeutralLabel"
 		link_key(neutral_label, neutral_key)
+	_add_rite_line(p)
 	# Terrain, capital and fort explain themselves with their codex entries' own words.
 	var terrain_kind := TooltipText.terrain_kind(p.terrain)
 	var terrain_label := add_text("Terrain: %s" % p.terrain.capitalize(), TooltipText.plain("Terrain: %s" % p.terrain.capitalize(),
@@ -273,6 +277,42 @@ func _add_facts(p: Province) -> void:
 	_add_enchantment_lines(p)  # M5-6: wards, curses and Far Sight on it
 	_add_wake_lines(p)  # CW-3: the Wake on it
 	_add_dead_line(p)  # 12-22: the dead that lie here
+
+
+## 12-23 (the Ascension, RiteRules): what a Noonmark is for, or the rite that runs here: one gilt line, the rule on hover.
+func _add_rite_line(p: Province) -> void:
+	if not RiteRules.is_site(state, p.id):
+		return
+	var text := "Noonmark: a ruler can ascend here"
+	var tip := RiteRules.rule_text(state)
+	var colour := UiPalette.GILT
+	for fid in RiteRules.running(state):
+		if String(RiteRules.rite_of(state, fid).province) == p.id:
+			var c := RiteRules.countdown(state, viewing_faction_id, fid)
+			text = "%s ascend%s here: %d %s left" % ["You" if c.mine else TurnReportText.faction_short(state, fid), "" if c.mine or TurnReportText.faction_short(state, fid).ends_with("s") else "s",
+				int(c.left), "turn" if int(c.left) == 1 else "turns"]
+			tip = "%s. %s" % [c.title, c.text]
+			colour = UiPalette.GILT if c.mine else UiPalette.NEGATIVE.lightened(0.2)
+	var label := add_text(text, TooltipText.plain("The Ascension", tip), colour)
+	label.name = "RiteLabel"
+	link_key(label, RiteRules.CODEX)
+
+
+## "Begin the Oath of Noon": offered on a Noonmark of yours once your ruler stands there or you have earned it; greyed with the reason.
+func _add_rite_button(p: Province) -> void:
+	if p.owner != viewing_faction_id or not RiteRules.rite_of(state, viewing_faction_id).is_empty():
+		return
+	var ruler := RulerRules.ruler_army(state, viewing_faction_id)
+	if not bool(RiteRules.earned(state, viewing_faction_id).earned) and (ruler == null or ruler.location != p.id):
+		return
+	var ordered := orders.rite_index() >= 0
+	var why := "" if ordered else orders.rite_reason()
+	var name := RiteRules.rite_name(viewing_faction_id)
+	rite_button = action_button("RiteButton", "%s begins" % RulerRules._cap(name.trim_prefix("the ")) if ordered else "Begin %s" % name, "mandate",
+		TooltipText.plain("Begin %s" % name, "%s%s" % ["Ordered. Press again to take it back. " if ordered else ("" if why.is_empty() else why + " "), RiteRules.preview_text(state, viewing_faction_id)]), RiteRules.CODEX)
+	rite_button.disabled = not why.is_empty()
+	rite_button.pressed.connect(func(): map.toggle_rite())
+	actions.add_child(rite_button)
 
 
 ## 12-22 (province defense, DefenseRules): one row on an owned province's card. The line "Defense: Watch 2 of 4 · 3 next turn" (the
