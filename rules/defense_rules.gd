@@ -45,6 +45,12 @@ static func delays(state: GameState) -> bool:
 	return in_play(state) and state.defense_delay
 
 
+## Stronger levies (12-22, off): each level is a fighter of DefenseData.STRONG_STATS. GameState.defense_strong, set when the game
+## is created ("defense_strong" in the flags; the bench: ASCENDANT_DEFENSE_STRONG=1).
+static func strong(state: GameState) -> bool:
+	return in_play(state) and state.defense_strong
+
+
 ## The most `p`'s levy can be raised to: DefenseData.CAP, or with design B the natural level in open land.
 static func cap(state: GameState, p: Province) -> int:
 	if delays(state) and p != null and not (p.is_capital or p.has_fort or p.fort_level > 0):
@@ -94,21 +100,23 @@ static func turns_to_grow(state: GameState, p: Province) -> int:
 
 
 ## The levy unit type of `faction_id` (one object per faction, made once): DefenseData.STATS with the faction's trait.
-static func unit_type(faction_id: String) -> UnitType:
-	if not _types.has(faction_id):
+static func unit_type(faction_id: String, strong: bool = false) -> UnitType:
+	var stats: Dictionary = DefenseData.STRONG_STATS if strong else DefenseData.STATS
+	var key := "%s|%s" % [faction_id, strong]
+	if not _types.has(key):
 		var row := DefenseData.row(faction_id)
 		var ut := UnitType.new()
 		ut.id = String(row.id)
 		ut.name = String(row.unit)
-		ut.hp = int(DefenseData.STATS.hp)
-		ut.attack = int(DefenseData.STATS.attack)
-		ut.defense = int(DefenseData.STATS.defense)
-		ut.morale = int(DefenseData.STATS.morale)
+		ut.hp = int(stats.hp)
+		ut.attack = int(stats.attack)
+		ut.defense = int(stats.defense)
+		ut.morale = int(stats.morale)
 		ut.cost = 0
 		ut.trait_id = String(row.trait)
 		ut.trait_description = String(AutoBattleResolver.TRAIT_TEXT.get(ut.trait_id, ""))
-		_types[faction_id] = ut
-	return _types[faction_id]
+		_types[key] = ut
+	return _types[key]
 
 
 ## The levy unit type with this id, or null (codex, tooltips and art look types up by id).
@@ -131,7 +139,7 @@ static func levy(state: GameState, province_id: String) -> Army:
 	army.id = DefenseData.ARMY_PREFIX + province_id
 	army.owner = p.owner
 	army.location = province_id
-	var ut := unit_type(p.owner)
+	var ut := unit_type(p.owner, strong(state))
 	for i in n:
 		army.units.append(Unit.new(ut, p.owner))
 	return army
@@ -286,7 +294,7 @@ static func line(state: GameState, p: Province, raised: int = 0) -> String:
 static func detail(state: GameState, p: Province) -> String:
 	if not in_play(state) or p == null or p.owner.is_empty():
 		return ""
-	var ut := unit_type(p.owner)
+	var ut := unit_type(p.owner, strong(state))
 	var text := "%s: %d levy fighter%s (%d hit points, attack %d, defense %d%s) who never leave %s. They fight beside any army of its owner's here, or alone." % [
 		RulerRules._cap(levy_title(state, p)), level(state, p), "" if level(state, p) == 1 else "s", ut.hp, ut.attack, ut.defense,
 		", " + ut.trait_id if not ut.trait_id.is_empty() else "", p.name]

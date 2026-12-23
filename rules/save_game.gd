@@ -226,6 +226,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["defense"] = true  # 12-22: province defense
 	if state.defense_delay:
 		config["defense_delay"] = true
+	if state.defense_strong:
+		config["defense_strong"] = true
 	if state.map_id != MapRegistry.DEFAULT:
 		config["map"] = state.map_id  # Maps: a rematch is on the same map (the default map's config has no key, as before)
 	return config

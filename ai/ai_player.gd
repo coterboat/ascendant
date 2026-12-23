@@ -2389,7 +2389,7 @@ func _plan_defense() -> void:
 			levy = Army.new()
 			levy.owner = _fid
 			levy.location = p.id
-		levy.units.append(Unit.new(DefenseRules.unit_type(_fid), _fid))  # as it would stand next turn
+		levy.units.append(Unit.new(DefenseRules.unit_type(_fid, DefenseRules.strong(_state)), _fid))  # as it would stand next turn
 		if _ratio([levy], _foes.filter(func(f): return _d(f.location, p.id) <= DEFENSE_REACH), HOLD_BONUS, 1.0) < DEFENSE_HOLD:
 			continue  # it would only die: the gold is better spent on troops
 		rows.append({"pid": p.id, "near": near, "income": p.income + (100 if p.id == _me.capital else 0)})

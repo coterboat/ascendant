@@ -24,6 +24,10 @@ const ARMY_PREFIX := "levy-"
 ## One levy fighter. Attack is odd and defense a multiple of 4, as FactionData's breakpoint rules ask.
 const STATS := {"hp": 6, "attack": 7, "defense": 4, "morale": 7}
 
+## The stronger levy (GameState.defense_strong, off; the owner after the first bench: "we just need to make levies better"): a fighter
+## of a trained regular's grade, so four of them holding the ground are near a starting army in defense, and two beat a lone raider.
+const STRONG_STATS := {"hp": 10, "attack": 9, "defense": 8, "morale": 10}
+
 ## Each faction's own levy: what the province's levy is called ("the Stonegate Watch") and its fighters. "trait" is a battle trait
 ## all its fighters carry, "" for none. 12-22 bench: with each faction's basic troop's trait (Shield Wall, Berserk, Pall) the Clans
 ## won 17% of games of three and the Candlewake 46%: Berserk does nothing for a 6 hit point fighter, the other two work from the

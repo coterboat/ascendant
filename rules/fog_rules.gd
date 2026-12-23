@@ -786,6 +786,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["defense"] = true  # 12-22: a rule of the game
 	if state.defense_delay:
 		d["defense_delay"] = true
+	if state.defense_strong:
+		d["defense_strong"] = true
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true

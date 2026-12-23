@@ -579,3 +579,20 @@ func test_design_b_the_computer_stays_to_take_what_it_contests() -> void:
 	assert_true(moves.is_empty(), "it holds where it stands")
 	var fc := Forecast.move(s, CLANS, MoveOrder.new(host.id, "westwatch"))
 	assert_true(String(fc.text).contains("contested"), fc.text)
+
+
+# --- stronger levies, off by default ---------------------------------------------------------------------------
+
+func test_stronger_levies_are_off_unless_asked_for_and_then_a_full_levy_stops_a_small_raid() -> void:
+	assert_false(_game().defense_strong)
+	var s := _game({"defense_strong": true})
+	assert_true(DefenseRules.strong(s))
+	_own(s, "westwatch", CROWN, DefenseData.CAP)
+	var levy := DefenseRules.levy(s, "westwatch")
+	assert_eq(levy.units[0].type.hp, int(DefenseData.STRONG_STATS.hp))
+	assert_eq(DefenseRules.levy(_game(), s.find_faction(CROWN).capital).units[0].type.hp, int(DefenseData.STATS.hp), "the plain levy is unchanged")
+	var raiders := _army(s, CLANS, "stonegate", 2)
+	var odds := Forecast.battle_odds(s, CLANS, [raiders.id], "westwatch")
+	assert_true(float(odds.win_rate) < 0.2, "two raiders lose to a full levy: %s" % odds.win_rate)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())), [])
+	assert_true(back.defense_strong, "it saves and loads")
