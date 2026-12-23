@@ -154,7 +154,7 @@ func test_a_bigger_land_has_its_size_in_its_id_and_a_small_one_keeps_its_own() -
 		assert_false(MapRegistry.has(bad), "%s is no map" % bad)
 	assert_eq([MapRegistry.seats("wilds2l-5"), MapRegistry.seats("wilds3m-5")], [2, 3])
 	assert_eq(MapGen.offered(), ["2", "2m", "2l", "3", "3m", "3l"])
-	assert_eq(MapGen.kind_name("3m"), "New land for three: medium")
+	assert_eq([MapGen.kind_name("3"), MapGen.kind_name("3m"), MapGen.kind_name("2l")], ["New land for three", "Medium land, three", "Large land, two"])
 	assert_eq([MapGen.kind_provinces("2"), MapGen.kind_provinces("2m"), MapGen.kind_provinces("2l"), MapGen.kind_provinces("3l")], ["14-16", "24", "32", "30"])
 
 

@@ -112,9 +112,11 @@ static func offered() -> Array:
 	return out
 
 
-## "New land for two: medium".
+## "New land for two" (the small one, as always), "Medium land, two", "Large land, three": short, the picker is as wide as
+## its longest entry and the new game screen has no room to spare at 1280 x 720.
 static func kind_name(kind: String) -> String:
-	return "New land for %s: %s" % ["two" if kind.left(1) == "2" else "three", SIZE_NAMES[kind.substr(1)]]
+	var seats := "two" if kind.left(1) == "2" else "three"
+	return "New land for %s" % seats if kind.length() == 1 else "%s land, %s" % ["Medium" if kind.substr(1) == "m" else "Large", seats]
 
 
 ## How many provinces a land of `kind` has: "14-16", "24".

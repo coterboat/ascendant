@@ -21,6 +21,8 @@ sort of random map generation mechanics would look like."
 - **To see it:** New game. Under "Independents" set the small picker to "Neutrals: Varied". Start. Every neutral province has pips
   under its name (1 to 4) and Thornvale and Wildmoor wear a gilt sun. Click one for its line. For the big map pick "Highnoon" in Map
   (it needs the Candlewake box ticked for a third player, or play it with two).
+- **To see the bigger lands:** New game, Map: "Medium land, two" (or "Large land, three", and so on; "New land for two" is the small one of always). "New seed" makes another.
+  Set Neutrals to Varied or Landmarks for holders and Noonmarks on it.
 - **Next, if picked up:** (1) the Clans: bench again once Alex has decided on the Clans' build fix and the pace and provdef lanes are
   merged; nothing in this lane's data alone moved them (see For Alex 1 for the pair of changes that came nearest). (2) Highnoon favours the Crown and starves the Candlewake: see For Alex 2.
   (3) The announce lane hooks `prize_taken`. (4) Art for the four new fighters, if Alex wants them to look their part.
@@ -490,9 +492,16 @@ fighter wears a Free Holds figure until Alex has judged them.
    province that can hold something, and a sealed stair under the Halfway Mountain that only a search opens. It is a new order:
    the order book, saves, the resolver, the computer and the card all learn it. My pick: yes, but after the landmarks have been
    played once without it; a find by battle or by holding already works. Not built.
-7. **Should the map have events of its own?** Four were designed (a ledger for sale with a yes/no choice, a hard winter, a
-   pilgrimage to a Noonmark, a host that marches home). The first choice event is the first time the game asks a question between
-   turns. My pick: build the three without a choice first, and decide on the choice one after seeing them. Not built.
+7. **Bigger new lands are in the picker; which size should a first game on one be?** Medium (24) plays a median 32 turns
+   between computers, large (30 or 32) 38, and two large games in thirty were not over at turn 60. My pick: medium for a first
+   look; large when you want the long game you asked for. A large land for three is 30 provinces, not 32: the 3D map draws at
+   most 32 and three alike parts cannot make 32. Lifting that limit (to 64) is a change to the map's textures and shaders that I
+   did not make.
+8. **Should the map have events of its own?** Four were designed. One is in, as a rule and not as an event: "the guard is
+   restless" (a strong host nobody has broken grows from turn 12). Not built: the shepherds' tale (tells one faction where a
+   hidden landmark lies), a ledger for sale (pay 15 gold for 10 research, or refuse), and Old Antler (a host that appears when the
+   Elk-run is found). The ledger would be the first time the game asks a player a question between turns. My pick: build the
+   tale and Old Antler first, and decide on the choice after seeing them.
 
 ## 12-23, fourth brief: the merge onto the play branch, deeds, the find's panel, and bigger new lands
 
@@ -579,7 +588,23 @@ on every land, which is the point of making one part and repeating it.
 
 **No seat is sunk** (30 lands a size, each from its own seed, Varied, land win, commanders on, Standard pace):
 
-BENCH_LINES
+| | games | finished | median turns | wins by seat | out first, by seat | earliest a seat went out | by faction: Crown / Clans / Candlewake (duels: the first-named's share) | problems |
+|---|---|---|---|---|---|---|---|---|
+| medium, three (24) | 30 | 30 | 32.5 | 9 / 12 / 7 (2 draws) | 10 / 10 / 8 | turn 10 | 47 / 30 / 17 % | 0 |
+| large, three (30) | 30 | 28 (2 at the 60-turn cap) | 38.5 | 7 / 8 / 13 | 11 / 11 / 5 | turn 10 | 20 / 43 / 30 % | 0 |
+| medium, two (24) | 60 duels on 30 lands | 59 | 21 to 28 by pair | first seat 31 of 57 decisive | | | Crown-Clans 39%, Crown-Candlewake 60%, Clans-Candlewake 63% | 0 |
+| large, two (32) | 60 duels on 30 lands | 59 | 22 to 35 by pair | first seat 25 of 58 decisive | | | Crown-Clans 37%, Crown-Candlewake 60%, Clans-Candlewake 74% | 0 |
+
+- **No seat is sunk.** In games of three every seat wins between 7 and 13 of 30 and goes out first between 5 and 11 times; nobody
+  is out before turn 10. In duels the first seat wins 54% on medium lands and 43% on large. The spread between seats (7 against
+  13 on large lands for three) is what 30 games give by chance; the lands themselves are the same for every seat.
+- **The games are longer, as asked:** a game of three runs a median 32.5 turns on a medium land and 38.5 on a large one (25-27
+  on Noonfork), and two of thirty large games were still going at the bench's 60-turn cap.
+- **The first Noonmark** falls at a median turn 13 (medium) and 14 (large); by turn 8 in 1 and 2 games of 30.
+- **Not mine to fix, but new: on bigger new lands the factions change places.** The Clans, lowest on every fixed map, win 43% of
+  games of three on large lands and beat both others one on one (61-63% against the Crown, 63-74% against the Candlewake); the
+  Crown wins 20% of games of three on large lands. Thirty games a row: a lead, not a finding.
+- Reports: `docs/bench-1222/neutrals/new-lands-medium-three.md`, `-large-three.md`, `-medium-duels.md`, `-large-duels.md`.
 
 **Pictures**
 
@@ -589,7 +614,7 @@ BENCH_LINES
 | `17_new_land_medium_for_three.jpg` | a medium land for three (wilds3m-1), 24 provinces | the three Noonmarks stand side by side around the centre; plates crowd around Crownkeep; the End turn button's crest touches the coast under Fangridge |
 | `18_new_land_large_for_two.jpg` | a large land for two (wilds2l-1), 32 provinces, with an inland sea where no road runs | at this zoom a plate is small; it is the same camera fit as every map |
 | `19_new_land_large_for_three.jpg` | a large land for three (wilds3l-1), 30 provinces | the middle is dense: badges sit on neighbours' plates in places; Crownkeep's own strength badges overlap its name |
-| `20_new_game_land_sizes.jpg` | the new game screen on "New land for three: large", its picture and its line | six entries for new lands make the Map picker eleven long |
+| `20_new_game_land_sizes.jpg` | the new game screen on "Large land, three", its picture and its line | six entries for new lands make the Map picker eleven long; the entries are short ("Medium land, two") because the screen has no width to spare at 1280 x 720 |
 
 ## The design as it was sent (12-23; what was built of it is the section above)
 
