@@ -210,7 +210,9 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 
 ## HANDOFF (kept current)
 
-- **Head and suite:** e589f6b3: **2952 passed, 0 failed in 272 files**, compile check 763 / 0. It is 7db95a85 (code 8141ade9, 2940 / 0)
+- **Head and suite:** 073999eb: **2957 passed, 0 failed in 272 files**, compile check 763 / 0. It adds the neutrals lane's a95a56cd
+  (medium and large generated lands in the Map picker; on a generated land each seat's Noonmark stands in its own part) to e589f6b3.
+- Before that, e589f6b3: 2952 passed, 0 failed in 272 files, compile check 763 / 0. It is 7db95a85 (code 8141ade9, 2940 / 0)
   plus the neutrals lane's Landmarks head bb11056b ("Neutrals: Landmarks", a fourth setting of the picker beside Independents; off). Pictures were retaken on c11f5722
   (every lane's final head but the fog fix).
 - **Waiting, not merged:** commanders 21ba583 (the Candlewake's computer gathers its leaderless bands). It arrived after the director
