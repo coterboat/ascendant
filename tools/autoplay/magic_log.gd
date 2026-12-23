@@ -239,6 +239,9 @@ static func hp_ledger(prev: GameState, state: GameState, events: Array, tally: D
 			"ruler_healed":
 				if not armies.is_empty():
 					_add(net, String(armies[0]), int(n.get("healed", 0)))
+			"mended":  # 12-23: MendRules
+				for h in n.get("healed", []):
+					_add(net, String(h.get("army", "")), int(h.get("after", 0)) - int(h.get("before", 0)))
 			"path_healed":
 				for h in n.get("healed", []):
 					_add(net, String(h.get("army", "")), int(h.get("after", 0)) - int(h.get("before", 0)))

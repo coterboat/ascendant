@@ -9,6 +9,7 @@ class_name RulesCodex
 
 ## CW-3: the Candlewake's mark (MarkData), whose numbers the Wake's entry reads.
 const _WAKE_ROW := MarkData.ROWS.candlewake
+const _LEVERS := MendData.LEVERS  # 12-23: the levers of resting
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
@@ -304,7 +305,7 @@ const ENTRIES := {
 	},
 	"stat_hit_points": {
 		"title": "Hit points",
-		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. Units do not heal yet: a wounded unit starts its next battle wounded. A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
+		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. A wounded unit stays wounded until it mends, and it mends slowly, when its army rests (see Rest). A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
 	},
 	"stat_attack": {
 		"title": "Attack",
@@ -348,7 +349,7 @@ const ENTRIES := {
 	},
 	"phase_order": {
 		"title": "How a turn resolves",
-		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
+		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income, and then armies that rested mend; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
 	},
 	"turn_review": {
 		"title": "Review before sealing",
@@ -627,6 +628,30 @@ const ENTRIES := {
 		"title": "New lands",
 		"text": "On the new game screen, Map offers a New land for two and a New land for three: a map made from the game's seed. Every player gets the same share of it: the land is one part repeated, mirrored for two players or turned round the middle for three, so each capital has the same terrain, forts, gold and roads around it. Rival capitals are always 5 or 6 moves apart. A small picture shows the land before you start, and New seed makes another. The same seed always makes the same land, so to give a friend yours, give them the seed. A game made on a new land saves and loads like any other."
 	},
+	# 12-23: rules/mend_rules.gd, data/mending.gd
+	"rest": {
+		"title": "Rest",
+		"text": "In a turn an army neither marches nor fights, it rests, and each of its wounded units and its commander mend: %d%% of their full health in a fort of yours," % MendData.FORT_PCT
+			+ " %d%% on your own open land, rounded up." % MendData.LAND_PCT
+			+ " So a badly hurt unit needs four or five turns in a fort, and about twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
+			+ " Everything else that heals adds to this and needs no rest: a ruler's own healing, Mending Light, blessings, Feast of Victory, and the paths' Hallowed Land and Forges."
+			+ " The Free Holds' garrisons never mend. An army's card says how much it will mend this turn with your orders as they stand, or why it won't.",
+	},
+	"rest_surgeons": {
+		"faction": "kingdom",
+		"title": _LEVERS.surgeons.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.surgeons.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.surgeons.pct,
+	},
+	"rest_hunt": {
+		"faction": "beasts",
+		"title": _LEVERS.hunt.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.hunt.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.hunt.pct,
+	},
+	"rest_warm_wax": {
+		"faction": "candlewake",
+		"title": _LEVERS.warm_wax.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.warm_wax.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.warm_wax.pct,
+	},
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",
@@ -669,7 +694,7 @@ const ENTRIES := {
 	},
 	"ruler_healing": {
 		"title": "Ruler healing",
-		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders do not heal on their own; only Mending Light and Feast of Victory heal them. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
+		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders mend more slowly, and only when their army rests (see Rest); Mending Light and Feast of Victory heal them faster. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no rest, ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
 	},
 	"ruler_army": {
 		"title": "The ruler's army",
@@ -1212,11 +1237,11 @@ const ENTRIES := {
 	},
 	"hallowed_land": {
 		"title": "Hallowed Land",
-		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn). Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
+		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn), whether its army marched, fought or rested, and on top of what rest mends. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
 	},
 	"the_forges": {
 		"title": "The Forges",
-		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
+		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full in one turn, even after a march or a battle, where rest alone takes several. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
 	},
 	"wild_spreads": {
 		"title": "The Wild Spreads",

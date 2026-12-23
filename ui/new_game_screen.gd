@@ -275,6 +275,8 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
+	if paths_on() or sieges_on() or magic_on() or fog_on() or independents_on():
+		out["healing"] = MendData.default_rules()  # 12-23: the wounded mend when they rest; the bare M1 and M2 games stay byte for byte what they were
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
@@ -736,6 +738,7 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	var out := {"players": [human, opponent], "seed": game_seed, "ai": {opponent: DEFAULT_LEVEL}, "builds": builds}
 	out["temperaments"] = AISeat.temperaments_for(out.players, out.ai, game_seed)  # #184: no draw from `dice`
 	out.merge(default_systems())
+	out["healing"] = MendData.default_rules()
 	return out
 
 

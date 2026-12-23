@@ -606,7 +606,12 @@ static func recruit(state: GameState, faction_id: String, unit_type_id: String, 
 static func gold_after_recruits(state: GameState, faction_id: String, recruit_orders: Array, move_orders: Array = [],
 		reserved: int = 0) -> Dictionary:
 	var priced := TurnResolver.price_recruits(state, faction_id, recruit_orders, null, reserved)
-	var inc := TurnResolver.income_of(state, faction_id, ruler_destination(state, faction_id, move_orders))
+	var joining := 0  # 12-23: the recruits these orders bring count for this turn's upkeep (engines don't)
+	for i in recruit_orders.size():
+		if recruit_orders[i] is RecruitOrder and i < priced.results.size() and bool(priced.results[i].ok) \
+				and not SiegeRules.is_engine(TurnResolver.recruitable_type(state.find_faction(faction_id), recruit_orders[i].unit_type_id)):
+			joining += 1
+	var inc := TurnResolver.income_of(state, faction_id, ruler_destination(state, faction_id, move_orders), joining)
 	var income: int = inc.total
 	var text := "Gold %d, recruits cost %d, leaving %d. Income +%d if no provinces change hands, so %d next turn." % [
 		priced.gold_before, priced.spent, priced.gold_after, income, priced.gold_after + income]

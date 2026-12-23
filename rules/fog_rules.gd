@@ -775,6 +775,10 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
 		if not state.dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(state.dead)
+	if not state.healing.is_empty():
+		d["healing"] = state.healing  # 12-23: a rule of the game, known to all
+	if not state.upkeep.is_empty():
+		d["upkeep"] = state.upkeep
 	if truth.has("map"):
 		d["map"] = truth.map  # Maps: the view is of the same map (only a game off the default map carries the key)
 	d["is_view"] = true

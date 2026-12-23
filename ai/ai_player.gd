@@ -1367,6 +1367,9 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 			return dead
 	elif _wick.against and _wick.bury_here(g):
 		return here
+	var rest := _rest_step(g, capture, is_main, objective)
+	if not rest.is_empty():
+		return rest
 	if not capture.is_empty():
 		if _skips():
 			return here
@@ -1394,6 +1397,66 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 	if not _hunt.is_empty() and _d(here, String(_hunt.pid)) <= 1:
 		return here  # #94: next to the army we hunt, wait there for the main army
 	return _join(g, main_dest)
+
+
+## 12-23, resting (MendRules; "" in a game without it): where a mauled group goes to mend, or "". One missing REST_HURT of its health or more
+## stays where it stands in a fort of ours, else walks to one within REST_REACH, else stays on our open land; in a fort it stays until less than
+## REST_DONE is missing. Not where a stronger enemy could reach it, not past free land nobody threatens (`capture`), and a Candlewake army only
+## where its flame keeps, since the wait would cost it more than it mends.
+const REST_HURT := 0.5
+const REST_DONE := 0.25
+const REST_REACH := 2
+## How readily it rests: "" never, "wary" the numbers above, "bold" only when REST_BOLD_HURT is missing, back in the field below REST_BOLD_DONE, and never
+## the main army next door to what it marches on. The owner, 12-23: "never fights a battle it knows it will lose... it will just retreat. Forever and be
+## boring." The bench sets it (ASCENDANT_RESTS).
+const REST_BOLD_HURT := 0.65
+const REST_BOLD_DONE := 0.4
+static var resting := "wary"
+
+func _rest_step(g: Dictionary, capture: String, is_main: bool = false, objective: String = "") -> String:
+	if not MendRules.on(_state) or resting.is_empty():
+		return ""
+	var bold := resting == "bold"
+	if bold and is_main and not objective.is_empty() and _d(String(g.loc), objective) <= 1:
+		return ""
+	var hurt := _missing_health(g.armies)
+	var here: String = g.loc
+	var ours := func(pid: String) -> bool: return _state.find_province(pid).owner == _fid and not SiegeRules.is_besieged(_state, pid)
+	var fort := func(pid: String) -> bool: return ours.call(pid) and MendRules._fort(_state.find_province(pid))
+	if hurt < ((REST_BOLD_DONE if bold else REST_DONE) if fort.call(here) else (REST_BOLD_HURT if bold else REST_HURT)):
+		return ""
+	if not capture.is_empty() and _threats_to(capture).is_empty():
+		return ""
+	var fits := func(pid: String) -> bool: return _safe_at(g.armies, pid) and MagicRules.can_heal(_state, _fid, pid) and (not _wick.on or _wick.keeps_flame(pid))
+	if fort.call(here) and fits.call(here):
+		return _note_rest(g, here)
+	var best := ""
+	for p in _sorted_provinces():
+		if p.id != here and _d(here, p.id) <= REST_REACH and fort.call(p.id) and fits.call(p.id) and (best.is_empty() or _d(here, p.id) < _d(here, best)):
+			best = p.id
+	if not best.is_empty():
+		var step := _road_or_step(here, best, g.armies)
+		if not step.is_empty() and step != here and fits.call(step):
+			return _note_rest(g, step)
+	return _note_rest(g, here) if ours.call(here) and fits.call(here) else ""
+
+
+## The share of its full health the units and commanders of `armies` are missing.
+func _missing_health(armies: Array) -> float:
+	var hp := 0
+	var full := 0
+	for a in armies:
+		for u in MendRules._fighters(a):
+			hp += u.current_hp
+			full += RulerRules.unit_max_hp(_state, u)
+	return 1.0 - float(hp) / float(full) if full > 0 else 0.0
+
+
+func _note_rest(g: Dictionary, to: String) -> String:
+	_stats["rests"] = int(_stats.get("rests", 0)) + 1
+	_note("%s: %s there %s missing %d%% of their health." % ["Resting at %s" % _province_name(to) if to == g.loc else "Falling back to %s to mend" % _province_name(to),
+		_count_text(g.armies), "is" if g.armies.size() == 1 else "are", PortableMath.round_i(100.0 * _missing_health(g.armies))])
+	return to
 
 
 ## The neighbor (or `here`) where the group is safest, judged with the friendly armies that will be

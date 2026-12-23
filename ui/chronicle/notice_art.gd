@@ -10,6 +10,8 @@ extends RefCounted
 ##
 ##   NoticeArt.path_for(image, kind, faction = viewer) -> String        the art file for it ("" when there is none)
 ##   NoticeArt.texture(image, kind, px, faction = viewer) -> Texture2D  the painted art as a px-square disc (round, cached), or null
+##   NoticeArt.own_path(art, faction = viewer) / own_texture(art, px, faction = viewer)   an event type's own medallion (item.art,
+##        ChronicleModel.OWN_ART): <faction id>/<art>.png, then <art>.png; "" / null when neither is there, and the image stands
 ##   NoticeArt.disc(kind) / NoticeArt.ring(tone)                        the placeholder's colours
 
 ## Where UX-ART's files go (a var so a test can point it at a scratch folder).
@@ -81,9 +83,31 @@ static func path_for(image: String, kind: String, faction: String = "") -> Strin
 	return ""
 
 
+## An event type's own medallion (review 12-22: the Wake's, the Candlewake's and "faction out", painted per faction): the viewer's
+## faction's file, then a standard one. "" when neither is there, so the announcement keeps the image it borrows (ChronicleModel.TABLE).
+static func own_path(art: String, faction: String = "") -> String:
+	if art.is_empty():
+		return ""
+	var fid := faction if not faction.is_empty() else viewer
+	for stem in ["%s/%s" % [fid, art] if not fid.is_empty() else "", art]:
+		if String(stem).is_empty():
+			continue
+		var p := "%s%s.png" % [dir, stem]
+		if ResourceLoader.exists(p) or FileAccess.file_exists(p):
+			return p
+	return ""
+
+
+static func own_texture(art: String, px: int, faction: String = "") -> Texture2D:
+	return _disc_of(own_path(art, faction), px)
+
+
 ## The painted art for the medallion as a round `px`-square texture, or null when UX-ART has not painted it yet.
 static func texture(image: String, kind: String, px: int, faction: String = "") -> Texture2D:
-	var p := path_for(image, kind, faction)
+	return _disc_of(path_for(image, kind, faction), px)
+
+
+static func _disc_of(p: String, px: int) -> Texture2D:
 	if p.is_empty():
 		return null
 	var key := "%s@%d" % [p, px]

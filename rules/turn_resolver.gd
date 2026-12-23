@@ -130,6 +130,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), MarkRules.PHASE)
 	if WickRules.in_play(state):
 		out.insert(out.find("income"), WickRules.PHASE)
+	if MendRules.on(state):
+		out.insert(out.find("income") + 1, MendRules.PHASE)
 	if EliminationRules.in_play(state):
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	if LandWin.in_play(state):
@@ -176,6 +178,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
 	OfficerRules.tend(s, events)  # 12-22: games with hired commanders only: Baggage Train and Lick Wounds heal
 	_income(s, events)
+	MendRules.step(s, events, moved)  # 12-23: games with resting only: who neither marched nor fought mends a little
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
 	_enchantments_phase(s, events)  # M5-6: games with magic only
@@ -634,7 +637,9 @@ static func _carrier_room(state: GameState, faction_id: String, place: String, c
 ## M3c, in a game with sieges (§3.3, §12): a cut-off province pays its owner nothing (its parts carry
 ## "cut_off"), and its base income goes to the besieging faction, under the key BESIEGED_PREFIX + its id in
 ## both "modifiers" and "by_province", so base plus every modifier is still the total on both sides.
-static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}) -> Dictionary:
+## 12-23, in a game with upkeep (UpkeepRules): what the armies cost comes off, as the negative modifier UpkeepRules.KEY; "gross" is the income before
+## it. `extra_fighters` counts recruits on their way, for a forecast.
+static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_fighters: int = 0) -> Dictionary:
 	var total := 0
 	var base := 0
 	var by_province := {}
@@ -656,7 +661,10 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
-	return {"total": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
+	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.fighters(state, faction_id) + extra_fighters)) if UpkeepRules.on(state) else 0
+	if upkeep > 0:
+		modifiers[UpkeepRules.KEY] = -upkeep
+	return {"total": total - upkeep, "gross": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
 
 
 ## The key of a besieged province's income line on the besieger's side (M3c).
@@ -1674,7 +1682,7 @@ static func _take_fort(s: GameState, p: Province, fid: String, previous: String)
 
 
 ## The first turn the owner of `p` may recruit there by the wait after a capture (M3c, §2.3): 1 for an owner from
-## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (a fort taken on turn 7 takes recruits from 9).
+## the start, otherwise owned_since + FortData.CAPTURE_WAIT + 1 (with a wait of 1, a fort taken on turn 7 takes recruits from 9).
 static func recruit_from_turn(p: Province) -> int:
 	return 1 if p.owned_since <= 0 else p.owned_since + FortData.CAPTURE_WAIT + 1
 
@@ -2033,9 +2041,11 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 	for key in inc.modifiers:  # M4: the path's income lines (Market Charters, Tithe of Light, ...)
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
+	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	var kept := "" if upkeep <= 0 else "Upkeep took %d of the %d." % [upkeep, int(inc.gross)]
 	if parts.is_empty():
-		return ""
-	return "That includes %s." % " and ".join(parts)
+		return kept
+	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]
 
 
 # --- research (M4-1, #66; design/M4_ASCENSION.md §2.2, §7) -----------------------------------------

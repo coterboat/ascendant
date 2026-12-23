@@ -911,7 +911,10 @@ func checked_recruits() -> Array:
 		if placed == RecruitOrder.AT_RULER:
 			field -= 1
 			ai._stats.field_recruits += 1
-	if not _engines.is_empty() and not need_carrier:
+	# The capital's cover may have called the carrier home since: no engines then, unless troops recruited there can carry them (the order would be refused).
+	var carrier: Army = state.find_army(String(_engines.get("carrier", "")))
+	var carried: bool = carrier == null or ai._end_of(carrier) == eng_at or int(counts.get(eng_at, 0)) > 0
+	if not _engines.is_empty() and not need_carrier and carried:
 		var ut: UnitType = SiegeRules.engine_type(fid)
 		var bought := 0
 		for i in eng_count:
