@@ -11,6 +11,7 @@ extends RefCounted
 ##   turn         the turn the report describes
 ##   kind         one of KINDS: the filter chip it belongs to
 ##   image        one of IMAGES: which medallion it wears (UX-ART paints one per key; assets/ui/notices/<image>.png)
+##   art          "" or, for an event type in OWN_ART, that type: the medallion of its own it wears when its file is there
 ##   rank         the importance rank (lower first): Needs you, battles you fought, an army lost, your land, rivals' land seen,
 ##                rulers, magic, realm, seen abroad
 ##   headline     a short line; detail  one or two sentences
@@ -118,6 +119,12 @@ const IMAGES := {
 	"army_seen": {"kind": "abroad", "icon": "march", "tone": "", "title": "A rival army on the move"},
 	"sighting": {"kind": "abroad", "icon": "sight", "tone": "", "title": "A sighting"},
 }
+
+## The event types with a medallion of their own (review 12-22: the batches chronicle_new_kinds_notices and faction_out_notices):
+## an announcement of one carries `art` = its type, and NoticeMedallion wears assets/ui/notices/<viewer's faction>/<type>.png when that
+## file is there (NoticeArt.own_path). Where it is not (a faction with no such picture, watch mode), the `image` of its TABLE row stands,
+## as before. The pictures are per faction and not one of IMAGES' keys, so the standard set and its tests are as they were.
+const OWN_ART := ["flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out"]
 
 const FLAG_ROUTINE := "r"
 const FLAG_IMPORTANT := "i"
@@ -412,7 +419,8 @@ static func _describe(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		"province": focus, "place": _province_name(ctx.state, focus) if not focus.is_empty() else "", "codex": entry,
 		"battle": e if GameSession.BATTLE_TYPES.has(type) and involved else {}, "source_rows": [row_text],
 		"important": flags.contains(FLAG_IMPORTANT), "routine": flags.contains(FLAG_ROUTINE),
-		"own": flags.contains(FLAG_OWN), "type": type, "facts": facts_of(e, variant_key, fields, ctx), "variant": variant_key}
+		"own": flags.contains(FLAG_OWN), "type": type, "facts": facts_of(e, variant_key, fields, ctx), "variant": variant_key,
+		"art": type if OWN_ART.has(type) else ""}
 	if GameSession.BATTLE_TYPES.has(type) and not provinces.is_empty():
 		item["provinces"] = provinces.duplicate()
 	var spell := spell_of(e)

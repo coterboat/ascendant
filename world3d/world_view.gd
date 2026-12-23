@@ -109,6 +109,9 @@ func setup(p_terrain: RefCounted, p_look: String = "cel") -> void:
 		return
 	for f in FactionData.FACTIONS:
 		capital_of[String(f.capital)] = String(f.id)
+	for fid in map_homes(terrain):  ## 12-22: a capital the map made for a preview faction (Noonfork's Vigilmere) wears that faction's kit
+		if not capital_of.has(map_homes(terrain)[fid]):
+			capital_of[map_homes(terrain)[fid]] = fid
 	_build_ground()
 	_build_water()
 	_build_light()
@@ -1125,15 +1128,30 @@ func set_raised_forts(want: Array) -> void:
 static func nearest_capital_faction(t, i: int) -> String:
 	var best := ""
 	var best_d := 1.0e18
+	var caps := {}
 	for f in FactionData.FACTIONS:
-		var ci: int = t.index_of(String(f.capital))
+		caps[String(f.id)] = String(f.capital)
+	caps.merge(map_homes(t))
+	for fid in caps:
+		var ci: int = t.index_of(String(caps[fid]))
 		if ci < 0:
 			continue
 		var d: float = (t.centres[ci] as Vector2).distance_squared_to(t.centres[i])
 		if d < best_d:
 			best_d = d
-			best = String(f.id)
+			best = String(fid)
 	return best
+
+
+## {preview faction id: the capital this map made for it}, for the preview factions whose own fortress model is in the table (review
+## 12-22: the Candlewake's on Noonfork). Empty on a map with no such capital (the Twin Isle), so nothing changes there.
+static func map_homes(t) -> Dictionary:
+	var out := {}
+	for f in FactionData.PREVIEW_FACTIONS:
+		var home := MapRegistry.home_capital(String(t.map_id), String(f.id))
+		if not home.is_empty() and Models.building_row("fortress", String(f.id)) != Models.building_row("fortress", ""):
+			out[String(f.id)] = home
+	return out
 
 
 ## Where province index `i`'s fort stands: [centre, radius], beside the stage away from the roads,

@@ -59,3 +59,11 @@ placeholder (the kind's icon on a coloured disc), so a file landing here needs n
 | `muster` | Realm | two war banners whose poles cross, tied together with a cord |
 | `army_seen` | Seen abroad | a line of spear tips cresting a far ridge |
 | `sighting` | Seen abroad | a brass spyglass pointed at a far horizon |
+
+## Event types with a medallion of their own (review 12-22)
+Eight event types have their own picture, painted per faction and not part of the 32: `mark_stage`, `scar_formed`,
+`scar_consumed` and `faction_out` (all three factions), and the Candlewake's `flame_changed`, `guttered`, `harvest` and `risen`.
+They are `ChronicleModel.OWN_ART`: an announcement of one carries `art` = its type, and the medallion wears
+`assets/ui/notices/<viewer's faction>/<type>.png` when that file is there (`NoticeArt.own_path`), else the image its row in
+`ChronicleModel.TABLE` borrows, as before (watch mode has no faction, so it keeps the borrowed one). A standard
+`<type>.png` in this folder would be worn by everyone without a faction file.
