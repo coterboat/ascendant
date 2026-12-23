@@ -77,6 +77,8 @@ var marks: Dictionary = {}
 ## when there is something to save, so every other game saves as before.
 var harvest: String = ""
 var dead: Dictionary = {}
+## 12-23: resting and mending (MendData: "" none, "rest", or "rest" and its levers). Saved only when set; a new game sets it.
+var healing: String = ""
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -159,7 +161,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
-	return _finish(state, on, errors, String(flags.get("harvest", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")))
 
 
 ## The generic path of create, for any two factions: a fresh game seats them (_seat), then the systems are set up in the order
@@ -198,13 +200,13 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 				return null
 	if on.sieges and not state.setup_sieges(errors):
 		return null
-	return _finish(state, on, errors, String(flags.get("harvest", "")))
+	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")))
 
 
 ## Independents and fog of war on top of whatever create built, as GameScreen.starting_state added them before CW-0. 12-22:
 ## `harvest_rule`, the harvest design asked for ("harvest" in create's flags), in a game that seats a faction that raises the dead.
-static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "") -> GameState:
-	if state == null:
+static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: String = "", healing_rules: String = "") -> GameState:
+	if state == null or not state.set_healing(healing_rules, errors):
 		return null
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
 		if DeadData.row(harvest_rule).is_empty():
@@ -217,6 +219,16 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 		return null
 	state.land_win = on.land_win and EliminationRules.in_play(state)
 	return state
+
+
+## 12-23: the mending rules this game plays (MendData.parse: "" or "off" for none). False, with why in `errors`, for a name this game doesn't have.
+func set_healing(rules: String, errors = null) -> bool:
+	var parsed = MendData.parse(rules)
+	if parsed == null:
+		_report(errors, "There is no healing rule called '%s' in this version of the game." % rules)
+		return false
+	healing = parsed
+	return true
 
 
 ## The systems `flags` asks for, with what each needs (create): {"rulers", "paths", "magic", "sieges", "independents",
@@ -816,6 +828,8 @@ func to_dict() -> Dictionary:
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
 		if not dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(dead)
+	if not healing.is_empty():
+		d["healing"] = healing  # 12-23: only a game with resting carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -848,6 +862,9 @@ static func from_dict(data, errors = null) -> GameState:
 		if flag == null:
 			return null
 		state.set(key, flag)
+	var mending = Serial.expect(data, "healing", TYPE_STRING, errors, WHO, "")
+	if mending == null or not state.set_healing(String(mending), errors):
+		return null
 	var land_counts = Serial.expect(data, "land_held", TYPE_DICTIONARY, errors, WHO, {})
 	if land_counts == null:
 		return null

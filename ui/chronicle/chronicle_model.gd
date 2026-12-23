@@ -196,6 +196,7 @@ const TABLE := {
 		"rival": ["abroad", "oath_sworn", "abroad", "{Who} swore {node}", "{Who} are on the way to becoming the {branch}.", ""],
 	},
 	"path_healed": {"default": ["realm", "healing", "realm_minor", "The wounded healed", "{row}", "or"]},
+	"mended": {"default": ["realm", "healing", "realm_minor", "The wounded mend", "{row}", "or"]},  # 12-23: MendRules
 	"mending": {"default": ["rulers", "healing", "rulers_minor", "Mending Light", "{row}", "or"]},
 	"ruler_healed": {"default": ["rulers", "healing", "rulers_minor", "Your ruler healed", "{row}", "or"]},
 	"sacrificed": {"default": ["rulers", "sacrifice", "rulers", "{mandate_name} bought", "{ruler_name} gave up {cost} power: kept power {kept_before} to {kept_after}.", "o"]},
@@ -288,7 +289,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"walls_repaired", "walls_damaged", "walls_breached", "vassal_joined", "vassal_contested", "transformed", "summoned", "summon_faded",
 	"succession_waiting", "siege_started", "siege_lifted", "siege_ended", "sacrificed", "ruler_healed", "ruler_died", "ruler_arrived",
 	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "path_healed",
-	"oath_sworn", "mending", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
+	"oath_sworn", "mending", "mended", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
@@ -297,7 +298,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"ritual_seen", "risen_seen"]  # CW-1, CW-3: the Candlewake's; newcomer round 7: what they did in your sight
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
-	"recruitment": "realm", "income": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
+	"recruitment": "realm", "income": "realm", "mending": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
 	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",

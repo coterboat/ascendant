@@ -130,6 +130,8 @@ static func phases(state: GameState) -> Array:
 		out.insert(out.find("income"), MarkRules.PHASE)
 	if WickRules.in_play(state):
 		out.insert(out.find("income"), WickRules.PHASE)
+	if MendRules.on(state):
+		out.insert(out.find("income") + 1, MendRules.PHASE)
 	if EliminationRules.in_play(state):
 		out.append(EliminationRules.PHASE)  # three-seat games: last, at the very end of the turn
 	if LandWin.in_play(state):
@@ -173,6 +175,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
 	_income(s, events)
+	MendRules.step(s, events, moved)  # 12-23: games with resting only: who neither marched nor fought mends a little
 	_research_phase(s, events)  # M4: games with paths only
 	_rulers_phase(s, events)
 	_enchantments_phase(s, events)  # M5-6: games with magic only

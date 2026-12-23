@@ -301,6 +301,12 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 ## Plays the game from `start` to its end or the turn cap (play_game's loop): see play_game.
 static func _play_from(start: GameState, game_seed: int, seat_factions: Array, policy_names: Array, policies: Array, rngs: Array,
 		turn_cap: int, probe: Callable, options: Dictionary, result: Dictionary) -> Dictionary:
+	# 12-23: the bench plays a new game's mending (MendData.default_rules) when every system is on, unless ASCENDANT_HEALING or "healing" says
+	# otherwise ("off", "rest", "rest+hunt"...).
+	var mending := str(options.get("healing", OS.get_environment("ASCENDANT_HEALING")))
+	if not start.set_healing(MendData.default_rules() if mending.is_empty() and options.get("independents", false) and options.get("magic", false) else mending):
+		_error(result, 0, "setup: no healing rule '%s'." % mending)
+		return result
 	var sieges: bool = options.get("sieges", false)
 	var siege_log := siege_log_new()
 	var magic: bool = options.get("magic", false)
