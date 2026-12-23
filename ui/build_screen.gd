@@ -639,7 +639,7 @@ func _refresh() -> void:
 	for i in meter_pips.size():
 		var pip := meter_pips[i]
 		var info: Dictionary = pips[i] if i < pips.size() else {"color": EMPTY_PIP, "tip": "Unused power."}
-		(pip.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = info.color
+		SkinBox.flat_of(pip.get_theme_stylebox("panel")).bg_color = info.color
 		pip.tooltip_text = info.tip
 	meter_sentence.text = "Power you keep makes %s stronger in person; power you spend buys mandates your whole nation keeps all game, even if the ruler dies." % rname
 

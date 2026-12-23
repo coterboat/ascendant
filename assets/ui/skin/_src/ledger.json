@@ -1,0 +1,282 @@
+[
+ {
+  "id": "kingdom_tile",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_tile_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: deep royal blue tooled leather, embossed with a faint repeating damask of small crowns and fleurs, fine leather grain, slightly worn.",
+  "when": "2026-12-22 21:31"
+ },
+ {
+  "id": "beasts_tile",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_tile_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: stretched tawny-brown animal hide, rawhide with short coarse hair grain, faint old scars and a few darker patches, natural and rough.",
+  "when": "2026-12-22 21:32"
+ },
+ {
+  "id": "candlewake_tile",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_tile_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: soot-blackened old wood smeared with charcoal, with thin runs and spatters of pale melted tallow wax, grimy and gloomy.",
+  "when": "2026-12-22 21:32"
+ },
+ {
+  "id": "kingdom_corner",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_corner_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a gilt gold filigree corner bracket for the top-left corner of a picture frame, an L-shape with two straight arms meeting at a small fleur-de-lis, polished gold with royal blue enamel insets.",
+  "when": "2026-12-22 21:32"
+ },
+ {
+  "id": "kingdom_corner",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_kingdom_corner_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:33"
+ },
+ {
+  "id": "kingdom_crest",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_crest_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a round crimson wax seal stamped with a simple crown, with two short royal-blue ribbon tails hanging below it and a thin gold rim.",
+  "when": "2026-12-22 21:33"
+ },
+ {
+  "id": "kingdom_crest",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_kingdom_crest_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:33"
+ },
+ {
+  "id": "kingdom_knot",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_knot_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a small gold diamond-shaped stud with a tiny sun engraved in its middle and a blue gem.",
+  "when": "2026-12-22 21:33"
+ },
+ {
+  "id": "kingdom_knot",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_kingdom_knot_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:33"
+ },
+ {
+  "id": "beasts_corner",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_corner_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a corner bracket for the top-left corner of a frame made of two straight pale bones meeting at a right angle, an L-shape, lashed together at the corner with dark leather cord and one curved fang, a smear of crimson war paint.",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "beasts_corner",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_beasts_corner_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "beasts_crest",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_crest_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a horned boar skull totem seen from the front, pale bone with long curved tusks, three crimson war paint stripes across the brow, a sprig of moss and two feathers tied below it with leather cord.",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "beasts_crest",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_beasts_crest_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "beasts_knot",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_knot_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: two small curved fangs crossed and tied in the middle with crimson cord.",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "beasts_knot",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_beasts_knot_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:34"
+ },
+ {
+  "id": "candlewake_corner",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_corner_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a corner bracket for the top-left corner of a frame made of blackened wrought iron, an L-shape with two straight arms, with pale melted candle wax pooled on it and dripping down in a few long runs.",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_corner",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_corner_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_crest",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_crest_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: three stubby pale tallow candles of different heights standing in one pool of melted wax, each burning with a small pale lilac flame, wax dripping down their sides.",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_crest",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_crest_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_knot",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_knot_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: one small pale lilac candle flame with a short black wick, a teardrop shape.",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_knot",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_knot_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:35"
+ },
+ {
+  "id": "candlewake_tile",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_tile_v2",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: matt black soot and charcoal ash on a scorched surface, dull grey-black with faint paler grey smudges and thin streaks of dried pale candle wax, grimy, gloomy, very dark.",
+  "when": "2026-12-22 21:54"
+ },
+ {
+  "id": "beasts_corner",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_corner_v2",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: the top-left corner of a rough frame: one big curved ivory boar tusk bent in an L-shape around the corner, bound at the bend with thick dark leather cord wrapped several times, with a dab of crimson war paint and a small tuft of moss on the binding.",
+  "when": "2026-12-22 21:54"
+ },
+ {
+  "id": "beasts_corner",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_beasts_corner_v2-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:54"
+ },
+ {
+  "id": "candlewake_corner",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_corner_v2",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: the top-left corner of a frame thickly covered in pale cream melted candle wax: an L-shape of pooled wax with five or six long wax drips hanging down from it, a tiny stub of candle with a pale lilac flame sitting right at the corner.",
+  "when": "2026-12-22 21:54"
+ },
+ {
+  "id": "candlewake_corner",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_corner_v2-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-22 21:54"
+ },
+ {
+  "id": "kingdom_vellum",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_vellum_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: aged cream vellum parchment, warm ivory, with soft mottling, fine fibres and a few faint darker stains, like the page of an illuminated manuscript.",
+  "when": "2026-12-23 01:07"
+ },
+ {
+  "id": "beasts_bone",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_bone_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: pale carved bone, old ivory, smooth and slightly yellowed, with fine hairline cracks, shallow scratches and worn patches.",
+  "when": "2026-12-23 01:07"
+ },
+ {
+  "id": "candlewake_iron",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_iron_v1",
+  "credits": 0.5,
+  "prompt": "Hand-painted game texture, seamless and tileable, seen flat from straight above, filling the whole image edge to edge, even flat lighting with no vignette and no border, low contrast, no objects, no text. Material: black wrought iron plate, hammered and pitted, with soot, dull grey scuffs and faint cold bluish highlights on the hammer marks.",
+  "when": "2026-12-23 01:07"
+ },
+ {
+  "id": "kingdom_seal",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_kingdom_seal_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a golden royal crown resting on a small crimson velvet cushion with gold tassels, polished gold with blue gems.",
+  "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "kingdom_seal",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_kingdom_seal_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "beasts_seal",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_beasts_seal_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a round war drum of stretched tawny hide with a crimson painted claw mark across it, two bone drumsticks crossed behind it, feathers and fangs tied to its rim.",
+  "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "beasts_seal",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_beasts_seal_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "candlewake_seal",
+  "endpoint": "/assets/image",
+  "request_id": "asc_fui1222_candlewake_seal_v1",
+  "credits": 0.5,
+  "prompt": "Cel-shaded game interface ornament of high fantasy: thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, simple bold shapes, seen flat from the front, single object centred with wide empty margin on every side, plain flat mid-grey background, no text. Object: a black wrought iron hand lantern holding one fat pale tallow candle with a pale lilac flame, melted wax running down over the iron.",
+  "when": "2026-12-23 01:08"
+ },
+ {
+  "id": "candlewake_seal",
+  "endpoint": "/assets/image/remove-background",
+  "request_id": "asc_fui1222_candlewake_seal_v1-cut",
+  "credits": 0.5,
+  "prompt": "",
+  "when": "2026-12-23 01:08"
+ }
+]

@@ -898,6 +898,9 @@ func _refresh() -> void:
 	var seats := seat_count()
 	for i in seat_boxes.size():
 		seat_boxes[i].visible = i < map_seats()  # three seats: the third row only on a map for three
+	var picked := _all_ids()
+	for i in seat_pickers.size():  # 12-22: each faction picker wears its faction's look (the interface that player will play in)
+		FactionSkin.wear_preview(seat_pickers[i], String(picked[i]) if i < picked.size() else "")
 	if three_way_label != null:
 		three_way_label.visible = seats > SEAT_COUNT
 		land_win_toggle.visible = seats > SEAT_COUNT

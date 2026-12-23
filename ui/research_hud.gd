@@ -125,7 +125,7 @@ func _set_attention(on: bool) -> void:
 		_attention_badge.visible = on
 	if on:
 		# The button's own box with a gilt border, so the chip keeps its size (nothing moves under the pointer).
-		var base = chip.get_theme_stylebox("normal")
+		var base = SkinBox.flat_of(chip.get_theme_stylebox("normal"))  # 12-22: the flat itself, whatever look it wears
 		if not base is StyleBoxFlat:
 			return
 		var frame: StyleBoxFlat = (base as StyleBoxFlat).duplicate()
