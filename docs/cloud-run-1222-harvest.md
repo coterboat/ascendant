@@ -62,6 +62,10 @@ In the first table, sixty games can't prove the leader's drop (about 13 points e
 **Is stomping still fun?** Not asked of a person. The stand-in is one computer at Normal against two at Easy, 60 games each way. The strong one won 55% without upkeep and 47% with it. Once it had
 the most land and an army half again as big as the next, it won 25 of 26 without and 18 of 20 with; from there victory took 5 turns without and 7.5 with, and from a quarter bigger 11.5 either way.
 
+**The Candlewake are not low after all.** The pace lane then played 120 games a map on the play branch's newer head (89d41cb6, commander prices retuned, upkeep off): Noonfork 37 / 28 / 33, Highnoon 41 / 30 /
+29, all 240 games 38.8 (33-45) / 29.2 (24-35) / 30.8 (25-37). The turn-12 land leader goes on to win 47%. So the 23% of 60 games below was luck, or the old commander prices, and the Taken Field isn't
+needed. Upkeep's 43 / 33 / 23 and 43% show nothing against this row either.
+
 **A lift for the Candlewake, built, off: the Taken Field.** On the play branch they win 7 of 30 games on each map, with as much land and the biggest average army late on. So this pays for a won battle, not
 for land: any army of theirs that beats a rival on land they don't own raises one Wickwarden for every 4 enemy dead. Half-Death's Harvest is unchanged; a win at home or over a Free Hold pays nothing.
 Switch: "Harvest: the Taken Field" beside the preview box, or `ASCENDANT_HARVEST=taken` on the bench. Rows: `docs/bench-1222/taken-field/`, 60 games of three on the play branch, against the pace lane's row without it:
@@ -73,7 +77,7 @@ Switch: "Harvest: the Taken Field" beside the preview box, or `ASCENDANT_HARVEST
 
 Two more wins in 60 is no evidence that it helps. It stays off, and no duels were run with it.
 
-**Why do the Candlewake have the most army and win least? They are scattered, and they lose the fair fights.** The 60 games above, replayed battle by battle on the play branch ab5dbedd (each came out
+(Read this with the 240 games above: it explains the 60 games in which they won 23%, not a lasting weakness.) **Why do the Candlewake have the most army and win least? They are scattered, and they lose the fair fights.** The 60 games above, replayed battle by battle on the play branch ab5dbedd (each came out
 as recorded). At turn 20 they have 17.5 armies in 5.7 places; the Crown have 8.2 in 3.0, the Clans 8.9 in 3.7. So 62% of their battles against rivals (301 of 483) are fought with less gold's worth of
 soldiers than the enemy, against 40% for the Crown and 47% for the Clans, and they won 5 of those 301. More than half their battles (257) have no leader present, and they won 22 of them. When the armies are
 worth about the same (within a quarter) they won 8 of 36, the Crown 23 of 48 and the Clans 36 of 50. In those fights they bring more bodies (48 against 34), start 2 morale lower (6.2 against 8.2),
