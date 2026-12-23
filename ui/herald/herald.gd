@@ -37,9 +37,9 @@ const RULES := [
 	["land",          "mine_count",    "major",  1, "good", "province_taken", "",                  "You win by land {when}", "You hold {land} of {of} provinces and need {need}.", "{spare_line}", ""],
 	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
 	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
-	["prize_taken",   "you",           "major",  7, "good", "province_taken", "capital_captured",  "{n_name} is yours", "{prize_line}", "", "map"],
+	["prize_taken",   "you",           "major",  7, "good", "province_taken", "capital_captured",  "{n_name} is yours", "{prize_line}", "{guard_line}", "map"],
 	["prize_taken",   "lost",          "major",  8, "bad",  "province_lost",  "",                  "{n_name} is lost", "{taker} took it{at}.", "", "map"],
-	["prize_taken",   "rival",         "major", 14, "",     "province_seen",  "",                  "{n_name} falls to {faction}", "{prize_line}", "", "map"],
+	["prize_taken",   "rival",         "major", 14, "",     "province_seen",  "",                  "{n_name} falls to {faction}", "{prize_line}", "{guard_line}", "map"],
 	["captured",      "capital_lost",  "major",  5, "bad",  "province_lost",  "capital_captured",  "{province} has fallen", "{taker} took your capital.", "You cannot recruit until you retake it.", "map"],
 	["captured",      "capital_taken", "major",  6, "good", "province_taken", "capital_captured",  "{province} is yours", "You took the capital of {loser}.", "They cannot recruit until they retake it.", "map"],
 	["ruler_died",    "own",           "major", 10, "bad",  "ruler_fallen",   "ruler_death",       "{name} has fallen", "Your ruler died in battle{at}.", "{successor_line}", "battle"],
@@ -253,6 +253,8 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 				pays.append("%d gold" % int(n.gold))
 			if int(n.get("research", 0)) > 0:
 				pays.append("%d research" % int(n.research))
+			if bool(n.get("guard", false)):  # the loud moment: its guard fell this turn
+				out["guard_line"] = "%s broke its guard%s." % ["You" if v == "you" else "They", String(out.get("at", ""))]
 			if not pays.is_empty():
 				out["prize_line"] = "It pays %s %s a turn." % ["you" if v == "you" else "them", " and ".join(pays)]
 		"research_done", "oath_sworn", "transformed":
