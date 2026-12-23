@@ -11,7 +11,7 @@ also slowly build up over time to a certain level."
   (table under "Measured: the variants"). **Plain levies fail the band** (Clans 17.5%). **Stronger levies** (Clans 23.3%) and
   **the delay** (Clans 24.2%, games 3 turns longer) each come within luck of it; **both together do not** (Clans 17.5%).
   My pick is the delay alone; see For Alex 1. Benches are stopped on the director's word (Alex: fewer, broader balance runs).
-- **What is on:** the new game screen has a picker on the "Who plays which faction" line: Province defence off / levies /
+- **What is on:** the new game screen has a picker on the Seed line: Province defence off / levies /
   strong levies / contested (the delay). It starts on "levies" here because `DefenseRules.DEFAULT = true`; set that constant to
   `false` and it starts on "off" (what the director wants on the play branch). Quick start follows the constant too.
 - **Suite:** the last full run was 2,676 passed, 3 failed, on the commit before a65e7db; those 3 were fixed and their files rerun
@@ -247,7 +247,7 @@ yours yet, so the first time it will look like a bug; and nothing on the board b
 | 5 | the Codex entry | |
 | 6, 7 | the delay: a contested province and the turn's Chronicle | see above |
 | 10, 11 | the delay from the owner's side: the plate counts down, the Chronicle's first card says to drive them out | "Raise (5 gold)" is still offered there |
-| 12, 13 | the new game screen's picker, closed and open | the four names are long for the row; with the Candlewake preview ticked the row is tight |
+| 12, 13 | the new game screen's picker, closed and open | it sits between "New seed" and "Map", which is not where one looks for a rule |
 | 8, 9 | the same march into a full levy, plain then strong (12% against 56% of hit points lost) | the level-4 levy was set by the picture tool, not bought in play |
 
 ## Design note: what would make a levy change a decision (written before B was built; B is now built as "the delay")

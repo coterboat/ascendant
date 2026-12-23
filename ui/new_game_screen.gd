@@ -185,7 +185,7 @@ var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
 ## 12-22: which province defense (DefenseRules) the game this screen starts plays: DEFENSE_MODES' id. The picker sits on the
-## seats' heading (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
+## seed's row (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
 ## DefenseRules.DEFAULT says ("levies" or "off"); set_all_systems(false), the basic game, turns it off.
 const DEFENSE_MODES := [
 	["off", "Province defence: off", "No levies: an empty province is walked into."],
@@ -1272,17 +1272,6 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
-	defense_picker = OptionButton.new()  # 12-22 (docs/cloud-run-1222-provdef.md): which province defence to try
-	defense_picker.name = "DefensePicker"
-	defense_picker.add_theme_font_size_override("font_size", 16)
-	for row in DEFENSE_MODES:
-		defense_picker.add_item(String(row[1]))
-		defense_picker.get_popup().set_item_tooltip(defense_picker.item_count - 1, TooltipText.wrap_text(String(row[2])))
-	defense_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Province defence", RulesCodex.text("province_defense")), "province_defense")
-	defense_picker.item_selected.connect(func(i: int): set_defense_mode(String(DEFENSE_MODES[i][0])))
-	seats_head.add_child(defense_picker)
-	CodexLink.attach(defense_picker, "province_defense", codex_requested.emit)
-	set_defense_mode(defense_mode)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)
@@ -1339,6 +1328,17 @@ func _build() -> void:
 	new_seed_button.tooltip_text = "Pick a new random seed."
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
+	defense_picker = OptionButton.new()  # 12-22 (docs/cloud-run-1222-provdef.md): which province defence to try
+	defense_picker.name = "DefensePicker"
+	defense_picker.add_theme_font_size_override("font_size", 16)
+	for row in DEFENSE_MODES:
+		defense_picker.add_item(String(row[1]))
+		defense_picker.get_popup().set_item_tooltip(defense_picker.item_count - 1, TooltipText.wrap_text(String(row[2])))
+	defense_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Province defence", RulesCodex.text("province_defense")), "province_defense")
+	defense_picker.item_selected.connect(func(i: int): set_defense_mode(String(DEFENSE_MODES[i][0])))
+	seed_row.add_child(defense_picker)
+	CodexLink.attach(defense_picker, "province_defense", codex_requested.emit)
+	set_defense_mode(defense_mode)
 
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
