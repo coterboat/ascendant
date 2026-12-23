@@ -48,8 +48,6 @@ static func rest(state: GameState, army: Army, facts: Dictionary = {}) -> Dictio
 	if WickRules.carries_flame(army) and army.flame == 0:
 		return none.call("Its flame is out: at flame 0 it loses health instead of mending.")
 	if Dictionary(facts.get("fought", {})).has(army.id):
-		if Dictionary(facts.get("won", {})).has(army.id) and _lever(state, army, "hunt"):
-			return _by_lever("hunt")
 		return none.call("It fought this turn, so it didn't rest.")
 	if _lever(state, army, "warm_wax") and WickRules.carries_flame(army) and army.flame >= int(MendData.LEVERS.warm_wax.flame):
 		if Dictionary(facts.get("moved", {})).has(army.id) or p == null or p.owner != army.owner or not (_fort(p) or land_mends(state)):
@@ -65,8 +63,8 @@ static func rest(state: GameState, army: Army, facts: Dictionary = {}) -> Dictio
 	if _fort(p):
 		return {"tier": "fort", "pct": MendData.FORT_PCT, "why": "Resting in your fort at %s: each wounded fighter mends %d%% of its full health." % [where, MendData.FORT_PCT]}
 	var due := land_mends(state)
-	return {"tier": "land", "pct": MendData.FORT_PCT if due else 0, "why": "Resting on your own land at %s: each wounded fighter mends %d%% of its full health every second turn, %s (every turn in a fort of yours)." % [
-		where, MendData.FORT_PCT, "this one" if due else "the next one"]}
+	return {"tier": "land", "pct": MendData.FORT_PCT if due else 0, "why": "%s On your own open land each wounded fighter mends %d%% of its full health every second turn; in a fort of yours, every turn." % [
+		"Resting at %s." % where if due else "It mends next turn, if it is still resting at %s." % where, MendData.FORT_PCT]}
 
 
 ## Whether this is a turn in which open land mends (every LAND_EVERY-th).
@@ -86,6 +84,40 @@ static func _by_lever(id: String) -> Dictionary:
 ## The fighters that rest: units, then the commander. Not the ruler.
 static func _fighters(a: Army) -> Array:
 	return a.units + ([a.commander] if a.commander != null else [])
+
+
+## The Pack Feeds (MendData.LEVERS.hunt), right after a battle (TurnResolver._fight), in place: the winner's fighters still standing mend, if the
+## winner is the Clans and what it beat was more than a levy. What it gave goes into the battle's own event ("fed": {"faction", "fighters", "healed"}).
+static func after_win(state: GameState, sides: Dictionary, winner: String, destroyed: Array, event: Dictionary) -> void:
+	if not has(state, "hunt") or winner != String(MendData.LEVERS.hunt.faction):
+		return
+	var beaten := []
+	for fid in sides:
+		if fid != winner:
+			beaten.append_array(sides[fid])
+	if beaten.all(func(a): return String(a.id).begins_with("levy-")):  # a province's levy (12-22's province defense): no prey
+		return
+	var n := 0
+	var hp := 0
+	for a in sides.get(winner, []):
+		if destroyed.has(a.id) or not MagicRules.can_heal(state, winner, a.location):
+			continue
+		for u in _fighters(a):
+			var mx := RulerRules.unit_max_hp(state, u)
+			var got := mini(mx - u.current_hp, gain(mx, int(MendData.LEVERS.hunt.pct)))
+			if got > 0:
+				u.current_hp += got
+				n += 1
+				hp += got
+	if hp > 0:
+		event.numbers["fed"] = {"faction": winner, "fighters": n, "healed": hp}
+		event.text += " " + fed_text(event)
+
+
+## "The pack feeds: +14 hit points to 6 fighters." for a battle event that fed anyone, "" otherwise.
+static func fed_text(event: Dictionary) -> String:
+	var fed: Dictionary = event.get("numbers", {}).get("fed", {})
+	return "" if fed.is_empty() else "The pack feeds: +%d hit points to %d %s." % [int(fed.healed), int(fed.fighters), "fighter" if int(fed.fighters) == 1 else "fighters"]
 
 
 ## The mending step, in place: every army of every faction by `rest`, one "mended" event a faction. `moved`: {army id: true}, the armies

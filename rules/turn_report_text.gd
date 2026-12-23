@@ -1072,6 +1072,9 @@ static func _battle_extras(e: Dictionary, winner: String, sides: Dictionary, rea
 		out.append("%s: the %s %s healed to full (+%d hp)." % [RulerRules.mandate_name(RulerRules.FEAST_OF_VICTORY),
 			RulerRules._possessive(String(feast.get("name", ""))), "only surviving fighter" if n == 1 else "%d surviving fighters" % n,
 			int(feast.get("healed", 0))])
+	var fed := MendRules.fed_text(e)  # 12-23
+	if not fed.is_empty():
+		out.append(fed)
 	var harvest: Dictionary = report.get("red_harvest", {})
 	if not harvest.is_empty():
 		var lost := int(harvest.get("fighters", 0))

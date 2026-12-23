@@ -1196,6 +1196,7 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 		numbers["log"] = battle_log
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
+	MendRules.after_win(s, sides, winner, destroyed, events.back())  # 12-23: the Clans feed on a win
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
 	if DeadRules.on(s):
 		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's

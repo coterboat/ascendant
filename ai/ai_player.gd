@@ -1407,12 +1407,12 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 const REST_HURT := 0.5
 const REST_DONE := 0.25
 const REST_REACH := 2
-## How readily it rests: "" never, "wary" the numbers above, "bold" only when REST_BOLD_HURT is missing, back in the field below REST_BOLD_DONE, and never
+## How readily it rests: "" never, "wary" the numbers above, "bold" (as it plays: the liveliest of the three with a gentle mending) only when REST_BOLD_HURT is missing, back in the field below REST_BOLD_DONE, and never
 ## the main army next door to what it marches on. The owner, 12-23: "never fights a battle it knows it will lose... it will just retreat. Forever and be
 ## boring." The bench sets it (ASCENDANT_RESTS).
 const REST_BOLD_HURT := 0.65
 const REST_BOLD_DONE := 0.4
-static var resting := "wary"
+static var resting := "bold"
 
 func _rest_step(g: Dictionary, capture: String, is_main: bool = false, objective: String = "") -> String:
 	if not MendRules.on(_state) or resting.is_empty():

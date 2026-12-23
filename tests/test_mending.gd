@@ -86,7 +86,7 @@ func test_a_fort_mends_more_than_open_land_and_a_siege_camp_nothing() -> void:
 	var next := _turn(r.new_state)
 	assert_eq(_hp(next, land), _hp(r, land), "but not the next turn")
 	assert_true(_hp(next, fort)[1] > _hp(r, fort)[1], "where a fort goes on")
-	assert_true(MendRules.rest(r.new_state, r.new_state.find_army(land.id)).why.contains("the next one"))
+	assert_true(MendRules.rest(r.new_state, r.new_state.find_army(land.id)).why.begins_with("It mends next turn"))
 	var e: Dictionary = r.events.filter(func(x): return x.type == "mended")[0]
 	assert_eq([e.factions, e.phase, e.codex], [[CROWN], "mending", "rest"])
 	assert_true(String(e.text).begins_with("Rest: 5 wounded fighters of the Aurel Crown mended"), e.text)
@@ -128,11 +128,6 @@ func test_each_lever_does_its_one_thing_and_only_for_its_faction() -> void:
 	var led := _army(s, CROWN, there, ["spearmen"], 1, true)
 	var lone := _army(s, CROWN, there, ["spearmen"])
 	assert_eq([MendRules.rest(s, led).tier, MendRules.rest(s, lone).tier], ["surgeons", ""])
-	var pack := _army(s, CLANS, _open(s), [FactionData.row(CLANS).unit_types[0].id])
-	var won := {"fought": {pack.id: true}, "won": {pack.id: true}}
-	assert_eq(MendRules.rest(s, pack, won).tier, "hunt")
-	assert_eq(MendRules.rest(s, pack, {"fought": {pack.id: true}}).tier, "", "only a win feeds")
-	assert_eq(MendRules.rest(s, led, {"fought": {led.id: true}, "won": {led.id: true}}).tier, "", "the hunt is the Clans'")
 	var w := _game(ALL, [CROWN, WAKE])
 	var wax := _army(w, WAKE, _open(w), ["wickwardens"])
 	for row in [[0, ""], [1, ""], [2, "warm_wax"], [3, "warm_wax"]]:
@@ -204,3 +199,45 @@ func test_the_computer_rests_a_mauled_army_and_marches_a_whole_one() -> void:
 		var orders: Array = ai.plan_orders(s, CROWN, SeededRNG.new(3))
 		var marches := orders.any(func(o): return o is MoveOrder and o.army_id == a.id)
 		assert_eq(marches, hp == 99, "at %d hit points each: %s" % [hp, ai.last_plan_notes()])
+
+
+func test_the_pack_feeds_at_once_on_a_win_and_never_on_a_levy() -> void:
+	for healing in [ALL, "rest", "rest+surgeons"]:
+		var s := _game(healing)
+		var pid := ""
+		var from := ""
+		for p in s.provinces:
+			for n in p.neighbors:
+				if pid.is_empty() and p.owner.is_empty() and not p.has_fort and s.find_province(n).owner.is_empty() and not s.find_province(n).has_fort:
+					pid = p.id
+					from = n
+		s.find_province(pid).owner = CROWN
+		s.find_province(from).owner = CLANS
+		var tusk: String = FactionData.row(CLANS).unit_types[0].id
+		var pack := _army(s, CLANS, from, [tusk, tusk, tusk, tusk, tusk, tusk, tusk, tusk], 4)
+		_army(s, CROWN, pid, ["spearmen"])
+		var r := TurnResolver.resolve(s, {CLANS: [MoveOrder.new(pack.id, pid)]}, 5)
+		var e: Dictionary = r.events.filter(func(x): return x.type == "battle")[0]
+		assert_eq(e.numbers.winner, CLANS)
+		if healing != ALL:
+			assert_false(e.numbers.has("fed"), healing)
+			continue
+		var fed: Dictionary = e.numbers.fed
+		var end := 0
+		for side in e.numbers.report.sides:
+			if side.faction == CLANS:
+				end = int(side.hp_end)
+		assert_eq(_hp(r, pack).reduce(func(t, h): return t + h, 0), end + int(fed.healed), "what the battle left, and what they fed on, once")
+		assert_true(int(fed.healed) > 0 and String(e.text).contains(MendRules.fed_text(e)))
+		assert_true(TurnReportText.line(e, r.events, r.new_state, CLANS).contains("The pack feeds: +"), "and the turn report says it")
+	var s := _game(ALL)
+	var a := _army(s, CLANS, _open(s), [FactionData.row(CLANS).unit_types[0].id])
+	var levy := Army.new()
+	levy.id = "levy-stonegate"
+	var ev := {"numbers": {}, "text": ""}
+	MendRules.after_win(s, {CLANS: [a], CROWN: [levy]}, CLANS, [], ev)
+	assert_eq([ev.numbers, a.units[0].current_hp], [{}, 1], "a levy is no prey")
+	levy.id = "kingdom-9"
+	MendRules.after_win(s, {CLANS: [a], CROWN: [levy]}, CLANS, [], ev)
+	assert_true(ev.numbers.has("fed") and a.units[0].current_hp > 1)
+	assert_eq(MendRules.forecast(s, CLANS)[a.id].tier, "", "and the forecast of next turn's healing doesn't count on it")
