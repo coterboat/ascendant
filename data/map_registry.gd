@@ -34,6 +34,7 @@ const ORDER := ["isle", "noonfork", "highnoon", "longmarch", "broadmead"]
 const WHEELS := {"noonfork": Noonfork, "highnoon": Highnoon, "longmarch": Longmarch, "broadmead": Broadmead}
 
 static var _positions := {} ## map id -> {province id: Vector2}, filled on first use
+static var _lock := Mutex.new() ## the 3D land is baked on another thread, which asks for positions too (12-23: a probe crashed here once)
 
 
 static func ids() -> Array:
@@ -151,8 +152,11 @@ static func positions(map_id: String) -> Dictionary:
 	var id := resolve(map_id)
 	if MapGen.is_id(id):
 		return MapGen.make(id).get("positions", {})
+	_lock.lock()
 	if _positions.has(id):
-		return _positions[id]
+		var known: Dictionary = _positions[id]
+		_lock.unlock()
+		return known
 	var out := {}
 	match id:
 		"isle":
@@ -169,6 +173,7 @@ static func positions(map_id: String) -> Dictionary:
 		if "HUB" in wheel:
 			out[String(wheel.HUB)] = wheel.CENTRE
 	_positions[id] = out
+	_lock.unlock()
 	return out
 
 

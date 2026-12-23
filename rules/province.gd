@@ -31,6 +31,8 @@ var defense_wait: int = 0  # quiet turns counted toward the next level of natura
 # --- 12-22 (NeutralData, NeutralRules): saved only when set, so every other game saves exactly as before ---
 var hold: String = ""  # the kind of neutral holder it started under ("toll", "den", "town", "noonwatch"; "" a Free Hold)
 var prize: String = ""  # its prize (a NeutralData.PRIZES id: a Noonmark), "" for none
+var landmark: String = ""  # 12-23: its landmark (a LandmarkData id), on the map or found; a hidden one is in GameState.sites until found
+var grown: int = 0  # 12-23: fighters a restless guardian host has gained since the game began (HostData); saved only when not 0
 var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:
@@ -64,6 +66,10 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 		d["prize"] = prize
 	if guard > 0:
 		d["guard"] = guard
+	if grown > 0:
+		d["grown"] = grown
+	if not landmark.is_empty():
+		d["landmark"] = landmark
 	if sieges:
 		d["fort_level"] = fort_level
 		d["walls"] = walls
@@ -85,7 +91,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	if who.is_empty():
 		who = Serial.label("province", data)
 	var p := Province.new()
-	for key in ["id", "name", "terrain", "owner", "hold", "prize"]:
+	for key in ["id", "name", "terrain", "owner", "hold", "prize", "landmark"]:
 		var text = Serial.expect(data, key, TYPE_STRING, errors, who, "")
 		if text == null:
 			return null
@@ -111,6 +117,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 			return null
 		p.set(key, _int_fields(group, ["to", "left", "turn", "owned_since"]))
 	p.guard = Serial.to_int(data.get("guard", 0))
+	p.grown = Serial.to_int(data.get("grown", 0))
 	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p

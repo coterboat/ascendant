@@ -758,6 +758,7 @@ static func deeds(state: GameState, faction_id: String, events: Array, turn: int
 	var cap := state.find_province(f.capital)
 	if int(row.get("floor_every", 0)) > 0 and turn % int(row.floor_every) == 0 and cap != null and cap.owner == faction_id:
 		parts.append({"name": "your capital stands", "value": 1})
+	parts.append_array(NeutralRules.deed_parts(state, faction_id))  # 12-23 (Neutrals: Landmarks): a deed site it owns, never doubled
 	var gain := 0
 	for part in parts:
 		gain += int(part.value)

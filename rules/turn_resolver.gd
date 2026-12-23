@@ -173,6 +173,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
 	_capture(s, battle_sites, events, state)
 	NeutralRules.step(s, events)  # 12-22: games with the kinds of neutral holder only: the garrisons that mend
+	NeutralRules.landmarks_step(s, battle_sites, events)  # 12-23: games with landmarks only: finds, resting armies, restless hosts
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
@@ -1259,11 +1260,17 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 				index += 1
 		BattleLog.attach(battle_log, s.current_turn + 1, index, winner, destroyed, String(report.get("aftermath", "")))
 		numbers["log"] = battle_log
+	if NeutralRules.no_spoils_battle(s, kind, province_ids, sides):
+		numbers["no_spoils"] = true  # 12-23: read by WickRules.battle_facts: fought, but no win that relights a flame
+		if winner != IndependentData.FACTION_ID and (WickRules.has_wick(winner) or DeadRules.on(s)):
+			text += " Nothing to harvest here: a host this small relights no flame and leaves no dead to raise."
 	events.append(_event("border_battle" if kind == "border" else "battle", "battles", province_ids, fids, army_ids, cause,
 		numbers, text, codex))
 	MendRules.after_win(s, sides, winner, destroyed, events.back())  # 12-23: the Clans feed on a win
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
-	if DefenseRules.no_spoils and DefenseRules._alone_now:
+	if NeutralRules.no_spoils_battle(s, kind, province_ids, sides):
+		pass  # 12-23: a guardian host with no spoils: nothing to harvest (the battle event's numbers.no_spoils says so to the flame)
+	elif DefenseRules.no_spoils and DefenseRules._alone_now:
 		pass  # the diagnosis switch: beating a lone levy raises no dead
 	else:
 		if not DeadRules.on(s) or DeadRules.beside(s):
@@ -1747,8 +1754,13 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array, star
 			events.append(_event("construction_razed", "capture", [p.id], [fid, String(razed.faction)], army_ids, "captured",
 				{"to": razed.to, "left": razed.left, "level": p.fort_level},
 				_razed_text(s, p, fid, int(razed.to)), "construction"))
-		if not p.prize.is_empty():  # 12-22: a prize province changed hands (NeutralRules), its own public event
-			events.append(NeutralRules.prize_event(s, p, fid, previous, army_ids, start != null and start.garrison_at(p.id) != null))
+		var guard_fell := start != null and start.garrison_at(p.id) != null
+		if guard_fell and previous.is_empty():  # 12-23: a guardian host fell (its strongbox, the news); {} in a game without hosts
+			var broken := NeutralRules.host_event(s, p, fid, army_ids)
+			if not broken.is_empty():
+				events.append(broken)
+		if NeutralRules.has_site(p):  # 12-22: a prize province (12-23: or a landmark) changed hands, its own public event
+			events.append(NeutralRules.prize_event(s, p, fid, previous, army_ids, guard_fell))
 		_raid(s, fid, p, army_ids, events)  # M4-2: Raiding Parties, for captures by armies only
 	_sworn_vassals(s, events)
 

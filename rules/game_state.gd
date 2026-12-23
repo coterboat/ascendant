@@ -80,6 +80,10 @@ var harvest: String = ""
 ## game as it ships (every neutral province a Free Hold), "varied" or "shuffled" the kinds and the Noonmarks. Saved only when set.
 ## What each province got is on the province (Province.hold, Province.prize), so nothing is dealt again on load.
 var neutrals: String = ""
+## 12-23 (LandmarkData, NeutralRules): the landmarks not found yet, {province id: {"id", "held" (turn ends its owner has held it
+## running), "by" (that owner)}}. The true state's only: a player's view never carries it (FogRules.build_view). Saved only when
+## not empty.
+var sites: Dictionary = {}
 var dead: Dictionary = {}
 ## 12-23: caster commanders (OfficerData.CASTERS), in a game with hired commanders and magic. Saved only when true.
 var casters: bool = false
@@ -597,6 +601,8 @@ func setup_independents(errors = null, neutral_set: String = "") -> bool:
 	var plan := NeutralData.plan(map_id, MapRegistry.provinces(map_id), neutral_set, seed_value)
 	if not plan.is_empty():
 		neutrals = neutral_set if not neutral_set.is_empty() else NeutralData.VARIED
+	if neutrals == NeutralData.LANDMARKS:
+		plan = LandmarkData.overlay(MapRegistry.provinces(map_id), plan)
 	var holds := find_faction(IndependentData.FACTION_ID)
 	var types := {}
 	for ut in holds.unit_types:
@@ -619,9 +625,12 @@ func setup_independents(errors = null, neutral_set: String = "") -> bool:
 			p.hold = "" if String(plan[p.id].hold) == NeutralData.HOLD else String(plan[p.id].hold)
 			p.prize = String(plan[p.id].prize)
 			p.guard = int(plan[p.id].get("guard", 0))
-		for type_id in NeutralRules.roster(p):
+			p.landmark = String(plan[p.id].get("landmark", ""))
+			if plan[p.id].has("hidden"):
+				sites[p.id] = {"id": String(plan[p.id].hidden), "held": 0, "by": ""}
+		for type_id in NeutralRules.roster(p, self):
 			army.units.append(Unit.new(types[type_id], IndependentData.FACTION_ID))
-		if NeutralData.has_captain(p.hold, p.income):
+		if NeutralRules.has_captain(self, p):
 			army.commander = Unit.new(holds.commander_type, IndependentData.FACTION_ID)
 		armies.append(army)
 	return validate(errors)
@@ -897,6 +906,8 @@ func to_dict() -> Dictionary:
 		d["officers"] = true  # 12-22: only a game with hired commanders carries the key
 	if not neutrals.is_empty():
 		d["neutrals"] = neutrals  # 12-22: only a game made with another set of neutrals carries the key
+	if not sites.is_empty():
+		d["sites"] = sites.duplicate(true)  # 12-23: only a game with landmarks still to find carries the key
 	if not harvest.is_empty():
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
 		if not dead.is_empty():
@@ -1076,6 +1087,12 @@ static func from_dict(data, errors = null) -> GameState:
 	if neutral_set == null:
 		return null
 	state.neutrals = String(neutral_set)
+	var site_data = Serial.expect(data, "sites", TYPE_DICTIONARY, errors, WHO, {})  # 12-23: landmarks still to find
+	if site_data == null:
+		return null
+	for pid in site_data:
+		if site_data[pid] is Dictionary:
+			state.sites[str(pid)] = {"id": str(site_data[pid].get("id", "")), "held": Serial.to_int(site_data[pid].get("held", 0)), "by": str(site_data[pid].get("by", ""))}
 	var dead_data = Serial.expect(data, "dead", TYPE_DICTIONARY, errors, WHO, {})
 	if dead_data == null:
 		return null

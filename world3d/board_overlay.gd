@@ -620,15 +620,15 @@ func _build_province_plates() -> void:
 			pl["defense"] = levy
 		## 12-22 (NeutralRules): how strong the neutral holder is (1-4 pips) and whether the province is a Noonmark (the gilt sun),
 		## always shown, so a march is weighed before it is ordered; the hover is the province card's one line
-		if NeutralRules.in_play(ms) and (NeutralRules.tier(ms, p) > 0 or not p.prize.is_empty()):
+		if NeutralRules.in_play(ms) and (NeutralRules.tier(ms, p) > 0 or NeutralRules.has_site(p)):
 			var hold := _HoldMark.new()
 			hold.name = "HoldMark"
 			hold.tier = NeutralRules.tier(ms, p)
-			hold.prize = not p.prize.is_empty()
+			hold.prize = NeutralRules.has_site(p)
 			hold.custom_minimum_size = Vector2((17 if hold.prize else 0) + hold.tier * 10 + 2, 15)
 			hold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hold.mouse_filter = Control.MOUSE_FILTER_PASS
-			hold.tooltip_text = TooltipText.plain(NeutralRules.garrison_name(p) if hold.tier > 0 else RulerRules._cap(NeutralRules.prize_name(ms, p)), NeutralRules.line(ms, p, true))
+			hold.tooltip_text = TooltipText.plain(NeutralRules.garrison_name(p) if hold.tier > 0 else RulerRules._cap(String(NeutralRules.pays(ms, p).get("name", ""))), NeutralRules.line(ms, p, true))
 			CodexLink.attach(hold, NeutralRules.PRIZE_CODEX if hold.prize else NeutralRules.CODEX, map.request_codex)
 			_marks_row(pl).add_child(hold)
 			pl["hold"] = hold

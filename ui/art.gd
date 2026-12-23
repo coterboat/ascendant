@@ -94,7 +94,7 @@ static func unit_faction(unit_type_id: String) -> String:
 		for ut in IndependentData.UNIT_TYPES:  # IND-2 (#161): the Free Holds' garrison units and their Hold Captain
 			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		_unit_factions[String(IndependentData.COMMANDER.id)] = IndependentData.FACTION_ID
-		for ut in NeutralData.UNIT_TYPES:  # 12-22: the other kinds of hold's fighters
+		for ut in NeutralData.UNIT_TYPES + HostData.UNIT_TYPES + HostData.LEADERS:  # 12-22, 12-23: the other kinds' and the hosts' fighters
 			_unit_factions[String(ut.id)] = IndependentData.FACTION_ID
 		for table in [PathData.BRANCHES, PathData.PREVIEW_BRANCHES]:  # CW-4: the preview's sides too
 			for side in table:

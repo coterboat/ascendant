@@ -61,7 +61,7 @@ func _config() -> Dictionary:
 
 
 ## The computers' game up to `cap` turns: its record and the turn the first Noonmark fell (0 for never).
-func _play(cap: int) -> Dictionary:
+func _play(cap: int, want: String = NeutralRules.PRIZE_TAKEN) -> Dictionary:
 	var config := _config()
 	var session := GameSession.new(GameScreen.starting_state(config), players, game_seed, AutoBattleResolver.new(), config.ai)
 	var computer := AISeat.new(session, game_seed)
@@ -70,7 +70,7 @@ func _play(cap: int) -> Dictionary:
 	while not session.is_over() and session.turns_played() < cap and first == 0:
 		computer.play(session)
 		for e in session.turn_report().events:
-			if String(e.type) == NeutralRules.PRIZE_TAKEN and first == 0:
+			if String(e.type) == want and first == 0:
 				first = session.turns_played()
 				by = String(e.factions[0])
 	print("game: first Noonmark on turn %d by %s" % [first, by])
@@ -126,6 +126,8 @@ func _run() -> void:
 			var seen := {}
 			for p in a.map.state.provinces:
 				var key: String = p.hold if not p.hold.is_empty() else ("hold" if a.map.state.garrison_at(p.id) != null else "")
+				if not p.landmark.is_empty():
+					key = "landmark_" + p.landmark
 				if key.is_empty() or seen.has(key):
 					continue
 				seen[key] = true
@@ -142,4 +144,14 @@ func _run() -> void:
 			var c: GameScreen = await _open(g.record, int(g.first), String(g.by))
 			await _shot("taken_mine")
 			c.free()
+	if shots.has("found"):  # 12-23: the turn after the first hidden landmark was found, as its finder saw it
+		var g := _play(40, NeutralRules.LANDMARK_FOUND)
+		if int(g.first) > 0:
+			var d: GameScreen = await _open(g.record, int(g.first), String(g.by))
+			d._on_notice_ok()
+			d.herald_hud._loaded_turn = 0  # a loaded game does not repeat its turn's panels; the picture wants the one the finder saw
+			d.herald_hud.announce()
+			await _frames(30)
+			await _shot("found")
+			d.free()
 	quit(0)

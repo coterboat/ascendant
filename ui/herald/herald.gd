@@ -268,8 +268,11 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 		out["how_words"] = String(HOW_WORDS.get(String(n.how), "")).replace("you hold", "you hold" if v == "you" else "they hold")
 		if String(out.how_words).is_empty():
 			out.erase("how_words")
-	if int(n.get("research", 0)) > 0 and String(e.get("type", "")) == "landmark_found":
-		out["once_line"] = "It gives you %d research, once." % int(n.research)
+	if String(e.get("type", "")) == "landmark_found":
+		if int(n.get("research", 0)) > 0:
+			out["once_line"] = "It gives you %d research, once." % int(n.research)
+		elif not String(n.get("gives", "")).is_empty():  # what it pays its holder from now on ("+3 gold a turn")
+			out["once_line"] = "It gives you %s." % String(n.gives)
 	if String(e.get("type", "")) == "host_broken":
 		out["strongbox_line"] = "Its strongbox paid %s %d gold." % ["you" if v == "you" else "them", int(n.strongbox)] if int(n.get("strongbox", 0)) > 0 \
 			else "The way past%s is open." % String(out.get("at", ""))

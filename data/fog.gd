@@ -121,6 +121,11 @@ const AUDIENCE := {
 	# 12-22 (NeutralRules): a garrison is public knowledge, and so is who owns a province
 	"hold_mended": {"whole": "all", "others": "none"},
 	"prize_taken": {"whole": "all", "others": "none"},
+	# 12-23: a guardian host broken or grown is public like every garrison; a find is told to everyone (the land it is on is public)
+	"host_broken": {"whole": "all", "others": "none"},
+	"host_grew": {"whole": "all", "others": "none"},
+	"landmark_found": {"whole": "all", "others": "none"},
+	"landmark_rested": {"whole": "actor", "others": "none"},
 	"land_broken": {"whole": "all", "others": "none"},
 	# the end of the game: the fog lifts (§2.1)
 	"game_over": {"whole": "all", "others": "none"},

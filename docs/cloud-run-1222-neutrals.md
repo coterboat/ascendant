@@ -8,6 +8,7 @@ sort of random map generation mechanics would look like."
 
 ## HANDOFF (kept current)
 
+- **Latest (12-23):** landmarks and guardian hosts are built behind Neutrals: Landmarks; see "12-23, third brief" below. Code head 6dc2068, suite 2,688 passed, 0 failed.
 - **State:** built, playable, pushed, **off by default**. As a rule it does what was asked: with the new neutrals games of three run a
   little longer (median 27 turns on Noonfork, 25 today), the first Noonmark's guard is broken around turn 17 and never by turn 8 there, and
   Noonmarks then change hands more than twice a game. **It fails the balance band as measured between computers:** the Clans win
@@ -365,7 +366,127 @@ the Twin Isle with the deeper guard (the 120-game rows above were played with 13
 built or measured); per-kind spoils (the same); battles a game and quiet turns in my own 120-game rows (the check tier's lines
 above carry them).
 
-## Design, not built: landmarks, guardian hosts and discoveries (12-23, for Alex's word before building)
+## 12-23, third brief: landmarks and guardian hosts, built (the director's yes; names are proposals for Alex)
+
+**State:** built behind **Neutrals: Landmarks** (the fourth setting of the picker beside Independents), off by default: every other
+game plays and saves exactly as before. **Suite: 2,688 passed, 0 failed**, the whole suite, on 6dc2068 (one clean run on a copy, nothing else on the box). After it only this log and its pictures changed.
+
+**To see it:** New game, set the picker to "Neutrals: Landmarks". A gilt sun on a province's plate is a landmark; click it: one line
+for who holds it, one for what it gives (`12_landmarks_barrowfield_card.jpg` was taken before the two lines were split;
+`13_landmarks_noonmark_card.jpg`). Bench it: `ASCENDANT_NEUTRALS=landmarks`.
+
+### What is built
+
+| piece | where | what it does |
+|---|---|---|
+| guardian hosts | `data/hosts.gd` | a named set piece: a fixed core plus slots dealt from its own pool by the game's seed. Toll Company, Wildkin Den, Hearth Town, Stonewardens, Barrow Watch, Noonwatch, the Last Marshal's host (unique: the Halfway Mountain) |
+| mending by halves | `mend: "half"` on a host | each turn end a wounded fighter gets back half of what it lacks and half the fallen return: two attacks close together wear it down, a pause makes it whole. The Noonwatch is on it (it was "all") |
+| spoils | `spoils` on a host | a Free Hold, a Toll Company and a Wildkin Den leave none: beating one relights no flame and feeds no Harvest, and the battle's line and the hover say "Nothing to harvest here" |
+| strongbox | `strongbox` on a host | the Toll Company's pays its breaker 12 gold, the Last Marshal's 20 |
+| restless | `restless` on a host | from turn 12 a strong host nobody has broken gains a fighter every 4 turns, up to 3, and everyone is told: a wall nobody attacks gets a clock |
+| landmarks | `data/landmarks.gd` | Noonmark (4 gold, 3 research a turn), the Halfway Mountain (8 and 3), the Counting Stones (3 research), the Old Moot Ground and the Barrowfield (2 gold each, and they speak to one people) |
+| the Clans' site | the Old Moot Ground | Clans armies that end a quiet turn on it as its owner are whole again |
+| the Candlewake's site | the Barrowfield | Candlewake armies that end a quiet turn on it as its owner gain a flame |
+| hidden landmarks | `GameState.sites` | a hold's ledger (10 research once) and the Elk-run (3 gold a turn), found by whoever wins a battle for the province; a buried noonstone (1 research a turn), found by owning the province 4 turn ends running. A player's view never carries where they are |
+| placement | `LandmarkData.overlay` | laid over the holder the rule already put there, so every seat's side is alike: the Noonwatch's province is the Noonmark, a fort's the Barrowfield, the Den's the Moot Ground with the Elk-run hidden in the same woods, a hills Free Hold away from the capitals the Counting Stones, the Toll Company's a buried noonstone, the rich Free Hold beside a capital a ledger |
+| events | `rules/neutral_rules.gd` | `landmark_found`, `host_broken`, `host_grew`, `landmark_rested`, and `prize_taken` now for any landmark. Sent to the announce lane as Herald rows; this branch gives them Chronicle cards |
+| the Codex | "Landmarks and guardian hosts" | the rest of the words: the card keeps to two lines |
+| the computer | `NeutralRules.prize_worth` | counts a landmark's gold and research when choosing among neighbours; attacks a host only at its usual odds |
+
+### What each host takes (`tools/balance/neutral_odds.gd -- --hosts`; three deals each, the start army plus that much gold in one army)
+
+| holder | faction | +0 | +30 | +60 | +100 | +150 | +200 | +260 | +330 | +400 | +500 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Toll Company (3 fighters) | kingdom | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Toll Company (3 fighters) | beasts | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Toll Company (3 fighters) | candlewake | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Wildkin Den (6 fighters) | kingdom | 0% | 82% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Wildkin Den (6 fighters) | beasts | 2% | 98% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Wildkin Den (6 fighters) | candlewake | 0% | 95% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Hearth Town (7 fighters) | kingdom | 0% | 3% | 77% | 98% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Hearth Town (7 fighters) | beasts | 0% | 18% | 97% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Hearth Town (7 fighters) | candlewake | 0% | 0% | 70% | 98% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Stonewardens (7 fighters) | kingdom | 0% | 0% | 3% | 82% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Stonewardens (7 fighters) | beasts | 0% | 0% | 50% | 97% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Stonewardens (7 fighters) | candlewake | 0% | 0% | 5% | 85% | 100% | 100% | 100% | 100% | 100% | 100% |
+| the Barrow Watch (7 fighters) | kingdom | 0% | 2% | 60% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| the Barrow Watch (7 fighters) | beasts | 0% | 13% | 97% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| the Barrow Watch (7 fighters) | candlewake | 0% | 0% | 67% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Noonwatch +2 (15 fighters) | kingdom | 0% | 0% | 0% | 0% | 0% | 0% | 55% | 93% | 100% | 100% |
+| Noonwatch +2 (15 fighters) | beasts | 0% | 0% | 0% | 0% | 0% | 27% | 95% | 100% | 100% | 100% |
+| Noonwatch +2 (15 fighters) | candlewake | 0% | 0% | 0% | 0% | 0% | 25% | 72% | 100% | 100% | 100% |
+| Noonwatch +4 (17 fighters) | kingdom | 0% | 0% | 0% | 0% | 0% | 0% | 12% | 77% | 100% | 100% |
+| Noonwatch +4 (17 fighters) | beasts | 0% | 0% | 0% | 0% | 0% | 0% | 65% | 100% | 100% | 100% |
+| Noonwatch +4 (17 fighters) | candlewake | 0% | 0% | 0% | 0% | 0% | 7% | 67% | 93% | 100% | 100% |
+| the Last Marshal's host (18 fighters) | kingdom | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 2% | 67% | 98% |
+| the Last Marshal's host (18 fighters) | beasts | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 82% | 100% | 100% |
+| the Last Marshal's host (18 fighters) | candlewake | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 45% | 98% | 100% |
+
+A Wildkin Den (tier 2) falls to a start army and 30 gold more, so a turn-12 army takes one with losses, as asked. A Noonwatch
+three moves out wants about 260 gold of army in one blow, or less in two blows a turn apart.
+
+### The check: Landmarks on against off (the shared check tier, 30 games a map, Standard pace, land win on; same code, scratch merge)
+
+```
+on:
+noonfork                30 games | Crown 47% (out, could be luck), Clans 7% (OUT), Candlewake 43% (out, could be luck) | median 29 turns, decided 17, 1 at the cap | rival battles 7 a game | quiet last-third turns 43% | problems 0
+highnoon                30 games | Crown 43% (out, could be luck), Clans 23% (out, could be luck), Candlewake 33% | median 31 turns, decided 22.5, 0 at the cap | rival battles 9 a game | quiet last-third turns 41% | problems 1
+pooled (2 maps)         60 games | Crown 45% (out, could be luck), Clans 15% (out, could be luck), Candlewake 38% | median 30.5 turns, decided 19, 1 at the cap | rival battles 7.5 a game | quiet last-third turns 42% | problems 1
+off (Neutrals: Varied):
+noonfork                30 games | Crown 43% (out, could be luck), Clans 17% (out, could be luck), Candlewake 40% | median 25 turns, decided 17.5, 0 at the cap | rival battles 4.5 a game | quiet last-third turns 42% | problems 0
+highnoon                30 games | Crown 53% (out, could be luck), Clans 13% (out, could be luck), Candlewake 33% | median 31 turns, decided 17.5, 0 at the cap | rival battles 11 a game | quiet last-third turns 40% | problems 0
+pooled (2 maps)         60 games | Crown 48% (out, could be luck), Clans 15% (out, could be luck), Candlewake 37% | median 30 turns, decided 17.5, 0 at the cap | rival battles 9 a game | quiet last-third turns 41% | problems 0
+```
+
+- **The Clans' share is the same** pooled: 9 of 60 with Landmarks, 9 of 60 without. By map it moves both ways (Noonfork 2 of 30
+  against 5; Highnoon 7 against 4), which at 30 games is noise. Landmarks do not fix the Clans and do not cost them.
+- The Crown comes down a little on Highnoon (43% against 53%) and games there are decided later (turn 22.5 against 17.5).
+- The one problem in the "on" run was the simulator's hit point ledger not knowing a half-mending garrison (seed 1, turn 9); the
+  mending event now says its hit points and the ledger counts them (fixed after this run; not re-run).
+
+### Not built, and why
+
+- **The search order** (a ruler or commander spends a turn searching; one button) and **the sealed stair**: a new order touches the
+  order book, saves, the resolver, the computer and the card. Not tonight.
+- **Teaching sites** (the Drowned Archive, the Halfway Mountain's pick): they wait for the tech tree lane's lists. The rows carry
+  an empty `teaches`.
+- **Deed currency**: the Moot Ground and the Barrowfield record `deed: 1`, but this branch has no Fealty, Glory or Remembrance to
+  pay into. They pay 2 gold meanwhile.
+- **The map events with a choice** (a ledger for sale), the **Long Eye** (sight), the **Old Mill**, the **Moot Hall**, **Old Antler**
+  (a host that appears when the Elk-run is found), and **the Crown's Reliquary** (last on purpose: the Crown needs nothing more yet).
+- **Changed from the design:** the Moot Ground gives the Clans healing, not Elkhorn recruits; the Barrowfield gives the Candlewake a
+  flame, not dead to raise (a fort is already a harbour, and the dead only lie in a harvest-design game). The Marshal is a great
+  fighter at the head of his host, not a second commander type (the fog and the reports look commanders up by the faction's one type).
+
+### Art (Ludo: 6.5 credits of the 300; balance 1257.5 before, 1251.0 after)
+
+Review Table batch `review/landmarks` (13 candidates, one take each: eight landmark medallions, five host portraits), manifest
+`tools/ludo/batches/asc-landmarks.json`. I looked at every one; what is wrong with each is on its item. In short: every medallion
+has a dark ring the prompt asked not to have; the ledger shows pseudo-writing; the portraits came out more rendered than flat cel
+and on transparent ground; Old Antler reads as a stag. **Nothing is in the game:** a landmark shows the gilt sun and every host
+fighter wears a Free Holds figure until Alex has judged them.
+
+### Pictures added
+
+| picture | shows | what is still wrong |
+|---|---|---|
+| `12_landmarks_barrowfield_card.jpg` | the Twin Isle with landmarks: suns on six provinces; Stonegate's card: the Barrow Watch and the Barrowfield | taken before two fixes: the name read "the Stonegate the Barrow Watch", and the two facts ran together in one paragraph |
+| `13_landmarks_noonmark_card.jpg` | Thornvale: a Noonwatch of 17 and a captain that mends by halves; the Sun-Nail's 4 gold and 3 research | same paragraph; the garrison row at the bottom is cut by the card's height |
+| `14_landmark_found_turn.jpg` | the Clans' turn 2 after they took Bloodfen and found its ledger | **nothing on this screen says a ledger was found**: it is a Chronicle card behind the count of 7. The discovery needs the announce lane's panel |
+| `15_new_game_landmarks.jpg` | the picker on "Neutrals: Landmarks" | one small picker now carries four settings |
+
+### For Alex, landmarks
+
+1. **Names are proposals:** the Counting Stones, the Old Moot Ground, the Barrowfield, a hold's ledger, a buried noonstone, the
+   Elk-run; Stonewardens, Barrow Watch, Archive Keepers, the Last Marshal, Old Antler. Change any in `data/landmarks.gd` and `data/hosts.gd`.
+2. **A strong guard now mends by half, not all.** You said you like wearing a strong defender down over two attacks. My pick:
+   keep the half. It is one word on the host (`mend`).
+3. **Small hosts feed nobody.** A Candlewake army that beats a Free Hold, a Toll Company or a Den relights no flame and raises no
+   dead. This is the provdef lane's finding. It only holds in a Landmarks game. My pick: keep; if the Candlewake feel starved early, a Den is the first to give spoils back.
+4. **Thirteen pictures are waiting for your verdict** in the Review Table (`review/landmarks`). None is in the game.
+5. **Discoveries are quiet until the announce lane's panel carries them** (picture 14).
+
+## The design as it was sent (12-23; what was built of it is the section above)
 
 Alex: "special landmarks both on the map and then also discoverable through either events, through winning battles, etc. There
 should also be varied armies, maybe even unique armies with set randomized army sets that'll always be a challenge that players

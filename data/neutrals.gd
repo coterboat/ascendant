@@ -29,12 +29,14 @@ class_name NeutralData
 const CLASSIC := ""
 const VARIED := "varied"
 const SHUFFLED := "shuffled"
-const SETS := [CLASSIC, VARIED, SHUFFLED]
-const SET_NAMES := {CLASSIC: "Free Holds", VARIED: "Varied", SHUFFLED: "Shuffled"}
+const LANDMARKS := "landmarks"  # 12-23: the kinds placed as "varied", held by guardian hosts (HostData), with landmarks (LandmarkData)
+const SETS := [CLASSIC, VARIED, SHUFFLED, LANDMARKS]
+const SET_NAMES := {CLASSIC: "Free Holds", VARIED: "Varied", SHUFFLED: "Shuffled", LANDMARKS: "Landmarks"}
 const SET_LINES := {
 	CLASSIC: "Every neutral province is held by a small Free Hold, as always.",
 	VARIED: "Neutral holders come in five kinds and four strengths, and a Noonmark, a province worth far more, lies between the players under a guard that takes a built-up army.",
 	SHUFFLED: "As Varied, but which province holds what is dealt from the game's seed (the same for every player's side of the map).",
+	LANDMARKS: "As Varied, and more: named landmarks that pay whoever owns their province, some on the map under a guardian host, some found by fighting or holding the land; each host a set piece dealt a little differently each game.",
 }
 
 const HOLD := "hold"
@@ -144,7 +146,7 @@ static func look(unit_type_id: String) -> String:
 	for u in UNIT_TYPES:
 		if String(u.id) == unit_type_id:
 			return String(u.look)
-	return unit_type_id
+	return HostData.look(unit_type_id)
 
 
 # --- placement ----------------------------------------------------------------------------------------
