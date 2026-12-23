@@ -104,3 +104,60 @@ func test_rulers_summons_and_a_game_without_it() -> void:
 	var errors := []
 	assert_true(GameState.create(1, [CROWN, CLANS], {"upkeep": "curve:20"}, {}, errors) == null and not errors.is_empty())
 	assert_eq(UpkeepRules.parse("off"), "")
+
+
+func test_it_is_off_until_picked_and_the_codex_says_its_own_numbers() -> void:
+	assert_eq(UpkeepRules.DEFAULT, "", "off until the owner picks it")
+	assert_eq(UpkeepRules.parse("on"), UpkeepRules.TRIAL)
+	assert_eq(UpkeepRules.parse(UpkeepRules.TRIAL), UpkeepRules.TRIAL)
+	assert_false(NewGameScreen.quick_start_config().has("upkeep"))
+	var was := RulesCodex.shown_upkeep
+	RulesCodex.shown_upkeep = "worth:400:150:1"
+	assert_true(RulesCodex.text("upkeep").contains("first 400 gold's worth of soldiers cost nothing"), RulesCodex.text("upkeep"))
+	assert_false(RulesCodex.text("upkeep").contains("{"))
+	RulesCodex.shown_upkeep = ""
+	assert_true(RulesCodex.text("upkeep").contains("cost nothing to keep in this game"))
+	RulesCodex.shown_upkeep = was
+	# A game with it begins with every army free, whoever leads them.
+	for fid in FactionData.playable(true):
+		var other: String = CLANS if fid != CLANS else CROWN
+		var s := GameState.create(23, [fid, other], NewGameScreen.default_systems().merged({"upkeep": "on"}))
+		assert_eq(s.upkeep, UpkeepRules.TRIAL)
+		assert_eq(UpkeepRules.cost(s, fid, UpkeepRules.size(s, fid)), 0, "%s begins with %d" % [fid, UpkeepRules.size(s, fid)])
+		var next := UpkeepRules.dearest(s, fid, s.find_faction(fid).unit_types)
+		assert_true(next != null and not next.is_commander and not MagicRules.is_mage(next), "%s: a fighter to name" % fid)
+		assert_eq(UpkeepRules.line(s, fid, 0, next), "Keeping your armies: free; 5 more %s add nothing." % next.name)
+
+
+func test_the_new_game_screen_picks_it() -> void:
+	var screen: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	assert_false(screen.upkeep_on())
+	assert_false(screen.config().has("upkeep"), "off: a config is what it was")
+	screen.set_upkeep(true)
+	assert_eq(String(screen.config().get("upkeep", "")), UpkeepRules.TRIAL)
+	assert_true(screen.upkeep_picker.tooltip_text.contains("first 400 gold's worth"), screen.upkeep_picker.tooltip_text)
+	screen.set_all_systems(false)
+	assert_false(screen.config().has("upkeep"), "the basic game has none")
+	screen.free()
+
+
+func test_the_line_says_what_the_next_one_makes_it() -> void:
+	var s := _game("worth:100:50:2")
+	_host(s, 20)
+	var f := s.find_faction(CROWN)
+	var next := UpkeepRules.dearest(s, CROWN, f.unit_types)
+	var worth := UpkeepRules.size(s, CROWN)
+	assert_eq(UpkeepRules.line(s, CROWN, 0, next), "Keeping your armies: %d gold a turn; 5 more %s make it %d." % [
+		UpkeepRules.cost(s, CROWN, worth), next.name, UpkeepRules.cost(s, CROWN, worth + 5 * next.cost)])
+	assert_true(String(Breakdown.gold(s, CROWN).description).contains("Keeping your armies: "), "the top bar's gold hover")
+	var fc := Forecast.gold_after_recruits(s, CROWN, [RecruitOrder.new("spearmen")])
+	assert_eq(int(fc.joining), TurnResolver.recruitable_type(f, "spearmen").cost, "the recruits ordered count")
+	assert_eq(UpkeepRules.line(_game(""), CROWN), "", "nothing said where there is none")
+
+
+func test_a_forecast_says_takes_and_a_report_says_took() -> void:
+	var s := _game("curve:4:5:1")
+	_host(s, 12)
+	assert_true(String(Forecast.gold_after_recruits(s, CROWN, []).text).contains("Upkeep takes "), "not yet paid")
+	assert_true(TurnResolver.income_modifiers_text(s, CROWN, TurnResolver.income_of(s, CROWN), "was").contains("Upkeep took "), "paid")

@@ -2024,7 +2024,7 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
 	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
-	var kept := "" if upkeep <= 0 else "Upkeep took %d of the %d." % [upkeep, int(inc.gross)]
+	var kept := "" if upkeep <= 0 else "Upkeep %s %d of the %d." % ["took" if ruler_verb == "was" else "takes", upkeep, int(inc.gross)]
 	if parts.is_empty():
 		return kept
 	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]

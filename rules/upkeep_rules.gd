@@ -3,7 +3,7 @@ class_name UpkeepRules
 ## territory", and then "it's also fun to snowball... Stomping people is fun... just make it feel not brokenly easy". So growth keeps paying,
 ## each step a little less, and a small army is free.
 ##
-## THE RULE is a string kept in GameState.upkeep ("" none: every game from before it, and `-- --upkeep=off`), so that a save plays on as it began:
+## OFF by default; the New game screen's "Upkeep" picker turns it on. THE RULE is a string kept in GameState.upkeep ("" none: every game from before it, and `-- --upkeep=off`), so that a save plays on as it began:
 ##   "curve:FREE:STEP:RATE"  the first FREE fighters are free. The next STEP of them cost RATE gold a turn for the lot, the STEP after that
 ##                           2 x RATE, then 3 x RATE, and so on
 ##   "worth:FREE:STEP:RATE"  the same curve, but over what the armies cost to hire instead of how many they are. By heads it fell twice as hard on a
@@ -16,16 +16,20 @@ class_name UpkeepRules
 ## treasury is never touched, nobody deserts, and a faction that can't pay simply earns nothing that turn.
 
 const NONE := ""
-const DEFAULT := ""
+const DEFAULT := ""  # what a new game starts with: off until the owner picks it
+const TRIAL := "worth:400:150:1"  # what "on" means (New game's "Upkeep: on", `-- --upkeep=on`): the gentlest curve tried, docs/cloud-run-1222-harvest.md
 const CODEX := "upkeep"
+const NEXT := 5  # how many more a screen's line asks about
 const KEY := "upkeep"  # its line in TurnResolver.income_of's modifiers (negative)
 const KINDS := {"curve": 3, "worth": 3, "flat": 2, "land": 3}
 
 
-## `rules` as GameState.upkeep keeps it ("off" and "" are none), or null when it is no rule of this game.
+## `rules` as GameState.upkeep keeps it ("off" and "" are none, "on" is TRIAL), or null when it is no rule of this game.
 static func parse(rules: String):
 	if rules.is_empty() or rules == "off":
 		return NONE
+	if rules == "on":
+		return TRIAL
 	var p := rules.split(":")
 	if not KINDS.has(p[0]) or p.size() != int(KINDS[p[0]]) + 1:
 		return null
@@ -110,6 +114,31 @@ static func forecast(state: GameState, faction_id: String, extra: int = 0, addin
 		if due > gross:
 			out.text += " That is more than you earn, so this turn brings no gold. Nobody deserts, and your treasury is untouched."
 	return out
+
+
+## One line for a screen: "Keeping your armies: 6 gold a turn; 5 more Knights make it 8." "" in a game without upkeep. `extra` as forecast()'s, `next` the
+## unit type to name (null for none): five of them, as one alone seldom moves a whole gold and the recruit rows have a +5.
+static func line(state: GameState, faction_id: String, extra: int = 0, next: UnitType = null) -> String:
+	if not on(state):
+		return ""
+	var f := forecast(state, faction_id, extra, 0 if next == null else NEXT * weight(state, next))
+	var out := "Keeping your armies: %s" % ("%d gold a turn" % int(f.due) if int(f.due) > 0 else "free")
+	if next != null:
+		out += "; %d more %s %s" % [NEXT, next.name, "make it %d" % (int(f.due) + int(f.more)) if int(f.more) > 0 else "add nothing"]
+	return out + "."
+
+
+## The type a screen names as "5 more": the dearest fighter of `types` that `faction_id` could recruit at its capital now but for the
+## gold (no mage before its spell, no candlebeast it can't pour). Null when there is none.
+static func dearest(state: GameState, faction_id: String, types: Array) -> UnitType:
+	var home: String = state.find_faction(faction_id).capital
+	var best: UnitType = null
+	for ut in types:
+		if ut.summoned or ut.is_commander or ut.is_ruler or SiegeRules.is_engine(ut) or (best != null and ut.cost <= best.cost):
+			continue
+		if (not MagicRules.is_mage(ut) or MagicRules.knows_a_spell(state, faction_id)) and MarkRules.pour_reason(state, faction_id, ut, home).is_empty():
+			best = ut
+	return best
 
 
 ## The rule in one line.

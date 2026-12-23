@@ -632,6 +632,7 @@ func _set_map_for(faction_id: String) -> void:
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
+		RulesCodex.shown_upkeep = st.upkeep  # 12-23
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)

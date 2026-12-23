@@ -67,6 +67,8 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 	# ASCENDANT_HEADSTART=GOLD: each faction in turn begins with that much more gold (the seat it sits in turns over with the seed too).
 	var head := int(OS.get_environment("ASCENDANT_HEADSTART"))
 	var ahead: String = FACTIONS[((first_seed + g) / 6) % 3] if head > 0 else ""
+	# ASCENDANT_STRONG=1: one faction in turn plays at Normal against two at Easy, the bench's stand-in for a player who is winning.
+	var strong: String = FACTIONS[((first_seed + g) / 6) % 3] if OS.get_environment("ASCENDANT_STRONG") == "1" else ""
 	options["head_start"] = ahead
 	options["head_gold"] = head
 	var race := {"holding": 0, "broken": 0}  # the land win: counts begun and counts broken off
@@ -80,7 +82,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 				race.holding += 1
 			elif String(e.get("type", "")) == LandWin.BROKEN:
 				race.broken += 1
-	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], cap, Callable(), options)
+	var r := Simulator.play_game(first_seed + g, seats, seats.map(func(fid): return "ai" if strong.is_empty() or fid == strong else "ai_easy"), cap, Callable(), options)
 	var checks := {}
 	for v in r.violations:
 		checks[String(v.check)] = int(checks.get(String(v.check), 0)) + 1
@@ -88,7 +90,7 @@ static func play(g: int, first_seed: int, cap: int) -> Dictionary:
 		"by_land": r.get("by_land", false), "race": race,
 		"finished": r.finished, "turns": r.turns, "fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction,
 			"turn": o.turn, "by": o.by}),
-		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead,
+		"pairs": r.get("pairs", {}), "fights": fights, "curve": curve, "head": ahead, "strong": strong,
 		"capital_falls": r.get("capital_falls", []),
 		"builds": r.get("builds", {}), "force": _force(r),  # 12-22: where the Candlewake's regulars came from
 		"violations": r.violations.size(), "checks": checks, "errors": r.errors.size() + r.script_errors.size(),

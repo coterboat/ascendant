@@ -57,6 +57,8 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 	_upkeep_line(lines, state, faction_id, income)
 	var desc := "%s Gold next turn assumes you recruit nothing and no provinces change hands. %s" % [
 		Faction.describe("gold"), RulesCodex.text("income")]
+	if UpkeepRules.on(state):
+		desc = "%s %s" % [UpkeepRules.line(state, faction_id, 0, UpkeepRules.dearest(state, faction_id, f.unit_types)), desc]
 	if state.sieges:  # M3c: cut-off and besieged provinces, on both sides
 		for part in [TurnResolver.income_modifiers_text(state, faction_id, income, "is now"), TurnResolver.siege_income_text(state, faction_id, income)]:
 			if not String(part).is_empty():

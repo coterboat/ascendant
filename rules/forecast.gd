@@ -630,7 +630,7 @@ static func gold_after_recruits(state: GameState, faction_id: String, recruit_or
 		if not r.ok:
 			text += " Not recruited: %s" % r.reason
 	return {"gold_now": priced.gold_before + reserved, "rituals": reserved, "spent": priced.spent, "gold_after": priced.gold_after,
-		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "text": text}
+		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "joining": joining, "text": text}
 
 
 ## {faction id: province id} for the faction's ruler when one of `move_orders` moves its army ({}
