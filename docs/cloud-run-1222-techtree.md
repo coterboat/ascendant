@@ -151,6 +151,45 @@ errors.** The four were two files: `test_screens_fit` (the new picker made the n
 1280x720: the picker is now "Research: Short / Deep" in a smaller face, and the file passes, 18 of 18) and `test_faction_audit`
 (the new data file and Codex pages needed their marks: added, 4 of 4). The final run at the head is below when it is done.
 
+### Two tracks (12-23): built, and its first bench
+
+After the single-currency bench the design changed (the note's "Two tracks?"): the Oath, Becoming and Height are paid in a deed
+currency, research buys the rest. Built for all three factions as the picker's third value, **Research: Two tracks**
+(`GameState.oath_track`, which also turns on the deep trees; `-- --oath-track`; bench `ASCENDANT_RESEARCH=tracks`). The
+single-currency build stays selectable as "Research: Deep".
+
+- **Data:** `DeepPathData.OATH_TRACK`, a row a faction: the name, prices by pace, the deeds and what each pays, the floor, "double
+  while behind", and the mode. Fealty is banked; Glory cannot be held above the next step's price; Remembrance is a tide that is
+  never spent (what its deeds left, plus the Wake as it stands).
+- **Rules:** `DeepResearch.deeds`, `oath_step`, `level`, `mark`, `trim_hoard`, `track_line`; `Faction.renown` and `oath_target`
+  (saved only when set; hidden from rivals). An Oath-track step is its own target beside research (a research order naming one
+  sets it); on two tracks an Oath needs only its road's Opening. The factions' own research sources pay nothing there.
+- **Screens:** the top bar's research chip gains one line ("Fealty 14 · Living Iron at 14"); the panel's identity line carries
+  it and Oath-track cards are priced in the currency. Not built: a second column on the panel, the Master Works, the deed-opened
+  steps, the landmark node (all in the design note).
+- **Measured first:** `tools/autoplay/deed_trace.gd` recorded the raw deeds of 120 games of today's tree (Noonfork), and
+  `deed_report.py` and `deed_variants.py` priced them. My estimated timings were wrong in every faction (the Clans' burn fired on
+  20 of 25 turns; the Candlewake's tide was far too generous). The prices and guards built are the ones the recorded games
+  support: `docs/bench-1222/techtree/deeds/`.
+
+| Noonfork, Standard, games of three | Crown / Clans / Candlewake wins | Oath / Becoming (median turn; share reaching the Becoming) | a turn-12 leader's head start on its Becoming | battles a game against rivals |
+|---|---|---|---|---|
+| today's tree (`base/`, the old Standard) | 38.3 / 20.0 / 39.2 | 8 / 11, 8 / 12, 7 / 10 (97-99%) | 1.5 turns | 6.6 / 5.8 / 6.6 |
+| deep, single currency (`deep-crown-clans/`) | 42.5 / 15.8 / 36.7 | Crown 11 / 16 (95%), Clans 12 / 17 (78%) | 3.5 | 6.0 / 4.8 / 6.0 |
+| **two tracks, first prices** (`tracks/`, 120 games, 63c7bf1) | **39.2 / 19.2 / 40.8** | Crown 10 / 12 (95%), Clans 9 / 14 (78%), Candlewake 9 / 11 (97%) | 3.1 | 5.0 / 4.2 / 5.7 |
+| two tracks, retuned (12 games, seeds 1-12, a smoke run: timings only) | too few to say | Crown 6 / 12 (100%), Clans 5 / 12 (91%), Candlewake 5 / 10 (100%) | | |
+
+- **Two tracks undoes most of the lean:** the Crown is back at 39%, the Clans at 19% (their baseline on this build of Standard
+  was 20%; the pace lane's final Standard has them at 24%). The Becoming is back near today's turn for the Crown and the Candlewake.
+- **The Clans' Becoming was still late** (turn 14, 78% of seats) in that run. Since then: tempo dropped as a deed, steps 6 / 10 / 30,
+  and an Oath needs only its Opening. The smoke run has them at 5 / 12 with 91% reaching it. Not benched at size: the director's
+  rule is no 120-game bench a tweak.
+- **Battles are down** in every deep row (the Clans 4.2 against rivals, 5.8 before). Not explained yet. It is the number to
+  watch, because no tree may make the computer quieter.
+- **All four roads are taken** by every faction; no violations in 120 games.
+- Everything here is one map. On the 28-province map the pace lane sees winners finish today's tree by turn 24, so both price
+  tables need a per-land answer; Long's rows are the stand-in.
+
 ### Bench (single currency)
 
 Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: `docs/bench-1222/techtree/`.
