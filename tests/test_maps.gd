@@ -45,7 +45,7 @@ func _row(map_id: String, pid: String) -> Dictionary:
 # --- the registry ---------------------------------------------------------------------------------
 
 func test_the_registry_lists_the_maps_default_first() -> void:
-	assert_eq(MapRegistry.ids(), ["isle", "noonfork"], "the Twin Isle, then Noonfork")
+	assert_eq(MapRegistry.ids(), ["isle", "noonfork", "highnoon", "longmarch", "broadmead"], "the Twin Isle, Noonfork, Highnoon (12-22), then the two test maps (12-23)")
 	assert_eq(MapRegistry.DEFAULT, "isle", "the old map is the default")
 	assert_eq(MapRegistry.resolve(""), "isle", "'' is the default")
 	assert_true(MapRegistry.has("") and MapRegistry.has("noonfork") and not MapRegistry.has("atlantis"), "has() knows its maps")
@@ -400,7 +400,7 @@ func test_the_new_game_screen_picks_the_map() -> void:
 	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
 	assert_eq(screen.map_id(), MapRegistry.DEFAULT, "the old map is picked at first")
 	assert_false(screen.config().has("map"), "and the config has no map key, as before")
-	assert_eq(screen.map_picker.item_count, MapRegistry.ids().size() + MapGen.KINDS.size(), "every map is offered, and a new land for two and for three")
+	assert_eq(screen.map_picker.item_count, MapRegistry.ids().size() + MapGen.offered().size(), "every map is offered, and a new land for two and for three")
 	assert_true(screen.set_map(NOON), "Noonfork can be picked")
 	assert_eq(screen.config().get("map"), NOON, "the config names it")
 	assert_true(screen.map_label.text.contains(MapRegistry.description(NOON)), "the line under the picker is its description")

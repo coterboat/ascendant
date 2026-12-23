@@ -30,12 +30,14 @@ signal codex_requested(key: String)
 signal spellbook_requested(order: Array, off: Array)  # M5-5: the battle spellbook after a change
 ## 12-22 research queue: the whole plan after a click ([target, then the queue]): a card's "Queue", or a queue row's Sooner, Later or Remove.
 signal plan_requested(plan: Array)
+## 12-22: Queue on an Oath's card: the lock-in preview opens first, and its "Queue the Oath" is what queues it.
+signal queue_preview_requested(node_id: String)
 
 const PANEL_SIZE := Vector2(1560, 850)
 const SIDEBAR_WIDTH := 390.0
 ## The order line under the tree keeps this many lines whether or not it has anything to say (a longer one ends in "...", all of it
 ## on hover), so a pick never changes the panel's height.
-const STATUS_LINES := 3
+const STATUS_LINES := 1  # 12-22 (too much text): one line, the whole of it on hover
 const STATE_COLOURS := {
 	"researched": UiPalette.POSITIVE,
 	"researching": UiPalette.GILT,
@@ -73,6 +75,9 @@ var footer_label: Label
 var cards := {}  # node id -> the card's PanelContainer (for tests and the links layer)
 var buttons := {}  # node id -> its action button
 var queue_buttons := {}  # 12-22: node id -> its Queue button
+var pictures := {}  # 12-22: node id -> its picture on the card (null for none)
+var banner_slot: CenterContainer  # 12-22: the path's own picture, beside the title
+var help_button: Button  # 12-22: "?": what the foot of the panel used to say, on hover; a click opens the codex's research page
 var queue_rows := {}  # 12-22: node id -> its row under "Then" in the sidebar
 
 
@@ -155,10 +160,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+const BANNER_SIZE := Vector2(300, 75)
+
+
+## 12-22: the foot of the panel (who sees what, how to read a number) is the "?" button's hover now, not a paragraph on screen.
+func _sync_help() -> void:
+	footer_label.visible = false
+	help_button.tooltip_text = TooltipText.plain("About this screen", "%s\n\nClick for the codex's page on research." % footer_label.text)
+
+
 ## Rebuilds the tree, the sidebar and the tabs.
 func refresh() -> void:
 	cards.clear()
 	buttons.clear()
+	pictures.clear()
+	queue_buttons.clear()
+	for c in banner_slot.get_children():
+		banner_slot.remove_child(c)
+		c.queue_free()
 	spellbook_checks.clear()
 	for box in [tree_box, sidebar, enemy_tabs]:
 		for c in box.get_children():
@@ -185,6 +204,10 @@ func refresh() -> void:
 	people_label.tooltip_text = TooltipText.plain(people_label.text, AscensionRules.province_rule_sentence(state, showing_fid, own) if not people.is_empty()
 		else "Not transformed yet. %s" % RulesCodex.text("transformation"))
 	CodexLink.attach(people_label, "transformation", codex_requested.emit)
+	var banner := PathArt.header(showing_fid)
+	banner_slot.visible = banner != null
+	if banner != null:
+		banner_slot.add_child(PathArt.rect(banner, BANNER_SIZE))
 	own_tab.button_pressed = own
 	own_tab.text = "Your path"
 	for other in state.factions:
@@ -203,8 +226,11 @@ func refresh() -> void:
 		CodexLink.attach(tab, "path", codex_requested.emit)
 		tab.pressed.connect(show_enemy.bind(other.id))
 		enemy_tabs.add_child(tab)
-	for col in PathView.columns(state, showing_fid, orders if own else [], own):
-		tree_box.add_child(_column(col, own))
+	if DeepResearch.is_deep(state, showing_fid):  # 12-22 (Research: Deep): the Common Lore and four roads, as rows
+		tree_box.add_child(_deep_tree(own))
+	else:
+		for col in PathView.columns(state, showing_fid, orders if own else [], own):
+			tree_box.add_child(_column(col, own))
 	_set_status(status_text if own else "")
 	_fill_sidebar(own)
 	footer_label.text = "Your research target is yours alone: the enemy sees what you have researched and the Oath you swore, never what you are researching. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
@@ -212,6 +238,7 @@ func refresh() -> void:
 	if FogView.active(state):  # M5-2
 		footer_label.text = "Under fog of war the enemy learns of your path only what they see: your Oath and transformation, and the nodes at work in battles they fight. Hover a number for where it comes from; right-click it, or press F1, for its codex entry." if own \
 			else "Read-only, and only what you know: the Oath they swore and their transformation, which everyone hears of, and the nodes you saw at work in battles you fought. They may have more. Their research per turn counts only those, from the land they hold."
+	_sync_help()
 	links.queue_redraw()
 
 
@@ -226,6 +253,7 @@ func _set_status(text: String) -> void:
 func _refresh_magic() -> void:
 	var f := state.find_faction(viewer_fid)
 	title_label.text = "Research: Magic (the arcana)"
+	banner_slot.visible = false
 	title_label.tooltip_text = TooltipText.plain(title_label.text, RulesCodex.text("arcana"))
 	CodexLink.attach(title_label, "arcana", codex_requested.emit)
 	var names := []
@@ -254,6 +282,7 @@ func _refresh_magic() -> void:
 	_set_status(status_text)
 	_fill_magic_sidebar()
 	footer_label.text = "Spells use the same research pool as your path, one target at a time; only your Oath opens a greater working. Hover a card for its numbers; F1 for its codex entry."
+	_sync_help()
 	links.queue_redraw()
 
 
@@ -282,17 +311,13 @@ func _magic_column(col: Dictionary) -> VBoxContainer:
 
 func _fill_magic_sidebar() -> void:
 	var s := PathView.sidebar(state, viewer_fid, orders, true, carried_research())
-	_heading(sidebar, "Research per turn", "research_points")
-	var rate := _label(sidebar, String(s.rate_text), 17, UiPalette.TEXT_PRIMARY)
+	_heading(sidebar, "Research", "research_points")  # 12-22 (too much text): one line each, the rest on hover, as on the path's tab
+	var rate := _label(sidebar, String(s.rate_glance), 17, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
 	_bd(rate, s.rate)
-	var pool := _label(sidebar, String(s.pool_text), 16, UiPalette.TEXT_PRIMARY)
-	pool.name = "PoolLabel"
-	_bd(pool, s.progress)
-	var target := _label(sidebar, String(s.target_text), 14, UiPalette.TEXT_SECONDARY)
+	var target := _label(sidebar, String(s.target_glance) if not String(s.target_glance).is_empty() else "Nothing chosen", 15, UiPalette.TEXT_SECONDARY)
 	target.name = "TargetText"
-	target.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bd(target, s.progress)
+	_bd(target, _with_words(s.progress, String(s.target_text)))
 	if bool(s.complete):
 		var sold := _label(sidebar, "Nothing is left to research: each turn your research is sold for gold.", 15, UiPalette.GILT)
 		sold.name = "SoldLabel"
@@ -446,6 +471,191 @@ func _column(col: Dictionary, own: bool) -> VBoxContainer:
 	return box
 
 
+## 12-22 (Research: Deep, docs/design-notes/tech-trees-1222.md "The screen"): the deep tree. One line that says who you are, the
+## Common Lore as a strip, then a band a road with its six steps left to right. A card is a name, one short line and a price;
+## the full effect, the reason and the price's breakdown are on hover.
+func _deep_tree(own: bool) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "DeepTree"
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 4)
+	var view := PathView.view_state(state, showing_fid, orders) if own else state
+	var here := DeepResearch.identity_line(view, showing_fid) if own else _their_identity()
+	var who := _label(box, here, 17, UiPalette.GILT)
+	who.name = "Identity"
+	_tip(who, "Your road", RulesCodex.text("deep_research"), "deep_research")
+	for row in PathView.deep_rows(state, showing_fid, orders if own else [], own):
+		var band := PanelContainer.new()
+		band.name = "Road_%s" % (String(row.road) if not String(row.road).is_empty() else "common")
+		var style := StyleBoxFlat.new()
+		var tint: Color = Color.html(String(row.colour)) if not String(row.colour).is_empty() else UiPalette.PANEL_BORDER
+		style.bg_color = Color(tint, 0.22 if bool(row.sworn) else 0.10)
+		style.border_color = tint if bool(row.sworn) else Color(tint, 0.35)
+		style.set_border_width_all(2 if bool(row.sworn) else 1)
+		style.set_corner_radius_all(6)
+		style.set_content_margin_all(3)
+		band.add_theme_stylebox_override("panel", style)
+		box.add_child(band)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 6)
+		band.add_child(line)
+		var head := VBoxContainer.new()
+		head.custom_minimum_size = Vector2(112, 0)
+		head.add_theme_constant_override("separation", 0)
+		line.add_child(head)
+		var title := _label(head, RulerRules._cap(String(row.title)), 15, UiPalette.TEXT_PRIMARY)
+		title.name = "RoadTitle"
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_tip(title, RulerRules._cap(String(row.title)), RulesCodex.text(String(row.codex)), String(row.codex))
+		var sub := _label(head, ("You are %s" % String(row.identity)) if bool(row.sworn) else String(row.identity), 12,
+			UiPalette.GILT if bool(row.sworn) else UiPalette.TEXT_SECONDARY)
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var opens := 0
+		for c in row.cards:
+			opens = maxi(opens, int(c.get("opens_breadth", 0)))
+		if opens > 0:  # Breadth is said where it is paid: on the road that would be opened
+			var mark := _label(head, "Opening it: +%d to all" % opens, 11, UiPalette.GILT)
+			mark.name = "Breadth"
+			_tip(mark, "Breadth", "Every road you open beyond your first adds %d to the price of everything you research after it." % opens, "deep_research")
+		for c in row.cards:
+			line.add_child(_deep_card(c, own))
+	return box
+
+
+## Research: Two tracks. The Oath track in the panel's second column, under what is being researched: what you hold, the three
+## steps and their prices, and the deed that would pay next. One line a step; the rest on hover and in the Codex.
+func _oath_column(parent: Control, view: GameState) -> void:
+	var col := DeepResearch.oath_column(view, showing_fid)
+	var codex := "deeds_%s" % showing_fid
+	parent.add_child(HSeparator.new())
+	var band := VBoxContainer.new()
+	band.name = "OathTrack"
+	band.add_theme_constant_override("separation", 2)
+	parent.add_child(band)
+	var held := _label(band, ("%s stands at %d" if String(col.mode) == "tide" else "%s: %d held") % [String(col.name), int(col.held)], 17, UiPalette.GILT)
+	held.name = "Held"
+	_tip(held, "%s: the Oath track" % String(col.name), String(col.text), codex)
+	for st in col.steps:
+		var colour: Color = UiPalette.TEXT_SECONDARY
+		if String(st.state) == "done":
+			colour = STATE_COLOURS.get(AscensionRules.RESEARCHED, UiPalette.TEXT_PRIMARY)
+		elif String(st.state) != "open":
+			colour = UiPalette.TEXT_PRIMARY
+		var l := _label(band, String(st.line), 15, colour)
+		l.name = "Step_%s" % String(st.step)
+		l.clip_text = true
+		l.set_meta("state", String(st.state))
+		var how := "Taken the turn your %s stands at %d. %s is never spent." % [String(col.name), int(st.price), String(col.name)] \
+			if String(col.mode) == "tide" else "Paid in %s, not research: %d. Taken the turn you hold enough." % [String(col.name), int(st.price)]
+		_tip(l, String(st.name), how if String(st.state) != "done" else "Done.", "oath_track")
+		if String(st.state) == "chosen" or String(st.state) == "ready":
+			var bar := ProgressBar.new()
+			bar.name = "OathProgress"
+			bar.max_value = maxf(1.0, float(st.price))
+			bar.value = minf(float(col.held), float(st.price))
+			bar.show_percentage = false
+			bar.custom_minimum_size = Vector2(0, 10)
+			band.add_child(bar)
+	if not String(col.deed_line).is_empty():
+		var deed := _label(band, String(col.deed_line), 15, UiPalette.GILT)
+		deed.name = "NextDeed"
+		deed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_tip(deed, "The next deed that would pay", String(col.text), codex)
+
+
+## An enemy's deep tree, in public words: the road it swore, or that it has sworn none.
+func _their_identity() -> String:
+	var who := DeepResearch.identity(state, showing_fid)
+	var f := state.find_faction(showing_fid)
+	return "They are %s." % who if not who.is_empty() else "The %s have sworn no road yet." % (f.faction_name if f != null else "enemy")
+
+
+## One small card of the deep tree (PathView.card with its deep fields).
+func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
+	var nid := String(c.node)
+	var st := String(c.state)
+	var panel := PanelContainer.new()
+	panel.name = "Card_%s" % nid.validate_node_name()
+	panel.set_meta("node", nid)
+	panel.set_meta("state", st)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = UiPalette.PANEL_RAISED if st != AscensionRules.CLOSED else UiPalette.PANEL_BG
+	var accent: Color = STATE_COLOURS.get(st, UiPalette.PANEL_BORDER)
+	style.border_color = accent
+	style.set_border_width_all(3 if st == AscensionRules.RESEARCHING or bool(c.get("is_deep_oath", false)) else 1)
+	style.set_corner_radius_all(5)
+	style.set_content_margin_all(4)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(140, 76)
+	if st == AscensionRules.CLOSED:
+		panel.modulate = Color(1, 1, 1, 0.5)
+	var hover := "%s\n\n%s%s" % [String(c.detail), String(c.state_line), ("\n" + String(c.reason)) if not String(c.reason).is_empty() else ""]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	panel.add_child(box)
+	var name_label := _label(box, String(c.name), 13, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED else UiPalette.TEXT_DISABLED)
+	name_label.name = "Name"
+	name_label.clip_text = true
+	name_label.tooltip_text = TooltipText.plain("%s (%s)" % [String(c.name), String(c.kind_name)], hover)
+	CodexLink.attach(name_label, String(c.codex), codex_requested.emit)
+	var effect := _label(box, String(c.get("short", c.effect)), 11, UiPalette.TEXT_SECONDARY)
+	effect.name = "Effect"
+	effect.clip_text = true
+	effect.tooltip_text = TooltipText.plain(String(c.name), hover)
+	effect.set_meta("rule_text", true)
+	CodexLink.attach(effect, String(c.codex), codex_requested.emit)
+	var words := "Done" if st == AscensionRules.RESEARCHED else ("Closed" if st == AscensionRules.CLOSED else "%d" % int(c.cost))
+	var coin := String(c.get("currency", ""))
+	if not coin.is_empty() and st != AscensionRules.RESEARCHED and st != AscensionRules.CLOSED:
+		words = "%d %s%s" % [int(c.cost), coin, " · chosen" if st == AscensionRules.RESEARCHING else ""]
+	elif st == AscensionRules.RESEARCHING:
+		words = "%d · researching" % int(c.cost)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 3)
+	box.add_child(foot)
+	var number := _label(foot, words, 12, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY))
+	number.name = "Numbers"
+	number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	number.set_meta("breakdown", c.breakdown)
+	number.tooltip_text = TooltipText.from_breakdown(c.breakdown)
+	CodexLink.attach(number, "deep_research", codex_requested.emit)
+	if own:
+		var b := _deep_button(c)
+		if b != null:
+			foot.add_child(b)
+			buttons[nid] = b
+		var q := _queue_button(c)
+		if q != null:
+			q.add_theme_font_size_override("font_size", 11)
+			q.custom_minimum_size = Vector2(0, 20)
+			q.text = "Queue" if String(q.text).begins_with("Queue") else String(q.text)
+			foot.add_child(q)
+			queue_buttons[nid] = q
+	cards[nid] = panel
+	return panel
+
+
+## The small card's button: Research on a node open to research; Swear on an open Oath, whose hover says what it closes (the
+## order's own line says it again, and nothing is closed until the Oath is done).
+func _deep_button(c: Dictionary) -> Button:
+	if String(c.state) != AscensionRules.AVAILABLE:
+		return null
+	var nid := String(c.node)
+	var b := Button.new()
+	b.name = "Action"
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 11)
+	b.custom_minimum_size = Vector2(0, 20)
+	b.text = "Swear" if bool(c.get("is_deep_oath", false)) else "Research"
+	b.tooltip_text = TooltipText.plain("%s %s" % [b.text, String(c.name)], "Makes it your research target: %s %s" % [
+		String(Forecast.research(state, viewer_fid, orders, nid).get("text", "")), RulesCodex.text("research_order")])
+	b.disabled = not can_order
+	b.pressed.connect(func(): research_requested.emit(nid))
+	CodexLink.attach(b, "lock_in" if bool(c.get("is_deep_oath", false)) else "research_order", codex_requested.emit)
+	return b
+
+
 ## One node card: name, kind, effect, state with reason, cost and ETA, and its button.
 func _card(c: Dictionary, own: bool) -> PanelContainer:
 	var nid := String(c.node)
@@ -478,6 +688,21 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	var spell_icon := SpellIcons.rect(nid, 34) if compact else null  # UI-ICONS (#233): an arcana card's spell wears its icon
 	if spell_icon != null:
 		top.add_child(spell_icon)
+	# 12-22 (the owner: art for the paths; and "too much text on screen"): a path card is its picture, its name, one effect line and
+	# its cost. The kind, the full effect with today's numbers and the reason a node is closed are on hover (and "What it brings").
+	var glance := not compact
+	if glance:
+		var wide := String(c.kind) == PathData.TRANSFORMATION or bool(c.is_oath)
+		var pic := _card_picture(nid, Vector2(0, TRANSFORMATION_ART_H if String(c.kind) == PathData.TRANSFORMATION else OATH_ART_H) if wide else NODE_ART)
+		if pic != null and wide:
+			pic.size_flags_horizontal = Control.SIZE_FILL
+			box.add_child(pic)
+		top = HBoxContainer.new()  # the picture (a small node's), the name, the cost
+		top.add_theme_constant_override("separation", 10)
+		box.add_child(top)
+		if pic != null and not wide:
+			top.add_child(pic)
+		pictures[nid] = pic
 	var name_label := _label(top, String(c.name), 18, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED else UiPalette.TEXT_DISABLED)
 	name_label.name = "Name"
 	name_label.tooltip_text = TooltipText.plain(String(c.name), "%s%s" % [String(c.detail), ("\n\n" + String(c.reason)) if not String(c.reason).is_empty() else ""])
@@ -485,18 +710,38 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	var kind := RulerRules._cap(String(c.kind_name))  # "Tier II", "Oath", "Transformation"
 	if not String(c.branch).is_empty():
 		kind = "%s · %s" % [kind, AscensionRules.branch_name(String(c.branch))]
-	var kind_label := _label(top, kind, 15, UiPalette.TEXT_SECONDARY)
-	kind_label.name = "Kind"
-	if compact:
+	if glance:
+		name_label.tooltip_text = TooltipText.plain("%s (%s)" % [String(c.name), kind], "%s%s" % [String(c.detail), ("\n\n" + String(c.reason)) if not String(c.reason).is_empty() else ""])
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		top.add_child(_cost_chip(nid, int(c.cost)))
+	else:
+		var kind_label := _label(top, kind, 15, UiPalette.TEXT_SECONDARY)
+		kind_label.name = "Kind"
 		kind_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		kind_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var effect := _label(box, String(c.effect), 14, UiPalette.TEXT_SECONDARY)
+		top.add_child(_cost_chip(nid, int(c.cost)))  # 12-22: an arcana card says its cost once too, here, and has no line for it
+	var effect := _label(box, String(c.get("short", c.effect)) if glance else String(c.effect), 14, UiPalette.TEXT_SECONDARY)
 	effect.name = "Effect"
 	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not glance:
+		effect.max_lines_visible = 2  # 12-22: two rows on an arcana card too; the whole of it is the hover
+	if glance:
+		# two rows at most, the rest behind "…" and on hover. A trimmed label asks for no height of its own, so it is given the rows it
+		# needs at the card's text width.
+		effect.max_lines_visible = 2
+		effect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var font := effect.get_theme_font("font")
+		var px := effect.get_theme_font_size("font_size")
+		var row_h := font.get_height(px) + float(effect.get_theme_constant("line_spacing"))
+		var rows := int(round(font.get_multiline_string_size(effect.text, HORIZONTAL_ALIGNMENT_LEFT, CARD_TEXT_W, px).y / font.get_height(px)))
+		effect.custom_minimum_size.y = ceilf(row_h * clampi(rows, 1, 2))
+		effect.clip_text = true
 	effect.tooltip_text = TooltipText.plain(String(c.name), String(c.detail))
 	effect.set_meta("rule_text", true)  # the node's rule, as in the codex; its numbers now are in the tooltip
 	CodexLink.attach(effect, String(c.codex), codex_requested.emit)
-	var state_label := _label(box, String(c.state_line), 15, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY))
+	var state_label := _label(box, String(c.get("glance", c.state_line)) if glance else String(c.state_line), 15, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY))
 	state_label.name = "State"
 	state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var reason := String(c.reason)
@@ -505,19 +750,13 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	state_label.set_meta("breakdown", c.breakdown)
 	state_label.tooltip_text = TooltipText.from_breakdown(c.breakdown)
 	CodexLink.attach(state_label, "fork" if st == AscensionRules.CLOSED else "research_order", codex_requested.emit)
-	if st == AscensionRules.CLOSED and own:
+	if st == AscensionRules.CLOSED and own and not glance:
 		var why := _label(box, reason, 15, UiPalette.TEXT_DISABLED)
 		why.name = "Reason"
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		why.set_meta("breakdown", c.breakdown)
 		why.tooltip_text = TooltipText.from_breakdown(c.breakdown)
 		CodexLink.attach(why, "fork", codex_requested.emit)
-	var number := _label(box, String(c.number_text), 14, UiPalette.TEXT_PRIMARY)
-	number.name = "Numbers"
-	number.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	number.set_meta("breakdown", c.breakdown)
-	number.tooltip_text = TooltipText.from_breakdown(c.breakdown)
-	CodexLink.attach(number, String(c.breakdown.get("codex", "research")), codex_requested.emit)
 	if not String(c.get("delay_line", "")).is_empty():  # M5-8 (§4, §11.2): what researching this first does to your transformation
 		var delay: Dictionary = c.delay
 		var d := _label(box, String(c.delay_line), 13, UiPalette.GILT if int(delay.delay) > 0 else UiPalette.TEXT_SECONDARY)
@@ -548,6 +787,50 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	return panel
 
 
+## "10" beside the research flask: a card's cost, said once, with the breakdown of where the number comes from.
+func _cost_chip(nid: String, cost: int) -> HBoxContainer:
+	var cost_row := HBoxContainer.new()
+	cost_row.name = "CostRow"
+	cost_row.add_theme_constant_override("separation", 3)
+	cost_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var flask := TextureRect.new()
+	flask.texture = UiIcons.icon("research", 16)
+	flask.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	flask.modulate = UiPalette.TEXT_SECONDARY
+	flask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cost_row.add_child(flask)
+	var cost_label := _label(cost_row, str(cost), 15, UiPalette.TEXT_PRIMARY)
+	cost_label.name = "Cost"
+	cost_label.set_meta("breakdown", PathView.cost_breakdown(nid))
+	cost_label.tooltip_text = TooltipText.from_breakdown(PathView.cost_breakdown(nid))
+	CodexLink.attach(cost_label, "research", codex_requested.emit)
+	return cost_row
+
+
+const TRANSFORMATION_ART_H := 104.0
+const OATH_ART_H := 92.0
+const NODE_ART := Vector2(52, 52)
+const CARD_TEXT_W := 228.0  # a card's text width in the four-column tree
+
+
+## 12-22: the node's picture (PathArt: concept art, a unit's portrait, a terrain's plate), or the faction's crest where no approved
+## art fits yet; null when there is not even that. A tier I or II node wears a small square (a portrait's face); an Oath and a
+## transformation a strip across the card.
+func _card_picture(nid: String, size: Vector2) -> Control:
+	var art := PathArt.pick(nid, showing_fid)
+	var tex: Texture2D = art.texture
+	var gap := tex == null
+	if gap:
+		tex = Art.banner(showing_fid)
+	if tex == null:
+		return null
+	if size.x > 0.0 and String(art.kind) == "unit":
+		tex = Art.face(tex)
+	var pic := PathArt.rect(tex, size, String(art.kind) == "unit" or gap)
+	pic.set_meta("art", String(art.kind))
+	return pic
+
+
 ## 12-22 research queue: the card's "Queue" (PathView.queue_offer): shown once something is being researched, on a node that could
 ## wait behind it; "In queue: 2nd" on one that already does. None on the target, on researched and closed nodes.
 func _queue_button(c: Dictionary) -> Button:
@@ -562,7 +845,11 @@ func _queue_button(c: Dictionary) -> Button:
 	b.disabled = not bool(offer.ok) or not can_order
 	b.tooltip_text = TooltipText.plain(String(offer.title), String(offer.tooltip))
 	var nid := String(c.node)
-	b.pressed.connect(func(): plan_requested.emit(AscensionRules.plan(state, viewer_fid, orders) + [nid]))
+	if AscensionRules.is_oath(nid):
+		b.text = "Queue… (preview first)"
+		b.pressed.connect(func(): queue_preview_requested.emit(nid))
+	else:
+		b.pressed.connect(func(): plan_requested.emit(AscensionRules.plan(state, viewer_fid, orders) + [nid]))
 	CodexLink.attach(b, "research_order", codex_requested.emit)
 	return b
 
@@ -646,14 +933,12 @@ func _card_button(c: Dictionary) -> Button:
 
 func _fill_sidebar(own: bool) -> void:
 	var s := PathView.sidebar(state, showing_fid, orders if own else [], own, carried_research() if own else "")
-	_heading(sidebar, "Research per turn", "research_points")
-	var rate := _label(sidebar, String(s.rate_text), 18, UiPalette.TEXT_PRIMARY)
+	# 12-22 (too much text): the sidebar is a glance too. One line for the pace and the pool, one for when the project is done, one
+	# for each road; where each number comes from and the full forecast are on hover, as on the cards.
+	_heading(sidebar, "Research", "research_points")
+	var rate := _label(sidebar, String(s.rate_glance), 18, UiPalette.TEXT_PRIMARY)
 	rate.name = "RateLabel"
 	_bd(rate, s.rate)
-	# "Crownkeep 5, 4 other provinces 4", or "Crownkeep 5" alone (#281); a line of its own, so a capital named "the ..." starts with a capital
-	var short := _label(sidebar, RulerRules._cap(String(AscensionRules.research_rate(state, showing_fid).short)), 14, UiPalette.TEXT_SECONDARY)
-	short.name = "RateParts"
-	_bd(short, s.rate)
 	if not own:
 		sidebar.add_child(HSeparator.new())
 		_heading(sidebar, "Their Oath", "oath")
@@ -673,9 +958,6 @@ func _fill_sidebar(own: bool) -> void:
 		secret.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_tip(secret, "Research targets are private", RulesCodex.text("research_order"), "research_order")
 		return
-	var pool := _label(sidebar, String(s.pool_text), 17, UiPalette.TEXT_PRIMARY)
-	pool.name = "PoolLabel"
-	_bd(pool, s.progress)
 	sidebar.add_child(HSeparator.new())
 	_heading(sidebar, "Researching", "research")
 	if String(s.target).is_empty():
@@ -696,18 +978,19 @@ func _fill_sidebar(own: bool) -> void:
 		bar.custom_minimum_size = Vector2(0, 14)
 		bar.tooltip_text = TooltipText.from_breakdown(s.progress)
 		sidebar.add_child(bar)
-		var fc := _label(sidebar, String(s.target_text), 14, UiPalette.TEXT_SECONDARY)
+		var fc := _label(sidebar, String(s.target_glance), 15, UiPalette.TEXT_SECONDARY)
 		fc.name = "TargetText"
-		fc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_bd(fc, s.progress)
+		_bd(fc, _with_words(s.progress, String(s.target_text)))
 	_fill_queue()
+	var view := PathView.view_state(state, showing_fid, orders)
+	if DeepResearch.is_tracks(view, showing_fid):
+		_oath_column(sidebar, view)
 	if not s.routes.is_empty():
 		sidebar.add_child(HSeparator.new())
-		_heading(sidebar, "The road to each transformation", "transformation")
+		_heading(sidebar, "Roads", "transformation")
 		for r in s.routes:
-			var l := _label(sidebar, String(r.text), 14, PathView.FORK_COLOURS.get(String(AscensionRules.branch_data(String(r.branch)).get("colour", "")), UiPalette.TEXT_PRIMARY))
+			var l := _label(sidebar, String(r.glance), 15, PathView.FORK_COLOURS.get(String(AscensionRules.branch_data(String(r.branch)).get("colour", "")), UiPalette.TEXT_PRIMARY))
 			l.name = "Route_%s" % String(r.branch)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_bd(l, r.breakdown)
 	sidebar.add_child(HSeparator.new())
 	var sw := _label(sidebar, String(s.sworn_text), 14, UiPalette.TEXT_SECONDARY)
@@ -719,6 +1002,14 @@ func _fill_sidebar(own: bool) -> void:
 		var whole := status_label.tooltip_text  # the whole order line (it may end in "..."), then where its numbers come from
 		_bd(status_label, s.progress)
 		status_label.tooltip_text = "%s\n\n%s" % [whole, status_label.tooltip_text]
+
+
+## The breakdown `b` with `words` (the forecast's whole sentence) leading its description: what a glance line's hover says.
+func _with_words(b: Dictionary, words: String) -> Dictionary:
+	var out := b.duplicate(true)
+	if not words.is_empty():
+		out["description"] = ("%s %s" % [words, String(b.get("description", ""))]).strip_edges()
+	return out
 
 
 func _bd(l: Label, b: Dictionary) -> void:
@@ -776,7 +1067,13 @@ func _build() -> void:
 	var head := HBoxContainer.new()
 	head.name = "Head"
 	head.add_theme_constant_override("separation", 12)
+	head.custom_minimum_size.y = BANNER_SIZE.y  # the same height on every tab, banner or none: Close never moves under the pointer
 	box.add_child(head)
+	banner_slot = CenterContainer.new()
+	banner_slot.name = "PathBanner"
+	banner_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_slot.visible = false
+	head.add_child(banner_slot)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", 0)
@@ -807,6 +1104,14 @@ func _build() -> void:
 	enemy_tabs = HBoxContainer.new()
 	enemy_tabs.name = "EnemyTabs"
 	head.add_child(enemy_tabs)
+	help_button = Button.new()
+	help_button.name = "HelpButton"
+	help_button.text = "?"
+	help_button.custom_minimum_size = Vector2(38, 38)
+	help_button.focus_mode = Control.FOCUS_NONE
+	help_button.add_theme_font_size_override("font_size", 17)
+	help_button.pressed.connect(func(): codex_requested.emit("research"))
+	head.add_child(help_button)
 	close_button = Button.new()
 	close_button.name = "CloseButton"
 	close_button.text = "Close"

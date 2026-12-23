@@ -74,7 +74,7 @@ const RULER_EVENT_TYPES := ["ruler_died", "mending", "ruler_healed", "ruler_arri
 	"sacrificed"]
 ## Event types a game with paths adds (M4): the research phase's events (M4-1, #66), and the transformations'
 ## on the map (M4-2, #67): Raiding Parties in capture, the transformed event, the Wild Spreads and the heals.
-const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided"]
+const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "trophies", "deeds"]
 ## Event types a game with forts and sieges adds (M3c S-1a, #98): the sieges phase's events, construction, and (S-1b)
 ## the storms and sallies called off in the battles phase.
 const SIEGE_EVENT_TYPES := ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "walls_repaired",
@@ -130,10 +130,12 @@ static func run_batch(games: int, base_seed: int, seat_factions: Array, policy_n
 ## `options` (optional): {"rulers": true, "builds": [...]} for a game with rulers (see the class comment).
 static func play_game(game_seed: int, seat_factions: Array, policy_names: Array, turn_cap: int = TURN_CAP, probe: Callable = Callable(),
 		options: Dictionary = {}) -> Dictionary:
+	DefenseRules.no_spoils = OS.get_environment("ASCENDANT_DEFENSE_NOSPOILS") == "1"  # 12-22: the diagnosis switch, for every game the bench plays
 	# ASCENDANT_MAP=new: every game of a bench on a new land of its own, made from the game's seed (MapGen), instead of its usual map.
-	if OS.get_environment("ASCENDANT_MAP") == "new":
+	var land := OS.get_environment("ASCENDANT_MAP")  # 12-23: "new-m", "new-l": a medium or a large one
+	if land == "new" or land == "new-m" or land == "new-l":
 		options = options.duplicate()
-		options["map"] = MapGen.id_for(seat_factions.size(), game_seed)
+		options["map"] = MapGen.id_for(seat_factions.size(), game_seed, land.trim_prefix("new").trim_prefix("-"))
 	# 12-17: the bench plays a build's switched-off computer behaviour by setting ASCENDANT_AI (e.g. "guard", AIPlayer.GUARDS),
 	# so both sides of a switch are measured on the same seeds. Unset, the game plays as it ships.
 	var ai_switch := OS.get_environment("ASCENDANT_AI")
@@ -142,6 +144,21 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		AIPlayer.guard_seats = 2  # asked for by name, it plays in every game, two-seat cells too
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
+	# 12-22 (commanders' bench): ASCENDANT_COMMAND=0 plays without the command rule; ASCENDANT_INSPIRE=1 and ASCENDANT_WARCHIEF=25 try numbers
+	if OS.get_environment("ASCENDANT_SPLIT") == "0":
+		AIPlayer.split_stacks = false  # 12-23: the computer as it was before it split stacks to command
+	if OS.get_environment("ASCENDANT_COMMAND") == "0":
+		OfficerRules.command_limit = false
+	if not OS.get_environment("ASCENDANT_INSPIRE").is_empty():
+		OfficerRules.inspire_morale = int(OS.get_environment("ASCENDANT_INSPIRE"))
+	if not OS.get_environment("ASCENDANT_WARCHIEF").is_empty():
+		OfficerRules.cost_trial["warchief"] = int(OS.get_environment("ASCENDANT_WARCHIEF"))
+	for pair in OS.get_environment("ASCENDANT_COSTS").split(",", false):  # "warchief=35,fang_sworn=20": trial prices by kind
+		if pair.contains("="):
+			OfficerRules.cost_trial[pair.get_slice("=", 0)] = int(pair.get_slice("=", 1))
+	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
+	if not rests.is_empty():
+		AIPlayer.resting = "" if rests == "off" else rests
 	# 12-23, two proposals for big maps, both off as shipped: ASCENDANT_TITHES=flat5 (per-province payers pay half beyond the first 5
 	# provinces) and ASCENDANT_WAKE=free6 (the Wake costs no gold before turn 6)
 	if OS.get_environment("ASCENDANT_TITHES").begins_with("flat"):
@@ -241,9 +258,12 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 			for e in siege_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
+	if options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"):
+		start.casters = start.magic and bool(options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"))  # 12-23
+		OfficerRules.setup(start)  # 12-22: hired commanders, by the option or the bench's environment
 	if options.get("independents", false):
 		var ind_errors := []
-		if not start.setup_independents(ind_errors):  # IND-1 (#142): Free Holds garrisons in every neutral province
+		if not start.setup_independents(ind_errors, str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS")))):  # IND-1 (#142): Free Holds garrisons in every neutral province; 12-22: the set of neutrals
 			for e in ind_errors:
 				_error(result, 0, "setup: %s" % e)
 			return result
@@ -261,6 +281,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 		start.pace = "" if pace_id == PaceData.QUICK else pace_id
 	if defense_on(options):
 		DefenseRules.setup(start)  # 12-22: province defense, as GameState.create sets it up last
+		start.defense_delay = OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1"
+		start.defense_strong = OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1"
+	start.oath_track = tracks_on(options) and start.paths  # 12-23: Research: Two tracks
+	start.deep_research = (deep_on(options) or start.oath_track) and start.paths  # 12-22: Research: Deep, as GameState.create sets it
 	return _play_from(start, game_seed, seat_factions, policy_names, policies, rngs, turn_cap, probe, options, result)
 
 
@@ -279,6 +303,16 @@ static func _legacy_seats(seat_factions: Array) -> bool:
 ## filed in `result`, when the game can't be built (a faction that can't play a system yet says so).
 ## 12-22: whether a game plays province defense (DefenseRules): `options` {"defense": bool}, else ASCENDANT_DEFENSE=1. Off when
 ## neither says so, whatever the game's own default is, so every recorded game and fixture replays as it was recorded.
+## 12-22: whether a game plays Research: Deep (DeepResearch): `options` {"deep_research": bool}, else ASCENDANT_RESEARCH=deep.
+## 12-23: whether a game plays Research: Two tracks: `options` {"oath_track": bool}, else ASCENDANT_RESEARCH=tracks.
+static func tracks_on(options: Dictionary) -> bool:
+	return true if options.get("oath_track", OS.get_environment("ASCENDANT_RESEARCH") == "tracks") else false
+
+
+static func deep_on(options: Dictionary) -> bool:
+	return true if options.get("deep_research", OS.get_environment("ASCENDANT_RESEARCH") == "deep") else false
+
+
 static func defense_on(options: Dictionary) -> bool:
 	return true if options.get("defense", OS.get_environment("ASCENDANT_DEFENSE") == "1") else false
 
@@ -289,8 +323,14 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 	var rulers: bool = options.get("rulers", false) or paths
 	var flags := {"rulers": rulers, "paths": paths, "magic": magic, "sieges": options.get("sieges", false),
 		"independents": options.get("independents", false), "fog": options.get("fog", false), "land_win": options.get("land_win", false),
-		"defense": defense_on(options),  # 12-22: province defense, by the environment as the land win is
+		"defense": defense_on(options), "defense_delay": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_DELAY") == "1",
+		"defense_strong": defense_on(options) and OS.get_environment("ASCENDANT_DEFENSE_STRONG") == "1",  # 12-22: province defense, by the environment as the land win is
+		"neutrals": str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS"))),  # 12-22: the bench plays a set of neutrals by the environment
+		"deep_research": deep_on(options),  # 12-22: Research: Deep, by the environment too
+		"oath_track": tracks_on(options),  # 12-23: Research: Two tracks
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
+		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),  # 12-22: and hired commanders (OfficerRules)
+		"casters": options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"),  # 12-23: caster commanders
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
@@ -323,6 +363,19 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 ## Plays the game from `start` to its end or the turn cap (play_game's loop): see play_game.
 static func _play_from(start: GameState, game_seed: int, seat_factions: Array, policy_names: Array, policies: Array, rngs: Array,
 		turn_cap: int, probe: Callable, options: Dictionary, result: Dictionary) -> Dictionary:
+	# 12-23: the bench plays a new game's mending (MendData.default_rules) when every system is on, unless ASCENDANT_HEALING or "healing" says
+	# otherwise ("off", "rest", "rest+hunt"...).
+	var mending := str(options.get("healing", OS.get_environment("ASCENDANT_HEALING")))
+	if not start.set_healing(MendData.default_rules() if mending.is_empty() and options.get("independents", false) and options.get("magic", false) else mending):
+		_error(result, 0, "setup: no healing rule '%s'." % mending)
+		return result
+	var army_costs := str(options.get("upkeep", OS.get_environment("ASCENDANT_UPKEEP")))  # as "healing": UpkeepRules.DEFAULT with every system on, or a rule, or "off"
+	if not start.set_upkeep(UpkeepRules.DEFAULT if army_costs.is_empty() and options.get("independents", false) and options.get("magic", false) else army_costs):
+		_error(result, 0, "setup: no upkeep rule '%s'." % army_costs)
+		return result
+	var ahead := str(options.get("head_start", ""))  # 12-23, the snowball: this faction begins with "head_gold" more, standing in for a better player
+	if not ahead.is_empty():
+		start.find_faction(ahead).gold += int(options.get("head_gold", 0))
 	var sieges: bool = options.get("sieges", false)
 	var siege_log := siege_log_new()
 	var magic: bool = options.get("magic", false)
@@ -395,6 +448,24 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 			break
 		var state := session.state()
 		var events: Array = session.turn_report().get("events", [])
+		for e in events:  # 12-22 (NeutralRules): each prize province taken, and the garrisons that mended
+			if str(e.get("type", "")) == NeutralRules.PRIZE_TAKEN:
+				result["prizes"] = result.get("prizes", []) + [{"turn": turn, "faction": str(e.factions[0]), "province": str(e.provinces[0]),
+					"first": bool(e.numbers.first), "guard": bool(e.numbers.guard), "site": str(e.numbers.get("landmark", e.numbers.get("prize", "")))}]
+			elif str(e.get("type", "")) == NeutralRules.MENDED:
+				result["mended"] = int(result.get("mended", 0)) + 1
+			elif str(e.get("type", "")) == NeutralRules.HOST_BROKEN:  # 12-23: who broke which strong host, and when
+				result["hosts"] = result.get("hosts", []) + [{"turn": turn, "faction": str(e.factions[0]), "province": str(e.provinces[0]), "host": str(e.numbers.host)}]
+		if (turn == 10 or turn == 20) and NeutralRules.in_play(state):  # 12-23: what each faction's prizes and landmarks pay it a turn, at turns 10 and 20
+			var held := {}
+			for p in state.provinces:
+				var pay := NeutralRules.pays(state, p)
+				if not pay.is_empty() and state.find_faction(p.owner) != null and not IndependentData.is_independent(p.owner):
+					var row: Array = held.get(p.owner, [0, 0, []])
+					held[p.owner] = [int(row[0]) + int(pay.gold), int(row[1]) + int(pay.research), row[2] + [p.landmark if not p.landmark.is_empty() else p.prize]]
+			var sites: Dictionary = result.get("sites", {})
+			sites[str(turn)] = held
+			result["sites"] = sites
 		var on_turn: Callable = options.get("on_turn", Callable())
 		if on_turn.is_valid():
 			on_turn.call(turn, turn_start, state, events)  # a diagnostic's look at the resolved turn (watch.gd, game_story.gd); nothing changes
@@ -737,7 +808,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				out.append({"check": "hostile_armies_share_province", "detail": "%s holds armies of %s after the turn." % [pid, ", ".join(owners)]})
 		elif provinces.has(pid) and provinces[pid].owner != owners[0] \
 				and not (owners[0] == IndependentData.FACTION_ID and provinces[pid].owner.is_empty()) \
-				and not freed.has(pid):  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end
+				and not freed.has(pid) \
+				and DefenseRules.contester(state, provinces[pid]) != owners[0]:  # IND-1: a garrison holds a neutral province; three seats: land freed at the turn's very end; the delay design: contested, not yet taken
 			out.append({"check": "occupied_not_captured", "detail": "%s holds only %s armies but belongs to '%s'." % [pid, owners[0], provinces[pid].owner]})
 	var spent := {}
 	var income := {}
@@ -750,9 +822,12 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (WickRules.in_play(state) and WickRules.EVENT_TYPES.has(type)) \
 				and not (MarkRules.in_play(state) and MarkRules.EVENT_TYPES.has(type)) \
 				and not (DeadRules.on(state) and DeadRules.EVENT_TYPES.has(type)) \
+				and not (MendRules.on(state) and type == "mended") \
+				and not (OfficerRules.in_play(state) and OfficerRules.EVENT_TYPES.has(type)) \
 				and not (EliminationRules.in_play(state) and type == EliminationRules.EVENT) \
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
-				and not (DefenseRules.in_play(state) and type == "defense_raised") \
+				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
+				and not (NeutralRules.in_play(state) and NeutralRules.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
@@ -783,6 +858,8 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif (type == "ritual_cast" or type == "ritual_turned_aside") and not fids.is_empty():  # M5-6: rituals paid in gold
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
+		elif type == NeutralRules.HOST_BROKEN and not fids.is_empty():  # 12-23: a guardian host's strongbox
+			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("strongbox", 0))
 		elif type == "research_sold" and not fids.is_empty():  # M5-5: research sold for gold
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 	if prev != null:
@@ -884,9 +961,9 @@ static func _check_sieges(prev: GameState, state: GameState, events: Array) -> A
 				continue
 			if SiegeRules.is_cut_off(prev, pid, prev.current_turn + 1):
 				out.append({"check": "recruited_at_cut_off", "detail": "%s recruited at %s, which was cut off at the start of the turn." % [fid, pid]})
-			if before.owner != fid or (before.owned_since > 0 and before.owned_since + FortData.CAPTURE_WAIT >= prev.current_turn + 1):
+			if before.owner != fid or (before.owned_since > 0 and before.owned_since + SiegeRules.capture_wait(prev, fid) >= prev.current_turn + 1):
 				out.append({"check": "recruited_too_soon", "detail": "%s recruited at %s, which it had not held since the start of the previous turn." % [fid, pid]})
-			if int(per_fort[key]) > SiegeRules.recruit_limit(before.fort_level, prev.pace):
+			if int(per_fort[key]) > SiegeRules.recruit_limit_for(prev, before.owner, before.fort_level):
 				out.append({"check": "fort_limit_exceeded", "detail": "%s recruited %d at %s, a level %d fort." % [fid, per_fort[key], pid, before.fort_level]})
 	for p in state.provinces:
 		var before := prev.find_province(p.id)

@@ -37,8 +37,14 @@ func test_candlewake_units_resolve_in_the_art_lookups() -> void:
 
 
 func test_a_candlewake_portrait_without_art_is_a_named_placeholder() -> void:
+	# 12-22: the owner approved the Candlewake's portraits (tests/test_art_in_1222.gd), so the placeholder is checked with the file
+	# looked up as "not there", which is what a unit whose portrait has not landed still gets (the Tallow Stag, until its redo).
+	var path := Art.PORTRAIT_PATH % [WAKE, "hundred_wick"]
+	assert_true(Art.portrait("hundred_wick") != null, "the Hundred-Wick's portrait is in the game")
+	Art._cache[path] = null
 	var card := Art.portrait_card("hundred_wick", Vector2(96, 128))
-	assert_false(card.has_art(), "the Candlewake's portraits wait on the owner's review")
+	Art._cache.erase(path)
+	assert_false(card.has_art(), "without its file a Candlewake portrait is a placeholder")
 	assert_eq(card.label, "Hundred-Wick", "the placeholder writes the unit's name")
 	assert_eq(card.initial, "H", "and its initial")
 	assert_eq(card.frame, UiPalette.PANEL_BORDER.lightened(0.15), "a unit's keyline")
@@ -52,8 +58,15 @@ func test_a_candlewake_portrait_without_art_is_a_named_placeholder() -> void:
 
 
 func test_a_banner_without_art_carries_the_factions_initial() -> void:
+	# 12-22: the Candlewake's banner is approved and in the game; the pennant is checked with the file looked up as "not there".
+	var approved := Art.banner_card(WAKE, 120.0)
+	assert_true(approved.has_art(), "the Candlewake flies its banner")
+	approved.free()
+	var path := Art.BANNER_PATH % WAKE
+	Art._cache[path] = null
 	var wake := Art.banner_card(WAKE, 120.0)
-	assert_false(wake.has_art(), "the Candlewake's banner waits on the owner's review")
+	Art._cache.erase(path)
+	assert_false(wake.has_art(), "without its file a banner is a plain pennant")
 	assert_eq(wake.initial, "C", "its pennant carries the Candlewake's initial")
 	var crown := Art.banner_card(CROWN, 120.0)
 	assert_true(crown.has_art(), "the Crown's banner art")

@@ -616,12 +616,18 @@ static func codex_id_for_trait(trait_id: String) -> String:
 
 # --- the battle -----------------------------------------------------------------------------------
 
+## Playtest note 12 (12-22): how many battles have been fought in this process, real and test alike. Never read by a rule: a test counts
+## what a click costs with it (tests/test_forecast_cost.gd), where a wall-clock budget would fail at random on a busy machine.
+static var fights := 0
+
+
 ## Fights one battle without changing any army. `sides` = [{"faction", "armies"}] sorted by faction
 ## id; `ctx` = {"kind", "defender", "province" (Province or null), "province_ids", "state"}, and
 ## optionally "max_events" (the log's cap, BattleLog.MAX_EVENTS by default; tests lower it).
 ## Returns {"result": BattleResolver result with "report", "sides": internal side records}, plus "log"
 ## (the battle event log, BattleLog's schema) when `record` is true. Recording is passive (M3-1).
 static func fight(sides_in: Array, ctx: Dictionary, rng: SeededRNG, record := false) -> Dictionary:
+	fights += 1
 	var state = ctx.get("state")
 	var kind: String = ctx.get("kind", "province")
 	var province = ctx.get("province")
@@ -787,7 +793,7 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 			# M4-3: paths. "paths": the game has them (the report then carries "people"); the rest only
 			# ever change in a battle with path parts, a path trait or Dread Lands.
 			"paths": state is GameState and AscensionRules.has_paths(state), "people": people_of(state, sd.faction),
-			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0,
+			"base_morale_parts": base_morale_parts, "type_names": type_names, "dread_lands": 0, "command_rule": OfficerRules.in_play(state) and OfficerRules.command_limit, "officers": OfficerRules.in_play(state),
 			"red_harvest": RED_HARVEST_GOLD if state is GameState and RulerRules.has_mandate(state, sd.faction, RED_HARVEST) else 0,
 			"wings_reach": 0.0, "wings_targets": {}, "wings_kills": [], "iron_hits": 0, "healed": 0,
 			# M5-7: magic. Only _setup_magic, in a game with magic, ever changes these.
@@ -935,7 +941,7 @@ static func _fighter(side_idx: int, army: Army, unit: Unit, is_cmd: bool, is_rul
 	var t: String = unit.type.trait_id
 	var tier := 0
 	if is_cmd:
-		tier = 2
+		tier = 1 if OfficerRules.is_caster(unit.type) else 2  # 12-23: a caster commander stands with the mages
 	elif is_ruler:
 		tier = 1 if RulerRules.battle_rank(unit.type.id) == "second" else 0
 	elif t == VOLLEY or t == MAGE:
@@ -1403,9 +1409,9 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 	var parts := {}
 	for f in side.fighters:
 		if f.alive and f.cmd:
-			parts["commander"] = COMMANDER_MORALE
+			parts["commander"] = maxi(int(parts.get("commander", 0)), OfficerRules.leader_morale(f.type))  # 2; a caster commander's 1
 			if f.trait == INSPIRE:
-				parts[INSPIRE] = INSPIRE_MORALE
+				parts[INSPIRE] = OfficerRules.inspire_morale if bool(side.get("officers", false)) else INSPIRE_MORALE  # 12-22: a bench knob, the same number unless a bench sets it
 	var bears := 0
 	for oi in standing:
 		if oi == si:
@@ -1438,6 +1444,11 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		parts[_blessing_part(side)] = int(side.blessed)  # M5-7: Dawn Blessing (CW-5: or Candlemass), counted at the battle's start
 	if int(side.get("toll", 0)) > 0 and side.fighters.any(func(f): return f.alive and f.trait == TOLL):
 		parts[TOLL] = int(side.toll)  # CW-2: the enemies fallen so far, while a Lamplighter stands
+	if bool(side.get("command_rule", false)):
+		# 12-22 (OfficerRules, games with hired commanders): more units than the side's standing leaders command cost it morale
+		var over := OfficerRules.overstretch(side.fighters)
+		if over < 0:
+			parts[OfficerData.OVERSTRETCHED] = over
 	var value: int = side.base_morale
 	for p in parts:
 		value += parts[p]
@@ -1786,6 +1797,7 @@ static func _setup_magic(sides: Array, ctx: Dictionary, env: Dictionary, state: 
 		var faction := state.find_faction(fid)
 		var rm := MagicRules.ruler_magic(faction.ruler_type) if faction != null else {}
 		var by_kind := {MagicRules.MAGE: MagicRules.battle_spells(state, fid, MagicRules.MAGE),
+			MagicRules.COMMANDER: MagicRules.battle_spells(state, fid, MagicRules.COMMANDER),
 			MagicRules.RULER: MagicRules.battle_spells(state, fid, MagicRules.RULER)}
 		for f in s.fighters:
 			var kind := ""
@@ -1793,6 +1805,8 @@ static func _setup_magic(sides: Array, ctx: Dictionary, env: Dictionary, state: 
 				kind = MagicRules.RULER
 			elif not f.cmd and not f.ruler and MagicRules.is_mage(f.type):
 				kind = MagicRules.MAGE
+			elif f.cmd and OfficerRules.is_caster(f.type):
+				kind = MagicRules.COMMANDER  # 12-23
 			if kind.is_empty():
 				continue
 			var known: Array = by_kind[kind]

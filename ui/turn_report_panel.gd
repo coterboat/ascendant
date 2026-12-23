@@ -55,6 +55,7 @@ const PHASE_TITLES := {
 	"capture": "Captures",
 	"recruitment": "Recruitment",
 	"income": "Income",
+	"mending": "Rest",  # 12-23: MendRules
 	"rituals": "Rituals",  # M5-6
 	"enchantments": "Enchantments",  # M5-6
 	"elimination": "Out of the game",  # three seats: EliminationRules

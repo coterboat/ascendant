@@ -544,7 +544,7 @@ func test_a_merged_armys_card_says_where_it_goes_and_shows_the_way() -> void:
 	var text := " ".join(_texts(card))
 	assert_false(text.contains("no longer on the map"), "never reads as if the army died: %s" % text)
 	var into := TurnReportText.army_name(map.board_state(), a.id, CROWN)
-	assert_true(text.contains("merges into %s when the turn ends" % into), text)
+	assert_true(text.contains("Merged into %s" % into) and text.contains("one army now"), text)  # playtest note 10: at once, in these words
 	assert_true(text.contains("order 1"), "names its order in the tray: %s" % text)
 	var line := card.find_child("MergedLine", true, false) as Label
 	assert_true(line != null and not line.tooltip_text.is_empty(), "the line explains itself on hover")

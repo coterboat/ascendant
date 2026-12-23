@@ -571,3 +571,18 @@ func test_battle_sounds_come_from_the_beats() -> void:
 	assert_true(gate.allow("battle_clash", 0.03), "another cue is its own")
 	assert_true(gate.allow("battle_hit", 0.07), "later: plays")
 	assert_true(gate.allow("rout_horn", 0.0) and gate.allow("rout_horn", 0.01), "a rare cue is never held back")
+
+
+## Playtest note 3 (12-22, the owner): "it says round one of at most eight. It just needs to say round X."
+func test_the_round_banner_says_round_n_and_nothing_more() -> void:
+	for name in Fx.names():
+		var fx := _fixture(name)
+		var p := BattlePlayer.new(fx.log, fx.report)
+		var seen := 0
+		for b in p.beats():
+			if String(b.kind) == "round_start":
+				seen += 1
+				assert_eq(String(b.data.banner), "Round %d" % int(b.round), "%s: round %d's banner" % [name, int(b.round)])
+		assert_true(seen > 0, "%s has rounds" % name)
+	for path in ["res://ui/battle/battle_player.gd", "res://ui/battle/battle_simple_view.gd", "res://ui/battle_report_viewer.gd", "res://world3d/battle_stage.gd"]:
+		assert_false(FileAccess.get_file_as_string(path).contains("of at most %d\" % [n"), "%s builds no \"Round N of at most M\" label" % path)

@@ -92,6 +92,8 @@ static func faction() -> Faction:
 	f.faction_name = FACTION_NAME
 	for u in UNIT_TYPES:
 		f.unit_types.append(_unit_type(u))
+	for u in NeutralData.UNIT_TYPES + HostData.UNIT_TYPES + HostData.LEADERS:  # 12-22, 12-23: the other kinds' and the hosts' fighters (never in a game without them)
+		f.unit_types.append(_unit_type(u))
 	f.commander_type = _unit_type(COMMANDER)
 	f.commander_type.is_commander = true
 	return f

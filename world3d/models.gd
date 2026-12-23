@@ -68,6 +68,7 @@ static func table() -> Dictionary:
 ## id, #125), the row's "variants"[variant] entry merged over it (its model, height, yaw, poses and pose
 ## sizes), or the plain row when it has no such variant.
 static func figure_row(type_id: String, variant: String = "") -> Dictionary:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	var row: Dictionary = (table().get("figures", {}) as Dictionary).get(type_id, {})
 	if variant.is_empty():
 		return row
@@ -85,6 +86,7 @@ static func figure_row(type_id: String, variant: String = "") -> Dictionary:
 ## The variant a unit of `type_id` wears for a faction whose transformation is `transformation` (#125,
 ## AscensionRules.transformation): the transformation itself when the row has a variant for it, else "".
 static func variant_of(type_id: String, transformation: String) -> String:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	if transformation.is_empty():
 		return ""
 	return transformation if ((figure_row(type_id).get("variants", {}) as Dictionary).has(transformation)) else ""
@@ -100,10 +102,12 @@ static func building_row(kind: String, variant: String = "") -> Dictionary:
 
 ## The battle rank a type's block stands in: 0 front, 1 second (Volley), 2 back (commanders, the bearer).
 static func rank_of(type_id: String) -> int:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	return int(figure_row(type_id).get("rank", 0))
 
 
 static func is_large(type_id: String) -> bool:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	return bool(figure_row(type_id).get("large", false))
 
 
@@ -135,6 +139,7 @@ static func block_rule_text() -> String:
 
 ## The GLB a figure row would load, or "" when it draws its primitive (nothing found on disk).
 static func figure_model_path(type_id: String, variant: String = "") -> String:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	var row := figure_row(type_id, variant)
 	var p := String(row.get("model", ""))
 	if not p.is_empty() and ResourceLoader.exists(p):
@@ -164,6 +169,7 @@ static func has_musician() -> bool:
 ## "poses"[pose] (a path, or {"model": path}); for "ready" also the row's "model" and the bible's
 ## convention (figure_model_path); for any other pose the convention <unit>_<pose>.glb.
 static func pose_model_path(type_id: String, pose: String, variant: String = "") -> String:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	var row := figure_row(type_id, variant)
 	var p := _pose_entry_path((row.get("poses", {}) as Dictionary).get(pose, ""))
 	if not p.is_empty() and ResourceLoader.exists(p):
@@ -188,6 +194,7 @@ static func _pose_entry_path(entry: Variant) -> String:
 
 ## True when `pose` has a model of its own (otherwise the ready mesh stands in, moved in code).
 static func has_pose_model(type_id: String, pose: String, prefer_model: bool = true, variant: String = "") -> bool:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	if not prefer_model or pose == "ready":
 		return false
 	return String((figure_mesh(type_id, prefer_model, pose, "", variant) as Dictionary).get("pose", "ready")) == pose
@@ -196,6 +203,7 @@ static func has_pose_model(type_id: String, pose: String, prefer_model: bool = t
 ## Every pose a type can stand in: pose -> its figure_mesh() dictionary. Poses without a model of their
 ## own map to the ready pose's dictionary (the same mesh), so callers group by mesh.
 static func pose_meshes(type_id: String, prefer_model: bool = true, faction: String = "", variant: String = "") -> Dictionary:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	var out := {}
 	for pose in POSES:
 		out[pose] = figure_mesh(type_id, prefer_model, pose, faction, variant)
@@ -208,6 +216,7 @@ static func pose_meshes(type_id: String, prefer_model: bool = true, faction: Str
 ## pose's dictionary (the same mesh). Returns {"mesh", "tex", "source", "pose"}.
 ## `variant` (#125): a transformation's model family for the unit (figure_row's merge; variant_of picks it).
 static func figure_mesh(type_id: String, prefer_model: bool = true, pose: String = "ready", faction: String = "", variant: String = "") -> Dictionary:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	if not variant.is_empty() and not (figure_row(type_id).get("variants", {}) as Dictionary).has(variant):
 		variant = ""
 	var row := figure_row(type_id, variant)
@@ -391,6 +400,7 @@ static func problems() -> Array:
 ## its highest vertices, which on the Ever-Regent is the head of its staff (1.7 to the side of its 8.9 height) and on a crowned king the
 ## crown. A row's "fx_anchor" ([x, y, z] in the same space) overrides it. Measured once per type on the standing pose.
 static func fx_top(type_id: String) -> Vector3:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	var key := "fx_top:" + type_id
 	if _meshes.has(key):
 		return _meshes[key]
@@ -511,6 +521,7 @@ static func attachments_of(row: Dictionary, pose: String) -> Array:
 
 ## A figure's attachments for a pose, by unit type (and variant): attachments_of on its row.
 static func figure_attachments(type_id: String, pose: String, variant: String = "") -> Array:
+	type_id = NeutralData.look(type_id)  # 12-22: a neutral fighter without art of its own wears a Free Holds figure
 	return attachments_of(figure_row(type_id, variant), pose)
 
 

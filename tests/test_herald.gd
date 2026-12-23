@@ -216,6 +216,63 @@ func test_a_rivals_greater_working_and_the_land_win() -> void:
 	assert_eq(String(own[0].title), "You are close to a win by land")
 
 
+func test_a_prize_taken_and_any_new_event_is_a_row_of_data() -> void:
+	# the neutrals lane's public event (NeutralRules.prize_event), read by its numbers alone: inert until that lane is merged
+	var s := _state()
+	var e := _event("prize_taken", ["rivermarch"], [CLANS], {"prize": "noonmark", "name": "the Sun-Nail", "gold": 4, "research": 2, "first": true, "guard": true, "turn": 3})
+	var seen := _one(s, CROWN, e)
+	assert_eq(String(seen.title), "The Sun-Nail falls to the Thornmane Clans")
+	assert_eq(seen.lines, ["It pays them 4 gold and 2 research a turn.", "They broke its guard at Rivermarch."])
+	assert_eq([String(seen.tier), String(seen.action), String(seen.province)], ["major", "map", "rivermarch"])
+	var mine := _one(s, CLANS, e)
+	assert_eq(String(mine.title), "The Sun-Nail is yours")
+	assert_eq(mine.lines, ["It pays you 4 gold and 2 research a turn.", "You broke its guard at Rivermarch."])
+	var quiet := _one(s, CROWN, _event("prize_taken", ["rivermarch"], [CLANS], {"name": "the Sun-Nail", "gold": 4, "guard": false}))
+	assert_eq(quiet.lines, ["It pays them 4 gold a turn."], "taken unguarded: one line")
+	var lost := _one(s, CROWN, _event("prize_taken", ["rivermarch"], [CLANS, CROWN], {"name": "the Sun-Nail", "gold": 4}))
+	assert_eq(String(lost.title), "The Sun-Nail is lost")
+	assert_eq(lost.lines, ["The Thornmane Clans took it at Rivermarch."])
+	assert_eq(_one(s, CROWN, _event("hold_mended", ["rivermarch"], [], {"kind": "den"})), {}, "a garrison mending is the Chronicle's")
+	# a landmark found or taken would be one row: its words from the event's own numbers ({n_name}), its picture named by the event
+	var rules: Array = Herald.RULES
+	var row := ["landmark_found", "you", "minor", 52, "good", "province_taken", "", "{n_name} discovered", "{n_gives}", "", "map"]
+	assert_eq(row.size(), (rules[0] as Array).size(), "a row is eleven cells")
+	var f := Herald.fields(_event("landmark_found", ["rivermarch"], [CROWN], {"name": "the Glass Orchard", "gives": "Your mages learn faster here.",
+		"picture": "res://assets/ui/paths/path_kingdom.webp"}), "you", {"state": s, "viewer": CROWN, "turn": 3, "events": [], "before": null})
+	assert_eq(Herald._fill(String(row[7]), f), "the Glass Orchard discovered")
+	assert_eq(Herald._fill(String(row[8]), f), "Your mages learn faster here.")
+	assert_eq(String(f.picture), "res://assets/ui/paths/path_kingdom.webp")
+	assert_eq(Herald.variant(_event("landmark_found", [], [CLANS, CROWN], {}), {"state": s, "viewer": CROWN}), "lost")
+	var panel := HeraldPanel.new()
+	panel.present([{"id": "l", "title": "T", "lines": ["L"], "image": "province_taken", "kind": "land", "picture": String(f.picture)}])
+	assert_eq(String(panel.art_slot.get_child(0).name), "Picture", "the event's own painting is the panel's picture")
+	panel.free()
+
+
+func test_landmarks_found_and_great_hosts_broken() -> void:
+	# the neutrals lane's events (rules/neutral_rules.gd on claude/ascendant-neutrals-1222), read by their numbers alone
+	var s := _state()
+	var found := _event("landmark_found", ["rivermarch"], [CROWN], {"landmark": "ledger", "name": "a hold's ledger", "how": "battle", "research": 10, "turn": 3})
+	var mine := _one(s, CROWN, found)
+	assert_eq(String(mine.title), "You found a hold's ledger")
+	assert_eq(mine.lines, ["Found at Rivermarch, after the battle there.", "It gives you 10 research, once."])
+	assert_eq([String(mine.tier), String(mine.action)], ["major", "map"])
+	var theirs := _one(s, CLANS, found)
+	assert_eq(String(theirs.title), "The Aurel Crown found a hold's ledger")
+	assert_eq(theirs.lines, ["Found at Rivermarch, after the battle there."], "what it paid them is not a second line")
+	assert_eq(String(theirs.tier), "minor")
+	assert_eq(String(mine.picture), "", "no painting is installed yet: the medallion stands in")
+	assert_eq(Herald.LANDMARK_ART % "ledger", "res://assets/ui/landmarks/ledger.webp", "where an accepted one goes")
+	var great := _event("host_broken", ["rivermarch"], [CLANS], {"host": "barrow_watch", "name": "the Barrow Watch", "tier": 4, "strongbox": 30, "spoils": true})
+	assert_eq(String(_one(s, CLANS, great).title), "You broke the Barrow Watch")
+	assert_eq(_one(s, CLANS, great).lines, ["Its strongbox paid you 30 gold."])
+	assert_eq(String(_one(s, CROWN, great).title), "The Thornmane Clans broke the Barrow Watch")
+	var lesser := _event("host_broken", ["rivermarch"], [CLANS], {"host": "x", "name": "the Ford Guard", "tier": 3, "strongbox": 10})
+	assert_eq(_one(s, CLANS, lesser), {}, "a lesser host is a headline in the Chronicle, not a panel")
+	for quiet in ["host_grew", "landmark_rested", "hold_mended"]:
+		assert_eq(_one(s, CROWN, _event(quiet, ["rivermarch"], [CROWN], {"name": "x"})), {}, "%s is a line at most" % quiet)
+
+
 func test_a_commander_that_fell_with_its_army() -> void:
 	var s := _state()
 	var before := s.deep_copy([])

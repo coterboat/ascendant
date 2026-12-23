@@ -42,7 +42,7 @@ func _samples(s: GameState) -> Array:
 		"province_rule": "wild_spreads", "opens_mandate": "deep_roots", "forswears": "", "turn": 9})
 	with.call("wild_spread", ["deepwood"], [CLANS], [], {"province": "deepwood", "from_terrain": "plains", "terrain": "forest", "grown_from": ["wildmoor"]})
 	with.call("fort_built", ["ebonpeak"], [CLANS], [], {"level": 1, "walls": 3, "recruits": 2, "recruit_from": 6, "province": "ebonpeak"})
-	for t in ["order_rejected", "sacrificed", "recruited", "income", "research_gained", "research_done", "mending", "ruler_healed",
+	for t in ["order_rejected", "sacrificed", "recruited", "income", "research_gained", "research_done", "mending", "mended", "ruler_healed",
 			"path_healed", "raided", "walls_repaired", "construction_started", "construction_halted", "storm_called_off",
 			"sally_called_off", "sally_found_nothing", "a_future_event",
 			"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded"]:  # ARM-1 musters: the owner's alone
@@ -74,6 +74,14 @@ func _samples(s: GameState) -> Array:
 	# 12-22 (DeadRules): the news of the dead a battle left is the Candlewake's alone; a burial is public, rebuilt from its numbers.
 	with.call("dead_lie", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 4, "total": 6})
 	with.call("dead_buried", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 6})
+	# 12-22 (NeutralRules): a neutral garrison mending and a prize province changing hands are told to everyone, whole
+	with.call("hold_mended", ["thornvale"], [], ["free-thornvale"], {"kind": "noonwatch", "healed": 2, "returned": 3, "fighters": 14}, "neutrals")
+	with.call("prize_taken", ["thornvale"], [CLANS, CROWN], ["beasts-1"], {"prize": "noonmark", "name": "the Sun-Nail", "first": false, "guard": false,
+		"turn": 4}, "noonmarks")
+	with.call("host_broken", ["highcrag"], [CLANS], ["beasts-1"], {"host": "toll", "name": "Toll Company", "tier": 1, "strongbox": 12, "spoils": false}, "neutrals")
+	with.call("host_grew", ["thornvale"], [], ["free-thornvale"], {"host": "noonwatch", "name": "Noonwatch", "fighters": 15, "grown": 1}, "neutrals")
+	with.call("landmark_rested", ["deepwood"], [CLANS], ["beasts-1"], {"landmark": "moot_ground", "army": "beasts-1", "total": 9, "flame": 0}, "landmarks")
+	with.call("landmark_found", ["rivermarch"], [CLANS], [], {"landmark": "ledger", "name": "a hold's ledger", "how": "battle", "research": 10, "turn": 4}, "landmarks")
 	return out
 
 
@@ -157,6 +165,23 @@ func test_every_event_type_follows_the_audience_table() -> void:
 	for e in raised.events.filter(func(e): return String(e.type) == "defense_raised"):
 		for v in Kit.SEATS:
 			_expect(e, v, FogRules.filter_events([e], v, levied, raised.new_state), levied)
+		types[String(e.type)] = true
+	# Design B (off): beating a levy contests the province; the two it concerns are told.
+	var delayed := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true, "defense_delay": true}, {}, [])
+	var gate := delayed.find_province("westwatch")
+	gate.owner = CROWN
+	gate.defense = 1
+	var raider := Army.new()
+	raider.id = delayed.new_army_id(CLANS)
+	raider.owner = CLANS
+	raider.location = "stonegate"
+	for i in 6:
+		raider.units.append(Unit.new(delayed.find_faction(CLANS).unit_types[0], CLANS))
+	delayed.armies.append(raider)
+	var contested := TurnResolver.resolve(delayed, {CLANS: [MoveOrder.new(raider.id, "westwatch")]}, 8)
+	for e in contested.events.filter(func(e): return String(e.type) == "province_contested"):
+		for v in Kit.SEATS:
+			_expect(e, v, FogRules.filter_events([e], v, delayed, contested.new_state), delayed)
 		types[String(e.type)] = true
 	for t in FogData.AUDIENCE:
 		assert_true(types.has(t), "event type %s was checked" % t)

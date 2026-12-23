@@ -76,7 +76,7 @@ func setup(p_wv: Node3D, p_armies: Node3D) -> void:
 	wv = p_wv
 	armies = p_armies
 	if wv != null and wv.get("gmat") != null:
-		fx.bind_ground((wv.gmat as ShaderMaterial).get_shader_parameter("height_tex"), Terrain3D.ORIGIN, Terrain3D.EXTENT) ## decals lie on the land
+		fx.bind_ground((wv.gmat as ShaderMaterial).get_shader_parameter("height_tex"), Terrain3D.ORIGIN, wv.terrain.extent) ## decals lie on the land
 
 
 func set_rung(r: int) -> void:

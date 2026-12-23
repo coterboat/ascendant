@@ -349,7 +349,8 @@ func test_the_research_trees_cards_end_above_its_status_and_footer_lines() -> vo
 			var tree := _rect(s, "research_tree")
 			var whole := _rect(s, "research_tree_whole")
 			var footer := _rect(s, "research_footer")
-			assert_true(tree.end.y <= footer.position.y + 0.5, "%s: the cards end above the footer (%d, the footer at %d)" % [where, tree.end.y, footer.position.y])
+			if _shown(s, "research_footer"):  # 12-22: the foot's help text is the "?" button's hover now, so no footer line is drawn
+				assert_true(tree.end.y <= footer.position.y + 0.5, "%s: the cards end above the footer (%d, the footer at %d)" % [where, tree.end.y, footer.position.y])
 			if _shown(s, "research_status"):
 				var status := _rect(s, "research_status")
 				assert_true(tree.end.y <= status.position.y + 0.5, "%s: and above the status line (%d, the line at %d)" % [where, tree.end.y, status.position.y])

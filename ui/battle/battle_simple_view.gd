@@ -95,7 +95,7 @@ const FIRST_HINT := "The bars show hit points left; the white notch is where a s
 const TOOLTIP_WRAP := 72
 ## The why panel's width (§3.1).
 const WHY_W := 384.0
-const DEPLOY_LINE := "Before round 1: the armies deploy. Press Space to play, or L for what every mark means."
+const DEPLOY_LINE := "Before round 1: the armies deploy. Space plays and pauses; L for what every mark means."
 ## The condition chips' gap.
 const CHIP_SEPARATION := 6.0
 
@@ -1298,7 +1298,7 @@ func _update_round_label(st: Dictionary) -> void:
 	elif n <= 0:
 		round_label.text = "The armies deploy"
 	else:
-		round_label.text = "Round %d of at most %d" % [n, cap]
+		round_label.text = "Round %d" % n  # playtest note 3: no "of at most N"
 
 
 func _show_message(text: String) -> void:

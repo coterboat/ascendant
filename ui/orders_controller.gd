@@ -69,6 +69,8 @@ func queue_move(army_id: String, to_province: String) -> String:
 		return merged
 	var garrison := relief_garrison(army_id, to_province)
 	var why := _queue(move_order_for(army_id, to_province))
+	if why.is_empty():
+		_ruler_rides_with(army_id, to_province)  # 12-22: the ruler marches with the army it leads
 	if not why.is_empty() or garrison.is_empty():
 		return why
 	var removed := _removed.duplicate()
@@ -84,6 +86,29 @@ func queue_move(army_id: String, to_province: String) -> String:
 		removed.append_array(_removed)
 	_removed = removed
 	return ""
+
+
+## 12-22 (OfficerRules.ruler_led): when `army_id` is the army this faction's ruler leads and the ruler has no march of its own yet,
+## the ruler is given the same march, as its own order (cancel it to send the army on alone). `ruler_rode` names the ruler's army
+## when that happened, for the card's line; "" otherwise. Marching the ruler's own army never moves the army it leads.
+var ruler_rode := ""
+
+
+func _ruler_rides_with(army_id: String, to_province: String) -> void:
+	ruler_rode = ""
+	var view := view_state()
+	var army := view.find_army(army_id) if view != null else null
+	var ruler := OfficerRules.leading_ruler(view, army) if army != null else null
+	if ruler == null:
+		return
+	for o in orders():
+		if o is MoveOrder and o.army_id == ruler.id:
+			return
+	var removed := _removed.duplicate()
+	if _queue(move_order_for(ruler.id, to_province)).is_empty():
+		ruler_rode = ruler.id
+	removed.append_array(_removed)
+	_removed = removed
 
 
 ## Queues one recruit at the capital, or (M3c, a game with sieges) at the fort `at` names. Returns "" when
@@ -477,7 +502,7 @@ func merge_refusal(army_id: String) -> String:
 	if into.is_empty():
 		return ""
 	var name := TurnReportText.army_name(view_state(), String(into.army), faction_id)
-	return "%s merges into %s when the turn ends (order %d), so it can't march on its own this turn: a merge is an order, carried out first when the turn ends. March %s instead, which takes everyone with it, or cancel order %d." % [
+	return "%s is part of %s now (order %d merged them), so it has no march of its own. March %s, which takes everyone with it, or cancel order %d to keep them apart." % [
 		RulerRules._cap(TurnReportText.army_name(state, army_id, faction_id)), name, int(into.number), name, int(into.number)]
 
 
@@ -761,6 +786,67 @@ func gold_after_recruits() -> Dictionary:
 	# M5-6: gold-paid rituals queued are paid first (the rituals phase), so recruits are priced from what they leave.
 	return Forecast.gold_after_recruits(view_state(), faction_id, paid_orders(), orders(),
 		MagicRules.queued_gold(view_state(), faction_id, orders()))
+
+
+## Playtest note 7 (12-22, the owner: "It's also not clear when or how much health a unit is going to get back from waiting its turn ...
+## it'll show green, showing where that bar would be the next turn"): the healing forecast for this faction's armies with the orders as
+## they stand, MendRules.forecast's own result (every source: rest, a province rule, Mending Light, the ruler's, blessings, curses,
+## guttering), worked out once per change of orders and looked up by the cards. {} for an army that is not this faction's.
+var _mend_key := "?"
+var _mend := {}
+
+
+func mend_forecast() -> Dictionary:
+	if state == null or state.find_faction(faction_id) == null:
+		return {}
+	var key := "%d|%d|%s" % [state.get_instance_id(), state.current_turn, str(orders())]
+	if key != _mend_key:
+		_mend_key = key
+		_mend = MendRules.forecast(state, faction_id, orders())
+	return _mend
+
+
+## An army's healing in a few words, for a list or a plate: {"total": hit points it gains by next turn (negative: loses), "text": "+15 hp
+## next turn" | "-3 hp next turn" | "no healing" (somebody is hurt and nothing mends) | "" (nobody is hurt, or it fights this turn so
+## nothing honest can be said), "why": the forecast's own sentence}.
+func mend_glance(army_id: String) -> Dictionary:
+	var e := mend_entry(army_id)
+	if e.is_empty():
+		return {"total": 0, "text": "", "why": ""}
+	var hurt: bool = (e.fighters as Array).any(func(f): return int(f.before) < int(f.max))
+	var total := int(e.total)
+	var text := ""
+	if bool(e.battle):
+		text = ""
+	elif total > 0:
+		text = "+%d hp next turn" % total
+	elif total < 0:
+		text = "%d hp next turn" % total
+	elif hurt:
+		text = "no healing"
+	return {"total": 0 if bool(e.battle) else total, "text": text, "why": String(e.why)}
+
+
+func mend_entry(army_id: String) -> Dictionary:
+	return mend_forecast().get(army_id, {})
+
+
+## Playtest note 8 (12-22: "the gold is not updating ... it looks like I still have 47 gold"): the one figure of what is left to spend,
+## for the realm plaque, the recruit rows and a refusal's arithmetic; the Plan's foot reads the same forecast (gold_after_recruits).
+## {"treasury": the gold you hold, "queued": what your queued recruits, forts and gold-paid rituals take, "left": treasury - queued}.
+func spendable() -> Dictionary:
+	if state == null or state.find_faction(faction_id) == null:
+		return {"treasury": 0, "queued": 0, "left": 0}
+	var g := gold_after_recruits()
+	return {"treasury": int(g.gold_now), "queued": int(g.gold_now) - int(g.gold_after), "left": int(g.gold_after)}
+
+
+## "47 − 40 queued = 7 left", or "7 left" when nothing is queued: a refusal's sum (MapScreen), a greyed recruit row's hover.
+func spendable_sum() -> String:
+	var g := spendable()
+	if int(g.queued) <= 0:
+		return "%d left" % int(g.left)
+	return "%d − %d queued = %d left" % [int(g.treasury), int(g.queued), int(g.left)]
 
 
 ## The price of one unit, the same the recruitment phase charges (Muster Grounds included).
@@ -1464,8 +1550,24 @@ func recruit_places() -> Array:
 	for p in forts:
 		var n := int(counts.get(p.id, 0))
 		var check := SiegeRules.check_recruit_at(view, faction_id, p.id, f.unit_types[0], n)
-		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit(p.fort_level, view.pace),
+		out.append({"province": p.id, "name": p.name, "level": p.fort_level, "count": n, "limit": SiegeRules.recruit_limit_for(view, p.owner, p.fort_level),
 			"ok": check.is_empty(), "code": String(check.get("code", "")), "reason": String(check.get("reason", ""))})
+	return out
+
+
+## 12-22 (OfficerRules): the commanders this faction can hire at `province_id` ("" its capital), in a game with hired commanders: its
+## three kinds where commanders are hired at all (the capital; with forts, a keep or a citadel). [] in every other game, where the
+## recruit rows stay the roster.
+func hireable_commanders(province_id: String = "") -> Array:
+	var view := view_state()
+	var f := view.find_faction(faction_id) if view != null else null
+	if f == null or not OfficerRules.in_play(view):
+		return []
+	var p := view.find_province(province_id if not province_id.is_empty() else f.capital)
+	if p == null or (view.sieges and not SiegeRules.may_recruit(p.fort_level, f.commander_type)):
+		return []
+	var out := OfficerRules.kinds(f)
+	out.sort_custom(func(a, b): return a.cost < b.cost)  # the cheap one first
 	return out
 
 

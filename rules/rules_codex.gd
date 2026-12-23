@@ -9,9 +9,15 @@ class_name RulesCodex
 
 ## CW-3: the Candlewake's mark (MarkData), whose numbers the Wake's entry reads.
 const _WAKE_ROW := MarkData.ROWS.candlewake
+const _LEVERS := MendData.LEVERS  # 12-23: the levers of resting
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
+## 12-22: the hired commanders' kinds (OfficerData), whose prices "hired_commanders" reads.
+const _CROWN_KINDS := OfficerData.KINDS.kingdom
+const _CLANS_KINDS := OfficerData.KINDS.beasts
+const _WAKE_KINDS := OfficerData.KINDS.candlewake
+const _COMMAND_RULE := "Every leader commands so many units: a cheap commander %d," % OfficerData.COMMAND_CHEAP + " the usual kind %d," % OfficerData.COMMAND_USUAL + " the dear kind %d," % OfficerData.COMMAND_DEAR + " a ruler %d." % OfficerData.COMMAND_RULER + " Leaders fighting on one side add theirs together, and a side with no leader commands %d." % OfficerData.COMMAND_NONE + " Every %d units beyond that cost the side 1 morale in battle," % OfficerData.COMMAND_STEP + " at most %d. Two led armies are steadier than one great stack under one leader." % OfficerData.COMMAND_MAX
 
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
 const HOST_WORDS := (" With one rival left, it gathers its armies in one province into one host (a merge takes the lower flame, so at one flame it costs nothing; a small band one flame hotter joins too, and any hotter band while it keeps too many armies for its land), never merging an army at flame 0 into one that burns. An army at flame 0 gains nothing from a harbour (it gutters there too), so it goes to Mother Tallow's Vigil when she is in reach, or marches with the host, where the next win relights it. Once its armies are %.1f times the strength it can see of every rival and it holds half the land or more, it presses the win" % AIWick.PRESS_RATIO) + (": every army marches on the host and the rival's capital whatever the flame, and it storms that capital at %d%% odds or better." % AIWick.PRESS_STORM_PCT)
@@ -222,7 +228,7 @@ const ENTRIES := {
 			+ " Raise defense on a province's card adds a level for %d gold," % DefenseData.COST
 			+ " one level a turn in each province, up to %d. It is paid with your recruits, from the same gold, and stands from the next turn." % DefenseData.CAP
 			+ " At a fort, in a game with forts and sieges, it is walls or levy, never both: the levy fights only when no army of yours is there, in the open before the fort, and the walls do nothing for it."
-			+ " Each faction's levy has its own name and the trait of that faction's basic troop; a province's card names it. Mandates and paths leave a levy alone."
+			+ " Each faction's levy has its own name, which a province's card gives, and fights the same. Mandates and paths leave a levy alone."
 			+ " Under fog of war you see a rival province's defense where you see the province; elsewhere its shield shows a question mark, and forecasts assume %d." % DefenseData.NATURAL,
 	},
 	"trait_siege_engine": {
@@ -273,13 +279,55 @@ const ENTRIES := {
 		"title": "Commander",
 		"text": "The leader of an army: the Knight Captain for the Aurel Crown, the Warchief for the Thornmane Clans. An army has at most one, and it is not counted among the army's units. In battle it fights from the back line, so enemies reach it only after every unit in front of it has fallen. While it stands, its side gets extra morale and the commander's own trait: Inspire or Pack Leader.",
 	},
+	# --- 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules). The numbers are OfficerData's.
+	"hired_commanders": {
+		"title": "Hiring commanders",
+		"text": "In a game with Hired commanders (a box on the new game screen) a commander is a named person you hire for gold where you recruit: at your capital, and with forts at any keep or citadel you own. The recruit list has a row for them above the units.\n"
+			+ "One leads each army. An army has one commander or none, and a ruler's army is the ruler alone: no units and no commander join it. An army without a commander moves and fights like any other; it only lacks what a leader gives.\n"
+			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
+			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % OfficerData.OLD_COSTS.knight_captain + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
+			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % FactionData.FACTIONS[1].commander.cost + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
+			+ " A third people, where it plays, has its own page.\n"
+			+ "Rulers. Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it; march the ruler alone and they part. An army the ruler leads takes no commander. A ruler still fights in its own rank, and its death costs what it always did.\n"
+			+ "Command. " + _COMMAND_RULE + " An army's card says it: \"Leads 4/6\". The numbers count units, not hit points; commanders, rulers and summoned creatures are not units.\n"
+			+ "The price rises. Your first %d living commanders cost their list price;" % OfficerData.FREE + " every living commander beyond that makes the next one %d gold dearer, and the price's hover shows it." % OfficerData.STEP + " You hire at most %d a turn.\n" % OfficerData.HIRES_A_TURN
+			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
+			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
+	},
+	"caster_commanders": {
+		"title": "Caster commanders",
+		"text": "In a game with Casters ticked (it needs Hired commanders and Magic) each people can hire one more kind of commander: a caster. The Aurel Crown's is the Sunstone Magister, the Thornmane Clans' the Briar-Seer; a third people's is on its own page. A caster commander costs %d gold" % OfficerData.CASTERS.kingdom.cost + " and commands only %d units." % OfficerData.COMMAND.sunstone_magister + " " + OfficerData.CASTER_TEXT
+			+ " Mastery is how good a caster is, from +0 to +3, and it makes the same spells stronger: a bolt deals 1 more damage a point, Dawn Blessing heals 4 more, Call the Pack calls 1 more wolf. A mage casts at +0, a caster commander at +%d," % OfficerData.CASTER_MASTERY + " a ruler at its ability rank minus 1 in its own schools; a school's mastery node and your people's transformation each add 1 for every caster. Nobody gains mastery by experience: research raises it. An army's card says what its caster does: \"Casts Sunlance · Mastery 1\". A caster commander and mages in one army each cast at their own mastery.",
+	},
+	"hired_commanders_wake": {
+		"faction": "candlewake",
+		"title": "The Candlewake's commanders",
+		"text": "In a game with Hired commanders (see Hiring commanders) the Candlewake hire three kinds: the Pallbearer (%d gold, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick)." % _WAKE_KINDS[1].cost
+			+ " With Casters ticked they also hire the Vigil-Keeper (%d gold): a caster commander (see Caster commanders) who keeps the Vigil in the field." % OfficerData.CASTERS.candlewake.cost + " Its army's flame does not fall on a quiet turn. The ruler's Vigil is another thing: Mother Tallow's lifts the flame of every army in her province."
+			+ " A commander never cools the army it joins, and its own blows don't follow the flame: only the regulars fight at flame minus 1.",
+	},
+	"trait_baggage_train": {
+		"faction": "kingdom",
+		"title": "Baggage Train (the Lord Marshal)",
+		"text": OfficerData.MARCH_TRAITS["Baggage Train"].text + " It works anywhere on the map, in the last steps of the turn. It heals units only: not the Lord Marshal, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_lick_wounds": {
+		"faction": "beasts",
+		"title": "Lick Wounds (the Packmother)",
+		"text": OfficerData.MARCH_TRAITS["Lick Wounds"].text + " A battle on a border counts. It heals units only: not the Packmother, not a ruler, not summoned creatures, and nobody under a curse that stops healing. A trait of the march: it changes no battle.",
+	},
+	"trait_trimmed_wick": {
+		"faction": "candlewake",
+		"title": "Trimmed Wick (the Wick-Trimmer)",
+		"text": OfficerData.MARCH_TRAITS["Trimmed Wick"].text + " In the Wick step a quiet turn outside a harbour would drop the flame by 1; under a Wick-Trimmer it stops at %d." % OfficerData.TRIM_FLOOR + " It lifts nothing above that, and it ends when the Wick-Trimmer falls or leaves the army. A trait of the march: it changes no battle.",
+	},
 	"units": {
 		"title": "Units",
 		"text": "The fighters in an army. The Aurel Crown has Spearmen, Crossbowmen and Knights; the Thornmane Clans have Tuskers, Fangthrowers and War Bears. Every kind of unit has hit points, attack, defense, morale and a recruit cost, plus one trait. Hover a unit's line in the side panel, or a recruit button, to see its numbers. Wounds carry over between battles, and a unit that falls is gone for good.",
 	},
 	"stat_hit_points": {
 		"title": "Hit points",
-		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. Units do not heal yet: a wounded unit starts its next battle wounded. A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
+		"text": "How much damage a unit can take. Every hit in battle takes some away, and a unit at 0 falls and is gone for good. A wounded unit stays wounded until it mends, and it mends slowly, when its army rests (see Rest). A side breaks once it has lost a large enough share of the hit points it started the battle with (see Morale and routs).",
 	},
 	"stat_attack": {
 		"title": "Attack",
@@ -323,7 +371,7 @@ const ENTRIES := {
 	},
 	"phase_order": {
 		"title": "How a turn resolves",
-		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
+		"text": "Everyone gives orders first. Then the whole turn resolves at once, always in this order: 1. sacrifice: each ruler's Sacrifice order is checked and applied, faction by faction, so its new mandate already counts this turn; 2. orders: every other order is checked against the state after the sacrifices; 3. movement; 4. battles; 5. capture, then Sworn Vassals; 6. recruitment; 7. income, and then armies that rested mend; 8. rulers: Mending Light heals, rulers heal, then successors who are due arrive. Without rulers, steps 1 and 8 have nothing to do. Inside step 2, a faction's muster orders (splitting its armies, merging them, swapping commanders) apply first, before any other order is checked, so an army you split off can be given a move the same turn: see Splitting and merging armies. In a game with paths, research resolves between income and rulers: see the research phase. The same orders and seed always give the same result. In a game with forts and sieges, sieges resolve between battles and capture: a siege starts or goes on and the walls drop, a siege is lifted or a fort falls, walls repair where no enemy stands and construction works; Fortify orders are paid with the recruits. In a game with magic the order is: 1. sacrifice; 2. orders (spellbook orders apply, cast orders are checked first and pin their armies, then every other order); 3. rituals: each cast is turned aside, fails, or is paid and takes effect, wards first, then curses, blessings, summons, raisings, the global ritual and sight; 4. movement (pinned armies and new summons hold); 5. battles; 6. capture; 7. recruitment (priced from the gold left after rituals); 8. income; 9. research (healing skips cursed fighters); 10. rulers (healing skips cursed fighters); 11. enchantments: blessings heal, curses bite, then what lasted through this turn ends and summoned creatures whose time is up fade. In a game of three, one more step comes last of all, after every other: a faction whose capital another faction holds then is out of the game (see Out of the game).",
 	},
 	"turn_review": {
 		"title": "Review before sealing",
@@ -374,6 +422,26 @@ const ENTRIES := {
 		"text": "In a game with independents, every neutral province starts with a garrison of the Free Holds, local fighters who answer to no ruler. To take the province you must beat its garrison: moving in starts a battle in which the garrison holds the ground, so it gets the province's terrain bonus, and in a game without forts and sieges its fort's too. In a game with forts and sieges a neutral fort's garrison fights you in the open before the fort, so its walls and cover do nothing for it. If you win, the garrison is gone and the province is yours. If you lose, your armies are destroyed like any loser's, the province stays neutral, and the garrison keeps its wounds. A garrison never moves, recruits, heals or takes a province, and it is never a threat to your land."
 			+ " It follows the land: the plains raise a Free Company of Free Spears and Hill Slingers, the hills a Hillguard of slingers behind a few spears, and the forests the Wildkin, unaligned beastfolk of the deep woods. A province earning up to 6 gold holds 3 units, 7 to 8 gold holds 4, and 9 or more holds 5; from 8 gold a Hold Captain leads it."
 			+ " Every garrison is public knowledge, even under fog of war, and the move preview gives your odds against it. With Sworn Vassals, a province that swears fealty brings no fight: its garrison lays down its arms and goes home.",
+	},
+	# 12-22 (docs/cloud-run-1222-neutrals.md): the numbers are NeutralData's; tests/test_neutrals.gd checks they match (a constant
+	# here can't read that class, as with the entry above).
+	"neutrals": {
+		"title": "Kinds of neutral holder",
+		"text": "In a game made with Neutrals set to Varied or Shuffled, the Free Holds come in five kinds. Each has its own fighters and one trait: what its garrison does between your attacks. None of them ever moves, recruits or takes land, and a beaten garrison is gone for good, whatever its kind."
+			+ " A Free Hold keeps its wounds, as always, so it can be worn down over several attacks. A Toll Company hits hard and breaks easily; while it stands, each province next to it pays its owner 2 gold less (Toll). A Wildkin Den licks its wounds: its living fighters are whole again at each turn's end, but its fallen stay fallen. A Hearth Town, which sits on a neutral fort, is helped by its neighbours: one fallen fighter returns at each turn's end (Hearth League), never its captain. A Noonwatch guards a Noonmark and stands again: at each turn's end its wounded are whole and its fallen are back, the captain too, so only one battle that beats it outright takes it. It never swears fealty, so Sworn Vassals passes it by."
+			+ " Strength is shown as 1 to 4 on the province's plate and card before you commit: 1 a small force can take, 2 takes a real army, 3 a strong army, 4 a built-up host. The move preview gives your real odds, as against any garrison. Varied places the kinds by the map's shape, the same on every player's side: the Noonmark where rivals are equally far, a Hearth Town on every other neutral fort, a Toll Company on the poorest province beside a capital, a Wildkin Den in the richest forest away from the capitals. Shuffled deals them from the game's seed instead, still the same on every side.",
+	},
+	"noonmarks": {
+		"title": "Noonmarks: the prize provinces",
+		"text": "A Noonmark is a province worth far more than its neighbours. Whoever owns it earns 4 more gold each turn and, in a game with paths, 2 more research; a High Noonmark pays 8 gold and 4 research. The bonus goes to the owner at the turn's end like any income, and moves with the province if a rival takes it. A Noonmark starts under a Noonwatch, the strongest neutral garrison there is (13 fighters and a Hold Captain, 2 more for each move it stands nearer than 4 to a capital; 18 at a High Noonmark), which stands again whole at every turn's end, so a starting army cannot take one and wearing it down does not work: it takes one built-up army. When a Noonmark changes hands, everyone is told in the turn report and the Chronicle. See Kinds of neutral holder.",
+	},
+	# 12-23 (docs/cloud-run-1222-neutrals.md): LandmarkData's and HostData's numbers; tests/test_landmarks.gd checks they match.
+	"landmarks": {
+		"title": "Landmarks and guardian hosts",
+		"text": "In a game made with Neutrals set to Landmarks, some provinces hold a landmark: a named place that pays whoever owns the province, each turn, for as long as they own it. A Noonmark pays 4 gold and 3 research; the Halfway Mountain 8 gold and 3 research; the Counting Stones 3 research. The Old Moot Ground and the Barrowfield pay 2 gold to anyone, and each speaks to one people, whose armies gain more when they end a turn on it as its owner: its card says who and what. In a game with Research set to Two tracks, those two pay their owner 1 of its deed currency a turn in place of the gold. A gilt sun on a province's plate marks a landmark, and its card says what it gives in one line."
+			+ " Some landmarks are hidden. A hold's ledger (10 research, once) and the Elk-run (3 gold a turn) are found by whoever wins a battle for their province; a buried noonstone (1 research a turn) by owning its province for 4 turn ends in a row. Finding one is told to everyone."
+			+ " The landmarks on the map start under a guardian host: a named set piece with a fixed core and the rest of its fighters dealt a little differently each game. Its strength shows as 1 to 4 on the plate and the move preview gives your real odds. A small host (a Free Hold, a Toll Company, a Wildkin Den) leaves nothing to harvest: beating it relights no flame and raises no dead. A Toll Company's strongbox pays its breaker 12 gold, the Last Marshal's 20."
+			+ " The strong hosts (the Stonewardens, the Barrow Watch, the Noonwatch, the Last Marshal's host) mend by halves: at each turn's end every wounded fighter gets back half of what it lacks and half of the fallen return. So a host is worn down by two attacks close together, and is whole again if left alone. They are also restless: from turn 12, a strong host nobody has broken gains a fighter every 4 turns, up to 3. No host ever moves or takes land.",
 	},
 	# The battle_* entries state AutoBattleResolver's rules, with its numbers taken from its constants.
 	"battle_rounds": {
@@ -602,6 +670,38 @@ const ENTRIES := {
 		"title": "New lands",
 		"text": "On the new game screen, Map offers a New land for two and a New land for three: a map made from the game's seed. Every player gets the same share of it: the land is one part repeated, mirrored for two players or turned round the middle for three, so each capital has the same terrain, forts, gold and roads around it. Rival capitals are always 5 or 6 moves apart. A small picture shows the land before you start, and New seed makes another. The same seed always makes the same land, so to give a friend yours, give them the seed. A game made on a new land saves and loads like any other."
 	},
+	# 12-23: rules/mend_rules.gd, data/mending.gd
+	"rest": {
+		"title": "Rest",
+		"text": "In a turn an army neither marches nor fights, it rests, and each of its wounded units and its commander mend: %d%% of their full health in a fort of yours," % MendData.FORT_PCT
+			+ " and the same on your own open land but only every second turn. It is rounded up."
+			+ " So a badly hurt unit needs about six turns in a fort, and twice that outside one. There is no rest in a siege camp, in a fort under siege, or under a rival's curse."
+			+ " Everything else that heals adds to this and needs no rest: a ruler's own healing, Mending Light, blessings, Feast of Victory, and the paths' Hallowed Land and Forges."
+			+ " The Free Holds' garrisons never mend. An army's card says how much it will mend this turn with your orders as they stand, or why it won't.",
+	},
+	"rest_surgeons": {
+		"faction": "kingdom",
+		"title": _LEVERS.surgeons.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.surgeons.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.surgeons.pct,
+	},
+	"rest_hunt": {
+		"faction": "beasts",
+		"title": _LEVERS.hunt.name,
+		"text": "The Clans' own way to mend: " + _LEVERS.hunt.text + " Each wounded fighter gets back %d%% of its full health, rounded up. It adds to whatever else heals them, and the battle report says how much it was. See Rest." % _LEVERS.hunt.pct,
+	},
+	"rest_warm_wax": {
+		"faction": "candlewake",
+		"title": _LEVERS.warm_wax.name,
+		"text": "One rule of resting that is theirs alone: " + _LEVERS.warm_wax.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.warm_wax.pct,
+	},
+	# 12-23: rules/upkeep_rules.gd
+	"upkeep": {
+		"title": "Upkeep",
+		"text": "Big armies cost gold every turn. {upkeep_rule} A soldier's worth is what its type costs to recruit, so a few knights weigh as much as many spearmen."
+			+ " It comes off the turn's income before you are paid, and it never takes more than that income: your treasury is safe and nobody deserts, but a faction whose armies cost all it earns gets nothing that turn."
+			+ " Commanders count at their price. Rulers, summoned creatures, siege engines, and the levies that defend a province do not count, and the Free Holds pay nothing."
+			+ " Your gold's tooltip and the Plan show what your armies cost this turn, with the recruits you have ordered.",
+	},
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",
@@ -649,7 +749,7 @@ const ENTRIES := {
 	},
 	"ruler_healing": {
 		"title": "Ruler healing",
-		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders do not heal on their own; only Mending Light and Feast of Victory heal them. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
+		"text": "At the end of every turn a living ruler heals a quarter of its maximum hit points, rounded up, wherever it is, even after a battle that turn: a King with 46 maximum hit points heals 12. This happens in the rulers phase, the last step of the turn after income: first Mending Light heals, then rulers heal, then successors who are due arrive. Regular units and commanders mend more slowly, and only when their army rests (see Rest); Mending Light and Feast of Victory heal them faster. In a game with magic, a fighter standing in a rival's curse (Bloodrot) heals from nothing: no rest, ruler healing, Mending Light, Hallowed Land, the Forges or Dawn Blessing.",
 	},
 	"ruler_army": {
 		"title": "The ruler's army",
@@ -1047,6 +1147,95 @@ const ENTRIES := {
 	# block. The numbers match data/paths.gd; tests/test_research.gd checks them. M4-2 adds the rules of the
 	# transformations (blood_levy, raiding_parties, forest_stride, hallowed_land, the_forges, wild_spreads,
 	# dread_lands) and M4-3 the new traits.
+	# 12-22 (docs/design-notes/tech-trees-1222.md): Research: Deep, a proposal behind a new-game switch. The numbers are DeepPathData's.
+	"deep_research": {
+		"title": "Research: Deep",
+		"text": "A new-game setting, off unless you pick it. A faction that has a deep tree researches it in place of today's path and Magic tab: 28 nodes, 4 of Common Lore and four roads of 6. A road is an Opening, two Works, an Oath, a Becoming and a Height. An Opening needs nothing; a Work needs its road's Opening; an Oath needs its Opening and one of its Works; a Becoming needs its Oath; a Height needs its Becoming and both Works. You swear one Oath: it closes the Oath, Becoming and Height of your other three roads for the rest of the game, and their Openings and Works stay open. The road you swore says who you are, and everyone is told when you swear it."
+			+ " Prices rise with depth: at Standard pace Common Lore and an Opening cost 20, a Work 35, an Oath 30, a Becoming 60 and a Height 90."
+			+ " Breadth: every road you open beyond your first adds 10 to the price of everything you research after it. These prices are for a land of 18 provinces: on a bigger land there is more to hold, so every price, the Oath track's too, is multiplied by its provinces over 18 (half again on 27)."
+			+ " Spells come with the roads: a step that teaches a spell gives it to you at once, with the mages. Research a turn is counted differently too: 5 for your capital, 1 for every 2 other provinces, 2 while your ruler ends the turn in your capital, and your faction's own source."
+			+ " Each faction's own source has its own page (Deeds and sources).",
+	},
+	"road_crown_dawn": {
+		"faction": "kingdom",
+		"title": "The Dawn Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Dawn Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Dawn Chapels: Teaches Sunlance. Sunstone Adepts can be recruited. Work, The Dawn Office: Teaches the ritual Dawn Blessing: one army heals every turn while it lasts. Work, Hospitallers: An army of yours that fought no battle this turn heals a tenth of its regular units' maximum hit points wherever it stands, on enemy land too. Oath, Oath of the Dawn: Swears the Dawn Road. Tithe of Light: your capital earns 1 gold for every province you own. Becoming, Celestial Host: Your people change: Spearmen become Sunspears, Seraphs join the roster, and your wounded heal 3 hit points a turn on your land (Hallowed Land). Height, The Noon Choir: Teaches the greater working Sunburst, and every caster of yours gains Sun Mastery.",
+	},
+	"road_crown_forge": {
+		"faction": "kingdom",
+		"title": "The Forge Road",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Iron Crown. It ends in a transformation: your people change. Its six steps, in order: Opening, Remount Stables: Knights cost 4 gold less. Work, Wardens of Law: Teaches Shield of Law. Sunstone Adepts can be recruited. Work, Siege Foundry: Siege Rams cost 8 gold (18 without this). Oath, Oath of the Forge: Swears the Forge Road. Deep Mines: every hills province you own earns 4 more gold. Becoming, Living Iron: Your people change: Knights become Iron Knights, the Iron Colossus joins the roster, and your wounded in your forts heal to full each turn (the Forges). Height, The Iron Law: Teaches the ritual Sanctum Ward and the greater working Bastion, and every caster of yours gains Law Mastery.",
+	},
+	"road_crown_writ": {
+		"faction": "kingdom",
+		"title": "The Road of Writs",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Chartered Crown. It keeps your people as they are. Its six steps, in order: Opening, Market Charters: Every plains province you own earns 2 more gold. Work, King's Highways: Your armies can move two provinces in a turn inside your own land, as with the mandate King's Roads. It costs nothing if your ruler already holds King's Roads. Work, Watch Rolls: Every fort of yours earns 3 more gold (tolls), and in a game with province defense the Watch in your provinces grows to 3 by itself (2 without this). Oath, Oath of the Writ: Swears the Road of Writs. The King's Peace: every province you own with no enemy army next to it earns 2 more gold. Becoming, The Great Charter: Your people stay as they are, and your ruler gains 3 kept power (never above 10): strength for the ruler in person, or a mandate by sacrifice. Height, Lords Lieutenant: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_crown_march": {
+		"faction": "kingdom",
+		"title": "The Road of Marches",
+		"text": "One of the Aurel Crown's four roads in a game that plays Research: Deep. Swear its Oath and you are the Marcher Crown. It keeps your people as they are. Its six steps, in order: Opening, March Wardens: A palisade costs 10 gold (30 without this). Work, Drillyard: Spearmen +3 maximum hit points. Work, Arbalests: Crossbowmen +2 attack. Oath, Oath of the March: Swears the Road of Marches. March Law: a fort you capture takes recruits the turn after, and in a game with province defense land you capture starts with a Watch of 2. Becoming, The Ring of Keeps: Your people stay as they are. A palisade of yours takes recruits as a keep does, and a keep as a citadel does. Height, The King's Own: Your fighters hit 70% of the time at base instead of 60%, as with the mandate Drilled Ranks. It costs nothing if your ruler already holds Drilled Ranks.",
+	},
+	"road_beasts_grove": {
+		"faction": "beasts",
+		"title": "The Grove Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Thorn Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Forest Stride: Your armies can move two provinces in a turn through a forest you own into another forest. Work, Snare-Singers: Teaches Briar Snare. Thornmane Shamans can be recruited. Work, The Pack Calls: Teaches the ritual Call the Pack: Thornwolves join an army of yours. Oath, Oath of the Grove: Swears the Grove Road. Bounty of the Wild: every forest province you own earns 2 more gold. Becoming, Thorn Wild: Your people change: Fangthrowers become Thornthrowers, Briarwardens join the roster, and one province you own turns to forest each turn (the Wild Spreads). Height, The Greenwrath Wakes: Teaches the greater working Wake the Greenwrath, and every caster of yours gains Wild Mastery.",
+	},
+	"road_beasts_blood": {
+		"faction": "beasts",
+		"title": "The Blood Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Blood Clans. It ends in a transformation: your people change. Its six steps, in order: Opening, Blood Levy: Your regular recruits cost a fifth less and arrive missing a fifth of their hit points. Work, Blood-Letters: Teaches Bloodbolt. Thornmane Shamans can be recruited. Work, The Rot-Gift: Teaches the ritual Bloodrot: a curse that bites an enemy army every turn. Oath, Oath of Blood: Swears the Blood Road. Red Tithe: after every battle you win you take 1 gold for every enemy fighter lost in it, as with the mandate Red Harvest. Becoming, Blood Pact: Your people change: Tuskers become Bloodtuskers, Bloodsworn join the roster, and invaders of your land have 1 less morale (Dread Lands). Height, The Moon Turns Red: Teaches the greater working Blood Moon, and every caster of yours gains Blood Mastery.",
+	},
+	"road_beasts_raid": {
+		"faction": "beasts",
+		"title": "The Raid Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Raiding Clans. It keeps your people as they are. Its six steps, in order: Opening, Raiding Parties: When your armies capture a province, you take gold equal to twice its income, once. Work, Bone Fangs: Fangthrowers +2 attack. Work, Trophy Poles: Trophies count double: 2 research for every enemy fighter lost in a battle you win against a rival, at most 10 a battle. Oath, Oath of the Raid: Swears the Raid Road. Plunder Rights: when your armies capture a province you take gold equal to three times its income (twice without this). Becoming, The Great Raid: Your people stay as they are. After each battle you win, every fighter of yours still standing heals to full, as with the mandate Feast of Victory: the raid never stops to rest. It costs nothing if your ruler already holds Feast of Victory. Height, Horn of the Hundred Clans: Every recruit costs a fifth less, as with the mandate Muster Grounds. It costs nothing if your ruler already holds Muster Grounds.",
+	},
+	"road_beasts_moot": {
+		"faction": "beasts",
+		"title": "The Moot Road",
+		"text": "One of the Thornmane Clans' four roads in a game that plays Research: Deep. Swear its Oath and you are the Moot Clans. It keeps your people as they are. Its six steps, in order: Opening, War Lodges: A palisade costs 10 gold (30 without this) and takes 1 more recruit a turn. Work, Boar Hide: Tuskers +3 maximum hit points. Work, The Gathering: War Bears cost 6 gold less. Oath, Oath of the Moot: Swears the Moot Road. Hearth-Right: your capital earns 1 gold for every province you own. Becoming, The High Moot: Your people stay as they are. Your side never breaks while one of your commanders in the battle stands, as with the mandate Iron Discipline. It costs nothing if your ruler already holds Iron Discipline. Height, The Hundred Banners: Commanders cost half, and every keep and citadel of yours takes 2 more recruits a turn.",
+	},
+	"road_wake_kept": {
+		"faction": "candlewake",
+		"title": "The Kept Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Golden Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, Sitting Up Early: The Wake-Line comes 1 turn sooner. Work, The Sealing: Teaches Wax Skin. Chandler's Apprentices can be recruited. Work, The Calling-Up: Teaches the ritual Raise the Snuffed: wax dead fight for you a few turns. Oath, Oath of the Kept: Swears the Kept Road. Meadow Wake: your Wake pays 1 gold where it cost 1, and the Wake-Line comes 1 turn sooner. Becoming, Golden Wake: Your people change: Wickwardens become Combwardens, Amber Saints join the roster, and the dead rise from the Wake-Line too (the Long Sleep). Height, Candlemass: Teaches the greater working Candlemass, and every caster of yours gains Wax Mastery.",
+	},
+	"road_wake_snuffed": {
+		"faction": "candlewake",
+		"title": "The Snuffed Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Red Wake. It ends in a transformation: your people change. Its six steps, in order: Opening, The Drawing: Teaches Draw the Warmth. Chandler's Apprentices can be recruited. Work, Hungry Gleaners: Gleaners +2 attack. Work, The Kindling Rite: Teaches the ritual Kindle: one army gains 1 flame at once. Oath, Oath of the Snuffed: Swears the Snuffed Road. Pyre Roads: a win in your own Wake gives +2 flame instead of +1. Becoming, Red Wake: Your people change: Gleaners become Red Gleaners, Pyre-Walkers join the roster, your flame burns to 4, and every Harvest raises one more (the Swelling). Height, Bonfire Night: Teaches the greater working Bonfire Night, and every caster of yours gains Wick Mastery.",
+	},
+	"road_wake_procession": {
+		"faction": "candlewake",
+		"title": "The Procession Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Long Procession. It keeps your people as they are. Its six steps, in order: Opening, Lych-Ways: In Deep Wake the dead rise every 3 turns (every 5 without this). Work, Thicker Tallow: Wickwardens +3 maximum hit points. Work, Grave-Gleaning: Every Harvest raises one more. Oath, Oath of the Procession: Swears the Procession Road. Death-Duty: Wickwardens cost 5 gold, as with the mandate Tallow Levy. It costs nothing if your ruler already holds Tallow Levy. Becoming, The Long Procession: Your people stay as they are. Candlebeasts can be poured on the Wake-Line too, not only in Deep Wake. Height, Nothing Wasted: Armies you raise from now on, and your recruits, start at flame 2, as with the mandate Kindling. It costs nothing if your ruler already holds Kindling.",
+	},
+	"road_wake_lamp": {
+		"faction": "candlewake",
+		"title": "The Lamp Road",
+		"text": "One of the Candlewake's four roads in a game that plays Research: Deep. Swear its Oath and you are the Lamplit. It keeps your people as they are. Its six steps, in order: Opening, Lamp-Posts: In a game with forts, a province you capture is a harbour for your armies for the 2 turns after you take it. Work, Brighter Flare: A Hundred-Wick's Flare deals 1 more damage to each enemy it burns. Work, Wick-Trimmers: An army led by a commander of yours keeps its flame on a turn without a battle, wherever it stands. Oath, Oath of the Lamp: Swears the Lamp Road. The Lit Way: your armies can move two provinces in a turn inside your own land. Becoming, The Beacon Chain: Your people stay as they are. Every province next to a fort of yours is a harbour. Height, The Noon That Never Ended: On your own land your flames never fall: every province you own is a harbour.",
+	},
+	"deeds_kingdom": {
+		"faction": "kingdom",
+		"title": "Deeds and sources: the Aurel Crown",
+		"text": "In a game that plays Research: Deep, the Aurel Crown's own source of research is Scriptoria: 1 for every keep and citadel it holds. On a deep tree the Crown's gold for land tapers: Market Charters, Deep Mines and the King's Peace pay in full in the first four provinces they count and half in each one after, and Tithe of Light counts the first six provinces in full and the rest as half. In a game that plays Research: Two tracks, Scriptoria pay nothing and its deeds earn Fealty, which is banked: 2 for a province it took, once it has held it 3 turns; 3 for a palisade it finishes and 4 for a keep; 2 for a battle it wins defending; 1 every second turn while it holds its capital. While a rival holds more land, its deeds count double. Its Oath, Becoming and Height cost 10, 14 and 30 Fealty at Standard pace.",
+	},
+	"deeds_beasts": {
+		"faction": "beasts",
+		"title": "Deeds and sources: the Thornmane Clans",
+		"text": "In a game that plays Research: Deep, the Thornmane Clans' own source of research is Trophies: 1 research for every enemy fighter lost in a battle they win against a rival, at most 5 a battle, and 10 for a rival's fort they take. In a game that plays Research: Two tracks, Trophies pay nothing and their deeds earn Glory: 3 for a battle won against a rival; 1 for a Free Hold beaten, until turn 10; 1 for a province their armies take; 5 for a rival's fort; 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. Glory cannot be hoarded: what is earned above the price of the next step is lost. Their Oath, Becoming and Height cost 6, 10 and 30 Glory at Standard pace.",
+	},
+	"deeds_candlewake": {
+		"faction": "candlewake",
+		"title": "Deeds and sources: the Candlewake",
+		"text": "In a game that plays Research: Deep, the Candlewake's own source of research is the Dead Remember: 1 for every province of theirs in Deep Wake. In a game that plays Research: Two tracks, it pays nothing and their number is Remembrance, a tide that is never spent: 1 for every province of theirs on the Wake-Line and 3 for every one in Deep Wake, the capital aside, as they stand, added to what their deeds have left: 2 for a battle won by an army at its flame's cap, 1 on a turn their dead rise, and 1 every second turn while they hold their capital. While a rival holds more land, their deeds count double. A step is taken while Remembrance stands at its mark: 10, 24 and 54 at Standard pace.",
+	},
+	"oath_track": {
+		"title": "Research: Two tracks",
+		"text": "A new-game setting, off unless you pick it. It plays the deep research trees with one change: the Oath, the Becoming and the Height of a road are not bought with research. They are paid in a second number your faction earns by deeds, by playing as that faction plays. Research buys everything else. An Oath needs only its road's Opening there, and one Oath still closes the far half of your other three roads. You choose an Oath-track step as you choose research, and both go on side by side; when the number covers the step's price it is taken, and the next step of your road becomes the one you save toward."
+			+ " Each faction's number, its deeds and its prices have their own page (Deeds and sources). A faction without such a number yet buys its whole deep tree with research in the same game.",
+	},
 	"research": {
 		"title": "Research",
 		"text": "In a game with paths, every faction researches one node of its path at a time. Research points come from land: 5 a turn for your capital and 1 for every other province you own. They go into one pool, and when the pool holds the cost of your research target, the node is done and its effects start. You choose the target with a research order, and it stays until the node is done or you change it. Switching costs nothing and spare points are never lost. Every node shows how many turns it would take before you pick it. In a game with magic the same pool also pays for the arcana, your faction's spells and mastery (the Magic tab), and once nothing at all is left to research, research is sold for gold.",
@@ -1192,11 +1381,11 @@ const ENTRIES := {
 	},
 	"hallowed_land": {
 		"title": "Hallowed Land",
-		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn). Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
+		"text": "The province rule of the Celestial Host. At the end of every turn, in the research phase, each of your wounded units and commanders in a province you own heals 3 hit points, up to its maximum (6 with Hymn of Dawn), whether its army marched, fought or rested, and on top of what rest mends. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the province; the turn report says who healed where. Not where a rival's curse lies.",
 	},
 	"the_forges": {
 		"title": "The Forges",
-		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
+		"text": "The province rule of Living Iron. At the end of every turn, in the research phase, each of your wounded units and commanders in a province with a fort that you own heals to full in one turn, even after a march or a battle, where rest alone takes several. The forts are Crownkeep, Stonegate, Blackwood and Fangridge. Rulers heal on their own and are skipped. An army that will heal shows it in its tooltip, if it ends the turn there and you still hold the fort. Not where a rival's curse lies; a fort Bastion raised counts like any other.",
 	},
 	"wild_spreads": {
 		"title": "The Wild Spreads",
@@ -1563,6 +1752,8 @@ static var shown_map: String = ""
 ## 12-22: the harvest design (DeadData id) of the game the screens show, "" for the game as it ships: its codex pages and Harvest's
 ## words follow it. GameScreen sets it with shown_factions. Display only.
 static var shown_harvest: String = ""
+## The upkeep rule of the game the screens show (UpkeepRules), a new game's outside one. Display only.
+static var shown_upkeep: String = UpkeepRules.DEFAULT
 
 ## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
 ## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
@@ -1570,6 +1761,10 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 
 
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
+## 12-22: whether the game the screens show plays with hired commanders (GameScreen sets it with shown_factions). Display only.
+static var shown_officers: bool = false
+
+
 static func text(id: String) -> String:
 	return text_for(id, shown_factions, shown_map)
 
@@ -1647,9 +1842,20 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	t = paced(t, PaceData.shown)  # 12-22: research costs and recruit limits as the shown game's pace has them
 	if id == "pace":
 		t = pace_text(t, PaceData.shown)
+	if id == "upkeep":  # 12-23: this game's own numbers
+		if shown_upkeep.is_empty():
+			return "Armies cost nothing to keep in this game. Upkeep is a rule on trial: with \"Upkeep: on\" picked on the New game screen, big armies cost gold every turn."
+		t = t.replace("{upkeep_rule}", UpkeepRules.rule_text(shown_upkeep))
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
+	if shown_officers:  # 12-22: in a game with hired commanders the old commanders' prices are the tuned ones
+		for kind in OfficerData.OLD_COSTS:
+			for row in FactionData.rows():
+				if String(row.commander.id) == kind:
+					var was := int(row.commander.cost)
+					var now := int(OfficerData.OLD_COSTS[kind])
+					t = t.replace("%s %d" % [row.commander.name, was - was / 5], "%s %d" % [row.commander.name, now - now / 5])
 	var default_map := MapRegistry.resolve(map_id) == MapRegistry.DEFAULT
 	if (factions.is_empty() and default_map) or not t.contains(FORTS_PHRASE):
 		return t

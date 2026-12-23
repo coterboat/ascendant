@@ -515,6 +515,8 @@ func _fuel_for(here: String, armies: Array, claimed: Dictionary) -> Dictionary:
 	for n in ai._nbrs.get(here, []):
 		if claimed.has(n) or not ai._holds.has(n) or not ai._foes_at(n).is_empty():
 			continue
+		if DefenseRules.no_spoils and DefenseData.is_levy(ai._holds[n].id):
+			continue  # the diagnosis switch: a levy is no fuel
 		var rate: float = ai._hold_rate(armies, n)
 		if rate < ai._risk(float(AIPlayer.HOLD_ATTACK_RATE[ai._level])):
 			continue
@@ -794,7 +796,7 @@ func capture_bonus(p: Province) -> float:
 	if not on or p == null:
 		return 0.0
 	var out := 0.0
-	if ai._holds.has(p.id):
+	if ai._holds.has(p.id) and not (DefenseRules.no_spoils and DefenseData.is_levy(ai._holds[p.id].id)):
 		out += FUEL_WORTH
 	if not own_scar(p.id).is_empty():
 		out += RELIGHT_WORTH

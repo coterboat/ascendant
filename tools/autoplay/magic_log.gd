@@ -239,16 +239,26 @@ static func hp_ledger(prev: GameState, state: GameState, events: Array, tally: D
 			"ruler_healed":
 				if not armies.is_empty():
 					_add(net, String(armies[0]), int(n.get("healed", 0)))
+			"mended":  # 12-23: MendRules
+				for h in n.get("healed", []):
+					_add(net, String(h.get("army", "")), int(h.get("after", 0)) - int(h.get("before", 0)))
 			"path_healed":
 				for h in n.get("healed", []):
 					_add(net, String(h.get("army", "")), int(h.get("after", 0)) - int(h.get("before", 0)))
 			"blessing_healed":
+				_add(net, String(n.get("army", "")), int(n.get("total", 0)))
+			"hold_mended", "host_grew":  # 12-22, 12-23 (NeutralRules): a neutral garrison mended, or a restless host gained a fighter
+				if not armies.is_empty():
+					_add(net, String(armies[0]), int(n.get("hp", 0)))
+			"landmark_rested":  # 12-23 (NeutralRules): an army whole again on a landmark that speaks to its people
 				_add(net, String(n.get("army", "")), int(n.get("total", 0)))
 			"curse_bit":
 				for t in n.get("taken", []):
 					_add(net, String(t.get("army", "")), int(t.get("to", 0)) - int(t.get("from", 0)))
 			"blood_paid":
 				_add(net, String(n.get("army", "")), -int(n.get("hp", 0)))
+			"commander_tended":  # 12-22: Baggage Train or Lick Wounds healed an army (OfficerRules.tend)
+				_add(net, String(n.get("army", "")), int(n.get("hp", 0)))
 			"guttered":  # CW-6: an army at flame 0 lost hit points in the Wick step (WickRules.gutter_event)
 				_add(net, String(n.get("army", "")), -int(n.get("hp", 0)))
 	for a in state.armies:

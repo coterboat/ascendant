@@ -54,8 +54,11 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 				bits.append("%s %d" % [m.name, int(m.value)])
 			note = " + ".join(bits)
 		lines.append(_line("Income from %s" % _province_name(state, pid), income.by_province[pid], note))
+	_upkeep_line(lines, state, faction_id, income)
 	var desc := "%s Gold next turn assumes you recruit nothing and no provinces change hands. %s" % [
 		Faction.describe("gold"), RulesCodex.text("income")]
+	if UpkeepRules.on(state):
+		desc = "%s %s" % [UpkeepRules.line(state, faction_id, 0, UpkeepRules.dearest(state, faction_id, f.unit_types)), desc]
 	if state.sieges:  # M3c: cut-off and besieged provinces, on both sides
 		for part in [TurnResolver.income_modifiers_text(state, faction_id, income, "is now"), TurnResolver.siege_income_text(state, faction_id, income)]:
 			if not String(part).is_empty():
@@ -63,6 +66,13 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 	elif not income.modifiers.is_empty():
 		desc += " %s" % TurnResolver.income_modifiers_text(state, faction_id, income, "is now")
 	return _make("Gold of %s" % f.faction_name, desc, lines, "Gold next turn (before recruits)", f.gold + income.total)
+
+
+## 12-23: what the armies cost, as a line of its own.
+static func _upkeep_line(lines: Array, state: GameState, faction_id: String, inc: Dictionary) -> void:
+	var paid := int(inc.modifiers.get(UpkeepRules.KEY, 0))
+	if paid < 0:
+		lines.append(_line("Upkeep", paid, "%d %s, %d of it free" % [UpkeepRules.size(state, faction_id), "gold of soldiers" if UpkeepRules.by_worth(state) else "fighters", UpkeepRules.allowance(state, faction_id)]))
 
 
 ## The one-sentence rule behind an income modifier (RulerRules.province_income_parts' "key").
@@ -357,6 +367,7 @@ static func income(state: GameState, faction_id: String, ruler_at: Dictionary = 
 		for m in parts.mods:
 			bits.append("%s %d" % [m.name, int(m.value)])
 		lines.append(_line(_province_name(state, pid), int(inc.by_province[pid]), " + ".join(bits)))
+	_upkeep_line(lines, state, faction_id, inc)
 	var desc := "%s This assumes no provinces change hands." % RulesCodex.text("income")
 	if state.sieges:  # M3c: cut-off and besieged provinces, on both sides
 		for part in [TurnResolver.income_modifiers_text(state, faction_id, inc, "ends the turn"), TurnResolver.siege_income_text(state, faction_id, inc)]:
@@ -586,7 +597,7 @@ static func recruit_limit(state: GameState, province_id: String, faction_id: Str
 		if o is RecruitOrder and not o.is_with_ruler() and f != null \
 				and SiegeRules.recruit_place(state, f, TurnResolver.recruit_at(state, f, o)) == p.id:
 			ordered += 1
-	var limit := SiegeRules.recruit_limit(p.fort_level, state.pace)
+	var limit := SiegeRules.recruit_limit_for(state, p.owner, p.fort_level)
 	var desc := "%s takes %d recruits a turn (%s). Ordered: %d. Troops, commanders and siege engines all count. %s" % [p.name, limit,
 		SiegeRules.level_word(p.fort_level), ordered, RulesCodex.text("recruit_at_forts")]
 	var out := _coded(_make("Recruits at %s" % p.name, desc, [_line(SiegeRules.level_name(p.fort_level), limit, "recruits a turn")],

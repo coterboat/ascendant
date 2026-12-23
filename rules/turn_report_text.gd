@@ -232,7 +232,7 @@ static func army_name(state: GameState, army_id: String, owner: String = "", rul
 	if army_id.begins_with(IndependentData.ARMY_PREFIX):  # IND-1: "the Highcrag Hillguard", named for its province
 		var p: Province = state.find_province(army_id.trim_prefix(IndependentData.ARMY_PREFIX)) if state != null else null
 		if p != null:
-			return "the %s %s" % [p.name, IndependentData.garrison_kind(p.terrain)]
+			return "the %s %s" % [p.name, NeutralRules.garrison_name(p)]  # 12-22: by its kind of holder ("the Stonegate Hearth Town")
 		return "the %s garrison" % _possessive(_faction_name(state, IndependentData.FACTION_ID, side_name))  # #322: with no map to name it by
 	var fid := owner
 	if fid.is_empty():
@@ -1075,6 +1075,9 @@ static func _battle_extras(e: Dictionary, winner: String, sides: Dictionary, rea
 		out.append("%s: the %s %s healed to full (+%d hp)." % [RulerRules.mandate_name(RulerRules.FEAST_OF_VICTORY),
 			RulerRules._possessive(String(feast.get("name", ""))), "only surviving fighter" if n == 1 else "%d surviving fighters" % n,
 			int(feast.get("healed", 0))])
+	var fed := MendRules.fed_text(e)  # 12-23
+	if not fed.is_empty():
+		out.append(fed)
 	var harvest: Dictionary = report.get("red_harvest", {})
 	if not harvest.is_empty():
 		var lost := int(harvest.get("fighters", 0))
@@ -1118,6 +1121,8 @@ static func _captured_line(e: Dictionary, ctx: Dictionary) -> String:
 			text = "%s fell to %s: %s marched in unopposed (it was neutral)." % [place, fname, who]
 		"undefended_enemy":
 			text = _fell_text(place, pid, fname, previous, who, ctx)
+		"held_a_turn":  # design B of province defense
+			text = "%s fell to %s: %s held it for a turn after beating its levy." % [place, fname, who]
 		_:
 			return ""
 	var income := int(e.get("numbers", {}).get("income", 0))
@@ -1362,7 +1367,7 @@ static func _recruited_line(e: Dictionary, ctx: Dictionary) -> String:
 	var id := String(armies[0])
 	var plural := _plural_word(unit) or many.size() > 1
 	var f := s.find_faction(fid)
-	var is_commander := many.size() <= 1 and f != null and f.commander_type != null and f.commander_type.name == unit
+	var is_commander := many.size() <= 1 and OfficerRules.kinds(f).any(func(kind): return kind.name == unit)  # 12-22: hired commanders' kinds
 	if bool(numbers.get("new_army", false)):
 		text += " %s formed a new army, %s." % ["They" if plural else "It", _name(id, ctx)]
 	elif is_commander:
@@ -1430,7 +1435,10 @@ static func _unit_type_by_name(s: GameState, fid: String, unit_name: String) -> 
 	for ut in f.unit_types:
 		if ut.name == unit_name:
 			return ut
-	return f.commander_type if f.commander_type != null and f.commander_type.name == unit_name else null
+	for kind in OfficerRules.kinds(f):  # 12-22: hired commanders' kinds
+		if kind.name == unit_name:
+			return kind
+	return null
 
 
 # --- names ----------------------------------------------------------------------------------------

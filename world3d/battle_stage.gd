@@ -271,7 +271,7 @@ func build_now() -> void:
 		_proj_mm[kind] = mi
 	sfx = SpellFx.new() ## M5-9: three more draw calls for every spell of the battle (rings, sprites, beams)
 	sfx.flash = _flash
-	sfx.bind_ground((wv.gmat as ShaderMaterial).get_shader_parameter("height_tex"), Terrain3D.ORIGIN, Terrain3D.EXTENT) ## M5-9: decals lie on the land
+	sfx.bind_ground((wv.gmat as ShaderMaterial).get_shader_parameter("height_tex"), Terrain3D.ORIGIN, wv.terrain.extent) ## M5-9: decals lie on the land
 	sfx.rung = SpellPlan.rung_of(quality, RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	wv.add_child(sfx)
 	_fit_viewport()

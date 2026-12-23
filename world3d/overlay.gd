@@ -90,7 +90,7 @@ func _describe(s: GameState, a: Army) -> String:
 		parts.append("%d %s" % [counts[k], k])
 	var lead := ""
 	if a.commander != null:
-		lead = ", led by " + a.commander.type.name
+		lead = ", led by " + (OfficerRules.full_name(a.commander) if not a.commander.given_name.is_empty() else a.commander.type.name)  # 12-22: by name, when it has one
 	elif a.ruler != null:
 		lead = ", the ruler " + a.ruler.type.name
 	var pname: String = s.find_province(a.location).name if s.find_province(a.location) != null else a.location

@@ -15,7 +15,7 @@ extends RefCounted
 ## THE SCHEDULE. build() turns the log into a fixed list of beats with times in seconds at 1x (§4.1). The
 ## same log always gives the same beats and times (nothing depends on the frame rate, the view or its
 ## settings); 2x and 4x only run the clock faster. A round is:
-##   round_start  0.4 s       the banner ("Round 3 of at most 8")
+##   round_start  0.4 s       the banner ("Round 3")
 ##   casts        M5-7: the round's cast events in log order, cast k at k x min(CAST_STAGGER, CAST_SPAN / C), then
 ##                CAST_HOLD; only in a round with a cast (a game with magic)
 ##   attacks      the round's attacks in BattleTimeline.display_order (round-robin across sides). Attack k
@@ -234,7 +234,7 @@ func _build() -> void:
 			next_rs = tail_from
 		var rb := _beat("round_start", t, BANNER, rs, n)
 		var cap := int(_log.get("round_cap", 8))
-		rb.data = {"round_cap": cap, "banner": "Round %d of at most %d" % [n, cap]}
+		rb.data = {"round_cap": cap, "banner": "Round %d" % n}  # playtest note 3 (12-22): "it just needs to say round X"; the cap has its own caption when a battle runs to it
 		pending.append(rb)
 		_round_times.append({"round": n, "t": t})
 		t += BANNER

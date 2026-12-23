@@ -12,6 +12,8 @@
 # ASCENDANT_MAP=new plays every game on a new land made from its seed; ASCENDANT_LAND=1 plays games of three with the win by land.
 # ASCENDANT_PACE: the pace the games play (data/pace.gd: quick, standard, long). Unset, the bench plays the new game screen's default
 # (standard); ASCENDANT_PACE=quick replays every bench row from before paces (12-22 and earlier).
+# 12-22: ASCENDANT_NEUTRALS=varied|shuffled plays every game with that set of neutral holders (NeutralData); ASCENDANT_MAP3=highnoon
+# plays the games of three on that map instead of Noonfork. tools/autoplay/prize_stats.py reads when the prize provinces fell.
 # Each slice is its own process writing its own file, so a run can be stopped and resumed (finished slices are skipped) and the
 # reports (OUTDIR/three_way.md, OUTDIR/pairs.md, OUTDIR/diag.md) do not depend on how the slices were scheduled.
 set -u

@@ -25,6 +25,7 @@ signal finished
 const WIDTH := 680.0
 const ART_PX := 132.0
 const PORTRAIT_SIZE := Vector2(120, 160)
+const NODE_ART_SIZE := Vector2(208, 132)
 const DIM := 0.45
 ## A key pressed just before a panel came up (Space skipping the playback) is not its Continue.
 const KEY_GUARD_MS := 250
@@ -163,6 +164,14 @@ func _show_current() -> void:
 
 ## The picture: the portrait the panel names (a new unit, a ruler), otherwise the event's painted medallion.
 func _art(it: Dictionary) -> Control:
+	var node := String(it.get("node", ""))
+	if not node.is_empty():  # an Oath or a transformation: the picture its card wears on the research screen
+		var art := PathArt.pick(node, String(it.get("faction", "")))
+		if art.texture != null:
+			return PathArt.rect(art.texture, NODE_ART_SIZE, String(art.kind) == "unit")
+	var own_picture := Art.texture(String(it.get("picture", ""))) if not String(it.get("picture", "")).is_empty() else null
+	if own_picture != null:  # the event's own painting (a landmark)
+		return PathArt.rect(own_picture, NODE_ART_SIZE)
 	var portrait: Dictionary = it.get("portrait", {})
 	if portrait.has("unit"):
 		return Art.portrait_card(String(portrait.unit), PORTRAIT_SIZE, String(portrait.get("faction", "")))

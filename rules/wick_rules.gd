@@ -54,7 +54,7 @@ static func in_play(state: GameState) -> bool:
 static func start_flame(state: GameState, faction_id: String) -> int:
 	var out := int(FactionData.row(faction_id).get("wick", {}).get("start", 1))
 	if state != null:
-		for mid in RulerRules.mandates(state, faction_id):
+		for mid in RulerRules.mandates_in_force(state, faction_id):
 			out = maxi(out, int(RulerRules.mandate_data(mid).get("start_flame", 0)))
 	return mini(out, base_cap(faction_id))
 
@@ -64,7 +64,7 @@ static func start_flame(state: GameState, faction_id: String) -> int:
 static func start_words(state: GameState, faction_id: String) -> String:
 	var flame := start_flame(state, faction_id)
 	if state != null:
-		for mid in RulerRules.mandates(state, faction_id):
+		for mid in RulerRules.mandates_in_force(state, faction_id):
 			if int(RulerRules.mandate_data(mid).get("start_flame", 0)) == flame:
 				return "flame %d (%s)" % [flame, RulerRules.mandate_name(mid)]
 	return "flame %d" % flame
@@ -194,8 +194,8 @@ static func wick_step(state: GameState, events: Array, start: GameState = null) 
 		var raised := start != null and before == null
 		var won: bool = facts.won.has(a.id)
 		var pyre := won and start != null and Array(facts.won_at.get(a.id, [])).any(func(pid): return pyre_road(start, a.owner, String(pid)))
-		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location)
-		var floor := int(floors.get("%s|%s" % [a.owner, a.location], 0))
+		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location) or OfficerRules.keeps_vigil(a) or DeepResearch.army_sheltered(state, a)  # 12-23: the Vigil-Keeper
+		var floor := maxi(int(floors.get("%s|%s" % [a.owner, a.location], 0)), OfficerRules.flame_floor(a))  # 12-22: Trimmed Wick
 		var step := flame_step(state, a.owner, a.flame, won, pyre, sheltered, raised, floor)
 		var why := String(step.why)
 		a.flame = int(step.flame)
@@ -232,10 +232,12 @@ static func battle_facts(events: Array) -> Dictionary:
 			kindled[String(e.numbers.kindled.get("army", ""))] = true
 		if not BATTLE_TYPES.has(String(e.get("type", ""))):
 			continue
+		if DefenseRules.no_spoils and bool(e.get("numbers", {}).get("levy", {}).get("alone", false)):
+			continue  # the diagnosis switch: beating a lone levy is no battle to feed a flame
 		var destroyed: Array = e.get("numbers", {}).get("destroyed", [])
 		for aid in e.get("armies", []):
 			fought[String(aid)] = true
-			if not destroyed.has(aid):
+			if not destroyed.has(aid) and not bool(e.get("numbers", {}).get("no_spoils", false)):  # 12-23: a host with no spoils is no win
 				won[String(aid)] = true
 				if String(e.type) == "battle" and not Array(e.get("provinces", [])).is_empty():
 					var at: Array = won_at.get(String(aid), [])
@@ -251,6 +253,8 @@ static func harbour(state: GameState, faction_id: String, province_id: String) -
 	if p == null:
 		return false
 	if p.owner == faction_id and (p.has_fort or p.fort_level > 0):
+		return true
+	if DeepResearch.harbour(state, faction_id, province_id):  # 12-22 (Research: Deep): the Lamp Road's harbours
 		return true
 	return MarkRules.harbour(state, faction_id, province_id)
 
@@ -293,7 +297,7 @@ static func harvest(state: GameState, kind: String, province_ids: Array, sides: 
 	if not ruler_fought:
 		return
 	for e in events:
-		if String(e.get("type", "")) == "harvest" and Array(e.get("factions", [])).has(winner):
+		if String(e.get("type", "")) == "harvest" and Array(e.get("factions", [])).has(winner) and not Dictionary(e.get("numbers", {})).has("left"):
 			return  # once a turn (a fort's chain of battles counts once)
 	var beat_player := false
 	for fid in sides:
@@ -355,8 +359,12 @@ static func flame_text(state: GameState, army: Army) -> String:
 		line += " It drops to %d if it doesn't win, even in a harbour; idle outside a harbour, to %d." % [
 			next_flame(state, army.owner, army.flame, false, false, true, false), next_flame(state, army.owner, army.flame, false, false, false, false)]
 	elif army.flame > 0:
-		line += " If it doesn't win this turn and isn't in a harbour, it drops to %d." % next_flame(state, army.owner, army.flame, false, false,
-			false, false)
+		var trim := OfficerRules.flame_floor(army)  # 12-22: Trimmed Wick holds it
+		var idle_to := next_flame(state, army.owner, army.flame, false, false, false, false, trim)
+		if trim > 0 and idle_to >= army.flame:
+			line += " %s's Trimmed Wick holds it at %d: it never gutters." % [OfficerRules.short_name(army.commander), idle_to]
+		else:
+			line += " If it doesn't win this turn and isn't in a harbour, it drops to %d." % idle_to
 	return line
 
 
@@ -372,8 +380,8 @@ static func forecast_line(state: GameState, army: Army, destination: String = ""
 	var pyre := pyre_road(state, army.owner, where)  # CW-4: the orders' state is the land as the battles begin
 	var won := next_flame(state, army.owner, flame, true, pyre, false, false)
 	var plain := next_flame(state, army.owner, flame, true, false, false, false)
-	var sheltered := harbour(state, army.owner, where)
-	var idle := next_flame(state, army.owner, flame, false, false, sheltered, false)
+	var sheltered := harbour(state, army.owner, where) or DeepResearch.army_sheltered(state, army)
+	var idle := next_flame(state, army.owner, flame, false, false, sheltered, false, OfficerRules.flame_floor(army))  # 12-22: Trimmed Wick
 	var now := str(army.flame) if kindled < 0 else "%d, %d after Kindle" % [army.flame, kindled]
 	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour).%s" % [RulerRules._cap(name), now, won,
 		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "is" if sheltered else "is not",

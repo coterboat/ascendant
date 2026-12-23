@@ -101,6 +101,8 @@ static func node_data(node_id: String) -> Dictionary:
 					var copy: Dictionary = n.duplicate(true)
 					copy["faction"] = fid
 					_nodes_by_id[n.id] = copy
+	if not _nodes_by_id.has(node_id) and DeepResearch.is_node(node_id):  # 12-22: the deep trees' nodes (DeepPathData)
+		return DeepResearch.node(node_id)
 	return _nodes_by_id.get(node_id, {})
 
 
@@ -122,8 +124,24 @@ static func node_name(node_id: String) -> String:
 ## What `node_id` costs in research at `pace` (GameState.pace; PaceData prices a node by its kind, and "" is Quick, the node's own
 ## "cost"). A rule passes the pace of the state it resolves; a screen with no state at hand passes PaceData.shown.
 static func node_cost(node_id: String, pace: String = "") -> int:
+	if DeepResearch.is_node(node_id):
+		return DeepResearch.list_price(node_id, pace)  # 12-22: a deep node's list price; price() adds Breadth
 	var n := node_data(node_id)
 	return PaceData.research_cost(pace, PaceData.research_key(n), int(n.get("cost", 0)))
+
+
+## What `faction_id` pays for `node_id` in this game now: node_cost at the game's pace, and for a deep node Breadth on top
+## (DeepResearch.price). Rules and forecasts that know the faction read this.
+static func price(state: GameState, faction_id: String, node_id: String) -> int:
+	if DeepResearch.is_node(node_id) and DeepResearch.is_deep(state, faction_id):
+		return DeepResearch.price(state, faction_id, node_id)
+	return node_cost(node_id, state.pace if state != null else "")
+
+
+## The nodes `faction_id` researches in this game, in the panel's order: its deep tree in a game that plays one
+## (DeepResearch.is_deep), else node_ids.
+static func nodes_for(state: GameState, faction_id: String) -> Array:
+	return DeepResearch.node_ids(faction_id) if DeepResearch.is_deep(state, faction_id) else node_ids(faction_id)
 
 
 static func node_kind(node_id: String) -> String:
@@ -135,6 +153,8 @@ static func node_kind(node_id: String) -> String:
 static func kind_name(node_id: String) -> String:
 	if is_arcana(node_id):
 		return String(MagicData.KIND_NAMES.get(String(node_data(node_id).get("tier", "")), ""))
+	if DeepResearch.is_node(node_id):
+		return DeepResearch.step_name(node_id)
 	return String(PathData.KIND_NAMES.get(node_kind(node_id), ""))
 
 
@@ -297,6 +317,8 @@ static func all_complete(state: GameState, faction_id: String) -> bool:
 		return false
 	if not MagicRules.has_magic(state):
 		return true
+	if DeepResearch.is_deep(state, faction_id):
+		return true  # 12-22: on a deep tree the arcana come with the roads
 	for nid in arcana_ids(faction_id):
 		var st := String(node_state(state, faction_id, nid).state)
 		if st != RESEARCHED and st != CLOSED:
@@ -308,7 +330,9 @@ static func all_complete(state: GameState, faction_id: String) -> bool:
 static func path_complete(state: GameState, faction_id: String) -> bool:
 	if not has_paths(state) or path_data(faction_id).is_empty():
 		return false
-	for nid in node_ids(faction_id):
+	for nid in nodes_for(state, faction_id):
+		if DeepResearch.paid_by_deeds(state, faction_id, nid):
+			continue  # 12-23: research buys none of the Oath track there
 		var st := String(node_state(state, faction_id, nid).state)
 		if st != RESEARCHED and st != CLOSED:
 			return false
@@ -348,12 +372,30 @@ static func research_rate(state: GameState, faction_id: String) -> Dictionary:
 			"note": "%d research for each province you own besides the capital" % per},
 	]
 	var rate := cap_value + others * per
+	if DeepResearch.is_deep(state, faction_id):  # 12-22: the deep economy: land at half weight, the faction's own source, court
+		parts = DeepResearch.research_parts(state, faction_id)
+		rate = 0
+		var bits := []
+		for part in parts:
+			rate += int(part.value)
+			if int(part.value) > 0:
+				bits.append("%s %d" % [String(part.name), int(part.value)])
+		var listed := ", ".join(bits) if not bits.is_empty() else "nothing"
+		return {"rate": rate, "capital_held": held, "capital_name": cap_name, "others": others, "parts": parts,
+			"text": "Research %d a turn: %s" % [rate, listed], "short": listed, "gained_short": listed}
 	var provinces := _count(others, "other province", "other provinces")
 	var gained_short := "%s %d, %s %d" % [cap_name, cap_value, provinces, others * per]
 	var text := "Research %d a turn: %s %d (your capital%s)" % [rate, cap_name, cap_value, "" if held else ", not held"]
 	var short := "%s %d" % [cap_name, cap_value]
 	if others * per > 0:
 		text += " and %d from %s" % [others * per, provinces]
+		short = gained_short
+	var noon := NeutralRules.research_part(state, faction_id)  # 12-22: the Noonmarks it holds (none in a game as it ships)
+	if not noon.is_empty():
+		parts.append(noon)
+		rate += int(noon.value)
+		text = "Research %d a turn%s and %d from %s" % [rate, text.substr(text.find(":")), int(noon.value), String(noon.name)]
+		gained_short += ", %s %d" % [String(noon.name), int(noon.value)]
 		short = gained_short
 	return {"rate": rate, "capital_held": held, "capital_name": cap_name, "others": others, "parts": parts,
 		"text": text, "short": short, "gained_short": gained_short}
@@ -386,6 +428,13 @@ static func node_state(state: GameState, faction_id: String, node_id: String) ->
 		return _st(CLOSED, "unknown_node", "'%s' is not something to research in this game." % node_id)
 	if is_arcana(node_id) and not MagicRules.has_magic(state):  # M5-5: the arcana are magic's research
 		return _st(CLOSED, "no_magic", "%s is magic, and this game is played without magic. Tick Magic when you set up a new game to play with it." % node_name(node_id))
+	if DeepResearch.is_deep(state, faction_id) and String(n.faction) == faction_id:  # 12-22: a deep tree's own rules
+		if DeepResearch.is_node(node_id):
+			return DeepResearch.node_state(state, faction_id, node_id)
+		if not has_node(state, faction_id, node_id):
+			return DeepResearch.legacy_state(state, faction_id, node_id)  # today's nodes come with the deep ones there
+	elif DeepResearch.is_node(node_id) and String(n.faction) == faction_id:
+		return _st(CLOSED, "not_deep", "%s belongs to the deep research tree, and this game plays without it. Pick Research: Deep when you set up a new game." % node_name(node_id))
 	if String(n.faction) != faction_id:
 		return _st(CLOSED, "foreign_node", "%s is on the path of the %s, not of the %s." % [_cap(node_ref(node_id)),
 			_faction_name(state, String(n.faction)), f.faction_name])
@@ -408,7 +457,7 @@ static func node_state(state: GameState, faction_id: String, node_id: String) ->
 	if not missing.is_empty():
 		var first := String(missing[0])
 		return _st(NEEDS, "needs_prerequisite", "%s needs %s first. %s costs %d research; you have %d and gain %d a turn." % [
-			_cap(node_ref(node_id)), node_ref(first), _cap(node_ref(first)), node_cost(first, state.pace), f.research_points,
+			_cap(node_ref(node_id)), node_ref(first), _cap(node_ref(first)), price(state, faction_id, first), f.research_points,
 			int(research_rate(state, faction_id).rate)])
 	var any := int(n.get("requires_any", 0))
 	if any > 0:
@@ -455,7 +504,7 @@ static func check_research(state: GameState, faction_id: String, node_id: String
 ## The nodes the faction may research now (available or the current target), in data order.
 static func available_nodes(state: GameState, faction_id: String) -> Array:
 	var out := []
-	for nid in node_ids(faction_id):
+	for nid in nodes_for(state, faction_id):
 		if check_research(state, faction_id, nid).is_empty():
 			out.append(nid)
 	return out
@@ -479,6 +528,13 @@ static func carry_on(state: GameState, faction_id: String) -> String:
 			last = nid
 			break
 	if last.is_empty():
+		return ""
+	if DeepResearch.is_deep(state, faction_id):  # 12-22: carry on along the road researched last, never onto an Oath or past it
+		for nid in DeepResearch.node_ids(faction_id):
+			if DeepResearch.road_of(nid) == DeepResearch.road_of(last) and DeepResearch.step(nid) != DeepPathData.OATH \
+					and DeepResearch.step(nid) != DeepPathData.BECOMING and not DeepResearch.paid_by_deeds(state, faction_id, nid) \
+					and check_research(state, faction_id, nid).is_empty():
+				return nid
 		return ""
 	var ids := node_ids(faction_id)
 	if MagicRules.has_magic(state):
@@ -584,6 +640,10 @@ static func queued_research(orders: Array) -> ResearchOrder:
 static func set_target(state: GameState, faction_id: String, node_id: String) -> void:
 	var f := state.find_faction(faction_id)
 	if f != null and has_paths(state):
+		if DeepResearch.paid_by_deeds(state, faction_id, node_id):
+			f.oath_target = node_id  # 12-23 (two tracks): an Oath-track step is its own target; research goes on beside it
+			f.research_queue.erase(node_id)
+			return
 		f.research_target = node_id
 		f.research_queue.erase(node_id)  # the node at the front is no longer waiting behind it
 
@@ -759,10 +819,14 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	var out := {"faction": faction_id, "rate": int(rate.rate), "short": rate.short, "gained_short": rate.gained_short,
 		"parts": rate.parts.duplicate(true), "pool_before": before, "gained": int(rate.rate), "pool_after": f.research_points,
 		"target_before": target, "done": "", "cost": 0, "sworn": "", "target_after": target, "applied": {}}
+	if DeepResearch.paid_by_deeds(state, faction_id, target):
+		f.oath_target = target  # 12-23: a research target left from before the game's two tracks moves to the Oath track
+		f.research_target = ""
+		target = ""
 	if target.is_empty() or not check_research(state, faction_id, target).is_empty():
 		_sell_research(state, f, out)  # M5-5: with nothing left to research, research becomes gold
 		return out
-	var cost := node_cost(target, state.pace)
+	var cost := price(state, faction_id, target)
 	if f.research_points < cost:
 		return out
 	f.research_points -= cost
@@ -773,6 +837,8 @@ static func research_step(state: GameState, faction_id: String, turn: int) -> Di
 	if is_oath(target):
 		out.sworn = String(node_data(target).branch)
 		f.research_target = String(branch_data(out.sworn).get("transformation", ""))
+	elif DeepResearch.step(target) == DeepPathData.OATH:  # 12-22: a deep Oath: its road's Becoming is the target at once
+		f.research_target = DeepResearch.road_node(faction_id, DeepResearch.road_of(target), DeepPathData.BECOMING)
 	advance_queue(state, faction_id)  # 12-22: the next queued node starts in the same phase; the pool left over is already its
 	out.pool_after = f.research_points
 	out.target_after = f.research_target
@@ -827,8 +893,25 @@ static func apply_node(state: GameState, faction_id: String, node_id: String, tu
 		u.current_hp = maxi(1, old + delta)
 		changed += 1
 		total += u.current_hp - old
-	return {"node": node_id, "turn": turn, "branch": f.path_branch, "units_changed": changed, "hp_total": total,
+	var out := {"node": node_id, "turn": turn, "branch": f.path_branch, "units_changed": changed, "hp_total": total,
 		"renamed": roster.renamed, "new_unit": roster.new_unit}
+	if DeepResearch.is_node(node_id):  # 12-22: a deep node brings today's nodes it grants, and the Great Charter its power
+		var granted := []
+		for g in node_data(node_id).get("grants", []):
+			if not has_node(state, faction_id, String(g)) and (not is_arcana(String(g)) or MagicRules.has_magic(state)):
+				granted.append({"node": String(g), "applied": apply_node(state, faction_id, String(g), turn)})
+		out["granted"] = granted
+		var swears := String(node_effects(node_id).get("swears", ""))
+		if not swears.is_empty():
+			f.path_branch = swears  # the Oath of Blood: the side of today's fork, without today's Oath node (its rule moved)
+		out["branch"] = f.path_branch
+		var power := int(node_effects(node_id).get("ruler_power", 0))
+		if power > 0 and f.has_ruler():
+			var before_power := f.kept_power
+			f.kept_power = mini(RulerData.POWER_POOL, f.kept_power + power)
+			out["power_gained"] = f.kept_power - before_power
+			RulerRules.refresh_ruler(state, faction_id)
+	return out
 
 
 ## The roster change of a transformation (§3.4, §4; M4-2): each `rename` renames that roster entry in place
@@ -937,8 +1020,10 @@ static func income_parts(state: GameState, province: Province) -> Array:
 		var by_terrain: Dictionary = fx.get("income_terrain", {})
 		if by_terrain.has(province.terrain):
 			var n := int(by_terrain[province.terrain])
-			var part := _part(nid, n, "%s: every %s province you own earns %d %s" % [_part_name(nid), province.terrain,
-				absi(n), "more" if n >= 0 else "less"])
+			var full := n
+			n = DeepResearch.tapered(state, province, n, func(p): return p.terrain == province.terrain)  # 12-23: deep trees only
+			var part := _part(nid, n, "%s: every %s province you own earns %d %s%s" % [_part_name(nid), province.terrain,
+				absi(full), "more" if full >= 0 else "less", "" if n == full else " (half here: in full in your first %d)" % int(DeepPathData.TAPER[fid].full)])
 			out.append(part)
 		if fx.has("tithe_per_province") and f != null and province.id == f.capital:
 			var owned := 0
@@ -946,8 +1031,11 @@ static func income_parts(state: GameState, province: Province) -> Array:
 				if p.owner == fid:
 					owned += 1
 			var per := int(fx.tithe_per_province)
-			out.append(_part(nid, RulerRules.flat_pay(owned, per), "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
-				_count(owned, "province", "provinces"), "" if RulerRules.flat_tithes <= 0 else ", half beyond the first %d" % RulerRules.flat_tithes]))
+			var counted := DeepResearch.tithe_count(state, fid, owned)  # 12-23: deep trees only
+			out.append(_part(nid, RulerRules.flat_pay(counted, per),  # flat_pay: the pace lane's bench switch, off as shipped (then it is per * counted)
+				 "%s: %d gold for each of your %s%s" % [_part_name(nid), per,
+				_count(owned, "province", "provinces"), "" if counted == owned else " (the first %d in full, the rest as half)" % int(DeepPathData.TAPER[fid].tithe_full)]))
+	out.append_array(DeepResearch.income_parts(state, province))  # 12-22: the deep nodes' gold (the King's Peace, tolls)
 	return out
 
 
@@ -1002,6 +1090,10 @@ static func gained_line(e: Dictionary) -> String:
 ## effect has no number to show reads "Raiding Parties researched by the Thornmane Clans: when their armies
 ## capture ...". `applied` is apply_node's result, for the units already on the map.
 static func done_text(state: GameState, faction_id: String, node_id: String, applied: Dictionary = {}) -> String:
+	if DeepResearch.is_node(node_id):  # 12-22: "Dawn Chapels researched by the Aurel Crown (Opening, the Dawn Road): Teaches Sunlance. ..."
+		var where := String(node_data(node_id).get("road_name", ""))
+		return "%s researched by %s (%s%s): %s" % [node_name(node_id), _the_faction(state, faction_id), DeepResearch.step_name(node_id),
+			", %s" % where if not where.is_empty() else "", String(node_data(node_id).text)]
 	var effect := _effects_now(state, faction_id, node_id, true)
 	var fx := node_effects(node_id)
 	var text := "%s researched: %s." % [node_name(node_id), effect]
@@ -1027,7 +1119,7 @@ static func sworn_text(state: GameState, faction_id: String, node_id: String) ->
 	var next := String(branch_data(side).get("transformation", ""))
 	var f := state.find_faction(faction_id)
 	if f != null and f.research_target == next:
-		var n := eta(node_cost(next, state.pace), f.research_points, int(research_rate(state, faction_id).rate))
+		var n := eta(price(state, faction_id, next), f.research_points, int(research_rate(state, faction_id).rate))
 		text += " Researching next: %s, %s." % [node_name(next), "at this pace never" if n < 0
 			else "about %s" % _count(n, "turn", "turns")]
 	return text
@@ -1038,6 +1130,8 @@ static func sworn_text(state: GameState, faction_id: String, node_id: String) ->
 ## earns 2 more gold (+4 gold a turn now, from Crownkeep and Rivermarch)". Effects that later tickets put
 ## into play use the node's one-line text.
 static func effect_preview(state: GameState, faction_id: String, node_id: String) -> String:
+	if DeepResearch.is_node(node_id):
+		return String(node_data(node_id).get("text", ""))  # 12-22: a deep node's own sentence
 	var copy := with_nodes(state, faction_id, [node_id])
 	if copy == null:
 		return String(node_data(node_id).get("text", ""))
@@ -1265,7 +1359,7 @@ static func province_rule(state: GameState, faction_id: String) -> Dictionary:
 
 ## The value of the first mandate field `key` the faction owns (data/mandates.gd), or `fallback`.
 static func mandate_value(state: GameState, faction_id: String, key: String, fallback: int) -> int:
-	for mid in RulerRules.mandates(state, faction_id):
+	for mid in RulerRules.mandates_in_force(state, faction_id):
 		var md := RulerRules.mandate_data(mid)
 		if md.has(key):
 			return int(md[key])
@@ -1337,11 +1431,12 @@ static func arrival_text(ut: UnitType, hp: int, max_hp: int, divisor: int) -> St
 static func capture_gold(state: GameState, faction_id: String, province: Province) -> Dictionary:
 	if province == null:
 		return {"gold": 0, "times": 0, "node": ""}
+	var best := {"gold": 0, "times": 0, "node": ""}
 	for nid in researched(state, faction_id):
 		var n := int(node_effects(nid).get("capture_gold", 0))
-		if n > 0:
-			return {"gold": n * province.income, "times": n, "node": nid}
-	return {"gold": 0, "times": 0, "node": ""}
+		if n > int(best.times):  # the most any researched node gives (12-22: Plunder Rights' three over Raiding Parties' two)
+			best = {"gold": n * province.income, "times": n, "node": nid}
+	return best
 
 
 ## "twice its income".
@@ -1576,7 +1671,7 @@ static func after_research(state: GameState, faction_id: String, orders: Array =
 		target = queued.node_id
 	if target.is_empty() or node_kind(target) != PathData.TRANSFORMATION or not check_research(state, faction_id, target).is_empty():
 		return state
-	if f.research_points + int(research_rate(state, faction_id).rate) < node_cost(target, state.pace):
+	if f.research_points + int(research_rate(state, faction_id).rate) < price(state, faction_id, target):
 		return state
 	var copy := state.deep_copy([])
 	if copy == null:
@@ -1766,6 +1861,8 @@ static func validate(state: GameState, errors = null) -> bool:
 				_report(errors, "%s has researched %s twice. Each node is researched once." % [name, node_ref(nid)])
 				ok = false
 			var relaxed := state.view_relaxes(f.id)  # M5-1 (§2.7): a view knows only some of a rival's nodes
+			if state.deep_research and not DeepResearch.granted_by(f.id, nid).is_empty():
+				relaxed = true  # 12-22: on a deep tree today's nodes come with the deep ones, whatever today's tree asks first
 			for req in n.requires:
 				if not seen.has(String(req)) and not relaxed:
 					_report(errors, "%s has researched %s without %s before it." % [name, node_ref(nid), node_ref(String(req))])
@@ -1791,6 +1888,11 @@ static func validate(state: GameState, errors = null) -> bool:
 			_report(errors, "%s has sworn two Oaths. Swearing one closes the other for the rest of the game." % name)
 			ok = false
 		var expected := String(node_data(String(oaths[0])).branch) if oaths.size() == 1 else ""
+		for d in seen:  # 12-22: a deep Oath that swears a side of today's fork itself (DeepPathData "swears")
+			if oaths.is_empty() and DeepResearch.is_node(String(d)) and not String(node_effects(String(d)).get("swears", "")).is_empty():
+				expected = String(node_effects(String(d)).swears)
+		if state.deep_research and state.view_relaxes(f.id) and expected.is_empty():
+			expected = f.path_branch  # 12-22: a view may know the side a rival swore without the deep Oath that swore it
 		if f.path_branch != expected:
 			_report(errors, "%s is sworn to '%s', but its Oaths say %s." % [name, f.path_branch,
 				"it swore to %s" % branch_ref(expected) if not expected.is_empty() else "it has sworn none"])

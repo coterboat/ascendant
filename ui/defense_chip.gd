@@ -21,7 +21,7 @@ static func make(state: GameState, province_id_: String, viewer: String, raised:
 	var p: Province = state.find_province(province_id_) if state != null else null
 	if p == null or not DefenseRules.in_play(state) or p.owner.is_empty():
 		return null
-	if p.owner != viewer and not DefenseRules.is_unknown(state, p) and DefenseRules.level(state, p) <= 0:
+	if p.owner != viewer and not DefenseRules.is_unknown(state, p) and DefenseRules.level(state, p) <= 0 and DefenseRules.contester(state, p).is_empty():
 		return null
 	var chip := DefenseChip.new()
 	chip._setup(state, p, viewer, raised, open)
@@ -73,10 +73,13 @@ func set_raised(state: GameState, raised: int) -> void:
 		return
 	next = DefenseRules.next_level(state, p, raised) if p.owner == _viewer else level
 	label.text = "?" if unknown else (str(level) if next == level else "%d > %d" % [level, next])
-	label.add_theme_color_override("font_color", UiPalette.GILT if next > level else UiPalette.TEXT_PRIMARY)
+	if not DefenseRules.contester(state, p).is_empty():
+		label.text = "! 1 turn"  # the delay design: its levy is beaten; it falls when this turn ends unless the army is driven out
+	var contested := not DefenseRules.contester(state, p).is_empty()
+	label.add_theme_color_override("font_color", UiPalette.GILT if next > level or contested else UiPalette.TEXT_PRIMARY)
 	var style := get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:
-		style.border_color = UiPalette.GILT if raised > 0 else UiPalette.KEYLINE_INK
+		style.border_color = UiPalette.GILT if raised > 0 or contested else UiPalette.KEYLINE_INK
 	tooltip_text = TooltipText.plain(DefenseRules.line(state, p, raised), DefenseRules.detail(state, p))
 
 

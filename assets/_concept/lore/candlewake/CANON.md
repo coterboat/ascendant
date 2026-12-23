@@ -259,3 +259,17 @@ Entries between the `canon:item` markers are rewritten by the next run; write an
 - **seat:** grok
 - **prompt:** A pack of three lean hunting hounds of poured candle wax, mid-lope across packed brown earth, high three-quarter strategy-camera view with every full body in frame. Painterly oil-paint: matte ivory tallow poured over soot-black under-bodies, dripping and half-melted at the edges. One hound long and gaunt, one heavier with a drooping jowl of wax, one with a ridge of short black wicks down its spine. Hollow eyeless wax shells with a small lilac wick-light inside each socket; small lilac flames only on the wicks and inside the hollows. Warlike and a little sad. Dusky painterly sky. Wordless pictorial image, no text or lettering.
 <!-- /canon:item -->
+
+<!-- canon:item cw_apprentices_concept_alt/chandlers_apprentices file=chandlers_apprentices.webp -->
+## [alternate] Chandler's Apprentices (mage): concept
+
+![[alternate] Chandler's Apprentices (mage): concept](chandlers_apprentices.webp)
+
+- **image:** `chandlers_apprentices.webp`
+- **verdict:** Good
+- **note:** none
+- **prompt:** Character concept art for a fantasy strategy game, one full figure shown whole from head to feet in a front three-quarter view, standing, thick clean dark outline, painterly cel shading with flat colour areas, plain flat light grey background, no text. Subject: a Chandler's Apprentice, a mage of the Candlewake: a hollow shell of pure poured ivory wax over soot-black wrappings, a squat rounded drooping wax cowl around a pitch-black empty hollow with one small lilac light deep inside, no face and no eyes, a caster's bell-shaped robe of soot-black cloth under a short dripping ivory wax mantle, brass fittings and a small brass snuffer at the belt, one hand holding up a short white taper whose lilac flame glows as the focus of its magic, a short black wick on the crown of the cowl. Warlike, not sad. No skull, no bones, no candlestick with a face, no green.
+- **seat:** —
+- **batch:** cw_apprentices_concept_alt
+- **date:** 2026-12-22
+<!-- /canon:item -->

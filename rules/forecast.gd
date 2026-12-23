@@ -72,8 +72,10 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 	elif dest.owner != faction_id and not levy_line.is_empty():
 		# 12-22 (province defense): no army, but its levy holds the ground.
 		levy_said = true
-		text += " No army holds %s, but %s It holds the ground (%s). Win, and %s is yours with %d gold per turn." % [
-			dest.name, levy_line.left(1).to_lower() + levy_line.substr(1), defender_ground(dest), dest.name, dest.income]
+		text += " No army holds %s, but %s It holds the ground (%s)." % [
+			dest.name, levy_line.left(1).to_lower() + levy_line.substr(1), defender_ground(dest)]
+		var delay := DefenseRules.delay_line(state, dest)
+		text += " " + (delay if not delay.is_empty() else "Win, and %s is yours with %d gold per turn." % [dest.name, dest.income])
 	elif dest.owner != faction_id:
 		would_capture = true
 		text += " %s is undefended: if no enemy army arrives too, you capture it and gain %d gold per turn." % [dest.name, dest.income]
@@ -637,7 +639,12 @@ static func recruit(state: GameState, faction_id: String, unit_type_id: String, 
 static func gold_after_recruits(state: GameState, faction_id: String, recruit_orders: Array, move_orders: Array = [],
 		reserved: int = 0) -> Dictionary:
 	var priced := TurnResolver.price_recruits(state, faction_id, recruit_orders, null, reserved)
-	var inc := TurnResolver.income_of(state, faction_id, ruler_destination(state, faction_id, move_orders))
+	var joining := 0  # 12-23: the recruits these orders bring count for this turn's upkeep (engines don't)
+	for i in recruit_orders.size():
+		if recruit_orders[i] is RecruitOrder and i < priced.results.size() and bool(priced.results[i].ok):
+			var ut := TurnResolver.recruitable_type(state.find_faction(faction_id), recruit_orders[i].unit_type_id)
+			joining += 0 if SiegeRules.is_engine(ut) else UpkeepRules.weight(state, ut)
+	var inc := TurnResolver.income_of(state, faction_id, ruler_destination(state, faction_id, move_orders), joining)
 	var income: int = inc.total
 	var text := "Gold %d, recruits cost %d, leaving %d. Income +%d if no provinces change hands, so %d next turn." % [
 		priced.gold_before, priced.spent, priced.gold_after, income, priced.gold_after + income]
@@ -656,7 +663,7 @@ static func gold_after_recruits(state: GameState, faction_id: String, recruit_or
 		if not r.ok:
 			text += " Not recruited: %s" % r.reason
 	return {"gold_now": priced.gold_before + reserved, "rituals": reserved, "spent": priced.spent, "gold_after": priced.gold_after,
-		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "text": text}
+		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "joining": joining, "text": text}
 
 
 ## {faction id: province id} for the faction's ruler when one of `move_orders` moves its army ({}
@@ -696,8 +703,7 @@ static func faction_numbers(state: GameState, faction_id: String, orders: Array 
 			"ability_value": s.ability_value, "ability_effect": RulerRules.ability_effect(f.ruler_type, s.ability_rank)}
 	var units := {}
 	var types: Array = f.unit_types.duplicate()
-	if f.commander_type != null:
-		types.append(f.commander_type)
+	types.append_array(OfficerRules.kinds(f))  # 12-22: hired commanders' kinds
 	for ut in types:
 		var us := RulerRules.unit_stats(state, faction_id, ut.id)
 		units[ut.id] = {"name": us.name, "hp": us.hp, "attack": us.attack, "defense": us.defense, "cost": us.cost}
@@ -989,7 +995,7 @@ static func research_plan(state: GameState, faction_id: String, orders: Array = 
 	var pool := AscensionRules.research_points(view, faction_id)
 	var turns := 0
 	for nid in AscensionRules.plan(view, faction_id, orders):
-		var cost := AscensionRules.node_cost(String(nid), view.pace)
+		var cost := AscensionRules.price(view, faction_id, String(nid))
 		var n := AscensionRules.eta(cost, pool, rate)
 		if n < 0 or turns < 0:
 			turns = -1
@@ -1053,7 +1059,7 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	var check := AscensionRules.check_research(view, faction_id, target)
 	out.target = target
 	out.name = AscensionRules.node_name(target)
-	out.cost = AscensionRules.node_cost(target, view.pace)
+	out.cost = AscensionRules.price(view, faction_id, target)
 	if not check.is_empty():
 		out.code = check.code
 		out.reason = check.reason
@@ -1075,6 +1081,10 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	var when := "this turn" if n == 1 else "turn %d, in %s" % [out.done_turn, _count(n, "turn")]
 	out.text = "%s %s, so it is done at the end of %s. From turn %d, %s. Capturing or losing a province changes the pace by %d a turn." % [
 		head, gain, when, out.done_turn + 1, AscensionRules.effect_preview(view, faction_id, target), int(PathData.RESEARCH.province)]
+	if DeepResearch.step(target) == DeepPathData.OATH:  # 12-22: a deep Oath: what it closes, said before it is chosen
+		out.text += " " + DeepResearch.closes_text(faction_id, target) + " Nothing is closed until it is done: until then you can change your research freely."
+	elif DeepResearch.breadth_if_opened(view, faction_id, target) > 0:
+		out.text += " It opens another road: everything you research after it costs %d more (Breadth)." % DeepResearch.breadth_if_opened(view, faction_id, target)
 	if AscensionRules.is_oath(target):
 		var side := String(AscensionRules.node_data(target).branch)
 		var next := String(AscensionRules.branch_data(side).get("transformation", ""))
@@ -1643,7 +1653,7 @@ static func fortify(state: GameState, faction_id: String, province_id: String, o
 	out.gold_left = int(r.gold_after)
 	out.stands = turn + turns
 	out.recruit_from = turn + turns + 1
-	out.recruits = SiegeRules.recruit_limit(to, view.pace)
+	out.recruits = SiegeRules.recruit_limit_for(view, faction_id, to)
 	out.walls = walls
 	out.text = "%s at %s: %d gold now (%d left after your recruits). Built at the end of turn %d if no enemy army stands there; you can recruit %d a turn there from turn %d. Walls %d: against a raid they hold %s, against %d or more troops %s, and they give +%d defense only if stormed. You can build one fort at a time." % [
 		SiegeRules.level_name(to), p.name, out.cost, out.gold_left, out.stands, out.recruits, out.recruit_from, walls,

@@ -24,10 +24,17 @@ class_name MapRegistry
 
 const DEFAULT := "isle"
 const Noonfork := preload("res://data/maps/noonfork.gd")
-## The maps, in the picker's order.
-const ORDER := ["isle", "noonfork"]
+const Highnoon := preload("res://data/maps/highnoon.gd")
+const Longmarch := preload("res://data/maps/longmarch.gd")
+const Broadmead := preload("res://data/maps/broadmead.gd")
+## The maps, in the picker's order. Longmarch and Broadmead are fixed test maps of other shapes (12-23).
+const ORDER := ["isle", "noonfork", "highnoon", "longmarch", "broadmead"]
+## The wheels: maps of three alike thirds, each a script with NAME, DESCRIPTION, PROVINCES, THIRDS, SHAPE, BOARD, CENTRE, SCALE and
+## AXIS_DEG (data/maps/noonfork.gd says what each is), and optionally HUB (a province in the middle) and EXTENT (land_extent).
+const WHEELS := {"noonfork": Noonfork, "highnoon": Highnoon, "longmarch": Longmarch, "broadmead": Broadmead}
 
 static var _positions := {} ## map id -> {province id: Vector2}, filled on first use
+static var _lock := Mutex.new() ## the 3D land is baked on another thread, which asks for positions too (12-23: a probe crashed here once)
 
 
 static func ids() -> Array:
@@ -47,8 +54,8 @@ static func display_name(map_id: String) -> String:
 	match resolve(map_id):
 		"isle":
 			return MapData.NAME
-		"noonfork":
-			return Noonfork.NAME
+	if WHEELS.has(resolve(map_id)):
+		return WHEELS[resolve(map_id)].NAME
 	return String(MapGen.make(map_id).get("name", map_id))
 
 
@@ -56,8 +63,8 @@ static func description(map_id: String) -> String:
 	match resolve(map_id):
 		"isle":
 			return MapData.DESCRIPTION
-		"noonfork":
-			return Noonfork.DESCRIPTION
+	if WHEELS.has(resolve(map_id)):
+		return WHEELS[resolve(map_id)].DESCRIPTION
 	return String(MapGen.make(map_id).get("description", ""))
 
 
@@ -66,8 +73,8 @@ static func provinces(map_id: String) -> Array:
 	match resolve(map_id):
 		"isle":
 			return MapData.PROVINCES
-		"noonfork":
-			return Noonfork.PROVINCES
+	if WHEELS.has(resolve(map_id)):
+		return WHEELS[resolve(map_id)].PROVINCES
 	return MapGen.make(map_id).get("provinces", [])
 
 
@@ -117,17 +124,28 @@ static func symmetry(map_id: String) -> Dictionary:
 	match resolve(map_id):
 		"isle":
 			return {"mode": "mirror", "axis_x": 500.0}
-		"noonfork":
-			return {"mode": "rotate3", "centre": Noonfork.CENTRE, "scale": Noonfork.SCALE, "axis_deg": Noonfork.AXIS_DEG}
+	if WHEELS.has(resolve(map_id)):
+		var wheel = WHEELS[resolve(map_id)]
+		return {"mode": "rotate3", "centre": wheel.CENTRE, "scale": wheel.SCALE, "axis_deg": wheel.AXIS_DEG}
 	return MapGen.make(map_id).get("symmetry", {"mode": "none"})
 
 
 ## The design space the map is drawn on, in units (the screens fit it to their framing area; the land is baked on a rect that holds
 ## every map's board). The default map keeps 1000 x 600, so its drawing is what it was.
 static func board_size(map_id: String) -> Vector2:
-	if resolve(map_id) == "noonfork":
-		return Noonfork.BOARD
+	if WHEELS.has(resolve(map_id)):
+		return WHEELS[resolve(map_id)].BOARD
 	return MapGen.make(map_id).get("board", Vector2(1000, 600))
+
+
+## The rectangle of land baked for the map, from Terrain3D.ORIGIN (world3d/terrain3d.gd): 1200 x 800 as always, unless a bigger map
+## names its own (a wheel's EXTENT).
+static func land_extent(map_id: String) -> Vector2:
+	var wheel = WHEELS.get(resolve(map_id))
+	if wheel != null and "EXTENT" in wheel:
+		return wheel.EXTENT
+	var board: Vector2 = MapGen.make(map_id).get("board", Vector2.ZERO)  # 12-23: a medium or large new land needs more room than the board of always
+	return Vector2(maxf(1200.0, board.x + 220.0), maxf(800.0, board.y + 200.0))
 
 
 ## {province id: centre} in the design space.
@@ -135,8 +153,11 @@ static func positions(map_id: String) -> Dictionary:
 	var id := resolve(map_id)
 	if MapGen.is_id(id):
 		return MapGen.make(id).get("positions", {})
+	_lock.lock()
 	if _positions.has(id):
-		return _positions[id]
+		var known: Dictionary = _positions[id]
+		_lock.unlock()
+		return known
 	var out := {}
 	match id:
 		"isle":
@@ -144,19 +165,24 @@ static func positions(map_id: String) -> Dictionary:
 				var at: Vector2 = MapData.WEST[w]
 				out[w] = at
 				out[MapData.MIRROR[w]] = Vector2(1000.0 - at.x, at.y)
-		"noonfork":
-			for k in Noonfork.THIRDS.size():
-				var third: Dictionary = Noonfork.THIRDS[k]
-				for kind in third:
-					out[String(third[kind])] = wheel_point(Noonfork.SHAPE[kind], k)
+	if WHEELS.has(id):
+		var wheel = WHEELS[id]
+		for k in wheel.THIRDS.size():
+			var third: Dictionary = wheel.THIRDS[k]
+			for kind in third:
+				out[String(third[kind])] = wheel_point(wheel.SHAPE[kind], k, id)
+		if "HUB" in wheel:
+			out[String(wheel.HUB)] = wheel.CENTRE
 	_positions[id] = out
+	_lock.unlock()
 	return out
 
 
-## Noonfork's wheel: the point at `polar` (Vector2(radius, degrees off the axis)) in third `k`, in design units.
-static func wheel_point(polar: Vector2, k: int) -> Vector2:
-	var a := deg_to_rad(Noonfork.AXIS_DEG + 120.0 * k + polar.y)
-	return Noonfork.CENTRE + Noonfork.SCALE * polar.x * Vector2(cos(a), sin(a))
+## A wheel's point at `polar` (Vector2(radius, degrees off the axis)) in third `k`, in design units (Noonfork's by default).
+static func wheel_point(polar: Vector2, k: int, map_id: String = "noonfork") -> Vector2:
+	var wheel = WHEELS[map_id]
+	var a := deg_to_rad(wheel.AXIS_DEG + 120.0 * k + polar.y)
+	return wheel.CENTRE + wheel.SCALE * polar.x * Vector2(cos(a), sin(a))
 
 
 ## The province `province_id` repeats under the map's symmetry, and how: {"canon", "turn" (0-2 thirds), "flip" (mirrored)}.
@@ -167,12 +193,13 @@ static func twin_of(map_id: String, province_id: String) -> Dictionary:
 			for w in MapData.MIRROR:
 				if MapData.MIRROR[w] == province_id:
 					return {"canon": String(w), "turn": 0, "flip": true}
-		"noonfork":
-			for k in Noonfork.THIRDS.size():
-				var third: Dictionary = Noonfork.THIRDS[k]
-				for kind in third:
-					if String(third[kind]) == province_id:
-						return {"canon": String(Noonfork.THIRDS[0][kind]), "turn": k, "flip": false}
+	if WHEELS.has(resolve(map_id)):
+		var wheel = WHEELS[resolve(map_id)]
+		for k in wheel.THIRDS.size():
+			var third: Dictionary = wheel.THIRDS[k]
+			for kind in third:
+				if String(third[kind]) == province_id:
+					return {"canon": String(wheel.THIRDS[0][kind]), "turn": k, "flip": false}
 	return MapGen.make(map_id).get("twins", {}).get(province_id, {"canon": province_id, "turn": 0, "flip": false})
 
 

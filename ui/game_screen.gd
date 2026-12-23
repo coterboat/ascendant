@@ -232,6 +232,27 @@ func _ready() -> void:
 	if session == null:
 		start_game(default_config())
 	_apply_board_setting()
+	FactionSkin.set_source(self)  # 12-22: the interface wears the look of the faction at the controls (skin_faction)
+
+
+func _exit_tree() -> void:
+	FactionSkin.clear_source(self)
+
+
+## 12-22 faction looks: whose look the interface wears now. The faction of the person at the controls (viewer()); the one person's
+## own once their game against the computer is over; "" behind the handoff cover, in watch mode and once a game for several people
+## is over. It follows viewer(), so it says nothing the handoff cover hasn't: whose turn it is.
+func skin_faction() -> String:
+	if session == null or session.phase() == GameSession.Phase.INVALID:
+		return ""
+	var v := viewer()
+	if session.players().has(v):
+		return v
+	if session.human_seats() == 1 and not is_watching():  # nobody in particular is looking: the one person's game keeps their look
+		for fid in session.players():
+			if not session.is_computer(String(fid)):
+				return String(fid)
+	return ""
 
 
 ## The Crown and the Clans (FactionData.LEGACY_PAIR: a game seats two, CW-0) and a random seed: the basic game, with no
@@ -438,16 +459,29 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win"]:
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters"]:  # 12-22: "officers", hired commanders
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
+	flags["defense_strong"] = (true if game_config.get("defense_strong", false) else false) or args.has("--defense_strong")  # stronger levies, off
+	flags["defense_delay"] = (true if game_config.get("defense_delay", false) else false) or args.has("--defense_delay")  # design B, off
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
+	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
+	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`
+	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
+	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
+	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
+		if arg.begins_with("--upkeep="):
+			flags["upkeep"] = arg.trim_prefix("--upkeep=")
+		if arg.begins_with("--healing="):
+			flags["healing"] = arg.trim_prefix("--healing=")
 		if arg.begins_with("--harvest="):
 			flags["harvest"] = arg.trim_prefix("--harvest=")
 		if arg.begins_with("--pace="):
 			flags["pace"] = arg.trim_prefix("--pace=")
+		if arg.begins_with("--neutrals="):
+			flags["neutrals"] = arg.trim_prefix("--neutrals=")
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
@@ -630,8 +664,10 @@ func _set_map_for(faction_id: String) -> void:
 	var st := session.state_for(eyes)
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
+		RulesCodex.shown_officers = st.officers  # 12-22: the Codex quotes the tuned commander prices in such a game
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
+		RulesCodex.shown_upkeep = st.upkeep  # 12-23
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
@@ -683,6 +719,13 @@ func _advance() -> void:
 	if session.human_seats() > 0:
 		computer.play(session)
 		_check_turn_start()  # a computer in the last seat resolved the turn
+		# 12-23 (the play branch): the computer stops when a turn resolves, so that the turn start is saved before any computer plans
+		# the next one. With a computer in the last seat and another in the first (a person in the middle seat of a game of three),
+		# the first seat is due again: it plays now. Before, the screen fell into "Watching" and the person's next End turn ended that
+		# computer's turn for it, with no orders.
+		if session.phase() == GameSession.Phase.ORDERS and session.is_computer_turn():
+			computer.play(session)
+			_check_turn_start()
 	match session.phase():
 		GameSession.Phase.HANDOFF:
 			_show_handoff()
@@ -2126,6 +2169,7 @@ func _bind() -> void:
 	handoff.uncovering.connect(_rebuild_under_cover)  # M5-2: rebuilt while the cover is up
 	handoff.acknowledged.connect(_on_handoff_acknowledged)
 	map.intercept_back = true
+	map.cover_check = _board_covered  # playtest note 1: no R or N of the Armies view under the handoff cover or a modal
 	map.back_requested.connect(open_menu)
 	map.orders_changed.connect(_update_hud)
 	map.codex_requested.connect(open_codex)
@@ -2282,8 +2326,8 @@ func _refresh_opponents() -> void:
 		if f != null and f.out_turn > 0:
 			_mark_out(name_label, tag, banner, state, f)  # three seats: a rival that is out reads as out
 		tag.add_theme_font_size_override("font_size", 15)
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_top = 0
-		(tag.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_bottom = 1
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_top = 0  # the flat itself, whatever look it wears (12-22)
+		SkinBox.flat_of(tag.get_theme_stylebox("normal")).content_margin_bottom = 1
 		# The tag and, in a fog game, the "last seen" line share the row under the name (the plaque is 72 px tall at most).
 		var under := HBoxContainer.new()
 		under.name = "Under"

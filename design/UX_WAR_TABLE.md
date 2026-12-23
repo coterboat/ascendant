@@ -238,8 +238,12 @@ Click land:
 
 ### 3.4 orders on the board, and the tray (UX-4)
 - **Placed orders are numbered:** march, recruit, fortify, storm or siege, and ritual.
-  - The number is the order's place among the placed orders, plus one, as `OrdersController.orders()` lists them.
-  - There are no new order ids. Numbers re-flow when a placed order is cancelled or moved by `change_via`, which sends it to the end; the tray's tooltip says so.
+  - An order gets its number when it is given and keeps it until the turn resolves (`OrderBook.number_of`). The number is for the player only: it is not saved and the resolver never reads it.
+  - There are no new order ids. Numbers do not re-flow (amended 2026-12-22, Alex; ticket 01 of 12-10, commit 06d762f):
+    - cancel an order in the middle and the others keep their numbers; the tray shows a hollow number where it was, whose hover says why, and that number is not given out again that turn;
+    - cancel the last order and it leaves no gap: the next order takes its number;
+    - an order moved by `change_via` keeps its number;
+    - the tray's tooltip says the numbers stay.
 - **Realm orders aren't numbered:** research, spellbook, mandate and other one-per-turn orders. They show in the tray as an icon token, and a new one replaces the old one in place, as the rules already do (`orders_controller.gd:218-223`).
 - **Marks on the board** (`board_overlay.gd`):
 

@@ -17,6 +17,8 @@ extends RefCounted
 ##                        0 to 100 (percent, 100 by default): the Master, Music, SFX and Ambiance buses
 ##                        (GameAudio). The mix itself lives in assets/audio/audio.json.
 ##   muted                false by default: true silences everything (the Master bus)
+##   faction_looks        true by default. 12-22: the interface wears the look of the faction at the controls (FactionSkin); false
+##                        keeps the one interface the game had before.
 ##   new_game_defaults    MVP-2 (#163): which new-game defaults this file has seen (DEFAULTS_VERSION). Written whenever
 ##                        this game creates the file; a file without it is from before the defaults flip, and the new
 ##                        game screen says once that every system starts ticked now (defaults_notice_due).
@@ -58,6 +60,7 @@ var music_volume := 100
 var sfx_volume := 100
 var ambiance_volume := 100
 var muted := false
+var faction_looks := true
 
 
 func _init(file_path: String = "") -> void:
@@ -95,6 +98,9 @@ static func load_from(file_path: String = "") -> GameSettings:
 	var mute = cfg.get_value(SECTION, "muted", false)
 	if mute is bool:
 		settings.muted = mute
+	var looks = cfg.get_value(SECTION, "faction_looks", true)
+	if looks is bool:
+		settings.faction_looks = looks
 	return settings
 
 
@@ -115,6 +121,7 @@ func save() -> String:
 	for key in VOLUME_BUSES:
 		cfg.set_value(SECTION, key, int(get(key)))
 	cfg.set_value(SECTION, "muted", muted)
+	cfg.set_value(SECTION, "faction_looks", faction_looks)
 	var folder := path.get_base_dir()
 	if not folder.is_empty() and not DirAccess.dir_exists_absolute(folder):
 		DirAccess.make_dir_recursive_absolute(folder)
