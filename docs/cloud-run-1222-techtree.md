@@ -151,6 +151,24 @@ errors.** The four were two files: `test_screens_fit` (the new picker made the n
 1280x720: the picker is now "Research: Short / Deep" in a smaller face, and the file passes, 18 of 18) and `test_faction_audit`
 (the new data file and Codex pages needed their marks: added, 4 of 4). The final run at the head is below when it is done.
 
-### Bench
+### Bench (single currency)
 
-(filled in when the bench is done)
+Games of three, Noonfork, Standard, Normal in every seat. Rows and reports: `docs/bench-1222/techtree/`.
+
+| | Crown / Clans / Candlewake wins | median length; over 40; at the cap | a winner's share of its tree; nodes bought | roads taken | battles a game against rivals |
+|---|---|---|---|---|---|
+| today's tree (`base/`, d6ad72c, the old Standard) | 38.3 / 20.0 / 39.2 | 27; 20; 3 | 81-100%; 11-13 of 14 | two sides, a coin toss | 6.6 / 5.8 / 6.6 |
+| today's tree, the pace lane's final Standard (its own bench, a6e363c) | 36.7 / 24.2 / 36.7 | 25 | | | |
+| the Crown alone on a deep tree (`deep-crown/`, 42 of 60 games: see below) | 34 / 24 / 40 | 24 | Crown 21%; 8 of 28 | writ 15, march 10, forge 7, dawn 6 | 4.7 |
+| **the Crown and the Clans on deep trees** (`deep-crown-clans/`, 120 games, 5f8bac2) | **42.5 / 15.8 / 36.7** | 25; 15; 6 | Crown 22%, 9 of 28; a Clans seat 17%, 6 | Crown: writ 42, forge 31, dawn 24, march 22. Clans: moot 34, raid 32, blood 32, grove 20 | 6.0 / 4.8 / 6.0 |
+
+- **The budget holds:** a winner buys about a fifth of the tree by price on today's map; all four roads are taken by both factions.
+- **The Clans sink to 15.8%.** It is the lean every dearer path showed tonight: the Becoming lands around turn 17-20 and the
+  Clans cannot wait for it. Moving Blood Levy to a first step and paying them research for kills did not hold them. This is the
+  measured reason the Oath track moves off research (the design note's "Two tracks?").
+- **Roads are not even:** the Forge Road wins 22 of its 31 games, the Marches 5 of 22, the Grove 1 of 20.
+- **The Clans fight one battle fewer a game.** Wrong direction; watch it in every later row.
+- No violations in 162 deep games.
+- **A mistake of mine:** I reverted the Crown-alone files to a partial commit while tidying, and 18 of its 60 finished games were
+  lost. They are replayed on the same seeds (the row above is updated when they are in). Bench output is now written outside
+  the repository and copied in when a run is complete.
