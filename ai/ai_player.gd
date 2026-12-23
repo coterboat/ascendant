@@ -1770,7 +1770,8 @@ func _seen_fighters(faction_id: String) -> int:
 ## 12-22 (OfficerRules): whether the computer hires commanders beyond the old rule (one for a threatened capital), in a game with
 ## hired commanders; and the gold in hand from which it hires the dear kind, the one with a march trait.
 static var hire_commanders := true
-const OFFICER_RICH := 60
+const OFFICER_RICH := 40
+const OFFICER_UNITS := 4
 
 
 func _plan_recruits(base: Array) -> Array:
@@ -1821,14 +1822,21 @@ func _plan_recruits(base: Array) -> Array:
 		units.append(_recruit_unit(cmd))
 		gold -= _price(cmd)
 		has_cmd = true
-	# 12-22 (OfficerRules): in a game with hired commanders, a garrison nobody leads may hire one this turn. It is weighed like
-	# any recruit, by what its morale adds to the garrison's odds for its gold (the rising price included). A march trait is
-	# worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand) is simply offered the dear kind in place of the others.
+	# 12-22 (OfficerRules): in a game with hired commanders, a garrison nobody leads may hire one this turn. The plain kinds are
+	# weighed like any recruit, by what their morale adds to the garrison's odds for their gold (the rising price included). A
+	# march trait is worth nothing to that sum, so a rich realm (OFFICER_RICH gold in hand after the hire) with OFFICER_UNITS
+	# units to lead simply hires the dear kind first.
 	var kinds: Array = []
 	if hire_commanders and OfficerRules.in_play(_state) and not has_cmd:
 		var all: Array = OfficerRules.kinds(_me).filter(func(k): return k.cost > 0)
 		var dear: Array = all.filter(func(k): return OfficerData.is_march_trait(k.trait_id))
-		kinds = dear if gold >= OFFICER_RICH and not dear.is_empty() else all.filter(func(k): return not OfficerData.is_march_trait(k.trait_id))
+		if not dear.is_empty() and gold - _price(dear[0]) >= OFFICER_RICH and units.size() >= OFFICER_UNITS:
+			out.append(dear[0])
+			units.append(_recruit_unit(dear[0]))
+			gold -= _price(dear[0])
+			has_cmd = true
+		else:
+			kinds = all.filter(func(k): return not OfficerData.is_march_trait(k.trait_id))
 	var value := _recruit_value(units, foe_units)
 	for _i in 40:
 		var best: UnitType = null

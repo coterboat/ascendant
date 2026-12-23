@@ -199,8 +199,8 @@ const TABLE := {
 	"mending": {"default": ["rulers", "healing", "rulers_minor", "Mending Light", "{row}", "or"]},
 	"ruler_healed": {"default": ["rulers", "healing", "rulers_minor", "Your ruler healed", "{row}", "or"]},
 	# 12-22 (OfficerRules): a commander's march trait healed its army; a named commander fell
-	"commander_tended": {"default": ["realm", "healing", "realm_minor", "{commander}'s {trait}", "{row}", "or"]},
-	"commander_fell": {"default": ["battles", "ruler_fallen", "army_lost", "{commander} has fallen", "{row}", "o"]},
+	"commander_tended": {"default": ["realm", "healing", "realm_minor", "A commander tended the wounded", "{row}", "or"]},
+	"commander_fell": {"default": ["battles", "ruler_fallen", "army_lost", "A commander has fallen", "{row}", "o"]},
 	"sacrificed": {"default": ["rulers", "sacrifice", "rulers", "{mandate_name} bought", "{ruler_name} gave up {cost} power: kept power {kept_before} to {kept_after}.", "o"]},
 	"ruler_died": {
 		"you": ["rulers", "ruler_fallen", "army_lost", "{name} has fallen", "A successor with {successor_power} kept power is due at the end of turn {successor_turn}.", "io"],

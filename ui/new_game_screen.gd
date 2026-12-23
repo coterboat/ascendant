@@ -122,7 +122,7 @@ const LAND_WIN_DEFAULT := true
 ## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules), ticked by default on this branch: the owner asked
 ## for them. false here is the main line's game.
 const OFFICERS_DEFAULT := true
-const OFFICERS_LINE := "Hired commanders: three kinds a people, named, hired for gold where you recruit"
+const OFFICERS_LINE := "Hired commanders"
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -681,6 +681,7 @@ func officers_on() -> bool:
 func set_all_systems(on: bool) -> void:
 	for toggle in [rulers_toggle, paths_toggle, sieges_toggle, magic_toggle, fog_toggle, independents_toggle]:
 		toggle.set_pressed_no_signal(on)
+	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
 	_refresh()
 
 
@@ -1239,6 +1240,14 @@ func _build() -> void:
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)
+	# 12-22 (docs/cloud-run-1222-commanders.md): hired commanders; the box sits at the end of the seed's row (below), so the screen grows no taller
+	officers_toggle = CheckBox.new()  # 12-22
+	officers_toggle.name = "OfficersToggle"
+	officers_toggle.text = OFFICERS_LINE
+	officers_toggle.add_theme_font_size_override("font_size", 16)
+	officers_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Hired commanders", RulesCodex.text(OfficerRules.CODEX)), OfficerRules.CODEX)
+	officers_toggle.set_pressed_no_signal(OFFICERS_DEFAULT)
+	CodexLink.attach(officers_toggle, OfficerRules.CODEX, codex_requested.emit)
 	preview_label = _label("PreviewLabel", PREVIEW_SEATS, 16, UiPalette.GILT)
 	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(preview_label, preview_toggle.tooltip_text)
@@ -1260,14 +1269,6 @@ func _build() -> void:
 	land_win_toggle.visible = false
 	box.add_child(land_win_toggle)
 	CodexLink.attach(land_win_toggle, LandWin.CODEX, codex_requested.emit)
-	officers_toggle = CheckBox.new()  # 12-22
-	officers_toggle.name = "OfficersToggle"
-	officers_toggle.text = OFFICERS_LINE
-	officers_toggle.add_theme_font_size_override("font_size", 16)
-	officers_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Hired commanders", RulesCodex.text(OfficerRules.CODEX)), OfficerRules.CODEX)
-	officers_toggle.set_pressed_no_signal(OFFICERS_DEFAULT)
-	box.add_child(officers_toggle)
-	CodexLink.attach(officers_toggle, OfficerRules.CODEX, codex_requested.emit)
 
 	swap_button = Button.new()
 	swap_button.name = "SwapButton"
@@ -1327,6 +1328,7 @@ func _build() -> void:
 		_on_map_picked()
 		_keep_map_in_sight())
 	seed_row.add_child(map_picker)
+	seed_row.add_child(officers_toggle)  # 12-22
 	map_label = _label("MapLabel", "", 16, UiPalette.TEXT_SECONDARY)
 	map_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_label.mouse_filter = Control.MOUSE_FILTER_PASS

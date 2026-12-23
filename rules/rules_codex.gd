@@ -269,10 +269,16 @@ const ENTRIES := {
 			+ "What a leader gives: +%d morale to its side while it stands, its own trait, and under fog its army sees as far as a scout. It fights from the back line, so it is reached only when every unit in front has fallen.\n" % AutoBattleResolver.COMMANDER_MORALE
 			+ "Each people has three kinds. Aurel Crown: the Banneret (%d gold, Shield Wall)," % _CROWN_KINDS[0].cost + " the Knight Captain (%d, Inspire)" % FactionData.FACTIONS[0].commander.cost + " and the Lord Marshal (%d, Baggage Train)." % _CROWN_KINDS[1].cost
 			+ " Thornmane Clans: the Fang-Sworn (%d, Berserk)," % _CLANS_KINDS[0].cost + " the Warchief (%d, Pack Leader)" % FactionData.FACTIONS[1].commander.cost + " and the Packmother (%d, Lick Wounds)." % _CLANS_KINDS[1].cost
-			+ " Candlewake: the Pallbearer (%d, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick).\n" % _WAKE_KINDS[1].cost
+			+ " A third people, where it plays, has its own page.\n"
 			+ "The price rises. Your first %d living commanders cost their list price;" % OfficerData.FREE + " every living commander beyond that makes the next one %d gold dearer, and the price's hover shows it." % OfficerData.STEP + " You hire at most %d a turn.\n" % OfficerData.HIRES_A_TURN
 			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
 			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
+	},
+	"hired_commanders_wake": {
+		"faction": "candlewake",
+		"title": "The Candlewake's commanders",
+		"text": "In a game with Hired commanders (see Hiring commanders) the Candlewake hire three kinds: the Pallbearer (%d gold, Pall)," % _WAKE_KINDS[0].cost + " the Lamplighter (%d, Toll)" % FactionData.PREVIEW_FACTIONS[0].commander.cost + " and the Wick-Trimmer (%d, Trimmed Wick)." % _WAKE_KINDS[1].cost
+			+ " A commander never cools the army it joins, and its own blows don't follow the flame: only the regulars fight at flame minus 1.",
 	},
 	"trait_baggage_train": {
 		"faction": "kingdom",
