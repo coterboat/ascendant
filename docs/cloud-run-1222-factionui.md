@@ -4,8 +4,8 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
 
 ## HANDOFF (kept current)
 
-- **Head:** the last code commit is a2bbfe4 (motion for the Crown and the Clans, a pointer per look), on top of bb2d417 (the director's three fixes to the painted wax); after it only this log and the pictures.
-- **Suite:** **2,663 passed, 0 failed (all 244 files)** on a2bbfe4 with `tools/test_parallel.sh` on a clean worktree and nothing else running (this lane now adds 13 tests). On bb2d417 the full run had one failure, `test_plate_anchors` (map name plates, not this lane's), while I was taking pictures on the same machine; it passed twice alone there and passes in this run. Compile check 685 scripts, 0 failed.
+- **Head:** the last code commit is 6bc95b5 (the Candlewake's pool only where a run lands), on top of a2bbfe4 (motion for the Crown and the Clans, a pointer per look) and bb2d417 (the director's three fixes to the painted wax); after it only this log and the pictures.
+- **Suite:** **2,663 passed, 0 failed (all 244 files)** on 6bc95b5, and the same on a2bbfe4, with `tools/test_parallel.sh` on a clean worktree and nothing else running (this lane now adds 13 tests). On bb2d417 the full run had one failure, `test_plate_anchors` (map name plates, not this lane's), while I was taking pictures on the same machine; it passed twice alone there and passes in this run. Compile check 685 scripts, 0 failed.
 - **Where the three looks stand:**
   - **Crown: decided** (Alex): vellum panels, blue plaques.
   - **Clans:** round two plus quiet outlined buttons on a bone card and the pale-on-pale fixes (the director: "exactly right, keep them").
@@ -16,7 +16,8 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
     2. **Most buttons have no foot.** About one button or card in four has a short tapered sag (a third of its width at most, 54 to
        90 px, 12 to 17 px deep) at one end or the middle; the rest have only the thin lip. Any button gives a sag for 0.7 s when let go.
     3. **No flat join.** A run under a panel starts well up inside the curtain and its top fades in over 40% of its length.
-    The foot curtain, the pool at the low corner, the faces (smoked wax) and the tags (tallow) are as before. Plain buttons share one
+    4. **A pool only where a run lands** (6bc95b5): one small pool under a tall panel's longest run, none anywhere else.
+    The foot curtain, the faces (smoked wax) and the tags (tallow) are as before. Plain buttons share one
     box from the theme, so the seed is the control drawn on. All of it is outside the rect or within 3 px of its edge: the probe
     still finds no control moved. If a piece is missing (rejected in review), the wax falls back to the plain drawn shape.
   - **Light and motion** as the pass before: a wavering flame and its light on what is chosen or under the pointer; a panel's wax runs
@@ -32,26 +33,33 @@ Branch `claude/ascendant-factionui-1222`, from `claude/ascendant-harvest-1222` 7
   - **Measured:** the one-panel test scene draws a frame in 16 to 20 ms on this box's software renderer while everything on it is
     redrawn every frame (about 30 frames a second in the capture, 36 frames in 0.9 s: `r6_candlewake_live.gif`). A whole game screen
     here is still about a frame a second, for reasons that are the 3D board's, not the look's.
+- **For Alex to look at on a real screen** (none of it can be judged from this box's pictures):
+  1. **The wide foot.** The kit is stretched, not nine-sliced: under Settings (1,240 px wide) the foot curtain is smeared sideways. Nine-slicing waits on his say.
+  2. **Runs over other panels.** A panel's foot, run and pool hang up to about 75 px under it and are drawn over whatever is below. Drawing them behind other panels waits on his say.
+  3. **The pointers in use.** Three 32 px arrows, seen here only as pictures (`r7_pointers_8x.jpg`): size on his desktop, the hot spot, how they sit on the map.
+  4. **Frame time on his card.** Measured here only on a software renderer (16 to 20 ms a frame for one panel with everything redrawn). While the pointer rests on a button that button is redrawn every frame in all three looks.
+  5. **The motion at speed**, in all three looks, and with Reduced motion ticked (nothing should move). The OpenGL fallback here also renders brighter than a real card.
+  6. **The press sounds**, which nobody has heard.
 - **For Alex to judge:** the kit is a Review Table batch, `review/candlewake_wax_kit/` (six pieces; four in use: the top lip, the foot curtain, the long drip and the pool. The side run is out of use since bb2d417 and the corner slump was never used). A verdict there installs nothing by itself: `COST.md` in the batch says how to drop a rejected piece.
 - **Not done:**
   - **A layer above the Chronicle's list for its cards' wax: not built, and I now think it is not needed.** Under the new rule a
     card has a 3 px lip and, one time in four, a sag of 17 px at most, which hangs in the gap between cards; the list only clips
     the 3 px a lip overhangs at the sides, and whatever is scrolled past its top or bottom (which should be clipped).
   - **Titles off level:** skipped by agreement (it moves a control). **Closing by slumping:** not done (a closed panel is hidden at once).
-  - **Battle viewer pictures:** with the integration lane and the unproven `--battle` tool.
+  - **Battle viewer pictures:** not from this lane (the viewer never draws a frame here after a late save). The integration lane pictured an early battle in all three looks: `docs/cloud-run-1222-play-shots/three_looks_9_battle.jpg` on `claude/ascendant-play-1222`, taken on an earlier head of this branch. My `--battle` tool is still unproven.
 - **Unverified:** the painted pieces are stretched, not nine-sliced: on a very wide panel the foot's painted drips smear sideways, and on
   a short plaque it is squashed; I looked at the menu, the province card, the top bar and the test scene, not every panel. One box's wax can lie over the box below (foot and drip together hang at most
   about 60 px under a tall panel, 25 under a short plaque). Nobody has played with it. The pointers have been seen only as pictures: a screenshot does not hold the system's cursor, so nobody has seen one in use, at its size on a real desktop, or on a high-density screen. The Crown's and Clans' motion has been seen only as held frames in the test scene, never at speed and never in a real game. And as before: press sounds unheard, no real
   graphics card, no whole game played in a look.
 - **Tools:** `tools/shots/skin_shots.gd --faction=melt_demo` (motion strip, frame time, real-time frames), `--battle` (unproven), the rest as before.
 
-## The three fixes to the painted wax: pictures (files starting `r7_`, all taken on bb2d417)
+## The three fixes to the painted wax: pictures (files starting `r8_candlewake_`, all taken on 6bc95b5; the `r7_candlewake_` files are the same views one commit earlier, on bb2d417, before the stray pools went)
 
 | pictures | what it shows | what is still wrong |
 |---|---|---|
-| `r7_candlewake_menu_2x.jpg` | the game menu in a real game, twice life size: a short spill at the top left corner and a long one at the top right, each ending in a bulb; one button of five with a sag at its right end; a run leaving the curtain | the sag is 14 px deep because the gap between buttons is: it reads as a slump, but a small one. The long spill is a stretched picture and its neck is thin for its length |
-| `r7_candlewake_1_map.jpg`, `r7_candlewake_4_menu.jpg` | today / before the fixes (a538750) / now, at play size, with a full-size corner under each | at play size the spills are 11 to 19 px wide: the long one reads, the short one is easy to miss. The top bar's small plaques have a pool each, which is many pools |
-| `r7_candlewake_2_chronicle.jpg`, `_3_report`, `_5_settings` | the same for the other screens | on the turn report a pool sits at the right end of the strip above the Close button, beside the panel, not under anything. Settings is 1,240 px wide and its foot curtain is smeared sideways (stretched, not nine-sliced: waits for Alex) |
+| `r8_candlewake_menu_2x.jpg` | the game menu in a real game, twice life size: a short spill at the top left corner and a long one at the top right, each ending in a bulb; one button of five with a sag at its right end; a run leaving the curtain with a small pool under it | the sag is 14 px deep because the gap between buttons is: it reads as a slump, but a small one. The long spill is a stretched picture and its neck is thin for its length |
+| `r8_candlewake_1_map.jpg`, `r8_candlewake_4_menu.jpg` | today / before the fixes (a538750) / now, at play size, with a full-size corner under each | at play size the spills are 11 to 19 px wide: the long one reads, the short one is easy to miss. |
+| `r8_candlewake_2_chronicle.jpg`, `_3_report`, `_5_settings` | the same for the other screens | Settings is 1,240 px wide and its foot curtain is smeared sideways (stretched, not nine-sliced: waits for Alex) |
 
 ### Motion and pointers (a2bbfe4)
 
