@@ -4,11 +4,15 @@ Branch `claude/ascendant-commanders-1222`, from `claude/ascendant-harvest-1222` 
 
 ## HANDOFF (kept current)
 
-- **State:** built, tested, benched, pushed. **Suite on the final head: 2,688 passed, 3 failed of 247 files**: two are the playnotes
-  lane's own (below), one (`test_pointer_pick`) was a probe process that crashed under load and passes when run alone. **The bench breaks a
-  band: the Clans win 22.5% of games of three with commanders on (25.8% off). Read "The bench" before turning this on for good.**
-  `claude/ascendant-playnotes-1222` (ddd9a05) is merged in; `claude/ascendant-harvest-1222` had not moved
-  past a52f85e when last fetched; `claude/ascendant-factionui-1222` is not merged here (it merges clean: tried, then left for the director).
+- **State (12-23):** two stages built and pushed. Stage 1: hired commanders (three kinds a people, names, rising price). Stage 2:
+  command size, a ruler leads the unled army it stands with, caster commanders (behind their own unticked box). Merged in: playnotes
+  4086bf9, harvest 142f880. **Suite:** the full run on the caster head 6c431a6 passed every file but `test_plate_anchors`, a board
+  probe that passes run alone; after then merging the playnotes lane's newest head only the affected files were rerun (159 tests, all
+  pass). **Balance, Noonfork only:** see "The second bench"; in duels commanders make the Clans too strong, and no pass was run on it.
+- **Switches for benches:** `ASCENDANT_OFFICERS=1` (hired commanders), `ASCENDANT_COMMAND=0` (without the command rule),
+  `ASCENDANT_CASTERS=1` (caster commanders), `ASCENDANT_COSTS="warchief=35,fang_sworn=20"` (trial prices), `ASCENDANT_INSPIRE=1`.
+- **Read first:** "For Alex", then "Second stage". The stage-1 sections below them are as written that night and say where the
+  later stage changed a number.
 - **The switch:** `GameState.officers`. It is the flag `"officers"` in `GameState.create`, the **Hired commanders** box on the new game
   screen (ticked: `NewGameScreen.OFFICERS_DEFAULT`), `"officers": true` in a game's config and its saves, and `ASCENDANT_OFFICERS=1` for
   the bench. Off, a game is the main line byte for byte (`tests/test_officers.gd`, first test).
@@ -226,6 +230,13 @@ changed no rule here; I sent the playnotes lane the functions to build drag-and-
 
 **Casters:** the three caster commanders are built behind their own box, unticked (`docs/cloud-run-1222-commanders-casters.md`,
 its first paragraph says what is and is not built). The four new spells are not.
+
+**Does a merge show at once? (the director's check, `tests/test_officers_ui.gd`, last test.)** Yes, in the state the screens draw
+from: the moment a merge is ordered, `MapScreen.board_state()` has one army with the summed fighters, the Armies panel's rows have
+one row for it with "Leads 8/6: 2 over, -1 morale in battle", the army joined takes a march that same turn and arrives with
+everyone, and cancelling the merge order stands the two apart again. I checked this through the rows and the board state, not by
+looking at pixels; the playnotes lane owns the plates. **What still waits a turn:** armies muster only where both *start* the turn.
+An army that marches in this turn cannot be merged with until next turn, because musters resolve before marches.
 
 **Also fixed from the first list:** the hire row has faces (the same borrowed portrait for all three kinds of a people) and a line
 under it saying where a hire goes ("A hire will lead the Crown's 4th." or "Every army here has a leader: a hire waits here as an
