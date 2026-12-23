@@ -609,29 +609,47 @@ static func queue_names(ids: Array) -> String:
 static func check_queue(state: GameState, faction_id: String, target: String, queue: Array) -> Dictionary:
 	if queue.is_empty():
 		return {}
-	var copy := state.deep_copy([])
-	var f: Faction = copy.find_faction(faction_id) if copy != null and has_paths(copy) else null
-	if f == null:
-		return {"code": "no_paths", "reason": node_state(state, faction_id, target).reason}
-	f.research_target = ""
+	# What will be researched by the time each queued node's turn comes: what is done now, the target, and the queue ahead of it;
+	# and the side sworn by then. The same tests as node_state, on that future, without copying the game.
+	var done := {}
+	for r in researched(state, faction_id):
+		done[String(r)] = true
+	var sworn := branch(state, faction_id)
 	var ahead := [target]
-	if not target.is_empty() and not has_node(copy, faction_id, target) and not node_data(target).is_empty():
-		apply_node(copy, faction_id, target, copy.current_turn)
+	done[target] = true
+	if is_oath(target):
+		sworn = String(node_data(target).branch)
 	for q in queue:
 		var nid := String(q)
 		if ahead.has(nid):
 			return {"code": "queued_twice", "reason": "%s is already in your research queue." % _cap(node_ref(nid))}
-		var st := node_state(copy, faction_id, nid)
-		if st.state != AVAILABLE:
-			var why := String(st.reason)
-			if st.state == NEEDS:
-				why = "%s can't wait there in your research queue: what it needs is not researched and not ahead of it in the queue. %s" % [
-					_cap(node_ref(nid)), String(node_state(state, faction_id, nid).reason)]
-			elif st.state == CLOSED and node_state(state, faction_id, nid).state != CLOSED:
-				why = "%s can't wait there in your research queue: the Oath ahead of it in the queue closes it." % _cap(node_ref(nid))
-			return {"code": "queue_" + String(st.code), "reason": why}
+		var now := node_state(state, faction_id, nid)
+		if now.state == RESEARCHED or (now.state == CLOSED and String(now.code) != "closed"):
+			return {"code": "queue_" + String(now.code), "reason": String(now.reason)}  # done, or not a node of this faction's game
+		var n := node_data(nid)
+		var opener := String(n.get("oath_branch", ""))
+		if not sworn.is_empty() and ((not String(n.branch).is_empty() and String(n.branch) != sworn) or (not opener.is_empty() and opener != sworn)):
+			return {"code": "queue_closed", "reason": String(now.reason) if now.state == CLOSED
+				else "%s can't wait there in your research queue: the Oath ahead of it in the queue closes it." % _cap(node_ref(nid))}
+		var code := ""
+		for r in n.requires:
+			if not done.has(String(r)):
+				code = "queue_needs_prerequisite"
+		var any := int(n.get("requires_any", 0))
+		if code.is_empty() and any > 0:
+			var ordinary := 0
+			for id in done:
+				if is_ordinary(String(id)):
+					ordinary += 1
+			if ordinary < any:
+				code = "queue_needs_two"
+		if not code.is_empty():
+			return {"code": code, "reason": "%s can't wait there in your research queue: what it needs is not researched and not ahead of it in the queue. %s" % [
+				_cap(node_ref(nid)), String(now.reason)]}
 		ahead.append(nid)
-		apply_node(copy, faction_id, nid, copy.current_turn)
+		done[nid] = true
+		if is_oath(nid):
+			sworn = String(n.branch)
 	return {}
 
 
