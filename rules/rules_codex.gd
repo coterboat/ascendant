@@ -686,6 +686,14 @@ const ENTRIES := {
 		"title": _LEVERS.warm_wax.name,
 		"text": "One rule of resting that is theirs alone: " + _LEVERS.warm_wax.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.warm_wax.pct,
 	},
+	# 12-23: rules/upkeep_rules.gd
+	"upkeep": {
+		"title": "Upkeep",
+		"text": "Big armies cost gold every turn. {upkeep_rule} A soldier's worth is what its type costs to recruit, so a few knights weigh as much as many spearmen."
+			+ " It comes off the turn's income before you are paid, and it never takes more than that income: your treasury is safe and nobody deserts, but a faction whose armies cost all it earns gets nothing that turn."
+			+ " Commanders count at their price. Rulers, summoned creatures, siege engines, and the levies that defend a province do not count, and the Free Holds pay nothing."
+			+ " Your gold's tooltip and the Plan show what your armies cost this turn, with the recruits you have ordered.",
+	},
 	# Ticket 11 (docs/cloud-run-1221.md): rules/land_win.gd
 	"land_win": {
 		"title": "Winning by land",
@@ -1736,6 +1744,8 @@ static var shown_map: String = ""
 ## 12-22: the harvest design (DeadData id) of the game the screens show, "" for the game as it ships: its codex pages and Harvest's
 ## words follow it. GameScreen sets it with shown_factions. Display only.
 static var shown_harvest: String = ""
+## The upkeep rule of the game the screens show (UpkeepRules), a new game's outside one. Display only.
+static var shown_upkeep: String = UpkeepRules.DEFAULT
 
 ## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
 ## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
@@ -1824,6 +1834,10 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	t = paced(t, PaceData.shown)  # 12-22: research costs and recruit limits as the shown game's pace has them
 	if id == "pace":
 		t = pace_text(t, PaceData.shown)
+	if id == "upkeep":  # 12-23: this game's own numbers
+		if shown_upkeep.is_empty():
+			return "Armies cost nothing to keep in this game. Upkeep is a rule on trial: with \"Upkeep: on\" picked on the New game screen, big armies cost gold every turn."
+		t = t.replace("{upkeep_rule}", UpkeepRules.rule_text(shown_upkeep))
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])

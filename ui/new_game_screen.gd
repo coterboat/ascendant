@@ -222,6 +222,7 @@ var neutrals_picker: OptionButton  # 12-22: the set of neutral holders (NeutralD
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
 var research_picker: OptionButton  # 12-22: "Research: Short" (today's tree) or "Research: Deep" (DeepResearch); Short unless picked
+var upkeep_picker: OptionButton  # 12-23: "Upkeep: off" or "Upkeep: on" (UpkeepRules.TRIAL); off as UpkeepRules.DEFAULT says
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
 var preview_label: Label  # CW-7: what the preview means, shown while it is ticked
 var map_row: HBoxContainer  # the picked map's drawing and line, once a map other than the default is picked
@@ -299,6 +300,8 @@ func config() -> Dictionary:
 			out["neutrals"] = neutrals()  # 12-22: only with another set than the game's own, so an old config is what it was
 	if paths_on() or sieges_on() or magic_on() or fog_on() or independents_on():
 		out["healing"] = MendData.default_rules()  # 12-23: the wounded mend when they rest; the bare M1 and M2 games stay byte for byte what they were
+		if upkeep_on():
+			out["upkeep"] = UpkeepRules.TRIAL  # 12-23: only when picked, so a config without it is what it was
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():
@@ -543,6 +546,8 @@ func prefill(last_game: Dictionary) -> void:
 		set_fog(_forced("fog"))
 	if last_game.has("players"):  # IND-1
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
+	if last_game.has("players"):
+		set_upkeep(not String(last_game.get("upkeep", "")).is_empty())  # 12-23: a rematch keeps the game's choice
 	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
 		set_deep_research(true if last_game.get("deep_research", false) else false, true if last_game.get("oath_track", false) else false)  # 12-22: a rematch plays the same research
@@ -760,6 +765,21 @@ func independents_on() -> bool:
 	return independents_toggle.button_pressed
 
 
+## 12-23: picks "Upkeep: on" or "Upkeep: off" (UpkeepRules). It counts in any game with a system beyond the rulers, as mending does.
+func set_upkeep(on: bool) -> void:
+	upkeep_picker.select(1 if on else 0)
+	_refresh()
+
+
+func upkeep_on() -> bool:
+	return upkeep_picker != null and upkeep_picker.selected == 1
+
+
+## The upkeep picker's tooltip: the rule, in the numbers it plays.
+static func upkeep_tooltip() -> String:
+	return TooltipText.plain("Upkeep (on trial)", "Off: armies cost nothing to keep. On: big armies cost gold every turn. %s Soldiers are worth what they cost to recruit. It is only ever taken from the turn's income, and nobody deserts." % UpkeepRules.rule_text(UpkeepRules.TRIAL))
+
+
 ## Ticks or clears "Win by land" (LandWin); it counts only with three seats.
 func set_land_win(on: bool) -> void:
 	land_win_toggle.set_pressed_no_signal(on)
@@ -819,6 +839,7 @@ func set_all_systems(on: bool) -> void:
 	officers_toggle.set_pressed_no_signal(on and OFFICERS_DEFAULT)  # 12-22: the basic game has no hired commanders
 	set_defense(on and DefenseRules.DEFAULT)  # 12-22: off with the rest is the basic game as it always was
 	casters_toggle.set_pressed_no_signal(on and CASTERS_DEFAULT)
+	upkeep_picker.select(1 if on and not UpkeepRules.DEFAULT.is_empty() else 0)  # 12-23: the basic game has none
 	_refresh()
 
 
@@ -879,6 +900,8 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
 	if DefenseRules.DEFAULT:
 		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
+	if not UpkeepRules.DEFAULT.is_empty():
+		out["upkeep"] = UpkeepRules.DEFAULT
 	return out
 
 
@@ -891,6 +914,7 @@ static func quick_start_factions(preview: bool, systems: Dictionary) -> Array:
 func _open_builds() -> void:
 	PaceData.shown = pace()  # 12-22: the Codex quotes the picked pace's numbers
 	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
+	RulesCodex.shown_upkeep = UpkeepRules.TRIAL if upkeep_on() else ""
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
 		build_screen.finished.connect(_on_builds_finished)
@@ -1490,6 +1514,8 @@ func _build() -> void:
 	CodexLink.attach(research_picker, "deep_research", codex_requested.emit)
 	research_picker.item_selected.connect(func(_i): _refresh())
 	seed_row.add_child(research_picker)  # 12-22/23: on the seed's row, where the pace picker was (the Rules row is full at 1280x720)
+	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seed_row.add_child(pace_picker)  # the play branch: the two pickers that set how long research takes sit together; the Rules row keeps commanders, casters, defence and upkeep
 
 	# Maps: the map picker sits on the seed's row (the default game's screen must fit 1600x900 without scrolling, MVP-1); the
 	# picked map's line shows under the row once a map other than the default is picked
@@ -1606,8 +1632,6 @@ func _build() -> void:
 	buttons.add_child(rules_box)
 	var rules_heading := _label("RulesHeading", "Rules", 20, UiPalette.GILT)
 	rules_box.add_child(rules_heading)
-	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rules_box.add_child(pace_picker)
 	rules_box.add_child(officers_toggle)  # 12-22
 	rules_box.add_child(casters_toggle)  # 12-23: the commanders lane's box, beside the rule it belongs to
 	defense_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1624,6 +1648,17 @@ func _build() -> void:
 	back_button.tooltip_text = "Go back without starting a game (Esc)."
 	back_button.pressed.connect(back)
 	buttons.add_child(back_button)
+	upkeep_picker = OptionButton.new()  # 12-23 (docs/cloud-run-1222-harvest.md): the row has the room, and costs the screen no height
+	upkeep_picker.name = "UpkeepPicker"
+	upkeep_picker.add_theme_font_size_override("font_size", 16)
+	upkeep_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	upkeep_picker.add_item("Upkeep: off")
+	upkeep_picker.add_item("Upkeep: on")
+	upkeep_picker.select(0 if UpkeepRules.DEFAULT.is_empty() else 1)
+	upkeep_picker.tooltip_text = CodexLink.with_link(upkeep_tooltip(), UpkeepRules.CODEX)
+	upkeep_picker.item_selected.connect(func(_i): _refresh())
+	CodexLink.attach(upkeep_picker, UpkeepRules.CODEX, codex_requested.emit)
+	rules_box.add_child(upkeep_picker)  # the play branch: with the other rules
 	start_button = Button.new()
 	start_button.name = "StartButton"
 	start_button.text = "Start"

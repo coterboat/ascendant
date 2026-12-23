@@ -641,9 +641,9 @@ static func gold_after_recruits(state: GameState, faction_id: String, recruit_or
 	var priced := TurnResolver.price_recruits(state, faction_id, recruit_orders, null, reserved)
 	var joining := 0  # 12-23: the recruits these orders bring count for this turn's upkeep (engines don't)
 	for i in recruit_orders.size():
-		if recruit_orders[i] is RecruitOrder and i < priced.results.size() and bool(priced.results[i].ok) \
-				and not SiegeRules.is_engine(TurnResolver.recruitable_type(state.find_faction(faction_id), recruit_orders[i].unit_type_id)):
-			joining += 1
+		if recruit_orders[i] is RecruitOrder and i < priced.results.size() and bool(priced.results[i].ok):
+			var ut := TurnResolver.recruitable_type(state.find_faction(faction_id), recruit_orders[i].unit_type_id)
+			joining += 0 if SiegeRules.is_engine(ut) else UpkeepRules.weight(state, ut)
 	var inc := TurnResolver.income_of(state, faction_id, ruler_destination(state, faction_id, move_orders), joining)
 	var income: int = inc.total
 	var text := "Gold %d, recruits cost %d, leaving %d. Income +%d if no provinces change hands, so %d next turn." % [
@@ -663,7 +663,7 @@ static func gold_after_recruits(state: GameState, faction_id: String, recruit_or
 		if not r.ok:
 			text += " Not recruited: %s" % r.reason
 	return {"gold_now": priced.gold_before + reserved, "rituals": reserved, "spent": priced.spent, "gold_after": priced.gold_after,
-		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "text": text}
+		"income": income, "gold_next_turn": priced.gold_after + income, "results": priced.results, "joining": joining, "text": text}
 
 
 ## {faction id: province id} for the faction's ruler when one of `move_orders` moves its army ({}

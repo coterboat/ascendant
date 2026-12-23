@@ -80,7 +80,20 @@ func _build() -> void:
 		for note in notes:
 			(note as Callable).call()
 	_add_ruler_recruit_section()
+	_add_upkeep_line()
 	add_gold_after(self)
+
+
+## 12-23, in a game with upkeep (UpkeepRules): "Keeping your armies: 6 gold a turn; 5 more Knights make it 8.", the recruits ordered so far counted.
+func _add_upkeep_line() -> void:
+	var next := UpkeepRules.dearest(orders.view_state(), viewing_faction_id, orders.recruitable_types())
+	var said := UpkeepRules.line(state, viewing_faction_id, int(orders.gold_after_recruits().get("joining", 0)), next)
+	if said.is_empty():
+		return
+	var l := add_text(said, TooltipText.plain("Upkeep", "%s Soldiers are worth what they cost to recruit, and the recruits you have ordered are counted here." % UpkeepRules.rule_text(state.upkeep)),
+		UiPalette.TEXT_SECONDARY)
+	l.name = "UpkeepLabel"
+	link(l, UpkeepRules.CODEX)
 
 
 ## M5-8 (§3.2, §11.2): under the recruit rows, "Crossbowmen: this army will have 8 second-rank and 6 front-rank fighters: its second rank is

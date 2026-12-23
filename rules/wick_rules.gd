@@ -297,7 +297,7 @@ static func harvest(state: GameState, kind: String, province_ids: Array, sides: 
 	if not ruler_fought:
 		return
 	for e in events:
-		if String(e.get("type", "")) == "harvest" and Array(e.get("factions", [])).has(winner):
+		if String(e.get("type", "")) == "harvest" and Array(e.get("factions", [])).has(winner) and not Dictionary(e.get("numbers", {})).has("left"):
 			return  # once a turn (a fort's chain of battles counts once)
 	var beat_player := false
 	for fid in sides:

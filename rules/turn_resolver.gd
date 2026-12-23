@@ -661,8 +661,8 @@ static func _carrier_room(state: GameState, faction_id: String, place: String, c
 ## "cut_off"), and its base income goes to the besieging faction, under the key BESIEGED_PREFIX + its id in
 ## both "modifiers" and "by_province", so base plus every modifier is still the total on both sides.
 ## 12-23, in a game with upkeep (UpkeepRules): what the armies cost comes off, as the negative modifier UpkeepRules.KEY; "gross" is the income before
-## it. `extra_fighters` counts recruits on their way, for a forecast.
-static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_fighters: int = 0) -> Dictionary:
+## it. `extra_size` is what recruits on their way add (UpkeepRules.weight), for a forecast.
+static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary = {}, extra_size: int = 0) -> Dictionary:
 	var total := 0
 	var base := 0
 	var by_province := {}
@@ -684,7 +684,7 @@ static func income_of(state: GameState, faction_id: String, ruler_at: Dictionary
 			total += gold
 			by_province[pid] = gold
 			modifiers[BESIEGED_PREFIX + pid] = gold
-	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.fighters(state, faction_id) + extra_fighters)) if UpkeepRules.on(state) else 0
+	var upkeep := mini(total, UpkeepRules.cost(state, faction_id, UpkeepRules.size(state, faction_id) + extra_size)) if UpkeepRules.on(state) else 0
 	if upkeep > 0:
 		modifiers[UpkeepRules.KEY] = -upkeep
 	return {"total": total - upkeep, "gross": total, "by_province": by_province, "base": base, "modifiers": modifiers, "court_at": court_at}
@@ -1265,10 +1265,11 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	_record_ruler_deaths(s, rulers_in, winner, kind, province_ids, events)
 	if DefenseRules.no_spoils and DefenseRules._alone_now:
 		pass  # the diagnosis switch: beating a lone levy raises no dead
-	elif DeadRules.on(s):
-		DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's
 	else:
-		WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
+		if not DeadRules.on(s) or DeadRules.beside(s):
+			WickRules.harvest(s, kind, province_ids, sides, winner, destroyed, events)  # CW-2: the Candlewake's Half-Death only
+		if DeadRules.on(s):
+			DeadRules.after_battle(s, kind, province_ids, sides, alive, winner, destroyed, events)  # 12-22: a harvest design, in place of §4.2's or beside it
 	return winner
 
 
@@ -2143,7 +2144,7 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
 	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
-	var kept := "" if upkeep <= 0 else "Upkeep took %d of the %d." % [upkeep, int(inc.gross)]
+	var kept := "" if upkeep <= 0 else "Upkeep %s %d of the %d." % ["took" if ruler_verb == "was" else "takes", upkeep, int(inc.gross)]
 	if parts.is_empty():
 		return kept
 	return "That includes %s.%s" % [" and ".join(parts), " " + kept if not kept.is_empty() else ""]
