@@ -270,7 +270,8 @@ func config() -> Dictionary:
 		out["fog"] = true
 	if independents_on():
 		out["independents"] = true
-	out["healing"] = MendData.default_rules()  # 12-23: every new game: the wounded mend when they rest
+	if paths_on() or sieges_on() or magic_on() or fog_on() or independents_on():
+		out["healing"] = MendData.default_rules()  # 12-23: the wounded mend when they rest; the bare M1 and M2 games stay byte for byte what they were
 	if not harvest_rule().is_empty() and ids.has("candlewake"):
 		out["harvest"] = harvest_rule()  # 12-22: only with the Candlewake seated and a design picked
 	if land_win_on():

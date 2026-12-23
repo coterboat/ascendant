@@ -188,3 +188,18 @@ func test_it_is_saved_seen_through_the_fog_and_on_in_a_new_game() -> void:
 	assert_eq(String(config.healing), MendData.default_rules())
 	assert_true(MendRules.on(GameScreen.starting_state(config)))
 	assert_eq(GameScreen.starting_state({"players": [CROWN, CLANS], "seed": 3}).healing, "", "a config from before has none")
+
+
+func test_the_computer_rests_a_mauled_army_and_marches_a_whole_one() -> void:
+	for hp in [2, 99]:
+		var s := _game("rest", [CROWN, CLANS], {"rulers": true, "sieges": true})
+		var home := s.find_faction(CROWN).capital
+		for p in s.provinces:
+			if p.owner.is_empty():
+				p.owner = CROWN  # no free land to turn its head
+		s.armies = s.armies.filter(func(a): return a.owner != CROWN or a.ruler != null)
+		var a := _army(s, CROWN, home, ["spearmen", "knights", "spearmen", "knights"], hp)
+		var ai := AIPlayer.new()
+		var orders: Array = ai.plan_orders(s, CROWN, SeededRNG.new(3))
+		var marches := orders.any(func(o): return o is MoveOrder and o.army_id == a.id)
+		assert_eq(marches, hp == 99, "at %d hit points each: %s" % [hp, ai.last_plan_notes()])
