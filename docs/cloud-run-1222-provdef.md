@@ -219,8 +219,9 @@ into a loss" rule was added.
 
 **How the delay plays for the attacker** (pictures 6 and 7). You march in and beat the levy as before. The province does not
 change colour: its plate shows the shield as "0 !", its card says "Defense 0 of 2 (Hearthkin) · contested by the Crown", the
-Chronicle has a card "Grimtor is contested" saying it falls to you at the end of next turn if your army still stands there
-alone, and the march forecast said so before you went. The owner keeps its gold for that turn. Leave, or be driven out, and
+Chronicle should carry a card "Grimtor is contested" saying it falls to you at the end of next turn if your army still stands
+there alone (it is in the event tests; picture 7 shows only the top of the Chronicle and I have not seen the card on screen),
+and the march forecast said so before you went. The owner keeps its gold for that turn. Leave, or be driven out, and
 the claim lapses. What is still wrong: the "Won at Grimtor" card at the top of the Chronicle does not say the province is not
 yours yet, so the first time it will look like a bug; and nothing on the board but "!" tells you to stay.
 
