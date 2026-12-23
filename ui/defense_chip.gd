@@ -21,7 +21,7 @@ static func make(state: GameState, province_id_: String, viewer: String, raised:
 	var p: Province = state.find_province(province_id_) if state != null else null
 	if p == null or not DefenseRules.in_play(state) or p.owner.is_empty():
 		return null
-	if p.owner != viewer and not DefenseRules.is_unknown(state, p) and DefenseRules.level(state, p) <= 0:
+	if p.owner != viewer and not DefenseRules.is_unknown(state, p) and DefenseRules.level(state, p) <= 0 and DefenseRules.contester(state, p).is_empty():
 		return null
 	var chip := DefenseChip.new()
 	chip._setup(state, p, viewer, raised, open)

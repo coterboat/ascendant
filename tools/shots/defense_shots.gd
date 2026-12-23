@@ -136,6 +136,7 @@ func _run() -> void:
 				continue
 			if full:  # for the picture only: the levy there at the cap, as if its owner had paid for it
 				game.session._state.find_province(n).defense = DefenseData.CAP
+				game.session._fog_cache.clear()
 				game._set_map_for(VIEWER)
 				await _frames(10)
 			game.map.select_army(a.id)
