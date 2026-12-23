@@ -198,10 +198,10 @@ var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
 ## seed's row (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
 ## DefenseRules.DEFAULT says ("levies" or "off"); set_all_systems(false), the basic game, turns it off.
 const DEFENSE_MODES := [
-	["off", "Province defence: off", "No levies: an empty province is walked into."],
-	["levies", "Province defence: levies", "Every province you own raises a few levy fighters of its own, up to 2, and you can pay 5 gold a level up to 4. They fight whoever marches in."],
-	["strong", "Province defence: strong levies", "The same, with tougher levy fighters: a full levy beats a small raid and costs an army real losses."],
-	["delay", "Province defence: contested", "Levies, and beating one does not take the province at once: it is contested, and falls a turn later if the attacker still stands there alone."],
+	["off", "Defence: off", "No levies: an empty province is walked into."],
+	["levies", "Defence: levies", "Every province you own raises a few levy fighters of its own, up to 2, and you can pay 5 gold a level up to 4. They fight whoever marches in."],
+	["strong", "Defence: strong levies", "The same, with tougher levy fighters: a full levy beats a small raid and costs an army real losses."],
+	["delay", "Defence: contested", "Levies, and beating one does not take the province at once: it is contested, and falls a turn later if the attacker still stands there alone."],
 ]
 var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
 var defense_picker: OptionButton
@@ -1598,14 +1598,20 @@ func _build() -> void:
 	# row beside Back and Start, which had the room. The pace lane and the commanders lane had each put theirs at an end of the
 	# seed's row; together they crowded it and pushed the panel off a 1280 window, and a row of their own in the body made the
 	# default screen scroll at 1600x900 (tests/test_screens_fit.gd).
+	# The group has a box of its own with a tighter gap than the buttons': with the Casters box and the defence picker the row was
+	# 70 px wider than a 1280 window (tests/test_screens_fit.gd).
+	var rules_box := HBoxContainer.new()
+	rules_box.name = "Rules"
+	rules_box.add_theme_constant_override("separation", 10)
+	buttons.add_child(rules_box)
 	var rules_heading := _label("RulesHeading", "Rules", 20, UiPalette.GILT)
-	buttons.add_child(rules_heading)
+	rules_box.add_child(rules_heading)
 	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	buttons.add_child(pace_picker)
-	buttons.add_child(officers_toggle)  # 12-22
-	buttons.add_child(casters_toggle)  # 12-23: the commanders lane's box, beside the rule it belongs to
+	rules_box.add_child(pace_picker)
+	rules_box.add_child(officers_toggle)  # 12-22
+	rules_box.add_child(casters_toggle)  # 12-23: the commanders lane's box, beside the rule it belongs to
 	defense_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	buttons.add_child(defense_picker)  # the provdef lane's picker (off, levies, strong levies, contested), moved here from the seed's row
+	rules_box.add_child(defense_picker)  # the provdef lane's picker (off, levies, strong levies, contested), moved here from the seed's row
 	var rules_gap := Control.new()
 	rules_gap.name = "RulesGap"
 	rules_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
