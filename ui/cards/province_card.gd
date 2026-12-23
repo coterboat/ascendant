@@ -281,8 +281,8 @@ func _add_defense_row(p: Province) -> void:
 	defense_label.name = "DefenseLabel"
 	defense_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	link(defense_label, "province_defense")
-	if not own:
-		return
+	if not own or not DefenseRules.contester(state, p).is_empty():
+		return  # contested land: a raise would come too late, so no button
 	var why := "" if ordered else orders.defend_reason(p.id)
 	defend_button = Button.new()
 	defend_button.name = "DefendButton"

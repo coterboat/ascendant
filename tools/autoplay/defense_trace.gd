@@ -44,8 +44,14 @@ static func play(g: int, first_seed: int) -> Dictionary:
 			"attacks_weaker": 0, "contested": 0, "answered": 0, "taken_after_hold": 0}
 	var flags := {}  # the switches as the game itself had them, read inside the game (a row proves which rule it played)
 	var fought := []  # per turn: whether any battle was fought anywhere
+	var leaders := []  # per turn: the faction alone in front by provinces owned, "" on a tie
 	var claims := {}  # design B: province id -> the owner whose levy was beaten there last turn
 	options["on_turn"] = func(_turn: int, _start: GameState, state: GameState, events: Array):
+		if state == null:
+			if OS.get_environment("DBG") == "1":
+				for e in events:
+					print("DBG ", _turn, " ", e.get("type"), " ", e.get("provinces"), " ", e.get("factions"), " ", e.get("armies"), " ", e.get("cause"), " ", String(e.get("text", "")).left(160))
+			return  # the resolved state did not validate; the simulator records the error
 		flags["defense"] = state.defense
 		flags["strong"] = state.defense_strong
 		flags["delay"] = state.defense_delay
@@ -108,9 +114,26 @@ static func play(g: int, first_seed: int) -> Dictionary:
 			if p != null and p.owner == String(open_claims[pid]) and by.has(p.owner):
 				by[p.owner].answered += 1
 		fought.append(any)
+		var owned := {}
+		for p in state.provinces:
+			if by.has(p.owner):
+				owned[p.owner] = int(owned.get(p.owner, 0)) + 1
+		var best := ""
+		var tie := false
+		for fid in seats:
+			if best.is_empty() or int(owned.get(fid, 0)) > int(owned.get(best, 0)):
+				best = fid
+				tie = false
+			elif int(owned.get(fid, 0)) == int(owned.get(best, 0)):
+				tie = true
+		leaders.append("" if tie else best)
 	var r := Simulator.play_game(first_seed + g, seats, ["ai", "ai", "ai"], Simulator.TURN_CAP, Callable(), options)
 	var last := fought.slice(fought.size() - maxi(1, fought.size() / 3))
-	return {"seed": first_seed + g, "seats": seats, "winner": r.winner, "turns": r.turns, "by_land": r.get("by_land", false),
+	# Decided turn: the first turn from which the winner was alone in front by provinces for the rest of the game.
+	var decided := leaders.size()
+	while decided > 0 and String(leaders[decided - 1]) == String(r.winner):
+		decided -= 1
+	return {"decided": decided + 1 if not String(r.winner).is_empty() else 0, "seed": first_seed + g, "seats": seats, "winner": r.winner, "turns": r.turns, "by_land": r.get("by_land", false),
 		"flags": flags, "finished": r.finished, "fallen": r.get("fallen_order", []).size(), "by": by,
 		"quiet_last_third": last.count(false), "last_third": last.size(), "quiet": fought.count(false),
 		"errors": r.errors.size() + r.script_errors.size() + r.violations.size()}
@@ -128,7 +151,10 @@ static func report(rows: Array) -> String:
 	var out_n := 0
 	var errors := 0
 	var unfinished := 0
+	var decided := []
 	for row in rows:
+		if int(row.get("decided", 0)) > 0:
+			decided.append(int(row.decided))
 		turns.append(int(row.turns))
 		wins[String(row.winner)] = int(wins.get(String(row.winner), 0)) + 1
 		quiet += int(row.get("quiet_last_third", 0))
@@ -143,13 +169,16 @@ static func report(rows: Array) -> String:
 			for key in row.by[fid]:
 				total[fid][key] = int(total[fid].get(key, 0)) + int(row.by[fid][key])
 	turns.sort()
+	decided.sort()
 	var median: float = float(turns[turns.size() / 2]) if turns.size() % 2 == 1 else (turns[turns.size() / 2 - 1] + turns[turns.size() / 2]) / 2.0
 	var seen := {}
 	for row in rows:
 		seen[JSON.stringify(row.get("flags", {}))] = int(seen.get(JSON.stringify(row.get("flags", {})), 0)) + 1
 	var lines := ["Switches as read inside the games: %s" % JSON.stringify(seen), "%d games. Won: Crown %.1f%% / Clans %.1f%% / Candlewake %.1f%%. Median %.1f turns. By land %d, put out %d, unfinished %d, errors %d. Turns with no battle anywhere in the last third: %.1f%% (%.1f a game)." % [
 		rows.size(), 100.0 * int(wins.get("kingdom", 0)) / n, 100.0 * int(wins.get("beasts", 0)) / n, 100.0 * int(wins.get("candlewake", 0)) / n, median,
-		by_land, out_n, unfinished, errors, 100.0 * quiet / maxf(1.0, float(third)), float(quiet) / n], "",
+		by_land, out_n, unfinished, errors, 100.0 * quiet / maxf(1.0, float(third)), float(quiet) / n],
+		"Decided (the turn from which the winner led in provinces to the end): median turn %s, in %d games with a winner and the column." % [
+			str(decided[decided.size() / 2]) if not decided.is_empty() else "not recorded", decided.size()], "",
 		"| a game, per faction | battles | attacks | ...lost | ...made with the smaller force | levy alone: battles (held) | beside an army (held) | levy fighters lost | taken through a levy | taken with nobody there | contested (owner kept it) | raises | gold on levies (of income) |",
 		"|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
 	var fids: Array = total.keys()

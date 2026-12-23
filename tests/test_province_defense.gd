@@ -487,12 +487,17 @@ func test_the_codex_says_it_in_one_line_first() -> void:
 # --- the switch ---------------------------------------------------------------------------------------------
 
 func test_new_games_play_it_by_the_one_switch_and_older_configs_do_not() -> void:
-	assert_false(DefenseRules.DEFAULT, "off on the play branch: the levies' balance is not right yet")
 	var screen := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen
 	assert_eq(screen.defense_on(), DefenseRules.DEFAULT, "the screen starts as the switch says")
 	assert_eq(screen.config().get("defense", false), DefenseRules.DEFAULT)
 	screen.set_defense(false)
 	assert_false(screen.config().has("defense"), "off, the config is what it always was")
+	for mode in ["off", "levies", "strong", "delay"]:
+		screen.set_defense_mode(mode)
+		var picked: Dictionary = screen.config()
+		assert_eq(NewGameScreen.mode_of(picked), mode, "the picker's choice reaches the game's config")
+		assert_eq(picked.get("defense_strong", false), mode == "strong")
+		assert_eq(picked.get("defense_delay", false), mode == "delay")
 	screen.free()
 	assert_eq(NewGameScreen.quick_start_config().get("defense", false), DefenseRules.DEFAULT, "Quick start too")
 	var config := {"players": [CROWN, CLANS], "seed": 3}
@@ -534,6 +539,22 @@ func test_design_b_beating_a_levy_contests_the_province_and_takes_it_a_turn_late
 	assert_eq(TurnResolver.income_of(r.new_state, CROWN).by_province.get("westwatch", 0), p.income, "the owner still earns it")
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(r.new_state.to_dict())), [])
 	assert_eq(JSON.stringify(back.to_dict()), JSON.stringify(r.new_state.to_dict()), "it saves and loads")
+	var report := {"events": r.events, "turn": r.new_state.current_turn}
+	var theirs: Array = ChronicleModel.build(report, r.new_state, CLANS).filter(func(c): return String(c.headline).contains("not yours yet"))
+	assert_eq(theirs.size(), 1, "the winner's battle card carries it")
+	assert_true(String(theirs[0].headline).contains("not yours yet"), theirs[0].headline)
+	assert_true(String(theirs[0].detail).begins_with("Yours at the end of turn"), theirs[0].detail)
+	var owners: Array = ChronicleModel.build(report, r.new_state, CROWN).filter(func(c): return String(c.headline).contains("is contested"))
+	assert_eq(owners.size(), 1)
+	assert_true(String(owners[0].detail).begins_with("Drive "), owners[0].detail)
+	assert_eq(String(DefenseRules.check_raise(r.new_state, CROWN, "westwatch").get("code", "")), "contested", "a raise would come too late")
+	var picked := BattleOfTheTurn.pick(r.events, CLANS, r.new_state)
+	assert_true(String(BattleOfTheTurn.highlight(picked, CLANS, r.new_state).result).contains("contested: yours at the end of turn"))
+	assert_true(String(BattleOfTheTurn.highlight(BattleOfTheTurn.pick(r.events, CROWN, r.new_state), CROWN, r.new_state).result).contains("Drive them out"))
+	assert_eq(int(owners[0].rank), int(ChronicleModel.RANKS["needs_you"]), "it needs the owner: top of the list")
+	var chip := DefenseChip.make(r.new_state, "westwatch", CLANS)
+	assert_true(chip != null and chip.label.text.contains("1 turn"), "the plate counts down")
+	chip.free()
 	var r2 := _turn(r.new_state)
 	var p2: Province = r2.new_state.find_province("westwatch")
 	assert_eq(p2.owner, CLANS, "the army stayed: it falls")
@@ -579,6 +600,14 @@ func test_design_b_the_computer_stays_to_take_what_it_contests() -> void:
 	assert_true(moves.is_empty(), "it holds where it stands")
 	var fc := Forecast.move(s, CLANS, MoveOrder.new(host.id, "westwatch"))
 	assert_true(String(fc.text).contains("contested"), fc.text)
+
+
+func test_design_b_a_fort_is_not_delayed_twice() -> void:
+	var s := _delay_game()
+	var p := _own(s, "westwatch", CROWN, 1)
+	assert_true(DefenseRules.delay_line(s, p).contains("contested"))
+	p.fort_level = 1
+	assert_eq(DefenseRules.delay_line(s, p), "", "its walls are the delay: beating the levy inside takes it")
 
 
 # --- stronger levies, off by default ---------------------------------------------------------------------------

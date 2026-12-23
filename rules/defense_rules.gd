@@ -186,6 +186,8 @@ static func check_raise(state: GameState, faction_id: String, province_id: Strin
 	var before: Province = start.find_province(province_id) if start != null else p
 	if before == null or before.owner != faction_id:
 		return _reject("not_yours", "You can only raise the defense of a province you owned when the turn began, and %s wasn't yours." % p.name)
+	if not contester(state, p).is_empty():
+		return _reject("contested", "%s is contested: a new levy would stand only after it has fallen. Drive the army out first." % p.name)
 	if int(raised.get(province_id, 0)) >= DefenseData.RAISES_A_TURN:
 		return _reject("already_raised", "%s is already being raised this turn: one level a turn in each province." % RulerRules._cap(levy_title(state, p)))
 	if level(start if start != null else state, before) >= cap(state, before):
@@ -327,7 +329,7 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 
 ## Design B: what winning buys, for the march forecast. "" in a game without it.
 static func delay_line(state: GameState, p: Province) -> String:
-	if not delays(state) or p == null:
+	if not delays(state) or p == null or p.fort_level > 0:  # a fort's walls are its delay
 		return ""
 	return "Beat it and %s is contested: it is yours at the end of the turn after, if your army still stands there alone." % p.name
 

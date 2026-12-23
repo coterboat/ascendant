@@ -7,36 +7,47 @@ also slowly build up over time to a certain level."
 
 ## HANDOFF (kept current)
 
-- **State:** built, playable, pushed. **It works as a rule and fails its balance band as measured:** in computer games of three the Clans
-  win 17.5% with it (25.8% without; the band is 25-42%) and the Candlewake 45.0% (37.5%). Two tunes did not fix that. It is left ON
-  on this branch so Alex can play it; see "Measured" and For Alex 1.
-- **Suite:** the last full run was 2,676 passed, 3 failed, on the commit before a65e7db; those 3 were fixed and their files rerun
-  green. Every commit since had the files it touches rerun (the computer-player, autoplay, Codex and audit files and this lane's own),
-  not the whole suite. A full run takes about an hour on this box.
-- **To see it:** New game: the box "Province defense" is ticked. Every province you own wears a small shield with its level. Click a
-  province of yours: the card has one line, "Defense: Watch 2 of 4", with "Raise (5 gold)" at its end. March an army at a rival
+- **State:** built, playable, pushed. Three variants sit behind their own switches and were benched side by side on Noonfork
+  (table under "Measured: the variants"). **Plain levies fail the band** (Clans 17.5%). **Stronger levies** (Clans 23.3%) and
+  **the delay** (Clans 24.2%, games 3 turns longer) each come within luck of it; **both together do not** (Clans 17.5%).
+  My pick is the delay alone; see For Alex 1. Benches are stopped on the director's word (Alex: fewer, broader balance runs).
+- **What is on:** the new game screen has a picker on the Seed line: Province defence off / levies /
+  strong levies / contested (the delay). It starts on "levies" here because `DefenseRules.DEFAULT = true`; set that constant to
+  `false` and it starts on "off" (what the director wants on the play branch). Quick start follows the constant too.
+- **Suite:** full run on 12-23, started on ced74be: 2,686 passed, 0 failed, 244 of 244 files; compile check 685 scripts, 0 failed.
+  I edited the new game screen, the Chronicle model, the battle banner and the raise check while it ran, so the 13 files
+  those touch were rerun on dfa2dc5 afterwards: 211 passed, 0 failed.
+- **To see it:** New game or Quick start. Every province you own wears a small shield with its level. Click a province of yours:
+  the card has one line, "Defense 2 of 4 (Watch) · 3 next turn", with "Raise (5 gold)" at its end. March an army at a rival
   province nobody holds: the forecast names the levy and gives odds.
-- **The one switch:** `DefenseRules.DEFAULT` (`rules/defense_rules.gd`). `true` ticks the new game screen's box and Quick start plays it;
-  `false` unticks both. A game carries its own flag (`GameState.defense`, set when it is created), so a game started without it,
-  every older save and every recorded game replays exactly as before.
+- **The switches:** `DefenseRules.DEFAULT` (`rules/defense_rules.gd`) turns the rule on for new games and Quick start. A game
+  carries its own flags (`GameState.defense`, `defense_strong`, `defense_delay`, saved only when true), so a game started
+  without them, every older save and every recorded game replays exactly as before. To play a variant:
+  `godot --path . -- --defense --defense_strong` or `-- --defense --defense_delay`; in a bench `ASCENDANT_DEFENSE=1` with
+  `ASCENDANT_DEFENSE_STRONG=1` or `ASCENDANT_DEFENSE_DELAY=1`. `ASCENDANT_DEFENSE_NOSPOILS=1` is a diagnosis only.
 - **Where things are:** numbers `data/defense.gd`; rules `rules/defense_rules.gd`; the order `rules/defend_order.gd`; the battle hook
-  `TurnResolver._levy_battle`; the computer `AIPlayer._plan_defense` and four lines in `_collect_armies`; the forecast
-  `Forecast.battle_odds` / `move` / `_fort_move`; fog `FogRules.build_view`; screens `ui/defense_chip.gd`,
-  `ProvinceCard._add_defense_row`; tests `tests/test_province_defense.gd`; pictures `tools/shots/defense_shots.gd`.
-- **Bench it:** `ASCENDANT_DEFENSE=1` beside the lanes' usual switches, e.g.
-  `ASCENDANT_LAND=1 ASCENDANT_DEFENSE=1 GAMES3=120 tools/autoplay/bench.sh OUT 3w pairs`. Without it the bench plays the game without
-  the rule, whatever `DEFAULT` says, so every recorded fixture stays as it was.
-- **Not done:** see "What is still wrong".
+  `TurnResolver._levy_battle`, the delay in `TurnResolver._capture`; the computer `AIPlayer._plan_defense`, `_hold_claims` and
+  four lines in `_collect_armies`; the forecast `Forecast.battle_odds` / `move` / `_fort_move`; fog `FogRules.build_view`;
+  screens `ui/defense_chip.gd`, `ProvinceCard._add_defense_row`; tests `tests/test_province_defense.gd`; pictures
+  `tools/shots/defense_shots.gd`; the tracer `tools/autoplay/defense_trace.gd`.
+- **Not mine, seen in every bench arm including the rule off:** `FogRules.view_state: the view of X does not load ... no siege is
+  recorded there` (20-38 times in 120 games) and `find_faction in base Nil at Forecast.research` (10-26 times). Base branch.
+- **The tracer records the decided turn now** (the turn from which the winner led in provinces to the end); the rows already
+  saved do not have it. Next: one 30-game row of the delay against off on Highnoon with the pace lane's shared check, no more.
+- **Not done:** duels were never finished (stopped three times for higher-priority runs, then benches were stopped); "decided
+  turn" is not a column my tracer records; a wall counting for a strong levy at an empty fort was not built.
 
 ## For Alex
 
 Each is a choice, my pick, and how to undo it.
 
-1. **Keep it on while it fails the band?** With the rule the Clans win 17.5% of computer games of three and the Candlewake 45%.
-   I left it on because you asked for it and wanted to feel it, and the miss is between computers. **My pick: play it, and don't
-   merge it to the others' branches as "on" until the Clans are back over 25%.** Off: `DefenseRules.DEFAULT = false`. The next thing
-   I would try (attack 5, then natural level 1) was tried and did nothing. The one after that: a won battle against a levy alone
-   feeds no flame and raises no dead (see "Reading it").
+1. **Which levy?** Plain levies fail the band between computers (Clans 17.5% on Noonfork). **My pick: the delay alone**
+   (beat the levy and the province is contested; it is yours a turn later if you still stand there). It is the only variant that
+   made games longer (median 28 against 25 without levies and 23 with plain ones), it gave the owner a successful answer in 1.6
+   of 10 contested provinces a game, and the Clans came back to 24.2%. Second choice: stronger levies (Clans 23.3%, length
+   unchanged). Not both: together the Clans fall to 17.5% again and 6 of 120 games did not finish. All of it is one map; the
+   pace lane's Highnoon row looks nothing like Noonfork. Try it: `-- --defense --defense_delay`. Make it the default: set
+   `state.defense_delay` beside `state.defense` where `GameScreen` reads `DefenseRules.DEFAULT`. Off: `DefenseRules.DEFAULT = false`.
 2. **A level is a fighter, not a bonus.** "Defense 2" means two levy fighters stand there (6 hit points, attack 7, defense 4; a Crown
    Spearman is 8 / 9 / 7). I picked this over "+N defense to armies there" because it also answers the empty province, and you can
    watch it in the battle. Undo: there is no half-way; turn the rule off (`DefenseRules.DEFAULT = false`).
@@ -158,9 +169,90 @@ the numbers are back as designed (attack 7, natural 2: the "as it stands" row).
 - **What I traded with the tunes:** the computer now rarely buys levies, so a person will mostly meet the natural 2 on a
   computer's land; and the factions' levies differ in name only.
 
-**Duels:** (filled in when they finish)
+**Duels:** not run. Stopped three times for runs the director ranked higher, then benches were stopped for the night.
 
-## Design note: what would make a levy change a decision (not built)
+## Measured: the variants
+
+One map: **Noonfork**. Games of three, seeds 1-120, land win on, the computer at Normal, each row played through the tracer
+(`tools/autoplay/defense_trace.gd`), which writes the switches as the game itself read them; every row below shows its own
+switches set, three seats, 120 games. Rows: `docs/bench-1222/provdef/trace/`. Luck is about 4 points at 120 games.
+
+| | Crown / Clans / Candlewake | median (mean) turns | games of 35+ turns | unfinished | fights with a levy, a game | ...the levy won | provinces contested (owner kept) | taken with nobody there, a game |
+|---|---|---|---|---|---|---|---|---|
+| no levies | 35.8 / 25.8 / 37.5 | 25 (28.1) | 27 | 1 | 0 | | | 20.1 |
+| plain levies (on here) | 35.8 / **17.5** / **45.0** | 23 (26.5) | 21 | 2 | 18.6 | 0.3 | | 4.9 |
+| stronger levies | 35.0 / **23.3** / 40.8 | 25.5 (27.1) | 24 | 1 | 19.6 | 0.3 | | 5.2 |
+| the delay | 40.8 / **24.2** / 33.3 | 28 (30.4) | 37 | 2 | 22.1 | 0.3 | 10.0 (1.6) | 4.7 |
+| both | 40.0 / **17.5** / 37.5 | 27.5 (30.6) | 38 | 6 | 21.2 | 0.2 | 9.6 (1.4) | 5.0 |
+| diagnosis: plain, a lone levy feeds nothing | 41.7 / **18.3** / 38.3 | 25 (26.7) | 21 | 2 | 17.5 | 0.2 | | 4.8 |
+
+"Decided turn" was asked for and is not here: the tracer does not record when a game was decided.
+
+**Is the computer turtling?** No, in any row.
+
+| | battles a game | attacks lost | attacks made with the smaller force | turns with no battle, last third of the game |
+|---|---|---|---|---|
+| no levies | 15.7 | 2.5% | 20% | 50% |
+| plain | 32.6 | 1.9% | 12% | 20% |
+| stronger | 34.0 | 1.8% | 11% | 17.5% |
+| the delay | 38.9 | 1.7% | 10% | 19.7% |
+| both | 37.5 | 1.4% | 10% | 20.3% |
+
+Read with care: about 19 of the battles in each levy row are the levy fights themselves, nearly all lopsided, so "more battles"
+and "fewer quiet turns" partly just count captures that used to be walk-ins. Without them the rows have 13-17 battles a game,
+the same as with no levies. The share of attacks made with the smaller force halves for the same reason. No hard "never march
+into a loss" rule was added.
+
+**Reading it.**
+- **A levy alone still never stops the computer**, strong or not: it won 0.2-0.3 of about 20 fights a game. The computer moves
+  in large stacks and marches where it wins. Stronger levies cost the attacker more (forecast, two Iron Knights into a full
+  levy: plain, won 24 of 24 losing 12% of their hit points; strong, won 18 of 24 losing 56%, broke in 5) and do stop a small
+  raid, but the bench has few small raids. The computer bought 0.7-1.9 strong levels a game.
+- **The delay is what buys the owner something.** Ten provinces a game were contested and the owner kept 1.6 of them. That is
+  the only "the defender answered" number in the table above zero.
+- **The diagnosis:** taking away what a lone levy feeds (flame, Harvest, the dead) puts the Candlewake back at 38.3 but leaves
+  the Clans at 18.3; the wins go to the Crown. So the Candlewake's gain was the spoils, and the Clans' loss is the fights
+  themselves. My earlier guess that the spoils explained both was half wrong.
+- **Both together** stack two taxes on the faction that captures most, and 6 games ran to the turn cap.
+- The delay rows' error counts in the saved reports (1,186 and 740) are the bench's own "an army alone in rival land must have
+  captured it" check, which the delay breaks by design; the check now knows contested land (seed 1 replayed: 0). The first run
+  of these two rows was void: under the delay the Candlewake's dead rose inside a province the attacker stood in. Fixed in
+  bcf24fe (nobody rises under contested land; a fort's levy falling takes the fort at once).
+
+**After the director's second pass** (pictures 6, 7, 10, 11, 12, 13, all looked at on screen): the winner's battle card now reads
+"Won at Grimtor · not yours yet" with "Grimtor is contested: it is yours at the end of turn N if your army still holds it
+alone"; the owner's card is headed "Hollowcross is contested", says "drive their army out this turn or lose it at the end of
+turn N" and sorts to the top of the Chronicle; the plate's shield reads "! 1 turn" in gilt for both sides. Third pass, also seen on screen:
+the card's text now starts with the clause that matters ("Yours at the end of turn 9 if your army still holds Grimtor alone",
+"Drive the Candlewake out this turn or lose Hollowcross at the end of turn 15"), so the two-line cut no longer hides it; the
+"Battle of the turn" banner says "You won, but Grimtor is contested: yours at the end of turn 9 if you hold it alone" and, for
+the owner, "Candlewake won: Hollowcross is contested. Drive them out this turn or lose it."; contested land has no Raise button
+and the order is refused (a raise stands from next turn, after the land has fallen). A rule worth Alex's thought, not built:
+let a raise on contested land put a levy back and end the contest, a paid answer for a defender with no army near. The paragraph below describes the
+first version.
+
+**How the delay plays for the attacker** (pictures 6 and 7). You march in and beat the levy as before. The province does not
+change colour: its plate shows the shield as "0 !", its card says "Defense 0 of 2 (Hearthkin) · contested by the Crown", the
+Chronicle should carry a card "Grimtor is contested" saying it falls to you at the end of next turn if your army still stands
+there alone (it is in the event tests; picture 7 shows only the top of the Chronicle and I have not seen the card on screen),
+and the march forecast said so before you went. The owner keeps its gold for that turn. Leave, or be driven out, and
+the claim lapses. What is still wrong: the "Won at Grimtor" card at the top of the Chronicle does not say the province is not
+yours yet, so the first time it will look like a bug; and nothing on the board but "!" tells you to stay.
+
+**Pictures** (`docs/cloud-run-1222-provdef-shots/`, all looked at):
+
+| | shows | still wrong |
+|---|---|---|
+| 1 | the board, a shield and level on every owned province, "?" out of sight | shields are small at this zoom |
+| 2, 3 | the card's one Defense line with "Raise (5 gold)", then "· 1 next turn" and "Ordered" | a freshly taken province shows no "next turn" until it starts growing |
+| 4 | marching into a levy: the forecast names it and gives odds | the forecast is one long paragraph |
+| 5 | the Codex entry | |
+| 6, 7 | the delay: a contested province and the turn's Chronicle | see above |
+| 10, 11 | the delay from the owner's side: the plate counts down, the Chronicle's first card says to drive them out | the countdown "! 1 turn" is small on the plate |
+| 12, 13 | the new game screen's picker, closed and open | it sits between "New seed" and "Map", which is not where one looks for a rule |
+| 8, 9 | the same march into a full levy, plain then strong (12% against 56% of hit points lost) | the level-4 levy was set by the picture tool, not bought in play |
+
+## Design note: what would make a levy change a decision (written before B was built; B is now built as "the delay")
 
 The director's ask after the bench, for Alex: today a lone levy never holds, so it is a tax and not a defense, and it shortens
 games; he wants garrisons as one way to a longer back-and-forth game of about 40 turns. Three ways, each on its own.

@@ -123,7 +123,6 @@ const LAND_WIN_DEFAULT := true
 ## for them. false here is the main line's game.
 const OFFICERS_DEFAULT := true
 const OFFICERS_LINE := "Hired commanders"
-const DEFENSE_LINE := "Province levies"
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
@@ -190,10 +189,17 @@ var new_seed_button: Button
 var swap_button: Button
 var seat_boxes: Array[VBoxContainer] = []  # each seat's row and line; the third shows only on a map for three
 var officers_toggle: CheckBox  # 12-22: hired commanders (OfficerRules)
-## 12-22: whether the game this screen starts plays province defense (DefenseRules). 12-23 (the play branch): it has a box on the
-## Rules row (defense_toggle), which starts as DefenseRules.DEFAULT says (off); set_all_systems(false), the basic game, turns it off.
-var defense := DefenseRules.DEFAULT
-var defense_toggle: CheckBox
+## 12-22: which province defense (DefenseRules) the game this screen starts plays: DEFENSE_MODES' id. The picker sits on the
+## seed's row (it costs no height: the screen is full at 1600x900, tests/test_screens_fit.gd). It starts as
+## DefenseRules.DEFAULT says ("levies" or "off"); set_all_systems(false), the basic game, turns it off.
+const DEFENSE_MODES := [
+	["off", "Province defence: off", "No levies: an empty province is walked into."],
+	["levies", "Province defence: levies", "Every province you own raises a few levy fighters of its own, up to 2, and you can pay 5 gold a level up to 4. They fight whoever marches in."],
+	["strong", "Province defence: strong levies", "The same, with tougher levy fighters: a full levy beats a small raid and costs an army real losses."],
+	["delay", "Province defence: contested", "Levies, and beating one does not take the province at once: it is contested, and falls a turn later if the attacker still stands there alone."],
+]
+var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
+var defense_picker: OptionButton
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -293,6 +299,10 @@ func config() -> Dictionary:
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if defense_on():
 		out["defense"] = true  # 12-22: province defense (DefenseRules)
+		if defense_mode == "strong":
+			out["defense_strong"] = true
+		elif defense_mode == "delay":
+			out["defense_delay"] = true
 	if map_id() != MapRegistry.DEFAULT:
 		out["map"] = map_id()  # Maps: only off the default map, so an old-map config is what it always was
 	return out
@@ -490,7 +500,8 @@ func prefill(last_game: Dictionary) -> void:
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
 	if Array(last_game.get("players", [])).size() > SEAT_COUNT:  # a rematch of a game of three keeps its rule
 		set_land_win(last_game.get("land_win", false) == true)
-		set_defense(true if last_game.get("defense", DefenseRules.DEFAULT) else false)  # 12-22: a game from before the rule gets the default
+	if last_game.has("players"):  # 12-22: a rematch plays the same province defence
+		set_defense_mode(mode_of(last_game))
 	if last_game.has("players"):  # 12-22: a rematch keeps the game's choice
 		set_officers(last_game.get("officers", false) == true)
 	new_seed(int(last_game.get("seed", -1)))
@@ -702,13 +713,32 @@ func set_land_win(on: bool) -> void:
 
 
 func set_defense(on: bool) -> void:
-	defense = on
-	if defense_toggle != null:
-		defense_toggle.set_pressed_no_signal(on)
+	set_defense_mode("levies" if on else "off")
+
+
+## One of DEFENSE_MODES' ids; anything else is "off".
+func set_defense_mode(mode: String) -> void:
+	defense_mode = "off"
+	for i in DEFENSE_MODES.size():
+		if String(DEFENSE_MODES[i][0]) == mode:
+			defense_mode = mode
+			if defense_picker != null:
+				defense_picker.select(i)
+	if defense_mode == "off" and defense_picker != null:
+		defense_picker.select(0)
+
+
+## The mode a game config plays (its "defense", "defense_strong" and "defense_delay" keys).
+static func mode_of(game_config: Dictionary) -> String:
+	if not game_config.get("defense", false):
+		return "off"
+	if game_config.get("defense_delay", false):
+		return "delay"
+	return "strong" if game_config.get("defense_strong", false) else "levies"
 
 
 func defense_on() -> bool:
-	return defense
+	return defense_mode != "off"
 
 
 func land_win_on() -> bool:
@@ -1365,6 +1395,16 @@ func _build() -> void:
 	new_seed_button.tooltip_text = "Pick a new random seed."
 	new_seed_button.pressed.connect(new_seed)
 	seed_row.add_child(new_seed_button)
+	defense_picker = OptionButton.new()  # 12-22 (docs/cloud-run-1222-provdef.md): which province defence to try
+	defense_picker.name = "DefensePicker"
+	defense_picker.add_theme_font_size_override("font_size", 16)
+	for row in DEFENSE_MODES:
+		defense_picker.add_item(String(row[1]))
+		defense_picker.get_popup().set_item_tooltip(defense_picker.item_count - 1, TooltipText.wrap_text(String(row[2])))
+	defense_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Province defence", RulesCodex.text("province_defense")), "province_defense")
+	defense_picker.item_selected.connect(func(i: int): set_defense_mode(String(DEFENSE_MODES[i][0])))
+	CodexLink.attach(defense_picker, "province_defense", codex_requested.emit)
+	set_defense_mode(defense_mode)
 
 	# 12-22 (docs/cloud-run-1222-pace.md): the pace of play, on the seed's row, which has the room at 1280x720 (it costs no height); a line a preset in its tooltip
 	pace_picker = OptionButton.new()
@@ -1481,17 +1521,8 @@ func _build() -> void:
 	pace_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buttons.add_child(pace_picker)
 	buttons.add_child(officers_toggle)  # 12-22
-	defense_toggle = CheckBox.new()
-	defense_toggle.name = "DefenseToggle"
-	defense_toggle.text = DEFENSE_LINE
-	defense_toggle.add_theme_font_size_override("font_size", 16)
-	defense_toggle.tooltip_text = CodexLink.with_link(TooltipText.plain("Province levies", "%s\n\nOff unless you tick it: its numbers are still being balanced." % RulesCodex.text("province_defense")), "province_defense")
-	defense_toggle.set_pressed_no_signal(defense)
-	defense_toggle.toggled.connect(func(on: bool):
-		defense = on
-		_refresh())
-	CodexLink.attach(defense_toggle, "province_defense", codex_requested.emit)
-	buttons.add_child(defense_toggle)
+	defense_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons.add_child(defense_picker)  # the provdef lane's picker (off, levies, strong levies, contested), moved here from the seed's row
 	var rules_gap := Control.new()
 	rules_gap.name = "RulesGap"
 	rules_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
