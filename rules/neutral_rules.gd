@@ -302,6 +302,14 @@ static func host_event(s: GameState, p: Province, faction_id: String, army_ids: 
 		{"host": p.hold if not p.hold.is_empty() else HostData.HOLD, "name": garrison_name(p), "tier": t, "strongbox": box, "spoils": spoils(s, p)}, text, CODEX)
 
 
+## The hit points an army holds, its commander's too.
+static func _hp(a: Army) -> int:
+	var total := 0
+	for u in a.units + ([a.commander] if a.commander != null else []):
+		total += u.current_hp
+	return total
+
+
 static func _the(name: String) -> String:
 	return name if name.begins_with("the ") or name.begins_with("Old ") else "the %s" % name
 
@@ -380,7 +388,8 @@ static func landmarks_step(s: GameState, battle_sites: Dictionary, events: Array
 				if ut.id == type_id:
 					g.units.append(Unit.new(ut, IndependentData.FACTION_ID))
 			events.append(TurnResolver._event(HOST_GREW, "capture", [p.id], [], [g.id], "restless",
-				{"host": p.hold, "name": garrison_name(p), "fighters": g.units.size() + (1 if g.commander != null else 0), "grown": p.grown},
+				{"host": p.hold, "name": garrison_name(p), "fighters": g.units.size() + (1 if g.commander != null else 0), "grown": p.grown,
+					"hp": int(g.units.back().current_hp)},
 				"Nobody has broken %s at %s: it grows restless and stronger. %d stand there now." % [_the(garrison_name(p)), p.name,
 					g.units.size() + (1 if g.commander != null else 0)], CODEX))
 
@@ -402,6 +411,7 @@ static func step(s: GameState, events: Array) -> void:
 		var rule := mend(s, p)
 		var healed := 0
 		var returned := 0
+		var hp_before := _hp(g)
 		if rule == "living" or rule == "all" or rule == "half":
 			for u in g.units + ([g.commander] if g.commander != null else []):
 				if u.current_hp < u.type.hp:
@@ -427,5 +437,5 @@ static func step(s: GameState, events: Array) -> void:
 			bits.append(("%d wounded %s whole again" if rule != "half" else "%d wounded %s mending") % [healed, "is" if healed == 1 else "are"])
 		var fighters := g.units.size() + (1 if g.commander != null else 0)
 		events.append(TurnResolver._event(MENDED, "capture", [p.id], [], [g.id], rule,
-			{"kind": p.hold, "healed": healed, "returned": returned, "fighters": fighters},
+			{"kind": p.hold, "healed": healed, "returned": returned, "fighters": fighters, "hp": _hp(g) - hp_before},
 			"The %s at %s mended: %s. %d stand there now." % [garrison_name(p), p.name, " and ".join(bits), fighters], CODEX))

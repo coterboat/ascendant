@@ -6,6 +6,10 @@ extends SceneTree
 const KINDS := [["hold", "hills", 6, ""], ["hold", "plains", 9, ""], ["toll", "hills", 5, ""], ["den", "forest", 7, ""], ["town", "hills", 8, ""],
 	["noonwatch", "forest", 6, "noonmark"], ["noonwatch", "plains", 9, "high_noon"]]
 const GOLD := [0, 30, 60, 100, 150, 200, 260, 330, 400, 500]
+## 12-23: `-- --hosts` reads the guardian hosts of a game with landmarks (HostData), each dealt for three seeds and averaged:
+## [host id, terrain, income, fighters deeper (the distance from a capital)].
+const HOSTS := [["toll", "hills", 5, 0], ["den", "forest", 7, 0], ["town", "hills", 8, 0], ["stonewardens", "hills", 5, 0], ["barrow", "hills", 8, 0],
+	["noonwatch", "forest", 6, 2], ["noonwatch", "forest", 6, 4], ["marshal", "hills", 8, 0]]
 
 
 func _initialize() -> void:
@@ -13,6 +17,19 @@ func _initialize() -> void:
 	print("| holder | faction | " + " | ".join(GOLD.map(func(g): return "+%d" % g)) + " |")
 	print("|---|---|" + "---|".repeat(GOLD.size()))
 	var only := OS.get_environment("ONLY")
+	if OS.get_cmdline_user_args().has("--hosts"):
+		for h in HOSTS:
+			for fid in ["kingdom", "beasts", "candlewake"]:
+				var cells := []
+				for gold in GOLD:
+					var sum := 0.0
+					for deal in 3:
+						sum += _rate(fid, [h[0], h[1], h[2], ""], gold, 20, deal + 1, int(h[3]))
+					cells.append("%d%%" % roundi(100.0 * sum / 3.0))
+				print("| %s%s (%d fighters) | %s | %s |" % [HostData.host_name(h[0], h[1]), " +%d" % int(h[3]) if int(h[3]) > 0 else "",
+					HostData.deal(h[0], h[1], h[2], 1, int(h[3])).size(), fid, " | ".join(cells)])
+		quit(0)
+		return
 	for k in KINDS:
 		if not only.is_empty() and k[0] != only:
 			continue
@@ -24,7 +41,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _rate(fid: String, k: Array, gold: int, samples: int) -> float:
+func _rate(fid: String, k: Array, gold: int, samples: int, deal: int = 0, deeper: int = 0) -> float:
 	var row := FactionData.row(fid)
 	var types := {}
 	var f: Faction = null
@@ -67,9 +84,9 @@ func _rate(fid: String, k: Array, gold: int, samples: int) -> float:
 	var g := Army.new()
 	g.id = "free-x"
 	g.owner = IndependentData.FACTION_ID
-	for id in NeutralRules.roster(p):
+	for id in (HostData.deal(p.hold, p.terrain, p.income, deal, deeper) if deal > 0 else NeutralRules.roster(p)):
 		g.units.append(Unit.new(htypes[id], IndependentData.FACTION_ID))
-	if NeutralData.has_captain(p.hold, p.income):
+	if (HostData.has_captain(p.hold, p.income) if deal > 0 else NeutralData.has_captain(p.hold, p.income)):
 		g.commander = Unit.new(holds.commander_type, IndependentData.FACTION_ID)
 	var wins := 0
 	for s in samples:

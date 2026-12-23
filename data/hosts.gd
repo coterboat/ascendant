@@ -29,7 +29,7 @@ const UNIT_TYPES: Array[Dictionary] = [
 	{"id": "archive_keepers", "name": "Archive Keepers", "hp": 9, "attack": 13, "defense": 5, "morale": 11, "trait": "Volley", "look": "hill_slingers"},
 ]
 const LEADERS: Array[Dictionary] = [
-	{"id": "last_marshal", "name": "the Last Marshal", "hp": 30, "attack": 13, "defense": 11, "morale": 13, "trait": "Shield Wall", "look": "hold_captain"},
+	{"id": "last_marshal", "name": "the Last Marshal", "hp": 30, "attack": 13, "defense": 11, "morale": 13, "trait": "Shield Wall", "look": "free_spears"},
 	{"id": "old_antler", "name": "Old Antler", "hp": 44, "attack": 15, "defense": 8, "morale": 13, "trait": "Charge", "look": "wildkin"},
 ]
 
