@@ -9,6 +9,13 @@ The build behind the switch "Research: Deep" is logged in `docs/cloud-run-1222-t
 
 Each is a choice, my pick, and how to undo it. Read "The design in one page" first if you read nothing else.
 
+0. **Two tracks, two currencies (added 12-23, after your "Yes, I'm in").** "Two tracks?" below is now the main proposal: research
+   buys what you know; a second number earned by deeds (the Crown's Fealty, the Clans' Glory, the Candlewake's Remembrance) buys
+   the Oath, the Becoming and the Height. Three things in it are mine to flag: it is a new number and **not** ruler power (though
+   a ruler can sacrifice 1 power for 5 of it); each faction's number behaves differently (the Crown's is banked, the Clans'
+   burns away on a quiet turn, the Candlewake's is a tide that is never spent); and its timings are estimates until a deed
+   trace is run. What "Research: Deep" plays tonight is the single-currency version further down.
+
 1. **Four roads a faction, and you swear one.** Today a faction has one fork with two sides. I propose four roads, each with its own
    Oath; swearing one closes the far half of the other three for good. Two roads end in today's transformations; two are new and
    keep your people as they are ("the Crown that stays a kingdom"). *My pick:* four. *The smaller choice:* three (drop the Road of
@@ -63,6 +70,128 @@ Each is a choice, my pick, and how to undo it. Read "The design in one page" fir
   "Shared spine and what is nobody else's").
 - **The computer** draws a road from its build, its land and its rival, announces it by its play, and commits; a second computer
   of the same faction draws from what is left.
+
+## Two tracks? (the main proposal since 12-23)
+
+The owner asked whether Oaths and research can be two tracks with two currencies, and said he is in. This section is that
+design. Where it differs from the single-currency sections further down, this section wins; those sections are now the fallback
+and are what "Research: Deep" plays tonight. Picture: `docs/cloud-run-1222-techtree-shots/two_tracks_crown.png`.
+
+### The split
+
+- **The research tree is what you know.** Paid in research. Common Lore, and for each of the four roads an Opening, two Works
+  and a Master Work. Spells are in it as before: a step teaches its spell. 22 nodes a faction.
+- **The Oath track is who you become.** Paid in a second currency you earn by deeds. For each road an Oath, a Becoming and a
+  Height. You walk one road of four: three steps in a game, and most games reach two.
+- **Where they touch.** An Oath needs its road's Opening and one Work (research) and its price in the deed currency. A Height
+  needs its road's Master Work. The Master Work of a school's road carries the greater working and the mastery.
+- **One Oath still closes three.** Swearing closes the other three roads of the Oath track, the other roads' Master Works and
+  the other school's greater working: 3 + 1 of the 22 research nodes, and 9 of the 12 Oath steps.
+
+### The second currency
+
+**It is not ruler power.** Ruler power is a pool of 10 that only falls, split before the game between the ruler and the nation.
+An Oath track paid in it would make "keep your power" the transforming build and "spend it" the one that never becomes anything,
+which turns the brief's first pillar upside down. So it is a new number, but it sits beside ruler power and touches it in one
+place: **a ruler may sacrifice 1 power for 5 of it** (the same order, the same preview). That is the floor for a player who is
+losing and cannot earn deeds: the old lever for desperate moments, pointed at the Oath track.
+
+**One rule shape, three names, and the deeds are each faction's own way of playing.** Never a deed met by standing still.
+
+| | Aurel Crown: **Fealty** | Thornmane Clans: **Glory** | Candlewake: **Remembrance** |
+|---|---|---|---|
+| earned by | a province you captured, once you have held it 3 turns: 2. A fort you raised: 3 (a keep 4). A battle won on your own land, or a siege withstood: 2 | a battle won against a rival: 3. A Free Hold beaten: 1. A province taken: 1, and 2 if you took another within the two turns before. A rival's fort taken: 5 | land of yours reaching the Wake-Line: 2; reaching Deep Wake: 3. A battle won by an army at its flame's cap: 2. The dead raised: 1 each, at most 2 a turn |
+| a landmark held | 1 a turn | 1 a turn | 1 a turn |
+| the floor | 1 every second turn while you hold your capital | the same | the same |
+| **how it differs** (one structural difference a faction) | **It is banked.** Fealty keeps; the Crown saves toward a step, as a builder does | **It burns.** Glory falls by 1 at the end of any turn in which the Clans fought no battle. They must spend it or keep fighting; the Oath is sworn in the turn the Glory is there | **It is a tide, not a purse.** Remembrance is not spent: a step opens while your Remembrance stands at its mark, and what you have taken you keep. Lose the Wake and the next step recedes |
+| never from | land that fell to you without an army; levies | Free Holds after turn 10; levies | Free Holds after turn 10; levies |
+
+Why three behaviours and one skeleton: the screen, the Codex page and the computer's planner are shared (a number, three marks on
+a bar, the next deed), so a player learns the track once; what the number *does* between turns is the faction. I considered
+giving each faction a different tree shape (the director offered it) and kept one research skeleton: a second and third tree
+shape would each need their own screen, queue and computer, and the owner's loudest note is that there is already too much to
+read. The difference went where it is cheap to show and strong to feel: in the currency.
+
+### Timing at Standard (steps cost 10, 25 and 40; 75 in all)
+
+Estimated from the 120 baseline games' land and battle curves, not yet measured as deeds; the first build step is a deed trace.
+
+| | Oath | Becoming | Height | where the estimate comes from |
+|---|---|---|---|---|
+| **Crown** (banked) | turn 8-9 | turn 16-18 | turn 30-34 | 4 provinces taken by turn 5 and held (8 by turn 8), a fifth and a palisade by 12, two keeps by 20; floor 1 in 2 |
+| **Clans** (burns) | turn 7-8 | turn 15-18 | turn 28-32, only if still fighting | 2-3 Free Hold wins and 4 captures by turn 6 (about 9), first rival fights from turn 10-13 at 3 each; a quiet turn costs 1 |
+| **Candlewake** (tide) | turn 8 | turn 16-19 | turn 30+ with about 8 provinces in the Wake | marks: Wake-Line after 2 turns held, Deep Wake after 6; the tide is recounted every turn, so lost land moves a step away |
+| today, for comparison | 7-8 | 10-12 | none | measured |
+| single currency (the fallback below) | 10 | 15-16 | 24-26 | arithmetic |
+
+Each faction's three prices are a row of their own in the pace table. That is the lever this split buys: **the transformation's
+timing is tuned per faction without touching research at all.**
+
+### The research tree under the split
+
+22 nodes: 4 Common Lore (20 each), and a road of Opening 20, Work 35, Work 35, Master Work 60 (80 on a school's road, where it
+carries the greater working and the mastery). List price 760; Breadth as before. Research income: capital 5, 1 for every two
+other provinces, landmarks, a ruler holding court, a caster studying; the faction's own sources move to the Oath track.
+A 40-turn winner makes about 430 research and buys 11 or 12 of 22; a typical seat 9.
+
+**Deed-opened steps.** Each road's Master Work is not open until the road's deed is done, and its card says how far along you
+are in one line: "The Ring of Keeps: 2 of 3 forts held". Crown: Dawn, 3 battles won by an army with a caster; Forge, 2 hills
+provinces held 3 turns; Writs, 6 provinces with no enemy next door; Marches, 3 forts you raised or took, each held 3 turns.
+The Clans' and the Candlewake's are the same kind (Raid: 3 provinces taken inside 5 turns; Moot: 3 armies led by commanders;
+Blood: 20 enemy fighters slain; Grove: 4 forests held; Red Wake: a battle in each of 3 turns running; Lamp: 3 harbours beyond
+your capital; Kept: 4 provinces on the Wake-Line; Procession: 6 dead raised).
+
+**A step only a landmark teaches.** Each faction has a 23rd node, Found Lore, that no research opens: the first landmark of the
+right kind you hold gives a choice of one of three workings drawn from that site's own short list (the Dominions magic site).
+The maps lane owns the sites, their guardians and how they are found; this lane owns what they pay (3 research a turn, or
+1 of the deed currency a turn, by the site's kind) and what they teach. Two guarded landmarks are worth about 60 research a game
+at Standard, a seventh of a winner's income: felt, not decisive. A player with none still has capital, land and court.
+
+**The Road of Marches gets verbs** (the director's note: its Works were +3 hit points and +2 attack). Now: March Wardens
+(palisades for 10 gold), Sappers (your sieges deal 1 more a turn), March Law (a captured fort works at once and captured land
+starts with a Watch), and the Ring of Keeps as the Master Work. Drillyard and Arbalests become one Common Lore node.
+
+**Mending** (the harvest lane's caution: do not reward resting in a fort). The Crown's Field Surgeons now mends on your own open
+land, not faster in a fort; the Clans' mends after a win; the Candlewake's in a harbour. All three hook the harvest lane's
+`MendRules.rest`. Supply reads its `UpkeepRules.allowance` ("more fighters free").
+
+**Casters** (the commanders lane's page): research unlocks spells and raises mastery to its cap of 3; it never raises how many
+casters you have. The mastery comes with a school road's Master Work.
+
+### For and against, honestly
+
+For:
+- **It answers tonight's measured problem.** Every slower tree handed the Crown the game (47-58%) because research price delayed
+  the Clans' and the Candlewake's one big payoff while the Crown was paid by early nodes. With the Becoming off the research
+  bill, research can be as scarce as the owner wants and nobody's signature moment waits on it.
+- **Deeds are the faction.** The Crown transforms by taking, holding and fortifying; the Clans by fighting without pause; the
+  Candlewake by deepening the Wake. A player is paid for playing the faction's way, which was asked for in so many words.
+- **"Half the tree" gets simpler:** one tree, one budget, no exception for the Oath.
+- It is the split the genre settled on: Civilization's techs and civics, Stellaris' tech and traditions, Warhammer's tech and
+  its faction mechanics.
+
+Against:
+- **A third number on the top bar** (gold, research, and this), beside ruler power. It must be one line: "Fealty 14 · Living
+  Iron at 25".
+- **Winning feeds deeds.** The side that is ahead takes more land and wins more fights, so it transforms sooner. Guards: the
+  floor, the sacrifice, the per-turn caps, and the Clans' burn. This is the risk to measure first.
+- **The computer must chase deeds actively.** It already plays for land; the Crown's "hold what you took" and the Candlewake's
+  "keep a hot army fighting" need a planner line each, and none may be met by waiting.
+- **Three behaviours to explain.** One Codex page, but three paragraphs.
+- The Candlewake's tide can leave a player one province short for many turns. The sacrifice does not help a tide; their floor
+  is that the capital counts as two.
+
+**Recommendation: split**, as above, with the single-currency tree kept as the fallback and as tonight's playable switch.
+
+### If the answer is yes: what changes in what is built
+
+- `DeepPathData`: Oath, Becoming and Height rows get a price in the deed currency; a Master Work row is added to each road (the
+  greater working and mastery move to it from the Height); the factions' own sources of research move to the deed table.
+- `Faction` gains one saved number; `DeepResearch` gains the deed counters and the three behaviours (bank, burn, tide).
+- The Oath is sworn by an order of its own (as a sacrifice is), not by the research target, so research and Oath steps can both
+  land in a turn.
+- The panel grows a second column for the Oath track, as in the picture; the top bar grows one line.
+- The research-side Works and Common Lore built tonight stay as they are.
 
 ## What the game does today (measured)
 
@@ -152,6 +281,50 @@ What I take, and why it fits a game this size:
 5. **Knowledge from places:** lore sites on the map, and a find when you first take one.
 
 What I leave: the dealt hand (For Alex 9) and affinity as a number. With four roads the road you swore is the affinity.
+
+### Dominions (the third deep study, for sites and paths)
+
+What it does:
+
+- **Magic sites.** Provinces hide sites; a mage of the right path searches and finds them. A site gives gems of its path every
+  turn, and some let you recruit a mage or unit you can get nowhere else. The map is where your magic comes from.
+- **Paths gate everything.** A mage casts and searches only in the paths it has, at the level it has. A nation's paths decide
+  which of the seven schools are worth researching at all, so two nations never research the same way.
+- **Research is done by people.** Mages sit and research instead of marching: every point is a mage not in the field.
+- **Thrones and guarded places** are held by set independent armies worth a real army to break.
+
+What fails: none of it is shown. You need a wiki to know a site exists, what a path level gives, or why a search failed.
+
+What I take: landmarks as the sites (held for a yield, some teaching a working nothing else teaches, guarded by set armies);
+"a caster studies" as the research a person does instead of marching; and the school-belongs-to-its-road rule as this game's
+paths. What I refuse: hidden rules and blind searching. A landmark says what it pays and teaches before you march on it.
+
+### Civilization (the broad reference)
+
+What it does across its versions: one long tree everybody climbs (I to IV); V's social policies, a second tree in a second
+currency with a finisher for completing a branch; VI's civics tree beside the tech tree, and **eurekas**: do the thing a tech is
+about (build a quarry, kill a unit with a slinger) and it costs half; VII's ages, with a tree an age and masteries that deepen a
+node you already hold in place of buying the next.
+
+What fails: the tech tree itself is still a checklist, and by VI the eurekas became a to-do list that players chased for their
+own sake.
+
+What I take: the second tree in a second currency (the Oath track); the eureka turned into identity (a road's Master Work opens
+by the road's deed, one deed a road, not one a node); the finisher. What I refuse: the single universal tree, and a boost on
+every node.
+
+### The craft, in six principles
+
+1. **You cannot have it all**, and the game says so at the start.
+2. **Pieces come in packages that say who you are.** A road, a tome, a tradition tree.
+3. **A piece changes a verb.** If the player cannot do something new next turn, it is not a node.
+4. **The next piece's price depends on what you hold** (Breadth, rising tradition costs).
+5. **Two questions, two currencies.** What you know and who you are advance on different clocks, so slowing one never starves
+   the other.
+6. **The faction's own way of playing pays for the faction's own moments.** Deeds, not only points.
+
+**Where this design leaves the genre on purpose:** the whole tree is always visible (no dealt hand); there are four roads, not
+forty tomes; the second currency behaves differently for each faction; and a transformation is exclusive and permanent.
 
 ### The rest, briefly
 
