@@ -42,7 +42,8 @@ save, replay and fixture plays today's tree. From the command line: `-- --deep-r
 `ASCENDANT_RESEARCH=deep`, or `research_trace.gd -- --deep`.
 
 **One faction at a time.** A faction with a row in `DeepPathData.TREES` researches its deep tree in a deep game; a faction
-without one plays today's path and Magic tab in the same game. Built so far: **the Aurel Crown**.
+without one plays today's path and Magic tab in the same game. Built so far: **the Aurel Crown and the Thornmane Clans**.
+The Candlewake play today's tree in a deep game until theirs is built (their rows are in the design note).
 
 **How it sits beside today's tree.** A deep node has its own id (`d_crown_...`) and may *grant* nodes of today's tree: the deep
 Oath of the Dawn grants today's `crown_oath_dawn`, Dawn Chapels grants `sunlance`, Celestial Host grants `crown_celestial_host`.
@@ -59,7 +60,7 @@ does. On a deep tree today's nodes cannot be bought ("Sunlance comes with Dawn C
 - The computer: `AIPaths.choose_road`, `deep_sequence`, `deep_order_for`; `AIPlayer._plan_research`.
 - Screens: `ResearchPanel._deep_tree` and `_deep_card`, `PathView.deep_rows`, the new game screen's `research_picker`.
 - Codex: "Research: Deep" and a page a road (`road_crown_dawn` ...).
-- Tests: `tests/test_deep_research.gd` (19).
+- Tests: `tests/test_deep_research.gd` (22).
 - Pictures of the panel: `tools/shots/deep_research_shots.gd` makes `panel_1_unsworn.jpg` and `panel_2_iron_crown.jpg` (staged
   states, the panel alone). What is still wrong in them: a card's short line is cut where it is long ("Sunspears, Seraph");
   the cards have no art yet; the Magic tab is still there and its eight cards all read "comes with ..." (it should become
@@ -81,6 +82,36 @@ except where a row waits on another lane (marked there).
 | The King's Own (was the Royal Ordnance) | Drilled Ranks' rule by research | double siege damage |
 | The Great Charter | the ruler gains 3 kept power | (was "a free mandate": kept power says it in the game's own coin) |
 
+**The Clans as built, where they differ from the design note.** The note keeps the design; these rows are what plays tonight.
+
+| node | built tonight | the design's, not built |
+|---|---|---|
+| Trophies (their own source) | 1 research for every enemy unit lost in a battle won against a rival, at most 5 a battle; 10 for a rival's fort. Nothing from Free Holds or levies | as designed |
+| Lick Wounds | an army that won a battle this turn heals a fifth at the end of the turn | as designed |
+| Living off the Land | every fort takes 1 more recruit | upkeep (harvest lane): no upkeep abroad |
+| Many Chiefs | a Warchief costs 10 less, hired at a palisade | commanders lane |
+| Crows and Runners | armies see two provinces out | "the size of every army next to your land" |
+| Blood Levy | the Blood Road's Opening, as designed | |
+| Oath of Blood | Red Tithe is Red Harvest's rule: 1 gold for every enemy fighter lost (the design said 2) | |
+| Trophy Poles | Trophies double | as designed |
+| Oath of the Raid | captures pay three times income, once | "every time you take it, and 20 for a fort" |
+| The Great Raid | Feast of Victory's rule: winners heal to full | the strike two provinces deep (road moves are read in six places with their rings and forecasts) |
+| Horn of the Hundred Clans | Muster Grounds' rule: every recruit a fifth cheaper | a warband joins at every fort taken |
+| War Lodges | a palisade costs 10 and takes 1 more recruit | recruits with no fort |
+| The Gathering | War Bears cost 6 less | a hired commander brings two Tuskers |
+| Oath of the Moot | the capital earns 1 for every province | as designed |
+| The High Moot | Iron Discipline's rule | every commander recruits where it stands |
+| The Hundred Banners | commanders cost half; keeps and citadels take 2 more recruits | commanders lane |
+
+Four Clans nodes and two Crown nodes give a mandate's rule by research (free to a ruler who already holds the mandate). That was
+the quick way to give a node a real verb tonight; it is also a design question (For Alex 8 in the note).
+
+**Known gaps in the build.**
+- Under fog a rival is told of an Oath only where it is one of today's (the Dawn, the Forge, the Grove). The Oaths of the Writ,
+  the March, Blood, the Raid and the Moot are in your own report and on your own panel, not yet in a rival's.
+- A Clans ruler who holds Red Harvest's rule by the Oath of Blood can still buy Red Harvest by sacrifice after Blood Pact, for nothing.
+- The research queue works with deep nodes, but its "Then" list was not looked at with 19 nodes in it.
+
 **The research economy as built** (Crown): capital 5, 1 for every two other provinces, Scriptoria (1 for each keep and citadel),
 2 while the ruler ends the turn in the capital. Not built: lore sites and finds (they need the maps lane's provinces), a caster
 studying (the caster lane).
@@ -92,7 +123,10 @@ raided) and the rival's road as a weight.
 
 ### Suite
 
-(filled in when the full run is done)
+Full run on the first Crown commit (6223662), 4.5.1, one process a file: **2,739 passed, 4 failed, 248 of 248 files, 0 script
+errors.** The four were two files: `test_screens_fit` (the new picker made the new game screen's seed row 25 pixels too wide at
+1280x720: the picker is now "Research: Short / Deep" in a smaller face, and the file passes, 18 of 18) and `test_faction_audit`
+(the new data file and Codex pages needed their marks: added, 4 of 4). The final run at the head is below when it is done.
 
 ### Bench
 
