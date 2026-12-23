@@ -28,6 +28,8 @@ signal preview_requested(node_id: String)
 signal closed
 signal codex_requested(key: String)
 signal spellbook_requested(order: Array, off: Array)  # M5-5: the battle spellbook after a change
+## 12-22 research queue: the whole plan after a click ([target, then the queue]): a card's "Queue", or a queue row's Sooner, Later or Remove.
+signal plan_requested(plan: Array)
 
 const PANEL_SIZE := Vector2(1560, 850)
 const SIDEBAR_WIDTH := 390.0
@@ -70,6 +72,8 @@ var sidebar_scroll: ScrollContainer
 var footer_label: Label
 var cards := {}  # node id -> the card's PanelContainer (for tests and the links layer)
 var buttons := {}  # node id -> its action button
+var queue_buttons := {}  # 12-22: node id -> its Queue button
+var queue_rows := {}  # 12-22: node id -> its row under "Then" in the sidebar
 
 
 func _init() -> void:
@@ -532,8 +536,73 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 			else:
 				box.add_child(b)
 			buttons[nid] = b
+		var q := _queue_button(c)  # 12-22: line it up behind what is being researched
+		if q != null:
+			if compact:
+				q.custom_minimum_size = Vector2(0, 26)
+				top.add_child(q)
+			else:
+				box.add_child(q)
+			queue_buttons[nid] = q
 	cards[nid] = panel
 	return panel
+
+
+## 12-22 research queue: the card's "Queue" (PathView.queue_offer): shown once something is being researched, on a node that could
+## wait behind it; "In queue: 2nd" on one that already does. None on the target, on researched and closed nodes.
+func _queue_button(c: Dictionary) -> Button:
+	var offer := PathView.queue_offer(state, viewer_fid, String(c.node), orders)
+	if not bool(offer.show):
+		return null
+	var b := Button.new()
+	b.name = "Queue"
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 15)
+	b.text = String(offer.text)
+	b.disabled = not bool(offer.ok) or not can_order
+	b.tooltip_text = TooltipText.plain(String(offer.title), String(offer.tooltip))
+	var nid := String(c.node)
+	b.pressed.connect(func(): plan_requested.emit(AscensionRules.plan(state, viewer_fid, orders) + [nid]))
+	CodexLink.attach(b, "research_order", codex_requested.emit)
+	return b
+
+
+## 12-22 research queue: "Then", under Researching: each queued node with about when it is done, and Sooner, Later, Remove.
+func _fill_queue() -> void:
+	queue_rows = {}
+	var rows := PathView.queue_rows(state, viewer_fid, orders)
+	if rows.is_empty():
+		return
+	var head := _heading(sidebar, "Then", "research_order")
+	head.name = "QueueHeading"
+	for r in rows:
+		var row := HBoxContainer.new()
+		row.name = "QueueRow_%s" % String(r.node)
+		row.add_theme_constant_override("separation", 4)
+		var l := Label.new()
+		l.name = "Text"
+		l.text = String(r.text)
+		l.add_theme_font_size_override("font_size", 15)
+		l.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		l.tooltip_text = TooltipText.plain(String(r.name), String(r.tooltip))
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(l)
+		for act in r.actions:
+			var b := Button.new()
+			b.name = String(act.key).capitalize()
+			b.text = String(act.text)
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", UiPalette.TYPE_FLOOR)
+			b.custom_minimum_size = Vector2(30, 26)
+			b.disabled = not can_order or (act.plan as Array).is_empty()
+			b.tooltip_text = TooltipText.plain(String(act.title), String(act.tooltip))
+			var next: Array = act.plan
+			b.pressed.connect(func(): plan_requested.emit(next))
+			row.add_child(b)
+		sidebar.add_child(row)
+		queue_rows[String(r.node)] = row
 
 
 ## The card's button: Research this; Swear… (opens the lock-in preview) on an open Oath; What it brings on a
@@ -631,6 +700,7 @@ func _fill_sidebar(own: bool) -> void:
 		fc.name = "TargetText"
 		fc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bd(fc, s.progress)
+	_fill_queue()
 	if not s.routes.is_empty():
 		sidebar.add_child(HSeparator.new())
 		_heading(sidebar, "The road to each transformation", "transformation")

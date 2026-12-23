@@ -945,6 +945,31 @@ static func _sacrifice_odds(state: GameState, after_state: GameState, faction_id
 
 # --- research (M4-1, #66; design/M4_ASCENSION.md §2.3) ---------------------------------------------
 
+## 12-22 research queue: when each node of the faction's plan (AscensionRules.plan: the target, then the queue) is done, at
+## today's pace: [{"node", "name", "cost", "eta" (turns from now, this one counting as 1; -1 for never), "done_turn"}]. The
+## same arithmetic as the research phase: gain, pay, at most one node a turn, the pool left over saving toward the next.
+## "About" beyond the first: the pace changes with every province won or lost. Own screens only (the plan is private).
+static func research_plan(state: GameState, faction_id: String, orders: Array = []) -> Array:
+	var out := []
+	if state.find_faction(faction_id) == null or not AscensionRules.has_paths(state):
+		return out
+	var view := RulerRules.state_after_orders(state, faction_id, orders)
+	var rate := int(AscensionRules.research_rate(view, faction_id).rate)
+	var pool := AscensionRules.research_points(view, faction_id)
+	var turns := 0
+	for nid in AscensionRules.plan(view, faction_id, orders):
+		var cost := AscensionRules.node_cost(String(nid))
+		var n := AscensionRules.eta(cost, pool, rate)
+		if n < 0 or turns < 0:
+			turns = -1
+		else:
+			turns += n
+			pool += rate * n - cost
+		out.append({"node": String(nid), "name": AscensionRules.node_name(String(nid)), "cost": cost, "eta": turns,
+			"done_turn": view.current_turn + turns if turns > 0 else -1})
+	return out
+
+
 ## The research forecast: when a node is done, from the same AscensionRules functions the research phase
 ## uses. The node is `node_id` ("if researched next", for every card of the panel) or, without it, the
 ## target the queued ResearchOrder in `orders` sets, or else the faction's current target. Returns {"ok",

@@ -329,12 +329,98 @@ static func chip(state: GameState, fid: String, orders: Array = [], carried: Str
 	var tip := ""
 	if auto:
 		tip = "You have not picked anything, so when you end the turn your research carries on along the line you researched last: %s. Pick something else in the research panel to change it. An Oath or a transformation is never picked for you." % AscensionRules.node_name(carried)
-	return {"text": "Research: %s\n%d/%d · %s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else ""],
+	var plan := AscensionRules.plan(state, fid, orders)  # 12-22: what is queued behind it
+	var then := " · then: %s" % AscensionRules.node_name(String(plan[1])) if plan.size() > 1 and not auto else ""
+	if not then.is_empty():
+		tip = "Queued after %s: %s. Each starts the turn the one before it is done, and spare points carry over. Open the panel to change the order." % [
+			String(fc.name), AscensionRules.queue_names(plan.slice(1))]
+	return {"text": "Research: %s\n%d/%d · %s%s%s" % [String(fc.name), mini(pool, int(fc.cost)), int(fc.cost), when, " · auto" if auto else "", then],
 		"breakdown": progress, "attention": false, "carried": carried if auto else "", "tooltip": tip, "codex": "research"}
 
 
 static func _count(n: int, word: String) -> String:
 	return "%d %s" % [n, word if n == 1 else word + "s"]
+
+
+# --- the research queue (12-22) ---------------------------------------------------------------------------------
+
+const ORDINALS := ["1st", "2nd", "3rd"]
+
+
+static func _nth(i: int) -> String:
+	return ORDINALS[i] if i < ORDINALS.size() else "%dth" % (i + 1)
+
+
+## A card's Queue button: {"show", "ok", "text", "title", "tooltip"}. Shown once something is being researched (the plan is not
+## empty), on a node that is not the target, researched or closed: "Queue" when it may wait at the end of the plan, greyed with the
+## rules' reason when it may not; "In queue: 2nd" on a node that already waits.
+static func queue_offer(state: GameState, fid: String, nid: String, orders: Array = []) -> Dictionary:
+	var out := {"show": false, "ok": false, "text": "", "title": "", "tooltip": ""}
+	var plan := AscensionRules.plan(state, fid, orders)
+	if plan.is_empty() or String(plan[0]) == nid:
+		return out
+	var st := String(AscensionRules.node_state(state, fid, nid).state)
+	if st == AscensionRules.RESEARCHED or st == AscensionRules.CLOSED:
+		return out
+	var at := plan.find(nid)
+	if at > 0:
+		out.show = true
+		out.text = "In queue: %s" % _nth(at - 1)
+		out.title = "%s is queued" % AscensionRules.node_name(nid)
+		out.tooltip = "It starts by itself when what is ahead of it is done. Change the order, or take it out, under Then on the right."
+		return out
+	var check := AscensionRules.check_enqueue(state, fid, nid, orders)
+	if not check.is_empty() and st == AscensionRules.NEEDS:
+		return out  # what it needs is neither researched nor queued: the card already says what it needs
+	out.show = true
+	out.ok = check.is_empty()
+	out.text = "Queue"
+	out.title = "Queue %s" % AscensionRules.node_name(nid)
+	out.tooltip = String(check.get("reason", "")) if not out.ok else \
+		"Researched after %s: it starts by itself the turn that is done, and spare points carry over.%s" % [
+			AscensionRules.node_name(String(plan[plan.size() - 1])),
+			" Queued, an Oath is sworn when its turn comes, and closes the other side for good: look at its preview first." if AscensionRules.is_oath(nid) else ""]
+	return out
+
+
+## The sidebar's "Then" rows, one per queued node: [{"node", "name", "text" ("1. Arbalests · turn 9"), "tooltip", "actions":
+## [{"key" ("sooner", "later", "remove"), "text", "title", "tooltip", "plan" (the plan after the click; [] when it can't be done)}]}].
+static func queue_rows(state: GameState, fid: String, orders: Array = []) -> Array:
+	var plan := AscensionRules.plan(state, fid, orders)
+	var fc := Forecast.research_plan(state, fid, orders)
+	var out := []
+	for i in range(1, plan.size()):
+		var nid := String(plan[i])
+		var name := AscensionRules.node_name(nid)
+		var when := "never at this pace" if int(fc[i].eta) < 0 else "about turn %d" % int(fc[i].done_turn)
+		var sooner := plan.duplicate()
+		sooner[i] = plan[i - 1]
+		sooner[i - 1] = nid
+		var later := plan.duplicate()
+		if i + 1 < plan.size():
+			later[i] = plan[i + 1]
+			later[i + 1] = nid
+		else:
+			later = []
+		var removed := plan.duplicate()
+		removed.remove_at(i)
+		var actions := []
+		for act in [["sooner", "Up", "Sooner", "Research %s before %s." % [name, AscensionRules.node_name(String(plan[i - 1]))], sooner],
+				["later", "Dn", "Later", "Research %s after the one below it." % name, later],
+				["remove", "X", "Remove", "Take %s out of the queue. Nothing is lost: research points are one pool." % name, removed]]:
+			var next: Array = act[4]
+			var why := ""
+			if not next.is_empty():
+				var check := AscensionRules.check_research(state, fid, String(next[0]))
+				if check.is_empty():
+					check = AscensionRules.check_queue(state, fid, String(next[0]), next.slice(1))
+				why = String(check.get("reason", ""))
+			actions.append({"key": act[0], "text": act[1], "title": act[2], "tooltip": act[3] if why.is_empty() else why,
+				"plan": next if why.is_empty() else []})
+		out.append({"node": nid, "name": name, "text": "%d. %s · %s" % [i, name, when.trim_prefix("about ")],
+			"tooltip": "%s research. Done %s if your research per turn stays as it is; it starts when %s is done, with the points left over." % [
+				int(fc[i].cost), when, AscensionRules.node_name(String(plan[i - 1]))], "actions": actions})
+	return out
 
 
 ## The turn report's "needs you" line (§9.5): "Pick what to research next: nothing is being researched. ..." when the
