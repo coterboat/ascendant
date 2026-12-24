@@ -400,6 +400,8 @@ func describe_order(faction_id: String, order) -> String:
 			return "Recruit %s with %s for %d gold." % [ut.name, RulerRules.current_name(board, faction_id), price]
 		var where := TurnResolver.recruit_at(board, faction, order)  # M3c: a recruit at a fort names it
 		return "Recruit %s at %s for %d gold." % [ut.name, TurnResolver._province_name(board, faction.capital if where.is_empty() else where), price]
+	if order is RiteOrder:  # 12-23: the Ascension
+		return "Begin %s: if your ruler still stands there when the turn ends, everyone is told and the count starts." % RiteRules.rite_name(faction_id)
 	if order is DefendOrder:  # 12-22: province defense
 		var dp := board.find_province(order.province)
 		return "Raise the defense of %s by 1 for %d gold (to %d next turn)." % [TurnResolver._province_name(board, order.province),
@@ -618,6 +620,11 @@ func queue_recruit(unit_type_id: String) -> String:
 ## sally by `army_id` (tied to the relief army `relief_id` when it is given). "" when accepted.
 func queue_fortify(province_id: String) -> String:
 	return queue_order(FortifyOrder.new(province_id))
+
+
+## 12-23 (games with the Ascension): queue the order to begin it where your ruler stands. "" when accepted.
+func queue_rite() -> String:
+	return queue_order(RiteOrder.new())
 
 
 ## 12-22 (games with province defense): queue a Defend order for `province_id`. "" when accepted.

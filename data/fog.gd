@@ -118,6 +118,15 @@ const AUDIENCE := {
 	"faction_out": {"whole": "all", "others": "none"},
 	# the land win (LandWin): who owns a province is public, so its count is told to everyone
 	"land_lead": {"whole": "all", "others": "none"},
+	# 12-23 (RiteRules): the Ascension is everyone's news
+	"rite_earned": {"whole": "all", "others": "none"},
+	"rite_began": {"whole": "all", "others": "none"},
+	"rite_count": {"whole": "all", "others": "none"},
+	"rite_march": {"whole": "all", "others": "none"},
+	"rite_sworn": {"whole": "all", "others": "none"},
+	"rite_broken": {"whole": "all", "others": "none"},
+	"rite_done": {"whole": "all", "others": "none"},
+	"rite_called_off": {"whole": "actor", "others": "none"},
 	# 12-22 (NeutralRules): a garrison is public knowledge, and so is who owns a province
 	"hold_mended": {"whole": "all", "others": "none"},
 	"prize_taken": {"whole": "all", "others": "none"},

@@ -291,6 +291,36 @@ const TABLE := {
 		"you": ["land", "province_taken", "needs_you", "Hold your land and you win", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "needs_you", "{Who} are about to win by land", "{row}", "i"],
 	},
+	# 12-23 (RiteRules): the Ascension, everyone's news
+	"rite_earned": {
+		"you": ["rulers", "oath_sworn", "needs_you", "You have earned the Ascension", "{row}", "i"],
+		"rival": ["abroad", "oath_sworn", "fought", "{Who} have earned the Ascension", "{row}", "i"],
+	},
+	"rite_began": {
+		"you": ["rulers", "oath_sworn", "needs_you", "Your ruler begins to ascend at {place}", "{row}", "io"],
+		"rival": ["needs_you", "ritual_cast", "needs_you", "{Who} ascend at {place}", "{row}", "io"],
+	},
+	"rite_count": {
+		"you": ["rulers", "oath_sworn", "needs_you", "Your Ascension goes on at {place}", "{row}", "io"],
+		"rival": ["needs_you", "ritual_cast", "needs_you", "{Who} are still ascending at {place}", "{row}", "io"],
+	},
+	"rite_march": {
+		"you": ["battles", "battle_won", "fought", "The Free Holds marched on {place}", "{row}", "io"],
+		"rival": ["abroad", "province_seen", "abroad", "The Free Holds marched on {place}", "{row}", ""],
+	},
+	"rite_sworn": {
+		"you": ["realm", "recruits_raised", "realm", "The sworn came to {place}", "{row}", "o"],
+		"rival": ["abroad", "recruits_raised", "abroad", "The sworn came to {place}", "{row}", ""],
+	},
+	"rite_broken": {
+		"you": ["needs_you", "ruler_fallen", "needs_you", "Your Ascension at {place} is broken", "{row}", "io"],
+		"rival": ["abroad", "battle_won", "fought", "The Ascension of {who} is broken", "{row}", "i"],
+	},
+	"rite_done": {
+		"you": ["rulers", "oath_sworn", "needs_you", "Your ruler has ascended", "{row}", "i"],
+		"rival": ["abroad", "ritual_cast", "needs_you", "{Who} have ascended", "{row}", "i"],
+	},
+	"rite_called_off": {"default": ["needs_you", "ritual_cast", "needs_you", "Your Ascension did not begin", "{row}", "i"]},
 	"land_broken": {
 		"you": ["land", "province_lost", "fought", "Your count toward a land win is broken", "{row}", "io"],
 		"rival": ["abroad", "province_seen", "fought", "{Who} no longer hold enough land to win", "{row}", "i"],
@@ -331,6 +361,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
+	"rite_earned", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done", "rite_called_off",  # 12-23 (RiteRules)
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
 	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
 	"defense_raised", "province_contested",  # 12-22 (DefenseRules)
@@ -339,7 +370,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 ## A report phase's kind, for an event type that has no template yet.
 const PHASE_KINDS := {"orders": "needs_you", "movement": "abroad", "battles": "battles", "sieges": "battles", "capture": "land",
 	"recruitment": "realm", "income": "realm", "mending": "realm", "research": "realm", "rulers": "rulers", "sacrifice": "rulers", "rituals": "magic",
-	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land"}
+	"enchantments": "magic", "view": "abroad", "victory": "realm", "elimination": "land", "land": "land", "rite": "rulers"}
 ## The rank an event type with no template gets, by its kind.
 const KIND_RANK := {"needs_you": "needs_you", "battles": "fought_minor", "land": "your_land_minor", "rulers": "rulers", "magic": "magic",
 	"realm": "realm", "abroad": "abroad"}
@@ -533,6 +564,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "you" if mine else "rival"
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
+		"rite_earned", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done":
+			return "you" if mine else "rival"
 		"land_lead", "land_broken":
 			return "you" if factions.has(viewer) else "rival"
 		"prize_taken", "host_broken", "landmark_found":

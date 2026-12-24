@@ -576,6 +576,8 @@ static func check_target(state: GameState, faction_id: String, ritual: String, a
 			if rule == "own_no_fort":
 				if p.has_fort:
 					return _refusal("has_fort", "%s already has a fort, and %s raises one only where there is none." % [p.name, spell_name(ritual)])
+				if RiteRules.is_site(state, p.id):  # 12-23
+					return _refusal("bastion_noonmark", "%s is a Noonmark. The land there is unfinished and holds no wall." % p.name)
 				var cap := int(sp.get("cap", MagicData.BASTION_CAP))
 				if f != null and f.bastions.size() >= cap:
 					return _refusal("bastion_cap", "You have raised %d Bastion forts, the most a faction can ever raise." % f.bastions.size())

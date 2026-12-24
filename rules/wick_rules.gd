@@ -195,7 +195,7 @@ static func wick_step(state: GameState, events: Array, start: GameState = null) 
 		var won: bool = facts.won.has(a.id)
 		var pyre := won and start != null and Array(facts.won_at.get(a.id, [])).any(func(pid): return pyre_road(start, a.owner, String(pid)))
 		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location) or OfficerRules.keeps_vigil(a) or DeepResearch.army_sheltered(state, a)  # 12-23: the Vigil-Keeper
-		var floor := maxi(int(floors.get("%s|%s" % [a.owner, a.location], 0)), OfficerRules.flame_floor(a))  # 12-22: Trimmed Wick
+		var floor := maxi(maxi(int(floors.get("%s|%s" % [a.owner, a.location], 0)), OfficerRules.flame_floor(a)), RiteRules.flame_floor(state, a))  # 12-22: Trimmed Wick; 12-23: the Last Vigil
 		var step := flame_step(state, a.owner, a.flame, won, pyre, sheltered, raised, floor)
 		var why := String(step.why)
 		a.flame = int(step.flame)
