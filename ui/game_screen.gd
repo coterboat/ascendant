@@ -1474,7 +1474,22 @@ func _end_game_over_hold() -> void:
 	CodexLink.attach(map.faction_label, TooltipText.codex_for("draw" if session.victory().get("draw", false) else "game_over"), open_codex)
 	_update_hud()
 	GameAudio.music(GameAudio.ending_sting(session.victory(), session.players(), session.computer_seats()))
-	_show_victory(session.victory())
+	var last := Herald.finale(map.state, _only_person(), String(session.victory().get("winner", ""))) if session.human_seats() > 0 and HeraldSettings.load_from().mode != "off" else {}
+	if last.is_empty() or herald_hud == null:
+		_show_victory(session.victory())
+		return
+	# 12-23, a fresh player ("oh, it's over?"): an Ascension that ended says so, and why, on a panel of its own before the results
+	herald_hud.present_own([last])
+	var told := session
+	herald_hud.panel.finished.connect(func():
+		if session == told and session.is_over():
+			_show_victory(session.victory()), CONNECT_ONE_SHOT)
+
+
+## The seat of the only person at the table, once the game is over; "" for several, or none.
+func _only_person() -> String:
+	var people: Array = session.players().filter(func(f): return not session.is_computer(String(f)))
+	return String(people[0]) if people.size() == 1 else ""
 
 
 ## Clicking a report line closes the report and shows that province on the map.

@@ -339,6 +339,17 @@ static func path_complete(state: GameState, faction_id: String) -> bool:
 	return true
 
 
+## The names of the path's steps `faction_id` has still to do before path_complete says yes, in the tree's order (12-23: two fresh players who
+## had their transformation could not tell why the path did not count as finished).
+static func steps_left(state: GameState, faction_id: String) -> Array:
+	var out := []
+	if has_paths(state) and not path_data(faction_id).is_empty():
+		for nid in nodes_for(state, faction_id):
+			if not DeepResearch.paid_by_deeds(state, faction_id, nid) and not String(node_state(state, faction_id, nid).state) in [RESEARCHED, CLOSED]:
+				out.append(node_name(nid))
+	return out
+
+
 # --- research per turn (§2.1) ---------------------------------------------------------------------
 
 ## What `faction_id` gains in this turn's research phase, from the provinces it owns as `state` stands:

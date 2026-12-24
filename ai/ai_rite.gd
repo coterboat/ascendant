@@ -29,6 +29,8 @@ const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
 const NEARLY := 2
+## This many turns before the Noonmarks wake the ruler and its guard may gather at one; earlier they have better things to do.
+const EARLY := 3
 
 var ai: AIPlayer = null
 var on := false
@@ -73,6 +75,9 @@ func read() -> void:
 			break
 	ours = RiteRules.rite_of(s, ai._fid)
 	var e := RiteRules.earned(s, ai._fid)
+	var wake := RiteRules.wakes_on(s)
+	if ours.is_empty() and wake > 0 and wake - (s.current_turn + 1) > EARLY:
+		return  # the Noonmarks sleep for a good while yet: a ruler waiting at one is a target
 	ready = ours.is_empty() and bool(e.earned) and RiteRules.rests_until(s, ai._fid) == 0
 	if not ours.is_empty():
 		site = String(ours.province)
@@ -261,7 +266,7 @@ func stand() -> void:
 	if ours.is_empty():
 		var there := guard.filter(func(a): return a.location == site or ai._d(a.location, site) == 1)
 		var ruler := ai._ruler
-		_begin = ruler != null and ruler.location == site and _strength(there, threat) >= BEGIN_RATIO
+		_begin = RiteRules.wakes_on(ai._state) == 0 and ruler != null and ruler.location == site and _strength(there, threat) >= BEGIN_RATIO
 		ai._note_top("%s: %s gathers at %s." % ["Beginning %s" % RiteRules.rite_name(ai._fid) if _begin else "Making ready for %s" % RiteRules.rite_name(ai._fid),
 			ai._army_names(guard), ai._province_name(site)])
 	else:

@@ -17,6 +17,8 @@ func _state(flags: Dictionary = FULL, players: Array = THREE, map_id: String = N
 	var errors := []
 	var s := GameState.create(SEED, players, flags, {}, errors, map_id)
 	assert_eq(errors, [], "the game is created")
+	if RiteRules.in_play(s):
+		s.rites.wake = 0  # awake from the start; test_the_noonmarks_sleep_at_first has its own
 	return s
 
 
@@ -151,6 +153,94 @@ func test_who_may_begin_and_why_not() -> void:
 			break
 	assert_true(AscensionRules.path_complete(t, CLANS), "researched %s" % [done])
 	assert_eq(RiteRules.earned(t, CLANS).by, "path")
+
+
+func test_the_noonmarks_sleep_at_first() -> void:
+	var s := GameState.create(SEED, THREE, FULL, {}, [], NOON)
+	assert_eq(int(s.rites.wake), RiteData.WAKE_SMALL)
+	assert_eq(int(GameState.create(SEED, THREE, FULL, {}, [], "highnoon").rites.wake), RiteData.WAKE_LARGE, "later on a larger map")
+	assert_eq(RiteRules.status_line(s, CLANS), {}, "far off: nothing on the screen yet")
+	_ready(s, CROWN)
+	assert_eq(RiteRules.check_begin(s, CROWN).code, "noonmarks_asleep")
+	assert_true(String(RiteRules.check_begin(s, CROWN).reason).contains("until turn %d" % RiteData.WAKE_SMALL))
+	assert_true(RiteRules.rule_text(s).contains("from turn %d on" % RiteData.WAKE_SMALL))
+	assert_eq(RiteRules.status_line(s, CROWN).text, "You may ascend from turn %d" % RiteData.WAKE_SMALL)
+	assert_false(AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5)).any(func(o): return o is RiteOrder), "the computer waits too")
+	var told := _event(_turn(s), RiteRules.EARNED)
+	assert_eq(int(told.numbers.wake), RiteData.WAKE_SMALL)
+	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).contains("from turn %d on" % RiteData.WAKE_SMALL))
+	s.current_turn = RiteData.WAKE_SMALL - 1 - RiteData.WAKE_NOTICE
+	assert_eq(RiteRules.status_line(s, CLANS).text, "The Noonmarks wake on turn %d" % RiteData.WAKE_SMALL, "said ahead to everyone")
+	s.current_turn = RiteData.WAKE_SMALL - 2
+	var r := _turn(s, {CROWN: [RiteOrder.new()]})
+	assert_false(_types(r).has(RiteRules.BEGAN), "one turn too soon")
+	assert_true(_types(r).has(RiteRules.WOKE))
+	assert_eq(Herald.build({"turn": 1, "events": [_event(r, RiteRules.WOKE)]}, r.new_state, CLANS)[0].title, "The Noonmarks wake")
+	assert_eq(RiteRules.check_begin(r.new_state, CROWN), {}, "awake")
+	var back := GameState.from_dict(r.new_state.to_dict())
+	assert_eq(int(back.rites.wake), RiteData.WAKE_SMALL, "a save keeps it")
+
+
+func test_a_turn_that_counted_twice_says_so_and_so_does_the_end() -> void:
+	var s := _began(CLANS)
+	var pid := String(RiteRules.rite_of(s, CLANS).province)
+	var won := {"type": "battle", "phase": "battles", "provinces": [pid], "factions": [CLANS, CROWN],
+		"numbers": {"winner": CLANS, "report": {"sides": [{"faction": CROWN, "fighters_start": 31}, {"faction": CLANS, "fighters_start": 42}]}}}
+	assert_false(RiteRules.could_end_now(s, CLANS))
+	var t := s.deep_copy()
+	var events := [won]
+	RiteRules.step(t, [], events)
+	var count: Dictionary = events.filter(func(e): return e.type == RiteRules.COUNT)[0]
+	assert_true(String(count.text).contains("beat 31 fighters of the Aurel Crown") and String(count.text).contains("counted twice"), count.text)
+	var panel: Dictionary = Herald.build({"turn": 2, "events": [count]}, t, CLANS)[0]
+	assert_eq(panel.title, "The turn counted twice")
+	assert_true(String(panel.lines[0]).begins_with("You beat 31 fighters"), str(panel.lines))
+	assert_true(String(Herald.build({"turn": 2, "events": [count]}, t, CROWN)[0].title).contains("gains a turn"))
+	# two turns left: the line warns that a win now ends it, and it does, with the reason
+	t = s.deep_copy()
+	t.rites.running[CLANS].done = 2 * RiteRules.turns_of(t, CLANS) - 4
+	assert_true(RiteRules.could_end_now(t, CLANS))
+	assert_true(String(RiteRules.countdown(t, CLANS).text).contains("it is done now"))
+	assert_true(String(RiteRules.countdown(t, CROWN).text).contains("If they beat a rival's host"))
+	events = [won]
+	RiteRules.step(t, [], events)
+	assert_eq(RiteRules.winner(t), CLANS)
+	assert_true(String(t.rites.log[-1].note).ends_with("so the turn counted twice"), str(t.rites.log))
+	assert_true(String(RiteRules.log_lines(t)[0]).contains("counted twice"))
+	var last := Herald.finale(t, CLANS, CLANS)
+	assert_eq(last.title, "The Long Hunt is done")
+	assert_true(String(last.lines[1]).contains("beat 31 fighters"), str(last.lines))
+	assert_eq(Herald.finale(t, CLANS, CROWN), {}, "only for who ascended")
+	# the last turn as the count said: no reason needed
+	t = s.deep_copy()
+	t.rites.running[CLANS].done = 2 * RiteRules.turns_of(t, CLANS) - 2
+	RiteRules.step(t, [], [won])
+	assert_eq(String(t.rites.log[-1].note), "")
+	assert_true(String(Herald.finale(t, CLANS, CLANS).lines[1]).begins_with("You held"))
+
+
+func test_a_rival_on_a_noonmark_says_how_near_they_are() -> void:
+	var s := _state()
+	var pid := String(RiteRules.sites(s)[0])
+	_take(s, pid, WAKE)
+	assert_true(RiteRules.threat_text(s, WAKE, pid).contains("they hold %d of the %d" % [LandWin.land(s, WAKE), RiteRules.land_needed(s)]))
+	_give_land(s, WAKE, RiteRules.land_needed(s))
+	assert_true(RiteRules.threat_text(s, WAKE, pid).contains("they hold half the land"))
+	assert_eq(RiteRules.threat_text(s, WAKE, s.find_faction(WAKE).capital), "")
+
+
+func test_the_mark_is_on_both_maps() -> void:
+	var s := _state()
+	assert_true(RiteMark.make(s, s.find_faction(CROWN).capital, CROWN) == null)
+	var mark := RiteMark.make(s, String(RiteRules.sites(s)[0]), CROWN)
+	assert_true(mark != null and mark.left == 0)
+	mark.free()
+	s = _began(CROWN)
+	mark = RiteMark.make(s, String(RiteRules.rite_of(s, CROWN).province), CLANS)
+	assert_eq(mark.left, RiteRules.turns_left(s, CROWN))
+	mark.free()
+	assert_true(FileAccess.get_file_as_string("res://ui/province_region.gd").contains("RiteMark.make(") \
+		and FileAccess.get_file_as_string("res://world3d/board_overlay.gd").contains("RiteMark.make("))
 
 
 func test_the_order_and_the_rulers_march_exclude_each_other() -> void:
@@ -371,9 +461,9 @@ func test_each_faction_leans_on_its_own_strength() -> void:
 	var win := func(loser: String, n: int) -> Dictionary: return {"type": "battle", "factions": [CLANS, loser], "numbers": {"winner": CLANS,
 		"report": {"sides": [{"faction": CLANS, "fighters_start": 30}, {"faction": loser, "fighters_start": n}]}}}
 	var won: Dictionary = win.call(CROWN, RiteData.HUNT_LEAST)
-	assert_true(RiteRules.beat_rival([won], CLANS))
-	assert_false(RiteRules.beat_rival([win.call(CROWN, RiteData.HUNT_LEAST - 1)], CLANS), "a straggler feeds no hunt")
-	assert_false(RiteRules.beat_rival([win.call(HOLDS, 40)], CLANS), "the Free Holds are no rival")
+	assert_eq(int(RiteRules.beaten_host([won], CLANS).get("fighters", 0)), RiteData.HUNT_LEAST)
+	assert_eq(RiteRules.beaten_host([win.call(CROWN, RiteData.HUNT_LEAST - 1)], CLANS), {}, "a straggler feeds no hunt")
+	assert_eq(RiteRules.beaten_host([win.call(HOLDS, 40)], CLANS), {}, "the Free Holds are no rival")
 	assert_true(RulesCodex.text("rite_beasts").contains("%d fighters" % RiteData.HUNT_LEAST))
 	RiteRules.step(c, [], [won, won, won])
 	assert_eq(int(c.rites.running[CLANS].done), 4, "the hunt counts double, once however many battles")

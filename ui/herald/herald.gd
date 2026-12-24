@@ -48,16 +48,19 @@ const RULES := [
 	["rite_count",    "rival_last",    "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend when this turn ends", "This is the last turn to take {n_place} or kill their ruler there.", "{reach_line} {march_line}", "map"],
 	["rite_count",    "rival",         "major",  1, "bad",  "ritual_cast",    "",                  "{who} ascend in {n_left} turns", "Take {n_place}, or kill the ruler who stands there.", "{reach_line} {march_line}", "map"],
 	["rite_count",    "you_last",      "major",  1, "good", "oath_sworn",     "",                  "You ascend when this turn ends", "Hold {n_place} and keep your ruler there.", "{march_line}", "map"],
+	["rite_count",    "you_twice",     "major",  1, "good", "battle_won",     "",                  "The turn counted twice", "{hunt_line}", "{n_left} turns left at {n_place}. {march_line}", "map"],
+	["rite_count",    "rival_twice",   "major",  1, "bad",  "ritual_cast",    "",                  "{n_name} gains a turn", "{hunt_line}", "{n_left} turns left. {reach_line}", "map"],
 	["rite_broken",   "yours",         "major",  0, "bad",  "ruler_fallen",   "ruler_death",       "{n_name} is broken", "{why_line}", "You may begin another from turn {n_rest_until}.", "map"],
 	["rite_broken",   "by_you",        "major",  0, "good", "battle_won",     "capital_captured",  "You broke {n_name}", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
 	["rite_broken",   "rival",         "major",  1, "good", "battle_won",     "",                  "{n_name} is broken", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
-	["rite_earned",   "you",           "major", 25, "good", "oath_sworn",     "research_complete", "You may ascend", "{earned_line}", "Bring your ruler to a Noonmark you hold: {n_places}.", ""],
-	["rite_earned",   "rival",         "major", 26, "bad",  "ritual_cast",    "",                  "{who} may ascend", "{earned_line}", "Watch the Noonmarks: {n_places}.", ""],
+	["rite_woke",     "all",           "major", 24, "",     "oath_sworn",     "",                  "The Noonmarks wake", "A ruler who has earned it may now ascend at one.", "{n_places}.", ""],
+	["rite_earned",   "you",           "major", 25, "good", "oath_sworn",     "research_complete", "You may ascend", "{earned_line}", "Bring your ruler to a Noonmark you hold{wake_words}: {n_places}.", ""],
+	["rite_earned",   "rival",         "major", 26, "bad",  "ritual_cast",    "",                  "{who} may ascend", "{earned_line}", "Watch the Noonmarks{wake_words}: {n_places}.", ""],
 	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
 	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
 	["prize_taken",   "you",           "major",  7, "good", "province_taken", "capital_captured",  "{n_name} is yours", "{prize_line}", "{guard_line}", "map"],
-	["prize_taken",   "lost",          "major",  8, "bad",  "province_lost",  "",                  "{n_name} is lost", "{taker} took it{at}.", "", "map"],
-	["prize_taken",   "rival",         "major", 14, "",     "province_seen",  "",                  "{n_name} falls to {faction}", "{prize_line}", "{guard_line}", "map"],
+	["prize_taken",   "lost",          "major",  8, "bad",  "province_lost",  "",                  "{n_name} is lost", "{taker} took it{at}.", "{threat_line}", "map"],
+	["prize_taken",   "rival",         "major", 14, "",     "province_seen",  "",                  "{n_name} falls to {faction}", "{prize_line}", "{second_line}", "map"],
 	["host_broken",   "you",           "major", 17, "good", "battle_won",     "",                  "You broke {n_name}", "{strongbox_line}", "", "map"],
 	["host_broken",   "rival",         "major", 18, "",     "province_seen",  "",                  "{faction} broke {n_name}", "{strongbox_line}", "", "map"],
 	["landmark_found","you",           "major", 19, "good", "province_taken", "research_complete", "You found {n_name}", "Found{at}, {how_words}.", "{once_line}", "map"],
@@ -110,6 +113,23 @@ static func build(report: Dictionary, state: GameState, viewer: String, opts: Di
 			out.append(item)
 	out.sort_custom(func(a, b): return int(a.rank) < int(b.rank) if int(a.rank) != int(b.rank) else String(a.id) < String(b.id))
 	return out
+
+
+## 12-23: the panel that closes an Ascension, before the results: whose, how, and why now. {} for any other ending. `viewer`: whose eyes the
+## screen has, "" for nobody's in particular.
+static func finale(state: GameState, viewer: String, winner: String) -> Dictionary:
+	if state == null or not RiteRules.in_play(state) or winner.is_empty() or RiteRules.winner(state) != winner:
+		return {}
+	var row: Dictionary = state.rites.log[-1]
+	var mine := winner == viewer
+	var place := TurnResolver._province_name(state, String(row.province))
+	var note := String(row.get("note", ""))
+	var lines := [String(RiteData.rite(winner).ends)]
+	lines.append("%s." % note if not note.is_empty() else "%s held %s from turn %d to turn %d." % ["You" if mine else "They", place, int(row.began), int(row.ended)])
+	return {"id": "t%d.rite_done" % int(row.ended), "key": "rite_done", "variant": "you" if mine else "rival", "tier": "major", "rank": 0,
+		"tone": "good" if mine else "bad", "image": "oath_sworn", "kind": String(ChronicleModel.IMAGES.get("oath_sworn", {}).get("kind", "realm")), "sound": "",
+		"title": "%s is done" % Serial.cap(RiteRules.rite_name(winner)), "lines": lines, "portrait": {}, "action": "", "action_text": "", "province": String(row.province),
+		"battle": {}, "faction": winner, "node": "", "picture": RITE_ART % winner if ResourceLoader.exists(RITE_ART % winner) else "", "chronicle": ""}
 
 
 ## The panels the setting lets through: "all" every one, "major" the major ones, "off" none.
@@ -208,9 +228,13 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "commander_lost" if String(led.owner) == viewer else "commander_slain"
 		"rite_count":  # said again near the end only: the line under the rivals counts every turn
 			var left := int(n.get("left", 0))
+			if left > 1 and n.has("hunt"):
+				return "you_twice" if first == viewer else "rival_twice"
 			if first == viewer:
 				return "you_last" if left == 1 else ""
 			return "rival_last" if left == 1 else ("rival" if left == 3 else "")
+		"rite_woke":
+			return "all"
 		"rite_broken":
 			if first == viewer:
 				return "yours"
@@ -308,6 +332,10 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 				pays.append("%d research" % int(n.research))
 			if bool(n.get("guard", false)):  # the loud moment: its guard fell this turn
 				out["guard_line"] = "%s broke its guard%s." % ["You" if v == "you" else "They", String(out.get("at", ""))]
+			var threat := RiteRules.threat_text(state, first, String(out.get("province_id", ""))) if first != viewer else ""
+			if not threat.is_empty():  # 12-23: a Noonmark somebody can ascend at matters more than how its guard fell
+				out["threat_line"] = threat
+			out["second_line"] = threat if not threat.is_empty() else String(out.get("guard_line", " "))
 			if not pays.is_empty():
 				out["prize_line"] = "It pays %s %s a turn." % ["you" if v == "you" else "them", " and ".join(pays)]
 		"research_done", "oath_sworn", "transformed":
@@ -329,7 +357,12 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 				out["march_line"] = " "
 			var reach := RiteRules.reach_text(state, viewer, String(out.get("province_id", "")))
 			out["reach_line"] = reach if not reach.is_empty() else " "
+			if n.has("hunt"):
+				out["hunt_line"] = "%s." % RiteRules.hunt_text(state, first, n.hunt)
+				if first == viewer:
+					out["hunt_line"] = "You beat %s." % String(out.hunt_line).split(" beat ", true, 1)[1].trim_suffix(".")
 		"rite_earned":
+			out["wake_words"] = " from turn %d on" % int(n.wake) if int(n.get("wake", 0)) > 0 else ""
 			out["earned_line"] = "%s %s." % ["You" if v == "you" else "They", "hold %d provinces, half the land" % int(n.get("land", 0)) if String(n.get("by", "")) == "land" else "have finished %s path" % ("your" if v == "you" else "their")]
 		"rite_broken":
 			var by := String(n.get("by", ""))
