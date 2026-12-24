@@ -137,3 +137,31 @@ func test_a_neutral_garrison_is_never_what_you_did_not_see() -> void:
 	var e := {"type": "battle", "provinces": ["rivermarch"], "factions": [CROWN, IndependentData.FACTION_ID], "armies": [],
 		"numbers": {"report": {"sides": [{"faction": IndependentData.FACTION_ID, "roster": {"units": [{"id": "spearmen", "count": 5, "name": "Spearmen"}]}}]}}}
 	assert_eq(FogView.missed_text(e, CROWN, GameState.new(5)), "")
+
+
+## "siege" in the Codex's search brings the Siege page first, not wherever the book has it.
+func test_the_codex_search_puts_the_page_of_that_name_first() -> void:
+	var codex := load("res://ui/codex_panel.tscn").instantiate() as CodexPanel
+	_root().add_child(codex)
+	assert_true(codex.filter("siege") > 5)
+	var first := String(RulesCodex.entry(codex.listed_keys()[0]).get("title", ""))
+	assert_eq(first, "Siege")
+	assert_eq(codex.filter(""), codex.entry_keys().size(), "no search, the whole book in its order")
+	codex.free()
+
+
+## The top bar told the turn before the replay did: while `told` is set it keeps the numbers of the turn before.
+func test_the_realm_plaque_keeps_the_old_numbers_while_the_turn_plays_out() -> void:
+	var before := GameState.new(5)
+	var after := GameState.new(5)
+	after.find_faction(CROWN).gold = before.find_faction(CROWN).gold + 100
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(after, CROWN)
+	assert_true(map.gold_label.text.begins_with("Gold %d " % after.find_faction(CROWN).gold))
+	map.set_told(before)
+	map._update_gold_label()
+	assert_true(map.gold_label.text.begins_with("Gold %d " % before.find_faction(CROWN).gold), map.gold_label.text)
+	map.set_told(null)
+	assert_true(map.gold_label.text.begins_with("Gold %d " % after.find_faction(CROWN).gold), "and tells the new ones after")
+	map.free()

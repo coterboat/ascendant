@@ -186,6 +186,7 @@ func set_fog(memory: Dictionary, intel: Dictionary, before: GameState) -> void:
 
 ## Shows `new_state` as seen by `faction_id`. Rebuilds every region; the state is only read.
 func set_state(new_state: GameState, faction_id: String) -> void:
+	told = null
 	if orders == null or orders.state != new_state or orders.faction_id != faction_id or orders.session != session:
 		if cast_dialog != null and cast_dialog.visible:
 			cast_dialog.close()  # M5-8: a new turn or another seat: the dialog's orders are stale
@@ -1426,7 +1427,26 @@ func _gold_sum(reason: String) -> String:
 
 ## The realm plaque's gold: what you hold, or, once orders of yours take gold, what is left to spend first ("Gold 7 left of 47"), the
 ## moment an order is queued or cancelled. The gold is not gone until the turn ends, so the treasury stays in the line.
+var told: GameState = null  ## while a turn plays out on the board: the viewer's view from before it, which the realm plaque and the Magic chip keep
+
+
+## Players, round 1 (all three): the plaque gave the turn away: "+21 per turn" before the battle that won the land was shown, "0 mages" before
+## the ruler fell. It keeps last turn's numbers until the playback ends (null).
+func set_told(before: GameState) -> void:
+	told = before
+	_update_gold_label()
+	if state != null and ruler_line != null and ruler_line.visible:
+		var st := told if told != null else state
+		if st.find_faction(viewing_faction_id) != null and st.find_faction(viewing_faction_id).has_ruler():
+			ruler_line.text = "%s · %d kept" % [RulerRules.current_name(st, viewing_faction_id), RulerRules.kept_power(st, viewing_faction_id)]
+
+
 func _update_gold_label() -> void:
+	if told != null and gold_label != null and told.find_faction(viewing_faction_id) != null:
+		var was := Breakdown.gold(told, viewing_faction_id)
+		gold_label.text = "Gold %d   (+%d per turn)" % [told.find_faction(viewing_faction_id).gold, was.total - told.find_faction(viewing_faction_id).gold]
+		gold_label.tooltip_text = TooltipText.from_breakdown(was)
+		return
 	var f := state.find_faction(viewing_faction_id) if state != null else null
 	if f == null or gold_label == null:
 		return

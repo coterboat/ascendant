@@ -290,6 +290,7 @@ func _build_storm_toggles() -> void:
 			board.stop_glide()
 			map.set_storm(place, on))
 		CodexLink.attach(b, "storm", map.request_codex)
+		b.z_index = 1  # players, round 1: a rival's plate drew over its words
 		add_child(b)
 		_storm_toggles[pid] = b
 		_fill_storm_toggle(String(pid))

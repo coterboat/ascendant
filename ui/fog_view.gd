@@ -223,6 +223,8 @@ static func army_heading(state: GameState, army: Army) -> String:
 	if army.ruler != null:
 		return "%s, ruler of the %s, at %s (%s)" % [RulerRules._cap(army.ruler.type.name), who, place, _level_word(army)]
 	var total: Dictionary = army.seen.get("total", {})
+	if army.commander != null and int(total.get("shown", army.units.size())) == 0 and String(total.get("text", "")) != FogData.FEW_TEXT:
+		return "%s of the %s at %s, with no fighters you can see" % [army.commander.type.name, who, place]  # players, round 1: "≈0 fighters"
 	match String(army.seen.get("level", "")):
 		FogRules.GLIMPSE:
 			return "≈%s fighters of the %s at %s, glimpsed" % [about(total), who, place]
@@ -265,7 +267,7 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 		var label := "%d %s" % [shown, name]
 		var line_note := "exactly"
 		if level == FogRules.GLIMPSE:
-			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)]
+			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)] if int(c.low) != int(c.high) else "%d %s" % [shown, name]  # not "(2-2)"
 			line_note = "a glimpse, rounded"
 		elif level == FogData.MEMORY:
 			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(shown), name]

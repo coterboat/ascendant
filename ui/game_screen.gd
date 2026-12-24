@@ -3052,6 +3052,17 @@ func note_playback(skipped: bool) -> bool:
 	return true
 
 
+## The realm plaque and the Magic chip wait for the playback, like the report and the notices do (MapScreen.set_told).
+func _tell_as_it_plays(before: GameState) -> void:
+	map.set_told(before)
+	if research_hud == null:
+		return
+	research_hud.refresh()
+	map.board.playback_finished.connect(func():
+		map.set_told(null)
+		research_hud.refresh(), CONNECT_ONE_SHOT)
+
+
 func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
 	var before := session.view_before(viewer())
 	if before == null:
@@ -3064,6 +3075,8 @@ func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
 		# goes back every turn now. The loss is in the notice, and the Chronicle's card for it shows the place on the map.
 		map.board.set("stay_on_action", false)
 	var played: bool = map.board.play_turn(before, report.events, map.state)
+	if played:
+		_tell_as_it_plays(before)
 	if played and count_skips:
 		if GameSettings.load_from().skip_playback:
 			map.board.skip_playback.call_deferred()  # ticket 06: the player asked for the report at once
