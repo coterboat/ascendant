@@ -2,7 +2,7 @@ extends SceneTree
 ## Shots of the Ascension (RiteRules, docs/cloud-run-1223-ending.md) on the real game screen, from a real game: the computers play a game of
 ## three to its end, and the board is then opened as a person in one seat would have seen it. Dev tool only.
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 -s res://tools/shots/ending_shots.gd -- --out=/abs/dir
-##       [--seed=N] [--map=ID] [--ending=ascension|land] [--shots=new,earned,began,middle,last,broken,own,results]  [--close]
+##       [--seed=N] [--map=ID] [--ending=ascension|land] [--shots=new,earned,began,middle,last,broken,own,results]  [--winner=FACTION]
 ## Names end in the ending. "land" plays the same seed as the game ships, for a side by side of the results and the turn before them.
 
 const GAME_SCENE := "res://ui/game_screen.tscn"
@@ -12,6 +12,7 @@ var out := "user://shots"
 var game_seed := 1
 var map_id := "highnoon"
 var ending := "ascension"
+var wanted := ""  ## --winner=FACTION: tries seeds from --seed on until that faction wins by the Ascension
 var shots := ["new", "earned", "began", "middle", "last", "broken", "own", "results"]
 
 
@@ -25,6 +26,8 @@ func _initialize() -> void:
 			map_id = arg.trim_prefix("--map=")
 		elif arg.begins_with("--ending="):
 			ending = arg.trim_prefix("--ending=")
+		elif arg.begins_with("--winner="):
+			wanted = arg.trim_prefix("--winner=")
 		elif arg.begins_with("--shots="):
 			shots = Array(arg.trim_prefix("--shots=").split(",", false))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -155,6 +158,10 @@ func _run() -> void:
 		quit(0)
 		return
 	var g := _play()
+	while not wanted.is_empty() and (g.winner != wanted or _first(g.told, func(t): return t.type == RiteRules.DONE).is_empty()):
+		game_seed += 1
+		g = _play()
+	print("seed ", game_seed)
 	var told: Array = g.told
 	if shots.has("earned"):
 		var e := _first(told, func(t): return t.type == RiteRules.EARNED)
