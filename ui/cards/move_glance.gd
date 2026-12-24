@@ -214,7 +214,9 @@ static func _fort(orders: OrdersController, view: GameState, dest: Province, arm
 				SiegeRules.walls_max(dest.fort_level)])
 			var down := SiegeRules.walls_words(FortView.siege_forecast(view, viewer, dest.id, with_move))
 			if not down.is_empty():  # how long, for every army there or ordered there (players, round 5, Clans)
-				lines[lines.size() - 1] = "%s, %s" % [String(lines[lines.size() - 1]).trim_prefix("garrison "), down.trim_prefix("walls ")]  # without the word it fits the strip
+				# without "garrison" and "of 9" it fits the strip with two large armies too
+				lines[lines.size() - 1] = "%s vs your %d · walls %d, %s" % [String(g.text), storm_fighters(view, viewer, dest.id, with_move), dest.walls,
+					down.trim_prefix("walls ")]
 			# Newcomer round 2: the storm's odds in the one format (the line is short: "won 20 of 24", the test battles are in the "i").
 			# Newcomer round 4: and what winning it costs ("Storm: likely win 24/24 · ~4 of 5 fall", in the strip's 40 characters; the words in
 			# full are in the "i").

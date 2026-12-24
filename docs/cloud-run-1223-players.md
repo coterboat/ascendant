@@ -320,7 +320,7 @@ default game.
 | **the ruler left the nine it led for three new knights, in front of the enemy** | Crown | armies were ordered by the letters of their names, so the 10th came before the 3rd; by number now, as the rule says |
 | three Plan lines that all read "→ Thistlemead · turn 4 · likely win" (`r5_crown_plan_no_army_names.jpg`) | Crown, Candlewake | "3rd → Thistlemead ..." |
 | the Recruit list jumps after it opens: "I got 4 Tuskers" aiming at a commander, twice | Clans | my own round 4 fix did it; gone since 3776adfa (their build, 17818046, still had it) |
-| **no screen said how long a siege takes for all the armies sent**: the hover said 6 turns for one, all seven took 1 | Clans | "besiege, 6 turns" on every Plan line (`after_r5_siege_plan.jpg`), "walls 6/6, down in 6 turns" on the march card, counted for all of them together |
+| **no screen said how long a siege takes for all the armies sent**: the hover said 6 turns for one, all seven took 1 | Clans | "besiege, 6 turns" on every Plan line (`after_r5_siege_plan.jpg`), "walls 6, down in 6 turns" on the march card, counted for all of them together |
 | the Plan said "besiege"; "Close 12/24" if the rivals come was in its hover (`r5_clans_plan_only_besiege.jpg`) | Clans | the risk is in the line, first |
 | a neutral keep: "Walls 6 of 6, +4 defense if stormed", and a siege engine bought for it; its walls give the Free Holds nothing (`r5_clans_neutral_keep_walls.jpg`) | Clans | "no use to the Free Holds; +4 once owned" (`after_r5_neutral_keep.jpg`), and the hover says no engines are needed |
 | at walls 0: "Not storming: the walls drop while you wait" (`r5_clans_walls_zero_drop.jpg`) | Clans | "Walls down: the battle comes this turn" |
