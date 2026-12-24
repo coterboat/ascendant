@@ -43,7 +43,7 @@ func test_the_title_and_the_new_game_screen_offer_it() -> void:
 	title.first_game_button.pressed.emit()
 	var game := title.next_scene as GameScreen
 	assert_true(game != null and game.guide_hud.guided(), "it starts the guided game")
-	assert_eq(game.session.players(), [CROWN, CLANS])
+	assert_eq(game.session.players(), [CLANS, CROWN], "the Crown sits second: the blue seat, like its banner")
 	game.free()
 	title.open_new_game()
 	assert_eq(title.new_game_screen.guided_buttons.keys(), FirstGameData.SCENARIOS.keys(), "the new game screen has a button for each")

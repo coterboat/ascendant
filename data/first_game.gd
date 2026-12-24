@@ -20,7 +20,7 @@ const MAX_SAY := 170  # characters: two short sentences (tests/test_first_game_s
 
 const SCENARIOS := {
 	"crown": {
-		"human": "kingdom", "rival": "beasts", "level": "easy", "seed": 1223,
+		"human": "kingdom", "rival": "beasts", "level": "easy", "seed": 1223, "second": true,  # seat 2 is the blue one, as the Crown's banner is
 		"title": "First game",
 		"line": "A small map, one weak rival, and a guide. About 10 turns.",
 		"tip": "The Aurel Crown against a weak Thornmane warband on a small map. The Herald teaches one thing at a time, each by doing it, and you can skip any of it. 15 to 20 minutes.",
@@ -175,7 +175,7 @@ const POINTS := {
 
 ## The card's own words.
 const CARD := {
-	"count": "{done} of {all}", "why": "Why?", "less": "Less", "page": "Codex", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
+	"count": "{done} done", "why": "Why?", "less": "Less", "page": "Codex", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
 	"why_tip": "Tells you the reason, here on the card.", "page_tip": "Opens the page about it in the Codex.",
 	"skip_tip": "Leave this one out and go on to the next.",
 	"stop_tip": "Play on without the guide. The button stays here if you want it back.",
@@ -186,7 +186,7 @@ const CARD := {
 ## The panel that opens each game (the announcement panel's own form: a title and at most two lines).
 const WELCOME := {
 	"crown": {"title": "Your first march", "image": "province_taken",
-		"lines": ["Your land is red, theirs is blue. Take {enemy} and you win. Lose {capital} and you lose.", "I will show you one thing at a time. Skip whatever you like."]},
+		"lines": ["Your land is blue, theirs is red. Take {enemy} and you win. Lose {capital} and you lose.", "I will show you one thing at a time. Skip whatever you like."]},
 	"clans": {"title": "The first hunt", "image": "battle_won",
 		"lines": ["The Clans do not rest. They win, and they eat.", "Take {enemy} and you win."]},
 	"candlewake": {"title": "The first vigil", "image": "battle_won",

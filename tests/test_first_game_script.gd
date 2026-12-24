@@ -10,7 +10,9 @@ func _start(scenario: String) -> GameSession:
 	var errors := []
 	var state := GameScreen.starting_state(config, errors)
 	assert_eq(errors, [], "%s: a legal start" % scenario)
-	return GameSession.new(state, config.players, int(config.seed), AutoBattleResolver.new(), config.ai)
+	var s := GameSession.new(state, config.players, int(config.seed), AutoBattleResolver.new(), config.ai)
+	AISeat.new(s, int(config.seed)).play(s)  # a computer in the first seat gives its orders first
+	return s
 
 
 func _facts(s: GameSession, more: Dictionary = {}) -> Dictionary:
@@ -25,6 +27,8 @@ func _facts(s: GameSession, more: Dictionary = {}) -> Dictionary:
 func _end_turn(s: GameSession, computer: AISeat) -> void:
 	assert_eq(s.end_turn(), "", "the turn ends")
 	computer.play(s)
+	if not s.is_over() and s.is_computer_turn():
+		computer.play(s)
 
 
 # --- the words ---------------------------------------------------------------------------------------------
@@ -254,6 +258,7 @@ func test_any_order_of_play_is_safe_to_the_end() -> void:
 		var human := String(FirstGameData.SCENARIOS[scenario].human)
 		var s := GameSession.new(GameScreen.starting_state(config, []), config.players, 99, AutoBattleResolver.new(), config.ai)
 		var computer := AISeat.new(s, 99)
+		computer.play(s)
 		var player := AIPlayer.new()
 		var rng := SeededRNG.new(4)
 		var g := GuideScript.new(scenario)

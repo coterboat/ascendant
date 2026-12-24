@@ -28,7 +28,7 @@ static func config(scenario: String) -> Dictionary:
 		return {}
 	var human := String(row.human)
 	var rival := String(row.rival)
-	var out := {"players": [human, rival], "seed": int(row.seed), "ai": {rival: String(row.level)}, "map": FirstGameData.MAP,
+	var out := {"players": [rival, human] if row.get("second", false) else [human, rival], "seed": int(row.seed), "ai": {rival: String(row.level)}, "map": FirstGameData.MAP,
 		"builds": {human: RulerRules.preset_build(String(row.get("preset", RulerRules.balanced_preset(human)))), rival: RulerRules.preset_build(RulerRules.balanced_preset(rival))},
 		"healing": MendData.default_rules()}
 	for key in row.systems:
