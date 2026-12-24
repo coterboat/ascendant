@@ -214,4 +214,5 @@ already leads with "risky". The mark is set in one place (`AutoBattleResolver.ma
 frame by frame through purchases. Two of a player's pictures, six seconds apart with no input between them, show the wheel's scroll arriving late
 on this slow machine. What was real: at 125% the opened list showed the banner and a help line and hardly a unit. It now opens at its own heading.
 
-**Seen on screen after the fixes:** `r3_after_lock_in_125.jpg`, `r3_after_storm_banner_125.jpg`.
+**Seen on screen after the fixes:** `r3_after_lock_in_125.jpg`, `r3_after_storm_banner_125.jpg`, `r3_after_banner_beside_armies_125.jpg` (which showed one more: the storming army listed as
+"No orders"; it now says "Storm" and is not counted as idle).

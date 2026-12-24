@@ -80,3 +80,16 @@ func test_losses_against_an_unseen_build_are_a_minimum() -> void:
 	var known: Dictionary = OrdersController.new(view, "kingdom").march_odds("kingdom-1", "westwatch").odds
 	assert_false(bool(known.cost.get("hidden", false)), "a mandate seen: an estimate again")
 	assert_false(Forecast.odds_tight(known).contains(Forecast.UNSEEN), Forecast.odds_tight(known))
+
+
+## Seen on this round's own after-picture: an army storming a fort was listed as "No orders".
+func test_an_army_that_storms_is_not_idle() -> void:
+	const Fx := preload("res://tests/siege_fixtures.gd")
+	var s := Fx.state([["kingdom-2", "kingdom", "stonegate", Fx.units("knights", 9)], ["beasts-4", "beasts", "stonegate", Fx.units("tuskers", 3)]],
+		{"stonegate": "beasts"})
+	var orders := OrdersController.new(s, "kingdom")
+	var row := func() -> Dictionary: return ArmyRoster.rows(s, "kingdom", orders).filter(func(r): return r.id == "kingdom-2")[0]
+	assert_true(bool(row.call().idle), "besieging, no order given")
+	assert_eq(orders.set_storm("stonegate", true), "")
+	assert_false(bool(row.call().idle), "it storms")
+	assert_eq(String(row.call().order_text), "Storm")
