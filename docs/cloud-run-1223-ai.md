@@ -42,10 +42,10 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
    already begun. The rules do it on purpose; a player may not see why.
 
-8. **A second change lands with the sortie: the Candlewake's band gathering and leader-to-host.** Small armies with no leader join a led one, and a
-   commander in a small army crosses to the biggest army without one. The commanders lane wrote it. It was on in both halves of the full check, so that check
-   does not show what it does, and it has never had a full check of its own. The commanders lane's small runs (40 to 60 games a side) showed no gain in duels and a hint in games of
-   three. A full check without it is queued, and its result goes at the top of this list if it hurts anyone.
+8. **The Candlewake's band gathering landed with the sortie, and now that it has been measured alone it earns nothing. My pick: turn it off.** Small armies with
+   no leader join a led one, and a commander in a small army crosses to the biggest army without one (the commanders lane's rule). It hurts nobody beyond
+   luck: over 480 games a side the Candlewake win 24% without it and 25% with it. But it buys nothing either, and quiet late turns lean the wrong way,
+   48% to 49% on the maps and 58% to 60% in duels (both right at the edge of luck). See "Band gathering by itself". It is still on.
 
 **The two switches, both in `ai/ai_player.gd`; set one to `false` to undo that change:** `AIPlayer.sorties` (the garrison steps out; bench `ASCENDANT_SORTIE=off`) and
 `AIPlayer.sweep_bands` (band gathering and leader-to-host together; bench `ASCENDANT_SWEEP=0`).
@@ -142,7 +142,7 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 ## Also on this branch
 
 - **Landing this branch lands the Candlewake's band gathering too.** It is the commanders lane's rule (`AIPlayer._sweep_bands`), it is not on the play
-  branch, and it was on in both halves of the full check, so that check says nothing about it. A full check with it off (`ASCENDANT_SWEEP=0`) is queued.
+  branch, and it was on in both halves of the full check, so that check says nothing about it. It has since been measured alone ("Band gathering by itself").
 - The commanders lane's d4b587a is merged with its switches on (band gathering, leader to host, stack split), and its art: caster commanders wear their mage's face. It was not re-measured by itself
   here. "Off" on 60 medium lands gives 27 / 21 / 10, against 29 / 18 / 11 on the play branch's 60: no visible change.
 - `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone, with their code in `rules/` and their test; 8 Noonfork games were identical before and after.
@@ -254,6 +254,26 @@ Garrison at home -> garrison stepping out:
 The rule makes for more fighting and quicker duels, and moves no win rate by more than four points. It does not mend the balance: with it on or off the Crown sits at the top edge of its range pooled (41 and 42%), the Candlewake is low on Highnoon and Broadmead and loses both its duels, and the Clans are low on Longmarch.
 
 After merging the play branch at c0535e8 (head bd96bc1), 8 games with hired commanders replayed the same as on 81cc24f in every recorded field but clock time, so these rows are carried over.
+
+## Band gathering by itself (81cc24f, the sortie on in both, the same seeds; `ASCENDANT_SWEEP=0` -> on)
+
+| | without | with | difference, 95% |
+|---|---|---|---|
+| **480 games of three, four maps:** Crown | 43% | 42% | -5 to +3 |
+| Clans | 28% | 28% | -4 to +4 |
+| Candlewake | 24% | 25% | -3 to +4 |
+| rival battles a game, mean | 11.4 | 11.3 | -1.0 to +0.6 |
+| quiet late turns | 47.6% | 49.2% | -0.1 to +3.2 points |
+| **180 duels:** Candlewake wins (of 120 it plays in) | 36.7% | 35.0% | |
+| rival battles per 10 turns | 2.2 | 2.1 | -0.16 to +0.02 |
+| quiet late turns | 57.7% | 59.6% | 0.0 to +3.8 points |
+
+No single map moves a faction's wins outside luck. The largest is the Clans on Broadmead, 35% to 28% (-16 to +1). In Crown v Candlewake alone quiet turns go from
+56% to 60% (+1 to +9), one clear result among many comparisons, so weak by itself.
+
+The sortie by the same reckoning, from the saved games of the full check: rival battles a game (mean) 10.0 -> 11.3 on the maps (+0.6 to +2.2), quiet late turns 50.7 -> 49.2%
+(-3.3 to +0.4, so not outside luck there); in duels battles per 10 turns 1.5 -> 2.1 (+0.4 to +0.7), quiet 70 -> 60% (-14 to -7), length 26 -> 21 turns; capitals
+fallen on the maps 0.90 -> 1.03 (+0.05 to +0.20). No faction's wins move outside luck.
 
 ## Generated lands with the sortie (new-game defaults, the same seeds both ways; the rows are not in the ledger)
 
