@@ -244,6 +244,56 @@ func _scene_p14() -> void:
 		print("INFO check: ", n.headline, " | ", n.detail)
 
 
+## Scene p15 (round 6, the besieged Clans; --save= their turn 7): the relief ordered, the Plan's lines and the fort panel for one battle.
+func _scene_p15() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var from := _named("Nettlefield")
+	var to := _named("Fangridge")
+	var first: Army = game.map.state.armies.filter(func(a): return a.owner == _me() and a.location == from and a.ruler == null)[0]
+	print("INFO before: ", FortView.siege_forecast(game.map.orders.view_state(), _me(), to, []).get("relief_words", ""))
+	print("INFO first: ", game.map.queue_move(first.id, to), " sent ", game.map.march_stack(first.id))
+	game.map.select_province(to)
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(5.0).timeout
+	await _shot("one_battle")
+	for i in game.map.orders.orders().size():
+		print("INFO line: ", PlanModel.sentence(game.map.orders, i).head)
+	print("INFO fort: ", FortView.siege_forecast(game.map.orders.view_state(), _me(), to, game.map.orders.orders()).text)
+
+
+## Scene p16 (round 6, Clans t15): the storm banner clicked with a mouse that then stays still.
+func _scene_p16() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var to := _named("Crownkeep")
+	for a in game.map.state.armies.filter(func(x): return x.owner == _me() and game.map.state.find_province(to).neighbors.has(x.location)):
+		print("INFO march ", a.id, ": ", game.map.queue_move(a.id, to))
+	game.map.board.focus_on(to, true, game.map.board.framing_area())
+	await create_timer(6.0).timeout
+	var b: Button = game.map.board.overlay.storm_toggle(to)
+	print("INFO banner: ", b.text.replace("\n", " / ") if b != null else "none")
+	if b == null:
+		return
+	var at := b.get_global_rect().get_center()
+	_motion(at)
+	await create_timer(1.0).timeout
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		Input.parse_input_event(e)
+		await _frames(2)
+	for i in 3:
+		await create_timer([1.0, 3.0, 8.0][i]).timeout
+		b = game.map.board.overlay.storm_toggle(to)
+		print("INFO after ", i, ": ordered ", game.map.orders.storm_index(to), " banner ", b.text.replace("\n", " / ") if b != null else "none")
+		await _shot("storm_clicked_%d" % i)
+
+
 ## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
 func _scene_p2() -> void:
 	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})

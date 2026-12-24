@@ -234,7 +234,7 @@ func _add_cut_off(p: Province) -> void:
 # --- the viewer's choices ------------------------------------------------------------------------------
 
 func _add_sally(p: Province, viewer: String) -> void:
-	var s := map.board_state()  # ARM-1: the board a queued muster leaves, so an army it forms can sally
+	var s := _odds_state()
 	var o := map.orders
 	# Newcomer round 5 (t22): the choice and its "Nobody sallies" default sat under a long scroll of odds. The choice comes first, with
 	# holding as a choice of its own, ticked while no army sallies; the odds of each choice follow it.
@@ -302,14 +302,17 @@ func _add_sally(p: Province, viewer: String) -> void:
 			s.find_province(ra.location).name, TurnReportText.army_name(s, ra.id, ra.owner)]
 	else:
 		var reach := []
+		var near := 0
 		for a in TurnResolver._sorted_armies(s):
 			if a.owner == viewer and a.location != province_id and p.neighbors.has(a.location):
-				reach.append(s.find_province(a.location).name)
+				near += 1
+				if not reach.has(s.find_province(a.location).name):  # "Nettlefield, Nettlefield and Nettlefield" (players, round 6)
+					reach.append(s.find_province(a.location).name)
 		if reach.is_empty():
 			text = "Relief: no army of yours can reach %s this turn." % p.name
 		else:
 			text = "Relief: your %s at %s can reach %s this turn. Select one and click %s: the whole garrison comes out to fight beside it." % [
-				"army" if reach.size() == 1 else "armies", RulerRules._and_list(reach), p.name, p.name]
+				"army" if near == 1 else "%d armies" % near, RulerRules._and_list(reach), p.name, p.name]
 	var l := _rules_line("ReliefNote", text, "Relief", RulesCodex.text("relief"), "relief", UiPalette.TEXT_SECONDARY)
 	l.set_meta(REASON, true)
 
@@ -332,7 +335,7 @@ func _add_breach_hold(p: Province, viewer: String) -> void:
 ## The garrison's odds lines (S-2, §9.2), before its choices: holding a storm, a sally with every army but the
 ## ruler's, and a relief with that sally.
 func _add_garrison_odds(p: Province, viewer: String) -> void:
-	var s := map.board_state()  # ARM-1: the board a queued muster leaves, so an army it forms can sally
+	var s := _odds_state()
 	var fc := FortView.siege_forecast(s, viewer, province_id, map.orders.orders())
 	if not fc.has("storm_odds") and not fc.has("sally_odds"):
 		return
@@ -351,12 +354,17 @@ func _add_garrison_odds(p: Province, viewer: String) -> void:
 		_odds_line("HoldOddsJoined" if i == 0 else "HoldOddsJoined%d" % i, "If they attack you here, %s together, your odds of holding: %%s." % String(d.who),
 			d.odds, "If they attack you here")
 	var others := SiegeRules.garrison(s, province_id).filter(func(a): return a.ruler == null).size()
-	_odds_line("SallyAllOdds", "Sallying with %s: %%s." % ("your army" if others == 1 else "all %d armies but your ruler's" % others),
-		fc.get("sally_odds", {}), "Sally odds")
-	if not Array(fc.get("reach", [])).is_empty():
-		var ra := s.find_army(String(fc.reach[0]))
-		_odds_line("ReliefOdds", "Relief from %s, with that sally: %%s." % s.find_province(ra.location).name, fc.get("relief_odds", {}),
-			"Relief odds")
+	if int(fc.get("relief_ordered", 0)) <= 0:  # with a relief on its way nobody sallies alone
+		_odds_line("SallyAllOdds", "Sallying with %s: %%s." % ("your army" if others == 1 else "all %d armies but your ruler's" % others),
+			fc.get("sally_odds", {}), "Sally odds")
+	if fc.has("relief_words"):
+		_odds_line("ReliefOdds", "%s: %%s." % String(fc.relief_words), fc.get("relief_odds", {}), "Relief odds")
+
+
+## The board this turn's battles are fought on: yours with your queued sacrifice and musters done, as the march forecasts have it. The panel
+## kept "won 17 of 24" to the digit after 3 power went into Drilled Ranks, which counts this turn (players, round 6, Clans t6).
+func _odds_state() -> GameState:
+	return map.orders.view_state() if map.orders != null and map.orders.state != null else map.board_state()
 
 
 ## The storm dangers at this fort (Forecast.dangers, the army card's danger line) that count armies from next door as well as those
@@ -378,7 +386,7 @@ func _odds_line(node_name: String, text: String, odds: Dictionary, title: String
 
 
 func _add_storm(p: Province, viewer: String) -> void:
-	var s := map.board_state()  # ARM-1: the board a queued muster leaves, so an army it forms can sally
+	var s := _odds_state()
 	var o := map.orders
 	_heading("StormHeading", "Storm or wait", "storm")
 	var toggle := CheckButton.new()

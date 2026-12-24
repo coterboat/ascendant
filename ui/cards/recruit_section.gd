@@ -522,7 +522,7 @@ func _qty_button(node_name: String, text: String, n: int, ut: UnitType, at: Stri
 	q.add_theme_font_size_override("font_size", 15)
 	q.disabled = row_disabled or n < 2
 	q.tooltip_text = qty_tip(ut, n, room, at) if n >= 2 else TooltipText.plain("Recruit several",
-		"Room for %d more now: %s" % [int(room.max), String(room.stop_reason) if not String(room.stop_reason).is_empty() else "click the row for one."])
+		_room_words(int(room.max), String(room.stop_reason)))
 	link(q, "recruit")
 	var type_id := String(ut.id)
 	q.pressed.connect(func(): map.queue_recruits(type_id, at, n))
@@ -539,6 +539,13 @@ func qty_tip(ut: UnitType, n: int, room: Dictionary, at: String) -> String:
 	if n == int(room.max) and not String(room.stop_reason).is_empty():
 		lines.append("No room for more: %s" % String(room.stop_reason))
 	return TooltipText.plain("Recruit %d" % n, " ".join(lines) + " Each is its own order; the tray's cross takes them back one at a time.")
+
+
+## "Room for 3 more now. After that: Mosswatch has taken 3 of its 3 recruits": it read as one sentence that denied itself (players, round 6).
+static func _room_words(room: int, stop: String) -> String:
+	if stop.is_empty():
+		return "Room for %d more now: click the row for one." % room
+	return "Room for %d more now. After that: %s" % [room, stop] if room > 0 else "Room for 0 more now: %s" % stop
 
 
 ## 12-22 (docs/cloud-run-1222-commanders.md): the commanders to hire here, in a game with hired commanders (OrdersController.

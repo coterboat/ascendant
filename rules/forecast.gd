@@ -1214,7 +1214,7 @@ static func siege(state: GameState, faction_id: String, province_id: String, ord
 	if p.owner == faction_id:
 		out = _siege_garrison(state, faction_id, p, turn, out)
 		if with_odds and out.besieged and p.walls > 0:
-			_garrison_odds(state, faction_id, p, out)
+			_garrison_odds(state, faction_id, p, out, orders)
 		return out
 	out = _siege_besieger(state, faction_id, p, turn, orders, out)
 	if with_odds and out.besieged:
@@ -1277,29 +1277,47 @@ static func storm_glance(fc: Dictionary) -> String:
 
 
 ## The garrison's odds lines (§9.2): if they storm, sallying now, and relief with a sally.
-static func _garrison_odds(state: GameState, fid: String, p: Province, out: Dictionary) -> void:
+static func _garrison_odds(state: GameState, fid: String, p: Province, out: Dictionary, orders: Array = []) -> void:
 	var besieger := String(out.besieger)
 	var storm := storm_odds(state, besieger, p.id, [], [], fid)
 	out["storm_odds"] = storm
 	if storm.ok:
 		out.text += " If they storm this turn, your odds of holding: %s." % _odds_words(storm)
+	var coming := _own_moves(state, fid, orders).filter(func(m): return m.to == p.id and state.find_army(m.army_id).location != p.id)
 	var garrison := SiegeRules.garrison(state, p.id).filter(func(a): return a.ruler == null).map(func(a): return a.id)
 	if not garrison.is_empty():
 		var sally := sally_odds(state, fid, garrison)
 		out["sally_odds"] = sally
-		if sally.ok:
+		if sally.ok and coming.is_empty():
 			out.text += " Sallying now with %s: %s." % [_count(garrison.size(), "army", "armies"), _odds_words(sally)]
 	# Players, round 2 (Candlewake, t14): "If you sally out: likely loss, 2/24" left the ruler out without a word; with him it was 23/24.
 	var all := SiegeRules.garrison(state, p.id).map(func(a): return a.id)
 	if all.size() > garrison.size():
 		out["sally_ruler_odds"] = sally_odds(state, fid, all)
-	if not Array(out.reach).is_empty():
-		var move := MoveOrder.new(String(out.reach[0]), p.id)
-		var relief := relief_odds(state, fid, move, garrison)
+	# A relief already ordered is the battle there will be: every army marching in and the whole garrison on one side. The fort panel went on
+	# with one army of the three ("won 14 of 24", all of them 24 of 24), and the Plan with a sally alone ("likely loss, won 0 of 24") under a
+	# march that read "likely win" (players, round 6, the besieged Clans, t7).
+	out["relief_ordered"] = coming.size()
+	var move: MoveOrder = null
+	if not coming.is_empty():
+		move = coming[0]
+	elif not Array(out.reach).is_empty():
+		move = MoveOrder.new(String(out.reach[0]), p.id)
+	if move != null:
+		var relief := relief_odds(state, fid, move, garrison, coming)
 		out["relief_odds"] = relief
+		out["relief_words"] = relief_words(state, move, coming.size(), Array(out.reach).size(), not garrison.is_empty())
 		if relief.ok:
-			out.text += " Relief from %s%s: %s." % [state.find_province(state.find_army(move.army_id).location).name,
-				" with that sally" if not garrison.is_empty() else "", _odds_words(relief)]
+			out.text += " %s: %s." % [out.relief_words, _odds_words(relief)]
+
+
+## Whose relief the garrison's odds are for: "Relief from Westwatch with that sally" (the one army next door), "Relief by one of your 3 armies
+## next door, from Westwatch, with that sally", "Your relief, 3 armies, with the garrison" once it is ordered.
+static func relief_words(state: GameState, move: MoveOrder, ordered: int, near: int, sally: bool) -> String:
+	if ordered > 0:
+		return "Your relief, %s, with the garrison" % _count(ordered, "army", "armies")
+	var from := state.find_province(state.find_army(move.army_id).location).name
+	return "%s%s" % ["Relief from %s" % from if near <= 1 else "Relief by one of your %d armies next door, from %s," % [near, from], " with that sally" if sally else ""]
 
 
 static func _siege_besieger(state: GameState, fid: String, p: Province, turn: int, orders: Array, out: Dictionary) -> Dictionary:

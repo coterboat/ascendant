@@ -73,6 +73,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 20. **"Mandates unseen" is honest and not understood**: "I had no idea what a mandate is, nor where to look; ignored it." It goes with question 11:
    if builds were public, the words would not be needed.
 
+21. **A "Long" game on the largest land can end on turn 15.** Round 6's Candlewake won by land there, 20 provinces of 30, with both rivals' capitals
+   standing; "half earned". The land win is ticked by default, Sworn Vassals (question 13) gave a province nearly every turn to turn 8, and the research
+   path was complete by turn 12. Two rounds set out to see turn 30 and neither got there. Should a Long game leave the land win off, or ask for more than two thirds?
+22. **Recruiting is the most clicks from turn 7 on**: every fort by itself, three or four a turn, and "Repeat last turn" is one a fort. A "repeat
+   everywhere"? And 24 armies on turn 15, half of them lone risen fighters in the rear: should they gather by themselves? New orders, so not built.
+
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
 | round | game | a battle lost on turns 1 to 3 | the game |
@@ -86,6 +92,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 5 | Crown | none in the player's notes | won on turn 19, by land |
 | 5 | Clans | none in the player's notes | won on turn 18 |
 | 5 | Candlewake | none in the player's notes | lost on turn 25 |
+| 6 | Candlewake | none in the player's notes | won on turn 15, by land |
 | 4 | Crown | none | won on turn 14 |
 | 4 | Clans | none | won on turn 8 |
 | 4 | Candlewake | none | won on turn 15, by Ascension |
@@ -93,7 +100,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in fifteen finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in sixteen finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -347,3 +354,32 @@ portrait; "Defence: ..." is cut off on its button in the setup.
 
 **Still open, on the 2D map** (the player changed to it for speed): Watch covers names and counts, a fort's "Storm" label stands on its neighbour,
 the capital's name is under the top buttons, the Armies panel hides the east of the land.
+
+### Round 6: a siege to defend, and a long game, on f6442f52
+
+Two players, for the two things nobody had met. The build is from before the computer-player lane's changes (0ae4e433), so what they say of the
+computer is of the older one.
+
+**The siege** was staged: a round 5 game cut back to turn 6, the Crown's king and main army put at the walls of the Clans' capital, 15 inside, the
+ruler and 10 more two moves away. In a dry run a player who does nothing loses on turn 8. It is not counted in the tables above: it began on turn 6.
+
+| player | ended | in their own words |
+|---|---|---|
+| the Clans, besieged | saved the capital on turn 7, won on turn 15, stormed Crownkeep | On turn 6 it knew "at once" what was at stake and its three choices. "Tense in a good way, and fair. The confusing part was numbers disagreeing between screens, not the rules." Best: "4/24 becoming 24/24 with one button", and trapping the king in its own keep. |
+| the Candlewake, long game | won by land on turn 15 | "Very clear", "half earned": no capital had fallen. "Turns 9-14 dragged in the clicking, not the thinking." Past turn 30 is still unseen. |
+
+| what they met | who | now |
+|---|---|---|
+| **one relief battle, three forecasts**: the march "likely win", the garrison's sallies "likely loss, won 0 of 24" under it, the fort panel "won 14 of 24" (`r6_clans_plan_contradicts.jpg`) | Clans | one battle, one forecast: all the armies marching in, with the garrison (`after_r6_one_battle.jpg`) |
+| 3 power into Drilled Ranks, which counts this turn, and the fort panel's odds did not move | Clans | the panel, the storm banner and the besieger's card fight with it |
+| "If they storm this turn: likely win 17/24", read as the enemy's odds | Clans | "You, if they storm this turn: likely win 17/24" |
+| "your armies at Nettlefield, Nettlefield and Nettlefield" | Clans | "your 3 armies at Nettlefield" |
+| "Pick what to research" every turn with a finished path | Clans | says the path is complete and that spells are in Magic; it still rings while spells are left |
+| "Room for 3 more now: Mosswatch has taken 3 of its 3 recruits" | Candlewake | "Room for 3 more now. After that: ..." |
+
+**Still open from round 6:** the besieged Clans' clicks on "Storm this turn instead?" did not show until the
+mouse moved, three times, and a second click took the storm back; replayed from its save with a still mouse, the banner changed within a second, so I could
+not reproduce it and nothing was changed;
+the order tray's names shrink to bare arrows at 16 orders; the Plan's "next turn" gold leaves out land that is
+about to join (said 45, got 64); after "Bring the others" the camera moves under the pointer; no forecast says the ruler may fall in a won battle; a rival who
+walks away from a forecast battle is never mentioned; a plate's flag stands far from its army on the small map; a map hover stayed over the end screen, once.

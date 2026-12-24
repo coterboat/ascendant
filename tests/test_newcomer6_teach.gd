@@ -258,7 +258,7 @@ func test_a_besieged_capital_gets_a_notice_with_who_how_many_and_what_to_do() ->
 	assert_true(text.split("\n").size() >= 4 and text.length() < 420, "a line a fact (%d letters): %s" % [text.length(), text])
 	assert_true(text.contains("reach 0"), "when the walls fall: %s" % text)
 	assert_true(text.contains("Hold") and text.contains("sally") and text.contains("relief"), "what you can do: %s" % text)
-	assert_true(text.contains("If they storm this turn: ") and text.contains("If you sally out: "), "with the odds: %s" % text)
+	assert_true(text.contains("You, if they storm this turn: ") and text.contains("If you sally out: "), "with the odds: %s" % text)
 	assert_true(text.contains("If %s falls" % cap.name), "what is at stake: %s" % text)
 	assert_true(GameScreen.capital_siege_notice(s, CLANS).is_empty(), "the besiegers get no capital notice")
 

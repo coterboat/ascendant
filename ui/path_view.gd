@@ -540,6 +540,8 @@ static func needs_you(state: GameState, fid: String) -> String:
 		return ""
 	if not AscensionRules.carry_on(state, fid).is_empty():
 		return ""
+	if AscensionRules.path_complete(state, fid):  # "Pick one", every turn, with a finished path and nothing in it to pick (players, round 6)
+		return "Your path is complete. Only spells are left to research: open Magic in the top bar. Your %d research points are saved until then." % AscensionRules.research_points(state, fid)
 	return "Pick what to research next: nothing is being researched. Your %d research points are saved, not lost, and you gain %d a turn, but nothing new is learned until you pick. Click Research in the top bar." % [
 		AscensionRules.research_points(state, fid), int(AscensionRules.research_rate(state, fid).rate)]
 

@@ -932,7 +932,7 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 	# the ruler's line only where it changes the verdict, or is the only sally there is
 	var with_ruler: Dictionary = fc.get("sally_ruler_odds", {})
 	var led: bool = bool(with_ruler.get("ok", false)) and String(with_ruler.get("label", "")) != String((fc.get("sally_odds", {}) as Dictionary).get("label", ""))
-	for row in [["If they storm this turn", fc.get("storm_odds", {})], ["If you sally out without your ruler" if led else "If you sally out", fc.get("sally_odds", {})],
+	for row in [["You, if they storm this turn", fc.get("storm_odds", {})], ["If you sally out without your ruler" if led else "If you sally out", fc.get("sally_odds", {})],
 			["If you sally out with your ruler", with_ruler if led else {}]]:
 		var odds: Dictionary = row[1]
 		if bool(odds.get("ok", false)) and odds.has("label"):

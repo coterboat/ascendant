@@ -562,7 +562,7 @@ func _to_right_slot(c: Control, at: int = -1) -> void:
 ## Newcomer round 3: a besieger's storm odds, pinned under the action row beside its Storm now tick: what storming now gives, ticked
 ## or not, in the one odds format (FortView.siege_forecast, as the fort panel's StormOdds line), and what ticking it does.
 func _add_storm_odds(pid: String) -> void:
-	var fc := FortView.siege_forecast(map.board_state(), viewing_faction_id, pid, orders.orders())
+	var fc := FortView.siege_forecast(orders.view_state(), viewing_faction_id, pid, orders.orders())
 	var odds := FortView.odds_text(fc.get("storm_odds", {}))
 	var on := orders.storm_index(pid) >= 0
 	var place := state.find_province(pid).name
@@ -660,7 +660,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 	if not dangers.is_empty():
 		if String(dangers[0].get("kind", "")) == "relief" and orders.storm_index(a.location) >= 0:
 			# one verdict for one battle (the director, 12-24: "likely loss" on the banner beside "close" here): the storm's own, with them in it
-			var with_them: Dictionary = FortView.siege_forecast(map.board_state(), viewing_faction_id, a.location, orders.orders()).get("relief_storm_odds", {})
+			var with_them: Dictionary = FortView.siege_forecast(orders.view_state(), viewing_faction_id, a.location, orders.orders()).get("relief_storm_odds", {})
 			if bool(with_them.get("ok", false)) and with_them.has("label"):
 				dangers = dangers.duplicate()
 				dangers[0] = (dangers[0] as Dictionary).duplicate()
