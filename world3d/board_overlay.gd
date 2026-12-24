@@ -1846,8 +1846,13 @@ func province_plate_rect(id: String) -> Rect2:
 	return (plate as Control).get_global_rect() if is_instance_valid(plate) and (plate as Control).is_visible_in_tree() else Rect2()
 
 
-## 12-23: where army `id`'s plate shows on the screen, or its place's "+N" chip while the plate is folded into it (GuideHud points at it);
-## Rect2() when neither shows.
+## 12-23: where province `id`'s "+N" chip shows (Rect2() when it has none): some of its armies are folded into it.
+func stack_chip_rect(id: String) -> Rect2:
+	var c = _stack_chips.get(id)
+	return (c as Control).get_global_rect() if is_instance_valid(c) and (c as Control).is_visible_in_tree() else Rect2()
+
+
+## 12-23: where army `id`'s plate shows on the screen (GuideHud points at it); Rect2() while it is folded into its place's "+N" or hidden.
 func army_plate_rect(id: String) -> Rect2:
 	var c = _army_plates.get(id)
 	if is_instance_valid(c) and (c as Control).is_visible_in_tree():

@@ -227,7 +227,7 @@ func _point() -> void:
 	for p in list:
 		var spot := _spot(String(p[0]), String(p[1]), top)
 		if not spot.is_empty():
-			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
+			pointer.point_at(spot.rect, String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
 				_plates(spot.rect) if ["army", "province", "plate"].has(String(p[0])) else [])
 			return
 	pointer.clear()
@@ -298,6 +298,10 @@ func _army_spot(id: String) -> Dictionary:
 		if r.size.x > 0.0:
 			return {"rect": r}
 	var a := game.map.board_army(id)
+	if a != null and board != null and board.overlay != null and board.overlay.has_method("stack_chip_rect"):
+		var chip: Rect2 = board.overlay.stack_chip_rect(a.location)
+		if chip.size.x > 0.0:
+			return {"rect": chip, "say": "stack"}  # several armies here: the plate is folded into the "+N"
 	return _spot("province", a.location, null) if a != null else {}
 
 

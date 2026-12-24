@@ -156,6 +156,10 @@ func test_the_siege_and_the_win_tick() -> void:
 	state.find_army("kingdom-3").location = "fangridge"
 	f.events = [{"type": "siege_started", "factions": ["kingdom", "beasts"], "provinces": ["fangridge"], "numbers": {}}]
 	g.note(f)
+	assert_eq(g.current(f), {}, "with the walls whole a storm is not advised")
+	assert_true(["wait", "camp"].has(g.idle(f)), "the card says to hold the siege")
+	state.find_province("fangridge").walls = 0
+	g.note(f)
 	assert_eq(String(g.current(f).id), "win")
 	state.find_province("fangridge").owner = "kingdom"
 	f["over"] = true

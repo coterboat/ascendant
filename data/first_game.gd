@@ -31,7 +31,7 @@ const SCENARIOS := {
 				{"led": false, "units": ["spearmen", "spearmen", "spearmen", "spearmen", "crossbowmen", "crossbowmen"]}]},
 			"beasts": {"gold": 0, "armies": [{"led": true, "units": ["tuskers", "fangthrowers"]}]},
 		},
-		"forts": {"fangridge": 1},
+		"forts": {"fangridge": 2},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"],
 			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers", "free_spears"], "ashmoor": ["free_spears", "hill_slingers"],
 			"briarfold": ["wildkin", "hill_slingers"]},
@@ -63,8 +63,8 @@ const SCENARIOS := {
 		"sides": {
 			"candlewake": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "briarfold", "armies": [
 				{"at": "ashmoor", "led": true, "units": ["wickwardens", "wickwardens", "gleaners", "hundred_wick"]},
-				{"at": "ashmoor", "led": false, "units": ["wickwardens", "wickwardens"]}]},
-			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "crossbowmen"]}]},
+				{"at": "ashmoor", "led": false, "units": ["wickwardens", "wickwardens", "gleaners"]}]},
+			"kingdom": {"gold": 0, "armies": [{"led": false, "units": ["spearmen", "crossbowmen"]}]},
 		},
 		"forts": {"crownkeep": 1},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"], "larkrise": ["hill_slingers", "free_spears", "hill_slingers"],
@@ -80,7 +80,7 @@ const STEPS := {
 		{"id": "read", "say": "This banner is your army, {main}. Click it to see who marches under it.",
 			"more": "The number on a banner counts its fighters. The card shows each unit, who leads them and what they can do next.", "codex": "army"},
 		{"id": "march", "say": "Take {target}. Press March on the card, then click {target} on the map.",
-			"more": "A small Free Hold guards it. The card shows who should win before you commit. The march is only a plan until you end the turn: the tray at the bottom takes it back.", "codex": "move"},
+			"more": "A small Free Hold guards it. The card shows your odds first: 20/24 means the fight was tried 24 times and you won 20. The tray at the bottom takes an order back.", "codex": "move"},
 		{"id": "seal", "say": "Your order waits in the tray. Press End turn: both sides then move at the same moment.",
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
 		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
@@ -97,7 +97,7 @@ const STEPS := {
 			"more": "An army that stays put heals every turn in your own fort, and every second turn on your open land. On foreign ground it does not heal.", "codex": "rest"},
 		{"id": "split", "from": 4, "say": "{over} has {units} units and its leader can lead {command}. Click it, scroll down and press Split to make two armies of it.",
 			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
-		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge all to make them one, or keep both.",
+		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge into, or keep both.",
 			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
 		{"id": "guard", "from": 2, "say": "{capital} will stand empty. Leave an army there, or recruit one: if it falls, you lose.",
 			"more": "An empty capital falls to the first army that walks in. One with anyone inside has walls to hide behind.", "codex": "capital"},
@@ -109,7 +109,7 @@ const STEPS := {
 			"more": "Two armies side by side are safer than one. Your next recruits can come from the fort you just took.", "codex": "move", "after": ["fort"]},
 		{"id": "siege", "from": 4, "say": "{enemy} has walls. March your armies in and you besiege it: the walls fall a little every turn you stay.",
 			"more": "More troops bring walls down faster, up to a limit. A Siege Ram, bought where you recruit, helps too.", "codex": "siege", "after": ["fort"]},
-		{"id": "win", "from": 4, "say": "Tick Storm now on the army's card when the odds look good. Take {enemy} and you win.",
+		{"id": "win", "from": 4, "say": "You are strong enough: tick Storm now on the army's card, then End turn. Take {enemy} and you win.",
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
 	],
 	"clans": [
@@ -131,7 +131,7 @@ const STEPS := {
 	"candlewake": [
 		{"id": "read", "say": "Every army of yours carries a flame. Click {main}: its card says how high it burns.",
 			"more": "The flame runs from 0 to 3. The higher it burns, the harder the army hits. At 0 the host begins to melt.", "codex": "wick"},
-		{"id": "merge", "say": "{unled_host} has nobody to lead it. Click it and press Merge all, so one leader gathers the whole host.",
+		{"id": "merge", "say": "{unled_host} has nobody to lead it. Click it and press Merge into, so one leader gathers the whole host.",
 			"more": "Merging is free, and takes the lower of the two flames. Watch how many units the leader can hold.", "codex": "muster"},
 		{"id": "hunt", "say": "Only victory feeds a flame. March on {target}.",
 			"more": "An army that wins a battle burns one higher. A turn without a battle costs it one, unless it waits in a fort of yours.", "codex": "wick"},
@@ -150,10 +150,11 @@ const STEPS := {
 
 ## What the card says when no step is due: the nearest goal. "idle" by what is true now (GuideScript.idle).
 const IDLE := {
+	"wait": "The walls of {enemy} stand at {walls} and fall each turn you camp. End turn and hold the siege.",
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
 	"spend": "You have {gold} gold. Recruit more at {muster}, nearer the front, or save it. Then End turn.",
-	"camp": "Your camp wears down the walls of {enemy}. Bring up more men, and storm when you clearly outnumber them.",
+	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
 	"push": "March everyone you can spare on {enemy}. Take it and you win.",
 }
@@ -165,9 +166,9 @@ const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {p
 
 ## The words beside the pointer, by what it points at. Two to four words.
 const POINTS := {
-	"army": "Click this army", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
+	"army": "Click this army", "stack": "More armies here: open them", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
 	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "ruler": "Click your ruler", "unit": "Buy one", "hire": "Hire him", "research": "Open Research",
-	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge all", "fort": "Take this fort",
+	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge", "fort": "Take this fort",
 	"enemy": "Take this capital", "storm": "Tick Storm now", "bring": "Bring the others", "close": "Back to the map",
 }
 
@@ -184,7 +185,7 @@ const CARD := {
 ## The panel that opens each game (the announcement panel's own form: a title and at most two lines).
 const WELCOME := {
 	"crown": {"title": "Your first march", "image": "province_taken",
-		"lines": ["Take {enemy}, at the far end of the map, and you win. Lose {capital} and you lose.", "I will show you one thing at a time. Skip whatever you like."]},
+		"lines": ["Your land is red, theirs is blue. Take {enemy} and you win. Lose {capital} and you lose.", "I will show you one thing at a time. Skip whatever you like."]},
 	"clans": {"title": "The first hunt", "image": "battle_won",
 		"lines": ["The Clans do not rest. They win, and they eat.", "Take {enemy} and you win."]},
 	"candlewake": {"title": "The first vigil", "image": "battle_won",
