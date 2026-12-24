@@ -20,7 +20,22 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 
    They are not losing overall: 21 of 60 (35%) on medium lands without the hunt. The question is whether they feel right, more than whether they win.
 
-To undo it: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
+6. **A second rules question: should the Candlewake get more time on generated lands?** There they win 30 of 168 games (18%; Crown 74,
+   Clans 56, 7 unfinished), and nothing tried in the computer's play fixed it. Where those games go:
+   - **The clock beats them more often than an enemy does.** In 73 a rival won by land with the Candlewake still standing. In 59 they
+     lost their capital (34 to the Crown, 25 to the Clans). Their own wins come late: turn 35 (median), against 26 for the other two.
+   - **They do not start further from land.** By turn 5 they have taken 3.8 free provinces a game (Crown 3.3, Clans 5.1).
+   - **They have the army and do not turn it into land.** On turns 19 to 26 theirs is worth 894 gold in the field (Crown 864, Clans 730), but
+     13% of it marches at rivals (Crown 19%, Clans 21%), and they lose 7.0 provinces per 10 turns while taking 5.1 from rivals.
+   - **It is spread out.** It stands in 5.4 places (Crown 4.0, Clans 3.9). They fight 4.1 battles a game badly outnumbered (Crown 2.7,
+     Clans 3.2), mostly small garrisons in forts.
+
+   Ideas, none built or measured: (a) **a slower land win on generated lands**, a larger share or more turns to hold it. My pick, because it goes at
+   the 73 games lost to the clock. It makes games longer, and would help anyone who grows late; (b) a Candlewake reward for land that pays from
+   the start, not only once they have gathered; (c) make them need fewer fort garrisons. The computer may also just gather badly: a person playing
+   them may not have this problem, so ask someone who has before changing a rule.
+
+To undo the sortie: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
 
 ## The Candlewake's hunt for land: what was measured before it was removed
 
@@ -108,7 +123,8 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 - The duels (Clans v Candlewake was 63% Clans on the play branch): the hunt cannot change them.
 - The Candlewake on generated lands stay low: 10 of 60 on medium, 15 of 84 on small, 5 of 24 on large (large: Crown 11, Clans 7, one unfinished;
   14.2 rival battles a game, 34% quiet late turns).
-- **A rules check failed once, in a baseline game (no hunt, no sortie):** large generated land, seed 18, turn 32: "rookholt holds only beasts armies
-  but belongs to 'candlewake'"; it was captured on turn 33. 1 game of 228 baseline ones. Replay: `ASCENDANT_MAP=new-l ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard`,
-  `tools/autoplay/job_trace.gd -- --from 17 --to 18` with the sortie off (played on 4bb2b55 with the hunt off). Not looked into.
+- **The one failed rules check (large land, seed 18, turn 32) was the bench's mistake, not the game's.** Rookholt, a Candlewake keep, was held only by 3 summoned
+  Snuffed. The Clans laid siege; the Snuffed faded at the end of that turn, after land changes hands, so the Clans stood there alone and took the
+  keep on turn 33. The rules say so on purpose (`MagicRules._end_stale_siege`). A player saw, in order: the siege begin, the Snuffed fade, and
+  next turn the keep captured "unopposed", with the Candlewake paid its 10 gold once more in between. The check now knows this case, with a test.
 - The Clans losing land: a rules question now (For Alex, 5). Taking their own Moot was not looked at.

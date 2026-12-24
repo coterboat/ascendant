@@ -796,6 +796,13 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		if str(e.get("type", "")) == EliminationRules.EVENT:
 			for pid in e.get("provinces", []):
 				freed[str(pid)] = true
+		elif str(e.get("type", "")) == "summon_faded" and bool(Dictionary(e.get("numbers", {})).get("removed", false)):
+			# A fort whose last garrison was a summoned army that faded after the capture phase: its besiegers take it next turn
+			# (MagicRules._end_stale_siege).
+			for pid in e.get("provinces", []):
+				var fort: Province = provinces.get(str(pid))
+				if fort != null and fort.fort_level > 0 and e.get("factions", []).has(fort.owner):
+					freed[str(pid)] = true
 	var occupied: Array = owners_at.keys()
 	occupied.sort()
 	for pid in occupied:
