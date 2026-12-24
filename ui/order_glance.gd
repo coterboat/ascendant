@@ -53,6 +53,9 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is MusterOrder:
 		var whose := TurnReportText.army_name(c.muster_board_before(index), o.from_army, c.faction_id)
 		return "%s · %s" % [label, whose]
+	if o is SiegeOrder and o.is_storm():  # players, round 1 (Clans, t13): "each with its forecast", and the order that won the game had none
+		var won: Dictionary = FortView.siege_forecast(c.view_state(), c.faction_id, String(o.province), list).get("storm_odds", {})
+		return "%s%s" % [label, " · %s" % Forecast.odds_tight(won) if bool(won.get("ok", false)) and won.has("label") else ""]
 	if o is ResearchOrder:
 		var fc := Forecast.research(c.state, c.faction_id, list)
 		var done := " · done turn %d" % int(fc.done_turn) if bool(fc.get("ok", false)) and int(fc.get("done_turn", 0)) > 0 else ""
@@ -75,7 +78,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 	var label := String((march.odds as Dictionary).get("label", ""))
 	match kind:
 		"besiege":
-			return "besiege"
+			return "joins the storm" if c.storm_index(o.to) >= 0 else "besiege"
 		"breach", "relief":
 			return "%s · %s" % [kind, label] if not label.is_empty() else kind
 		"own":

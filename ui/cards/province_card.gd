@@ -418,11 +418,22 @@ func _add_armies(p: Province) -> void:
 	armies_box.add_theme_constant_override("separation", 6)
 	add_child(armies_box)
 	var any := false
+	# Players, round 1 (Clans, t13): "≈25 fighters" four times over, one row an army, where the sight is one of 25 in all. One row a sight.
+	var sights := {}
+	for a in state.armies:
+		if a.location == p.id and a.ruler == null and FogView.is_stand_in(a):
+			var said := FogView.army_heading(state, a)
+			sights[said] = int(sights.get(said, 0)) + 1
 	for a in state.armies:
 		if a.location != p.id:
 			continue
 		any = true
-		_add_army_row(a)
+		var said := FogView.army_heading(state, a) if a.ruler == null and FogView.is_stand_in(a) else ""
+		if said.is_empty():
+			_add_army_row(a)
+		elif sights.has(said):
+			_add_army_row(a, int(sights[said]))
+			sights.erase(said)
 	if not any and FogView.active(state) and FogView.vision_level(state, viewing_faction_id, p.id, map.fog_memory) in [FogRules.VEILED, FogView.NEVER]:
 		var unknown := add_text("None that you know of: you can't see %s now." % p.name, TooltipText.plain("Out of sight",
 			FogView.province_text(state, viewing_faction_id, p.id, map.fog_memory)), UiPalette.TEXT_SECONDARY, armies_box)
@@ -433,5 +444,9 @@ func _add_armies(p: Province) -> void:
 		link(none, "no_armies")
 
 
-func _add_army_row(a: Army) -> void:
-	armies_box.add_child(ArmyRow.make(map, a))
+func _add_army_row(a: Army, armies: int = 1) -> void:
+	var row := ArmyRow.make(map, a)
+	armies_box.add_child(row)
+	if armies > 1:
+		var more := add_text("in %d armies" % armies, "", UiPalette.TEXT_SECONDARY, armies_box)
+		more.add_theme_font_size_override("font_size", 14)

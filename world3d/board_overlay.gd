@@ -288,7 +288,21 @@ func _build_storm_toggles() -> void:
 		var place := String(pid)
 		b.toggled.connect(func(on: bool):
 			board.stop_glide()
-			map.set_storm(place, on))
+			if map.move_armed():  # a march waits for its province: the banner is part of the ground, as the coins are
+				b.set_pressed_no_signal(not on)
+				var under: String = board.province_at(board.get_local_mouse_position())
+				map.select_province(under if not under.is_empty() else place)
+				return
+			map.set_storm(place, on)
+			# Players, round 1 (Clans, t13: a click meant for the land under it cancelled the winning storm "with no message"): the place's card
+			# opens, and its line says what was just switched.
+			map.selected_army_id = ""
+			var said: String = map.status_text
+			var about: Array = map.status_about.duplicate()
+			map.select_province(place, false)
+			map.status_text = said
+			map.status_about = about
+			map.cards.refresh_selection())
 		CodexLink.attach(b, "storm", map.request_codex)
 		b.z_index = 1  # players, round 1: a rival's plate drew over its words
 		add_child(b)

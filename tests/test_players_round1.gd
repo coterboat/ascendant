@@ -276,3 +276,24 @@ func test_recruits_that_overload_their_leader_are_said() -> void:
 	map.queue_recruits("spearmen", "crownkeep", 7)
 	assert_true(map.status_text.contains("will lead") and map.status_text.contains("morale"), map.status_text)
 	map.free()
+
+
+## "≈25 fighters of the Aurel Crown" four times over, for one sight of 25.
+func test_one_sight_of_a_rivals_armies_is_one_row() -> void:
+	var s := GameState.create(5, [CROWN, CLANS], {"fog": true, "sieges": true})
+	for i in 3:
+		s.armies.append(Fx.army(s, ["beasts-%d" % (20 + i), CLANS, "westwatch", Fx.units("tuskers", 4)]))
+	var view := FogRules.view_state(s, CROWN)
+	var shown := view.armies.filter(func(a): return a.location == "westwatch" and a.owner == CLANS and FogView.is_stand_in(a))
+	if shown.size() < 2:
+		return  # they are in clear sight or folded already
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(view, CROWN)
+	map.selected_army_id = ""
+	map.select_province("westwatch", false)
+	var box := map.cards.holder.find_child("ArmiesHere", true, false)
+	assert_true(box != null)
+	var said := box.find_children("*", "Button", true, false).filter(func(b): return String(b.text).contains("fighters of the")).size()
+	assert_true(said < shown.size(), "%d rows for %d armies in one sight" % [said, shown.size()])
+	map.free()
