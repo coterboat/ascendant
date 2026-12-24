@@ -22,7 +22,7 @@ extends RefCounted
 ##
 ## GameState.rites, saved only in a game with it: {"sites": [province ids], "running": {faction id: {"province", "began" (the turn it began
 ## at the end of), "need" (turns in all), "done" (half-turns counted), "march_turn", "march" (the next host, and how many)}}, "rest": {faction id: the first
-## turn it may begin again}, "told": {faction id: true} (who has earned it, told once), "log":
+## turn it may begin again}, "told": {faction id: "land" or "path"} (who has earned it, and how, told once), "log":
 ## [{"faction", "province", "began", "ended", "by", "why"}] (every rite that is over, in order), "won": faction id or "",
 ## "wake": the first turn anyone may begin (0: from the start)}. A log row may carry "note", why the count ended early. All of it is public (a player's view carries it whole).
 ##
@@ -258,6 +258,8 @@ static func threat_text(view: GameState, fid: String, pid: String) -> String:
 	var have := LandWin.land(view, fid)
 	var need := land_needed(view)
 	var from := " from turn %d" % wakes_on(view) if wakes_on(view) > 0 else ""
+	if String(view.rites.told.get(fid, "")) == "path":
+		return "They could ascend here%s: they have finished their path." % from
 	return "They could ascend here%s: they hold half the land." % from if have >= need else "They could ascend here%s: they hold %d of the %d provinces it takes." % [from, have, need]
 
 
@@ -433,7 +435,7 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 		var e := earned(s, f.id)
 		if f.out_turn > 0 or s.rites.told.has(f.id) or not bool(e.earned):
 			continue
-		s.rites.told[f.id] = true
+		s.rites.told[f.id] = String(e.by)
 		var how := "hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if int(e.land) >= int(e.need) else "have finished their path"
 		events.append(_event(EARNED, PHASE, [], [f.id], {"by": e.by, "land": int(e.land), "need": int(e.need), "places": places_text(s), "wake": from},
 			"%s have earned the Ascension: they %s. Their ruler may begin it at %s, if they hold it%s." % [Serial.cap(EliminationRules.the_name(s, f.id)),
@@ -678,7 +680,7 @@ static func countdown(view: GameState, viewer: String, faction_id: String = "") 
 
 
 ## One short line for the plaque under the rivals, or {}: {"text", "alarm", "mine", "province"}. While no rite runs: who has earned it, from
-## what a viewer knows (land is public; a rival's path is not told).
+## what a viewer knows (land is public, and a rival's path once its news was told).
 static func status_line(view: GameState, viewer: String) -> Dictionary:
 	if not in_play(view) or not winner(view).is_empty():
 		return {}
@@ -698,7 +700,8 @@ static func status_line(view: GameState, viewer: String) -> Dictionary:
 	if bool(e.earned) and rests_until(view, viewer) == 0:
 		return {"text": "You have earned the Ascension", "alarm": false, "mine": true, "province": ""}
 	for f in view.factions:
-		if f.id != viewer and f.out_turn == 0 and LandWin.land(view, f.id) >= land_needed(view):
+		if f.id != viewer and f.out_turn == 0 and rests_until(view, f.id) == 0 \
+				and (LandWin.land(view, f.id) >= land_needed(view) or String(view.rites.told.get(f.id, "")) == "path"):  # a path, once told, stays finished
 			return {"text": "%s have earned the Ascension" % TurnResolver._faction_name(view, f.id), "alarm": true, "mine": false, "province": ""}
 	return {}
 
@@ -746,7 +749,7 @@ static func from_data(data, state: GameState, errors) -> Variant:
 		out.rest[str(fid)] = Serial.to_int(rest[fid])
 	var told = data.get("told", {})
 	for fid in (told if told is Dictionary else {}):
-		out.told[str(fid)] = true
+		out.told[str(fid)] = str(told[fid]) if told[fid] is String else "land"
 	var log = data.get("log", [])
 	for row in (log if log is Array else []):
 		if row is Dictionary:

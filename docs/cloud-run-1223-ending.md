@@ -130,10 +130,11 @@ fight; the last battle inside the ring ("best moment of the game").
 |---|---|
 | all three could begin by turn 10. The computers begin at turn 24 (median), so no row had shown it | the Noonmarks sleep until turn 20, or 14 on a small map. Told from the start; everyone gets "The Noonmarks wake on turn 20" five turns ahead |
 | the end came a turn before the count said, with no reason ("oh, it's over?") | a turn that counts twice says so and why; the count warns when a win could end the game; the end gives the reason |
-| the map's count still read 1, then a cut to the results | the camera goes to the Noonmark, the mark reads 0, a panel closes the Ascension, then the results. `8_the_hunt_is_done.jpg` |
+| the map's count still read 1, then a cut to the results | the camera goes to the Noonmark, the mark reads 0, a panel closes the Ascension, then the results. `8b_the_count_reaches_zero.jpg`, `8c_then_the_panel.jpg` |
 | "or finish your path" never said what was missing; two players had their transformation and thought they were done | the button names the steps still to research |
 | "a Noonmark you hold: (all four)" to a player who held one, with their ruler on it | only the ones you hold; or "Your ruler stands at Stairfoot: the order is on its card" |
 | a rival "may ascend", but not how long it would take | "It takes 8 turns." |
+| a rival who earned it by a finished path was in one popup and nowhere after | the line under the rivals and the Noonmark's news say it from then on |
 | a rival takes a Noonmark: gold and research, not that they could ascend there | "They could ascend here: they hold 11 of the 14 provinces it takes." |
 | the 2D map does not mark the Noonmarks | it does, with the count. `9_the_2d_map.jpg` |
 | 2D map: a badge under the pointer cancels the march being given | while you pick where to march, a badge is its province |
@@ -171,7 +172,15 @@ commanders, Standard pace, Normal in every seat. Same seeds in every column. `to
 **Does the rite open while the others can still act?** (the director's question) On the 30 land-ending games somebody first holds half the
 land at turn 22 (median); the game then ran 9.5 turns more, and that faction won 18 of 30. On 60 recorded Highnoon games: turn 22, 8 turns, 44 of 60.
 
+**After the fresh players** (the waking turn, and armies that stand instead of going home; the same 30 lands, code `15231bcf`): median 36.5 turns, 1 at the cap;
+turn-12 leader wins 43%; lead changes after turn 20 in 12 games; late turns with no battle at all 33%, none between rivals 55%; Crown / Clans / Candlewake
+47 / 23 / 27; 48 rites begun (first at turn 24, median), 34 broken (25 by rivals, 8 by the Free Holds), 8 finished; problems 0. Nothing here is
+a visible difference from D. The computers rarely began before turn 20 anyway: the rule is for people. The armies' new patience
+did not make the late turns livelier either.
+
 ## The claim: 60 games against 60
+
+(Played before the fresh players' fixes; not repeated since.)
 
 The same 60 large generated lands and the same code (`d5ed5845`), Varied, hired commanders, Standard, Normal in every seat.
 
@@ -207,6 +216,7 @@ from 53% to 60%.
 | `5_results_crown`, `5b_results_candlewake_in_the_look` | the results of an Ascension | the list of every Ascension of the game is below the fold |
 | `6_results_you_lost` | an ordinary defeat: "You lost", "Watch the last battle" | nothing new |
 | `5c_results_clans`, `8_the_hunt_is_done` | a Clans win: the closing panel with its reason, then the results | the panel wears the general oath picture until you accept one |
+| `8b_the_count_reaches_zero`, `8c_then_the_panel` | the end of another Clans game on the map, then the panel | the province card opens over the left of the map |
 | `9_the_2d_map` | the 2D map with two rites running | nothing new |
 | `10_fresh_players` | the Crown's last battle and its map end; the Candlewake warned, then broken | taken before the fixes above |
 | `7_candidate_pictures` | six of the nine Ludo candidates | not in the game |

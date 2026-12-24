@@ -239,6 +239,13 @@ func test_a_rival_on_a_noonmark_says_how_near_they_are() -> void:
 	_give_land(s, WAKE, RiteRules.land_needed(s))
 	assert_true(RiteRules.threat_text(s, WAKE, pid).contains("they hold half the land"))
 	assert_eq(RiteRules.threat_text(s, WAKE, s.find_faction(WAKE).capital), "")
+	# a rival's path is news once told, and stays finished
+	s = _state()
+	assert_eq(RiteRules.status_line(s, CROWN), {})
+	s.rites.told[WAKE] = "path"
+	assert_eq(RiteRules.status_line(s, CROWN).text, "Candlewake have earned the Ascension")
+	assert_true(RiteRules.threat_text(s, WAKE, pid).contains("finished their path"))
+	assert_eq(String(GameState.from_dict(s.to_dict()).rites.told[WAKE]), "path")
 
 
 func test_the_mark_is_on_both_maps() -> void:
@@ -262,6 +269,15 @@ func test_the_mark_reaches_zero_when_it_is_done() -> void:
 	assert_eq(RiteRules.winner(s), CROWN)
 	var mark := RiteMark.make(s, String(RiteRules.rite_of(s, CROWN).province), CROWN)
 	assert_true(mark.done and mark.left == 0)
+	assert_eq(RiteRules.countdown(s, CROWN), {}, "nothing counts any more")
+	assert_true(Standings.text(s, CROWN, THREE, {}).contains("Ascension"))
+	var map: MapScreen = load("res://ui/map_screen.tscn").instantiate()  # the final map opens this card by itself
+	map.set_state(s, CROWN)
+	map.select_province(String(RiteRules.rite_of(s, CROWN).province))
+	var line := map.find_children("RiteLabel", "", true, false)
+	assert_eq(line.size(), 1)
+	assert_true(line[0].text.contains("ascended here"), line[0].text)
+	map.free()
 	assert_eq(mark.custom_minimum_size.x, 46.0, "still the large mark")
 	mark.free()
 
