@@ -42,7 +42,13 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
    already begun. The rules do it on purpose; a player may not see why.
 
-To undo the sortie: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
+8. **A second change lands with the sortie: the Candlewake's band gathering and leader-to-host.** Small armies with no leader join a led one, and a
+   commander in a small army crosses to the biggest army without one. The commanders lane wrote it. It was on in both halves of the full check, so that check
+   does not show what it does, and it has never had a full check of its own. The commanders lane's small runs (60 to 120 games) showed no gain in duels and a hint in games of
+   three. A full check without it is queued, and its result goes at the top of this list if it hurts anyone.
+
+**The two switches, both in `ai/ai_player.gd`; set one to `false` to undo that change:** `AIPlayer.sorties` (the garrison steps out; bench `ASCENDANT_SORTIE=off`) and
+`AIPlayer.sweep_bands` (band gathering and leader-to-host together; bench `ASCENDANT_SWEEP=0`).
 
 ## The Candlewake's hunt for land: what was measured before it was removed
 
