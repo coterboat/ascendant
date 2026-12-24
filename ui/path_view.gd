@@ -168,7 +168,8 @@ static func _card(state: GameState, fid: String, nid: String, orders: Array = []
 			out.number_text = "%d research, paid" % cost
 			out.glance = "Researched, turn %d" % done_turn
 		AscensionRules.CLOSED:
-			out.state_line = "Closed for the rest of the game"
+			out.state_line = "Closed for the rest of the game" if not (AscensionRules.is_arcana(nid) and DeepResearch.is_deep(state, fid)) \
+				else "Not researched here"  # in a game of roads a spell comes with a road's node: it said "closed" and "research that" in one card (players, round 4)
 			out.glance = "Closed"
 			out.detail = out.effect
 			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
@@ -253,6 +254,8 @@ static func _needs_line(state: GameState, fid: String, nid: String) -> String:
 		if not AscensionRules.has_node(state, fid, String(r)):
 			return "Needs %s" % AscensionRules.node_name(String(r))
 	var any := int(n.get("requires_any", 0))
+	if any <= 0:  # "Needs any 0 ordinary nodes (0 so far)" (players, round 4)
+		return _cap(String(AscensionRules.node_state(state, fid, nid).get("reason", "It needs an earlier step of its road first.")))
 	return "Needs any %d ordinary nodes (%d so far)" % [any, ordinary_done(state, fid)]
 
 
@@ -335,6 +338,15 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.carried = String(fc.target) if auto else ""
 	if not String(out.target).is_empty() and bool(fc.get("ok", false)):
 		out.target_glance = "Never at this pace" if int(fc.eta) < 0 else ("Done this turn" if int(fc.eta) == 1 else "Done turn %d, in %d turns" % [int(fc.done_turn), int(fc.eta)])
+	if DeepResearch.paid_by_deeds(state, fid, String(out.target)):
+		# players, round 4 (Crown, two tracks): "Oath of the Writ: 0 of 40, done turn 8" over "Fealty: 3 of 13". It is never paid in research.
+		var coin := DeepResearch.renown_name(fid)
+		out.cost = DeepResearch.mark(view, fid, String(out.target))
+		out.pool = DeepResearch.level(view, fid)
+		out.target_glance = "Paid in %s, not research" % coin
+		out.target_text = "%s is taken the turn you hold %d %s, which your deeds earn. Your research goes on beside it." % [String(out.target_name), int(out.cost), coin]
+		out.progress = {"title": String(out.target_name), "description": "", "lines": [{"label": "%s you hold" % coin, "value": int(out.pool), "note": ""}],
+			"total_label": "%s it takes" % coin, "total": int(out.cost), "codex": "oath_track"}
 	if auto:
 		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
 			String(fc.name), out.target_text]
@@ -511,6 +523,12 @@ static func queue_rows(state: GameState, fid: String, orders: Array = []) -> Arr
 				why = String(check.get("reason", ""))
 			actions.append({"key": act[0], "text": act[1], "title": act[2], "tooltip": act[3] if why.is_empty() else why,
 				"plan": next if why.is_empty() else []})
+		if DeepResearch.paid_by_deeds(state, fid, String(plan[i - 1])) or DeepResearch.paid_by_deeds(state, fid, nid):
+			# an Oath bought with deeds holds no research up, so no turn can be counted from it
+			out.append({"node": nid, "name": name, "text": "%d. %s" % [i, name], "tooltip": "Paid in %s, which your deeds earn, beside your research." % DeepResearch.renown_name(fid) \
+				if DeepResearch.paid_by_deeds(state, fid, nid) else "%d research. It does not wait for %s, which is paid in %s." % [int(fc[i].cost),
+					AscensionRules.node_name(String(plan[i - 1])), DeepResearch.renown_name(fid)], "actions": actions})
+			continue
 		out.append({"node": nid, "name": name, "text": "%d. %s · %s" % [i, name, when.trim_prefix("about ")],
 			"tooltip": "%s research. Done %s if your research per turn stays as it is; it starts when %s is done, with the points left over." % [
 				int(fc[i].cost), when, AscensionRules.node_name(String(plan[i - 1]))], "actions": actions})

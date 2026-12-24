@@ -1728,7 +1728,10 @@ func _build() -> void:
 		ending_picker.add_item(String(RiteData.ENDING_NAMES[id]))
 		ending_picker.get_popup().set_item_tooltip(ending_picker.item_count - 1, TooltipText.wrap_text(String(RiteData.ENDING_HELP[id])))
 	ending_picker.select(RiteData.ENDINGS.find(RiteData.DEFAULT))
-	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "Conquest: take your rival's capital. In a game of three, be the last one standing or hold two thirds of the land. Ascension: %s Needs Rulers." % String(RiteData.ENDING_HELP[RiteData.ASCENSION]).to_lower().left(1) + String(RiteData.ENDING_HELP[RiteData.ASCENSION]).substr(1)), RiteRules.CODEX)
+	var rite := String(RiteData.ENDING_HELP[RiteData.ASCENSION])
+	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends",
+		"Conquest: take your rival's capital. In a game of three, be the last one standing or hold two thirds of the land. Ascension (needs Rulers): %s%s" % [
+			rite.left(1).to_lower(), rite.substr(1)]), RiteRules.CODEX)
 	ending_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(ending_picker, RiteRules.CODEX, codex_requested.emit)
 	rules_box.add_child(ending_picker)
