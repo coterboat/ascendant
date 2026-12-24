@@ -114,6 +114,15 @@ A fresh player's Clans against a Normal Crown on the Twin Isle, seed 908188400 (
 No row of 24 settles a win rate. They were read for battles, quiet turns and land. The code of the
 removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's is in 531133c.
 
+## Tests
+
+- **Whole suite on ed9fc5f, in four processes: 3,010 passed, 2 failed, all 277 files; 787 scripts compile.** Both failures are in `test_muster_board3d.gd`: when it runs
+  after `test_middle_seat.gd` with nothing between to reset the map, it draws the wrong land. The play branch (0b16921) fails the same way on that pair. Fixed by
+  having the middle-seat test put the first map back.
+- Before that, on 1caa152: 17 failed. Those two, and 15 that replay recorded games or play a fixed one: the sortie changed how the computer
+  plays them. It now plays only in games with hired commanders, which every new game has by default and the recorded ones do not.
+- 8 games with hired commanders (4 duels, 4 on Noonfork) are identical on 1caa152 and ed9fc5f, so rows from the first stand for the second.
+
 ## Also on this branch
 
 - The commanders lane's d4b587a is merged with its switches on (band gathering, leader to host, stack split). It was not re-measured by itself
