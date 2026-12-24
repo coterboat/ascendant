@@ -80,6 +80,8 @@ func set_expanded(on: bool) -> void:
 
 ## Whether the viewer could ever fortify `p` (theirs, not a capital, below a keep): the Fortify button shows.
 static func _may_fortify_here(host: MapScreen, p: Province) -> bool:
+	if RiteRules.is_site(host.state, p.id):
+		return false  # 12-23: no wall stands on a Noonmark in a game that can end there; the card's Noonmark line says what the place is for
 	return host.orders != null and not host.viewing_faction_id.is_empty() and p.owner == host.viewing_faction_id \
 		and not p.is_capital and p.fort_level < FortData.MAX_BUILT and p.works.is_empty()
 

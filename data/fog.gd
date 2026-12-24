@@ -120,6 +120,7 @@ const AUDIENCE := {
 	"land_lead": {"whole": "all", "others": "none"},
 	# 12-23 (RiteRules): the Ascension is everyone's news
 	"rite_earned": {"whole": "all", "others": "none"},
+	"rite_woke": {"whole": "all", "others": "none"},
 	"rite_began": {"whole": "all", "others": "none"},
 	"rite_count": {"whole": "all", "others": "none"},
 	"rite_march": {"whole": "all", "others": "none"},

@@ -710,8 +710,8 @@ const ENTRIES := {
 	# 12-23 (docs/cloud-run-1223-ending.md): rules/rite_rules.gd, data/rites.gd; tests/test_ascension_ending.gd checks the numbers
 	"ascension_rite": {
 		"title": "The Ascension",
-		"text": "In a game whose ending is the Ascension, land alone does not win. The sun has hung at golden hour for as long as anyone remembers, and at a Noonmark the day can be settled. The Noonmarks are marked on the map from the first turn; no fort can be built on one."
-			+ " To begin: your faction holds half the provinces, or has finished its path; your ruler stands at a Noonmark you own; and you give the order on that province's card. It begins when the turn ends and takes 6 turns, 8 on a map of more than 20 provinces. If it stands to the end, you win."
+		"text": "In a game whose ending is the Ascension, land alone does not win. The sun has hung at golden hour for as long as anyone remembers, and at a Noonmark the day can be settled. The Noonmarks are marked on the map from the first turn; no fort can be built on one. They sleep at first: nobody can begin before turn 14, or turn 20 on a map of more than 20 provinces. Everyone is told five turns ahead."
+			+ " To begin: your faction holds half the provinces, or has finished its path (every step of it, the side steps too, not only the transformation); your ruler stands at a Noonmark you own; and you give the order on that province's card. It begins when the turn ends and takes 6 turns, 8 on a map of more than 20 provinces. If it stands to the end, you win."
 			+ " While it runs, your ruler has to stay there and half your land's gold goes into the ground. Every second turn the Free Holds march on the place, before any rival's battle there; your guard meets them, and they reach your ruler only if it falls: 10 of theirs for every 100 fighters you have, then 15, 20 and 25. The number is told a turn ahead."
 			+ " Everyone is told, sees the count, and sees the place through any fog. To break it: take the place, or kill the ruler there. Or begin your own: while two run, each counts at half speed. A broken rite is not the end: that faction may begin again after 6 turns, and every rite broken, anyone's, makes the next one a turn shorter, down to 4."
 			+ " Each people has its own name for it and its own strength in it, on a page of its own. Taking the last rival capital still wins.",
@@ -724,7 +724,7 @@ const ENTRIES := {
 	"rite_beasts": {
 		"title": "The Long Hunt",
 		"faction": "beasts",
-		"text": "The Clans' Ascension: they want a night without end. A turn in which the Clans beat a rival's host of 6 fighters or more in battle, anywhere on the map, counts twice. More battles in one turn add nothing, and beating the Free Holds does not count.",
+		"text": "The Clans' Ascension: they want a night without end. A turn in which the Clans beat a rival's host of 6 fighters or more in battle, anywhere on the map, counts twice. It can end the Hunt a turn sooner than the count says; the line under the rivals warns of it. More battles in one turn add nothing, and beating the Free Holds does not count.",
 	},
 	"rite_candlewake": {
 		"title": "The Last Vigil",

@@ -8,7 +8,7 @@ const ENDINGS := [LAND, ASCENSION]
 const ENDING_NAMES := {LAND: "Ending: land", ASCENSION: "Ending: Ascension"}
 const ENDING_HELP := {
 	LAND: "The game as it ships: the last faction standing wins, or in a game of three whoever holds two thirds of the land (\"Win by land\").",
-	ASCENSION: "Land alone does not win. A ruler who holds half the land, or has finished their path, may begin the Ascension at a Noonmark. Everyone is told, everyone sees the countdown, and everyone can come and break it. Taking the last rival capital still wins.",
+	ASCENSION: "Land alone does not win. A ruler who holds half the land, or has finished their path, may begin the Ascension at a Noonmark. Everyone is told, everyone sees the countdown, and everyone can come and break it. The Noonmarks wake on a turn told from the start; nobody can begin before it. Taking the last rival capital still wins.",
 }
 ## What a new game starts on.
 const DEFAULT := LAND
@@ -17,6 +17,11 @@ const DEFAULT := LAND
 const SMALL_MAP := 20
 const TURNS_SMALL := 6
 const TURNS_LARGE := 8
+## The Noonmarks sleep until this turn: nobody may begin before it, however early they earned it (a fresh player ended a game on turn 16
+## by finishing a path on turn 8). WAKE_NOTICE turns ahead it is said under the rivals.
+const WAKE_SMALL := 14
+const WAKE_LARGE := 20
+const WAKE_NOTICE := 5
 ## Every rite that was broken, whoever held it, has loosened the day: the next one begun takes a turn less, never under this many.
 const TURNS_LEAST := 4
 ## The share of the provinces that earns it (rounded up).

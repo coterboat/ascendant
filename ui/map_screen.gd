@@ -214,7 +214,10 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 				select_province(pid))
 		region.army_pressed.connect(func(aid: String):
 			if not click_swallowed(get_viewport().get_mouse_position() if is_inside_tree() else Vector2(-1, -1)):
-				select_army(aid))
+				if cards != null and cards.marching:
+					select_province(board_army(aid).location)  # 12-23, a fresh player: picking where to march, a badge is its province
+				else:
+					select_army(aid))
 		region.codex_requested.connect(request_codex)
 		region.mouse_entered.connect(preview_move.bind(p.id))
 		region.mouse_exited.connect(leave_preview)

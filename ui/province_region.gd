@@ -105,6 +105,8 @@ var fort_chip: FortChip = null
 var enchantment_badges: EnchantmentBadges = null
 ## 12-22: the dead that lie here (DeadChip), or null.
 var dead_chip: DeadChip = null
+## 12-23: a Noonmark of an Ascension game, with the turns left over a running rite (RiteMark), or null.
+var rite_mark: RiteMark = null
 ## 12-22: the levy's level (DefenseChip), or null.
 var defense_chip: DefenseChip = null
 ## M3c S-3: true while the viewer has a Fortify order here (a dashed scaffold ghost; set_fortify_ghost).
@@ -201,6 +203,9 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	CodexLink.attach(income_label, TooltipText.codex_for("province_income", income), codex_requested.emit)
 	box.add_child(income_label)
 
+	rite_mark = RiteMark.make(state, p.id, viewer, codex_requested.emit)
+	if rite_mark != null:
+		box.add_child(rite_mark)
 	fort_chip = FortChip.make(state, p.id, seats, codex_requested.emit)  # M3c S-3: only in a game with sieges
 	if fort_chip != null:
 		box.add_child(fort_chip)
