@@ -11,6 +11,16 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 3. **The Clans do not stop taking land, as we thought. They lose it as fast as they take it.** The fixes tried (the table below) did not slow that.
 4. **One idea was thrown out for the reason you gave.** Leaving forts that can't be held cut battles between rivals from 11.4 to 7.2 a game.
 
+5. **A rules question for you: what should the Clans leave behind them?** On turns 11 to 18 they take 6.2 provinces per 10 turns and
+   lose 6.4 (the Crown loses 3.6), and nothing tried in the computer's play slowed it. About six in ten of the provinces they lose are
+   open land with no fort. So it may need a rule. Nothing here is built or measured:
+   - (a) **raze and move on**: they gain something from land as they leave it, so losing it matters less. My pick, because it fits a people
+     paid for fighting (The Pack Feeds) and adds no sitting still;
+   - (b) a hold bonus on land they have just taken. Few of the provinces they lose were fresh, though: 22% had been held 3 turns or fewer;
+   - (c) cheap garrisons. The most defensive of the three, so the likeliest to make games quieter.
+
+   They are not losing overall: 21 of 60 (35%) on medium lands without the hunt. The question is whether they feel right, more than whether they win.
+
 To undo the change: `AILand.hunters` in `ai/ai_land.gd`, set it to `[]`. The bench plays both sides with `ASCENDANT_HUNT=off`.
 
 ## What is known
@@ -75,4 +85,4 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5.
 
 - The duels (Clans v Candlewake was 63% Clans on the play branch): the hunt cannot change them.
 - Medium and large lands for the Candlewake. Large lands were not played at all here.
-- The Clans losing land; taking their own Moot was not looked at.
+- The Clans losing land: a rules question now (For Alex, 5). Taking their own Moot was not looked at.
