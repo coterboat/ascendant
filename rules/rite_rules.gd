@@ -427,16 +427,18 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 			continue
 		var pid := RulerRules.ruler_army(s, fid).location
 		s.rites.running[fid] = {"province": pid, "began": turn, "need": turns_needed(s), "done": 0, "march_turn": 0, "march": 0}
+	var wake := int(s.rites.get("wake", 0))
+	var from := wake if turn + 1 < wake else 0
 	for f in TurnResolver._sorted_factions(s):
 		var e := earned(s, f.id)
 		if f.out_turn > 0 or s.rites.told.has(f.id) or not bool(e.earned):
 			continue
 		s.rites.told[f.id] = true
 		var how := "hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if int(e.land) >= int(e.need) else "have finished their path"
-		events.append(_event(EARNED, PHASE, [], [f.id], {"by": e.by, "land": int(e.land), "need": int(e.need), "places": places_text(s), "wake": int(s.rites.get("wake", 0)) if turn + 1 < int(s.rites.get("wake", 0)) else 0},
+		events.append(_event(EARNED, PHASE, [], [f.id], {"by": e.by, "land": int(e.land), "need": int(e.need), "places": places_text(s), "wake": from},
 			"%s have earned the Ascension: they %s. Their ruler may begin it at %s, if they hold it%s." % [Serial.cap(EliminationRules.the_name(s, f.id)),
-				how, places_text(s), ", from turn %d on" % int(s.rites.wake) if turn + 1 < int(s.rites.get("wake", 0)) else ""]))
-	if turn + 1 == int(s.rites.get("wake", 0)):
+				how, places_text(s), ", from turn %d on" % from if from > 0 else ""]))
+	if turn + 1 == wake:
 		events.append(_event(WOKE, PHASE, sites(s).duplicate(), [], {"places": places_text(s)},
 			"The Noonmarks woke: %s. From now on a ruler who has earned it may begin the Ascension there." % places_text(s)))
 	# Everything is known now: who runs, how fast, and who marches next.
