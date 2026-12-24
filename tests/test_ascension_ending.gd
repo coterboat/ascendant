@@ -431,6 +431,27 @@ func test_the_computer_begins_it_and_holds_the_place() -> void:
 	assert_true(there.any(func(a): return not orders.any(func(o): return o is MoveOrder and o.army_id == a.id)), "and a guard with it")
 
 
+func test_the_capitals_cover_leaves_the_guard_where_it_stands() -> void:
+	var s := _began(CROWN, 10)
+	var pid := String(RiteRules.rite_of(s, CROWN).province)
+	var cap := String(s.find_faction(CROWN).capital)
+	var from_cap := FogRules.distances(s, cap, 9)
+	for a in s.armies:  # a rival host two moves from the capital: every army that near is called back to cover it
+		if a.owner == CLANS and a.ruler == null:
+			for q in from_cap:
+				if int(from_cap[q]) == 2 and s.find_province(q).owner != CROWN and s.garrison_at(q) == null or int(from_cap[q]) == 2 and q != pid:
+					if s.garrison_at(q) != null:
+						s.armies.erase(s.garrison_at(q))
+					a.location = String(q)
+					break
+			for i in 25:
+				a.units.append(Unit.new(s.find_faction(CLANS).unit_types[0], CLANS))
+			break
+	var orders: Array = AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(6))
+	var guard: Army = s.armies.filter(func(a): return a.owner == CROWN and a.location == pid and a.ruler == null and a.units.size() >= 10)[0]
+	assert_false(orders.any(func(o): return o is MoveOrder and o.army_id == guard.id), "the guard stays with the ruler")
+
+
 func test_the_computer_marches_on_a_rivals_last_turn_whatever_the_odds() -> void:
 	var s := _began(CROWN)
 	var pid := String(RiteRules.rite_of(s, CROWN).province)

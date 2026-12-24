@@ -1042,7 +1042,7 @@ func _cover_within(cap: Province, k: int) -> void:
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
 	var over_sieges := EliminationRules.in_play(_state) or int(_guard_now().reach) > 2  # ticket 13: with the guard on, in two-seat games too
-	var cands := _mine.filter(func(a): return not _race.standing.has(a.id) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
+	var cands := _mine.filter(func(a): return not (_race.standing.has(a.id) or _rite.standing.has(a.id)) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)

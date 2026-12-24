@@ -39,6 +39,7 @@ var ours := {}  # our own rite, {} for none
 var site := ""  # the Noonmark we go for or hold
 var ready := false  # we have earned it and may begin
 var breaking := false  # armies are going in, and nothing may call them back
+var standing := {}  # army id -> true: the guard of a rite that runs, or is about to, which the capital's cover leaves where it stands
 var _sent := {}  # army id -> [army, province]
 var _begin := false
 
@@ -58,6 +59,7 @@ func read() -> void:
 	site = ""
 	ready = false
 	breaking = false
+	standing = {}
 	_sent = {}
 	_begin = false
 	if not on:
@@ -254,6 +256,8 @@ func stand() -> void:
 		guard.append(a)
 	if guard.is_empty():
 		return
+	for a in guard:
+		standing[a.id] = true
 	if ours.is_empty():
 		var there := guard.filter(func(a): return a.location == site or ai._d(a.location, site) == 1)
 		var ruler := ai._ruler
