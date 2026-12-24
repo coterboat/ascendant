@@ -34,6 +34,9 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
    the 73 games lost to the clock. It makes games longer, and would help anyone who grows late; (b) a Candlewake reward for land that pays from
    the start, not only once they have gathered; (c) make them need fewer fort garrisons. The computer may also just gather badly: a person playing
    them may not have this problem, so ask someone who has before changing a rule. One gathered host was tried after this was written and won no more games.
+   - **Why the gathered host did not do it (the open cause):** it takes what is next to it (43 of 52 times), but mostly it never gets next to a rival. The two
+     biggest reasons: the strongest stack sits at home as the capital's garrison, or the host backs off because a stronger army is next door. See "Why the host stands
+     still".
 
 7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
    already begun. The rules do it on purpose; a player may not see why.
@@ -182,6 +185,20 @@ forts are not garrisoned for their own sake, and the host marches at the nearest
 - It fell short of what was asked: they still stood in 5 places, not 3 (new recruits, stacks that can't pass an enemy), and the host had a target it
   beat on 83% of turns 15 to 22, not all. A stricter version might do better; this one gives no reason to expect it.
 - So, with the hunt for land, two different ways of playing the Candlewake on generated lands have now failed to lift them clearly.
+
+### Why the host stands still (16 of those games replayed with each turn's reason; 188 turns with a target it beats by the rough guess)
+
+- **Next to its target, it goes in:** 43 of 52 turns. Of the 9 it does not, 7 are walled forts with a garrison where the full odds were against it
+  ("Not besieging Crowhold yet: in the open it is close (36%), counting the enemy armies within 1 moves").
+- **Further off, it steps nearer on only 64 of 136 turns.** On the turns it stands still or turns away (81, any distance): 34 it pulls back from a
+  stronger army next door, 21 the road is guarded by stronger armies, 10 it is called back to the capital, 5 it waits for others or rests, 11 other.
+- **On 71 of the 188 turns the "host" is not the host.** What is free to march is under half the biggest stack (8 units against 64, medians). On 28 of those the
+  biggest stack is at the capital, mostly held as its garrison; on the rest it is in the field with a job already (a battle, a siege).
+- So "11% of the army marches at rivals" does not mean it refuses fights: that number counts marches at rival armies only, not taking their empty land.
+- **One reason was a plain bug, for every faction.** Pulling back, the computer picks the safest neighbour, and between two as safe the one nearer home. Medium land seed 11,
+  turn 17: 22 units at Quillwatch, holding 14 of the 16 provinces that win, Marltor next door the rival's, empty and out of every enemy's reach. The note: "Pulling back from
+  Quillwatch to Kestrelshaw: a stronger enemy army is next to it". Fixed: it takes such land instead (`AIPlayer._take_instead`, Normal and up, hired commanders on;
+  `ASCENDANT_RETREAT=home` for the old way). Being measured.
 
 ## Still open
 
