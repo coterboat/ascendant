@@ -68,6 +68,10 @@ func show_plan(plan: Dictionary, review: String, seal_on: bool, seal_tip: String
 	list_box.move_child(checks_head, list_box.get_child_count() - 1)
 	list_box.move_child(checks_box, list_box.get_child_count() - 1)
 	list_box.move_child(no_checks, list_box.get_child_count() - 1)
+	# A danger comes before the orders: under sixteen of them, "the Crown can reach your capital in 2 turns" was off the page (players, round 5)
+	if plan.get("checks", []).any(func(it): return String(it.get("variant", "")) in ["danger", "threat"]):
+		list_box.move_child(checks_head, 0)
+		list_box.move_child(checks_box, 1)
 	empty_label.visible = sentences.is_empty()
 	var placed := sentences.filter(func(s): return not bool(s.realm)).size()
 	orders_head.text = "Your orders · %s" % TooltipText.count(sentences.size(), "order") if not sentences.is_empty() else "Your orders"

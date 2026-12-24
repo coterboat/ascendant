@@ -607,3 +607,27 @@ func test_the_legend_captions_and_tooltips_explain_the_siege_board() -> void:
 	assert_true(b.overlay.has_cut_mark("stonegate"), "the story's besieged Stonegate is cut off from its second turn, and its plate says so")
 	assert_true(Choreo.CAPTION_HELP.has("sieges") and String(Choreo.CAPTION_HELP["sieges"]).contains("walls"), "the Sieges caption explains itself")
 	_free_board(b)
+
+
+## Players, round 5 (Clans, t18): "Crownkeep falls", the end of the game, was read over Tansyhold, where the last battle had left the camera.
+func test_the_camera_cuts_to_a_fort_whose_moment_plays_off_screen() -> void:
+	var st := GameState.with_sieges(7)
+	var b := _board_for(st)
+	b.focus_on("fangridge", true)
+	b.zoom = 0.8
+	b.goal = b.rig_for(b.wv.terrain.centre_of("fangridge"), b.zoom)
+	b._snap_rig()
+	var at: Vector3 = b.wv.wall_point("crownkeep", st)[0]
+	var window := Rect2(Vector2.ZERO, b.size)
+	assert_false(window.has_point(b.project3(at)), "fixture: Crownkeep is out of view")
+	b._playing = true
+	b._action_goal = {}
+	b._on_fort_beat("crownkeep", "siege_over", 0)
+	assert_false(window.has_point(b.project3(at)), "a player who took the camera keeps it")
+	b._action_goal = b.goal.duplicate()
+	b._on_fort_beat("crownkeep", "siege_over", 0)
+	assert_true(window.has_point(b.project3(at)), "in view at once, not at the end of a glide")
+	b._on_fort_beat("fangridge", "repair", 1)
+	assert_true(window.has_point(b.project3(at)), "and masons at another fort don't take the camera away")
+	b._playing = false
+	_free_board(b)

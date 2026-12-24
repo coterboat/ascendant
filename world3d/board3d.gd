@@ -733,6 +733,18 @@ func _seen() -> bool:
 	return true
 
 
+## The camera cuts to a fort whose beat plays off screen. "Crownkeep falls", the end of the game, was read over Tansyhold, where the last
+## battle had left it (players, round 5, Clans t18). A player who panned keeps the view they took.
+func _lean_to_fort(at: Vector3) -> void:
+	if not _playing or _action_goal.is_empty() or not closeup.is_empty():
+		return
+	var p := project3(at)
+	var free: Rect2 = Rect2(Vector2.ZERO, size).grow(-60.0)
+	if not free.has_point(p):
+		goal = rig_for(Vector2(at.x, at.z) + Vector2(0, 6), zoom)
+		_snap_rig()  # a cut: a glide across the land was still under way when the words had gone
+
+
 ## M3c S-4: a fort beat plays (§10.2): dust at the walls where the siege strikes, a rubble burst and a rule-bound
 ## camera shake where they are breached (M3 §4.5: off with reduced motion or screen shake off, at most one every
 ## BattleFx.SHAKE_SPACING), masons' dust at a repair, smoke where scaffolding falls. Cosmetic: it never changes anything.
@@ -742,6 +754,8 @@ func _on_fort_beat(province_id: String, kind: String, _index: int) -> void:
 		return
 	var at: Vector3 = wp[0]
 	var r: float = wp[1]
+	if kind in ["breach", "siege_over"]:  # masons at work elsewhere are not worth leaving a fallen capital for
+		_lean_to_fort(at)
 	match kind:
 		"siege", "wall_hit":
 			wv.burst(at, r * 0.35, 3.0, 10, 1.3)

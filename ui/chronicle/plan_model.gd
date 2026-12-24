@@ -52,6 +52,11 @@ static func sentence(c: OrdersController, index: int) -> Dictionary:
 	# Playtest note 5 (12-22): one line an order, the tray's grammar ("→ Thornvale · turn 3 · likely win"); the verdict is in the line, so
 	# there is no second line. The whole sentence is still "text".
 	var head := OrderGlance.line(c, index)
+	if o is MoveOrder:  # which army: three lines read "→ Thistlemead · turn 4 · likely win" (players, round 5, two of three)
+		var mover := c.view_state().find_army(o.army_id)
+		if mover != null:
+			var who := RulerRules.current_name(c.view_state(), c.faction_id) if mover.ruler != null else ArmyPanel.short_name(TurnReportText.army_name(c.view_state(), o.army_id, c.faction_id))
+			head = "%s %s" % [RulerRules._cap(who.trim_prefix("the ")), head]
 	forecast = ""
 	risky = risky or OrderGlance.risky(c, index)
 	return {"index": index, "number": number, "realm": number == 0, "class": cls, "title": String(OrderMarks.CLASS_NAME.get(cls, "Order")),

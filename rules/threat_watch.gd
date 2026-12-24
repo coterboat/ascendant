@@ -89,11 +89,29 @@ static func _danger_if_next_door(state: GameState, viewer: String, cap: Province
 	if top == null:
 		return {}
 	var there: Array = top.armies.filter(func(a): return ids.has(a.id))
+	var step := _last_step(top, cap)
+	# Whoever stands there is lifted off the test board. An army of the viewer's left in place made the board one no game allows, the test
+	# battle could not be fought, and the warning was dropped without a word: 52 of the Crown two turns off, and the capital fell on the next
+	# (players, round 5, Candlewake t24).
+	top.armies = top.armies.filter(func(a): return ids.has(a.id) or a.location != step.id)
 	for a in there:
-		a.location = String(cap.neighbors[0])
+		a.location = step.id
 		a.seen = {}  # already at the top of its range: not raised a second time
 	var p := top.find_province(cap.id)
 	return Forecast._danger_from(top, viewer, p, fid, there, top.armies.filter(func(a): return a.owner == viewer and a.location == cap.id))
+
+
+## The neighbour of the capital the test puts them in: one with no fort where there is one, for an army at a fort is a siege.
+static func _last_step(state: GameState, cap: Province) -> Province:
+	for pid in cap.neighbors:
+		if state.find_province(pid).fort_level <= 0:
+			return state.find_province(pid)
+	var p := state.find_province(cap.neighbors[0])
+	p.fort_level = 0
+	p.has_fort = false
+	p.walls = 0
+	p.siege_since = 0
+	return p
 
 
 static func _threat(state: GameState, viewer: String, cap: Province, fid: String, armies: Array, turns: int, danger: Dictionary) -> Dictionary:

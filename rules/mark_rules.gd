@@ -292,7 +292,7 @@ static func province_text(state: GameState, province_id: String) -> Array:
 		var row := MarkData.stage(fid, stage)
 		var who := String(FactionData.row(fid).name)
 		var gold := stage_gold(state, fid, stage)
-		var line := "%s (held %s):" % [RulerRules._cap(String(row.name)), _turns(held)]
+		var line := "%s (held %s):" % [RulerRules._cap(String(row.name)), _turns(held) if int(mark.since_turn) >= 0 else "from the start"]  # it read "held 11 turns" on turn 6
 		if bool(row.get("harbour", false)):
 			line += " %s armies keep their flame here." % who
 		if gold < 0:

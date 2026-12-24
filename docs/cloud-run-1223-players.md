@@ -54,6 +54,25 @@ Questions only you can answer. Each has the player's words and a picture (all in
 14. **Recruits join the army that is already too big for its commander** while a hired leader stands empty beside it (Clans, turns 4 to 7). Should
    they join the leader with room?
 
+15. **On a large map every army is ordered one province at a time.** "New knights from the capital need 5 separate orders to reach the front";
+   "a turn cost 20 to 35 clicks, over half spent walking reinforcements" (Crown, round 5, 30 provinces). A march of several turns, or a rally
+   point for recruits? It is a new order, so I have not built it.
+16. **Should a ruler stay with the army it leads?** The rule is "the first army here without a commander", so an older army marching in still takes
+   the ruler from the one it led. Round 5's case was worse, a fault, and is fixed (`r5_crown_ruler_left_the_3rd.jpg`).
+
+17. **Walls stop mattering once you outnumber them.** Crownkeep, a citadel at full walls (9 of 9) with about 11 inside, was already "likely win
+   24/24, 0-1 fall" for the Clans' 34 fighters, so "besieging gave me nothing over storming" (round 5; it besieged only because it was asked to).
+   Picture: `r5_clans_full_citadel_24_of_24.jpg`. Is a siege meant to be worth it against a garrison a third your size?
+18. **No step above Normal, and gold to spare.** The round 5 Clans' player was asked to play one step harder and found only Easy and Normal
+   (Normal "plays as well as it can"); "from turn 12 on I had more gold than I could use (525 left)". Do you want a harder step, or something late
+   to spend gold on?
+
+19. **A forecast says "likely loss" and never what would mend it.** The Candlewake's player sat still for eight turns; the cause was over-full
+   armies (18 units under a leader of 6, -4 morale), and they only linked the two on turn 24. "Fewer in each army, or a second commander" could stand
+   under a losing forecast when morale is the reason. It is advice, a new thing, so I have not built it. Do you want the game to advise?
+20. **"Mandates unseen" is honest and not understood**: "I had no idea what a mandate is, nor where to look; ignored it." It goes with question 11:
+   if builds were public, the words would not be needed.
+
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
 | round | game | a battle lost on turns 1 to 3 | the game |
@@ -64,6 +83,9 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 3 | Candlewake | none | won on turn 8 |
 | 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
+| 5 | Crown | none in the player's notes | won on turn 19, by land |
+| 5 | Clans | none in the player's notes | won on turn 18 |
+| 5 | Candlewake | none in the player's notes | lost on turn 25 |
 | 4 | Crown | none | won on turn 14 |
 | 4 | Clans | none | won on turn 8 |
 | 4 | Candlewake | none | won on turn 15, by Ascension |
@@ -71,7 +93,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in twelve finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in fifteen finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -279,3 +301,49 @@ one"). There is now one order for each, and each replaces only its own kind, thr
 
 **Still open from round 4:** the build screen's income leaves out a neighbour's toll (14 there, 12 in play; the gold hover names the toll); King's Roads and King's
 Highways are two names for one thing; the help of Two tracks opens the page of Deep.
+
+### Round 5: a long game of three, a siege game, a default game, on 17818046
+
+The Crown: the large land for three, Long pace, no Sworn Vassals. The Clans: a medium land, strong levies, no Sworn Vassals. The Candlewake: the
+default game.
+
+| player | ended | in their own words |
+|---|---|---|
+| the Crown | won by land on turn 19 | "Very clear. Earned against the Clans, but early: Candlewake still had 78 fighters to my 81 and I had barely fought them." Best: turns 8 to 14, warned by the war horn, holding out for Living Iron, then retaking Mosswood without loss. "From turn 14 nearly every attack read 24/24, so odds stopped being a decision." It meant to run past turn 30 and did not. |
+| the Clans | won on turn 18, took Crownkeep through the breach | "Clear, and earned in part: I out-built him, but his King marched 25 fighters away while I besieged his capital." Best: "the walls of Crownkeep dropping on the promised date while his King ran for my land." Dragged: "ordering 6-7 armies one by one, and recruiting from a list that jumps." It was never besieged, so nobody has yet played the defender of a siege. |
+| the Candlewake | lost on turn 25, the Long Vigil stormed | "Clear. Half earned: I marched my main army away and they stormed the capital. My mistake, but the Plan warned only about the province I was leaving." Fun on turns 1 to 9 and 19 to 25; best: "bands of 1-4 men lifting income from 37 to 69 while a 50-strong army chased them." Turns 10 to 18 dragged: "likely loss" every turn "with no hint of what would fix it". |
+
+**Faults fixed so far** (tests in `tests/test_players_round5.gd`)
+
+| what they met | who | now |
+|---|---|---|
+| **the ruler left the nine it led for three new knights, in front of the enemy** | Crown | armies were ordered by the letters of their names, so the 10th came before the 3rd; by number now, as the rule says |
+| three Plan lines that all read "→ Thistlemead · turn 4 · likely win" (`r5_crown_plan_no_army_names.jpg`) | Crown, Candlewake | "3rd → Thistlemead ..." |
+| the Recruit list jumps after it opens: "I got 4 Tuskers" aiming at a commander, twice | Clans | my own round 4 fix did it; gone since 3776adfa (their build, 17818046, still had it) |
+| **no screen said how long a siege takes for all the armies sent**: the hover said 6 turns for one, all seven took 1 | Clans | "besiege, 6 turns" on every Plan line (`after_r5_siege_plan.jpg`), "walls 6, down in 6 turns" on the march card, counted for all of them together |
+| the Plan said "besiege"; "Close 12/24" if the rivals come was in its hover (`r5_clans_plan_only_besiege.jpg`) | Clans | the risk is in the line, first |
+| a neutral keep: "Walls 6 of 6, +4 defense if stormed", and a siege engine bought for it; its walls give the Free Holds nothing (`r5_clans_neutral_keep_walls.jpg`) | Clans | "no use to the Free Holds; +4 once owned" (`after_r5_neutral_keep.jpg`), and the hover says no engines are needed |
+| at walls 0: "Not storming: the walls drop while you wait" (`r5_clans_walls_zero_drop.jpg`) | Clans | "Walls down: the battle comes this turn" |
+| "Your ruler never goes along", and he did, leading one of the armies sent | Clans | says when he goes, and who he leads |
+| a hover cut in mid-sentence, "the rest is in the Codex", where it is not (`r5_clans_siege_hover_cut.jpg`) | Clans | ends on a whole sentence and says it is cut short |
+| **"Crownkeep falls", the winning moment, shown over Tansyhold** (`r5_clans_crownkeep_falls_elsewhere.jpg`) | Clans | the camera cuts to a fort that is breached or falls off screen (`after_r5_crownkeep_falls.jpg`) |
+| **52 of the Crown stood two turns from the capital and nothing said so; it fell on the next turn but one** (`r5_candle_no_capital_warning.jpg`) | Candlewake | a fault in the warning itself: with an army of the player's in the province next to the capital its test battle could not be set up, and it said nothing. Replayed from the save, it now says "The Crown can reach the Long Vigil, your capital, in 2 turns with about 51 fighters ... likely loss", and a danger stands above the orders in the Plan (`after_r5_capital_warned.jpg`) |
+| one danger, two answers side by side: "likely loss if they have as many as 13" and "likely win, won 5 of 6" (`r5_candle_one_danger_two_answers.jpg`) | Candlewake | the card leads as the notice does |
+| "Danger at Wildmoor" stayed in the Plan with everyone ordered out of Wildmoor | Candlewake | it goes when the last army there has its march; the capital's never does |
+| the Menu said "The game is over" while the last turn still played; a ruler alone: "rough strength 0" | Candlewake | "The turn is still playing out"; no strength where there are no troops |
+| "Deep Wake (held 11 turns)" on turn 6 | Candlewake | "held from the start" |
+| "10 gold more: you pay 2 already"; "Needs 1 more nodes" | Clans | "10 gold dearer, as you have 2"; "Needs 1 more node" |
+
+Not looked at on screen, checked by tests or by reading only: the Menu's words during the last turn, the ruler's row in the Armies panel, the one
+danger with one answer, the banner "Walls down: battle this turn".
+
+**Still open, texts:** hovers of 12 to 35 lines (the research order, the fort panel, a plate, the Recruit row, which names the rival's ruler), and an Armies
+row's hover lies over its own "March to" buttons; wax drips over words; hovering a province during
+a battle's playback gives its result away.
+
+**Still open:** after a battle's viewer closes, the map comes back small with its labels piled up; the gold Watch buttons drift from their battles when zoomed
+out; a click on the map meant for land can land on the storm banner (it says what it switched, and one click takes it back); the Wallbreakers have no
+portrait; "Defence: ..." is cut off on its button in the setup.
+
+**Still open, on the 2D map** (the player changed to it for speed): Watch covers names and counts, a fort's "Storm" label stands on its neighbour,
+the capital's name is under the top buttons, the Armies panel hides the east of the land.

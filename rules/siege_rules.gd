@@ -892,6 +892,15 @@ static func in_turns_text(end_turn: int, now: int, ending: bool = false) -> Stri
 	return "in %d turns (turn %d)" % [n, end_turn]
 
 
+## "walls down in 6 turns" from a besieger's Forecast.siege ("walls down this turn" when they fall as it ends), "" when it has no siege. A
+## count, not a turn's number: beside a march's "turn 14", the turn it arrives, "turn 13" for the end of this one read as a mistake.
+static func walls_words(fc: Dictionary) -> String:
+	var n := int(fc.get("turns_to_breach", 0))
+	if n <= 0 or String(fc.get("side", "")) != "besieger" or not bool(fc.get("besieged", false)):
+		return ""
+	return "walls down this turn" if n == 1 else "walls down in %d turns" % n
+
+
 ## "next turn (8)" / "in 3 turns (turn 10)" for something that happens at the end of `end_turn`, told in the report
 ## of `resolved`, the turn that just resolved (§9.4: "The walls reach 0 next turn (8)").
 static func report_when(end_turn: int, resolved: int) -> String:

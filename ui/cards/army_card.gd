@@ -530,8 +530,8 @@ func _add_bring_button(a: Army) -> void:
 		return
 	var names: Array = others.map(func(id): return TurnReportText.army_name(state, id))
 	var here := state.find_province(a.location)
-	var tip := "March %s to %s as well. Armies that arrive together fight as one side. Your ruler never goes along, and each army gets its own order, to take back alone." % [
-		RulerRules._and_list(names), state.find_province(to).name]
+	var tip := "March %s to %s as well. Armies that arrive together fight as one side. %s, and each army gets its own order, to take back alone." % [
+		RulerRules._and_list(names), state.find_province(to).name, _bring_ruler_words(others, to)]
 	var joint := orders.joint_odds(a.id, to)
 	if (joint.get("odds", {}) as Dictionary).has("label"):
 		tip += " All together: %s." % Forecast.odds_text(joint.odds)
@@ -540,6 +540,14 @@ func _add_bring_button(a: Army) -> void:
 	bring_button = action_button("BringButton", "Bring the other army" if others.size() == 1 else "Bring the other %d" % others.size(), "march", TooltipText.plain("Bring the others", tip), "move")
 	bring_button.pressed.connect(func(): map.march_stack.call_deferred(a.id))  # this card is rebuilt by it
 	_to_right_slot(bring_button)
+
+
+## What "Bring the others" does with the ruler. It said "never goes along", and he did: he led one of them (players, round 5, Clans t13).
+func _bring_ruler_words(others: Array, to: String) -> String:
+	for id in others:
+		if not orders.rider(id, to).is_empty():
+			return "%s leads %s, so your ruler goes too" % [RulerRules._cap(RulerRules.current_name(state, viewing_faction_id)), TurnReportText.army_name(state, id)]
+	return "Your ruler does not go along"
 
 
 ## Ticket 17: `c` against the right edge of the action row's right-hand slot; `at` 0 puts it first (Storm now: the same place on
@@ -567,6 +575,9 @@ func _add_storm_odds(pid: String) -> void:
 	else:
 		text = "Storm now: %s" % odds if not odds.is_empty() else "Not storming: the walls drop while you wait"
 		how = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+		if odds.is_empty() and state.find_province(pid).walls <= 0:  # it said the walls drop, at walls 0 (players, round 5, Clans t15 and t18)
+			text = "Walls down: the battle comes this turn"
+			how = "%s's walls are down, so its garrison is fought this turn without an order, in the open." % place
 	if not String(fc.get("relief_short", "")).is_empty():  # the risk first, and the storm's own numbers in the hover
 		text = "%s%s" % ["Storm ordered · " if on else "Storm now: ", Forecast.storm_glance(fc)]
 	var tip := TooltipText.plain("Storm now", how)

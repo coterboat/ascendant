@@ -181,7 +181,7 @@ static func _card(state: GameState, fid: String, nid: String, orders: Array = []
 		AscensionRules.NEEDS:
 			out.state_line = _needs_line(view, fid, nid)
 			var any := int(n.get("requires_any", 0))
-			var needs := String(out.state_line) if String(st.code) != "needs_two" else "Needs %d more nodes" % maxi(1, any - ordinary_done(view, fid))
+			var needs := String(out.state_line) if String(st.code) != "needs_two" else "Needs %s" % TooltipText.count(maxi(1, any - ordinary_done(view, fid)), "more node", "more nodes")
 			out.glance = needs
 			out.detail = with_preview(String(out.effect), AscensionRules.effect_preview(view, fid, nid))
 			out.breakdown = cost_breakdown(nid, out.reason, state.pace)

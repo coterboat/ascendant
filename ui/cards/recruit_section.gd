@@ -552,7 +552,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		return
 	var view := orders.view_state()
 	var dearer := OfficerRules.surcharge(view, f.id)  # players, rounds 1 and 2 (four of six): "prices rise by 10 each time, nothing says why"
-	var head := add_text("Hire a commander to lead an army (one a turn)%s" % ("" if dearer <= 0 else ". %d gold more: you pay %d already" % [dearer, OfficerRules.living(view, f.id)]), TooltipText.plain("Hire a commander",
+	var head := add_text("Hire a commander to lead an army (one a turn)%s" % ("" if dearer <= 0 else ". %d gold dearer, as you have %d" % [dearer, OfficerRules.living(view, f.id)]), TooltipText.plain("Hire a commander",
 		"A commander leads one army: +%d morale while it stands, its trait, and under fog its army sees further. An army has one leader. %s" % [
 		AutoBattleResolver.COMMANDER_MORALE, OfficerRules.price_rule(view, f.id)]), UiPalette.TEXT_SECONDARY)
 	head.name = "HireHeading"

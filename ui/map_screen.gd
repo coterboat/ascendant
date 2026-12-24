@@ -1147,15 +1147,19 @@ func march_stack(army_id: String) -> int:
 	var about := [about_army(army_id), about_province(to)]
 	var sent := 0
 	var refused := ""
+	var rode := false
 	for id in orders.stack_beside(army_id, to):
 		var why := orders.queue_move(id, to)
 		if why.is_empty():
 			sent += 1
+			rode = rode or not orders.ruler_rode.is_empty()
 			about.append(about_army(id))
 		else:
 			refused = why
 	status_text = "%s ordered to %s too, each with its own order." % [TooltipText.count(sent, "more army", "more armies"),
 		state.find_province(to).name] if refused.is_empty() else refused
+	if rode and refused.is_empty():
+		status_text += " Your ruler leads one of them and marches with it."
 	_status_about(before, about)
 	_order_sound(refused, "march")
 	_march_ordering = true
