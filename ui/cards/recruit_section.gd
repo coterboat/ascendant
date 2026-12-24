@@ -522,7 +522,7 @@ func _qty_button(node_name: String, text: String, n: int, ut: UnitType, at: Stri
 	q.add_theme_font_size_override("font_size", 15)
 	q.disabled = row_disabled or n < 2
 	q.tooltip_text = qty_tip(ut, n, room, at) if n >= 2 else TooltipText.plain("Recruit several",
-		"Room for %d more now: %s" % [int(room.max), String(room.stop_reason) if not String(room.stop_reason).is_empty() else "click the row for one."])
+		"Room for %d more now%s" % [int(room.max), ". After that: " + String(room.stop_reason) if not String(room.stop_reason).is_empty() else ": click the row for one."])  # "Room for 3 more now: Mosswatch has taken 3 of its 3" (players, round 6)
 	link(q, "recruit")
 	var type_id := String(ut.id)
 	q.pressed.connect(func(): map.queue_recruits(type_id, at, n))

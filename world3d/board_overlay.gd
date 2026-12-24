@@ -375,7 +375,7 @@ func work_one_storm() -> bool:
 	var map: Control = board.map
 	if map == null or map.orders == null or not _storm_toggles.has(pid):
 		return true
-	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
+	var fc: Dictionary = FortView.siege_forecast(map.orders.view_state(), String(map.viewing_faction_id), pid, map.orders.orders())
 	_storm_odds[_storm_key(pid)] = Forecast.storm_glance(fc)
 	_fill_storm_toggle(pid)
 	_dirty = true
