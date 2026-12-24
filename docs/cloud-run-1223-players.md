@@ -27,7 +27,9 @@ Questions only you can answer. Each has the player's words and a picture (all in
 7. **In a game of three the rivals run away early**: 7 to 9 provinces by turns 4 to 6 against the player's 3 or 4 (Crown and Candlewake). And the
    Clans' player thinks Sworn Vassals (a free province a turn) is "overpowered with the 2/3 land win".
 8. **A land win while far weaker**: 52 fighters against 111, no capital fallen. "Slightly odd." Picture: `r2_clans_end.jpg`. Is that the game you want?
-9. **Siege engines stay behind unless you add them by hand**, and the setting went back to 0 (Crown, turns 17 to 21). Should they march by default?
+9. *(Withdrawn: nothing to decide.)* I had asked whether siege engines should march by default, because the Crown's players in rounds 2, 3 and 4
+   said they stay behind. They never did: an army always takes its engines, and a test now shows it. "Engines going with them: 0 of 3"
+   (`r4_crown_engines_0_of_3.jpg`) counted only what a split takes. It now says "3 engines march with this army".
 10. **The count on a plate says nothing of strength**: "≈5 Clans beat my 9." "The 7 must be giants." Both the Crown and the Candlewake said so. A
    strength figure on the plate, or bigger figures for bigger units?
 
@@ -53,13 +55,14 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 3 | Candlewake | none | won on turn 8 |
 | 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
+| 4 | Crown | none | won on turn 14 |
 | 4 | Clans | none | won on turn 8 |
 | 4 | Candlewake | none | won on turn 15, by Ascension |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in eleven finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in twelve finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -234,6 +237,7 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | player | ended | in their own words |
 |---|---|---|
 | the Clans | won on turn 8, stormed Crownkeep | "Very clear. The last battle felt earned. The war less so, because free provinces had decided it by about turn 4." Best moment: "won 0 of 24" becoming "24/24" after "Bring the other army". Casters: "She never fought." Upkeep: "almost invisible". |
+| the Crown | won on turn 14, stormed Fangridge | "The deciding battle felt earned, but my land didn't" (16 provinces to 1). Best moment: the forecast gave 6 in 24, so it gathered 33 instead, "the enemy attacked with 29 and lost them all". A siege waited out at Otterwatch: "clear, but an anticlimax", the garrison slipped away. "Ordering armies one by one dragged." |
 | the Candlewake | won on turn 15 by Ascension | "Clear and earned, but safe": the countdown was "always visible", "flat in the middle", tense on the last turn. "I could start on turn 7": that build is from before the Noonmarks sleep until turn 20. Worst: turn 9, all 13 lost at "likely win 24/24" (`r4_candle_24_of_24.jpg`, `r4_candle_all_13_lost.jpg`). |
 
 **Faults fixed so far** (tests in `tests/test_players_round4.gd`)
@@ -254,3 +258,12 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | **one army: "Likely loss 1/24 if the Clans' ~3 come too"; a second joined it, and it read "likely win 24/24"; all 13 fell** | Candlewake | replayed from the save: with the neighbours the rounded count still won (20 of 24), so nothing was said; against what was there, 0 of 24. The neighbours are now tested at the most that was glimpsed too, and the card and the Plan lead with it |
 | "the enemy broke and fled", read by the one who broke (`r4_candle_enemy_broke.jpg`) | Candlewake | the loser by name |
 | "a Noonmark you hold" of one not held | Candlewake | the ending lane had already changed it |
+| **"Engines going with them: 0 of 3" read as "the army marches without its rams"** (`r4_crown_engines_0_of_3.jpg`) | Crown, rounds 2, 3 and 4 | "3 engines march with this army. To split off or send: 0" |
+| "Swore no Oath" over a list with the Oath of the Writ; two researches listed twice (`r4_crown_swore_no_oath.jpg`) | Crown | the road it became; each step once |
+| the storm banner over the top row and the rivals' plaque (`r4_crown_storm_chip_over_topbar.jpg`) | Crown | it stays under them |
+| "research Sunlance in the Magic tab", where nothing can be researched in this mode | Crown | names the road steps that teach a spell |
+| "line up two or three", with no Queue button until one is chosen | Crown | says to press Research first, then Queue |
+
+**Still open from round 4:** in Two tracks, choosing a research replaces the Oath chosen the same turn (one research order a turn: the rules'
+matter); the build screen's income leaves out a neighbour's toll (14 there, 12 in play; the gold hover names the toll); King's Roads and King's
+Highways are two names for one thing; the help of Two tracks opens the page of Deep.

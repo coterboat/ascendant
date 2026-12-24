@@ -133,7 +133,7 @@ func _add_engines(me: Army) -> void:
 	engines_label = Label.new()
 	engines_label.name = "EnginesLabel"
 	engines_label.add_theme_font_size_override("font_size", 16)
-	engines_label.tooltip_text = TooltipText.plain("Siege engines", "Engines move only when you say so. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
+	engines_label.tooltip_text = TooltipText.plain("Siege engines", "An army always marches with its engines. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
 		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, WHEN])
 	engines_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	engines_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,7 +164,10 @@ func _show_engines() -> void:
 		return
 	var me := _board.find_army(army_id)
 	var of := me.engines if me != null else 0
-	engines_label.text = "Engines going with them: %d of %d" % [engines_going, of]
+	# Players, rounds 2, 3 and 4 (the Crown each time): "Engines going with them: 0 of 3" read as "the army marches without its rams", and they set
+	# it every turn or gave up on rams. An army always takes its engines along: this counts only what a split or a drag takes from it.
+	engines_label.text = "%s with this army. To split off or send: %d" % ["1 engine marches" if of == 1 else "%d engines march" % of, engines_going]
+	engines_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 ## Split, Merge all and Swap commanders. Each is disabled with the order book's reason when the rules refuse it, and shows its forecast

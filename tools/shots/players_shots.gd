@@ -137,6 +137,28 @@ func _scene_p8() -> void:
 	await create_timer(60.0).timeout
 
 
+## Scene p9 (round 4, Candlewake t9; --save= the player's game cut back to that turn): two armies against Amberdown, the Clans next door.
+func _scene_p9() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var from: String = st.provinces.filter(func(p): return p.name == "Hazelscar")[0].id
+	var to: String = st.provinces.filter(func(p): return p.name == "Amberdown")[0].id
+	var two: Array = st.armies.filter(func(a): return a.owner == _me() and a.location == from)
+	print("INFO first: ", game.map.queue_move(two[0].id, to))
+	game.map.select_army(two[1].id)
+	game.map.preview_move(to)
+	await _frames(10)
+	await create_timer(4.0).timeout
+	await _shot("both")
+	print("INFO card: ", MoveGlance.build(game.map.orders, two[1].id, to).lines)
+	game.map.queue_move(two[1].id, to)
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(4.0).timeout
+	await _shot("plan")
+
+
 ## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
 func _scene_p2() -> void:
 	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})

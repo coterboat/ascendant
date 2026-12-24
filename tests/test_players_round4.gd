@@ -108,3 +108,37 @@ func test_the_loser_is_not_told_the_enemy_broke() -> void:
 	var report := {"winner_name": "Thornmane Clans", "sides": [{"name": "Candlewake"}, {"name": "Thornmane Clans"}]}
 	assert_eq(BattleReportViewer.by_name("Thornmane Clans won after 4 rounds: the enemy broke and fled.", report),
 		"Thornmane Clans won after 4 rounds: Candlewake broke and fled.")
+
+
+## The Crown in rounds 2, 3 and 4: "the army marches without its Siege Ram unless you press +". It never did: the stepper is a split's. The rule,
+## and the words that now say it.
+func test_a_marching_army_takes_its_engines_and_its_card_says_so() -> void:
+	const Fx := preload("res://tests/siege_fixtures.gd")
+	var s := Fx.state([["kingdom-2", CROWN, "westwatch", Fx.units("knights", 9)]], {"westwatch": CROWN, "stonegate": CROWN})
+	s.find_army("kingdom-2").engines = 2
+	var g := GameSession.new(s, [CROWN, "beasts"], 21)
+	assert_eq(g.queue_order(MoveOrder.new("kingdom-2", "stonegate")), "")
+	assert_eq(g.end_turn(), "")
+	assert_eq(g.begin_turn(), "")
+	assert_eq(g.end_turn(), "")
+	var after := g.state().find_army("kingdom-2")
+	assert_true(after != null and after.location == "stonegate", "it marched")
+	assert_eq(after.engines, 2, "with both engines, though nobody pressed +")
+	var map: MapScreen = load("res://ui/map_screen.tscn").instantiate()
+	map.set_state(g.state(), CROWN)
+	map.select_army("kingdom-2")
+	var found := map.find_children("EnginesLabel", "Label", true, false)
+	if not found.is_empty():
+		assert_true((found[0] as Label).text.begins_with("2 engines march with this army."), (found[0] as Label).text)
+	map.free()
+
+
+## "Swore no Oath", over a list with "Oath of the Writ (turn 6)"; and two researches listed twice.
+func test_the_end_screen_knows_an_oath_of_the_roads() -> void:
+	var s := _tracks()
+	var road: Dictionary = DeepResearch.tree(CROWN).roads[0]
+	var ids: Array = road.nodes.slice(0, 4).map(func(n): return String(n.id))
+	s = AscensionRules.with_nodes(s, CROWN, ids)
+	var line: Dictionary = PathView.victory_lines(s).filter(func(l): return l.faction == CROWN)[0]
+	assert_false(String(line.full).contains("Swore no Oath"), String(line.full))
+	assert_eq(String(line.full).count("(turn"), ids.size(), "each step once: %s" % line.full)

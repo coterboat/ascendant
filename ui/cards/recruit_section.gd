@@ -227,6 +227,13 @@ func _grey_if_mage_locked(b: Button, ut: UnitType, notes: Array) -> bool:
 	if not MagicRules.is_mage(ut) or MagicRules.knows_a_spell(orders.view_state(), viewing_faction_id):
 		return false
 	var reason := mage_locked_reason(MagicRules.mage_gate_reason(orders.view_state(), viewing_faction_id, ut))
+	if DeepResearch.is_deep(state, viewing_faction_id):  # spells come with the roads there, and the Magic tab researches none (players, round 4)
+		var teach := []
+		for nid in DeepResearch.node_ids(viewing_faction_id):
+			if String(DeepResearch.node(nid).step) != DeepPathData.HEIGHT and Array(DeepResearch.node(nid).grants).any(func(g):
+					return AscensionRules.is_arcana(String(g)) and String(MagicData.SPELLS.get(String(g), {}).get("tier", "")) == "I"):
+				teach.append(String(DeepResearch.node(nid).name))
+		reason = "%s can be recruited once you know a spell. In this game a road teaches it: research %s (the Research button)." % [ut.name, RulerRules._or_list(teach)]
 	b.disabled = true
 	b.tooltip_text = refused_tip("Can't recruit %s yet" % ut.name, reason, b.tooltip_text)
 	notes.append(_add_reason.bind(ut, reason))

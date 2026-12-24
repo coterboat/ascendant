@@ -836,11 +836,15 @@ static func victory_lines(state: GameState) -> Array:
 	for f in state.factions:
 		var taken := []
 		for nid in AscensionRules.researched(state, f.id):
+			if DeepResearch.is_deep(state, f.id) and not DeepResearch.is_node(nid):
+				continue  # it came with a road's node, which is on the list (players, round 4: "two researches listed twice")
 			taken.append("%s (turn %d)" % [AscensionRules.node_name(nid), AscensionRules.researched_turn(state, f.id, nid)])
 		var people := AscensionRules.people_name(state, f.id)
 		var side := AscensionRules.branch(state, f.id)
 		var outcome := "Became %s." % AscensionRules.branch_ref(side) if not people.is_empty() \
 			else ("Sworn to %s, not yet transformed." % AscensionRules.branch_ref(side) if not side.is_empty() else "Swore no Oath.")
+		if DeepResearch.is_deep(state, f.id) and not DeepResearch.identity(state, f.id).is_empty():  # "Swore no Oath" over "Oath of the Writ (turn 6)"
+			outcome = "Became %s." % DeepResearch.identity(state, f.id)
 		var full := "%s: %s. %s" % [f.faction_name, ", ".join(taken) if not taken.is_empty() else "nothing researched", outcome]
 		# Newcomer round 2: a long game's list ran past the results page's edge. Past VICTORY_NODES nodes the line is the outcome and
 		# how many, deliberately; the whole list, in order with its turns, is the hover.

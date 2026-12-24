@@ -420,6 +420,8 @@ func _place_storm_toggles(taken: Array) -> void:
 			spot = least_covered(want, taken)
 		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
 			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
+		if free.has_area():  # over the top row's buttons and the rivals' plaque, a press on it was theirs (players, round 4, Crown t13)
+			spot.position.y = maxf(spot.position.y, free.position.y + 4.0)
 		# a fort under the card or off the board has no banner: it lay over the card's Cancel order (players, round 3, Candlewake t8), and the
 		# card has the storm's own tick
 		b.visible = at.x > free.position.x and at.x < free.end.x and at.y > free.position.y - 40.0 and at.y < free.end.y + 40.0 if free.has_area() else at.x > -9000.0
