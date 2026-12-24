@@ -132,6 +132,17 @@ static func finale(state: GameState, viewer: String, winner: String) -> Dictiona
 		"battle": {}, "faction": winner, "node": "", "picture": RITE_ART % winner if ResourceLoader.exists(RITE_ART % winner) else "", "chronicle": ""}
 
 
+## 12-23: the only person's faction fell: what took them out, how it goes on, and the battle that did it.
+static func knocked_out(state: GameState, fid: String, how: String, wins: String, events: Array) -> Dictionary:
+	var f := state.find_faction(fid)
+	var battle := _battle_at(events, f.capital)
+	return {"id": "out.%s" % fid, "key": "faction_out", "variant": "own", "tier": "major", "rank": 0, "tone": "bad", "image": "province_lost",
+		"kind": String(ChronicleModel.IMAGES.get("province_lost", {}).get("kind", "realm")), "sound": "", "title": "You are out of the game",
+		"lines": [how, "The others play on: %s. Next turn watches, the Menu leaves." % wins], "portrait": {},
+		"action": "" if battle.is_empty() else "battle", "action_text": "" if battle.is_empty() else String(ACTION_NAMES.get("battle", "")),
+		"province": f.capital, "battle": battle, "faction": fid, "node": "", "picture": "", "chronicle": ""}
+
+
 ## The panels the setting lets through: "all" every one, "major" the major ones, "off" none.
 static func for_mode(items: Array, mode: String) -> Array:
 	match mode:

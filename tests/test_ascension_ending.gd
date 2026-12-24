@@ -282,6 +282,24 @@ func test_the_mark_reaches_zero_when_it_is_done() -> void:
 	mark.free()
 
 
+func test_the_standings_say_how_far_you_are() -> void:
+	var s := _state()
+	assert_true(RiteRules.progress_text(s, CROWN).contains("of the %d provinces it takes; or the" % RiteRules.land_needed(s)), RiteRules.progress_text(s, CROWN))
+	assert_true(Standings.text(s, CROWN, THREE, {}).contains(RiteRules.progress_text(s, CROWN)))
+	_give_land(s, CROWN, RiteRules.land_needed(s))
+	assert_true(RiteRules.progress_text(s, CROWN).begins_with("You have earned it"))
+	assert_eq(RiteRules.progress_text(_began(CROWN), CROWN), "")
+
+
+func test_being_knocked_out_is_told_in_the_middle_with_its_battle() -> void:
+	var s := _state()
+	var cap := s.find_faction(CLANS).capital
+	var fight := {"type": "battle", "provinces": [cap], "factions": [CROWN, CLANS], "numbers": {"winner": CROWN, "report": {"sides": []}}}
+	var p := Herald.knocked_out(s, CLANS, "The Crown took it.", "the first of them to ascend wins", [fight])
+	assert_eq([p.title, p.action, p.battle], ["You are out of the game", "battle", fight])
+	assert_eq(Herald.knocked_out(s, CLANS, "x", "y", []).action, "", "nothing to show, no button")
+
+
 func test_the_order_and_the_rulers_march_exclude_each_other() -> void:
 	var s := _state()
 	var pid := _ready(s, CROWN)

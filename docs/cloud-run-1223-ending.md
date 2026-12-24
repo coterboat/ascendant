@@ -119,7 +119,7 @@ Ascension. They were told nothing about it. They played build `9ffb0d0`, before 
 |---|---|
 | Clans | path finished on turn 8, began on turn 10, **won on turn 16** with 8 provinces to the Candlewake's 12 |
 | Crown | path finished about turn 9, began on turn 10, **won on turn 18** with 6 provinces to the Clans' 14 |
-| Candlewake | @CLEO@ |
+| Candlewake | path finished on turn 10, began at once; the Clans broke it two turns short (51 fighters lost to 45). Undid the Crown's claim to half the land with a raid; the Crown began again on turn 22 and took their capital on turn 23. The Crown **ascended on turn 28**, beating 46 Clans who came for it on the last turn |
 
 **What they liked:** how to win was clear from the New game screen on; the button's tooltip; the war horn's odds; "counts twice" as a reason to go out and
 fight; the last battle inside the ring ("best moment of the game").
@@ -136,13 +136,16 @@ fight; the last battle inside the ring ("best moment of the game").
 | a rival "may ascend", but not how long it would take | "It takes 8 turns." |
 | a rival who earned it by a finished path was in one popup and nowhere after | the line under the rivals and the Noonmark's news say it from then on |
 | a rival takes a Noonmark: gold and research, not that they could ascend there | "They could ascend here: they hold 11 of the 14 provinces it takes." |
+| nothing shows how far you are from earning it | the Standings: "You hold 9 of the 14 provinces it takes; or Remount Stables, the last of your path." |
+| knocked out: a box in the corner, and "the last one standing wins", which is wrong here | the fall plays out, then a panel in the middle, with a button to its battle and the right way to win. `11_knocked_out.jpg` |
 | the 2D map does not mark the Noonmarks | it does, with the count. `9_the_2d_map.jpg` |
 | 2D map: a badge under the pointer cancels the march being given | while you pick where to march, a badge is its province |
 | "Candlewake came three times and left" | in the saved game, its army found no safe step nearer and other routines sent it home. An army within two moves now stands there |
 
 **Theirs, not mended here** (sent to the players lane through the director): F1 does nothing on the New game screen, though its tooltip offers it; a rival force reads
 about 33 on the map and about 30 + 30 on its card; the Codex search keeps the old word when it is opened again; badges and the camera move under
-the pointer.
+the pointer; "your capital can fall this turn" stands in the middle of a paragraph under another headline and runs off the screen; calling men home can pull a
+garrison out of its walls to fight in the open, and the player saw no warning; a tooltip covered a recruit button and swallowed the click.
 
 ## What the rows changed
 
@@ -219,4 +222,5 @@ from 53% to 60%.
 | `8b_the_count_reaches_zero`, `8c_then_the_panel` | the end of another Clans game on the map, then the panel | the province card opens over the left of the map |
 | `9_the_2d_map` | the 2D map with two rites running | nothing new |
 | `10_fresh_players` | the Crown's last battle and its map end; the Candlewake warned, then broken | taken before the fixes above |
+| `11_knocked_out` | the third player's own turn 23, played again: the capital's fall, then the panel | "Relief of the Long Vigil, the garrison sallying" is still a hard line to understand |
 | `7_candidate_pictures` | six of the nine Ludo candidates | not in the game |

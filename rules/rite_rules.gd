@@ -218,6 +218,19 @@ static func path_left_text(state: GameState, faction_id: String) -> String:
 	return ", or finish your path: %s" % ("still to research: %s" % ", ".join(left) if left.size() <= 4 else "every step of it, %d still to research" % left.size())
 
 
+## "You hold 9 of the 14 provinces it takes; your path: still to research Remount Stables." How far `fid` itself is, for the Standings; "" while
+## its rite runs or the game is over.
+static func progress_text(view: GameState, fid: String) -> String:
+	if not in_play(view) or not winner(view).is_empty() or view.find_faction(fid) == null or not rite_of(view, fid).is_empty():
+		return ""
+	var e := earned(view, fid)
+	if bool(e.earned):
+		return "You have earned it: you hold %d provinces." % int(e.land) if String(e.by) == "land" else "You have earned it: your path is finished."
+	var left := AscensionRules.steps_left(view, fid)
+	return "You hold %d of the %d provinces it takes%s." % [int(e.land), int(e.need), "" if left.is_empty() else
+		("; or %s, the last of your path" % ", ".join(left) if left.size() <= 4 else "; or the %d steps left of your path" % left.size())]
+
+
 ## The first turn `faction_id` may begin again after a broken rite; 0 when it is free to.
 static func rests_until(state: GameState, faction_id: String) -> int:
 	var turn := int(state.rites.get("rest", {}).get(faction_id, 0))
