@@ -253,6 +253,47 @@ func test_a_host_that_wins_breaks_it_and_leaves_the_place_nobodys() -> void:
 	assert_eq(RiteRules.rests_until(r.new_state, CROWN), int(broken.numbers.rest_until))
 
 
+func test_the_guard_meets_the_host_and_the_ruler_stays_out_of_it() -> void:
+	var s := _began(CROWN, 60)
+	s = _turn(s).new_state
+	RulerRules.ruler_army(s, CROWN).ruler.current_hp = 1
+	var r := _turn(s)
+	assert_true(bool(_event(r, RiteRules.MARCH).numbers.held))
+	assert_true(RulerRules.ruler_alive(r.new_state, CROWN), "a ruler with one hit point left is safe behind a guard that holds")
+	assert_false(_types(r).has(RiteRules.BROKEN))
+
+
+func test_the_computer_fights_through_whoever_bars_the_road() -> void:
+	var s := _began(CROWN)
+	var pid := String(RiteRules.rite_of(s, CROWN).province)
+	s.rites.running[CROWN].done = 6  # three turns left
+	var by_d := FogRules.distances(s, pid, 9)
+	var host: Army = s.armies.filter(func(a): return a.owner == CLANS and a.ruler == null)[0]
+	var from := ""
+	for q in by_d:
+		if int(by_d[q]) == 2 and s.armies.all(func(a): return a.location != q or a.owner == HOLDS):
+			from = String(q)
+			break
+	host.location = from
+	for i in 90:
+		host.units.append(Unit.new(s.find_faction(CLANS).unit_types[2], CLANS))
+	if s.garrison_at(from) != null:
+		s.armies.erase(s.garrison_at(from))
+	for n in s.find_province(from).neighbors:
+		if int(by_d[n]) == 1:  # every road on is held by an army of the ascender's
+			_take(s, n, CROWN)
+			var bar := Army.new()
+			bar.id = s.new_army_id(CROWN)
+			bar.owner = CROWN
+			bar.location = n
+			for i in 12:
+				bar.units.append(Unit.new(s.find_faction(CROWN).unit_types[0], CROWN))
+			s.armies.append(bar)
+	var orders: Array = AIPlayer.new().plan_orders(s, CLANS, SeededRNG.new(5))
+	var march := orders.filter(func(o): return o is MoveOrder and o.army_id == host.id)
+	assert_true(march.size() == 1 and int(by_d[march[0].to]) == 1, "it goes in, not around: %s" % [march.map(func(o): return o.to)])
+
+
 func test_a_rival_takes_the_place_or_the_ruler_leaves() -> void:
 	var s := _began(CROWN, 0)
 	var pid := String(RiteRules.rite_of(s, CROWN).province)

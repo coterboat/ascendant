@@ -21,9 +21,10 @@ const NEED_FAR := 0.5
 const BEGIN_RATIO := 1.1
 const GUARD_RATIO := 1.35
 ## How far a rival's army counts as a threat to the place, and how far we call guards from.
+const THROUGH := 0.4
 const RACE_LOST := 4
 ## From this many turns before the end nothing calls the marching armies back, the capital's cover included.
-const COMMIT := 4
+const COMMIT := 5
 const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
@@ -33,7 +34,7 @@ var ai: AIPlayer = null
 var on := false
 var rival := ""  # the rival whose rite is nearest its end
 var place := ""  # where
-var left := 0  # turn ends until it is done
+var left := 0  # turn ends until it is done, at full speed
 var ours := {}  # our own rite, {} for none
 var site := ""  # the Noonmark we go for or hold
 var ready := false  # we have earned it and may begin
@@ -65,7 +66,8 @@ func read() -> void:
 		if String(fid) != ai._fid:
 			rival = String(fid)
 			place = String(RiteRules.rite_of(s, rival).province)
-			left = RiteRules.turns_left(s, rival)
+			# at full speed: a rite slowed by another doubles its pace the turn that one ends, so nobody counts on the slow turns
+			left = maxi(1, ceili((2 * RiteRules.turns_needed(s) - int(RiteRules.rite_of(s, rival).done)) / 2.0))
 			break
 	ours = RiteRules.rite_of(s, ai._fid)
 	var e := RiteRules.earned(s, ai._fid)
@@ -113,14 +115,14 @@ func oppose() -> void:
 	var home: String = ai._me.capital
 	var last := left <= 1
 	# Our own rite ends later than theirs: guarding it wins nothing, so in the last turns its guard marches too.
-	var losing := not ours.is_empty() and left <= RACE_LOST and left < RiteRules.turns_left(s, ai._fid)
+	var losing := not ours.is_empty() and left <= RACE_LOST and RiteRules.turns_left(s, rival) < RiteRules.turns_left(s, ai._fid)
 	var near := []
 	var far := []
 	for a in ai._mine:
 		if ai._busy.has(a.id) or a.units.is_empty() or (not ours.is_empty() and a.location == site and not losing):
 			continue
 		var d := ai._d(a.location, place)
-		if a.location == home and not last and (left > d + 1 or ai._level == "easy"):
+		if a.location == home and not last and (left > d + 2 or ai._level == "easy"):
 			continue  # the garrison goes when waiting any longer would come too late: they win anyway if nobody stops them
 		if d == 1:
 			near.append(a)
@@ -168,17 +170,27 @@ func _rate(att: Array, march: int) -> float:
 	return ai._rate_from_ratio(ratio)
 
 
-## One step nearer the place for `a`, judged with everyone who goes from there: a safe one, or, when waiting would come too late, any that no
-## army stands on.
+## One step nearer the place for `a`, judged with everyone who goes from there (`together`): a safe one. When waiting would come too late:
+## any that nobody stands on, else through whoever bars the road, where the odds are best (THROUGH, less with every turn gone); and when even
+## that is hopeless, stand rather than wander off.
 func _step(a: Army, together: Array) -> String:
 	var step := ai._step_toward(a.location, place, together)
 	var d := ai._d(a.location, place)
-	if not step.is_empty() or left > d + 1:
+	if not step.is_empty() or left > d + 2:
 		return step
+	var best := ""
+	var best_rate := THROUGH if left > d else 0.0
 	for n in ai._nbrs.get(a.location, []):
-		if ai._d(n, place) == d - 1 and ai._foes_at(n).is_empty() and ai._state.garrison_at(n) == null:
+		if ai._d(n, place) != d - 1:
+			continue
+		var held := not ai._foes_at(n).is_empty()
+		if not held and ai._state.garrison_at(n) == null:
 			return n
-	return ""
+		var rate := float(ai._attack_rate(together, n).rate) if held else ai._hold_rate(together, n)
+		if rate > best_rate:
+			best = n
+			best_rate = rate
+	return best if not best.is_empty() else (a.location if left <= d + 1 else "")
 
 
 ## The marches nothing may call back: the last chance to stop a rival, and the guard of our own rite.

@@ -8,7 +8,8 @@ extends RefCounted
 ##   - the ruler stays at the place: if they leave, die, or the place changes hands, the rite is BROKEN;
 ##   - the ascending faction's land pays RiteData.GOLD_PERCENT less gold (income_cost, read by TurnResolver.income_of);
 ##   - every MARCH_EVERY turns a host of the Free Holds marches on the place, a stated share of the ascender's own fighters, and
-##     fights whoever of theirs stands there BEFORE any rival's battle of the turn (march_battles). A beaten host is gone; one that wins
+##     fights whoever of theirs stands there BEFORE any rival's battle of the turn (march_battles): the guard first, and the ruler only if
+##     the guard falls. A beaten host is gone; one that wins
 ##     goes home and leaves the place nobody's. How many come is counted one turn ahead, so what is announced is what comes;
 ##   - everyone sees the place clearly, fog or not (FogRules._clear_set).
 ## Two rites at once pull the day two ways: each counts at half speed. The first to finish wins (VictoryCheck "rite").
@@ -290,7 +291,12 @@ static func march_battles(s: GameState, resolver: BattleResolver, rng: SeededRNG
 		if not guard.is_empty():
 			var host := march_army(s, p.id, fighters)
 			s.armies.append(host)
-			held = TurnResolver._fight(s, resolver, rng, "province", [p.id], {fid: guard, IndependentData.FACTION_ID: [host]}, fid, events) == fid
+			# The ruler is at the rite, not in the line: the guard fights alone, and only a host that beats it reaches the ruler.
+			var line := guard.filter(func(a): return a.ruler == null)
+			for side in ([line, guard.filter(func(a): return a.ruler != null)] if not line.is_empty() else [guard]):
+				if held or side.is_empty():
+					continue
+				held = TurnResolver._fight(s, resolver, rng, "province", [p.id], {fid: side, IndependentData.FACTION_ID: [host]}, fid, events) == fid
 			s.armies.erase(host)  # beaten, or gone home
 		battle_sites[p.id] = true
 		events.append(_event(MARCH, "battles", [p.id], [fid], {"name": rite_name(fid), "place": p.name, "fighters": fighters, "held": held},
