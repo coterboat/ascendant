@@ -1,6 +1,6 @@
 // 12-23 (RiteRules): the circle of light on the ground under an Ascension: a bright rim, slow rays inside it, and the land showing through.
 shader_type spatial;
-render_mode blend_add, depth_draw_never, cull_disabled, unshaded, shadows_disabled, fog_disabled, depth_test_disabled;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled, fog_disabled, depth_test_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0, 0.82, 0.4, 1.0);
 uniform float strength = 0.7;
