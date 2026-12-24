@@ -975,6 +975,7 @@ func _size_garrison(cap: Province, home: Array) -> void:
 ##            Measured and dropped, "token": leaving a fort that can't be held. It cut rival battles from 11.4 to 7.2 a game.
 ##   "split"  one big led army pinned in the capital hands half its units to a garrison, so that its leader can march (_split_home)
 ##   "hunt_<faction>"  that faction takes land for its own sake all game (AILand.racing), not only near the land win
+##   "lean"   in a game of three, land and battles against the rival that is ahead in land count for more (_lean)
 ## The bench sets it (ASCENDANT_HOST="spare,stand", or "off").
 static var host_play: Array = []
 
@@ -1280,6 +1281,7 @@ func _attack_armies() -> void:
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
 		if _wick.against:
 			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
+		worth *= 1.0 + LEAN_FIGHT * _lean(String(held[0].owner))
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -1589,7 +1591,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score = (float(p.income) + NeutralRules.prize_worth(_state, p)) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
-		score += land + _race.capture_bonus(p)
+		score += land + _race.capture_bonus(p) + LEAN_GOLD * _lean(p.owner)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
@@ -1874,6 +1876,8 @@ func _objective_for(from_id: String) -> String:
 					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
 					break
 			d -= _race.nearer(f.id)  # a rival close to winning by land, nearer still
+			if _lean(f.id) > 0.0:
+				d -= 1  # "lean"
 		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
 		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
 			best = p.id
@@ -1881,6 +1885,24 @@ func _objective_for(from_id: String) -> String:
 			best_land = land
 			best_seen = seen
 	return best
+
+
+## "lean" (host_play), three seats: how far `owner` is ahead of our other rival in land, from -1.0 (LEAN_FULL provinces behind) to
+## 1.0; 0.0 for free land, with one rival left, and with the switch off. A computer that weighs it takes from the one in front.
+const LEAN_FULL := 4.0
+const LEAN_GOLD := 6.0  # what a province of a rival that far ahead is worth on top, in gold a turn (and less, of one that far behind)
+const LEAN_FIGHT := 0.5  # and a battle against it, as a share
+
+func _lean(owner: String) -> float:
+	if not host_play.has("lean") or _level == "easy" or owner.is_empty() or owner == _fid:
+		return 0.0
+	var other := ""
+	for f in _state.factions:
+		if f.id != _fid and f.id != owner and f.out_turn == 0:
+			other = f.id
+	if other.is_empty():
+		return 0.0
+	return clampf(float(_land_of(owner) - _land_of(other)) / LEAN_FULL, -1.0, 1.0)
 
 
 ## Three seats: how many provinces `faction_id` holds (public knowledge, fog or not), cached for the plan.
