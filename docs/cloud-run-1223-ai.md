@@ -134,9 +134,11 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 | computer wins | 86 of 90 | 85 of 90 | |
 
 - Plain duel wins of 40, off then on: Crown v Clans 20-20, 18-22; Clans v Candlewake 26-13, 24-16; Crown v Candlewake 21-14, 23-15 (the rest undecided).
-- **The worry: it may throw games away.** A big garrison left the capital empty in the last 4 turns of 39 of 118 lost duels (off: 18 of 114), and
-  61 of the losers were still fairly even 5 turns before the end (off: 42). Both sides played it there, so win rates can't show it. 240 duels
-  of a computer that steps out against one that stays home are running, then 90 a side against the "one big stack" player.
+- **The worry was that it throws games away.** A big garrison left the capital empty in the last 4 turns of 39 of 118 lost duels (off: 18 of
+  114), and 61 of the losers were still fairly even 5 turns before the end (off: 42). Both sides played it there, so win rates can't show it.
+- **It does not, against another computer.** 240 duels, one side stepping out and the other staying home (`--b ai_home`): **135 wins to 97**, 8
+  undecided (58% of those decided, 95% range 52 to 64%). Crown 21-19 and 23-14, Clans 24-16 and 28-11, Candlewake 23-14 and 16-23, each at or above
+  what it wins when both stay home. Still to come: 90 a side against the "one big stack" player, then games of three.
 
 ## One host for the Candlewake (off; being measured)
 
