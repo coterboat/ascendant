@@ -1,0 +1,63 @@
+extends "res://tools/shots/ticket_shots.gd"
+## After-pictures for the fresh players' faults (docs/cloud-run-1223-players.md), each staged from the player's own situation:
+##
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --path . --script res://tools/shots/players_shots.gd -- \
+##       --scene=p1 --out=/abs/dir --tag=after
+
+
+## Scene p1 (round 2, Candlewake t9): a storm that is won alone, and the garrison's friends next door. The banner, the card, the Plan.
+func _scene_p1() -> void:
+	await _start({"players": ["kingdom", "beasts"], "seed": 4, "sieges": true, "rulers": true})
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.session._state
+	var fort := st.find_province("stonegate")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = 2
+	st.current_turn = 8
+	fort.siege_since = 6
+	st.find_province("westwatch").owner = "kingdom"
+	st.find_province("blackwood").owner = "beasts"
+	var first: Army = st.armies.filter(func(a): return a.owner == "kingdom" and a.ruler == null)[0]
+	first.location = "stonegate"
+	for i in 8:
+		first.units.append(Unit.new(first.units[i % 2].type, "kingdom"))
+	var foes: Array = st.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)
+	foes[0].location = "stonegate"
+	foes[0].units = foes[0].units.slice(0, 1)
+	foes[0].commander = null
+	var relief := Army.new()
+	relief.id = "beasts-41"
+	relief.owner = "beasts"
+	relief.location = "blackwood"
+	for i in 14:
+		relief.units.append(Unit.new(foes[0].units[0].type, "beasts"))
+	st.armies.append(relief)
+	var errors := []
+	if st.deep_copy(errors) == null:
+		print("INFO staged state is not valid: ", errors)
+		return
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	game.map.select_army(first.id)
+	game.map.board.focus_on("stonegate", true, game.map.board.framing_area())
+	await create_timer(4.0).timeout
+	var toggle: Button = game.map.board.overlay.storm_toggle("stonegate")
+	print("INFO toggle ", toggle.text.replace("\n", " / ") if toggle != null else "none")
+	print("INFO ", game.map.orders.set_storm("stonegate", true))
+	game.map.select_army(first.id)
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(4.0).timeout
+	await _shot("storm")
+
+
+## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
+func _scene_p2() -> void:
+	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})
+	await _key(KEY_ESCAPE)
+	game.first_game_guide.visible = false
+	game._foe_pending = {"viewer": "kingdom", "seen": {"faction": "candlewake", "province": "stonegate", "what": "army"}}
+	print("INFO ", game._show_foe_when_free())
+	await create_timer(3.0).timeout
+	await _shot("contact")

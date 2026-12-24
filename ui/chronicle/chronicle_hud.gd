@@ -392,7 +392,7 @@ func _on_layout() -> void:
 	column.offset_left = -w
 	column.offset_right = 0.0
 	column.offset_top = 0.0
-	column.offset_bottom = 0.0
+	column.offset_bottom = -TableLayout.BOTTOM_H  # above End turn, which keeps its corner (players, round 2)
 	if _room() != _stack_room or _hud.compact != _stack_compact:
 		_refresh_stack()
 

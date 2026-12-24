@@ -431,11 +431,11 @@ func relayout() -> void:
 	# The open Chronicle takes its column on the right (§1.3), so the opponent plaque and Menu keep to the board's side of it.
 	var taken := TableLayout.chronicle_width(vp) if chronicle_open else 0.0
 	right_column.offset_right = -(PLAQUE_MARGIN.x + taken)
-	# The tray starts at the band's left and the seal ends at its right, left of the Chronicle when it is open (the band narrows with
-	# the column). Newcomer playtest (12-09, turn 11): the two were centred together, so each order the tray took slid End turn to
+	# The tray starts at the band's left and the seal ends at its right. Newcomer playtest (12-09, turn 11): the two were centred together, so each order the tray took slid End turn to
 	# the right and the click landed on the tray; now an order never moves the seal, and a token never moves the ones before it.
-	bottom_row.offset_right = -(PLAQUE_MARGIN.x + taken)
-	_fit_tray(vp.x - taken)
+	# Players, round 2 (Clans, t7): closing the Chronicle slid the seal into its corner, under a click on the Chronicle's own list, and a
+	# turn ended with no orders. The seal stays in the corner always, and the open Chronicle ends above it.
+	_fit_tray(vp.x)
 	var card := _piece("card")
 	if card != null and is_instance_valid(card) and card.has_method("fit"):
 		card.call("fit", TableLayout.card_max_height(vp, chronicle_open))

@@ -196,3 +196,42 @@ func test_a_crowded_banner_takes_the_spot_that_covers_least() -> void:
 	var spot: Rect2 = Overlay.least_covered(want, crowd)
 	assert_true(crowd.all(func(o): return not o.intersects(spot)), "it moved clear: %s" % spot)
 	assert_true(spot.get_center().distance_to(want.get_center()) < 200.0, "and stayed by its fort: %s" % spot)
+
+
+## Closing the Chronicle slid End turn into the corner, under a click meant for the Chronicle's own list: a whole turn was lost.
+func test_end_turn_never_moves_with_the_chronicle() -> void:
+	for viewport: Vector2 in [Vector2(1600, 900), Vector2(1280, 720)]:
+		var hud := TableHud.new()
+		_root().add_child(hud)
+		hud.viewport_override = viewport
+		hud.chronicle_open = false
+		hud.relayout()
+		var shut := [hud.bottom_row.offset_left, hud.bottom_row.offset_right]
+		hud.chronicle_open = true
+		hud.relayout()
+		assert_eq([hud.bottom_row.offset_left, hud.bottom_row.offset_right], shut, "the seal's row is the same at %s" % viewport)
+		var bands := TableLayout.bands(viewport, true)
+		assert_false(TableLayout.overlaps(bands.chronicle, bands.bottom), "and the open Chronicle ends above it")
+		hud.free()
+
+
+## "Fallowweald touches Saltscar on the map along a long border", and the march was refused.
+func test_provinces_that_touch_without_a_road_have_a_ridge_and_the_refusal_names_it() -> void:
+	var id := MapGen.id_for(3, 7, "m")
+	var land = preload("res://world3d/terrain3d.gd").build(5.0, MapRegistry.land_noise(id), id)
+	assert_true(land.ridges.size() > 0, "fixture: some provinces touch and don't border")
+	var s := GameState.create(7, [CROWN, CLANS, WAKE], {}, {}, [], id)
+	for key in land.ridges:
+		var ends := String(key).split("|")
+		assert_false(s.find_province(ends[0]).neighbors.has(ends[1]), "a ridge is never on a road: %s" % key)
+	var ridged: Array = land.ridges.keys().filter(func(k): return land.ridges[k].size() >= 2)
+	var pair := String(ridged[0]).split("|")
+	assert_true(land.ridge_between(pair[0], pair[1]) and land.ridge_between(pair[1], pair[0]))
+	var was = Board3D._terrain
+	Board3D._terrain = land
+	var army := s.find_army("kingdom-1")
+	army.location = pair[0]
+	var c := OrdersController.new(s, CROWN)
+	var g := MoveGlance.build(c, "kingdom-1", pair[1])
+	Board3D._terrain = was
+	assert_true(String(g.lines[0]).contains("a ridge lies between"), str(g.lines))

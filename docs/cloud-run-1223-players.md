@@ -24,12 +24,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 6. **Pictures that are missing**: the Tallow Stag shows "Ta" in a box (`r1_tallow_stag_placeholder.jpg`), and the three hired commanders of a
    faction share one face (`r1_three_commanders_one_picture.jpg`).
 
-7. **"End turn" moves when the Chronicle closes, and a turn was lost.** "Escape had also closed the Chronicle, the End turn button had slid
-   into exactly that corner, and my click ended turn 7 with no orders. No 'you gave no orders, sure?' question." They had set the review to
-   "Never" themselves. Pictures: `r2_clans_end_turn_moved.jpg`. My suggestion: ask once when a turn has no orders at all, whatever the setting.
-8. **On the generated land some provinces touch on the map and do not border.** "Fallowweald touches Saltscar on the map along a long border."
-   The refusal is clear, the map is not. Picture: `r2_clans_not_a_border.jpg`. Draw a mountain or river on such an edge, or let them border?
-9. **In a game of three the rivals run away early**: 7 to 9 provinces by turns 4 to 6 against the player's 3 or 4 (Crown and Candlewake). And the
+7. **In a game of three the rivals run away early**: 7 to 9 provinces by turns 4 to 6 against the player's 3 or 4 (Crown and Candlewake). And the
    Clans' player thinks Sworn Vassals (a free province a turn) is "overpowered with the 2/3 land win".
 
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
@@ -128,4 +123,5 @@ passed there, the Codex list's ink, was rewritten.)
 | "Player 2's province: Cobalt wash and inner border ..." on a province's plate | Clans | left out of the hover |
 | the storm banner lay over names and armies | Candlewake | it takes the nearby spot that covers least |
 | the news's numbers alone on a blank sea while a loaded map is still being made | seen by me | they wait for the map |
-| a click on the news's list where "End turn" had moved ended a turn with no orders | Clans | not changed: see For Alex |
+| a click on the news's list where "End turn" had moved ended a turn with no orders ("LOST A WHOLE TURN") | Clans | "End turn" never moves: it keeps its corner and the open Chronicle ends above it |
+| provinces that touch on the generated land but don't border | Clans | peaks are drawn along every such border, and the refusal says "a ridge lies between, no way across" |

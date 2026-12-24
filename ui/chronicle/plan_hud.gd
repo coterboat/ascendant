@@ -96,7 +96,7 @@ func dress_seal() -> void:
 	page.pulse_seal(pointing)
 	if not pointing:
 		return
-	game.end_turn_button.text = "Seal in\nthe Plan →"
+	game.end_turn_button.text = "Seal in\nthe Plan ↑"
 	game.end_turn_button.tooltip_text = TooltipText.plain("Seal in the Plan", "Your orders are open in the Chronicle's Plan, each with its forecast. Seal the orders at its foot ends the turn; the Chronicle's x goes back to the board.")
 	game.map.table().set_seal_pulse(false)
 

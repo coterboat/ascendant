@@ -69,10 +69,10 @@ static func bands(viewport: Vector2, chronicle_open: bool = false) -> Dictionary
 		"top_left": Rect2(0, 0, viewport.x - right, TOP_LEFT_H),
 		"top_right": Rect2(0, 0, viewport.x - right, TOP_RIGHT_H),
 		"stack": Rect2(0, TOP_LEFT_H, STACK_W, maxf(viewport.y - TOP_LEFT_H - BOTTOM_H, 0.0)),
-		"bottom": Rect2(0, viewport.y - BOTTOM_H, viewport.x - right, BOTTOM_H),
+		"bottom": Rect2(0, viewport.y - BOTTOM_H, viewport.x, BOTTOM_H),
 	}
 	if chronicle_open:
-		out["chronicle"] = Rect2(viewport.x - right, 0, right, viewport.y)
+		out["chronicle"] = Rect2(viewport.x - right, 0, right, viewport.y - BOTTOM_H)  # it ends above the seal, which never moves
 	return out
 
 

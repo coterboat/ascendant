@@ -105,6 +105,8 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 			# names where the army can go instead (the rules' own words stay in the "i").
 			var here := view.find_province(view.find_army(army_id).location) if view.find_army(army_id) != null else null
 			if here != null:
+				if Board3D.ridge_between(here.id, dest.id):
+					lines[0] = "%s: a ridge lies between, no way across" % dest.name  # players, round 2: they touch on the map
 				lines[1] = "%s borders only %s." % [here.name, neighbours_text(view, here)]  # the rules' words are in the "i"
 				full = "%s %s" % [full, "%s borders only %s: an army there can march to those, and nowhere else this turn." % [
 					here.name, neighbours_text(view, here)]]

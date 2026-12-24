@@ -246,6 +246,11 @@ static func terrain_now() -> RefCounted:
 	return _terrain
 
 
+## True where the two provinces touch on the land drawn now with a ridge between them (Terrain3D.ridges); false before the land is baked.
+static func ridge_between(a: String, b: String) -> bool:
+	return _terrain != null and _terrain.ridge_between(a, b)
+
+
 ## Builds the world at once (tests and tools; the game builds it when the land is baked).
 func build_now() -> void:
 	_ensure_viewport()

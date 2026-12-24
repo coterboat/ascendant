@@ -37,6 +37,7 @@ const TERRAINS := ["plains", "forest", "hills"]
 const GROUND := [Color("#ADC25E"), Color("#4F8A57"), Color("#ABA45E")]
 const ROAD_COL := Color("#D2B07A")
 
+const RIDGE_STEP := 26.0 ## how far apart the peaks that mark a ridge stand (Terrain3D.ridges)
 var cell := 2.5
 var w := 0
 var h := 0
@@ -59,6 +60,7 @@ var second := PackedByteArray() ## per cell: the nearest other territory's index
 var wall := PackedByteArray() ## per cell: 1 where the nearest border is between non-neighbours
 var road_d := PackedFloat32Array() ## per cell: distance to the nearest road
 var woods := PackedFloat32Array() ## per cell: 0..1 how wooded
+var ridges := {} ## pair() of two provinces that touch and are not neighbours -> points along the ridge between them, RIDGE_STEP apart
 var height_image: Image
 var weights_image: Image ## RGBA8, blurred: r plains, g forest, b hills (the ground tiles' blend)
 var data_image: Image
@@ -148,6 +150,11 @@ func woods_at(p: Vector2) -> float:
 
 func crossing(a: String, b: String) -> Variant:
 	return crossings.get(pair(a, b), null)
+
+
+## True where `a` and `b` touch on the drawn land and a ridge stands between them: no army crosses it.
+func ridge_between(a: String, b: String) -> bool:
+	return (ridges.get(pair(a, b), PackedVector2Array()) as PackedVector2Array).size() >= 2
 
 
 static func pair(a: String, b: String) -> String:
@@ -277,6 +284,18 @@ func _build(p_cell: float, p_seed: int) -> void:
 			second[k] = i2
 			var walled: bool = not is_nb.has(i1 * 256 + i2)
 			wall[k] = 1 if walled else 0
+			if walled and bd < cell * 0.75 and c > 24.0:
+				var rk := pair(ids[i1], ids[i2])
+				if not ridges.has(rk):
+					ridges[rk] = PackedVector2Array()
+				var at := Vector2(px, py)
+				var free := true
+				for q in ridges[rk]:
+					if q.distance_squared_to(at) < RIDGE_STEP * RIDGE_STEP:
+						free = false
+						break
+				if free:
+					ridges[rk].append(at)
 			if walled and c > -10.0:
 				wallf[k] = clampi(int((1.0 - smoothstep(0.0, 24.0, bd)) * 255.0), 0, 255)
 			if c < 0.0:
