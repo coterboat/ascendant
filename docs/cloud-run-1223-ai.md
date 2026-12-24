@@ -119,6 +119,9 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 
 ## Tests
 
+- **Whole suite on 81cc24f (the play branch 2c7dcf7 merged in): 3,024 passed, 0 failed, all 277 files, in four processes; 788 scripts compile, 0 failed.** Only this log has
+  changed since. 8 games with hired commanders are identical on ed9fc5f and 81cc24f.
+- Before that:
 - **Whole suite on ed9fc5f, in four processes: 3,010 passed, 2 failed, all 277 files; 787 scripts compile.** Both failures are in `test_muster_board3d.gd`: when it runs
   after `test_middle_seat.gd` with nothing between to reset the map, it draws the wrong land. The play branch (0b16921) fails the same way on that pair. Fixed by
   having the middle-seat test put the first map back.
