@@ -87,8 +87,11 @@ func test_the_card_follows_the_player_and_can_be_skipped_stopped_and_brought_bac
 	hud.refresh()
 	assert_eq(hud.showing(), "result")
 	assert_false(game.chronicle_hud.is_open(), "the Chronicle waits to be opened")
-	hud.card.why_pressed.emit()
-	assert_true(game.codex.visible, "Why? opens the page")
+	assert_false(hud.card.more_label.visible)
+	hud.card.why_button.pressed.emit()
+	assert_true(hud.card.more_label.visible, "Why? says why, on the card")
+	hud.card.page_button.pressed.emit()
+	assert_true(game.codex.visible, "and the page is one more click")
 	game.free()
 	_let_the_land_finish()
 
@@ -133,7 +136,7 @@ func test_a_loaded_save_goes_on_with_the_guide() -> void:
 	assert_true(again.guide_hud.guided(), "the save knows it is the lesson")
 	again.guide_hud.refresh()
 	assert_true(again.guide_hud.script_.settled("march") and again.guide_hud.script_.settled("result"), "what was done and skipped stays so")
-	assert_eq(again.guide_hud.showing(), "recruit")
+	assert_eq(again.guide_hud.showing(), "hire")
 	again.free()
 	game.free()
 	_let_the_land_finish()
@@ -162,6 +165,6 @@ func test_the_pointers_tag_stays_on_the_screen() -> void:
 	var screen := Vector2(1280, 720)
 	var tag := Vector2(130, 32)
 	for ring in [Rect2(0, 0, 90, 40), Rect2(1200, 0, 80, 40), Rect2(1100, 660, 180, 58), Rect2(10, 300, 90, 36), Rect2(0, 0, 1280, 720)]:
-		for beside in [false, true]:
-			var at := GuidePointer.tag_spot(ring, tag, screen, beside)
-			assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(at, tag)) or ring.size == screen, "%s, beside %s: %s" % [ring, beside, at])
+		for clear_of in [Rect2(), Rect2(80, 200, 400, 460)]:
+			var at := GuidePointer.tag_spot(ring, tag, screen, clear_of)
+			assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(at, tag)) or ring.size == screen, "%s, clear of %s: %s" % [ring, clear_of, at])

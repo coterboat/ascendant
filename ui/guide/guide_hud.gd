@@ -35,7 +35,7 @@ func _init(p_game: GameScreen) -> void:
 	card.skip_pressed.connect(skip_step)
 	card.stop_pressed.connect(stop)
 	card.resume_pressed.connect(resume)
-	card.why_pressed.connect(_on_why)
+	card.page_pressed.connect(_on_page)
 	game.map.add_over_table(card)
 	layer = CanvasLayer.new()
 	layer.name = "GuideLayer"
@@ -119,7 +119,7 @@ func resume() -> void:
 		refresh()
 
 
-func _on_why() -> void:
+func _on_page() -> void:
 	var s := script_.current(_facts) if guided() else {}
 	if not String(s.get("codex", "")).is_empty():
 		game.open_codex(String(s.codex))
@@ -227,9 +227,18 @@ func _point() -> void:
 	for p in list:
 		var spot := _spot(String(p[0]), String(p[1]), top)
 		if not spot.is_empty():
-			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)), String(p[0]) == "queue")
+			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
+				_plates(spot.rect) if ["army", "province", "plate"].has(String(p[0])) else [])
 			return
 	pointer.clear()
+
+
+## The army plates on the map but the one pointed at, so the pointer's tag covers no other army.
+func _plates(but: Rect2) -> Array:
+	var board = game.map.board
+	if board == null or board.overlay == null or not board.overlay.has_method("army_plate_rects"):
+		return []
+	return board.overlay.army_plate_rects().filter(func(r): return not (r as Rect2).intersects(but))
 
 
 ## Something covers the table that the guide has nothing to say about: a battle, an announcement, the menu.
@@ -250,10 +259,15 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 			return {"rect": Rect2(at - Vector2(30, 30), Vector2(60, 60)), "round": true} if at.x > -9999.0 else {}
 		"army":
 			return _army_spot(arg)
-		"card":
-			return _control_spot(game.map.cards.find_child(arg, true, false) as Control)
-		"storm":
-			return _control_spot(game.map.cards.find_child("StormNowToggle", true, false) as Control)
+		"plate":
+			var board = game.map.board
+			var plate: Rect2 = board.overlay.province_plate_rect(arg) if board != null and board.overlay != null and board.overlay.has_method("province_plate_rect") else Rect2()
+			return {"rect": plate} if plate.size.x > 0.0 else _spot("province", arg, null)
+		"card", "storm":
+			var spot := _control_spot(game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control)
+			if not spot.is_empty():
+				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
+			return spot
 		"seal":
 			return _control_spot(game.end_turn_button)
 		"research":
@@ -263,9 +277,15 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 				if (b as Control).is_visible_in_tree():
 					return _control_spot(b)
 		"pick":
-			return _first_of(game.research_hud.panel.buttons) if top != null else {}
+			var spot := _first_of(game.research_hud.panel.buttons) if top != null else {}
+			if not spot.is_empty():
+				spot["clear_of"] = spot.rect
+			return spot
 		"queue":
-			return _first_of(game.research_hud.panel.queue_buttons) if top != null else {}
+			var spot := _first_of(game.research_hud.panel.queue_buttons) if top != null else {}
+			if not spot.is_empty():
+				spot["clear_of"] = spot.rect  # beside it: the other button stands right above
+			return spot
 		"close_research":
 			return _control_spot(game.research_hud.panel.close_button)
 	return {}

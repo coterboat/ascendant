@@ -42,15 +42,15 @@ func _init() -> void:
 	tag.add_child(words)
 
 
-## Rings `rect` (this layer's pixels) with `text` by it; `is_round` for a place on the map; `beside`: to its right, where a button stands
-## under another one that must stay readable.
-func point_at(rect: Rect2, text: String, is_round: bool = false, beside: bool = false) -> void:
+## Rings `rect` (this layer's pixels) with `text` by it; `is_round` for a place on the map; `clear_of`: a panel whose words the tag must
+## not hide: it stands to the panel's right then, tied to the ring by a line.
+func point_at(rect: Rect2, text: String, is_round: bool = false, clear_of: Rect2 = Rect2(), avoid: Array = []) -> void:
 	target = rect.grow(PAD)
 	round_ring = is_round
 	if words.text != text:
 		words.text = text
 	tag.size = tag.get_combined_minimum_size()
-	tag.position = tag_spot(target, tag.size, size, beside).round()
+	tag.position = tag_spot(target, tag.size, size, clear_of, avoid).round()
 	visible = true
 	queue_redraw()
 
@@ -59,17 +59,20 @@ func clear() -> void:
 	visible = false
 
 
-## Where the tag stands: above the ring, else below it, else to its right or left, always whole on the screen.
-static func tag_spot(ring: Rect2, tag_size: Vector2, screen: Vector2, beside: bool = false) -> Vector2:
-	if beside and ring.end.x + TAG_GAP + tag_size.x <= screen.x - 4.0:
-		return Vector2(ring.end.x + TAG_GAP, ring.get_center().y - tag_size.y * 0.5)
+## Where the tag stands: above the ring, else below it, else to its right or left, always whole on the screen, and off the things it
+## should not hide (`avoid`: the other armies' plates) where one of the four is.
+static func tag_spot(ring: Rect2, tag_size: Vector2, screen: Vector2, clear_of: Rect2 = Rect2(), avoid: Array = []) -> Vector2:
+	var right := maxf(clear_of.end.x, ring.end.x) + TAG_GAP
+	if clear_of.size.x > 0.0 and right + tag_size.x <= screen.x - 4.0:
+		return Vector2(right, clampf(ring.get_center().y - tag_size.y * 0.5, 4.0, screen.y - tag_size.y - 4.0))
 	var x := clampf(ring.get_center().x - tag_size.x * 0.5, 4.0, maxf(4.0, screen.x - tag_size.x - 4.0))
-	if ring.position.y - TAG_GAP - tag_size.y >= 4.0:
-		return Vector2(x, ring.position.y - TAG_GAP - tag_size.y)
-	if ring.end.y + TAG_GAP + tag_size.y <= screen.y - 4.0:
-		return Vector2(x, ring.end.y + TAG_GAP)
 	var y := clampf(ring.get_center().y - tag_size.y * 0.5, 4.0, maxf(4.0, screen.y - tag_size.y - 4.0))
-	return Vector2(ring.end.x + TAG_GAP if ring.end.x + TAG_GAP + tag_size.x <= screen.x else ring.position.x - TAG_GAP - tag_size.x, y)
+	var spots := [Vector2(x, ring.position.y - TAG_GAP - tag_size.y), Vector2(x, ring.end.y + TAG_GAP), Vector2(ring.end.x + TAG_GAP, y),
+		Vector2(ring.position.x - TAG_GAP - tag_size.x, y)].filter(func(at): return Rect2(Vector2.ZERO, screen).encloses(Rect2(at, tag_size)))
+	for at in spots:
+		if not avoid.any(func(o): return (o as Rect2).intersects(Rect2(at, tag_size))):
+			return at
+	return spots[0] if not spots.is_empty() else Vector2(x, y)
 
 
 func _process(delta: float) -> void:
@@ -104,9 +107,16 @@ func _draw() -> void:
 	# the tag's beak, toward the ring
 	var t := Rect2(tag.position, tag.size)
 	var c := ring.get_center()
-	if t.end.y <= target.position.y:
+	if t.position.x < target.position.x and t.end.x <= target.position.x and t.end.y > target.position.y:
+		draw_line(Vector2(t.end.x, t.get_center().y), Vector2(ring.position.x, c.y), gilt, 4.0, true)
+	elif t.end.y <= target.position.y:
 		var x := clampf(c.x, t.position.x + 12.0, t.end.x - 12.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 9, t.end.y - 1), Vector2(x + 9, t.end.y - 1), Vector2(x, t.end.y + 9)]), gilt)
+	elif t.position.x >= target.end.x:
+		var from := Vector2(ring.end.x, c.y)
+		var to := Vector2(t.position.x, t.get_center().y)
+		draw_line(from, to, Color(UiPalette.KEYLINE_INK, 0.6), 7.0, true)
+		draw_line(from, to, gilt, 4.0, true)
 	elif t.position.y >= target.end.y:
 		var x := clampf(c.x, t.position.x + 12.0, t.end.x - 12.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 9, t.position.y + 1), Vector2(x + 9, t.position.y + 1), Vector2(x, t.position.y - 9)]), gilt)

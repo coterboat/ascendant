@@ -100,11 +100,11 @@ func test_each_step_of_the_first_game_completes_on_its_action() -> void:
 	assert_eq(at.call(), "seal")
 	_end_turn(s, computer)
 	assert_eq(at.call(), "result")
-	assert_eq(at.call({"did": {"watched": true}}), "recruit")
+	assert_eq(at.call({"did": {"watched": true}}), "hire")
+	assert_eq(s.queue_recruit("knight_captain"), "")
+	assert_eq(at.call(), "recruit", "a commander is not a soldier")
 	assert_eq(s.queue_recruit("spearmen"), "")
-	assert_eq(at.call(), "hire", "a soldier is not a commander")
-	assert_eq(s.queue_recruit("banneret"), "")
-	assert_ne(at.call(), "hire", "hiring a commander ticks hire")
+	assert_ne(at.call(), "recruit", "buying a unit ticks recruit")
 	_end_turn(s, computer)
 	at.call()
 	assert_true(g.done.has("rest"), "a turn without a march mended the wounded, and that ticks rest")
@@ -153,6 +153,7 @@ func test_the_siege_and_the_win_tick() -> void:
 	g.note(f)
 	assert_eq(String(g.current(f).id), "siege")
 	state.find_army("kingdom-1").location = "fangridge"
+	state.find_army("kingdom-3").location = "fangridge"
 	f.events = [{"type": "siege_started", "factions": ["kingdom", "beasts"], "provinces": ["fangridge"], "numbers": {}}]
 	g.note(f)
 	assert_eq(String(g.current(f).id), "win")
@@ -161,6 +162,52 @@ func test_the_siege_and_the_win_tick() -> void:
 	g.note(f)
 	assert_true(g.finished(), "taking the capital ends the lesson")
 	assert_eq(g.current(f), {}, "and nothing more is asked")
+
+
+## The Clans' lesson: the second pack joins the hunt, and the win that feeds them is said with its number.
+func test_the_clans_steps_complete_on_their_actions() -> void:
+	var s := _start("clans")
+	var computer := AISeat.new(s, 1224)
+	var g := GuideScript.new("clans")
+	var at := func(more: Dictionary = {}) -> String:
+		var f := _facts(s, more)
+		g.note(f)
+		return String(g.current(f).get("id", ""))
+	assert_eq(at.call(), "read")
+	assert_eq(at.call({"army": "beasts-1"}), "hunt")
+	assert_eq(s.queue_move("beasts-1", "oldwatch"), "")
+	assert_eq(at.call(), "pair")
+	assert_eq(s.queue_move("beasts-3", "oldwatch"), "")
+	assert_eq(at.call(), "seal")
+	_end_turn(s, computer)
+	assert_eq(at.call(), "feed")
+	var fed: Dictionary = GuideScript.own_battle(_facts(s)).numbers.get("fed", {})
+	assert_true(int(fed.get("healed", 0)) > 0, "the pack was hurt at the start, so the win fed it")
+	assert_true(g.words(g.step("feed"), _facts(s)).contains(str(int(fed.healed))), "and the card says how much")
+
+
+## The Candlewake's: one led host, a win for the flame, the ruler beside it.
+func test_the_candlewakes_steps_complete_on_their_actions() -> void:
+	var s := _start("candlewake")
+	var computer := AISeat.new(s, 1225)
+	var g := GuideScript.new("candlewake")
+	var at := func(more: Dictionary = {}) -> String:
+		var f := _facts(s, more)
+		g.note(f)
+		return String(g.current(f).get("id", ""))
+	assert_eq(at.call({"army": "candlewake-1"}), "merge")
+	assert_eq(GuideScript.joiner(_facts(s)).id, "candlewake-3", "the host without a leader joins the led one")
+	assert_eq(s.queue_order(MusterOrder.merge("candlewake-3", "candlewake-1")), "")
+	assert_eq(at.call(), "hunt")
+	assert_eq(s.queue_move("candlewake-1", "oldwatch"), "")
+	assert_eq(at.call(), "vigil")
+	assert_eq(s.queue_move("candlewake-2", "oldwatch"), "")
+	assert_eq(at.call(), "seal")
+	_end_turn(s, computer)
+	assert_eq(at.call(), "burn")
+	var host := GuideScript.main_army(_facts(s))
+	assert_eq(host.flame, 2, "the win fed the flame")
+	assert_true(g.words(g.step("burn"), _facts(s)).contains("burns at 2"), "and the card says so")
 
 
 func test_skipping_any_step_or_all_of_them_is_safe() -> void:

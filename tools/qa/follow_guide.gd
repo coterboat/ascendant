@@ -140,7 +140,9 @@ func _press(kind: String, arg: String) -> bool:
 		"army":
 			game.map.select_army(arg)
 			return game.map.selected_army_id == arg
-		"province":
+		"province", "plate":
+			if kind == "plate":
+				game.map.select_army("")
 			game.map.select_province(arg)
 			return true
 		"card":

@@ -1839,6 +1839,13 @@ func army_plate_rects() -> Array:
 	return out
 
 
+## 12-23: where province `id`'s name plate shows on the screen (Rect2() when it doesn't): what GuideHud points at when the land is meant
+## and an army stands in the middle of it.
+func province_plate_rect(id: String) -> Rect2:
+	var plate = _plates.get(id, {}).get("root")
+	return (plate as Control).get_global_rect() if is_instance_valid(plate) and (plate as Control).is_visible_in_tree() else Rect2()
+
+
 ## 12-23: where army `id`'s plate shows on the screen, or its place's "+N" chip while the plate is folded into it (GuideHud points at it);
 ## Rect2() when neither shows.
 func army_plate_rect(id: String) -> Rect2:

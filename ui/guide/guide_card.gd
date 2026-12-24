@@ -7,7 +7,7 @@ extends PanelContainer
 signal skip_pressed
 signal stop_pressed
 signal resume_pressed
-signal why_pressed
+signal page_pressed
 
 const WIDTH := 400.0
 const FACE := 52.0
@@ -15,10 +15,14 @@ const FACE := 52.0
 var name_label: Label
 var count_label: Label
 var say_label: Label
+var more_label: Label  # the reason, under the sentence while Why? is open
+var page_button: Button  # with it: the Codex page
 var why_button: Button
 var skip_button: Button
 var stop_button: Button
 var resume_button: Button
+var _open := false
+var _has_page := false
 var _face: Control
 
 
@@ -32,20 +36,35 @@ func _init() -> void:
 	_build()
 
 
-## The step on the card: its sentence, the hover behind it, whether it can be skipped (an idle line can't) and whether Why? has a page.
+## The step on the card: its sentence, the reason behind Why?, whether it can be skipped (an idle line can't) and whether the Codex has
+## a page on it. A new sentence folds the reason away again.
 func show_step(say: String, more: String, count: Dictionary, can_skip: bool, has_page: bool) -> void:
+	if say != say_label.text:
+		_open = false
+	_has_page = has_page
 	_face.visible = true
 	say_label.text = say
 	say_label.visible = true
+	more_label.text = more
 	count_label.text = String(FirstGameData.CARD.count).format(count)
 	count_label.visible = true
-	why_button.visible = has_page or not more.is_empty()
-	why_button.tooltip_text = TooltipText.plain(FirstGameData.GUIDE_NAME, more + (" " + String(FirstGameData.CARD.why_tip) if has_page else ""))
-	say_label.tooltip_text = why_button.tooltip_text if why_button.visible else ""
+	why_button.visible = not more.is_empty()
 	skip_button.visible = can_skip
 	stop_button.visible = true
 	resume_button.visible = false
+	_show_more()
 	visible = true
+
+
+func toggle_more() -> void:
+	_open = not _open
+	_show_more()
+
+
+func _show_more() -> void:
+	more_label.visible = _open and why_button.visible
+	page_button.visible = more_label.visible and _has_page
+	why_button.text = String(FirstGameData.CARD.less if more_label.visible else FirstGameData.CARD.why)
 
 
 ## The guide was stopped: one line, with the way back.
@@ -53,7 +72,7 @@ func show_stopped() -> void:
 	_face.visible = false
 	say_label.visible = false
 	count_label.visible = false
-	for b in [why_button, skip_button, stop_button]:
+	for b in [why_button, page_button, more_label, skip_button, stop_button]:
 		b.visible = false
 	resume_button.visible = true
 	visible = true
@@ -84,23 +103,27 @@ func _build() -> void:
 	head.add_child(count_label)
 	say_label = _label("Say", 18, UiPalette.TEXT_PRIMARY)
 	say_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	say_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(say_label)
+	more_label = _label("More", UiPalette.TYPE_BODY, UiPalette.TEXT_SECONDARY)
+	more_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	more_label.visible = false
+	column.add_child(more_label)
 	var buttons := HBoxContainer.new()
 	buttons.name = "Buttons"
 	buttons.add_theme_constant_override("separation", 14)
 	column.add_child(buttons)
-	why_button = _button(buttons, "WhyButton", "why", "", why_pressed)
-	skip_button = _button(buttons, "SkipButton", "skip", "skip_tip", skip_pressed)
-	resume_button = _button(buttons, "ResumeButton", "resume", "resume_tip", resume_pressed)
+	why_button = _button(buttons, "WhyButton", "why", "why_tip", toggle_more)
+	page_button = _button(buttons, "PageButton", "page", "page_tip", page_pressed.emit)
+	skip_button = _button(buttons, "SkipButton", "skip", "skip_tip", skip_pressed.emit)
+	resume_button = _button(buttons, "ResumeButton", "resume", "resume_tip", resume_pressed.emit)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	buttons.add_child(gap)
-	stop_button = _button(buttons, "StopButton", "stop", "stop_tip", stop_pressed)
+	stop_button = _button(buttons, "StopButton", "stop", "stop_tip", stop_pressed.emit)
 
 
-func _button(parent: Control, node_name: String, word: String, tip: String, pressed_signal: Signal) -> Button:
+func _button(parent: Control, node_name: String, word: String, tip: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.name = node_name
 	b.text = String(FirstGameData.CARD[word])
@@ -112,7 +135,7 @@ func _button(parent: Control, node_name: String, word: String, tip: String, pres
 	b.add_theme_color_override("font_hover_color", UiPalette.GILT)
 	if not tip.is_empty():
 		b.tooltip_text = TooltipText.plain(b.text, String(FirstGameData.CARD[tip]))
-	b.pressed.connect(func(): pressed_signal.emit())
+	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
 

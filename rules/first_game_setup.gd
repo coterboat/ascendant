@@ -29,7 +29,7 @@ static func config(scenario: String) -> Dictionary:
 	var human := String(row.human)
 	var rival := String(row.rival)
 	var out := {"players": [human, rival], "seed": int(row.seed), "ai": {rival: String(row.level)}, "map": FirstGameData.MAP,
-		"builds": {human: RulerRules.preset_build(RulerRules.balanced_preset(human)), rival: RulerRules.preset_build(RulerRules.balanced_preset(rival))},
+		"builds": {human: RulerRules.preset_build(String(row.get("preset", RulerRules.balanced_preset(human)))), rival: RulerRules.preset_build(RulerRules.balanced_preset(rival))},
 		"healing": MendData.default_rules()}
 	for key in row.systems:
 		out[key] = true
@@ -64,6 +64,8 @@ static func prepare(state: GameState, scenario: String, errors = null) -> bool:
 		_seat_armies(state, f, side.armies)
 		if side.has("ruler_at"):
 			RulerRules.ruler_army(state, f.id).location = String(side.ruler_at)
+	for pid in row.get("incomes", {}):
+		state.find_province(String(pid)).income = int(row.incomes[pid])  # a poor rival: it recruits slowly
 	for pid in row.get("forts", {}):
 		var p := state.find_province(String(pid))
 		p.fort_level = int(row.forts[pid])
@@ -94,6 +96,8 @@ static func _seat_armies(state: GameState, f: Faction, rows: Array) -> void:
 			state.armies.append(a)
 		a.location = f.capital if String(r.get("at", "")).is_empty() else String(r.at)
 		a.units = _units(state, f.id, r.units)
+		for u in a.units:
+			u.current_hp = maxi(1, roundi(u.type.hp * (1.0 - float(r.get("hurt", 0.0)))))
 		if not r.get("led", false):
 			a.commander = null
 		if a != first:

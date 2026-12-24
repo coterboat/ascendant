@@ -35,6 +35,41 @@ const SCENARIOS := {
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"],
 			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers", "free_spears"], "ashmoor": ["free_spears", "hill_slingers"],
 			"briarfold": ["wildkin", "hill_slingers"]},
+		"incomes": {"fangridge": 4},
+	},
+	"clans": {
+		"human": "beasts", "rival": "kingdom", "level": "easy", "seed": 1224,
+		"title": "The Clans' first hunt",
+		"line": "Five or six turns: what is different about the Thornmane Clans.",
+		"tip": "The Thornmane Clans against a small Crown garrison, on the first game's map. Only what is different about them: a pack that wins is a pack that feeds. Five or six turns.",
+		"systems": ["rulers", "paths", "sieges", "independents", "officers"],
+		"sides": {
+			"beasts": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "fangridge", "armies": [
+				{"at": "ashmoor", "led": true, "units": ["tuskers", "tuskers", "fangthrowers", "war_bear"], "hurt": 0.4},
+				{"at": "briarfold", "led": false, "units": ["tuskers", "fangthrowers", "fangthrowers"]}]},
+			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "crossbowmen"]}]},
+		},
+		"forts": {"crownkeep": 1},
+		"garrisons": {"millbrook": ["free_spears", "hill_slingers"], "larkrise": ["hill_slingers", "free_spears", "hill_slingers"],
+			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers"]},
+		"incomes": {"crownkeep": 4},
+	},
+	"candlewake": {
+		"human": "candlewake", "rival": "kingdom", "level": "easy", "seed": 1225, "preset": "ninth_chandlers_vigil",
+		"title": "The Candlewake's first vigil",
+		"line": "Five or six turns: what is different about the Candlewake.",
+		"tip": "The Candlewake against a small Crown garrison, on the first game's map. Only what is different about them: the flame every army carries, and who keeps it lit. Five or six turns.",
+		"systems": ["rulers", "paths", "sieges", "independents", "officers"],
+		"sides": {
+			"candlewake": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "briarfold", "armies": [
+				{"at": "ashmoor", "led": true, "units": ["wickwardens", "wickwardens", "gleaners", "hundred_wick"]},
+				{"at": "ashmoor", "led": false, "units": ["wickwardens", "wickwardens"]}]},
+			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "crossbowmen"]}]},
+		},
+		"forts": {"crownkeep": 1},
+		"garrisons": {"millbrook": ["free_spears", "hill_slingers"], "larkrise": ["hill_slingers", "free_spears", "hill_slingers"],
+			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers"]},
+		"incomes": {"crownkeep": 4},
 	},
 }
 
@@ -50,17 +85,17 @@ const STEPS := {
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
 		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
 			"more": "Every battle you fight can be watched this turn. The Chronicle, at the top, keeps what happened and why.", "codex": "battle_rounds"},
-		{"id": "recruit", "from": 2, "say": "You have {gold} gold. Click {capital}, press Recruit, and buy one Spearmen unit.",
-			"more": "You pay now and the unit joins your army there when the turn ends. Every province you hold pays gold each turn.", "codex": "recruit"},
-		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader, so it loses heart in battle. Hire a commander here.",
+		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader: only {alone} hold together alone. Click {capital}, press Recruit and hire a Knight Captain, who leads 6.",
 			"more": "{command_rule}", "codex": "hired_commanders"},
+		{"id": "recruit", "from": 2, "say": "You have {gold} gold left. Buy one Spearmen unit here too: it joins the army when the turn ends.",
+			"more": "Every province you hold pays gold each turn. Gold lying idle wins nothing, but a leader can only hold so many units.", "codex": "recruit", "after": ["hire"]},
 		{"id": "research", "from": 3, "say": "Press Research, top left, and choose one thing to learn. It costs no gold.",
 			"more": "Your land earns research points every turn. What you learn stays with you for the whole game.", "codex": "research_order"},
 		{"id": "queue", "from": 3, "say": "Now queue a second thing behind it, so your scholars never sit idle.",
 			"more": "When the first is done, the next begins by itself. You can change the order at any time.", "codex": "research_order", "after": ["research"]},
 		{"id": "rest", "from": 2, "say": "{hurt} is wounded. Give it no march this turn and it mends; in a fort like {capital} it mends twice as fast.",
 			"more": "An army that stays put heals every turn in your own fort, and every second turn on your open land. On foreign ground it does not heal.", "codex": "rest"},
-		{"id": "split", "from": 4, "say": "{over} has {units} units, but its leader can only hold {command}. Click it and press Split to make two armies of it.",
+		{"id": "split", "from": 4, "say": "{over} has {units} units and its leader can lead {command}. Click it, scroll down and press Split to make two armies of it.",
 			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
 		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge all to make them one, or keep both.",
 			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
@@ -77,6 +112,40 @@ const STEPS := {
 		{"id": "win", "from": 4, "say": "Tick Storm now on the army's card when the odds look good. Take {enemy} and you win.",
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
 	],
+	"clans": [
+		{"id": "read", "say": "The pack is out at Ashmoor, and some of it is hurt. Click {main} to see.",
+			"more": "The Clans hit hard and wear little armour. They take wounds in every fight, and that is their way.", "codex": "army"},
+		{"id": "hunt", "say": "Do not rest them. March on {target}: a pack that wins a fight feeds, and its wounds close at once.",
+			"more": "Other peoples mend by standing still. The Clans mend the moment a battle is won, against a rival or a Free Hold.", "codex": "rest"},
+		{"id": "pair", "say": "Your second pack waits at {far_place}. Send it to {target} too: two packs on one prey fight as one, and both feed.",
+			"more": "Every army on the winning side feeds, so hunt together. Click the second pack, press March, then the same place.", "codex": "move", "after": ["hunt"]},
+		{"id": "seal", "say": "Press End turn, and watch what the win does for them.",
+			"more": "Orders wait until you end the turn. Then both sides move at the same moment.", "codex": "orders", "after": ["hunt"]},
+		{"id": "feed", "from": 2, "say": "{fed} Hunt again while they are fresh: march on {next}.",
+			"more": "Small fights feed a pack faster than resting does. Pick prey it can beat, and keep moving.", "codex": "rest", "after": ["seal"]},
+		{"id": "siege", "from": 3, "say": "{enemy} is next. March in: walls mean a siege, and the pack does not feed while it waits.",
+			"more": "The walls fall a little every turn you camp there, but nobody eats until a battle is won.", "codex": "siege", "after": ["feed"]},
+		{"id": "win", "from": 3, "say": "Tick Storm now on the army's card once the odds look fair. Take {enemy} and you win.",
+			"more": "Waiting brings the walls down and brings the Crown more soldiers. The Clans like to go early.", "codex": "storm", "after": ["siege"]},
+	],
+	"candlewake": [
+		{"id": "read", "say": "Every army of yours carries a flame. Click {main}: its card says how high it burns.",
+			"more": "The flame runs from 0 to 3. The higher it burns, the harder the army hits. At 0 the host begins to melt.", "codex": "wick"},
+		{"id": "merge", "say": "{unled_host} has nobody to lead it. Click it and press Merge all, so one leader gathers the whole host.",
+			"more": "Merging is free, and takes the lower of the two flames. Watch how many units the leader can hold.", "codex": "muster"},
+		{"id": "hunt", "say": "Only victory feeds a flame. March on {target}.",
+			"more": "An army that wins a battle burns one higher. A turn without a battle costs it one, unless it waits in a fort of yours.", "codex": "wick"},
+		{"id": "vigil", "say": "{ruler} keeps the Vigil: beside her no flame goes out. Send her to {target} as well.",
+			"more": "Your armies in her province never burn below 1. She marches as an army of her own, so she needs her own order.", "codex": "ability_vigil", "after": ["hunt"]},
+		{"id": "seal", "say": "Press End turn, and see the flame rise.",
+			"more": "Orders wait until you end the turn. Then both sides move at the same moment.", "codex": "orders", "after": ["hunt"]},
+		{"id": "burn", "from": 2, "say": "{main} burns at {flame} now. Wait a turn and it dims, so march on {next} while it is hot.",
+			"more": "A fort you own is a harbour: an army that waits there keeps its flame. Anywhere else, a quiet turn costs one.", "codex": "harbour", "after": ["seal"]},
+		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and you besiege it, but a camp is no harbour: the flame dims each turn.",
+			"more": "The walls fall while you wait and so does your flame. Your ruler beside the host keeps it from going out.", "codex": "harbour", "after": ["burn"]},
+		{"id": "win", "from": 3, "say": "Tick Storm now while the flame is high. Take {enemy} and you win.",
+			"more": "A win raises the flame again, so a storm that succeeds leaves the host hotter than it was.", "codex": "storm", "after": ["siege"]},
+	],
 }
 
 ## What the card says when no step is due: the nearest goal. "idle" by what is true now (GuideScript.idle).
@@ -84,25 +153,28 @@ const IDLE := {
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
 	"spend": "You have {gold} gold. Recruit more at {muster}, nearer the front, or save it. Then End turn.",
+	"camp": "Your camp wears down the walls of {enemy}. Bring up more men, and storm when you clearly outnumber them.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
 	"push": "March everyone you can spare on {enemy}. Take it and you win.",
 }
 
 ## How the last battle went, for {fought}.
+## What the pack's last win did for it, for {fed}.
+const FED := {"fed": "The pack fed: {healed} hit points back at once.", "won": "The pack won and lost little.", "none": "No prey yet."}
 const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {place}."}
 
 ## The words beside the pointer, by what it points at. Two to four words.
 const POINTS := {
 	"army": "Click this army", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
-	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "unit": "Buy one", "hire": "Hire a leader", "research": "Open Research",
+	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "ruler": "Click your ruler", "unit": "Buy one", "hire": "Hire him", "research": "Open Research",
 	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge all", "fort": "Take this fort",
 	"enemy": "Take this capital", "storm": "Tick Storm now", "bring": "Bring the others", "close": "Back to the map",
 }
 
 ## The card's own words.
 const CARD := {
-	"count": "{done} of {all}", "why": "Why?", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
-	"why_tip": "Click for the whole rule in the Codex.",
+	"count": "{done} of {all}", "why": "Why?", "less": "Less", "page": "The whole rule", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
+	"why_tip": "Tells you the reason, here on the card.", "page_tip": "Opens the page about it in the Codex.",
 	"skip_tip": "Leave this one out and go on to the next.",
 	"stop_tip": "Play on without the guide. The button stays here if you want it back.",
 	"resume_tip": "The guide goes on from where you left it.",
@@ -113,6 +185,10 @@ const CARD := {
 const WELCOME := {
 	"crown": {"title": "Your first march", "image": "province_taken",
 		"lines": ["Take {enemy}, at the far end of the map, and you win. Lose {capital} and you lose.", "I will show you one thing at a time. Skip whatever you like."]},
+	"clans": {"title": "The first hunt", "image": "battle_won",
+		"lines": ["The Clans do not rest. They win, and they eat.", "Take {enemy} and you win."]},
+	"candlewake": {"title": "The first vigil", "image": "battle_won",
+		"lines": ["The dead march by candlelight, and only victory feeds the flame.", "Take {enemy} and you win."]},
 }
 
 ## The card at the end: what the other factions do differently, and a full game as any of them.

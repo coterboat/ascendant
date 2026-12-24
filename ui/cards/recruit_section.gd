@@ -559,7 +559,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	for ut in kinds:
 		var b := Button.new()
 		b.name = "Hire_%s" % ut.id.validate_node_name()
-		b.text = "%s\n%d gold" % [ut.name, orders.recruit_cost(ut.id)]
+		b.text = "%s\n%d gold · leads %d" % [ut.name, orders.recruit_cost(ut.id), int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER))]  # 12-23, a fresh player: "it never says how many units each can lead"
 		var fc: Dictionary = Forecast.recruit_at(view, viewing_faction_id, ut.id, at, orders.orders()) if state.sieges \
 			else Forecast.recruit(view, viewing_faction_id, ut.id, orders.orders())
 		var refused: bool = place_ok and not bool(fc.ok) and String(fc.get("code", "")) != "not_enough_gold"

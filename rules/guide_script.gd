@@ -106,7 +106,7 @@ func restore(d: Dictionary) -> void:
 
 ## A step's sentence ("say") or its hover ("more"), its {names} filled in from the board.
 func words(s: Dictionary, facts: Dictionary, key: String = "say") -> String:
-	return String(s.get(key, "")).format(names(facts))
+	return Serial.cap(String(s.get(key, "")).format(names(facts)))
 
 
 ## The idle line's key in FirstGameData.IDLE: money lying idle first, then a leader for a crowd, then the march, then the seal.
@@ -114,12 +114,12 @@ func idle(facts: Dictionary) -> String:
 	var bought := _orders(facts).any(func(o): return o is RecruitOrder)
 	if not bought and int(facts.get("turn", 1)) > 2 and not muster_place(facts).is_empty():
 		var crowd := unled_army(facts)
-		if crowd != null and _gold(facts) >= 20 and [muster_place(facts), capital(facts)].has(crowd.location) and _owns(facts, crowd.location):
+		if crowd != null and _gold(facts) >= 45 and [muster_place(facts), capital(facts)].has(crowd.location) and _owns(facts, crowd.location):
 			return "lead"
 		if _gold(facts) >= 30:
 			return "spend"
-	if _owns(facts, fort_id(facts)) and _spare_army(facts) != null:
-		return "push"
+	if _spare_army(facts) != null and (_owns(facts, fort_id(facts)) or _nearest(facts) == 0):
+		return "camp" if _nearest(facts) == 0 else "push"
 	return "ordered" if not _orders(facts).is_empty() else "land"
 
 
@@ -133,7 +133,7 @@ static func _spare_army(facts: Dictionary) -> Army:
 
 
 func idle_words(facts: Dictionary) -> String:
-	return String(FirstGameData.IDLE[idle(facts)]).format(names(facts))
+	return Serial.cap(String(FirstGameData.IDLE[idle(facts)]).format(names(facts)))
 
 
 ## Every {name} the lines may use, from the player's own view of the board.
@@ -141,9 +141,9 @@ func names(facts: Dictionary) -> Dictionary:
 	var state: GameState = _board(facts)
 	var fid := String(facts.get("fid", ""))
 	var f := state.find_faction(fid) if state != null else null
-	var out := {"fought": "Your army has fought.", "far": "your second army", "near": "the front", "muster": "your fort", "main": "your army", "target": "the next province", "next": "the next province", "gold": "some", "capital": "your capital", "unled": "One of your armies",
+	var out := {"fought": "Your army has fought.", "flame": 1, "far_place": "home", "ruler": "Your ruler", "unled_host": "One host", "fed": "", "far": "your second army", "near": "the front", "muster": "your fort", "main": "your army", "target": "the next province", "next": "the next province", "gold": "some", "capital": "your capital", "unled": "One of your armies",
 		"units": "many", "command": "fewer", "hurt": "Your army", "over": "Your army", "together": "one place", "fort": "the fort",
-		"enemy": "the enemy capital", "command_rule": OfficerRules.command_rule()}
+		"enemy": "the enemy capital", "command_rule": OfficerRules.command_rule(), "alone": OfficerData.COMMAND_NONE}
 	if f == null:
 		return out
 	out.gold = f.gold
@@ -156,9 +156,9 @@ func names(facts: Dictionary) -> Dictionary:
 			out[pair[0]] = TurnReportText.army_name(state, pair[1].id)
 	for key in ["unled", "over", "hurt"]:
 		out[key] = Serial.cap(String(out[key]))
-	var crowded := over_army(facts)
+	var crowded := unled_army(facts)  # the hire step is about it; the split step waits until it is led
 	if crowded == null:
-		crowded = unled_army(facts)
+		crowded = over_army(facts)
 	if crowded != null:
 		var c := OfficerRules.armies_command(state, [crowded])
 		out.units = int(c.get("units", crowded.units.size()))
@@ -168,6 +168,18 @@ func names(facts: Dictionary) -> Dictionary:
 		var where := state.find_province(String(Array(fight.get("provinces", [""]))[0]))
 		out.fought = String(FirstGameData.FOUGHT["won" if String(fight.get("numbers", {}).get("winner", "")) == fid else "lost"]).format(
 			{"place": where.name if where != null else "the border"})
+	var main := main_army(facts)
+	out["flame"] = main.flame if main != null and main.flame >= 0 else 0
+	var second := far_army(facts, first_target(facts)) if not first_target(facts).is_empty() else null
+	out["far_place"] = state.find_province(second.location).name if second != null else "home"
+	out["ruler"] = Serial.cap(RulerRules.current_name(state, fid)) if f.has_ruler() else "Your ruler"
+	out["unled_host"] = "The smaller host"
+	for a in _armies(facts):
+		if a.commander == null:
+			out["unled_host"] = Serial.cap(TurnReportText.army_name(state, a.id))
+			break
+	var ate: Dictionary = fight.get("numbers", {}).get("fed", {})
+	out["fed"] = String(FirstGameData.FED["fed" if not ate.is_empty() else ("won" if String(fight.get("numbers", {}).get("winner", "")) == fid else "none")]).format(ate)
 	var behind := far_army(facts)
 	if behind != null:
 		out.far = TurnReportText.army_name(state, behind.id)
@@ -185,7 +197,7 @@ func names(facts: Dictionary) -> Dictionary:
 # --- where the pointer goes -------------------------------------------------------------------------------
 
 ## What to point at for step `id`, best first: [[kind, argument, POINTS key]]. The screen shows the first one it can find. Kinds:
-## "army" (an army id), "province" (an id), "card" (a control's name in the open card), "seal", "research", "pick", "queue", "watch",
+## "army" (an army id), "province" (an id: a place to march to), "plate" (an id: its name plate, for its card), "card" (a control's name in the open card), "seal", "research", "pick", "queue", "watch",
 ## "storm".
 func points(id: String, facts: Dictionary) -> Array:
 	if id.is_empty():
@@ -196,6 +208,21 @@ func points(id: String, facts: Dictionary) -> Array:
 	match id:
 		"read":
 			return _army_point(main_army(facts))
+		"hunt", "feed", "burn":
+			return _march_points(facts, first_target(facts) if id == "hunt" else enemy_capital(facts), "target")
+		"pair":
+			var second := far_army(facts, first_target(facts))
+			if second == null:
+				return []
+			return _march_points(facts, first_target(facts), "target") if picked != null and picked.id == second.id else _army_point(second)
+		"vigil":
+			var lord := _ruler(facts)
+			if lord == null:
+				return []
+			if picked == null or picked.id != lord.id:
+				return [["army", lord.id, "ruler"]]
+			var after := _host_goes(facts)
+			return [["province", after, "target"]] if bool(facts.get("marching", false)) else [["card", "MarchButton", "march"], ["province", after, "target"]]
 		"march":
 			return _march_points(facts, first_target(facts), "target")
 		"gather":
@@ -208,7 +235,12 @@ func points(id: String, facts: Dictionary) -> Array:
 		"rest":
 			return [["seal", "", "seal"]] if not _orders(facts).is_empty() else []
 		"fort":
-			return [["card", "BringButton", "bring"]] + _march_points(facts, fort_id(facts), "fort")
+			var ready := at_front(facts).filter(func(a): return not _marching_out(facts, a.id) and a.location != fort_id(facts))
+			if ready.is_empty():  # everyone who can reach it this turn is on the way
+				return [["seal", "", "seal"]] if not _orders(facts).is_empty() else _march_points(facts, fort_id(facts), "fort")
+			if mine and at_front(facts).has(picked):
+				return [["card", "BringButton", "bring"]] + _march_points(facts, fort_id(facts), "fort")
+			return _army_point(ready[0])
 		"advance", "siege":
 			return _march_points(facts, enemy_capital(facts), "enemy")
 		"win":
@@ -222,10 +254,10 @@ func points(id: String, facts: Dictionary) -> Array:
 			return [["watch", "", "watch"]]
 		"recruit", "guard":
 			return [["card", "Recruit_spearmen", "unit"], ["card", "RecruitButton", "recruit"]] if String(facts.get("province", "")) == cap \
-				else [["province", cap, "capital"]]
+				else [["plate", cap, "capital"]]
 		"hire":
-			return [["card", "Hire_banneret", "hire"], ["card", "RecruitButton", "recruit"]] if String(facts.get("province", "")) == cap \
-				else [["province", cap, "capital"]]
+			return [["card", "Hire_knight_captain", "hire"], ["card", "RecruitButton", "recruit"]] if String(facts.get("province", "")) == cap \
+				else [["plate", cap, "capital"]]
 		"research":
 			return [["pick", "", "pick"], ["research", "", "research"]]
 		"queue":
@@ -236,9 +268,10 @@ func points(id: String, facts: Dictionary) -> Array:
 				return [["card", "SplitButton", "split"]]
 			return _army_point(over)
 		"merge":
-			if mine and picked.location == pair_place(facts):
+			var join := joiner(facts)
+			if mine and join != null and picked.id == join.id:
 				return [["card", "MergeAllButton", "merge"]]
-			return _army_point(_army_at(facts, pair_place(facts)))
+			return _army_point(join)
 	return []
 
 
@@ -249,11 +282,11 @@ func idle_points(facts: Dictionary) -> Array:
 			var lead := idle(facts) == "lead"
 			var at := unled_army(facts).location if lead else muster_place(facts)
 			if String(facts.get("province", "")) == at:
-				return [["card", "Hire_banneret", "hire"] if lead else ["card", "Recruit_spearmen", "unit"], ["card", "RecruitButton", "recruit"]]
-			return [["province", at, "muster"]]
+				return [["card", "Hire_knight_captain", "hire"] if lead else ["card", "Recruit_spearmen", "unit"], ["card", "RecruitButton", "recruit"]]
+			return [["plate", at, "muster"]]
 		"ordered":
 			return [["seal", "", "seal"]]
-		"push":
+		"push", "camp":
 			return _march_points(facts, enemy_capital(facts), "enemy")
 	return []
 
@@ -267,18 +300,18 @@ func _march_points(facts: Dictionary, to: String, what: String) -> Array:
 	if to.is_empty():
 		return []
 	var picked := _board(facts).find_army(String(facts.get("army", "")))
-	if picked != null and picked.owner == String(facts.get("fid", "")) and picked.ruler == null and picked.location != to:
+	if picked != null and _armies(facts).has(picked) and picked.location != to:
 		var hop := next_hop(facts, picked.location, to)
 		var spot := ["province", hop, what if hop == to else "target"]
 		if bool(facts.get("marching", false)):
 			return [spot]
 		if not _marching_out(facts, picked.id):
 			return [["card", "MarchButton", "march"], spot]
-	var near: Army = null
+	var best: Army = null  # the strongest first: a handful sent ahead alone is lost
 	for a in _armies(facts):
-		if not _marching_out(facts, a.id) and a.location != to and (near == null or steps_to(facts, a.location, to) < steps_to(facts, near.location, to)):
-			near = a
-	return _army_point(near)
+		if not _marching_out(facts, a.id) and a.location != to and (best == null or _weight([a]) > _weight([best])):
+			best = a
+	return _army_point(best)
 
 
 # --- what is true on the board -----------------------------------------------------------------------------
@@ -296,10 +329,10 @@ static func _events(facts: Dictionary) -> Array:
 	return Array(facts.get("events", []))
 
 
-## The player's armies, the ruler's left out, in id order.
+## The player's armies that have soldiers (not the ruler's, nor a commander left on his own), in id order.
 static func _armies(facts: Dictionary) -> Array:
 	var fid := String(facts.get("fid", ""))
-	var out: Array = Array(_board(facts).armies).filter(func(a): return a.owner == fid and a.ruler == null and not (a.units.is_empty() and a.commander == null))
+	var out: Array = Array(_board(facts).armies).filter(func(a): return a.owner == fid and a.ruler == null and not a.units.is_empty())
 	out.sort_custom(func(a, b): return a.id < b.id)
 	return out
 
@@ -327,6 +360,24 @@ static func fort_id(facts: Dictionary) -> String:
 static func _owns(facts: Dictionary, pid: String) -> bool:
 	var p := _board(facts).find_province(pid)
 	return p != null and p.owner == String(facts.get("fid", ""))
+
+
+## A rough count of what armies are worth in a fight: a unit 1, a leader or a ruler 2.
+static func _weight(armies: Array) -> int:
+	var n := 0
+	for a in armies:
+		n += a.units.size() + (2 if a.commander != null else 0) + (2 if a.ruler != null else 0)
+	return n
+
+
+## Whether the player's camp at the enemy's capital is worth a storm: clearly more than stands inside, and more still while walls do.
+static func ready_to_storm(facts: Dictionary) -> bool:
+	var goal := enemy_capital(facts)
+	var here: Array = Array(_board(facts).armies).filter(func(a): return a.location == goal)
+	var mine := here.filter(func(a): return a.owner == String(facts.get("fid", "")))
+	var theirs := here.filter(func(a): return a.owner != String(facts.get("fid", "")))
+	var p := _board(facts).find_province(goal)
+	return not mine.is_empty() and _weight(mine) >= _weight(theirs) + (3 if p.walls > 0 else 1)
 
 
 ## How many marches `from` is from `to`.
@@ -461,14 +512,39 @@ static func at_front(facts: Dictionary) -> Array:
 	return _armies(facts).filter(func(a): return fort != null and (a.location == fort.id or fort.neighbors.has(a.location)))
 
 
-## The biggest army that is not at the front yet and has no march (null for none).
-static func far_army(facts: Dictionary) -> Army:
-	var front := at_front(facts)
+## How many of the player's armies are at the front, or on their way there this turn.
+static func _coming_up(facts: Dictionary) -> int:
+	var fort := _board(facts).find_province(fort_id(facts))
+	var n := at_front(facts).size()
+	for o in _orders(facts):
+		var a := _board(facts).find_army(o.army_id) if o is MoveOrder else null
+		if a != null and a.ruler == null and fort != null and (o.to == fort.id or fort.neighbors.has(o.to)) and not at_front(facts).has(a):
+			n += 1
+	return n
+
+
+## The biggest army that is not at the front yet and has no march (null for none); with `beside`, the biggest that could join a march on
+## that province and has none.
+static func far_army(facts: Dictionary, beside: String = "") -> Army:
+	var front := at_front(facts) if beside.is_empty() else _armies(facts).filter(func(a): return not _board(facts).find_province(beside).neighbors.has(a.location))
 	var best: Army = null
 	for a in _armies(facts):
 		if not front.has(a) and not _marching_out(facts, a.id) and (best == null or a.units.size() > best.units.size()):
 			best = a
 	return best
+
+
+static func _ruler(facts: Dictionary) -> Army:
+	return RulerRules.ruler_army(_board(facts), String(facts.get("fid", "")))
+
+
+## Where the player's marching army goes this turn: the ruler goes with it ("" when none marches).
+static func _host_goes(facts: Dictionary) -> String:
+	var lord := _ruler(facts)
+	for o in _orders(facts):
+		if o is MoveOrder and (lord == null or o.army_id != lord.id):
+			return o.to
+	return ""
 
 
 ## Where the far army should go: where the army at the front stands if it is one march away, else the first land of the player's on the way.
@@ -493,6 +569,19 @@ static func own_battle(facts: Dictionary) -> Dictionary:
 		if ["battle", "border_battle"].has(String(e.get("type", ""))) and Array(e.get("factions", [])).has(facts.fid):
 			return e
 	return {}
+
+
+## Of the player's armies that stand together, the one to merge into the other: one without a leader first, then the smallest.
+static func joiner(facts: Dictionary) -> Army:
+	var best: Army = null
+	for a in _armies(facts):
+		if a.location != pair_place(facts):
+			continue
+		if best == null or (a.commander == null) != (best.commander == null):
+			best = a if best == null or a.commander == null else best
+		elif a.units.size() < best.units.size():
+			best = a
+	return best
 
 
 ## Whether anyone stays in the capital when the turn ends: an army without a march, or a recruit ordered there.
@@ -523,16 +612,26 @@ static func _own_event(facts: Dictionary, type: String) -> bool:
 ## Whether the step makes sense on the board now. A step that doesn't is passed over and comes back when it does.
 func _relevant(id: String, facts: Dictionary) -> bool:
 	match id:
-		"read", "march":
+		"read", "march", "hunt":
 			return main_army(facts) != null and not first_target(facts).is_empty()
 		"seal":
 			return not _orders(facts).is_empty()
+		"pair":
+			return int(facts.get("turn", 1)) == 1 and far_army(facts, first_target(facts)) != null
+		"vigil":
+			var lord := _ruler(facts)
+			return lord != null and not _host_goes(facts).is_empty() and not _marching_out(facts, lord.id) \
+				and _board(facts).find_province(lord.location).neighbors.has(_host_goes(facts))
+		"feed":
+			return _nearest(facts) >= 1 and String(own_battle(facts).get("numbers", {}).get("winner", "")) == String(facts.fid)
+		"burn":
+			return _nearest(facts) >= 1 and main_army(facts) != null and main_army(facts).flame > 1
 		"result":
 			return not own_battle(facts).is_empty()
 		"recruit":
 			return _owns(facts, capital(facts)) and _gold(facts) >= 8
 		"hire":
-			return unled_army(facts) != null and _owns(facts, capital(facts)) and _gold(facts) >= 20
+			return unled_army(facts) != null and _owns(facts, capital(facts)) and _gold(facts) >= 45
 		"research", "queue":
 			return _board(facts).paths
 		"rest":
@@ -542,15 +641,15 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"siege":
 			return _nearest(facts) == 1
 		"win":
-			return _nearest(facts) == 0
+			return _nearest(facts) == 0 and ready_to_storm(facts)
 		"split":
 			return over_army(facts) != null
 		"merge":
 			return not pair_place(facts).is_empty()
 		"gather":
-			return far_army(facts) != null and at_front(facts).size() < 2
+			return far_army(facts) != null and _coming_up(facts) < 2
 		"fort":
-			return not fort_id(facts).is_empty()
+			return not fort_id(facts).is_empty() and (at_front(facts).size() > 1 or _coming_up(facts) + (1 if far_army(facts) != null else 0) < 2)
 	return true
 
 
@@ -562,8 +661,15 @@ func _is_done(id: String, facts: Dictionary) -> bool:
 		"read":
 			var a := _board(facts).find_army(String(facts.get("army", "")))
 			return (a != null and a.owner == facts.fid) or orders.any(func(o): return o is MoveOrder) or turn > 1
-		"march":
+		"march", "hunt":
 			return orders.any(func(o): return o is MoveOrder)
+		"pair":
+			return orders.filter(func(o): return o is MoveOrder).size() > 1
+		"vigil":
+			var lord := _ruler(facts)
+			return lord != null and orders.any(func(o): return o is MoveOrder and o.army_id == lord.id)
+		"feed", "burn":
+			return turn > 1 and orders.any(func(o): return o is MoveOrder)
 		"seal":
 			return turn > 1
 		"result":
@@ -585,7 +691,7 @@ func _is_done(id: String, facts: Dictionary) -> bool:
 		"guard":
 			return _guard_seen and guarded(facts)
 		"gather":
-			return at_front(facts).size() > 1 or _owns(facts, fort_id(facts))
+			return _coming_up(facts) > 1 or _owns(facts, fort_id(facts))
 		"fort":
 			return _owns(facts, fort_id(facts))
 		"advance":
