@@ -100,6 +100,9 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 		var fell_first := fallen_text(state, order) if not order.is_empty() else "Nobody's capital had fallen."
 		text = "%s ascended on turn %d, after %s: their ruler finished %s at %s. %s %s" % [Serial.cap(EliminationRules.the_name(state, winner)), turn, length,
 			RiteRules.rite_name(winner), TurnResolver._province_name(state, String(RiteRules.rite_of(state, winner).province)), String(RiteData.rite(winner).ends), fell_first]
+		var rite_note := String(state.rites.log[-1].get("note", "")) if not state.rites.get("log", []).is_empty() else ""
+		if not rite_note.is_empty():
+			text += " It ended a turn sooner than the count said: %s." % RulerRules._cap(rite_note)
 		cause = "ascension"
 		codex = RiteRules.CODEX
 		involved = [winner]

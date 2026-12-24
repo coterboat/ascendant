@@ -141,9 +141,13 @@ static func text(view: GameState, viewer: String, players: Array, battles: Dicti
 	lines.append(HOW_TO_WIN)
 	if RiteRules.in_play(view):  # 12-23: the Ascension: the rule, who has earned it, and whose runs
 		lines.append(RiteRules.rule_text(view))
+		var mine := RiteRules.progress_text(view, viewer)
+		if not mine.is_empty():
+			lines.append(mine)
 		for fid in RiteRules.order(view):
 			var rc := RiteRules.countdown(view, viewer, fid)
-			lines.append("%s. %s" % [rc.title, rc.text])
+			if not rc.is_empty():  # empty once the game is over
+				lines.append("%s. %s" % [rc.title, rc.text])
 	if LandWin.in_play(view):  # the land win: the rule, and who is how near
 		lines.append(LandWin.rule_text(view.provinces.size()))
 		var c := LandWin.countdown(view, viewer)

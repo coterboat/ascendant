@@ -284,11 +284,15 @@ func _add_rite_line(p: Province) -> void:
 	if not RiteRules.is_site(state, p.id):
 		return
 	var text := "Noonmark: a ruler can ascend here"
-	var tip := RiteRules.rule_text(state)
+	var tip := RiteRules.rule_text(state) + " No fort can be built here."
 	var colour := UiPalette.GILT
 	for fid in RiteRules.running(state):
 		if String(RiteRules.rite_of(state, fid).province) == p.id:
 			var c := RiteRules.countdown(state, viewing_faction_id, fid)
+			if c.is_empty():  # the game is over, and this map is what it ended on
+				if String(fid) == RiteRules.winner(state):
+					text = "%s ascended here" % Serial.cap(EliminationRules.the_name(state, fid))
+				continue
 			text = "%s ascend here: %d %s left" % ["You" if c.mine else Serial.cap(EliminationRules.the_name(state, fid)),
 				int(c.left), "turn" if int(c.left) == 1 else "turns"]
 			tip = "%s. %s" % [c.title, c.text]

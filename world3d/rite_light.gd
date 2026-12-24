@@ -5,9 +5,11 @@ extends Node3D
 
 const SHADER := preload("res://world3d/shaders/rite_light.gdshader")
 const TINTS := {"kingdom": Color("#FFD36A"), "beasts": Color("#6FA8FF"), "candlewake": Color("#C79BFF")}
+## The same, deep enough to stand on bright land: the light and the circle.
+const DEEP := {"kingdom": Color("#FF9A1A"), "beasts": Color("#2456F0"), "candlewake": Color("#7A2FE0")}
 const PLAIN := Color("#FFE7B0")
 const DISC_SHADER := preload("res://world3d/shaders/rite_disc.gdshader")
-const DISC := [46.0, 120.0]  # the circle on the ground, across, at the start and in the last turn
+const DISC := [70.0, 130.0]  # the circle on the ground, across, at the start and in the last turn
 const HEIGHT := 170.0
 const WIDE := [18.0, 34.0]  # at the start, and in the last turn
 
@@ -32,8 +34,8 @@ func sync(terrain, state: GameState, reduced: bool) -> void:
 		var near := 1.0 - clampf((int(now[pid].left) - 1) / turns, 0.0, 1.0)
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
-		mat.set_shader_parameter("tint", TINTS.get(now[pid].faction, PLAIN))
-		mat.set_shader_parameter("strength", lerpf(0.55, 0.95, near))
+		mat.set_shader_parameter("tint", DEEP.get(now[pid].faction, PLAIN))
+		mat.set_shader_parameter("strength", lerpf(0.75, 1.0, near))
 		mat.set_shader_parameter("sway", 0.0 if reduced else 1.0)
 		var wide := lerpf(WIDE[0], WIDE[1], near)
 		var at: Vector3 = terrain.ground_at(terrain.centre_of(pid))
@@ -42,8 +44,8 @@ func sync(terrain, state: GameState, reduced: bool) -> void:
 		disc.orientation = PlaneMesh.FACE_Y
 		var dm := ShaderMaterial.new()
 		dm.shader = DISC_SHADER
-		dm.set_shader_parameter("tint", TINTS.get(now[pid].faction, PLAIN))
-		dm.set_shader_parameter("strength", lerpf(0.5, 0.95, near))
+		dm.set_shader_parameter("tint", DEEP.get(now[pid].faction, PLAIN))
+		dm.set_shader_parameter("strength", lerpf(0.7, 1.0, near))
 		dm.set_shader_parameter("sway", 0.0 if reduced else 1.0)
 		var di := MeshInstance3D.new()
 		di.name = "Disc_%s" % String(pid).validate_node_name()

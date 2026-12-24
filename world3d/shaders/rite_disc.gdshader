@@ -13,6 +13,8 @@ void fragment() {
 	float rim = smoothstep(0.80, 0.90, r) * (1.0 - smoothstep(0.93, 1.0, r));
 	float rays = (0.5 + 0.5 * cos(a * 12.0 + TIME * 0.25 * sway)) * smoothstep(0.12, 0.45, r) * (1.0 - smoothstep(0.55, 0.86, r));
 	float core = 1.0 - smoothstep(0.0, 0.35, r);
-	ALBEDO = tint.rgb;
-	ALPHA = clamp((rim * 0.9 + rays * 0.28 + core * 0.5) * strength, 0.0, 1.0);
+	float ink = smoothstep(0.74, 0.79, r) * (1.0 - smoothstep(0.97, 1.0, r)); // a keyline either side of the rim, so it reads on any land
+	float glow = clamp((rays * 0.45 + core * 0.55) * strength, 0.0, 1.0);
+	ALBEDO = mix(tint.rgb, vec3(0.02, 0.015, 0.03), clamp(ink - rim, 0.0, 1.0));
+	ALPHA = max(glow, max(ink * 0.75, rim));
 }
