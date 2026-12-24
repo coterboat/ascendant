@@ -35,6 +35,9 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
    the start, not only once they have gathered; (c) make them need fewer fort garrisons. The computer may also just gather badly: a person playing
    them may not have this problem, so ask someone who has before changing a rule.
 
+7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
+   already begun. The rules do it on purpose; a player may not see why.
+
 To undo the sortie: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
 
 ## The Candlewake's hunt for land: what was measured before it was removed
@@ -117,6 +120,17 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
   here. "Off" on 60 medium lands gives 27 / 21 / 10, against 29 / 18 / 11 on the play branch's 60: no visible change.
 - `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone; 8 Noonfork games were identical before and after.
 - New bench tools: `tools/autoplay/job_trace.gd` with `job_report.py` (what each army was ordered to do) and `pile_report.py`.
+
+## One host for the Candlewake (off; being measured)
+
+From turn 15 in games of three: one host, one second band and the capital's garrison; everyone else goes to the host, bands standing together merge,
+forts are not garrisoned for their own sake, and the host marches at the nearest rival province it can take. `AIWick.host_from`, 0 as the branch
+stands; the bench turns it on with `ASCENDANT_HOSTFROM=15`.
+
+- The merging was already written, but only plays with one rival left. On 9 December it was tried together with pressing the win in games
+  of three, and handed them to the third side (60 games on Noonfork). This arm leaves the pressing out.
+- **It does what it says** (5 medium games, so no word on winning): armies on turns 15 to 22 go from 11.8 to 6.8, the biggest from 11 to 23 units, and
+  most units now have a leader (59%, from 39%). It has a target it beats on about 7 turns in 10.
 
 ## Still open
 
