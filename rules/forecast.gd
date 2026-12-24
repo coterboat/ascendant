@@ -2030,7 +2030,7 @@ static func odds_tight(odds: Dictionary) -> String:
 	if cost.is_empty():
 		return odds_short(odds)
 	var fell := int(odds.cost.fell)
-	var tight := "none fall" if fell == 0 else "~%d of %d fall" % [fell, int(odds.cost.fighters)]
+	var tight := cost if fell == 0 and int(odds.cost.get("most", 0)) > 0 else "none fall" if fell == 0 else "~%d of %d fall" % [fell, int(odds.cost.fighters)]
 	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), tight]
 
 

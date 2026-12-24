@@ -899,18 +899,15 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 	var dmg := SiegeRules.siege_damage_at(state, p.id)
 	var turn := state.current_turn + 1
 	var end := SiegeRules.breach_turn(p.walls, int(dmg.total), turn)
-	var text := "The %s besiege %s, your capital: %s. Its walls (%d) reach 0 %s, %s." % [who, p.name, force, p.walls,
-		TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]
-	var odds := []
-	var storm := FortView.odds_text(fc.get("storm_odds", {}))
-	if not storm.is_empty():
-		odds.append("if they storm this turn, holding: %s" % storm)
-	var sally := FortView.odds_text(fc.get("sally_odds", {}))
-	if not sally.is_empty():
-		odds.append("sallying out: %s" % sally)
-	if not odds.is_empty():
-		text += " Your odds: %s." % "; ".join(odds)
-	text += " Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake]
+	# Players, round 1 (Crown, t15): the best warning in the game was one block of about 90 words. A line a fact; the fort panel has the sums.
+	var lines := PackedStringArray(["The %s besiege %s, your capital: %s." % [who, p.name, force],
+		"Its walls (%d) reach 0 %s, %s." % [p.walls, TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]])
+	for row in [["If they storm this turn", fc.get("storm_odds", {})], ["If you sally out", fc.get("sally_odds", {})]]:
+		var odds: Dictionary = row[1]
+		if bool(odds.get("ok", false)) and odds.has("label"):
+			lines.append("%s: %s." % [row[0], Forecast.odds_tight(odds)])
+	lines.append("Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake])
+	var text := "\n".join(lines)
 	return {"title": "Danger at %s: besieged" % p.name, "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
 
 
