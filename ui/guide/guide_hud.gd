@@ -260,7 +260,9 @@ func _busy() -> bool:
 	if game.herald_hud != null and game.herald_hud.is_up():
 		return true
 	var top := game._top_overlay()
-	return top != null and (game.research_hud == null or top != game.research_hud.panel)
+	if top == null:
+		return game.map.ui_cancel.is_open("modal")  # the map's own windows: the Rulers panel, the cast dialog
+	return (game.research_hud == null or top != game.research_hud.panel)
 
 
 ## {"rect", "round"} of a thing on the screen now, or {} when it isn't there.

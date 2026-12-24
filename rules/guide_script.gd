@@ -115,6 +115,8 @@ func words(s: Dictionary, facts: Dictionary, key: String = "say") -> String:
 
 ## The idle line's key in FirstGameData.IDLE: money lying idle first, then a leader for a crowd, then the march, then the seal.
 func idle(facts: Dictionary) -> String:
+	if _storm_ordered(facts):
+		return "ordered"
 	if settled("guard") and _owns(facts, capital(facts)) and not guarded(facts) and _gold(facts) >= 8:
 		return "empty"
 	if _nearest(facts) == 0 and _board(facts).find_province(enemy_capital(facts)).walls <= 0:
@@ -228,6 +230,14 @@ func points(id: String, facts: Dictionary) -> Array:
 			if second == null:
 				return []
 			return _march_points(facts, first_target(facts), "target") if picked != null and picked.id == second.id else _army_point(second)
+		"ruler":
+			var king := _ruler(facts)
+			if king == null:
+				return []
+			if picked == null or picked.id != king.id:
+				return [["army", king.id, "ruler"]]
+			var way := ["province", next_hop(facts, king.location, enemy_capital(facts)), "target"]
+			return [way] if bool(facts.get("marching", false)) else [["card", "MarchButton", "march"], way]
 		"vigil":
 			var lord := _ruler(facts)
 			if lord == null:
@@ -631,6 +641,10 @@ static func _army_at(facts: Dictionary, pid: String) -> Army:
 	return null
 
 
+static func _storm_ordered(facts: Dictionary) -> bool:
+	return _orders(facts).any(func(o): return o is SiegeOrder and o.is_storm())
+
+
 static func _marching_out(facts: Dictionary, army_id: String) -> bool:
 	return _orders(facts).any(func(o): return o is MoveOrder and o.army_id == army_id)
 
@@ -654,6 +668,9 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 			var lord := _ruler(facts)
 			return lord != null and not _host_goes(facts).is_empty() and not _marching_out(facts, lord.id) \
 				and _board(facts).find_province(lord.location).neighbors.has(_host_goes(facts))
+		"ruler":
+			var king := _ruler(facts)
+			return king != null and not _marching_out(facts, king.id) and steps_to(facts, king.location, enemy_capital(facts)) > maxi(1, _nearest(facts))
 		"feed":
 			return _nearest(facts) >= 1 and String(own_battle(facts).get("numbers", {}).get("winner", "")) == String(facts.fid)
 		"burn":
@@ -673,7 +690,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"siege":
 			return _nearest(facts) == 1
 		"win":
-			return ready_to_storm(facts)
+			return not _storm_ordered(facts) and ready_to_storm(facts)
 		"split":
 			return over_army(facts) != null
 		"merge":
@@ -697,7 +714,7 @@ func _is_done(id: String, facts: Dictionary) -> bool:
 			return orders.any(func(o): return o is MoveOrder)
 		"pair":
 			return orders.filter(func(o): return o is MoveOrder).size() > 1
-		"vigil":
+		"vigil", "ruler":
 			var lord := _ruler(facts)
 			return lord != null and orders.any(func(o): return o is MoveOrder and o.army_id == lord.id)
 		"feed", "burn":

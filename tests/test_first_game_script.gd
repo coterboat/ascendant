@@ -144,7 +144,7 @@ func test_each_step_of_the_first_game_completes_on_its_action() -> void:
 func test_the_siege_and_the_win_tick() -> void:
 	var s := _start("crown")
 	var g := GuideScript.new("crown")
-	for id in ["read", "march", "seal", "result", "recruit", "hire", "research", "queue", "rest", "split", "merge", "gather", "guard"]:
+	for id in ["read", "march", "seal", "result", "recruit", "hire", "research", "queue", "rest", "split", "merge", "gather", "guard", "ruler"]:
 		g.skip(id)
 	var state := s.state()
 	state.find_province("oldwatch").owner = "kingdom"
