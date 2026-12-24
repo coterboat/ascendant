@@ -145,10 +145,13 @@ func test_a_storm_says_what_their_relief_would_make_of_it() -> void:
 	_root().add_child(map)
 	map.set_state(s, CLANS)
 	assert_eq(map.orders.set_storm("stonegate", true), "")
-	assert_true(OrderGlance.line(map.orders, 0).ends_with("likely loss if the Crown's army (~14) comes"), OrderGlance.line(map.orders, 0))
+	assert_true(OrderGlance.line(map.orders, 0).ends_with("risky: 24/24 alone, likely loss if the Crown's army (~14) comes"), "the comforting half never leads: %s" % OrderGlance.line(map.orders, 0))
 	map.select_army("beasts-4")
 	var line := map.details.find_child("StormOddsLine", true, false) as Label
-	assert_true(line != null and line.text.contains(". Likely loss if"), line.text if line != null else "no line")
+	assert_true(line != null and line.text.begins_with("Storm ordered · risky: 24/24 alone, likely loss if"), line.text if line != null else "no line")
+	var danger := map.details.find_children("*", "Label", true, false).filter(func(l): return String(l.text).begins_with("Danger"))
+	assert_true(danger.is_empty() or String(danger[0].text).contains("as you storm it. Your odds then: likely loss"), "one verdict for one battle: %s" % (danger[0].text if not danger.is_empty() else ""))
+	assert_false(danger.is_empty(), "fixture: the card warns of them")
 	map.free()
 	# with nobody next door, or a relief that changes nothing, the line is the storm's alone
 	s.armies = s.armies.filter(func(a): return a.id != "kingdom-3")
@@ -347,3 +350,64 @@ func test_a_red_order_says_why() -> void:
 	assert_eq(c.queue_move("kingdom-1", "westwatch"), "")
 	assert_true(OrderGlance.risky(c, 0), "fixture: it is drawn red")
 	assert_true(OrderGlance.verdict(c, 0).contains("if rivals come"), OrderGlance.line(c, 0))
+
+
+## "LOST A WHOLE TURN": End turn went through with no order given and no question asked.
+func test_a_turn_with_no_orders_asks_once() -> void:
+	var game := load("res://ui/game_screen.tscn").instantiate() as GameScreen
+	game.autosave_enabled = false
+	_root().add_child(game)
+	game.start_game({"players": [CROWN, CLANS], "seed": 5, "ai": {CLANS: "normal"}})
+	GameSettings.reset_hint(GameScreen.EMPTY_TURN_HINT)
+	GameScreen.asks_empty_turn = true
+	game.plan_hud.set_review("never")
+	var turn := game.session.turn_number()
+	game.end_turn_button.pressed.emit()
+	assert_true(game.empty_turn_overlay.visible and game.session.turn_number() == turn, "it asks, and nothing has happened")
+	game._answer_empty_turn(false)
+	assert_false(game.empty_turn_overlay.visible)
+	assert_eq(game.session.turn_number(), turn, "back to the turn")
+	assert_eq(game.map.queue_move("kingdom-1", "westwatch"), "")
+	assert_false(game.ask_empty_turn(), "with an order there is nothing to ask")
+	game.map.orders.cancel(0)
+	assert_true(game.ask_empty_turn())
+	game.empty_turn_never.button_pressed = true
+	game._answer_empty_turn(false)
+	assert_false(game.ask_empty_turn(), "don't ask again")
+	GameSettings.reset_hint(GameScreen.EMPTY_TURN_HINT)
+	GameScreen.asks_empty_turn = false
+	game.free()
+
+
+## "Up to six popups at the start of a turn": two, the most important, and the last says how many the Chronicle has.
+func test_a_turns_announcements_are_few_and_the_rest_are_in_the_chronicle() -> void:
+	var panel := HeraldPanel.new()
+	_root().add_child(panel)
+	panel.present([{"title": "A", "id": "a"}, {"title": "B", "id": "b"}], 3)
+	assert_eq(panel.count_label.text, "1 of 2")
+	panel.advance()
+	panel._show_current()
+	assert_eq(panel.count_label.text, "2 of 2 · 3 more in the Chronicle")
+	panel.free()
+	assert_true(HeraldHud.MOST <= 3)
+
+
+## Players, round 3 (Candlewake): the map stayed as small as it was beside the open Chronicle, all turn. It waits for a quiet moment, then fits.
+func test_the_map_fits_the_room_again_once_the_pointer_is_quiet() -> void:
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(GameState.new(5), CROWN)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	b.set_fit_rect(Rect2(400, 100, 400, 600))
+	var narrow: Dictionary = b.goal.duplicate()
+	b.set_fit_rect(Rect2(400, 100, 780, 600))
+	assert_eq(b.goal, narrow, "not at once: a click may be on its way")
+	b._watch_refit(Board3D.REFIT_AFTER * 0.5)
+	assert_eq(b.goal, narrow)
+	b._watch_refit(Board3D.REFIT_AFTER)
+	assert_true(b.goal != narrow, "then it uses the room")
+	map.free()

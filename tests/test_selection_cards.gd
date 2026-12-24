@@ -957,7 +957,7 @@ func test_a_besiegers_storm_now_orders_the_storm_with_its_odds_in_view() -> void
 	assert_eq((tick as Button).text, "Storm now", "the same words as the march card's")
 	var line := _node(map.details, "StormOddsLine") as Label
 	assert_true(line != null and map.cards.pinned.is_ancestor_of(line), "its odds line is pinned under the row")
-	var odds := FortView.odds_text(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()).get("storm_odds", {}))
+	var odds := Forecast.storm_glance(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()))  # their relief's risk first
 	assert_false(odds.is_empty(), "there are storm odds to show")
 	assert_true(line.text.contains(odds), "the line shows them in the one format: %s" % line.text)
 	assert_true(line.text.begins_with("Storm now: ") and not line.text.contains("\n"), "one line (playtest note 5): %s" % line.text)

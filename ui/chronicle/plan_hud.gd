@@ -64,6 +64,8 @@ func seal() -> String:
 	if review_on() and _looking():
 		open_plan()
 		return ""
+	if _looking() and game.ask_empty_turn():
+		return ""
 	return game.end_turn()
 
 

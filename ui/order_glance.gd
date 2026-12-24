@@ -55,9 +55,8 @@ static func line(c: OrdersController, index: int) -> String:
 		return "%s · %s" % [label, whose]
 	if o is SiegeOrder and o.is_storm():  # players, round 1 (Clans, t13): "each with its forecast", and the order that won the game had none
 		var siege := FortView.siege_forecast(c.view_state(), c.faction_id, String(o.province), list)
-		var won: Dictionary = siege.get("storm_odds", {})
-		var relief := String(siege.get("relief_short", ""))
-		return "%s%s%s" % [label, " · %s" % Forecast.odds_tight(won) if bool(won.get("ok", false)) and won.has("label") else "", "" if relief.is_empty() else ", %s" % relief]
+		var glance := Forecast.storm_glance(siege)
+		return label if glance.is_empty() else "%s · %s" % [label, glance]
 	if o is SiegeOrder and o.is_sally():  # players, round 1 (Crown, t15): three lines that all read "Sally Crownkeep"
 		var out: Dictionary = FortView.siege_forecast(c.view_state(), c.faction_id, String(m.get("place", "")), list).get("sally_odds", {})
 		return "%s · %s%s" % [label, TurnReportText.army_name(c.view_state(), o.army_id, c.faction_id), " · %s" % Forecast.odds_tight(out) if bool(out.get("ok", false)) and out.has("label") else ""]

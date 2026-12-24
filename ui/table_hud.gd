@@ -501,7 +501,18 @@ func _arrange_with_guide(vp: Vector2, pieces_now: Dictionary) -> Dictionary:
 	if not squeezed:
 		return result
 	pieces_now["guide"] = _wanted_size("guide", guide, vp)
-	return TableLayout.arrange(vp, pieces_now, chronicle_open)
+	result = TableLayout.arrange(vp, pieces_now, chronicle_open)
+	if pieces_now.has("notice") and not (result.overflow as Array).is_empty():
+		# Players, round 3 (Candlewake, Large size, turn 1): the notice, the guide and the capital's card had no room together, and the guide lay
+		# over the card's title and buttons. The guide steps aside until the notice is closed.
+		var size_now: Vector2 = pieces_now["guide"]
+		pieces_now.erase("guide")
+		result = TableLayout.arrange(vp, pieces_now, chronicle_open)
+		result.rects["guide"] = Rect2(ASIDE, size_now)
+	return result
+
+
+const ASIDE := Vector2(-4000, -4000)  ## where a piece that must wait stands: off the window, and back at the next layout with room
 
 
 func _shown(kind: String) -> Control:

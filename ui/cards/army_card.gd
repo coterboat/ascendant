@@ -565,9 +565,8 @@ func _add_storm_odds(pid: String) -> void:
 	else:
 		text = "Storm now: %s" % odds if not odds.is_empty() else "Not storming: the walls drop while you wait"
 		how = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
-	var relief := String(fc.get("relief_short", ""))
-	if not relief.is_empty():
-		text += ". %s." % RulerRules._cap(relief)  # one paragraph: playtest note 5
+	if not String(fc.get("relief_short", "")).is_empty():  # the risk first, and the storm's own numbers in the hover
+		text = "%s%s" % ["Storm ordered · " if on else "Storm now: ", Forecast.storm_glance(fc)]
 	var tip := TooltipText.plain("Storm now", how)
 	if not odds.is_empty():
 		tip += "\n\n" + TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds"))
@@ -646,6 +645,16 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 	var tip := ""
 	var codex := "battle_odds"
 	if not dangers.is_empty():
+		if String(dangers[0].get("kind", "")) == "relief" and orders.storm_index(a.location) >= 0:
+			# one verdict for one battle (the director, 12-24: "likely loss" on the banner beside "close" here): the storm's own, with them in it
+			var with_them: Dictionary = FortView.siege_forecast(map.board_state(), viewing_faction_id, a.location, orders.orders()).get("relief_storm_odds", {})
+			if bool(with_them.get("ok", false)) and with_them.has("label"):
+				dangers = dangers.duplicate()
+				dangers[0] = (dangers[0] as Dictionary).duplicate()
+				dangers[0]["text_short"] = "Danger: %s could relieve %s this turn as you storm it. Your odds then: %s." % [
+					String(dangers[0].get("who_short", dangers[0].who)), state.find_province(a.location).name, Forecast.odds_short(with_them)]
+				dangers[0]["text"] = dangers[0].text_short
+				dangers[0]["odds"] = with_them
 		text = String(dangers[0].get("text_short", dangers[0].text))  # ticket 07: one or two lines; the kinds are on the hover
 		if dangers.size() > 1:
 			text += " And %d more %s next to it." % [dangers.size() - 1, "rival" if dangers.size() == 2 else "rivals"]

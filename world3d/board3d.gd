@@ -1103,9 +1103,31 @@ func set_fit_rect(r: Rect2) -> void:
 		return
 	_compute_fit()
 	if grew:
+		_refit_in = REFIT_AFTER  # not under the pointer: once no button has been pressed for a moment (_watch_refit)
 		return
 	if zoom <= 0.001 and closeup.is_empty() and not _playing:
 		fit_whole(true)
+
+
+## Players, round 3 (Candlewake at the Large size, turns 1 and 2): "closing the battle leaves the map tiny, half of the screen empty sea". The
+## Chronicle opens by itself at a turn's start and the land kept that narrow framing for the whole turn. It glides to the wider area once
+## REFIT_AFTER seconds have passed without a press, so a click on its way lands where it was aimed; a map zoomed by hand is left alone.
+const REFIT_AFTER := 1.5
+var _refit_in := -1.0
+
+
+func _watch_refit(delta: float) -> void:
+	if _refit_in < 0.0:
+		return
+	if zoom > 0.001 or not closeup.is_empty() or _playing:
+		_refit_in = -1.0
+		return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_refit_in = REFIT_AFTER
+		return
+	_refit_in -= delta
+	if _refit_in < 0.0:
+		fit_whole()
 
 
 func _fit_area() -> Rect2:
@@ -1310,6 +1332,7 @@ func _process(delta: float) -> void:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
 	if not live:
 		return
+	_watch_refit(delta)
 	_watch_land()
 	_fit_viewport()
 	if overlay != null and (hover_id != "" or _playing):

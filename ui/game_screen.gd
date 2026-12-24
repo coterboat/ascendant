@@ -177,6 +177,8 @@ var error_overlay: Control
 var error_title: Label
 var error_label: Label
 var quit_overlay: Control
+var empty_turn_overlay: Control  # players, round 2: "End turn with no orders?" (ask_empty_turn)
+var empty_turn_never: CheckBox
 var opponent_box: HBoxContainer  # the opponent plaque (top right): each rival with its banner, name and tag (#35)
 var report_host := ReportHost.new()  # UX-1: the report lifecycle seam; this screen's modal report is its default presenter
 var help_overlay: Control  # the ? panel: every key and mouse binding
@@ -1506,6 +1508,49 @@ func _on_report_focus(province_id: String) -> void:
 	map.focus_province(province_id)
 
 
+## Players, round 2 (Clans, t7: "LOST A WHOLE TURN", a click on End turn with no order given and no question asked): the seal asks before it
+## ends a turn with no orders, until "Don't ask again" is ticked. True when the question is up and the turn waits.
+const EMPTY_TURN_HINT := "empty_turn"
+static var asks_empty_turn := true  ## tests/runner.gd turns it off: its games end many turns with no orders
+
+
+func ask_empty_turn() -> bool:
+	if not asks_empty_turn or session == null or session.phase() != GameSession.Phase.ORDERS or is_watching() or not session.current_orders().is_empty() \
+			or GameSettings.hint_seen(EMPTY_TURN_HINT):
+		return false
+	empty_turn_never.set_pressed_no_signal(false)
+	_raise(empty_turn_overlay)
+	return true
+
+
+func _build_empty_turn() -> void:
+	var o := _overlay("EmptyTurn", Vector2(620, 0))
+	empty_turn_overlay = o[0]
+	var title := _label("EmptyTurnTitle", 30, UiPalette.GILT)
+	title.text = "End the turn with no orders?"
+	o[1].add_child(title)
+	var text := _label("EmptyTurnText", 20, UiPalette.TEXT_PRIMARY)
+	text.text = "You have given none: your armies stay where they are and nobody is recruited."
+	o[1].add_child(text)
+	empty_turn_never = CheckBox.new()
+	empty_turn_never.name = "EmptyTurnNever"
+	empty_turn_never.text = "Don't ask again"
+	empty_turn_never.focus_mode = Control.FOCUS_NONE
+	empty_turn_never.tooltip_text = TooltipText.plain("Don't ask again", "End turn then ends a turn with no orders at once.")
+	o[1].add_child(empty_turn_never)
+	var row := _button_row(o[1])
+	_overlay_button(row, "BackToTurnButton", "Back to my turn", func(): _answer_empty_turn(false), "Nothing has happened yet.")
+	_overlay_button(row, "EndEmptyTurnButton", "End turn", func(): _answer_empty_turn(true), "End the turn as it is.")
+
+
+func _answer_empty_turn(go: bool) -> void:
+	empty_turn_overlay.visible = false
+	if empty_turn_never.button_pressed:
+		GameSettings.mark_hint_seen(EMPTY_TURN_HINT)
+	if go:
+		end_turn()
+
+
 func _on_quit_requested() -> void:
 	if session == null or session.is_over() or session.phase() == GameSession.Phase.INVALID:
 		_go_to_title()
@@ -1803,6 +1848,7 @@ func _close_overlays() -> void:
 	battle_viewer.visible = false
 	_set_battle_audio(false)
 	quit_overlay.visible = false
+	empty_turn_overlay.visible = false
 	menu_overlay.visible = false
 	save_overlay.visible = false
 	load_screen.visible = false
@@ -2677,6 +2723,7 @@ func _build_overlays() -> void:
 	_overlay_button(qrow, "KeepPlayingButton", "Keep playing", func(): quit_overlay.visible = false, "Go back to the game.")
 	_overlay_button(qrow, "ConfirmQuitButton", "Quit to title", _go_to_title, "Leave this game for the title screen. Continue on the title screen brings back the latest save.")
 
+	_build_empty_turn()
 	_build_menu()
 	_build_save_dialog()
 	_build_help()

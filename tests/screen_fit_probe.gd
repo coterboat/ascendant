@@ -52,6 +52,9 @@ func _screens() -> Array:
 		["victory_everything", _victory.bind(true, true)],
 		["victory_draw", _victory_draw],
 		["build", _build],
+		["build_spent_kingdom", _build_spent.bind("kingdom")],
+		["build_spent_beasts", _build_spent.bind("beasts")],
+		["build_spent_candlewake", _build_spent.bind("candlewake")],
 		["codex", _codex],
 		["settings", _settings],
 		["load", _load],
@@ -319,6 +322,21 @@ func _build_candlewake() -> Control:
 	b.begin(cfg)
 	if b.step == BuildScreen.Step.HANDOFF:
 		b.acknowledge()
+	return b
+
+
+## Players, round 3 (Clans, Large size): the build that spends every power, in a hotseat game with every system on: each mandate left says
+## "Needs 4 power; 0 left.", and the columns pushed Lock in build off the window.
+func _build_spent(fid: String) -> Control:
+	var b := load(BuildScreen.SCENE).instantiate() as BuildScreen
+	var cfg := {"players": [fid, "beasts" if fid != "beasts" else "candlewake"], "seed": 4242}
+	cfg.merge(NewGameScreen.default_systems())
+	b.begin(cfg)
+	if b.step == BuildScreen.Step.HANDOFF:
+		b.acknowledge()
+	for p in RulerRules.presets_for(fid):
+		if String(p.style) == "spend":
+			b.apply_preset(String(p.id))
 	return b
 
 

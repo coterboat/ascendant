@@ -1262,6 +1262,19 @@ static func relief_short(state: GameState, storm: Dictionary, with_relief: Dicti
 		"comes" if ids.size() == 1 else "come"]
 
 
+## A storm's odds for a glance, and what their relief would make of them: "likely win 24/24 · none fall", or, where an army of theirs next door
+## makes it worse, that first: "risky: 24/24 alone, likely loss if the Clans' army (~14) comes" (the director, 12-24: the big label is never the
+## comforting half). `fc` is siege()'s with its odds. "" where there are none.
+static func storm_glance(fc: Dictionary) -> String:
+	var storm: Dictionary = fc.get("storm_odds", {})
+	if not bool(storm.get("ok", false)) or not storm.has("label"):
+		return ""
+	var relief := String(fc.get("relief_short", ""))
+	if relief.is_empty():
+		return odds_tight(storm)
+	return "risky: %d/%d alone, %s" % [int(storm.wins), int(storm.get("samples", AutoBattleResolver.ODDS_SAMPLES)), relief]
+
+
 ## The garrison's odds lines (§9.2): if they storm, sallying now, and relief with a sally.
 static func _garrison_odds(state: GameState, fid: String, p: Province, out: Dictionary) -> void:
 	var besieger := String(out.besieger)
@@ -2441,8 +2454,8 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 				odds, stake]
 		"relief":
 			if short:
-				return "Danger: %s could relieve %s this turn and fight your besiegers in the open. Your odds: %s." % [who, p.name, odds]
-			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
+				return "Danger: %s could relieve %s this turn and fight your besiegers in the open. If you wait, your odds: %s." % [who, p.name, odds]
+			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. If you wait, your odds: %s." % [
 				who, p.name, odds]
 	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
 	if DefenseRules.in_play(state) and not state.armies.any(func(a): return a.owner == viewer and a.location == p.id):

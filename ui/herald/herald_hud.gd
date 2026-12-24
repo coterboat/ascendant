@@ -41,6 +41,9 @@ func viewer() -> String:
 
 
 ## Whether the panels tell news of event type `type` now (Herald.covers): the game screen then leaves its own notice of it down.
+const MOST := 2  ## the announcements a turn's start shows
+
+
 func covers(type: String) -> bool:
 	return not viewer().is_empty() and Herald.covers(mode(), type)
 
@@ -88,7 +91,14 @@ func announce() -> Array:
 		return []
 	_ensure_panel()
 	_seat = viewer()
-	panel.present(items)
+	# Players, round 2 (all three: "up to six popups at the start of a turn"): the most important few (Herald.build ranks them), and the rest
+	# are told in the Chronicle, where each has its card.
+	var rest := items.slice(MOST)
+	items = items.slice(0, MOST)
+	for it in rest:
+		_told[_key(_seat)] = _told.get(_key(_seat), {})
+		_told[_key(_seat)][String(it.get("id", ""))] = true
+	panel.present(items, rest.size())
 	return items
 
 

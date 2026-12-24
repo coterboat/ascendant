@@ -1205,7 +1205,7 @@ func _computer_short() -> String:
 
 
 ## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain." CW-7: the capital as
-## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil (at Fangridge), ...", then the
+## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil, ...", then the
 ## faction's own rule and the preview line when it has them. Units poured only on marked land (the candlebeasts) are named
 ## after the rest.
 func _faction_summary(f: Faction, players: Array = []) -> String:
@@ -1230,16 +1230,11 @@ func _faction_summary(f: Faction, players: Array = []) -> String:
 	return text
 
 
-## "Crownkeep", or for a faction that names the capital it takes, "the Long Vigil (at Fangridge)" (CW-7).
+## "Crownkeep", or "the Long Vigil" for a faction that names the capital it takes (CW-7). It added "(at Fangridge)", a name that is nowhere in
+## the game that follows (players, round 3, Candlewake: "Both at Crownkeep?").
 static func _capital_phrase(fid: String, players: Array, on_map: String = "") -> String:
-	var seating := players if players.has(fid) else [fid]
-	var shown := FactionData.capital_shown(fid, seating, on_map)
-	var ground := FactionData.capital_ground(fid, seating, on_map)
-	if shown.is_empty():
-		return "unknown"
-	if ground.is_empty() or ground == shown:
-		return shown
-	return "%s (at %s)" % [shown, ground]
+	var shown := FactionData.capital_shown(fid, players if players.has(fid) else [fid], on_map)
+	return shown if not shown.is_empty() else "unknown"
 
 
 ## CW-7: how a faction without a capital of its own gets one: "The Candlewake take whichever capital their rival leaves
@@ -1733,7 +1728,7 @@ func _build() -> void:
 		ending_picker.add_item(String(RiteData.ENDING_NAMES[id]))
 		ending_picker.get_popup().set_item_tooltip(ending_picker.item_count - 1, TooltipText.wrap_text(String(RiteData.ENDING_HELP[id])))
 	ending_picker.select(RiteData.ENDINGS.find(RiteData.DEFAULT))
-	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "%s %s" % [RiteData.ENDING_HELP[RiteData.ASCENSION], "Needs Rulers."]), RiteRules.CODEX)
+	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "Land: the last faction standing wins, or in a game of three whoever holds two thirds of the land. Ascension: %s Needs Rulers." % String(RiteData.ENDING_HELP[RiteData.ASCENSION]).to_lower().left(1) + String(RiteData.ENDING_HELP[RiteData.ASCENSION]).substr(1)), RiteRules.CODEX)
 	ending_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(ending_picker, RiteRules.CODEX, codex_requested.emit)
 	rules_box.add_child(ending_picker)

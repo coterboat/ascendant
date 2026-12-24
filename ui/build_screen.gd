@@ -995,6 +995,10 @@ func _build_body() -> void:
 	header_label.tooltip_text = TooltipText.plain(CodexLink.title("build_screen"), RulesCodex.text("build_screen"))
 	header_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	CodexLink.attach(header_label, "build_screen", open_codex)
+	header_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_label.size_flags_stretch_ratio = 2.2
+	header_label.custom_minimum_size = Vector2(420, 0)
 	head.add_child(header_label)
 	intro_label = _label("IntroLabel", "", BODY_SIZE, UiPalette.TEXT_SECONDARY, true)
 	intro_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1156,6 +1160,9 @@ func _ruler_card(rid: String) -> Control:
 	_rule(ability_name, RulerRules.ability_name(rid), TooltipText.plain(CodexLink.title(akey), RulesCodex.text(akey)), akey)
 	ability.add_child(ability_name)
 	var ability_value := _label("Ability_%s" % rid, "", SMALL_SIZE + 1, UiPalette.TEXT_PRIMARY)
+	ability_value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ability_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ability_value.custom_minimum_size = Vector2(120, 0)
 	ability.add_child(ability_value)
 	var succession := _label("Succession_%s" % rid, "", SMALL_SIZE, UiPalette.TEXT_SECONDARY, true)
 	box.add_child(succession)
@@ -1232,8 +1239,9 @@ func _mandate_row(mid: String, fname: String) -> Control:
 	row.name = "Mandate_%s" % mid
 	row.add_theme_constant_override("separation", 0)
 	mandate_rows[mid] = row
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
+	var top := HFlowContainer.new()  # players, round 3 (Large size): in one line it pushed Lock in build off the window; what doesn't fit goes under
+	top.add_theme_constant_override("h_separation", 8)
+	top.add_theme_constant_override("v_separation", 0)
 	row.add_child(top)
 	var icon := SpellIcons.rect(mid, 22)  # UI-ICONS (#233): the blood mandate wears its icon from the spell set
 	if icon != null:
@@ -1272,6 +1280,10 @@ func _mandate_row(mid: String, fname: String) -> Control:
 	reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	reason.visible = false
+	# Players, round 3 (Clans, Large size): every power spent, five of these "Needs 4 power; 0 left." made the column so wide that Lock in build
+	# stood off the window: "Would have been stuck." It takes a second line instead.
+	reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reason.custom_minimum_size = Vector2(84, 0)
 	top.add_child(reason)
 	mandate_reasons[mid] = reason
 	var effect := _label("Effect_%s" % mid, "", SMALL_SIZE, UiPalette.TEXT_SECONDARY, true)

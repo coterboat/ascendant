@@ -230,7 +230,6 @@ const STORM_NO := "No storm this turn"
 var _storm_toggles := {}  ## province id -> Button
 var _storm_sig := ""
 var _storm_jobs: Array = []  ## province ids whose toggle still waits for its odds
-var _storm_relief := {}  ## the same key -> "likely loss if the Clans' army (~10) comes", "" where their relief changes nothing
 var _storm_odds := {}  ## "province|orders" -> the odds words, kept for the turn
 
 
@@ -349,9 +348,10 @@ func _fill_storm_toggle(pid: String) -> void:
 		b.text = "%s\n%s" % [STORM_NO, walls]
 		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
 	else:
-		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty()))
-		var relief := String(_storm_relief.get(_storm_key(pid), ""))
-		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance] + ("" if relief.is_empty() else "\n" + RulerRules._cap(relief))
+		# their relief changes it: the risk on the first line under the title, the rest under it
+		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty())) if not odds.begins_with("risky") \
+			else "%s\n%s · %s" % [RulerRules._cap(odds), who, walls]
+		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance]
 		var what := "On: %s storm %s's walls when the turn ends. Click to wait instead." % [who, p.name] if on \
 			else "Off: your armies besiege %s and its walls drop each turn. Click, and %s storm it when this turn ends." % [p.name, who]
 		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
@@ -373,9 +373,7 @@ func work_one_storm() -> bool:
 	if map == null or map.orders == null or not _storm_toggles.has(pid):
 		return true
 	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
-	var odds: Dictionary = fc.get("storm_odds", {})
-	_storm_odds[_storm_key(pid)] = Forecast.odds_tight(odds) if bool(odds.get("ok", false)) and odds.has("label") else ""
-	_storm_relief[_storm_key(pid)] = String(fc.get("relief_short", ""))
+	_storm_odds[_storm_key(pid)] = Forecast.storm_glance(fc)
 	_fill_storm_toggle(pid)
 	_dirty = true
 	return true

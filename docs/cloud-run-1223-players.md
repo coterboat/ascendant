@@ -26,11 +26,9 @@ Questions only you can answer. Each has the player's words and a picture (all in
 
 7. **In a game of three the rivals run away early**: 7 to 9 provinces by turns 4 to 6 against the player's 3 or 4 (Crown and Candlewake). And the
    Clans' player thinks Sworn Vassals (a free province a turn) is "overpowered with the 2/3 land win".
-8. **A turn with no orders ends without a question** once the review is set to "Never" (Clans, one of their three things not to release it with).
-   The button no longer moves, so the slip that cost them turn 7 can't happen the same way. My suggestion: ask once when there are no orders at all.
-9. **A land win while far weaker**: 52 fighters against 111, no capital fallen. "Slightly odd." Picture: `r2_clans_end.jpg`. Is that the game you want?
-10. **Siege engines stay behind unless you add them by hand**, and the setting went back to 0 (Crown, turns 17 to 21). Should they march by default?
-11. **The count on a plate says nothing of strength**: "≈5 Clans beat my 9." "The 7 must be giants." Both the Crown and the Candlewake said so. A
+8. **A land win while far weaker**: 52 fighters against 111, no capital fallen. "Slightly odd." Picture: `r2_clans_end.jpg`. Is that the game you want?
+9. **Siege engines stay behind unless you add them by hand**, and the setting went back to 0 (Crown, turns 17 to 21). Should they march by default?
+10. **The count on a plate says nothing of strength**: "≈5 Clans beat my 9." "The 7 must be giants." Both the Crown and the Candlewake said so. A
    strength figure on the plate, or bigger figures for bigger units?
 
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
@@ -155,3 +153,22 @@ passed there, the Codex list's ink, was rewritten.)
 | the news's numbers alone on a blank sea while a loaded map is still being made | seen by me | they wait for the map |
 | a click on the news's list where "End turn" had moved ended a turn with no orders ("LOST A WHOLE TURN") | Clans | "End turn" never moves: it keeps its corner and the open Chronicle ends above it |
 | provinces that touch on the generated land but don't border | Clans | peaks are drawn along every such border, and the refusal says "a ridge lies between, no way across" |
+
+### Round 3: hotseat for two, and the Large interface (125%), on 516476c6
+
+Three games: the Crown and the Clans at one computer; the Clans and the Candlewake at one computer, at 125%; the Candlewake against the computer,
+at 125%. (Still being played; how they ended goes here.)
+
+**Faults fixed so far** (tests in `tests/test_players_round2.gd` and `tests/test_screens_fit.gd`)
+
+| what they met | who | now |
+|---|---|---|
+| **with every power spent, "Lock in build" stood off the window: "Would have been stuck"** (`r3_clans_no_lock_in.jpg`) | Clans, 125% | the long lines wrap; a live check at 1280 x 720 for all three factions, which fails for all three on the older build |
+| the first-game guide lay over the capital's card | Candlewake, Clans, 125% | the guide steps aside until the notice above is closed |
+| the map stayed tiny after the Chronicle or a battle closed | Candlewake | it glides back to the room it has, once no button was pressed for a moment |
+| "Ending: land", and a hover that explains only the Ascension | Crown, Candlewake | both are explained |
+| "the Long Vigil (at Crownkeep)" | Candlewake | the capital's own name |
+
+**The director's four, from round 2:** a storm with a relief army in reach leads with the risk ("risky: 24/24 alone, likely loss if the Clans'
+army (~14) comes") and the danger line gives the same verdict; End turn asks once before a turn with no orders ("Don't ask again"); at most two
+announcements at a turn's start, the rest in the Chronicle; the notice waits for them.
