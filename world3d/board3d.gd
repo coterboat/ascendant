@@ -1465,6 +1465,12 @@ func _gui_input(event: InputEvent) -> void:
 				stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
+		elif CodexLink.is_open_click(mb) and not march_tip(_province_under(mb.position)).is_empty():
+			# "Like every strategy game" (players of rounds 1 and 2, and two of the first-game lane's): with an army picked, a right-click on another
+			# province marches there. It opened the Codex over the whole screen. Everywhere else it still does.
+			stop_glide()
+			map.select_province(_province_under(mb.position))
+			accept_event()
 		elif CodexLink.is_open_click(mb):
 			var key := codex_key_at(mb.position)
 			if not key.is_empty() and map != null:
@@ -1583,15 +1589,35 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var on_plate := plate_province_at(at_position)
 	var aid := army_at(at_position) if on_plate.is_empty() else ""
 	if not aid.is_empty():
-		return overlay.army_tooltip(aid)
+		var there: Army = map.board_army(aid)
+		var marching := march_tip(there.location) if there != null else ""
+		return marching if not marching.is_empty() else overlay.army_tooltip(aid)
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
-	if map.move_armed() and map.hover_panel != null and map.hover_panel.visible:
-		# Players, round 1 (all three): choosing where to march, the hover box covered the provinces to choose from. The forecast is in the
-		# card; the box says only what the place is (its first two paragraphs).
-		return "\n".join(overlay.province_tooltip(pid).split("\n\n").slice(0, 2)).replace("Click for its card; double-click to glide there.", "").strip_edges()
+	var marching := march_tip(pid)
+	if not marching.is_empty():
+		return marching
 	return BoardOverlay.without_marks(overlay.province_tooltip(pid))  # newcomer round 17: it hid the neighbours; the plate and the "?" keep the marks
+
+
+func _province_under(local: Vector2) -> String:
+	var on_plate := plate_province_at(local)
+	return on_plate if not on_plate.is_empty() else province_at(local)
+
+
+## While a march waits for its province and `pid` could be it: two short lines, what the place is and what a click does; "" otherwise.
+## Players of three rounds, and the first-game lane's six: the hover box covered the provinces to choose from, and over an army it said
+## "Click to select this army" where a click orders the march. The forecast is in the army's card.
+func march_tip(pid: String) -> String:
+	if map == null or map.state == null or not map.has_method("move_armed") or not map.move_armed() or map.state.find_province(pid) == null:
+		return ""
+	var mover: Army = map.board_army(map.selected_army_id)
+	if mover == null or mover.owner != map.viewing_faction_id or mover.location == pid:
+		return ""
+	var place: String = overlay.province_tooltip(pid).split("\n\n")[0]
+	var can := bool(map.orders.move_forecast(mover.id, pid).get("ok", false)) if map.orders != null else false
+	return "%s\n%s" % [place, "Click to march here (its forecast is in the army's card)." if can else "This army can't reach it this turn."]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

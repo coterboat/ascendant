@@ -448,5 +448,5 @@ func _add_army_row(a: Army, armies: int = 1) -> void:
 	var row := ArmyRow.make(map, a)
 	armies_box.add_child(row)
 	if armies > 1:
-		var more := add_text("in %d armies" % armies, "", UiPalette.TEXT_SECONDARY, armies_box)
+		var more := add_text("in %d armies" % armies, TooltipText.plain("One sight, %d armies" % armies, "You glimpse them together: the number is all their fighters, not each army's."), UiPalette.TEXT_SECONDARY, armies_box)
 		more.add_theme_font_size_override("font_size", 14)

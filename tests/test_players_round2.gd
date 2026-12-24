@@ -93,3 +93,35 @@ func test_the_hire_heading_says_why_the_price_rose() -> void:
 	var said := String((map.cards.find_child("HireHeading", true, false) as Label).text)
 	assert_eq(said.contains("gold more"), OfficerRules.surcharge(s, CROWN) > 0, said)
 	map.free()
+
+
+## A right-click marches, as in every strategy game, when an army is picked; and the hover over the land is then two short lines.
+func test_a_right_click_orders_the_picked_armys_march() -> void:
+	var s := GameState.new(5)
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CROWN)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	assert_eq(b.march_tip("westwatch"), "", "nothing picked: the usual hover")
+	map.select_army("kingdom-1")
+	var tip := b.march_tip("westwatch")
+	assert_true(tip.contains("Click to march here") and tip.split("\n").size() <= 3, tip)
+	assert_true(b.march_tip("fangridge").contains("can't reach"), b.march_tip("fangridge"))
+	assert_eq(b.march_tip("crownkeep"), "", "its own province: the usual hover")
+	var at := Vector2(-1, -1)
+	for y in range(20, 830, 12):
+		for x in range(20, 1190, 12):
+			if at.x < 0 and b._province_under(Vector2(x, y)) == "westwatch":
+				at = Vector2(x, y)
+	assert_true(at.x > 0, "fixture: Westwatch is on the board")
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_RIGHT
+	e.pressed = true
+	e.position = at
+	b._gui_input(e)
+	assert_eq(map.orders.march_target("kingdom-1"), "westwatch")
+	map.free()

@@ -780,6 +780,17 @@ func _marks_row(pl: Dictionary) -> HBoxContainer:
 
 ## The plate that is a province's: a column of labels that carries the province's tooltip and codex link itself (so every plate
 ## says its sight and its facts on hover, and by keyboard focus in the focus tip), and draws a ring while it has the focus.
+## An army's plate: while a march waits for its province its hover is the short one (Board3D.march_tip), else its own.
+class _ArmyPlate extends PanelContainer:
+	var overlay: Control = null
+	var province_id := ""
+
+	func _get_tooltip(_at_position: Vector2) -> String:
+		if overlay == null or overlay.board == null or not overlay.board.has_method("march_tip") or String(overlay.board.march_tip(province_id)).is_empty():
+			return tooltip_text
+		return "%s\nA click here picks this army; click the land beside it to march there." % tooltip_text.split("\n\n")[0]
+
+
 class _Plate extends VBoxContainer:
 	var overlay: Control = null ## the BoardOverlay
 	var province_id := ""
@@ -1295,7 +1306,9 @@ func _build_army_plates() -> void:
 		var seat: int = UiPalette.seat_index(st, a.owner, seats)
 		var col: Color = UiPalette.seat_color(seat)
 		var selected: bool = a.id == map.selected_army_id
-		var pc := PanelContainer.new()
+		var pc := _ArmyPlate.new()
+		pc.overlay = self
+		pc.province_id = a.location
 		pc.name = "ArmyPlate_%s" % a.id.validate_node_name()
 		var sb := StyleBoxFlat.new()
 		var own: bool = is_own(a)
