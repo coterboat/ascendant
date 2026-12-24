@@ -52,6 +52,16 @@ func _scene_p1() -> void:
 	await _shot("storm")
 
 
+## Scene p5 (round 3, 125%): p1 at the Large interface, where the storm's banner ran under the Chronicle; then with the Armies panel open.
+func _scene_p5() -> void:
+	scale = 1.25
+	await _scene_p1()
+	game.chronicle_hud.close()
+	game.map.army_view.open()
+	await create_timer(4.0).timeout
+	await _shot("storm_armies")
+
+
 ## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
 func _scene_p2() -> void:
 	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})

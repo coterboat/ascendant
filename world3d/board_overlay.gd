@@ -357,10 +357,12 @@ func _fill_storm_toggle(pid: String) -> void:
 		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
 			what + " Every army of yours there or marching in takes part; one you order away keeps its march and is left out.")
 	CodexLink.attach(b, "storm", map.request_codex)
+	b.autowrap_mode = TextServer.AUTOWRAP_OFF
 	b.custom_minimum_size.x = 0.0
 	b.reset_size()
 	b.custom_minimum_size.x = b.size.x + 14.0  # a skin's border ate its last letter: "walls 3" at the edge (players, round 2)
 	b.reset_size()
+	b.set_meta("wide", b.size.x)
 
 
 ## Works out the odds of one waiting storm toggle (the fort's own siege forecast, FortView's, cached) and writes them on it. False
@@ -399,12 +401,23 @@ func _place_storm_toggles(taken: Array) -> void:
 			b.add_theme_font_size_override("font_size", px)
 			b.icon = UiIcons.icon("siege", px + 5)
 			b.reset_size()
+		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
+		if board.map.get("hud") != null and board.map.hud.has_method("piece_rect"):
+			var list: Rect2 = board.map.hud.piece_rect("armies")
+			if list.has_area() and list.position.x > free.position.x:
+				free.end.x = minf(free.end.x, list.position.x)  # it lay over the Armies panel's third row, and a click on it chose that row (players, round 3, Crown t10)
+		var wide := float(b.get_meta("wide", b.size.x))  # its width on one line per part (_fill_storm_toggle)
+		if b.autowrap_mode != TextServer.AUTOWRAP_OFF and wide <= free.size.x - 8.0:
+			_fill_storm_toggle(pid)  # the Chronicle or the list closed: it has the room again
+		elif free.has_area() and free.size.x > 200.0 and wide > free.size.x - 8.0:
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # wider than the map left beside the card and the Chronicle: it wraps (players, round 3, 125%)
+			b.custom_minimum_size.x = floorf(free.size.x - 8.0)
+			b.reset_size()
 		var at: Vector2 = board.project(t.centre_of(pid), 14.0)
 		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
 		var spot := _clear_spot(want, taken)
 		if not spot.has_area():
 			spot = least_covered(want, taken)
-		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
 		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
 			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
 		# a fort under the card or off the board has no banner: it lay over the card's Cancel order (players, round 3, Candlewake t8), and the

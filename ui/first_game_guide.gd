@@ -342,11 +342,27 @@ func _show_for(session: GameSession, view: GameState, fid: String, turn: int) ->
 	visible = true
 
 
+## In a game of two, what wins it: "To win, take Fangridge, the Clans' capital." "" with more seats, or no rival capital. Players, round 3
+## (both hotseat games): "how to WIN only after digging in the Codex", with "Ending: land" on the setup screen.
+static func win_text(view: GameState, fid: String) -> String:
+	if view == null or EliminationRules.in_play(view):
+		return ""
+	for f in view.factions:
+		var p := view.find_province(f.capital) if f.id != fid and not f.capital.is_empty() else null
+		if p != null:
+			return "To win, take %s, %s capital%s." % [p.name, RulerRules._possessive(TurnReportText.faction_short(view, f.id)),
+				", or complete the Ascension" if view.ending == RiteData.ASCENSION else ""]
+	return ""
+
+
 ## The goal line for `fid` on `view` (its own capital is public): "If Crownkeep falls, you lose the game." "" without a capital it holds.
 static func goal_text(view: GameState, fid: String) -> String:
 	var stake := Forecast.capital_stake_text(view, fid)
-	if stake.is_empty() or not LandWin.in_play(view):
+	if stake.is_empty():
 		return stake
+	if not LandWin.in_play(view):
+		var target := win_text(view, fid)
+		return stake if target.is_empty() else "%s %s" % [target, stake]
 	# players, round 2 (Candlewake, t7): a game of three said how it is won only in the Standings' hover, found on turn 7
 	return "%s Win: be the last one standing, or hold %d of the %d provinces for %d turns." % [stake, LandWin.need(view), view.provinces.size(), LandWin.HOLD]
 

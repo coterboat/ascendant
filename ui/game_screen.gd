@@ -2414,6 +2414,8 @@ func _refresh_opponents() -> void:
 			session.computer_level(fid), session.computer_temperament(fid)))
 			if computer_seat else TooltipText.plain("%s is played by a person" % faction_name,
 				"Player %d, at the same screen: orders stay hidden between turns behind the cover. %s" % [i + 1, RulesCodex.text("hotseat")]))
+		if players.size() == 2:  # players, round 3: the way to win stood nowhere on the board
+			name_label.set_meta("seat_help", "%s\n\n%s" % [FirstGameGuide.win_text(state, players[1 - i]), String(name_label.get_meta("seat_help"))])
 		name_label.tooltip_text = String(name_label.get_meta("seat_help"))
 		CodexLink.attach(name_label, "computer_opponent" if computer_seat else "hotseat", open_codex)
 		line.add_child(name_label)

@@ -208,7 +208,7 @@ const DEFENSE_MODES := [
 var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
 var defense_picker: OptionButton
 var casters_toggle: CheckBox  # 12-23: caster commanders; counts only with hired commanders and magic
-var ending_picker: OptionButton  # 12-23: "Ending: land" or "Ending: the Ascension" (RiteData.ENDINGS)
+var ending_picker: OptionButton  # 12-23: "Ending: conquest" or "Ending: the Ascension" (RiteData.ENDINGS)
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -1728,7 +1728,7 @@ func _build() -> void:
 		ending_picker.add_item(String(RiteData.ENDING_NAMES[id]))
 		ending_picker.get_popup().set_item_tooltip(ending_picker.item_count - 1, TooltipText.wrap_text(String(RiteData.ENDING_HELP[id])))
 	ending_picker.select(RiteData.ENDINGS.find(RiteData.DEFAULT))
-	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "Land: the last faction standing wins, or in a game of three whoever holds two thirds of the land. Ascension: %s Needs Rulers." % String(RiteData.ENDING_HELP[RiteData.ASCENSION]).to_lower().left(1) + String(RiteData.ENDING_HELP[RiteData.ASCENSION]).substr(1)), RiteRules.CODEX)
+	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "Conquest: take your rival's capital. In a game of three, be the last one standing or hold two thirds of the land. Ascension: %s Needs Rulers." % String(RiteData.ENDING_HELP[RiteData.ASCENSION]).to_lower().left(1) + String(RiteData.ENDING_HELP[RiteData.ASCENSION]).substr(1)), RiteRules.CODEX)
 	ending_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(ending_picker, RiteRules.CODEX, codex_requested.emit)
 	rules_box.add_child(ending_picker)

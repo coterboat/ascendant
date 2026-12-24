@@ -424,14 +424,7 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 			for u in a.units:
 				seen[u.type.id] = int(seen.get(u.type.id, 0)) + 1
 				names[u.type.id] = u.type.name
-		var known: Array = []
-		var bf := before.find_faction(fid)
-		if bf != null:
-			known = bf.mandates
-		var unseen := []
-		for m in side.get("mandates", []):
-			if not known.has(String(m.get("id", ""))):
-				unseen.append(String(m.get("name", m.get("id", ""))))
+		var unseen := unseen_mandates(side, before)
 		var differs := _counts_differ(seen, truth)
 		if not differs and unseen.is_empty():
 			continue
@@ -461,6 +454,14 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 			text += " Against what was really there, the odds were %d%%." % odds
 		out.append(text)
 	return " ".join(out)
+
+
+## The names of the mandates `side` (a side of a battle report) fought with that `before`, the reader's view at the start of the turn,
+## did not show.
+static func unseen_mandates(side: Dictionary, before: GameState) -> Array:
+	var bf := before.find_faction(String(side.get("faction", "")))
+	var known: Array = bf.mandates if bf != null else []
+	return side.get("mandates", []).filter(func(m): return not known.has(String(m.get("id", "")))).map(func(m): return String(m.get("name", m.get("id", ""))))
 
 
 ## The odds against what was really there (§2.8), in percent: for a battle `viewer` attacked in a province (not at a

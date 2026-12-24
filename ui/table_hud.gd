@@ -516,6 +516,11 @@ func _arrange_with_guide(vp: Vector2, pieces_now: Dictionary) -> Dictionary:
 const ASIDE := Vector2(-4000, -4000)  ## where a piece that must wait stands: off the window, and back at the next layout with room
 
 
+## Where the floating piece of that kind stands now; no area while it is away.
+func piece_rect(kind: String) -> Rect2:
+	return _last_rects.get(kind, Rect2()) if _shown(kind) != null else Rect2()
+
+
 func _shown(kind: String) -> Control:
 	var c := _piece(kind)
 	if c == null or not c.visible:

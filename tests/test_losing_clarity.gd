@@ -172,7 +172,7 @@ func test_the_stake_follows_the_victory_rule() -> void:
 	var check := VictoryCheck.check(s, [CROWN, CLANS])
 	assert_true(bool(check.over) and String(check.winner) == CLANS, "losing Crownkeep loses the game: %s" % [check])
 	assert_eq(Forecast.capital_stake_text(s, CROWN), "", "nothing to say once it has fallen")
-	assert_eq(FirstGameGuide.goal_text(GameState.new(5), CROWN), "If Crownkeep falls, you lose the game.", "the first turn's guide says it")
+	assert_eq(FirstGameGuide.goal_text(GameState.new(5), CROWN), "To win, take Fangridge, the Clans' capital. If Crownkeep falls, you lose the game.", "the first turn's guide says it")
 
 
 func test_a_danger_at_the_capital_says_what_is_at_stake_and_elsewhere_does_not() -> void:

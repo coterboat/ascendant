@@ -39,11 +39,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 1 | Clans | none | won on turn 13 |
 | 1 | Crown | none in the player's notes | won on turn 18 |
 | 3 | Candlewake | none | won on turn 8 |
+| 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in seven finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in eight finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -163,6 +164,7 @@ at 125%. (The two shared games are still being played.)
 | player | ended | in their own words |
 |---|---|---|
 | the Candlewake, 125% | won on turn 8, took an empty Crownkeep | "Clear, but half earned": the Crown's ruler had died fighting neutrals on turn 5, and its last army marched out and lost on the border. Best moment: "The Ever-Regent is slain", then the rush. Would not release it with: panels and hovers over what you are using at 125%; the recruit list; "a Normal computer that loses its ruler to neutrals, then leaves its walls and loses its capital by turn 8". |
+| the Clans and Candlewake, one computer, 125% | Candlewake won on turn 10, stormed Fangridge | "Clear and neutral." "For the Clans, one battle against the shown odds decided it": all 23 and the ruler lost on turn 8 at "likely win 22/24" (`r3_clans_22_of_24.jpg`). Best moment: that storm. Turns 4 to 7 "dragged (swapping empty provinces)". |
 
 **Faults fixed so far** (tests in `tests/test_players_round2.gd` and `tests/test_screens_fit.gd`)
 
@@ -179,6 +181,14 @@ at 125%. (The two shared games are still being played.)
 | a red flag for the Crown's coming vassal on the Clans' screen, and on the wrong province | Crown and Clans at one computer | in fog a rival's vassal is not forecast |
 | greyed words unreadable on brown | Clans | lighter |
 | "Ending: land", and a hover that explains only the Ascension | Crown, Candlewake | both are explained |
+| **the Codex opened on the last player's search: the Clans read "Storm" and garrisoned** (`r3_crown_codex_leak.jpg`) | Crown and Clans at one computer | it forgets at every handover |
+| "The same forces met", when the enemy had fought with a mandate the Clans never saw (`r3_clans_same_forces_met.jpg`) | Clans | the report names the mandate and says it wasn't counted |
+| builds "are public", and the Rulers panel: "none you know of" | both shared games | the setup screens say what fog hides |
+| "Skip them" took the other player's playback away too | Crown and Clans | not offered when people share a computer |
+| the storm banner lay over the Armies panel, and a click on it chose an army (`r3_crown_storm_chip_over_armies.jpg`) | Crown | no banner over that panel |
+| how to win stood only in the Codex | both shared games | the first-turn guide and the rival's name say it: "To win, take Fangridge, the Clans' capital."; the option is called "Ending: conquest" |
+| the Plan said nothing when orders emptied the capital | Clans | "Your orders leave no army in Fangridge, with ... next to it" |
+| "1 siege_ram"; "Seal in the Plan" with no orders | both shared games | the engine's name; the button follows the open page |
 | "the Long Vigil (at Crownkeep)" | Candlewake | the capital's own name |
 
 **The director's four, from round 2:** a storm with a relief army in reach leads with the risk ("risky: 24/24 alone, likely loss if the Clans'
