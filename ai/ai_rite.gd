@@ -25,6 +25,8 @@ const THROUGH := 0.4
 const RACE_LOST := 4
 ## From this many turns before the end nothing calls the marching armies back, the capital's cover included.
 const COMMIT := 5
+## An army this near the place stays near it.
+const MENACE := 2
 const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
@@ -183,8 +185,13 @@ func _rate(att: Array, march: int) -> float:
 func _step(a: Army, together: Array) -> String:
 	var step := ai._step_toward(a.location, place, together)
 	var d := ai._d(a.location, place)
-	if not step.is_empty() or left > d + 2:
+	if not step.is_empty():
 		return step
+	# Nobody who has come close goes home again for want of a safe step: they stand there and threaten (a fresh player saw the same army come
+	# to the border and turn back three times, and stopped being afraid of it).
+	var wait: String = a.location if d <= MENACE and ai._safe_at(together, a.location) else ""
+	if left > d + 2:
+		return wait
 	var best := ""
 	var best_rate := THROUGH if left > d else 0.0
 	for n in ai._nbrs.get(a.location, []):
@@ -197,7 +204,7 @@ func _step(a: Army, together: Array) -> String:
 		if rate > best_rate:
 			best = n
 			best_rate = rate
-	return best if not best.is_empty() else (a.location if left <= d + 1 else "")
+	return best if not best.is_empty() else (a.location if left <= d + 1 else wait)
 
 
 ## The marches nothing may call back: the last chance to stop a rival, and the guard of our own rite.

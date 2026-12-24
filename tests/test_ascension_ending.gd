@@ -598,6 +598,25 @@ func test_the_computer_marches_on_a_rivals_last_turn_whatever_the_odds() -> void
 			break
 
 
+## A fresh player: the same army came to the border three times and went home, with nothing near it.
+func test_an_army_that_came_close_does_not_wander_home() -> void:
+	var s := _began(CROWN, 60)
+	var pid := String(RiteRules.rite_of(s, CROWN).province)
+	var far := FogRules.distances(s, pid, 99)
+	var mine: Army = s.armies.filter(func(a): return a.owner == CLANS and a.ruler == null)[0]
+	for p in s.provinces:
+		if int(far.get(p.id, 99)) == 2 and p.owner != CROWN and not p.is_capital:
+			_take(s, p.id, CLANS)
+			mine.location = p.id
+			break
+	assert_eq(int(far[mine.location]), 2)
+	for i in 10:
+		mine.units.append(Unit.new(s.find_faction(CLANS).unit_types[0], CLANS))
+	for o in AIPlayer.new().plan_orders(s, CLANS, SeededRNG.new(5)):
+		if o is MoveOrder and o.army_id == mine.id:
+			assert_true(int(far[o.to]) <= 2, "it went off to %s" % o.to)
+
+
 func test_the_new_game_screen_asks_for_it_only_when_picked() -> void:
 	var ng = load("res://ui/new_game_screen.tscn").instantiate()
 	ng.set_rulers(true) if ng.has_method("set_rulers") else null
