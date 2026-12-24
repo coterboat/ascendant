@@ -372,6 +372,7 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			else:
 				out["where_line"] = "Take a Noonmark and bring your ruler there%s: %s." % [out.wake_words, String(n.get("places", ""))]
 			out["earned_line"] = "%s %s." % ["You" if v == "you" else "They", "hold %d provinces, half the land" % int(n.get("land", 0)) if String(n.get("by", "")) == "land" else "have finished %s path" % ("your" if v == "you" else "their")]
+			out["earned_line"] += " It takes %d turns." % RiteRules.turns_needed(state)
 		"rite_broken":
 			var by := String(n.get("by", ""))
 			var who := "the Free Holds" if IndependentData.is_independent(by) else (EliminationRules.the_name(state, by) if state.find_faction(by) != null else "")

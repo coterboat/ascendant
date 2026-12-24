@@ -170,6 +170,7 @@ func test_the_noonmarks_sleep_at_first() -> void:
 	assert_eq(int(told.numbers.wake), RiteData.WAKE_SMALL)
 	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).contains("from turn %d on" % RiteData.WAKE_SMALL))
 	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).begins_with("Your ruler stands at "))
+	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CLANS)[0].lines[0]).ends_with("It takes %d turns." % RiteRules.turns_needed(s)))
 	RulerRules.ruler_army(s, CROWN).location = s.find_faction(CROWN).capital
 	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).begins_with("Bring your ruler to "), "only the ones you hold")
 	_ready(s, CROWN)

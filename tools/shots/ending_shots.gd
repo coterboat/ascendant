@@ -225,10 +225,10 @@ func _finish(g: Dictionary) -> void:
 		if not why.is_empty():
 			print("order: ", why)
 	await _shot("finish_0_before")
-	print("end turn: '%s'" % game.session.end_turn())
-	game._advance()
+	game.end_turn()
+	print("over ", game.session.is_over(), ", held ", game.ending_held())
 	for i in 8:
-		await _frames(45)
+		await _frames(25)
 		await _shot("finish_1_playing_%d" % i)
 		if not game.ending_held():
 			break
