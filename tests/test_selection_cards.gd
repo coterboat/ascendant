@@ -322,7 +322,7 @@ func test_the_army_card_shows_portraits_with_hit_point_bars_strength_and_the_com
 	assert_true((chips[1] as UnitStrip.Chip).fraction() < 1.0, "the wounded one is a shorter bar")
 	assert_true(chips[1].tooltip_text.contains("hit points"), "hovering one names it and its hit points: %s" % chips[1].tooltip_text)
 	var strength := _node(card, "StrengthLabel") as Label
-	assert_eq(strength.text, "Rough strength: %d" % int(Breakdown.army_strength(s, army.id).total))
+	assert_eq(strength.text, "Rough strength: %d when healed" % int(Breakdown.army_strength(s, army.id).total))
 	assert_true(strength.tooltip_text.contains("= "), "strength keeps today's breakdown tooltip")
 	assert_eq(String(strength.get_meta(CodexLink.META)), "army_strength")
 	assert_eq((_node(card, "UnitsLabel") as Label).text, "Fighters: %d" % Forecast.fighters_of(army))
