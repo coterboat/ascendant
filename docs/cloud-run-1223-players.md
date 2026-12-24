@@ -31,6 +31,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 10. **The count on a plate says nothing of strength**: "≈5 Clans beat my 9." "The 7 must be giants." Both the Crown and the Candlewake said so. A
    strength figure on the plate, or bigger figures for bigger units?
 
+11. **Under fog a forecast counts no mandates until you have seen them**, so it leans your way in every first fight. In round 3 it said 2 of 31
+   would fall; with the Clans' two hidden mandates it says 6, and 12 fell. The words now own up ("2+ of 31 fall"). Should the test battles
+   assume a usual build instead, or should builds be public, as the setup screens used to say? Picture: `r3_crown_2_of_31_fall.jpg`.
+12. **The start of a turn stacks panels over the map** (news, notice, province, Chronicle): "the same four closes each turn". Round 2's fix cut the
+   announcements to two. Should the Chronicle open by itself every turn at all?
+
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
 | round | game | a battle lost on turns 1 to 3 | the game |
@@ -39,12 +45,13 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 1 | Clans | none | won on turn 13 |
 | 1 | Crown | none in the player's notes | won on turn 18 |
 | 3 | Candlewake | none | won on turn 8 |
+| 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in eight finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in nine finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -164,6 +171,7 @@ at 125%. (The two shared games are still being played.)
 | player | ended | in their own words |
 |---|---|---|
 | the Candlewake, 125% | won on turn 8, took an empty Crownkeep | "Clear, but half earned": the Crown's ruler had died fighting neutrals on turn 5, and its last army marched out and lost on the border. Best moment: "The Ever-Regent is slain", then the rush. Would not release it with: panels and hovers over what you are using at 125%; the recruit list; "a Normal computer that loses its ruler to neutrals, then leaves its walls and loses its capital by turn 8". |
+| the Crown and Clans, one computer | the Crown won on turn 10, stormed Fangridge | "Clear and earned"; for the Clans "decided around T5". Best moment: "the Clans attacked with everything and found the Crown had already retreated". Dragged: "closing the same panels each turn, ordering armies one by one". |
 | the Clans and Candlewake, one computer, 125% | Candlewake won on turn 10, stormed Fangridge | "Clear and neutral." "For the Clans, one battle against the shown odds decided it": all 23 and the ruler lost on turn 8 at "likely win 22/24" (`r3_clans_22_of_24.jpg`). Best moment: that storm. Turns 4 to 7 "dragged (swapping empty provinces)". |
 
 **Faults fixed so far** (tests in `tests/test_players_round2.gd` and `tests/test_screens_fit.gd`)
@@ -182,6 +190,9 @@ at 125%. (The two shared games are still being played.)
 | greyed words unreadable on brown | Clans | lighter |
 | "Ending: land", and a hover that explains only the Ascension | Crown, Candlewake | both are explained |
 | **the Codex opened on the last player's search: the Clans read "Storm" and garrisoned** (`r3_crown_codex_leak.jpg`) | Crown and Clans at one computer | it forgets at every handover |
+| **"~2 of 31 fall", and 12 fell** (`r3_crown_2_of_31_fall.jpg`, `r3_crown_12_of_31_lost.jpg`) | Crown | replayed from the save: with the two mandates fog had hidden, the same test battles cost about 6. The words are now "2+ of 31 fall", with why on hover |
+| one army, "≈1-2" on its plate and "≈3" under the province (`r3_crown_plate_1_2_badge_3.jpg`) | Crown | the plate counts the leader: "≈2-3" |
+| "18 fighters" in the report, "16 fought you" on the end screen | Crown | "16 and 2 leaders fought you" |
 | "The same forces met", when the enemy had fought with a mandate the Clans never saw (`r3_clans_same_forces_met.jpg`) | Clans | the report names the mandate and says it wasn't counted |
 | builds "are public", and the Rulers panel: "none you know of" | both shared games | the setup screens say what fog hides |
 | "Skip them" took the other player's playback away too | Crown and Clans | not offered when people share a computer |

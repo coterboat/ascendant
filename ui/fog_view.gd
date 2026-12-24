@@ -140,11 +140,14 @@ static func badge_text(state: GameState, army: Army) -> String:
 	if army.units.is_empty() and army.commander != null:
 		return army.commander.type.name  # a further commander's stand-in ("-c2"): the commander alone
 	var total: Dictionary = army.seen.get("total", {})
+	var n := about(total)
+	if n == FogData.FEW_TEXT and army.commander != null:
+		n = "2-3"  # with its leader, as every other count: "≈1-2" stood over "≈3" for the same army (players, round 3, Crown t5)
 	match String(army.seen.get("level", "")):
 		FogRules.GLIMPSE:
-			return "≈%s" % about(total)
+			return "≈%s" % n
 		FogData.MEMORY:
-			return "≈%s · %s" % [about(total), _ago(state, int(army.seen.get("turn", 0)))]
+			return "≈%s · %s" % [n, _ago(state, int(army.seen.get("turn", 0)))]
 	return TooltipText.count(army.units.size(), "unit")
 
 
@@ -445,7 +448,9 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 		for type_id in truth:
 			total += int(truth[type_id])
 		if differs:
-			text += "; %d fought you (armies can join during a turn)" % total
+			var leaders: int = Array(side.get("roster", {}).get("commanders", [])).size() + (0 if Dictionary(side.get("ruler", {})).is_empty() else 1)
+			# players, round 3 (Crown): "18 fighters" in the report and "16 fought you" here, the two leaders left out without a word
+			text += "; %d%s fought you (armies can join during a turn)" % [total, "" if leaders == 0 else " and a leader" if leaders == 1 else " and %d leaders" % leaders]
 		if not unseen.is_empty():
 			text += ", with %s, which you hadn't seen" % RulerRules._and_list(unseen)
 		text += "."

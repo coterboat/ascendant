@@ -100,7 +100,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 				words.append("%s loses it all" % chance)
 			var cost: Dictionary = (march.odds as Dictionary).get("cost", {})
 			if int(cost.get("fell", 0)) > 0 and int(cost.fell) * 2 >= int(cost.get("fighters", 0)):
-				words.append("~%d of %d fall" % [int(cost.fell), int(cost.fighters)])  # players, round 2 (Crown, t6): a dear win read as a cheap one
+				words.append("%s of %d fall" % [Forecast.fell_count(cost), int(cost.fighters)])  # players, round 2 (Crown, t6): a dear win read as a cheap one
 			return ", ".join(words)
 		return label
 	var info := c.move_odds(o.army_id, o.to)

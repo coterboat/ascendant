@@ -1675,7 +1675,7 @@ const ENTRIES := {
 	},
 	"estimates": {
 		"title": "Estimates",
-		"text": "How a glimpse counts fighters. The total of a rival's units in a province is rounded: 1 or 2 shows as %s;" % FogData.FEW_TEXT
+		"text": "How a glimpse counts fighters. The total of a rival's units in a province is rounded: 1 or 2 shows as %s (2-3 on its plate when a commander leads them);" % FogData.FEW_TEXT
 			+ " from 3 to 49 to the nearest %d" % FogData.STEP_SMALL + " (at least %d);" % FogData.STEP_SMALL
 			+ " from 50 to the nearest %d." % FogData.STEP_LARGE
 			+ " So about 5 means 3 to 7, about 15 means 13 to 17, about 50 means 48 to 54 and about 60 means 55 to 64. The rounded total is then shared out over the unit types present by their true numbers, each getting at least 1, so many small groups can't hide fighters. Commanders and the ruler are shown exactly. The hover shows the range and what the last turn showed, so a number crossing a band doesn't read as new recruits.",

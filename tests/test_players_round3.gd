@@ -49,3 +49,31 @@ func test_everything_that_can_be_bought_again_has_a_name() -> void:
 		for id in names:
 			assert_false(String(names[id]).contains("_"), "%s: %s" % [id, names[id]])
 
+
+## The Crown, turn 10: "~2 of 31 fall", and 12 fell: the Clans fought with two mandates fog had hidden. Unseen, the count is a "or more";
+## seen, it is an "about".
+func test_losses_against_an_unseen_build_are_a_minimum() -> void:
+	var s := GameState.new(5)
+	assert_true(s.setup_rulers(), "fixture: both rulers")
+	var foe := Army.new()
+	foe.id = "beasts-8"
+	foe.owner = "beasts"
+	foe.location = "westwatch"
+	for i in 4:
+		foe.units.append(Unit.new(s.armies.filter(func(a): return a.owner == "beasts" and not a.units.is_empty())[0].units[0].type, "beasts"))
+	s.armies.append(foe)
+	var mine: Army = s.find_army("kingdom-1")
+	for i in 8:
+		mine.units.append(Unit.new(mine.units[0].type, "kingdom"))
+	assert_true(s.setup_fog(), "fixture: fog")
+	var g := GameSession.new(s, ["kingdom", "beasts"], 21)
+	var view := g.state_for("kingdom")
+	assert_true(view.find_faction("beasts").mandates.is_empty(), "fixture: the build is hidden")
+	var odds: Dictionary = OrdersController.new(view, "kingdom").march_odds("kingdom-1", "westwatch").odds
+	assert_true(bool(odds.cost.get("hidden", false)), str(odds.get("cost")))
+	odds.cost.fell = 2
+	assert_true(Forecast.odds_tight(odds).contains("2+ of "), Forecast.odds_tight(odds))
+	assert_true(Forecast.cost_words(odds).contains("2 or more of your"), Forecast.cost_words(odds))
+	view.find_faction("beasts").mandates.assign(["iron_discipline"])
+	var known: Dictionary = OrdersController.new(view, "kingdom").march_odds("kingdom-1", "westwatch").odds
+	assert_false(bool(known.cost.get("hidden", false)), "a mandate seen: an estimate again")

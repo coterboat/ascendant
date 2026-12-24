@@ -1587,6 +1587,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
 	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
 	AutoBattleResolver.add_cost(out, costs)
+	AutoBattleResolver.mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner), perspective)
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
@@ -2064,12 +2065,19 @@ static func cost_words(odds: Dictionary) -> String:
 		return "if you win, most likely no fighter falls, at worst %d (you lose about %d%% of your hit points; the wounded stay wounded)" % [int(c.most), int(c.hp_pct)]
 	if fell == 0:
 		return "if you win, no fighter falls (you lose about %d%% of your hit points; the wounded stay wounded)" % int(c.hp_pct)
+	if bool(c.get("hidden", false)):
+		return "if you win, %d or more of your %d fighters fall (you have seen none of their mandates, and they aren't counted)" % [fell, int(c.fighters)]
 	return "if you win, %s (you lose about %d%% of your hit points)" % [fall_words(fell, int(c.fighters)), int(c.hp_pct)]
 
 
 ## "about 4 of your 5 fighters fall", "about 1 of your 8 fighters falls".
 static func fall_words(fell: int, fighters: int) -> String:
 	return "about %d of your %d %s %s" % [fell, fighters, "fighter" if fighters == 1 else "fighters", "falls" if fell == 1 else "fall"]
+
+
+## How many fall, for a glance: "~4", or "4+" when fog hides every mandate they fight with.
+static func fell_count(cost: Dictionary) -> String:
+	return "%d+" % int(cost.fell) if bool(cost.get("hidden", false)) else "~%d" % int(cost.fell)
 
 
 ## cost_words for a glance line, short enough for the card's (about 44 characters with the odds): "~4 of 5 fighters fall", "no fighter
@@ -2080,7 +2088,7 @@ static func cost_short(odds: Dictionary) -> String:
 	var fell := int(odds.cost.fell)
 	if fell == 0 and int(odds.cost.get("most", 0)) > 0:
 		return "0 to %d %s" % [int(odds.cost.most), "falls" if int(odds.cost.most) == 1 else "fall"]
-	return "no fighter falls" if fell == 0 else "~%d of %d %s %s" % [fell, int(odds.cost.fighters),
+	return "no fighter falls" if fell == 0 else "%s of %d %s %s" % [fell_count(odds.cost), int(odds.cost.fighters),
 		"fighter" if int(odds.cost.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
 
 
@@ -2111,7 +2119,7 @@ static func odds_tight(odds: Dictionary) -> String:
 	if cost.is_empty():
 		return odds_short(odds)
 	var fell := int(odds.cost.fell)
-	var tight := cost if fell == 0 and int(odds.cost.get("most", 0)) > 0 else "none fall" if fell == 0 else "~%d of %d fall" % [fell, int(odds.cost.fighters)]
+	var tight := cost if fell == 0 and int(odds.cost.get("most", 0)) > 0 else "none fall" if fell == 0 else "%s of %d fall" % [fell_count(odds.cost), int(odds.cost.fighters)]
 	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), tight]
 
 
