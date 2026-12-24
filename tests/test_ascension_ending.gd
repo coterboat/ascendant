@@ -255,6 +255,17 @@ func test_the_mark_is_on_both_maps() -> void:
 		and FileAccess.get_file_as_string("res://world3d/board_overlay.gd").contains("RiteMark.make("))
 
 
+func test_the_mark_reaches_zero_when_it_is_done() -> void:
+	var s := _began(CROWN)
+	s.rites.running[CROWN].done = 2 * RiteRules.turns_of(s, CROWN) - 2
+	RiteRules.step(s, [], [])
+	assert_eq(RiteRules.winner(s), CROWN)
+	var mark := RiteMark.make(s, String(RiteRules.rite_of(s, CROWN).province), CROWN)
+	assert_true(mark.done and mark.left == 0)
+	assert_eq(mark.custom_minimum_size.x, 46.0, "still the large mark")
+	mark.free()
+
+
 func test_the_order_and_the_rulers_march_exclude_each_other() -> void:
 	var s := _state()
 	var pid := _ready(s, CROWN)
@@ -612,9 +623,11 @@ func test_an_army_that_came_close_does_not_wander_home() -> void:
 	assert_eq(int(far[mine.location]), 2)
 	for i in 10:
 		mine.units.append(Unit.new(s.find_faction(CLANS).unit_types[0], CLANS))
-	for o in AIPlayer.new().plan_orders(s, CLANS, SeededRNG.new(5)):
-		if o is MoveOrder and o.army_id == mine.id:
-			assert_true(int(far[o.to]) <= 2, "it went off to %s" % o.to)
+	var ai := AIPlayer.new()
+	ai._begin(AIFog.trusted_view(s), CLANS, SeededRNG.new(5), "normal")
+	assert_eq(ai._step_toward(mine.location, pid, [ai._state.find_army(mine.id)]), "", "no safe step nearer: 60 stand there")
+	assert_true(RiteRules.turns_left(s, CROWN) > 4, "and time to spare")
+	assert_eq(ai._rite._step(ai._state.find_army(mine.id), [ai._state.find_army(mine.id)]), mine.location, "so it stands where it is")
 
 
 func test_the_new_game_screen_asks_for_it_only_when_picked() -> void:

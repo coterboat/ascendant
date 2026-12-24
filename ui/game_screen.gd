@@ -1465,6 +1465,9 @@ func ending_held() -> bool:
 	return _ending_held
 
 
+const FINALE_LOOK := 2.5  # seconds on the Noonmark before the panel
+
+
 func _end_game_over_hold() -> void:
 	_ending_held = false
 	if session == null or not session.is_over():
@@ -1479,8 +1482,14 @@ func _end_game_over_hold() -> void:
 		_show_victory(session.victory())
 		return
 	# 12-23, a fresh player ("oh, it's over?"): an Ascension that ended says so, and why, on a panel of its own before the results
-	herald_hud.present_own([last])
 	var told := session
+	if map.board != null and is_inside_tree() and DisplayServer.get_name() != "headless":
+		# and it ends on the map: the camera goes to the Noonmark, where the count has reached 0
+		map.focus_province.call_deferred(String(last.province))
+		await get_tree().create_timer(FINALE_LOOK).timeout
+		if session != told or not session.is_over():
+			return
+	herald_hud.present_own([last])
 	herald_hud.panel.finished.connect(func():
 		if session == told and session.is_over():
 			_show_victory(session.victory()), CONNECT_ONE_SHOT)

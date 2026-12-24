@@ -7,6 +7,7 @@ extends Control
 var left := 0
 var mine := false
 var asleep := false
+var done := false  # the game ended on this one: the count stands at 0
 
 
 static func make(state: GameState, pid: String, viewer: String, open: Callable = Callable()) -> RiteMark:
@@ -20,8 +21,9 @@ static func make(state: GameState, pid: String, viewer: String, open: Callable =
 			c = RiteRules.countdown(state, viewer, fid)
 	mark.left = int(c.get("left", 0))
 	mark.mine = bool(c.get("mine", false))
+	mark.done = not RiteRules.winner(state).is_empty() and String(RiteRules.rite_of(state, RiteRules.winner(state)).get("province", "")) == pid
 	mark.asleep = RiteRules.wakes_on(state) > 0
-	mark.custom_minimum_size = Vector2(46, 26) if mark.left > 0 else Vector2(20, 15)
+	mark.custom_minimum_size = Vector2(46, 26) if mark.left > 0 or mark.done else Vector2(20, 15)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mark.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -33,10 +35,10 @@ static func make(state: GameState, pid: String, viewer: String, open: Callable =
 func _draw() -> void:
 	var c := Vector2(11, size.y * 0.5 + 3)
 	var gilt := UiPalette.GILT.darkened(0.4) if asleep else UiPalette.GILT
-	if left > 0:
+	if left > 0 or done:
 		var box := StyleBoxFlat.new()
 		box.bg_color = UiPalette.KEYLINE_INK
-		box.border_color = UiPalette.GILT if mine else UiPalette.NEGATIVE
+		box.border_color = UiPalette.GILT if mine or done else UiPalette.NEGATIVE
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(6)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
@@ -51,6 +53,6 @@ func _draw() -> void:
 	draw_colored_polygon(half, gilt)
 	draw_line(c + Vector2(-10, 1), c + Vector2(10, 1), UiPalette.KEYLINE_INK, 3.4)
 	draw_line(c + Vector2(-9, 1), c + Vector2(9, 1), gilt, 1.6)
-	if left > 0:
+	if left > 0 or done:
 		var font := get_theme_default_font()
 		draw_string(font, Vector2(27, size.y * 0.5 + 7), str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiPalette.TEXT_PRIMARY)

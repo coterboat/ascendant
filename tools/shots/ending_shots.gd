@@ -235,6 +235,12 @@ func _finish(g: Dictionary) -> void:
 	print("held ", game.ending_held())
 	if game.ending_held():
 		game.map.board.skip_playback()
+	for i in 400:  # the camera goes to the Noonmark first (GameScreen.FINALE_LOOK)
+		if game.herald_hud.is_up():
+			break
+		if i == 20:
+			await _shot("finish_2_zero")
+		await process_frame
 	await _shot("finish_2_panel")
 	if game.herald_hud.is_up():
 		game.herald_hud.panel.advance()
