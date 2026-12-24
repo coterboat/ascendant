@@ -221,21 +221,27 @@ would reach the winning share. Not built tonight.
 - **Warning from tonight:** letting *every* retreat take land (000ed2a) lifted the Crown to 45%. The rule should fire only when it finishes the game,
   and must be measured on all three factions: whoever leads most often gains most.
 
-## The full check (81cc24f, new-game defaults, 120 games a map and 60 duels a pairing)
+## The full check (81cc24f, new-game defaults, 120 games a map and 60 duels a pairing, the same seeds both ways)
 
-With the garrison stepping out:
+Garrison at home -> garrison stepping out:
 
-| Map | Crown | Clans | Candlewake | Rival battles a game | Quiet late turns |
+| | Crown | Clans | Candlewake | Rival battles a game | Quiet late turns |
 |---|---|---|---|---|---|
-| Noonfork | 38% | 31% | 28% | 9.5 | 52% |
-| Highnoon | 44% | 32% | 20% | 13.5 | 39% |
-| Longmarch | 41% | 19% | 34% | 5 | 54% |
-| Broadmead | 47% | 28% | 18% | 12 | 51% |
-| All four (480) | 42% | 28% | 25% | 9 | 49% |
+| Noonfork | 40 -> 38% | 30 -> 31% | 28 -> 28% | 7 -> 9.5 | 55 -> 52% |
+| Highnoon | 42 -> 44% | 30 -> 32% | 24 -> 20% | 11 -> 13.5 | 39 -> 39% |
+| Longmarch | 39 -> 41% | 17 -> 19% | 33 -> 34% | 5 -> 5 | 57 -> 54% |
+| Broadmead | 45 -> 47% | 31 -> 28% | 22 -> 18% | 10 -> 12 | 53 -> 51% |
+| All four (480 each) | 41 -> 42% | 27 -> 28% | 27 -> 25% | 7.5 -> 9 | 51 -> 49% |
 
-Duels: Crown beat Clans in 43%, Crown beat Candlewake in 64%, Clans beat Candlewake in 65%. The last two are outside 40-60%; the tool marks both as possibly luck.
+| Duels (60 each) | Garrison at home | Garrison stepping out |
+|---|---|---|
+| Crown beats Clans | 45%, 24.5 turns | 43%, 19 turns |
+| Crown beats Candlewake | 67% of 54, 5 unfinished | 64% of 58, 2 unfinished |
+| Clans beat Candlewake | 64% of 58, 2 unfinished | 65% of 60, 0 unfinished |
 
-With the garrison at home, only Noonfork is in so far: 40/30/28%, 7 battles, 55% quiet. The other three maps and the duels are still playing.
+The rule makes for more fighting and quicker duels, and moves no win rate by more than four points. It does not mend the balance: with it on or off the Crown sits at the top edge of its range pooled (41 and 42%), the Candlewake is low on Highnoon and Broadmead and loses both its duels, and the Clans are low on Longmarch.
+
+After merging the play branch at c0535e8 (head bd96bc1), 8 games with hired commanders replayed the same as on 81cc24f in every recorded field but clock time, so these rows are carried over.
 
 ## Still open
 
