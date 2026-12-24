@@ -60,3 +60,36 @@ func test_the_news_numbers_hide_with_the_news() -> void:
 	hud.column.read_tab.pressed.emit()
 	assert_true(hud.markers.visible, "and they come back")
 	game.free()
+
+
+## "March to" in the Armies panel, for an army that already has a march: the new one takes its place.
+func test_the_armies_panels_march_replaces_the_old_one() -> void:
+	var game := load("res://ui/game_screen.tscn").instantiate() as GameScreen
+	game.autosave_enabled = false
+	_root().add_child(game)
+	game.start_game({"players": [CROWN, CLANS], "seed": 4242, "ai": {CLANS: "normal"}})
+	game.map.select_army("kingdom-1")
+	var view := ArmyView.new(game.map)
+	view._march("kingdom-1", "westwatch")
+	assert_eq(game.map.orders.march_target("kingdom-1"), "westwatch")
+	game.map.select_army("kingdom-1")
+	view._march("kingdom-1", "highcrag")
+	assert_eq(game.map.orders.march_target("kingdom-1"), "highcrag", "replaced")
+	assert_eq(game.map.orders.orders().filter(func(o): return o is MoveOrder).size(), 1, "one march")
+	game.map.select_army("kingdom-1")
+	view._march("kingdom-1", "fangridge")
+	assert_eq(game.map.orders.march_target("kingdom-1"), "highcrag", "a refused one leaves the march as it was")
+	game.free()
+
+
+## Why a commander costs more now, beside the prices.
+func test_the_hire_heading_says_why_the_price_rose() -> void:
+	var s := GameState.create(5, [CROWN, CLANS], {"rulers": true, "sieges": true, "officers": true})
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CROWN)
+	map.select_province("crownkeep")
+	map.cards.open_section("recruit", true)
+	var said := String((map.cards.find_child("HireHeading", true, false) as Label).text)
+	assert_eq(said.contains("gold more"), OfficerRules.surcharge(s, CROWN) > 0, said)
+	map.free()

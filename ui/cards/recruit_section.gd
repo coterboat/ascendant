@@ -548,7 +548,8 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	if kinds.is_empty():
 		return
 	var view := orders.view_state()
-	var head := add_text("Hire a commander to lead an army (one a turn)", TooltipText.plain("Hire a commander",
+	var dearer := OfficerRules.surcharge(view, f.id)  # players, rounds 1 and 2 (four of six): "prices rise by 10 each time, nothing says why"
+	var head := add_text("Hire a commander to lead an army (one a turn)%s" % ("" if dearer <= 0 else ". %d gold more: you pay %d already" % [dearer, OfficerRules.living(view, f.id)]), TooltipText.plain("Hire a commander",
 		"A commander leads one army: +%d morale while it stands, its trait, and under fog its army sees further. An army has one leader. %s" % [
 		AutoBattleResolver.COMMANDER_MORALE, OfficerRules.price_rule(view, f.id)]), UiPalette.TEXT_SECONDARY)
 	head.name = "HireHeading"
@@ -607,7 +608,11 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 				and OfficerRules.leading_ruler(view, a) == null:
 			unled = a
 			break
-	var goes := add_text("A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
+	# Players, round 2: "A hire will lead the Crown's 3rd", and the ruler, marching in that turn, led it instead.
+	var ruler_in: Army = RulerRules.ruler_army(view, f.id)
+	var coming: bool = unled != null and ruler_in != null and ruler_in.location != place.id and orders.march_target(ruler_in.id) == place.id
+	var goes := add_text("%s arrives and leads %s: a hire waits here as an army of his own." % [RulerRules._cap(RulerRules.current_name(view, f.id)),
+		TurnReportText.army_name(view, unled.id, f.id)] if coming else "A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
 		else "Every army here has a leader: a hire waits here as an army of his own.",
 		TooltipText.plain("Where a hire goes", "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
 		UiPalette.TEXT_SECONDARY)

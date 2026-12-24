@@ -273,9 +273,21 @@ func _ruler_actions(board: GameState, army: Army) -> Dictionary:
 	return {}
 
 
+## Players, rounds 1 and 2 (two of six): "March to" for an army that has its march was refused, "cancel first". The button says where to
+## go: the old march is taken back and the new one ordered. Its own refusal, when there is one, still leaves the old march standing.
 func _march(army_id: String, province_id: String) -> void:
 	if map.orders == null or String(map.selected_army_id) != army_id:
 		return
+	var list: Array = map.orders.orders()
+	for k in list.size():
+		if list[k] is MoveOrder and list[k].army_id == army_id and list[k].to != province_id:
+			var was: String = list[k].to
+			map.cancel_order(k)
+			if not map.queue_move(army_id, province_id).is_empty():
+				var why: String = map.status_text
+				map.queue_move(army_id, was)
+				map.status_text = why
+			return
 	map.leave_preview()
 	map.queue_move(army_id, province_id)  # the reason it was refused, if it was, shows on the army's card (MapScreen.status_text)
 
