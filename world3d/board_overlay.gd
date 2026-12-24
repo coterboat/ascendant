@@ -2587,6 +2587,7 @@ func _declutter_plates(spots: Dictionary) -> Array:
 		ranks[id] = _plate_rank(String(id)) * 1000 + int(t.index_of(id))
 	ids.sort_custom(func(a, b): return int(ranks[a]) < int(ranks[b]))
 	var kept: Array = []
+	var stood: Array = []  ## the same, for the army plates
 	for id in ids:
 		var pl: Dictionary = _plates[id]
 		var root: Control = pl["root"]
@@ -2605,7 +2606,13 @@ func _declutter_plates(spots: Dictionary) -> Array:
 		root.position = rect.position.round()
 		if root.visible:
 			kept.append(rect)
-	return kept
+			var detail = pl.get("detail")
+			if detail is Control and (detail as Control).visible and plate_active(String(id)):
+				# Players, rounds 1 and 2 (three of six): a province hovered or selected opens its numbers, and the army plates jumped 45 px as the
+				# click came down. The armies' plates keep their place: they stand clear of the plate without its numbers.
+				rect.size.y = maxf(8.0, rect.size.y - (detail as Control).get_combined_minimum_size().y)
+			stood.append(rect)
+	return stood
 
 
 ## Where a plate goes clear of the ones already placed: where the camera put it, or the nearest spot beside one it would sit on, up to

@@ -423,6 +423,7 @@ func _update_buttons() -> void:
 
 
 func _update_tab() -> void:
+	FactionSkin.reread(buttons.why)
 	buttons.why.tooltip_text = ("Close the why panel (%s)." if why_open else
 		"The why panel: what is happening now, and why (%s). Click a fighter or press %s to pin its explanation there.") % (
 		[KEYS.why] if why_open else [KEYS.why, KEYS.select_next])

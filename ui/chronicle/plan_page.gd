@@ -325,6 +325,7 @@ func _build() -> void:
 	review_row.add_child(review_option)
 	seal_button = Button.new()
 	seal_button.name = "SealButton"
+	seal_button.set_meta(FactionSkin.NO_CREST_META, true)  # its flame stood on "Your first game", the row above (players, rounds 1 and 2)
 	seal_button.text = "Seal the orders · End turn"
 	seal_button.focus_mode = Control.FOCUS_NONE
 	seal_button.custom_minimum_size = Vector2(0, 48)

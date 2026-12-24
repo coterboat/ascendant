@@ -111,6 +111,8 @@ func _add_repeat_button(at: String) -> void:
 	var gold := 0
 	for ut in f.unit_types:
 		names[ut.id] = ut.name
+	for ut in OfficerRules.kinds(f):  # a hired commander's name too: "1 fang_sworn" (players, round 2)
+		names[ut.id] = ut.name
 	for r in rows:
 		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))
 	var b := Button.new()

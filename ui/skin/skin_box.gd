@@ -296,7 +296,7 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	var foot := SkinData.texture(faction, "wax_foot")
 	var drip := SkinData.texture(faction, "wax_drip")
 	var fh := 0.0
-	if big and role != "bare":
+	if big and not ["bare", "button"].has(role):
 		fh = rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) * (0.3 + 0.7 * grown)
 		var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
 		if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
@@ -322,7 +322,7 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 			var pw := rng.randf_range(40.0, 58.0) * (grown - 0.6) / 0.4
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lands.x - pw * 0.5, lands.y - 3.0, pw, pw * 0.3), pool.get_rid(), false, tint)
 	elif not big:
-		var sags := rng.randf() < 0.26
+		var sags := rng.randf() < 0.26 and fresh > 0.0  # only as it is let go: a standing sag lay over the words below (players, rounds 1 and 2)
 		var where: float = [0.0, 0.5, 1.0][rng.randi_range(0, 2)]
 		var sw := minf(rect.size.x / 3.0, rng.randf_range(54.0, 90.0))
 		var sh := rng.randf_range(12.0, 17.0) * minf(sw / 54.0, 1.0) * soft * (1.0 + 1.2 * fresh if sags else fresh)

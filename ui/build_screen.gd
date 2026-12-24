@@ -466,7 +466,12 @@ func _legacy_seating() -> bool:
 func _seated_model() -> GameState:
 	if _legacy_seating():
 		return GameState.new()
-	var seated := GameState.create(_seed(), _players(), {}, {}, [], GameScreen.map_of(game_config))
+	# The neutrals of the game count: a Toll Company next door takes 2 gold a turn, and the screen said 14 where the game paid 12 (players,
+	# round 2, all three).
+	var flags := {}
+	if game_config.get("independents", false):
+		flags = {"independents": true, "neutrals": String(game_config.get("neutrals", ""))}
+	var seated := GameState.create(_seed(), _players(), flags, {}, [], GameScreen.map_of(game_config))
 	return seated if seated != null else GameState.new()
 
 

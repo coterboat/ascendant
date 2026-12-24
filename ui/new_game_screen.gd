@@ -378,7 +378,7 @@ func _refresh_neutrals() -> void:
 	neutrals_picker.disabled = not independents_on()
 	var line := String(NeutralData.SET_LINES[neutrals()])
 	neutrals_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Neutrals: %s" % String(NeutralData.SET_NAMES[neutrals()]),
-		"%s\n\n%s" % [line, RulesCodex.text(NeutralRules.CODEX)]), NeutralRules.CODEX)
+		line), NeutralRules.CODEX)  # the kinds, one by one, are the Codex page's (players, round 2: cut in the middle)
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.

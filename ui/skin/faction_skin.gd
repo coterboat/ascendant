@@ -259,7 +259,8 @@ static func build_theme(base: Theme, faction_id: String) -> Theme:
 		for box_name in base.get_stylebox_list(type):
 			var box := base.get_stylebox(box_name, type)
 			if box is StyleBoxFlat and SkinBox.wants(box):
-				out.set_stylebox(box_name, type, SkinBox.wrap(box, faction_id))
+				# a hover box's words start at its very top, where a crest hung over them ("[seal]elects the next idle army": players, round 2)
+				out.set_stylebox(box_name, type, SkinBox.wrap(box, faction_id, true, "tile", "plain" if String(type).begins_with("Tooltip") else ""))
 			elif box is StyleBoxLine and SkinData.is_neutral((box as StyleBoxLine).color):
 				out.set_stylebox(box_name, type, SkinLine.wrap(box, faction_id))
 	# What the shipped theme leaves to the engine's grey: a slider's track and fill, and the list a drop-down opens. They take the
@@ -309,6 +310,12 @@ func _hook_button(b: BaseButton) -> void:
 	b.mouse_exited.connect(_on_button_warm.bind(b, false))
 	b.button_up.connect(_on_button_let_go.bind(b))
 	b.toggled.connect(func(_on: bool): _redress_words(b))
+
+
+## For a screen that holds a toggle down without its signal (set_pressed_no_signal): the words on it are read afresh.
+static func reread(b: BaseButton) -> void:
+	if current != null:
+		current._redress_words(b)
 
 
 ## The words standing on a toggle are read against the box of its new state.
@@ -449,6 +456,8 @@ func _dress_boxes(c: Control) -> void:
 			# A text tag (a Label with a box) gets the face but no edge ornament: its letters fill the box. A box with no face of its
 			# own (an outline) takes the accent of the face it stands on. The end-turn seal is the look's showpiece.
 			var role := "seal" if box_name == &"panel" and c.name == &"Seal" else ""
+			if role.is_empty() and c is BaseButton and not c.has_meta(NO_CREST_META):
+				role = "button"  # no wax hangs from its foot: the next line of words stands right under it (players, rounds 1 and 2)
 			if role.is_empty() and c.has_meta(NO_CREST_META):
 				role = "bare" if c.has_meta(NO_FOOT_META) else "plain"  # 12-23: a panel whose own title runs across the middle of its top edge hangs no crest there
 			var fresh := SkinBox.wrap(box, faction, not (c is Label or c is RichTextLabel), face_under(c.get_parent()), role)

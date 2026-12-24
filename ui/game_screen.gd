@@ -2042,7 +2042,7 @@ func _update_hud() -> void:
 			if FogView.active(map.state) else TooltipText.plain("Ruler", RULER_HELP)
 	if session == null or map.state == null or session.phase() == GameSession.Phase.INVALID:
 		return
-	map.turn_label.text = "Turn %d" % session.turn_number()
+	map.turn_label.text = "Turn %d" % (session.turn_number() - (1 if map.told != null else 0))  # while the last turn plays out, it is still that turn
 	map.turn_label.tooltip_text = _turn_tooltip()
 	CodexLink.attach(map.turn_label, TooltipText.codex_for("turn"), open_codex)
 	# The tray's one line of "what to do now" (two lines at most); the tooltip says the rest. The ? panel has all of it.
@@ -3061,11 +3061,14 @@ func note_playback(skipped: bool) -> bool:
 ## The realm plaque and the Magic chip wait for the playback, like the report and the notices do (MapScreen.set_told).
 func _tell_as_it_plays(before: GameState) -> void:
 	map.set_told(before)
+	map.turn_label.text = "Turn %d" % (session.turn_number() - 1)
 	if research_hud == null:
 		return
 	research_hud.refresh()
 	map.board.playback_finished.connect(func():
 		map.set_told(null)
+		if session != null:
+			map.turn_label.text = "Turn %d" % session.turn_number()
 		research_hud.refresh(), CONNECT_ONE_SHOT)
 
 

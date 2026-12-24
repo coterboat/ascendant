@@ -62,6 +62,14 @@ static func queued_node(orders: Array) -> String:
 	return q.node_id if q != null else ""
 
 
+## A node's effect, then what it would change now, said once when the two are the same words ("When your armies capture a province, you take
+## gold ... If researched: when your armies capture a province, you take gold ...": players, rounds 1 and 2).
+static func with_preview(effect: String, preview: String) -> String:
+	if preview.is_empty() or effect.to_lower().trim_suffix(".") == preview.to_lower().trim_suffix("."):
+		return effect
+	return "%s If researched: %s." % [effect, preview]
+
+
 # --- node cards -----------------------------------------------------------------------------------------
 
 ## One node card. `own` is the faction's own panel; otherwise only public facts are read (researched or not,
@@ -170,14 +178,14 @@ static func _card(state: GameState, fid: String, nid: String, orders: Array = []
 			var any := int(n.get("requires_any", 0))
 			var needs := String(out.state_line) if String(st.code) != "needs_two" else "Needs %d more nodes" % maxi(1, any - ordinary_done(view, fid))
 			out.glance = needs
-			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
+			out.detail = with_preview(String(out.effect), AscensionRules.effect_preview(view, fid, nid))
 			out.breakdown = cost_breakdown(nid, out.reason, state.pace)
 			out.number_text = "%d research" % cost
 		_:
 			out.can_research = true
 			out.eta = int(fc.eta)
 			out.done_turn = int(fc.done_turn)
-			out.detail = "%s If researched: %s." % [out.effect, AscensionRules.effect_preview(view, fid, nid)]
+			out.detail = with_preview(String(out.effect), AscensionRules.effect_preview(view, fid, nid))
 			out.breakdown = Breakdown.research_progress(state, fid, orders, nid)
 			out.number_text = "%d research · %s" % [cost, eta_words(int(fc.eta), int(fc.done_turn), view.current_turn)]
 			var when := "never" if int(fc.eta) < 0 else ("this turn" if int(fc.eta) == 1 else "turn %d" % int(fc.done_turn))
