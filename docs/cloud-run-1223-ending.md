@@ -239,5 +239,6 @@ Whole suite on `c1d4110f`: **3016 passed, 0 failed**, 277 files; compile check 7
 - No person has played it with the waking turn. The computers rarely began before turn 20 anyway, so their games say little about it.
 - Late turns are no livelier between rivals than under the land ending (55%), and the armies that now stand near a rite did not change that.
 - The 60-game claim is from before the fresh players' fixes; since then only one 30-game row.
-- The Free Holds' hosts are easy for a strong guard: one player beat hosts of 7, 12 and 18 without losing a fighter. In the rows they broke 8 of 48.
+- The Free Holds' hosts are easy for a strong guard: one player beat hosts of 7, 12 and 18 without losing a fighter. A player of the
+  players lane (medium land, an earlier build, won on turn 15) said the same of 8 and 13: "clear and earned, but safe", "flat in the middle". In the rows they broke 8 of 48.
 - The closing panel and the "begun" panels have no paintings of their own until you accept some.
