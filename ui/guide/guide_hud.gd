@@ -235,7 +235,7 @@ func _point() -> void:
 	if panel != null and top == panel and not ["research", "queue"].has(_shown):
 		# opened before its lesson: it may as well be picked now; after that, the way back
 		var free: bool = not script_.step("research").is_empty() and not script_.settled("research")
-		list = [["pick", "", "pick"]] if free else [["close_research", "", "close"]]
+		list = [["pick", "", "pick"]] if free or game.research_hud.asks_for_pick() else [["close_research", "", "close"]]
 	for p in list:
 		var spot := _spot(String(p[0]), String(p[1]), top)
 		if not spot.is_empty():
