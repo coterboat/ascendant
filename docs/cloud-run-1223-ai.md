@@ -106,5 +106,9 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 ## Still open
 
 - The duels (Clans v Candlewake was 63% Clans on the play branch): the hunt cannot change them.
-- Medium and large lands for the Candlewake. Large lands were not played at all here.
+- The Candlewake on generated lands stay low: 10 of 60 on medium, 15 of 84 on small, 5 of 24 on large (large: Crown 11, Clans 7, one unfinished;
+  14.2 rival battles a game, 34% quiet late turns).
+- **A rules check failed once, in a baseline game (no hunt, no sortie):** large generated land, seed 18, turn 32: "rookholt holds only beasts armies
+  but belongs to 'candlewake'"; it was captured on turn 33. 1 game of 228 baseline ones. Replay: `ASCENDANT_MAP=new-l ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard`,
+  `tools/autoplay/job_trace.gd -- --from 17 --to 18` with the sortie off (played on 4bb2b55 with the hunt off). Not looked into.
 - The Clans losing land: a rules question now (For Alex, 5). Taking their own Moot was not looked at.
