@@ -195,10 +195,12 @@ forts are not garrisoned for their own sake, and the host marches at the nearest
 - **On 71 of the 188 turns the "host" is not the host.** What is free to march is under half the biggest stack (8 units against 64, medians). On 28 of those the
   biggest stack is at the capital, mostly held as its garrison; on the rest it is in the field with a job already (a battle, a siege).
 - So "11% of the army marches at rivals" does not mean it refuses fights: that number counts marches at rival armies only, not taking their empty land.
-- **One reason was a plain bug, for every faction.** Pulling back, the computer picks the safest neighbour, and between two as safe the one nearer home. Medium land seed 11,
+- **One reason looked like a plain bug, for every faction.** Pulling back, the computer picks the safest neighbour, and between two as safe the one nearer home. Medium land seed 11,
   turn 17: 22 units at Quillwatch, holding 14 of the 16 provinces that win, Marltor next door the rival's, empty and out of every enemy's reach. The note: "Pulling back from
-  Quillwatch to Kestrelshaw: a stronger enemy army is next to it". Fixed: it takes such land instead (`AIPlayer._take_instead`, Normal and up, hired commanders on;
-  `ASCENDANT_RETREAT=home` for the old way). Being measured.
+  Quillwatch to Kestrelshaw: a stronger enemy army is next to it".
+- **Fixed, measured once, and taken out again** (000ed2a, `ASCENDANT_RETREAT`). 120 games of three with the sortie on, the same seeds, home then forward: Crown 38%, 45%;
+  Clans 38%, 29%; Candlewake 22%, 22%; rival battles 12.1, 12.3 a game; quiet late turns 54, 54%. It lifted the Crown over its range, took from the Clans
+  (-16 to -1 points), gave the Candlewake nothing and made nothing livelier. 60 medium lands and 60 Noonfork.
 
 ## Still open
 

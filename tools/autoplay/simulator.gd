@@ -166,9 +166,6 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	var sortie := OS.get_environment("ASCENDANT_SORTIE")  # 12-24: whether a garrison steps out of its capital (AIPlayer.sorties): "on" or "off"
 	if not sortie.is_empty():
 		AIPlayer.sorties = sortie != "off"
-	var retreat := OS.get_environment("ASCENDANT_RETREAT")  # 12-24: "home": a retreating army never takes land on its way (AIPlayer.retreat_forward)
-	if not retreat.is_empty():
-		AIPlayer.retreat_forward = retreat != "home"
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play

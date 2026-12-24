@@ -1426,13 +1426,6 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 	var danger := _foes_next_to(here)
 	if not danger.is_empty() and _ratio(armies, danger, _ground_bonus(here), 1.0) < RETREAT_RATIO:
 		var back := _retreat_step(g)
-		var ahead := _take_instead(g, back, claimed) if retreat_forward else ""
-		if not ahead.is_empty():
-			claimed[ahead] = true
-			_stats.captures += 1
-			_note("Leaving %s for %s: a stronger enemy army is next to it, and %s is as safe as any way back and ours to take." % [
-				here_name, _province_name(ahead), _province_name(ahead)])
-			return ahead
 		if back != here:
 			_stats.retreats += 1
 			_note("Pulling back from %s to %s: a stronger enemy army is next to it." % [here_name, _province_name(back)])
@@ -1542,31 +1535,6 @@ func _note_rest(g: Dictionary, to: String) -> String:
 	_note("%s: %s there %s missing %d%% of their health." % ["Resting at %s" % _province_name(to) if to == g.loc else "Falling back to %s to mend" % _province_name(to),
 		_count_text(g.armies), "is" if g.armies.size() == 1 else "are", PortableMath.round_i(100.0 * _missing_health(g.armies))])
 	return to
-
-
-## 12-24: a group that has to leave takes land on its way when that is no less safe than the step back (_retreat_step breaks a tie toward
-## home, so an army backed off past open rival land as safe as its own). The richest such province: not ours, no army, levy or Free Holds
-## in it. "" when there is none. Only in a game with hired commanders, like _sortie. ASCENDANT_RETREAT=home switches it off for a bench.
-static var retreat_forward := true
-
-func _take_instead(g: Dictionary, back: String, claimed: Dictionary) -> String:
-	if _level == "easy" or not OfficerRules.in_play(_state):
-		return ""
-	var least := _retreat_safety(g, back)
-	var best := ""
-	for n in _nbrs[g.loc]:
-		var p := _state.find_province(n)
-		if p.owner == _fid or claimed.has(n) or not _foes_at(n).is_empty() or _holds.has(n) or _retreat_safety(g, n) < maxf(least, SAFE_RATIO):
-			continue
-		if best.is_empty() or p.income > _state.find_province(best).income or (p.income == _state.find_province(best).income and n < best):
-			best = n
-	return best
-
-
-## How safe the group would be at `pid` with the friends ending there: 99 where no enemy army can come next.
-func _retreat_safety(g: Dictionary, pid: String) -> float:
-	var threat := _foes_next_to(pid)
-	return 99.0 if threat.is_empty() else _ratio(g.armies + _friends_ending_at(pid, g.armies), threat, _ground_bonus(pid), 1.0)
 
 
 ## The neighbor (or `here`) where the group is safest, judged with the friendly armies that will be
