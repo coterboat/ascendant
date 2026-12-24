@@ -8,12 +8,14 @@ const Fx := preload("res://tests/siege_fixtures.gd")
 
 
 ## The Crown marches kingdom-1 to Westwatch; `clans` as [[id, place, units]], `moves` the Clans' orders. The session after the turn.
-func _play(clans: Array, moves: Array, fog: bool = false, crown_extra: Array = []) -> GameSession:
+func _play(clans: Array, moves: Array, fog: bool = false, crown_extra: Array = [], rulers: bool = false) -> GameSession:
 	var s := GameState.new(5)
 	for spec in clans:
 		s.armies.append(Fx.army(s, [spec[0], CLANS, spec[1], spec[2]]))
 	for spec in crown_extra:
 		s.armies.append(Fx.army(s, [spec[0], CROWN, spec[1], spec[2]]))
+	if rulers:
+		assert_true(s.setup_rulers(), "fixture: both rulers")
 	if fog:
 		s.setup_fog([])
 	var g := GameSession.new(s, [CROWN, CLANS], 21)
@@ -60,6 +62,19 @@ func test_the_same_forces_say_the_odds_went_the_other_way() -> void:
 	e.numbers.winner = CLANS  # the same battle, lost
 	var t := ForecastMiss.for_session(g, e, CROWN)
 	assert_true(t.contains("The same forces met"), t)
+
+
+## Players, round 3 (Clans, t9): "The same forces met", and the enemy had fought with a mandate the reader never saw.
+func test_a_hidden_mandate_is_owned_up_to() -> void:
+	var g := _play([["beasts-8", "westwatch", Fx.units("tuskers", 1)]], [], true, [], true)
+	var e := _battle(g, CROWN).duplicate(true)
+	e.numbers.winner = CLANS
+	for side in e.numbers.report.sides:
+		if String(side.faction) == CLANS:
+			side["mandates"] = [{"id": "iron_discipline", "name": "Iron Discipline"}]
+	var t := ForecastMiss.for_session(g, e, CROWN)
+	assert_true(t.contains("hey fought with Iron Discipline, a mandate you hadn't seen, so it wasn't counted"), t)
+	assert_false(t.contains("The same forces met"), t)
 
 
 func test_under_fog_it_says_no_more_than_the_report() -> void:

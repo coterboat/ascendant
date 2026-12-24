@@ -228,7 +228,7 @@ func _menu_clicks() -> void:
 	await _click(spot)
 	await _frames(4)
 	_check(not g.menu_overlay.visible, "the click meant for the x opens no menu")
-	await create_timer(float(TableHud.MENU_SLIDE_GUARD_MS) / 1000.0 + 0.2).timeout
+	await create_timer(4.0 * float(TableHud.MENU_SLIDE_GUARD_MS) / 1000.0 + 0.2).timeout  # the pointer has not moved: it waits longer (players, round 2)
 	await _click(g.map.back_button.get_global_rect().get_center())
 	await _frames(4)
 	_check(g.menu_overlay.visible, "a moment later, Menu opens the menu")

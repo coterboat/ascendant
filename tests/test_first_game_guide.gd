@@ -569,8 +569,8 @@ func test_a_hotseat_fog_game_shows_seat_2_the_same_card_whatever_seat_1_did() ->
 	for f in model.factions:
 		assert_false(texts[0].contains(f.faction_name), "the card names no faction (%s)" % f.faction_name)
 	for p in model.provinces:
-		if p.id == model.find_faction(CLANS).capital:
-			continue  # newcomer round 5: its own capital, which every seat knows, is named once: "If Fangridge falls, you lose the game."
+		if model.factions.any(func(f): return f.capital == p.id):
+			continue  # the capitals, which every seat knows, are its goal line: "Win: take Crownkeep. Lose: Fangridge falls." (players, round 3)
 		assert_false(texts[0].contains(p.name), "the card names no province (%s)" % p.name)
 	assert_false(texts[0].contains("gold"), "and no number of the game")
 

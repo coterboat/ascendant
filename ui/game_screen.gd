@@ -135,7 +135,7 @@ const OVER_BATTLE_Z := BattleHost.OVER_Z
 ## MVP-3 (#177): how dark the turn report's backdrop is (it was 0.45, which left the card's text half readable).
 const REPORT_DIM := 0.82
 ## The Ruler button's help (without fog).
-const RULER_HELP := "Your ruler and the enemy ruler, every number explained, with the mandates each side has and how succession works. Builds are public. Your living ruler can sacrifice power for a new mandate here."
+const RULER_HELP := "Your ruler and the enemy ruler, every number explained, with the mandates each side has and how succession works. In the fog, a rival's are the ones you have seen. Your living ruler can sacrifice power for a new mandate here."
 
 var session: GameSession = null
 var computer: AISeat = null  # plays the computer seats of `session`
@@ -177,6 +177,8 @@ var error_overlay: Control
 var error_title: Label
 var error_label: Label
 var quit_overlay: Control
+var empty_turn_overlay: Control  # players, round 2: "End turn with no orders?" (ask_empty_turn)
+var empty_turn_never: CheckBox
 var opponent_box: HBoxContainer  # the opponent plaque (top right): each rival with its banner, name and tag (#35)
 var report_host := ReportHost.new()  # UX-1: the report lifecycle seam; this screen's modal report is its default presenter
 var help_overlay: Control  # the ? panel: every key and mouse binding
@@ -220,6 +222,7 @@ var _fog_missed_turns := {}
 var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
 var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
+var notice_links_tip := ""
 var _primer_up := false  # newcomer round 6: the notice shows the Candlewake's first-turn card (WickPrimer; its button says Got it)
 var _foe_up := {}  # newcomer round 7: the first-contact card the notice shows ({"viewer", "seen"}; FoePrimer), {} when it shows another
 var _foe_pending := {}  # newcomer round 7: the first-contact card waiting for the notice up to close ({"viewer", "seen"})
@@ -921,18 +924,19 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 	var dmg := SiegeRules.siege_damage_at(state, p.id)
 	var turn := state.current_turn + 1
 	var end := SiegeRules.breach_turn(p.walls, int(dmg.total), turn)
-	var text := "The %s besiege %s, your capital: %s. Its walls (%d) reach 0 %s, %s." % [who, p.name, force, p.walls,
-		TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]
-	var odds := []
-	var storm := FortView.odds_text(fc.get("storm_odds", {}))
-	if not storm.is_empty():
-		odds.append("if they storm this turn, holding: %s" % storm)
-	var sally := FortView.odds_text(fc.get("sally_odds", {}))
-	if not sally.is_empty():
-		odds.append("sallying out: %s" % sally)
-	if not odds.is_empty():
-		text += " Your odds: %s." % "; ".join(odds)
-	text += " Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake]
+	# Players, round 1 (Crown, t15): the best warning in the game was one block of about 90 words. A line a fact; the fort panel has the sums.
+	var lines := PackedStringArray(["The %s besiege %s, your capital: %s." % [who, p.name, force],
+		"Its walls (%d) reach 0 %s, %s." % [p.walls, TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]])
+	# the ruler's line only where it changes the verdict, or is the only sally there is
+	var with_ruler: Dictionary = fc.get("sally_ruler_odds", {})
+	var led: bool = bool(with_ruler.get("ok", false)) and String(with_ruler.get("label", "")) != String((fc.get("sally_odds", {}) as Dictionary).get("label", ""))
+	for row in [["If they storm this turn", fc.get("storm_odds", {})], ["If you sally out without your ruler" if led else "If you sally out", fc.get("sally_odds", {})],
+			["If you sally out with your ruler", with_ruler if led else {}]]:
+		var odds: Dictionary = row[1]
+		if bool(odds.get("ok", false)) and odds.has("label"):
+			lines.append("%s: %s." % [row[0], Forecast.odds_tight(odds)])
+	lines.append("Hold (nobody comes out: the default), sally, or send relief, from the fort panel (select %s). %s" % [p.name, stake])
+	var text := "\n".join(lines)
 	return {"title": "Danger at %s: besieged" % p.name, "text": text, "province": p.id, "since": p.siege_since, "stage": "besieged"}
 
 
@@ -1058,11 +1062,13 @@ func announce_dangers() -> String:
 	var ruler_cost := Forecast.ruler_loss_short(seen, fid)
 	var lines := []
 	for n in needs:
-		var t := String(n.text)
-		if not ruler_cost.is_empty() and t.ends_with(" " + ruler_cost):
-			t = t.trim_suffix(" " + ruler_cost) + " Your ruler fights there."
+		# Players, round 1: two dangers in full were a wall of about 120 words over the province card. A line each, the short one the army
+		# card says; the numbers, the ranges and the kinds are in the Chronicle's Needs you.
+		var t := String(n.get("short", n.text)).replace(" could attack here.", " could attack %s." % seen.find_province(String(n.province)).name)
+		if not ruler_cost.is_empty() and String(n.text).ends_with(" " + ruler_cost):
+			t += " Your ruler fights there."
 		lines.append(t)
-	var text := "%s\nMove armies in or out before you end the turn. What it costs: the Chronicle's Needs you." % " ".join(lines)
+	var text := "%s\nMove armies in or out before you end the turn. All the numbers: the Chronicle's Needs you." % "\n".join(lines)
 	var title := WarHorn.headline(horns)
 	_add_notice(title if not title.is_empty() else "Danger at %s" % RulerRules._and_list(places), text)
 	if not title.is_empty():
@@ -1273,14 +1279,32 @@ func _announce_out_watch() -> void:
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
 func _add_notice(title: String, text: String) -> void:
 	_bind()
+	if _notice_offer == "skip_playback":  # news outranks the offer: it steps down and is made on a turn with nothing to tell (players, round 1:
+		GameSettings.reset_hint(SKIP_OFFER_HINT)  # "Skip playbacks? · War horn ..." in one card, and its button gone)
+		_skip_streak = SKIP_OFFER_AFTER
+		notice_panel.visible = false
+		_notice_offer = ""
 	if notice_panel.visible and not _fog_hint_up and not _primer_up and not notice_label.text.is_empty():
 		var horn := not notice_title.tooltip_text.is_empty()  # the war horn's notice, stacked on: its headline keeps its hover
-		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
+		show_notice(joined_title(notice_title.text, title), "%s\n\n%s" % [notice_label.text, text])
 		if horn:
 			_horn_plate()
 	else:
 		show_notice(title, text)
 	_mark_turn_notice()
+
+
+## Two notices in one: both headlines while they are short, else the first and that there is more. A bad turn's three made a headline of
+## six lines over a notice taller than the window (12-24, a fresh player of the first-game lane).
+const TITLE_MOST := 90
+const TITLE_MORE := " · and more below"
+
+
+static func joined_title(first: String, next: String) -> String:
+	if first.ends_with(TITLE_MORE):
+		return first
+	var both := "%s · %s" % [first, next]
+	return both if both.length() <= TITLE_MOST else first + TITLE_MORE
 
 
 ## The notice now up is the turn start's: its OK says the key that closes it, with a Chronicle that opened by itself.
@@ -1382,6 +1406,7 @@ func _show_handoff() -> void:
 ## now, and the board's kept frame is cleared, so the first frame the next player sees is theirs.
 func _rebuild_under_cover() -> void:
 	_close_overlays()
+	codex.forget()
 	_show_current_player(false)
 	var cleared := _clear_kept_frame()
 	handoff_log.append({"seat": session.current_seat(), "faction": session.current_player(), "covered": handoff.visible,
@@ -1518,6 +1543,49 @@ func _on_report_focus(province_id: String) -> void:
 	close_turn_report()
 	map.selected_army_id = ""  # so the click can't be taken as a move order for a selected army
 	map.focus_province(province_id)
+
+
+## Players, round 2 (Clans, t7: "LOST A WHOLE TURN", a click on End turn with no order given and no question asked): the seal asks before it
+## ends a turn with no orders, until "Don't ask again" is ticked. True when the question is up and the turn waits.
+const EMPTY_TURN_HINT := "empty_turn"
+static var asks_empty_turn := true  ## tests/runner.gd turns it off: its games end many turns with no orders
+
+
+func ask_empty_turn() -> bool:
+	if not asks_empty_turn or session == null or session.phase() != GameSession.Phase.ORDERS or is_watching() or not session.current_orders().is_empty() \
+			or GameSettings.hint_seen(EMPTY_TURN_HINT):
+		return false
+	empty_turn_never.set_pressed_no_signal(false)
+	_raise(empty_turn_overlay)
+	return true
+
+
+func _build_empty_turn() -> void:
+	var o := _overlay("EmptyTurn", Vector2(620, 0))
+	empty_turn_overlay = o[0]
+	var title := _label("EmptyTurnTitle", 30, UiPalette.GILT)
+	title.text = "End the turn with no orders?"
+	o[1].add_child(title)
+	var text := _label("EmptyTurnText", 20, UiPalette.TEXT_PRIMARY)
+	text.text = "You have given none: your armies stay where they are and nobody is recruited."
+	o[1].add_child(text)
+	empty_turn_never = CheckBox.new()
+	empty_turn_never.name = "EmptyTurnNever"
+	empty_turn_never.text = "Don't ask again"
+	empty_turn_never.focus_mode = Control.FOCUS_NONE
+	empty_turn_never.tooltip_text = TooltipText.plain("Don't ask again", "End turn then ends a turn with no orders at once.")
+	o[1].add_child(empty_turn_never)
+	var row := _button_row(o[1])
+	_overlay_button(row, "BackToTurnButton", "Back to my turn", func(): _answer_empty_turn(false), "Nothing has happened yet.")
+	_overlay_button(row, "EndEmptyTurnButton", "End turn", func(): _answer_empty_turn(true), "End the turn as it is.")
+
+
+func _answer_empty_turn(go: bool) -> void:
+	empty_turn_overlay.visible = false
+	if empty_turn_never.button_pressed:
+		GameSettings.mark_hint_seen(EMPTY_TURN_HINT)
+	if go:
+		end_turn()
 
 
 func _on_quit_requested() -> void:
@@ -1817,6 +1885,7 @@ func _close_overlays() -> void:
 	battle_viewer.visible = false
 	_set_battle_audio(false)
 	quit_overlay.visible = false
+	empty_turn_overlay.visible = false
 	menu_overlay.visible = false
 	save_overlay.visible = false
 	load_screen.visible = false
@@ -2028,7 +2097,8 @@ static func replay_missed(game_record: Dictionary, up_to: int = 0) -> Array:
 				s.queue_order(o)
 			s.end_turn()
 		out.append_array(FogView.missed_of_turn(s))
-	return out
+	var computers: Dictionary = game_record.get("ai", {})  # the replay seats nobody at the computer: its rows go here
+	return out.filter(func(m): return not computers.has(String(m.faction)))
 
 
 ## The victory screen over the final map.
@@ -2097,7 +2167,7 @@ func _update_hud() -> void:
 			if FogView.active(map.state) else TooltipText.plain("Ruler", RULER_HELP)
 	if session == null or map.state == null or session.phase() == GameSession.Phase.INVALID:
 		return
-	map.turn_label.text = "Turn %d" % session.turn_number()
+	map.turn_label.text = "Turn %d" % (session.turn_number() - (1 if map.told != null and not session.is_over() else 0))  # while the last turn plays out, it is still that turn
 	map.turn_label.tooltip_text = _turn_tooltip()
 	CodexLink.attach(map.turn_label, TooltipText.codex_for("turn"), open_codex)
 	# The tray's one line of "what to do now" (two lines at most); the tooltip says the rest. The ? panel has all of it.
@@ -2380,6 +2450,8 @@ func _refresh_opponents() -> void:
 			session.computer_level(fid), session.computer_temperament(fid)))
 			if computer_seat else TooltipText.plain("%s is played by a person" % faction_name,
 				"Player %d, at the same screen: orders stay hidden between turns behind the cover. %s" % [i + 1, RulesCodex.text("hotseat")]))
+		if players.size() == 2:  # players, round 3: the way to win stood nowhere on the board
+			name_label.set_meta("seat_help", "%s\n\n%s" % [FirstGameGuide.win_text(state, players[1 - i]), String(name_label.get_meta("seat_help"))])
 		name_label.tooltip_text = String(name_label.get_meta("seat_help"))
 		CodexLink.attach(name_label, "computer_opponent" if computer_seat else "hotseat", open_codex)
 		line.add_child(name_label)
@@ -2449,6 +2521,7 @@ func toggle_standings() -> void:
 	if pop == null:
 		pop = PopupPanel.new()
 		pop.name = "StandingsPanel"
+		pop.set_meta(FactionSkin.OFF_META, true)  # players, round 2 (Clans, t15): the skin's parchment under this panel's own cream words
 		pop.popup_hide.connect(func(): pop.set_meta("hidden_at", Time.get_ticks_msec()))
 		var style := StyleBoxFlat.new()
 		style.bg_color = UiPalette.PANEL_RAISED
@@ -2689,6 +2762,7 @@ func _build_overlays() -> void:
 	_overlay_button(qrow, "KeepPlayingButton", "Keep playing", func(): quit_overlay.visible = false, "Go back to the game.")
 	_overlay_button(qrow, "ConfirmQuitButton", "Quit to title", _go_to_title, "Leave this game for the title screen. Continue on the title screen brings back the latest save.")
 
+	_build_empty_turn()
 	_build_menu()
 	_build_save_dialog()
 	_build_help()
@@ -2857,6 +2931,8 @@ func _build_save_dialog() -> void:
 func _build_notice() -> void:
 	notice_panel = PanelContainer.new()
 	notice_panel.name = "Notice"
+	notice_panel.set_meta(FactionSkin.NO_CREST_META, true)  # right under the system row (players, round 1)
+	notice_panel.set_meta(FactionSkin.NO_FOOT_META, true)  # and right above the guide or a card
 	notice_panel.visible = false
 	var style := UiPalette.panel_style(16)
 	style.border_color = UiPalette.GILT
@@ -2910,7 +2986,14 @@ func _build_notice() -> void:
 	notice_links.add_theme_color_override("default_color", UiPalette.TEXT_PRIMARY)
 	notice_links.add_theme_color_override("meta_color", UiPalette.LINK)
 	notice_links.meta_clicked.connect(func(meta: Variant): open_codex(String(meta)))
-	notice_links.tooltip_text = TooltipText.plain("Your people", "Click a word to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.meta_hover_started.connect(func(meta: Variant):
+		var more := WickPrimer.detail(map.state, session.current_player(), String(meta)) if session != null and _primer_up else ""
+		if session != null and not _foe_up.is_empty():
+			more = FoePrimer.detail(map.state, session.current_player(), String(_foe_up.seen.faction), String(meta))
+		notice_links.tooltip_text = more if not more.is_empty() else notice_links_tip)
+	notice_links.meta_hover_ended.connect(func(_meta: Variant): notice_links.tooltip_text = notice_links_tip)
+	notice_links_tip = TooltipText.plain("Your people", "Hover an underlined word for its numbers, or click it to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.tooltip_text = notice_links_tip
 	notice_links.visible = false
 	column.add_child(notice_links)
 
@@ -3109,8 +3192,12 @@ func note_playback(skipped: bool) -> bool:
 		_skip_streak = 0
 		return false
 	_skip_streak += 1
+	if session != null and session.players().filter(func(fid): return not session.is_computer(String(fid))).size() > 1:
+		return false  # one person's "Skip them" took the other's playback away too, unasked (players, round 3, two at one computer)
 	if guide_hud.guided() or _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
+	if turn_notice_up():
+		return false  # not on top of the turn's news: the next quiet turn
 	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
 	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)
 	_notice_offer = "skip_playback"
@@ -3119,6 +3206,20 @@ func note_playback(skipped: bool) -> bool:
 	notice_watch.visible = true
 	notice_watch.tooltip_text = TooltipText.plain("Skip the turn playback", "From now on each turn goes straight to its report and the map. Settings, under Turn playback, has \"Skip it\" to turn it off again.")
 	return true
+
+
+## The realm plaque and the Magic chip wait for the playback, like the report and the notices do (MapScreen.set_told).
+func _tell_as_it_plays(before: GameState) -> void:
+	map.set_told(before)
+	map.turn_label.text = "Turn %d" % (session.turn_number() - (0 if session.is_over() else 1))
+	if research_hud == null:
+		return
+	research_hud.refresh()
+	map.board.playback_finished.connect(func():
+		map.set_told(null)
+		if session != null:
+			map.turn_label.text = "Turn %d" % session.turn_number()
+		research_hud.refresh(), CONNECT_ONE_SHOT)
 
 
 func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
@@ -3133,6 +3234,8 @@ func _play_turn(report: Dictionary, count_skips: bool = false) -> bool:
 		# goes back every turn now. The loss is in the notice, and the Chronicle's card for it shows the place on the map.
 		map.board.set("stay_on_action", false)
 	var played: bool = map.board.play_turn(before, report.events, map.state)
+	if played:
+		_tell_as_it_plays(before)
 	if played and count_skips:
 		if GameSettings.load_from().skip_playback:
 			map.board.skip_playback.call_deferred()  # ticket 06: the player asked for the report at once

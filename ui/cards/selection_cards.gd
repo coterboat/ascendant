@@ -132,6 +132,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(TableLayout.CARD_W, 0)
+	set_meta(FactionSkin.NO_CREST_META, true)  # it stands right under the system row: a crest hung there covered its words (players, round 1)
 	var style := UiPalette.panel_style()
 	style.bg_color = Color(UiPalette.PANEL_BG, 0.97)
 	style.content_margin_left = 14
@@ -305,6 +306,8 @@ func adopt_forecast(panel: Control) -> void:
 func fit_forecast_slot() -> void:
 	var want := FORECAST_H
 	var width := forecast_slot.size.x if forecast_slot.size.x > 1.0 else details.size.x
+	if width < TableLayout.CARD_W * 0.5:  # not laid out yet (it moves between the card and the march strip): the card's own width, or the
+		width = TableLayout.CARD_W - 40.0  # lines wrap a word a row and the strip ran off the bottom of the screen (players, round 1)
 	if forecast_glance is ForecastGlance and forecast_glance.visible and width > 1.0:
 		want = maxf(want, (forecast_glance as ForecastGlance).height_for(width))
 	if not is_equal_approx(forecast_slot.custom_minimum_size.y, want):
@@ -320,6 +323,7 @@ func forecast_h() -> float:
 ## What the slot says while nothing is hovered (and nothing at all while a forecast shows).
 func _set_forecast_hint() -> void:
 	forecast_hint.text = "Hover a province to see what marching there would do, then click it." if marching \
+		else "Press March, then hover a province to see what marching there would do." if _wants_forecast and map != null and map.has_method("move_armed") and not map.move_armed() \
 		else ("Hover a province next to this army to see what a march there would do." if CardBase.first_game() else "")  # note 5: a first game's line
 	forecast_hint.visible = forecast_glance == null or not forecast_glance.visible
 
@@ -593,7 +597,12 @@ func _pinned_height() -> float:
 	return h
 
 
+var _fills := 0
+
+
 func _fill() -> void:
+	_fills += 1
+	var mine := _fills
 	for child in holder.get_children():
 		holder.remove_child(child)
 		child.queue_free()
@@ -617,6 +626,12 @@ func _fill() -> void:
 			"province":
 				card = ProvinceCard.make(map, _province)
 				title_label.text = "Province"
+		if mine != _fills:
+			# Making the card filled this panel again (a Recruit section that can't open yet closes itself, and the closing refreshes): that
+			# card is in. Adding this one too drew the whole card twice, buttons and all (players, round 1, turn 7).
+			if card != null:
+				card.free()
+			return
 		if card != null:
 			holder.add_child(card)
 			_lift_pinned(card)

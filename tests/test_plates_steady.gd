@@ -49,7 +49,9 @@ func test_a_click_during_a_glide_lands_where_it_was_pressed() -> void:
 
 
 func _run_part(part: String, at_least: int) -> void:
-	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
+	# A fixed, small step a frame. With real ones a loaded machine glided so far in the probe's three frames that the plate it aimed at had
+	# slid under the rivals' plaque, which took the press (24 December): the check then failed by the machine's load, not the game's doing.
+	var cmd := [str(LIMIT_S), OS.get_executable_path(), "--headless", "--fixed-fps", "120", "--path", ProjectSettings.globalize_path("res://"), "--script", PROBE,
 		"--", "--part=%s" % part]
 	var output := []
 	var code := OS.execute("timeout", cmd, output, true)

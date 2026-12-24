@@ -254,6 +254,8 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 		m.place = from_army.location if from_army != null else ""
 		m.label = muster_word(o)
 		m.board = m.label
+		if o.is_transfer() and not o.is_new_army():  # players, round 1 (t9): six tokens that all read "Transfer"
+			m.label = "%d to %s" % [o.units.size() + (1 if o.commander else 0), TurnReportText.army_name(before, o.to_army, c.faction_id).get_slice(" ", TurnReportText.army_name(before, o.to_army, c.faction_id).get_slice_count(" ") - 1)]
 	elif o is ResearchOrder:
 		m.label = AscensionRules.node_name(o.node_id)
 	elif o is SpellbookOrder:

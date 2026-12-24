@@ -178,17 +178,26 @@ func filter(text: String) -> int:
 	var needle := text.strip_edges().to_lower()
 	_shown_keys.clear()
 	_list.clear()
+	# Players, round 1: "siege" listed forty pages in the book's own order, scrolled to the page left open, with the Siege page out of
+	# sight. The page of that name first, then those with the word in their name, then those that only mention it; the list at its top.
+	var ranks := [[], [], []]
 	for key in entry_keys():
-		var e := RulesCodex.entry(key)
-		var title := String(e.get("title", ""))
-		var body := RulesCodex.text_for(key, factions, RulesCodex.shown_map)  # CW gaps: the forts list names this game's capitals
-		if needle.is_empty() or title.to_lower().contains(needle) or body.to_lower().contains(needle):
-			var idx := _list.add_item(title, SpellIcons.texture(SpellIcons.of_codex(key)))
-			_list.set_item_metadata(idx, key)
-			_shown_keys.append(key)
+		var title := String(RulesCodex.entry(key).get("title", "")).to_lower()
+		if needle.is_empty() or title == needle:
+			ranks[0].append(key)
+		elif title.contains(needle):
+			ranks[1].append(key)
+		elif RulesCodex.text_for(key, factions, RulesCodex.shown_map).to_lower().contains(needle):  # CW gaps: the forts list names this game's capitals
+			ranks[2].append(key)
+	for key in ranks[0] + ranks[1] + ranks[2]:
+		var idx := _list.add_item(String(RulesCodex.entry(key).get("title", "")), SpellIcons.texture(SpellIcons.of_codex(key)))
+		_list.set_item_metadata(idx, key)
+		_shown_keys.append(key)
 	_no_matches.visible = _shown_keys.is_empty()
 	_no_matches.text = no_matches_text(needle)
 	_select_current_in_list()
+	if not needle.is_empty() and not _shown_keys.is_empty():
+		_list.get_v_scroll_bar().set_deferred("value", 0.0)
 	return _shown_keys.size()
 
 
@@ -255,6 +264,15 @@ func open(key: String = "") -> void:
 		show_entry(key)
 	if is_inside_tree():
 		_search.grab_focus()
+
+
+## Another player sits down: the search and the page the last one left are theirs. Players, round 3 (the Crown and the Clans at one computer, t4):
+## "it opens on "Storm" typed by the Crown on the previous seat. So the Clans know a storm is planned."
+func forget() -> void:
+	_bind()
+	filter("")
+	if not _shown_keys.is_empty():
+		show_entry(String(_shown_keys[0]))
 
 
 ## Hides the panel and emits `closed` so the host can free it or restore focus.

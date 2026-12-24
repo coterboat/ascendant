@@ -140,11 +140,14 @@ static func badge_text(state: GameState, army: Army) -> String:
 	if army.units.is_empty() and army.commander != null:
 		return army.commander.type.name  # a further commander's stand-in ("-c2"): the commander alone
 	var total: Dictionary = army.seen.get("total", {})
+	var n := about(total)
+	if n == FogData.FEW_TEXT and army.commander != null:
+		n = "2-3"  # with its leader, as every other count: "≈1-2" stood over "≈3" for the same army (players, round 3, Crown t5)
 	match String(army.seen.get("level", "")):
 		FogRules.GLIMPSE:
-			return "≈%s" % about(total)
+			return "≈%s" % n
 		FogData.MEMORY:
-			return "≈%s · %s" % [about(total), _ago(state, int(army.seen.get("turn", 0)))]
+			return "≈%s · %s" % [n, _ago(state, int(army.seen.get("turn", 0)))]
 	return TooltipText.count(army.units.size(), "unit")
 
 
@@ -169,7 +172,8 @@ static func province_text(state: GameState, viewer: String, pid: String, memory:
 	var entry: Dictionary = memory.get("provinces", {}).get(pid, {})
 	var parts := []
 	if level != FogRules.VEILED:
-		parts.append(FogRules.sources_sentence(state, viewer, pid))
+		# the first reason only: "Also seen from your fort at ... and your army at ..." made the hover box a third of the map (players, round 1)
+		parts.append(FogRules.sources_sentence(state, viewer, pid).get_slice(" Also seen from", 0))
 	else:
 		var seen_turn := int(entry.get("seen_turn", -1))
 		if seen_turn < 0:
@@ -223,6 +227,8 @@ static func army_heading(state: GameState, army: Army) -> String:
 	if army.ruler != null:
 		return "%s, ruler of the %s, at %s (%s)" % [RulerRules._cap(army.ruler.type.name), who, place, _level_word(army)]
 	var total: Dictionary = army.seen.get("total", {})
+	if army.commander != null and int(total.get("shown", army.units.size())) == 0 and String(total.get("text", "")) != FogData.FEW_TEXT:
+		return "%s of the %s at %s, with no fighters you can see" % [army.commander.type.name, who, place]  # players, round 1: "≈0 fighters"
 	match String(army.seen.get("level", "")):
 		FogRules.GLIMPSE:
 			return "≈%s fighters of the %s at %s, glimpsed" % [about(total), who, place]
@@ -265,7 +271,7 @@ static func army_breakdown(state: GameState, viewer: String, army: Army, before:
 		var label := "%d %s" % [shown, name]
 		var line_note := "exactly"
 		if level == FogRules.GLIMPSE:
-			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)]
+			label = "about %d %s (%d-%d)" % [shown, name, int(c.low), int(c.high)] if int(c.low) != int(c.high) else "%d %s" % [shown, name]  # not "(2-2)"
 			line_note = "a glimpse, rounded"
 		elif level == FogData.MEMORY:
 			label = "%s %s" % [range_text(c) if int(c.low) != int(c.high) else str(shown), name]
@@ -401,8 +407,8 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 	var out := PackedStringArray()
 	for side in report.get("sides", []):
 		var fid := String(side.get("faction", ""))
-		if fid == viewer or fid.is_empty():
-			continue
+		if fid == viewer or fid.is_empty() or fid == IndependentData.FACTION_ID:  # everyone knows the neutral garrisons, fog or no fog:
+			continue  # "You hadn't seen this army of the Free Holds" was eleven lines of a seven-turn game (players, round 1)
 		var truth := {}
 		var names := {}
 		for u in side.get("roster", {}).get("units", []):
@@ -421,14 +427,7 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 			for u in a.units:
 				seen[u.type.id] = int(seen.get(u.type.id, 0)) + 1
 				names[u.type.id] = u.type.name
-		var known: Array = []
-		var bf := before.find_faction(fid)
-		if bf != null:
-			known = bf.mandates
-		var unseen := []
-		for m in side.get("mandates", []):
-			if not known.has(String(m.get("id", ""))):
-				unseen.append(String(m.get("name", m.get("id", ""))))
+		var unseen := unseen_mandates(side, before)
 		var differs := _counts_differ(seen, truth)
 		if not differs and unseen.is_empty():
 			continue
@@ -449,7 +448,9 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 		for type_id in truth:
 			total += int(truth[type_id])
 		if differs:
-			text += "; %d fought you (armies can join during a turn)" % total
+			var leaders: int = Array(side.get("roster", {}).get("commanders", [])).size() + (0 if Dictionary(side.get("ruler", {})).is_empty() else 1)
+			# players, round 3 (Crown): "18 fighters" in the report and "16 fought you" here, the two leaders left out without a word
+			text += "; %d%s fought you (armies can join during a turn)" % [total, "" if leaders == 0 else " and a leader" if leaders == 1 else " and %d leaders" % leaders]
 		if not unseen.is_empty():
 			text += ", with %s, which you hadn't seen" % RulerRules._and_list(unseen)
 		text += "."
@@ -458,6 +459,14 @@ static func missed_text(event: Dictionary, viewer: String, before: GameState) ->
 			text += " Against what was really there, the odds were %d%%." % odds
 		out.append(text)
 	return " ".join(out)
+
+
+## The names of the mandates `side` (a side of a battle report) fought with that `before`, the reader's view at the start of the turn,
+## did not show.
+static func unseen_mandates(side: Dictionary, before: GameState) -> Array:
+	var bf := before.find_faction(String(side.get("faction", "")))
+	var known: Array = bf.mandates if bf != null else []
+	return side.get("mandates", []).filter(func(m): return not known.has(String(m.get("id", "")))).map(func(m): return String(m.get("name", m.get("id", ""))))
 
 
 ## The odds against what was really there (§2.8), in percent: for a battle `viewer` attacked in a province (not at a
@@ -529,6 +538,8 @@ static func missed_odds(event: Dictionary, viewer: String, before: GameState, si
 static func missed_of_turn(session: GameSession) -> Array:
 	var out := []
 	for fid in session.players():
+		if session.is_computer(String(fid)):
+			continue  # "Turn 3, Thornmane Clans: You hadn't seen ...": the end screen said "you" to the computer (players, round 1)
 		var report := session.turn_report_for(String(fid))
 		if not bool(report.get("fog", false)):
 			continue

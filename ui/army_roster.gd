@@ -41,7 +41,16 @@ static func order_indexes(orders: OrdersController, army_id: String) -> Array:
 
 
 static func has_orders(orders: OrdersController, army_id: String) -> bool:
-	return not order_indexes(orders, army_id).is_empty()
+	return not order_indexes(orders, army_id).is_empty() or in_storm(orders, army_id)
+
+
+## Whether the army stands at a fort its side storms this turn: the order is the fort's, but the army fights by it, so it is not one
+## "without orders" (seen on a picture of round 3's own storm: "Stonegate · No orders" beside "Storming at end of turn").
+static func in_storm(orders: OrdersController, army_id: String) -> bool:
+	if orders == null or orders.state == null:
+		return false
+	var a := orders.state.find_army(army_id)
+	return a != null and orders.storm_index(a.location) >= 0
 
 
 ## The viewer's armies on `board`, one row each.
@@ -59,6 +68,9 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 		var texts := PackedStringArray()
 		for i in mine:
 			texts.append(OrderGlance.line(orders, i))  # playtest note 5: the one glance line, as the card, the tray and the Plan say it
+		var storms := in_storm(orders, a.id)
+		if storms and mine.is_empty():
+			texts.append("Storm")
 		out.append({
 			"id": a.id,
 			"name": RulerRules._cap(TurnReportText.army_name(board, a.id, a.owner)),
@@ -70,7 +82,7 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 			"strength": StubBattleResolver.army_strength(a),
 			"orders": mine,
 			"order_text": ", ".join(texts) if not texts.is_empty() else NO_ORDERS,
-			"idle": mine.is_empty(),
+			"idle": mine.is_empty() and not storms,
 			"mend": orders.mend_glance(a.id) if orders != null and MendRules.on(board) else {"total": 0, "text": "", "why": ""},  # note 7
 			"note": _siege_note(board, a),
 		})

@@ -307,7 +307,7 @@ func test_a_forecast_says_how_often_your_side_broke_and_what_that_costs() -> voi
 	assert_true(real.has("broke"), "the test battles count the breaks")
 	var g := MoveGlance.build(OrdersController.new(s, CROWN), "kingdom-1", "westwatch")
 	if int(real.broke) > 0 and not Forecast.loss_risky(real):
-		assert_eq(String(g.lines[2]), Forecast.break_short(real))
+		assert_true(String(g.lines[2]).begins_with("lose (%s): " % Forecast.loss_chance(real)), "players, round 1: how often it is lost, and what: %s" % g.lines[2])
 		assert_eq(String(g.codex), "battle_rounds", "the i opens the no-retreats rule")
 	if int(real.broke) > 0:
 		assert_true(String(g.full).contains(Forecast.BREAK_RULE), g.full)

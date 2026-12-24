@@ -85,7 +85,7 @@ const SHORT_NAMES := {"sieges": "Forts"}
 ## one line) and the codex entry the name opens. The flags are on the game's state (systems_on).
 const SYSTEMS := [
 	{"id": "rulers", "name": "Rulers", "rest": "turn power into mandates", "entry": "ruler",
-		"tip": "Every faction is led by a ruler. The power it keeps makes it strong in person; the power it spends buys mandates for the whole nation. Builds are public, and the Ruler button in the system row explains every number."},
+		"tip": "Every faction is led by a ruler. The power it keeps makes it strong in person; the power it spends buys mandates for the whole nation. The Ruler button in the system row explains every number."},
 	{"id": "paths", "name": "Paths", "rest": "research upgrades that lock in", "entry": "path",
 		"tip": "Your faction researches a path with research points from its land. Most nodes are ordinary upgrades; a few forks lock you in for the rest of the game."},
 	{"id": "sieges", "name": "Forts and sieges", "rest": "recruit at any fort", "entry": "fort_levels",
@@ -139,6 +139,8 @@ func _init() -> void:
 	offset_top = TOP
 	offset_bottom = TOP
 	custom_minimum_size = Vector2(WIDTH, 0)
+	set_meta(FactionSkin.NO_CREST_META, true)  # right under the system row: a crest there covered "Turn report" (players, round 1)
+	set_meta(FactionSkin.NO_FOOT_META, true)  # a card stands right under it
 	var style := UiPalette.panel_style(8)
 	style.border_color = UiPalette.GILT
 	add_theme_stylebox_override("panel", style)
@@ -340,9 +342,33 @@ func _show_for(session: GameSession, view: GameState, fid: String, turn: int) ->
 	visible = true
 
 
+## In a game of two, what wins it: "To win, take Fangridge, the Clans' capital." "" with more seats, or no rival capital. Players, round 3
+## (both hotseat games): "how to WIN only after digging in the Codex", with "Ending: land" on the setup screen.
+static func win_text(view: GameState, fid: String) -> String:
+	if view == null or EliminationRules.in_play(view):
+		return ""
+	for f in view.factions:
+		var p := view.find_province(f.capital) if f.id != fid and not f.capital.is_empty() else null
+		if p != null:
+			return "To win, take %s, %s capital%s." % [p.name, RulerRules._possessive(TurnReportText.faction_short(view, f.id)),
+				", or complete the Ascension" if view.ending == RiteData.ASCENSION else ""]
+	return ""
+
+
 ## The goal line for `fid` on `view` (its own capital is public): "If Crownkeep falls, you lose the game." "" without a capital it holds.
 static func goal_text(view: GameState, fid: String) -> String:
-	return Forecast.capital_stake_text(view, fid)
+	var stake := Forecast.capital_stake_text(view, fid)
+	if stake.is_empty():
+		return stake
+	if not LandWin.in_play(view):
+		var target := win_text(view, fid)
+		if target.is_empty():
+			return stake
+		# one line, or the card reaches down over the capital's order tags (tests/test_screens_fit.gd); the rival's name has it in full
+		var goal := target.trim_prefix("To win, ").get_slice(", ", 0)
+		return "Win: %s%s. Lose: %s falls." % [goal, " or ascend" if view.ending == RiteData.ASCENSION else "", view.find_province(view.find_faction(fid).capital).name]
+	# players, round 2 (Candlewake, t7): a game of three said how it is won only in the Standings' hover, found on turn 7
+	return "%s Win: be the last one standing, or hold %d of the %d provinces for %d turns." % [stake, LandWin.need(view), view.provinces.size(), LandWin.HOLD]
 
 
 func _tick(states: Dictionary) -> void:

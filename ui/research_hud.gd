@@ -63,7 +63,7 @@ func refresh() -> void:
 		return
 	var st := game.map.state
 	if magic_chip.visible:  # M5-8
-		var m := MagicView.chip(st, fid, game.session.current_orders())
+		var m := MagicView.chip(st, fid, game.session.current_orders()) if game.map.told == null else MagicView.chip(game.map.told, fid, [])
 		magic_chip.text = String(m.text)
 		magic_chip.add_theme_color_override("font_color", UiPalette.GILT if m.attention else UiPalette.TEXT_PRIMARY)
 		magic_chip.set_meta("breakdown", m.breakdown)

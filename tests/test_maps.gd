@@ -413,7 +413,7 @@ func test_the_new_game_screen_picks_the_map() -> void:
 	screen.set_preview(true)
 	screen.set_seats([CROWN, WAKE])
 	assert_true(screen.map_label.text.contains("leaves Fangridge free"), "%s" % screen.map_label.text)
-	assert_true(screen.faction_labels[1].text.contains("the Long Vigil (at Vigilmere)"), "the Candlewake's line names their ground: %s" % screen.faction_labels[1].text)
+	assert_true(screen.faction_labels[1].text.contains("Capital the Long Vigil"), "the Candlewake's line names their ground: %s" % screen.faction_labels[1].text)
 	assert_true(screen.is_valid(), "a Crown–Candlewake game on Noonfork can start: %s" % screen.error_text())
 	assert_false(screen.set_map("atlantis"), "an unknown map is refused")
 	var rematch := load("res://ui/new_game_screen.tscn").instantiate() as NewGameScreen

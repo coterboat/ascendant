@@ -170,7 +170,7 @@ static func pays(state: GameState, p: Province) -> Dictionary:
 		if deed > 0 and state != null and state.oath_track:  # 12-23: Research: Two tracks: a deed site pays its deed, not its gold
 			var tracked := DeepResearch.is_tracks(state, p.owner)
 			if tracked or state.find_faction(p.owner) == null or IndependentData.is_independent(p.owner):
-				var coin := DeepResearch.renown_name(p.owner) if tracked else "of your deed currency"
+				var coin := DeepResearch.renown_name(p.owner) if tracked else "toward its owner's Oath"
 				out.gives = String(lm.gives).replace("+%d gold a turn" % int(out.gold), "+%d %s a turn" % [deed, coin])
 				out.gold = 0
 				out.deed = deed if tracked else 0

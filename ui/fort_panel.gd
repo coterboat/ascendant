@@ -429,8 +429,7 @@ func _add_storm(p: Province, viewer: String) -> void:
 	_odds_line("BreachOdds", "Waiting instead, against their garrison with its +%d cover (a sally or the breach): %%s." % FortData.COVER_DEFENSE,
 		fc.get("breach_odds", {}), "Odds at the breach")
 	if not Array(fc.get("reach", [])).is_empty():
-		var ra := s.find_army(String(fc.reach[0]))
-		_odds_line("ReliefStormOdds", "Storming with their army from %s arriving too: %%s." % s.find_province(ra.location).name,
+		_odds_line("ReliefStormOdds", "Storming with %s arriving too: %%s." % Forecast.relief_from(s, fc.reach),
 			fc.get("relief_storm_odds", {}), "Storm odds with their relief")
 
 

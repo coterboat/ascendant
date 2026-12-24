@@ -249,7 +249,9 @@ func _add_stats(a: Army, box: Control) -> void:
 	# has the real odds, so the label says "rough" and the tooltip points at the forecast.
 	var sb := Breakdown.army_strength(state, a.id)
 	sb.description = "%s %s" % [sb.get("description", ""), STRENGTH_GUIDE]
-	var strength := add_text("Rough strength: %d" % int(sb.total), TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
+	var hurt: bool = (a.units + ([a.commander] if a.commander != null else [])).any(func(u): return u.current_hp < MagicRules._max_hp(state, u))
+	# "76", the same as before the battle, over two bars at half (players, round 4): the figure is the army's when whole
+	var strength := add_text("Rough strength: %d%s" % [int(sb.total), " when healed" if hurt else ""], TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
 	strength.name = "StrengthLabel"
 	strength.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(strength, "army_strength", sb)
@@ -422,7 +424,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	storm_slot.name = "RightSlot"
 	storm_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	storm_slot.add_theme_constant_override("separation", 6)
-	wants_forecast = true  # an army of yours: hovering a province shows what a march there would do
+	wants_forecast = orders == null or not ArmyRoster.order_indexes(orders, a.id).any(func(i): return orders.orders()[i] is MoveOrder)  # with its march ordered the slot stood empty (players, round 4); an army of yours: hovering a province shows what a march there would do
 	var list := order_indexes(a)
 	var cards := map.cards
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.
@@ -485,6 +487,14 @@ func _add_actions(a: Army, box: Control) -> void:
 			continue
 		_to_right_slot(storm_now_toggle(target), 0)
 	_add_bring_button(a)
+	if bring_button != null and not list.any(func(i): return not orders.storm_target(i).is_empty()) and choice != "storm":
+		# Players, round 1 (two of three, t11 and t18): "Storm now" stood exactly where "Bring the other army" had been on every march before, and
+		# the usual click ordered a storm at 0 of 24. The top spot is Storm now's, kept empty where there is none.
+		var kept := Control.new()
+		kept.name = "StormSpot"
+		kept.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kept.custom_minimum_size = Vector2(0, ceilf(bring_button.get_combined_minimum_size().y))
+		_to_right_slot(kept, 0)
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
@@ -501,6 +511,10 @@ func _add_actions(a: Army, box: Control) -> void:
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		_to_right_slot(cancel)
+	if bring_button != null and not cancel_buttons.is_empty():
+		# Players, round 2 (Candlewake, t18): "Bring the other 2" pressed twice on a slow screen; it was gone and "Cancel order" stood in its
+		# place, so the second press took the ruler's march back. Last in the slot, its place is empty once it is used.
+		storm_slot.move_child(bring_button, -1)
 	if storm_slot.get_child_count() > 0:
 		action_row.add_child(storm_slot)
 	else:
@@ -553,6 +567,8 @@ func _add_storm_odds(pid: String) -> void:
 	else:
 		text = "Storm now: %s" % odds if not odds.is_empty() else "Not storming: the walls drop while you wait"
 		how = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+	if not String(fc.get("relief_short", "")).is_empty():  # the risk first, and the storm's own numbers in the hover
+		text = "%s%s" % ["Storm ordered · " if on else "Storm now: ", Forecast.storm_glance(fc)]
 	var tip := TooltipText.plain("Storm now", how)
 	if not odds.is_empty():
 		tip += "\n\n" + TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds"))
@@ -606,6 +622,8 @@ func _add_danger(a: Army, box: Control) -> void:
 ## The deferred half of _add_danger: works the danger out and writes it into the line ("No enemy army next to it could beat it here." when
 ## there is none, so the line stays where it is).
 func _fill_danger() -> void:
+	if not is_instance_valid(map) or is_queued_for_deletion():  # a deferred call can outlive its card and map (leaving a game): reading `state` then crashes
+		return
 	if danger_line == null or not is_instance_valid(danger_line) or state == null:
 		return
 	var a := state.find_army(_danger_army)
@@ -629,6 +647,16 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 	var tip := ""
 	var codex := "battle_odds"
 	if not dangers.is_empty():
+		if String(dangers[0].get("kind", "")) == "relief" and orders.storm_index(a.location) >= 0:
+			# one verdict for one battle (the director, 12-24: "likely loss" on the banner beside "close" here): the storm's own, with them in it
+			var with_them: Dictionary = FortView.siege_forecast(map.board_state(), viewing_faction_id, a.location, orders.orders()).get("relief_storm_odds", {})
+			if bool(with_them.get("ok", false)) and with_them.has("label"):
+				dangers = dangers.duplicate()
+				dangers[0] = (dangers[0] as Dictionary).duplicate()
+				dangers[0]["text_short"] = "Danger: %s could relieve %s this turn as you storm it. Your odds then: %s." % [
+					String(dangers[0].get("who_short", dangers[0].who)), state.find_province(a.location).name, Forecast.odds_short(with_them)]
+				dangers[0]["text"] = dangers[0].text_short
+				dangers[0]["odds"] = with_them
 		text = String(dangers[0].get("text_short", dangers[0].text))  # ticket 07: one or two lines; the kinds are on the hover
 		if dangers.size() > 1:
 			text += " And %d more %s next to it." % [dangers.size() - 1, "rival" if dangers.size() == 2 else "rivals"]
@@ -639,7 +667,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 		# the province's lead army (danger_lead); the others say in one line that it is there, the whole of it on hover.
 		var lead := danger_lead(state, viewing_faction_id, a.location)
 		if lead != null and lead.id != a.id:
-			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.odds_short(dangers[0].odds),
+			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.danger_short(dangers[0].odds),
 				TurnReportText.army_name(state, lead.id, lead.owner)]
 	else:
 		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())
@@ -941,7 +969,7 @@ func _add_leader(a: Army, box: Control) -> void:
 	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
 	if not leads.is_empty():
 		text += " · " + leads
-		tip += " " + OfficerRules.command_rule()
+		tip = "%s %s" % [OfficerRules.command_rule(), tip]
 		if leads.contains("morale in battle"):
 			colour = UiPalette.NEGATIVE.lightened(0.25)
 	var l := add_text(text, TooltipText.plain(text, tip), colour, box)

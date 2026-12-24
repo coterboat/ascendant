@@ -185,8 +185,8 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 	var picks := RulerRules.vassal_picks(state, board.owners, board.occupied)
 	if not picks.picks.has(faction_id):
 		return {"ok": true, "province": "", "income": 0, "contested_with": [], "text":
-			"Sworn Vassals: no neutral province next to %s land is free of armies, so nobody swears fealty to %s this turn." % [
-				"your" if who == "you" else RulerRules._possessive(f.faction_name), who]}
+			"Sworn Vassals: nobody swears fealty to %s this turn. No neutral province next to %s land can: %s." % [
+				who, "your" if who == "you" else RulerRules._possessive(f.faction_name), _why_no_vassal(state, faction_id, board)]}
 	var p := state.find_province(picks.picks[faction_id])
 	var contested: Array = picks.contested.get(p.id, [])
 	var others := []
@@ -205,6 +205,26 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 		unless = "unless an army ends the turn there, or one you can't see stands there now"  # M5-2 (§2.10): it picks on the truth
 	return {"ok": true, "province": p.id, "income": p.income, "contested_with": [], "text":
 		"Sworn Vassals: %s (%d gold) swears fealty to %s at the end of this turn, %s." % [p.name, p.income, who, unless]}
+
+
+## Why no neutral next to `fid`'s land would swear (vassal, above): there is none left, a faction's army stands there, or its holder is of
+## the strongest kind, which never does. Players, round 2 (Clans): "Vassals has given me nothing since T6", and nothing told them why.
+static func _why_no_vassal(state: GameState, fid: String, board: Dictionary) -> String:
+	var proud := 0
+	var taken := 0
+	for p in state.provinces:
+		if not str(board.owners.get(p.id, "")).is_empty() or not p.neighbors.any(func(n): return str(board.owners.get(n, "")) == fid):
+			continue
+		if board.occupied.has(p.id):
+			taken += 1
+		elif NeutralRules.never_swears(state, p):
+			proud += 1
+	var parts := []
+	if proud > 0:
+		parts.append("%d %s held by a strong guard, which never swears" % [proud, "is" if proud == 1 else "are"])
+	if taken > 0:
+		parts.append("%d %s an army in it" % [taken, "has" if taken == 1 else "have"])
+	return ", and ".join(parts) if not parts.is_empty() else "none is left"
 
 
 ## The board after this turn's captures if the moves in `orders` arrive and every other army holds
@@ -354,7 +374,7 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		"province_ids": [province_id], "state": state}
 	if levy != null:
 		ctx.defender = levy.owner
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	if levy != null:
 		odds["levy"] = levy.units.size()
@@ -422,7 +442,7 @@ static func _border_fight(state: GameState, faction_id: String, army_ids: Array,
 	var ends := [from_id, to_id]
 	ends.sort()
 	var ctx := {"kind": "border", "defender": "", "province": null, "province_ids": ends, "state": state}
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["border"] = true
 	return odds
@@ -559,7 +579,7 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	if walls_up and p.owner == faction_id:
 		ctx["siege"] = SiegeRules.siege_block(state, p, SiegeRules.OPEN, "relief_sally" if garrison_out else "empty", fids,
 			inside if garrison_out else [])
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["safe"] = false
 	odds["arrivals"] = ids
@@ -597,7 +617,8 @@ static func arrivals_text(state: GameState, faction_id: String, to_id: String, o
 	if bool(odds.get("garrison_out", false)):
 		text += " If they all came, your arriving army and the garrison would fight them together: %s." % odds_text(odds)
 	else:
-		text += " If they all came, you would fight them there: %s." % odds_text(odds)
+		text += " If they all came%s, you would fight them there: %s." % [
+			"" if int(odds.get("top_count", 0)) <= 0 else ", and were the most you glimpsed (%d with those already there)" % int(odds.top_count), odds_text(odds)]
 	if loss_risky(odds):
 		text += " " + LOSS_WARNING
 	if is_fog_view(state):
@@ -611,8 +632,8 @@ static func recruit_cost(state: GameState, faction_id: String, unit_type_id: Str
 
 
 ## The recruit forecast for one `unit_type_id` (M4-2, §9.4): its price and the hp it arrives with, from the
-## same TurnResolver.price_recruits the recruitment phase pays with (Blood Levy: a quarter off the price and
-## a quarter of its hp missing). `orders` are the faction's queued orders (a queued sacrifice counts).
+## same TurnResolver.price_recruits the recruitment phase pays with (Blood Levy: a fifth off the price and
+## a fifth of its hp missing). `orders` are the faction's queued orders (a queued sacrifice counts).
 ## Returns {"ok", "reason", "unit_type", "name", "price", "price_text", "hp", "max_hp", "text"}.
 static func recruit(state: GameState, faction_id: String, unit_type_id: String, orders: Array = []) -> Dictionary:
 	var view := RulerRules.state_after_orders(state, faction_id, orders)
@@ -1040,7 +1061,7 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	out.pool = pool
 	var target := node_id
 	if target.is_empty():
-		var queued := AscensionRules.queued_research(orders)
+		var queued := AscensionRules.queued_research(orders, view, faction_id)
 		if queued != null and AscensionRules.check_research(view, faction_id, queued.node_id).is_empty():
 			target = queued.node_id
 		else:
@@ -1172,7 +1193,7 @@ static func province_rules(state: GameState, faction_id: String, orders: Array =
 ## breach_turn and the fort is cut off from cut_off_from.
 ## M3c S-2: `with_odds` adds the odds lines (they fight the real rules on every test seed, so ask only when they are
 ## shown): for the besiegers "storm_odds" (storming now), "breach_odds" (against the garrison with its cover, as in a
-## sally or at the breach) and "relief_storm_odds" (storming with their nearest relief arriving too); for the
+## sally or at the breach) and "relief_storm_odds" (storming with every army of theirs next door arriving too; "relief_short" the glance of it); for the
 ## garrison "storm_odds" (if they storm: the garrison's odds), "sally_odds" (every garrison army but the ruler's
 ## sallies) and "relief_odds" (your nearest army relieves, with that sally). Each is a storm_odds-shaped result.
 static func siege(state: GameState, faction_id: String, province_id: String, orders: Array = [], with_odds: bool = false) -> Dictionary:
@@ -1202,7 +1223,7 @@ static func siege(state: GameState, faction_id: String, province_id: String, ord
 
 
 ## The besiegers' odds lines (§9.2): storming now, the garrison with its cover (a sally or the breach), and storming
-## with their nearest relief arriving too.
+## with their relief arriving too.
 static func _besieger_odds(state: GameState, fid: String, p: Province, orders: Array, out: Dictionary) -> void:
 	var storm := storm_odds(state, fid, p.id, orders)
 	out["storm_odds"] = storm
@@ -1213,11 +1234,46 @@ static func _besieger_odds(state: GameState, fid: String, p: Province, orders: A
 	if breach.ok:
 		out.text += " Against their garrison with its +%d cover, as in a sally or at the breach: %s." % [FortData.COVER_DEFENSE, _odds_words(breach)]
 	if not Array(out.reach).is_empty():
-		var with_relief := storm_odds(state, fid, p.id, orders, [out.reach[0]])
+		var with_relief := storm_odds(state, fid, p.id, orders, out.reach)
 		out["relief_storm_odds"] = with_relief
+		out["relief_short"] = relief_short(state, storm, with_relief, out.reach)
 		if with_relief.ok:
-			out.text += " Storming with their army from %s arriving too: %s." % [state.find_province(state.find_army(String(out.reach[0])).location).name,
-				_odds_words(with_relief)]
+			out.text += " Storming with %s arriving too: %s." % [relief_from(state, out.reach), _odds_words(with_relief)]
+
+
+## "their army from Stonegate", "their 2 armies from Stonegate and Blackwood": the relief a storm is counted with (_besieger_odds).
+static func relief_from(state: GameState, ids: Array) -> String:
+	var places := []
+	for id in ids:
+		var at := state.find_province(state.find_army(String(id)).location).name
+		if not places.has(at):
+			places.append(at)
+	return "their %s from %s" % ["army" if ids.size() == 1 else "%d armies" % ids.size(), RulerRules._and_list(places)]
+
+
+## Players, round 2 (Candlewake, t9): "Storming: likely win 24/24" on the board; the Clans next door relieved the fort and all 16 fighters
+## were lost. What a glance adds where their relief makes the storm worse: "likely loss if the Clans' army (~10) comes". "" where it doesn't.
+static func relief_short(state: GameState, storm: Dictionary, with_relief: Dictionary, ids: Array) -> String:
+	const ORDER := ["likely loss", "close", "likely win"]
+	if not bool(storm.get("ok", false)) or not bool(with_relief.get("ok", false)) or not storm.has("label") or not with_relief.has("label"):
+		return ""
+	if ORDER.find(String(with_relief.label)) >= ORDER.find(String(storm.label)):
+		return ""
+	return "%s if %s %s" % [String(with_relief.label), arrivals_short(state, ids.map(func(id): return state.find_army(String(id)))),
+		"comes" if ids.size() == 1 else "come"]
+
+
+## A storm's odds for a glance, and what their relief would make of them: "likely win 24/24 · none fall", or, where an army of theirs next door
+## makes it worse, that first: "risky: 24/24 alone, likely loss if the Clans' army (~14) comes" (the director, 12-24: the big label is never the
+## comforting half). `fc` is siege()'s with its odds. "" where there are none.
+static func storm_glance(fc: Dictionary) -> String:
+	var storm: Dictionary = fc.get("storm_odds", {})
+	if not bool(storm.get("ok", false)) or not storm.has("label"):
+		return ""
+	var relief := String(fc.get("relief_short", ""))
+	if relief.is_empty():
+		return odds_tight(storm)
+	return "risky: %d/%d alone, %s" % [int(storm.wins), int(storm.get("samples", AutoBattleResolver.ODDS_SAMPLES)), relief]
 
 
 ## The garrison's odds lines (§9.2): if they storm, sallying now, and relief with a sally.
@@ -1233,6 +1289,10 @@ static func _garrison_odds(state: GameState, fid: String, p: Province, out: Dict
 		out["sally_odds"] = sally
 		if sally.ok:
 			out.text += " Sallying now with %s: %s." % [_count(garrison.size(), "army", "armies"), _odds_words(sally)]
+	# Players, round 2 (Candlewake, t14): "If you sally out: likely loss, 2/24" left the ruler out without a word; with him it was 23/24.
+	var all := SiegeRules.garrison(state, p.id).map(func(a): return a.id)
+	if all.size() > garrison.size():
+		out["sally_ruler_odds"] = sally_odds(state, fid, all)
 	if not Array(out.reach).is_empty():
 		var move := MoveOrder.new(String(out.reach[0]), p.id)
 		var relief := relief_odds(state, fid, move, garrison)
@@ -1528,6 +1588,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
 	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
 	AutoBattleResolver.add_cost(out, costs)
+	mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner))
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
@@ -1846,6 +1907,16 @@ const INFO := "ⓘ"
 const LOSS_WARNING := "If you lose, every army of yours in the battle is destroyed, not only the fighters who fall: there are no retreats, and those who flee are cut down."
 
 
+## How often the test battles were lost, "1 in 5" ("" when none was, or there are no odds). Players, round 1: "likely win 23/24" on turn 1 lost
+## the whole army and the ruler, and the player read it as safe; whoever marches on a likely win is told what the other times cost.
+static func loss_chance(odds: Dictionary) -> String:
+	var n := int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))
+	var lost := n - int(odds.get("wins", n))
+	if lost <= 0 or not odds.has("label"):
+		return ""
+	return "1 in %d" % PortableMath.round_i(float(n) / float(lost)) if lost * 2 <= n else "%d in %d" % [lost, n]
+
+
 ## True when `odds` (a battle_odds-shaped result, or a fog view_odds one with its "top" figure) is a real battle that is not a likely win,
 ## so its forecast warns that losing destroys the whole army (LOSS_WARNING).
 static func loss_risky(odds: Dictionary) -> bool:
@@ -1864,11 +1935,49 @@ static func loss_risky(odds: Dictionary) -> bool:
 # read the same everywhere: "likely loss · won 3 of 24 test battles", and under fog, only when it changes the verdict, "if they
 # have as many as 20: likely loss · won 0 of 24 test battles".
 
+## The one place that marks what a forecast could not know. Players, round 3: "likely win 22/24" lost all 23, and "~2 of 31 fall" cost 12: the
+## enemy had fought with mandates fog had hidden, and nothing in the headline said they weren't counted. When fog hides every mandate of a
+## rival with a ruler, `odds` carries "unseen": true (and its cost "hidden": true), and every headline says so (verdict,
+## fell_count). Words only: the test battles are as they were.
+static func mark_hidden_build(odds: Dictionary, state: GameState, factions: Array) -> void:
+	if state == null or not state.fog or not state.is_view:
+		return
+	for fid in factions:
+		var f := state.find_faction(String(fid))
+		if f != null and f.id != state.view_of and f.has_ruler() and f.mandates.is_empty():
+			odds["unseen"] = true
+			if odds.has("cost"):
+				odds.cost["hidden"] = true
+
+
+## AutoBattleResolver.estimate for a forecast, marked with what the viewer could not know. The battle code itself never reads fog.
+static func _estimate(sides: Array, ctx: Dictionary, perspective: String, samples: int) -> Dictionary:
+	var odds := AutoBattleResolver.estimate(sides, ctx, perspective, samples)
+	mark_hidden_build(odds, ctx.get("state"), sides.map(func(x): return String(x.faction)))
+	return odds
+
+
+const UNSEEN := "mandates unseen"
+
+
+## The verdict every headline starts with: "likely win", or "likely win, mandates unseen" when the enemy's are hidden and so not counted
+## (mark_hidden_build). A likely loss is one with or without them.
+static func verdict(odds: Dictionary) -> String:
+	var label := String(odds.get("label", ""))
+	return "%s, %s" % [label, UNSEEN] if bool(odds.get("unseen", false)) and not label.is_empty() and label != "likely loss" else label
+
+
+## The verdict and the test battles, for a glance: "likely win 22/24", or "likely win 22/24, mandates unseen".
+static func tally(odds: Dictionary) -> String:
+	var label := String(odds.get("label", ""))
+	return "%s %d/%d%s" % [label, int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), verdict(odds).trim_prefix(label)]
+
+
 ## "likely loss · won 3 of 24 test battles" for a battle_odds-shaped result; "" when there are no odds.
 static func odds_words(odds: Dictionary) -> String:
 	if odds.is_empty() or not odds.has("label") or not odds.has("wins"):
 		return ""
-	return "%s · won %d of %d test battles" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "%s · won %d of %d test battles" % [verdict(odds), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## odds_words without its last words, for a glance line that has a lead of its own: "likely win · won 20 of 24"; "" for none.
@@ -1883,6 +1992,15 @@ static func odds_if_more(odds: Dictionary) -> String:
 	if not top.has("label") or String(top.label) == String(odds.get("label", "")):
 		return ""
 	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), odds_words(top)]
+
+
+## A danger's odds for a glance. Players, round 2 (Candlewake, t11): a red "Danger here, if they attack you here: likely win · won 6 of 6",
+## for it is a danger only if they have the most of what was glimpsed. Then that is what it says: "likely loss if they have as many as 20".
+static func danger_short(odds: Dictionary) -> String:
+	var top: Dictionary = odds.get("top", {})
+	if String(odds.get("label", "")) != "likely win" or not top.has("label") or String(top.label) == "likely win":
+		return odds_short(odds)
+	return "%s if they have as many as %d" % [String(top.label), int(odds.get("top_count", 0))]
 
 
 ## Newcomer round 5: "likely loss" said nothing of why. The biggest reason the test battles found against you (AutoBattleResolver's
@@ -1982,8 +2100,12 @@ static func cost_words(odds: Dictionary) -> String:
 	if c.is_empty() or String(odds.get("label", "")) == "likely loss":
 		return ""
 	var fell := int(c.fell)
+	if fell == 0 and int(c.get("most", 0)) > 0:  # players, round 1: "no fighter falls", and one did
+		return "if you win, most likely no fighter falls, at worst %d (you lose about %d%% of your hit points; the wounded stay wounded)" % [int(c.most), int(c.hp_pct)]
 	if fell == 0:
 		return "if you win, no fighter falls (you lose about %d%% of your hit points; the wounded stay wounded)" % int(c.hp_pct)
+	if bool(c.get("hidden", false)):
+		return "if you win, %d or more of your %d fighters fall (you have seen none of their mandates, and they aren't counted)" % [fell, int(c.fighters)]
 	return "if you win, %s (you lose about %d%% of your hit points)" % [fall_words(fell, int(c.fighters)), int(c.hp_pct)]
 
 
@@ -1992,13 +2114,20 @@ static func fall_words(fell: int, fighters: int) -> String:
 	return "about %d of your %d %s %s" % [fell, fighters, "fighter" if fighters == 1 else "fighters", "falls" if fell == 1 else "fall"]
 
 
+## How many fall, for a glance: "~4", or "4+" when fog hides every mandate they fight with.
+static func fell_count(cost: Dictionary) -> String:
+	return "%d+" % int(cost.fell) if bool(cost.get("hidden", false)) else "~%d" % int(cost.fell)
+
+
 ## cost_words for a glance line, short enough for the card's (about 44 characters with the odds): "~4 of 5 fighters fall", "no fighter
 ## falls"; "about 4 of your 5 fighters fall" and the hit points are in the hover's paragraph. "" without a cost.
 static func cost_short(odds: Dictionary) -> String:
 	if cost_words(odds).is_empty():
 		return ""
 	var fell := int(odds.cost.fell)
-	return "no fighter falls" if fell == 0 else "~%d of %d %s %s" % [fell, int(odds.cost.fighters),
+	if fell == 0 and int(odds.cost.get("most", 0)) > 0:
+		return "0 to %d %s" % [int(odds.cost.most), "falls" if int(odds.cost.most) == 1 else "fall"]
+	return "no fighter falls" if fell == 0 else "%s of %d %s %s" % [fell_count(odds.cost), int(odds.cost.fighters),
 		"fighter" if int(odds.cost.fighters) == 1 else "fighters", "falls" if fell == 1 else "fall"]
 
 
@@ -2014,12 +2143,12 @@ static func odds_line(odds: Dictionary) -> String:
 		if line.length() <= CARD_CHARS:
 			return line
 		# Newcomer round 8: the card showed "likely loss · won 0 of 24 · 15 fighters to …"; the tight odds keep the reason whole.
-		line = "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), why]
+		line = "%s %d/%d · %s" % [verdict(odds), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), why]
 		if line.length() <= GLANCE_CHARS:
 			return line
 	if cost.is_empty():
 		return odds_words(odds)
-	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
+	return "%s · %s" % [tally(odds), "%s fall" % fell_count(odds.cost) if bool(odds.get("unseen", false)) and int(odds.cost.fell) > 0 else cost]
 
 
 ## The tightest form, for a line with a lead of its own that must fit the march strip (about 40 characters): "likely win 24/24 · ~4 of
@@ -2029,8 +2158,10 @@ static func odds_tight(odds: Dictionary) -> String:
 	if cost.is_empty():
 		return odds_short(odds)
 	var fell := int(odds.cost.fell)
-	var tight := "none fall" if fell == 0 else "~%d of %d fall" % [fell, int(odds.cost.fighters)]
-	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), tight]
+	var tight := cost if fell == 0 and int(odds.cost.get("most", 0)) > 0 else "none fall" if fell == 0 else "%s of %d fall" % [fell_count(odds.cost), int(odds.cost.fighters)]
+	if bool(odds.get("unseen", false)) and fell > 0:
+		tight = "%s fall" % fell_count(odds.cost)  # the words about what is unseen take the room
+	return "%s · %s" % [tally(odds), tight]
 
 
 ## The odds of the other side of a battle: `odds` (battle_odds' shape, one side's wins) seen from the side it fought, with its verdict
@@ -2048,6 +2179,8 @@ static func flipped(odds: Dictionary) -> Dictionary:
 		label = "likely loss"
 	var out := {"ok": true, "code": "", "win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": [],
 		"text": "%s: won %d of %d test battles." % [RulerRules._cap(label), wins, samples]}
+	if bool(odds.get("unseen", false)):
+		out["unseen"] = true
 	if odds.has("why_for"):
 		out["why"] = odds.why_for  # newcomer round 5: what most helped the first side is what most hurt this one
 	if odds.has("why"):
@@ -2139,7 +2272,13 @@ static func _foes_brief(state: GameState, fid: String, pid: String, place: Strin
 	if is_fog_view(state) and not seen.is_empty():
 		var total: Dictionary = seen.get("total", FogRules.round_count(0))
 		count = _range_words(total) if String(seen.get("level", "")) == FogRules.GLIMPSE else str(int(total.get("shown", 0)))
-	return "%s %s%s at %s" % [possessive, "" if count.is_valid_int() == false else "~", count, place]
+	var led := 0
+	for a in state.armies:
+		if a.owner == fid and a.location == pid:
+			led += (0 if a.commander == null else 1) + (0 if a.ruler == null else 1)
+	# "about 10 (8-12)" on the card and "≈13" on the map: the plate counted the three leaders (players, round 4). In clear sight they are in `n`.
+	var leaders := "" if led == 0 or not (is_fog_view(state) and String(seen.get("level", "")) == FogRules.GLIMPSE) else " and %s" % ("a leader" if led == 1 else "%d leaders" % led)
+	return "%s %s%s%s at %s" % [possessive, "" if count.is_valid_int() == false else "~", count, leaders, place]
 
 
 ## "about 20 (18-22) fighters of the Aurel Crown (Iron Knights, an Iron Colossus and a Knight Captain)": what you see of `fid`'s armies at
@@ -2358,7 +2497,7 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 	var who := String(d.who_short) if short and d.has("who_short") else String(d.who)
 	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
 	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
-	var odds := odds_short(d.odds) if short else odds_text(d.odds)  # ticket 07: the card's line says the verdict; the hover, the whole of it
+	var odds := danger_short(d.odds) if short else odds_text(d.odds)  # ticket 07: the card's line says the verdict; the hover, the whole of it
 	match String(d.kind):
 		"open":
 			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]
@@ -2372,8 +2511,8 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 				odds, stake]
 		"relief":
 			if short:
-				return "Danger: %s could relieve %s this turn and fight your besiegers in the open. Your odds: %s." % [who, p.name, odds]
-			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. Your odds: %s." % [
+				return "Danger: %s could relieve %s this turn and fight your besiegers in the open. If you wait, your odds: %s." % [who, p.name, odds]
+			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. If you wait, your odds: %s." % [
 				who, p.name, odds]
 	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
 	if DefenseRules.in_play(state) and not state.armies.any(func(a): return a.owner == viewer and a.location == p.id):

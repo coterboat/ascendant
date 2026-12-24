@@ -142,7 +142,7 @@ func test_the_results_headline_says_by_land() -> void:
 	var v := VictoryCheck.summary(s, THREE, VictoryCheck.check(s, THREE), 2, 2, 0)
 	var screen := VictoryScreen.new()
 	screen.show_victory(v, s, THREE)
-	assert_eq(screen.headline_label.text, "Thornmane Clans wins by land")
+	assert_eq(screen.headline_label.text, "Thornmane Clans win by land")
 	screen.free()
 
 

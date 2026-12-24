@@ -53,6 +53,13 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is MusterOrder:
 		var whose := TurnReportText.army_name(c.muster_board_before(index), o.from_army, c.faction_id)
 		return "%s · %s" % [label, whose]
+	if o is SiegeOrder and o.is_storm():  # players, round 1 (Clans, t13): "each with its forecast", and the order that won the game had none
+		var siege := FortView.siege_forecast(c.view_state(), c.faction_id, String(o.province), list)
+		var glance := Forecast.storm_glance(siege)
+		return label if glance.is_empty() else "%s · %s" % [label, glance]
+	if o is SiegeOrder and o.is_sally():  # players, round 1 (Crown, t15): three lines that all read "Sally Crownkeep"
+		var out: Dictionary = FortView.siege_forecast(c.view_state(), c.faction_id, String(m.get("place", "")), list).get("sally_odds", {})
+		return "%s · %s%s" % [label, TurnReportText.army_name(c.view_state(), o.army_id, c.faction_id), " · %s" % Forecast.odds_tight(out) if bool(out.get("ok", false)) and out.has("label") else ""]
 	if o is ResearchOrder:
 		var fc := Forecast.research(c.state, c.faction_id, list)
 		var done := " · done turn %d" % int(fc.done_turn) if bool(fc.get("ok", false)) and int(fc.get("done_turn", 0)) > 0 else ""
@@ -77,16 +84,25 @@ static func verdict(c: OrdersController, index: int) -> String:
 	var label := String((march.odds as Dictionary).get("label", ""))
 	match kind:
 		"besiege":
-			return "besiege"
+			return "joins the storm" if c.storm_index(o.to) >= 0 else "besiege"
 		"breach", "relief":
-			return "%s · %s" % [kind, label] if not label.is_empty() else kind
+			return "%s · %s" % [kind, Forecast.verdict(march.odds)] if not label.is_empty() else kind
 		"own":
-			return ""
+			return _own_land(c, o)
 	if not label.is_empty():
 		var reach := c.arrival_odds(o.army_id, o.to)
 		if Forecast.loss_risky(reach) and reach.has("label") and String(reach.label) != label:
-			return "%s · %s if rivals come" % [label, String(reach.label)]
-		return label
+			return "%s if rivals come, else %s" % [String(reach.label), label]  # the bad half first: a narrow row cuts the end (players, round 2)
+		if label == "likely win":
+			var words := [Forecast.verdict(march.odds)]
+			var chance := Forecast.loss_chance(march.odds)
+			if not chance.is_empty():
+				words.append("%s loses it all" % chance)
+			var cost: Dictionary = (march.odds as Dictionary).get("cost", {})
+			if int(cost.get("fell", 0)) > 0 and int(cost.fell) * 2 >= int(cost.get("fighters", 0)):
+				words.append("%s of %d fall" % [Forecast.fell_count(cost), int(cost.fighters)])  # players, round 2 (Crown, t6): a dear win read as a cheap one
+			return ", ".join(words)
+		return Forecast.verdict(march.odds)
 	var info := c.move_odds(o.army_id, o.to)
 	if bool((info.get("odds", {}) as Dictionary).get("no_odds", false)):
 		return "out of sight"
@@ -95,9 +111,16 @@ static func verdict(c: OrdersController, index: int) -> String:
 	if dest != null and dest.owner != c.faction_id:
 		var reach2 := c.arrival_odds(o.army_id, o.to)
 		if Forecast.loss_risky(reach2) and reach2.has("label"):
-			return "empty · %s if rivals come" % String(reach2.label)
+			return "%s if rivals come, else empty" % String(reach2.label)
 		return "undefended"
-	return ""
+	return _own_land(c, o)
+
+
+## A march through your own land: "" unless a rival next door could make a losing battle of it. Players, round 2 (Crown, t29): "→ Umberweald"
+## printed red, and no word why.
+static func _own_land(c: OrdersController, o: MoveOrder) -> String:
+	var into := c.arrival_odds(o.army_id, o.to)
+	return "%s if rivals come" % String(into.label) if Forecast.loss_risky(into) and into.has("label") else ""
 
 
 static func risky(c: OrdersController, index: int) -> bool:
@@ -145,9 +168,14 @@ static func tip(c: OrdersController, index: int) -> String:
 static func gold_line(c: OrdersController) -> String:
 	var g := c.gold_after_recruits()
 	var s := c.spendable()
+	# what is recruited is kept from the turn it joins: "31", "+105 per turn" and "next turn 135" did not add up (players, round 4)
+	var f := c.state.find_faction(c.faction_id)
+	var more := (UpkeepRules.cost(c.state, c.faction_id, UpkeepRules.size(c.state, c.faction_id) + int(g.joining))
+		- UpkeepRules.cost(c.state, c.faction_id, UpkeepRules.size(c.state, c.faction_id))) if f != null and UpkeepRules.on(c.state) else 0
+	var keep := " (%d more for upkeep)" % more if more > 0 else ""
 	if int(s.queued) <= 0:
 		return "Gold %d · next turn %d" % [int(s.left), int(g.gold_next_turn)]
-	return "Gold %d − %d = %d · next turn %d" % [int(s.treasury), int(s.queued), int(s.left), int(g.gold_next_turn)]
+	return "Gold %d − %d = %d · next turn %d%s" % [int(s.treasury), int(s.queued), int(s.left), int(g.gold_next_turn), keep]
 
 
 static func _place(c: OrdersController, province_id: String) -> String:

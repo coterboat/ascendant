@@ -296,7 +296,16 @@ func _refresh_column() -> void:
 	column.show_state({"cards": cards, "summary": summary if not seat.is_empty() else {}, "sort": settings.sort, "hidden": settings.hidden,
 		"counts": counts, "hidden_count": everything.size() - list.size(), "dismissed_count": _dismissed_now().size(),
 		"auto_open": settings.auto_open, "empty": _empty_text(), "highlight": battle_highlight if not seat.is_empty() else {}})
+	# Players, round 1 (two of three): on the Plan the board wore the news's numbers and the orders' numbers at once, in the same gilt discs.
+	# (_markers_follow_the_tab: they hide with the news and come back with it, however the tab was changed.)
 	markers.set_markers(markers_now if column.visible else [])
+	_markers_follow_the_tab()
+
+
+func _markers_follow_the_tab() -> void:
+	markers.visible = column.current_tab() != "plan"
+	if not column.plan_holder.visibility_changed.is_connected(_markers_follow_the_tab):
+		column.plan_holder.visibility_changed.connect(_markers_follow_the_tab)
 
 
 func _dismissed_now() -> Array:
@@ -383,7 +392,7 @@ func _on_layout() -> void:
 	column.offset_left = -w
 	column.offset_right = 0.0
 	column.offset_top = 0.0
-	column.offset_bottom = 0.0
+	column.offset_bottom = -TableLayout.BOTTOM_H  # above End turn, which keeps its corner (players, round 2)
 	if _room() != _stack_room or _hud.compact != _stack_compact:
 		_refresh_stack()
 

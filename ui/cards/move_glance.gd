@@ -105,6 +105,8 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 			# names where the army can go instead (the rules' own words stay in the "i").
 			var here := view.find_province(view.find_army(army_id).location) if view.find_army(army_id) != null else null
 			if here != null:
+				if Board3D.ridge_between(here.id, dest.id):
+					lines[0] = "%s: a ridge lies between, no way across" % dest.name  # players, round 2: they touch on the map
 				lines[1] = "%s borders only %s." % [here.name, neighbours_text(view, here)]  # the rules' words are in the "i"
 				full = "%s %s" % [full, "%s borders only %s: an army there can march to those, and nowhere else this turn." % [
 					here.name, neighbours_text(view, here)]]
@@ -129,14 +131,19 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 			reward = "lose: whole army lost"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
 			if bool(march.ruler):
 				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
+		elif not Forecast.loss_chance(march.odds).is_empty():
+			# players, round 1: a likely win that can be lost says how often, and what is staked (the win's gold is in the "i")
+			reward = "lose (%s): %s" % [Forecast.loss_chance(march.odds), "army and ruler lost" if bool(march.ruler) else "the whole army"]
+			ground_text = ""
 		var lines := ["%s %s: fight %s" % [IF_YOU_MARCH, dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
 		var codex := "battle_odds" if not odds.is_empty() else "move"
 		var breaks := Forecast.break_short(march.odds)
-		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds) and Forecast.loss_chance(march.odds).is_empty():
 			# Newcomer round 9 (t6): "likely win, won 21 of 24", and the army broke and was cut down to the last fighter. How often it broke
 			# in the test battles, and what that costs, in place of the win's reward (that is in the "i"); the "i" opens the rule.
 			lines[2] = breaks
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
 			codex = "battle_rounds"
 		var more := if_more_line(march.odds)
 		if not more.is_empty():
@@ -148,8 +155,7 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 		elif Forecast.loss_risky(march.odds):
 			var joint := orders.joint_odds(army_id, to)
 			if not joint.is_empty() and not Forecast.loss_risky(joint.odds):
-				lines[2] = "with %s: %s %d/%d" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count),
-					String(joint.odds.label), int(joint.odds.wins), int(joint.odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+				lines[2] = "with %s: %s" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count), Forecast.tally(joint.odds)]
 				full = "%s That is this army alone. March the others standing with it to %s too (once it has its order, its card has a button for that) and they fight as one side: %s." % [
 					full, dest.name, Forecast.odds_text(joint.odds)]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
@@ -178,7 +184,7 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 static func _fort(orders: OrdersController, view: GameState, dest: Province, army_id: String, kind: String, arrive: String, full: String) -> Dictionary:
 	var viewer := orders.faction_id
 	var level := SiegeRules.level_name(dest.fort_level)
-	var with_move: Array = orders.orders() + [orders.move_order_for(army_id, dest.id)]
+	var with_move: Array = orders.orders() + orders.click_moves(army_id, dest.id)
 	var lines := []
 	var icon := "siege"
 	match kind:
@@ -338,7 +344,9 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d" % [who, n] + COME_TOO + "%s %d/%d" % [String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	if int(reach.get("top_count", 0)) > 0:  # lost only at the most that was glimpsed, those standing there counted too
+		return "if %s neighbours, up to %d in all," % [who, int(reach.top_count)] + COME_TOO + Forecast.tally(reach)
+	return "if %s ~%d" % [who, n] + COME_TOO + Forecast.tally(reach)
 
 
 ## Newcomer round 9 (t35): one glance carried "likely win 18/24" and "if the Clans' ~51 come: likely loss 0/24", and which was which was not
@@ -347,7 +355,7 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 static func nobody_else(odds: Dictionary, fallback: String) -> String:
 	if odds.is_empty() or not odds.has("label"):
 		return fallback
-	return "if no one else comes: %s %d/%d" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if no one else comes: %s" % Forecast.tally(odds)
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the

@@ -322,7 +322,7 @@ func test_the_army_card_shows_portraits_with_hit_point_bars_strength_and_the_com
 	assert_true((chips[1] as UnitStrip.Chip).fraction() < 1.0, "the wounded one is a shorter bar")
 	assert_true(chips[1].tooltip_text.contains("hit points"), "hovering one names it and its hit points: %s" % chips[1].tooltip_text)
 	var strength := _node(card, "StrengthLabel") as Label
-	assert_eq(strength.text, "Rough strength: %d" % int(Breakdown.army_strength(s, army.id).total))
+	assert_eq(strength.text, "Rough strength: %d when healed" % int(Breakdown.army_strength(s, army.id).total))
 	assert_true(strength.tooltip_text.contains("= "), "strength keeps today's breakdown tooltip")
 	assert_eq(String(strength.get_meta(CodexLink.META)), "army_strength")
 	assert_eq((_node(card, "UnitsLabel") as Label).text, "Fighters: %d" % Forecast.fighters_of(army))
@@ -974,7 +974,7 @@ func test_a_besiegers_storm_now_orders_the_storm_with_its_odds_in_view() -> void
 	assert_eq((tick as Button).text, "Storm now", "the same words as the march card's")
 	var line := _node(map.details, "StormOddsLine") as Label
 	assert_true(line != null and map.cards.pinned.is_ancestor_of(line), "its odds line is pinned under the row")
-	var odds := FortView.odds_text(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()).get("storm_odds", {}))
+	var odds := Forecast.storm_glance(FortView.siege_forecast(map.board_state(), CLANS, "stonegate", map.orders.orders()))  # their relief's risk first
 	assert_false(odds.is_empty(), "there are storm odds to show")
 	assert_true(line.text.contains(odds), "the line shows them in the one format: %s" % line.text)
 	assert_true(line.text.begins_with("Storm now: ") and not line.text.contains("\n"), "one line (playtest note 5): %s" % line.text)

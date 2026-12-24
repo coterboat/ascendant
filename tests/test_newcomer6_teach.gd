@@ -60,6 +60,16 @@ func test_the_card_has_a_linked_line_for_each_thing_to_know() -> void:
 	var bb := WickPrimer.bbcode(s, WAKE)
 	for key in ["wick", "guttering", "harbour", "the_wake", "ritual"]:
 		assert_true(bb.contains("[url=%s]" % key), "the %s line is a link" % key)
+	# players, round 1: the card was "a wall of about 200 words". What it shows is a glance; the numbers are each line's hover.
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.text = bb
+	var shown := label.get_parsed_text()  # what a player reads: a tag that doesn't parse shows up here
+	label.free()
+	assert_true(shown.split(" ", false).size() <= 90, "%d words: %s" % [shown.split(" ", false).size(), shown])
+	assert_false(shown.contains("["), shown)
+	var flame := WickPrimer.detail(s, WAKE, "wick").replace("\n", " ")
+	assert_true(flame.contains("-1 at 0 up to") and flame.contains("A win raises it"), "the numbers are in the word's hover: %s" % flame)
 	assert_eq(WickPrimer.title(s, WAKE), "Your people: the Candlewake")
 
 
@@ -245,9 +255,10 @@ func test_a_besieged_capital_gets_a_notice_with_who_how_many_and_what_to_do() ->
 	assert_eq(String(n.stage), "besieged")
 	var text := String(n.text)
 	assert_true(text.contains("Thornmane Clans") and text.contains("7 armies, 21 fighters"), "who and how many: %s" % text)
+	assert_true(text.split("\n").size() >= 4 and text.length() < 420, "a line a fact (%d letters): %s" % [text.length(), text])
 	assert_true(text.contains("reach 0"), "when the walls fall: %s" % text)
 	assert_true(text.contains("Hold") and text.contains("sally") and text.contains("relief"), "what you can do: %s" % text)
-	assert_true(text.contains("Your odds:") and text.contains("test battles"), "with the odds: %s" % text)
+	assert_true(text.contains("If they storm this turn: ") and text.contains("If you sally out: "), "with the odds: %s" % text)
 	assert_true(text.contains("If %s falls" % cap.name), "what is at stake: %s" % text)
 	assert_true(GameScreen.capital_siege_notice(s, CLANS).is_empty(), "the besiegers get no capital notice")
 

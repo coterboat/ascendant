@@ -365,7 +365,7 @@ static func check_recruit(state: GameState, faction_id: String, order, gold_avai
 			return _reject("needs_mark_stage", poured)
 	var price := RulerRules.recruit_price(state, faction_id, ut)
 	if price > gold_available:
-		return _reject("not_enough_gold", "%s cost %d gold, but you only have %d gold left." % [ut.name, price, gold_available])
+		return _reject("not_enough_gold", "%s %s %d gold, but you only have %d gold left." % [ut.name, "cost" if ut.name.ends_with("s") or ut.name.ends_with("men") else "costs", price, gold_available])
 	return {}
 
 
@@ -419,7 +419,8 @@ static func _check_recruit_with_ruler(state: GameState, faction: Faction, ut: Un
 		var names := []
 		for u in faction.unit_types:
 			names.append(u.name)
-		return _reject("commander_with_ruler", "Commanders come only from your capital. With %s you can recruit regular units: %s." % [
+		return _reject("commander_with_ruler", "Commanders come only from %s. With %s you can recruit regular units: %s." % [
+			"a keep or a citadel" if state.sieges else "your capital",
 			RulerRules.current_name(state, fid), RulerRules._and_list(names)])
 	var limit := RulerRules.field_recruit_limit(state, fid)
 	if with_ruler_before >= limit:
@@ -870,7 +871,7 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 				"Orders from %s were ignored: they were not a list of orders." % _faction_name(s, fid), "orders"))
 			continue
 		var ordered := {}
-		var research_given := ""  # M4: the node of this faction's research order this turn, if any
+		var research_given := {}  # M4: the node of this faction's research order this turn, by what pays for it: research (false), deeds (true: two tracks)
 		var spellbook_given := false  # M5-5: whether this faction's spellbook order passed this turn
 		var fortify_given := 0  # M3c: Fortify orders that passed this turn
 		var defend_given := {}  # 12-22: province id -> Defend orders that passed this turn
@@ -961,11 +962,12 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 				casts[fid].append(order)
 			elif order is ResearchOrder:
 				# M4: sets the research target (silently: the target is private). One per turn.
-				var check := _check_research_order(s, fid, order, research_given)
+				var by_deeds := DeepResearch.paid_by_deeds(s, fid, order.node_id)
+				var check := _check_research_order(s, fid, order, String(research_given.get(by_deeds, "")))
 				if not check.is_empty():
 					events.append(_rejected_event(s, fid, order, check, "orders"))
 					continue
-				research_given = order.node_id
+				research_given[by_deeds] = order.node_id
 				AscensionRules.set_target(s, fid, order.node_id)
 				if order.sets_queue:
 					AscensionRules.set_queue(s, fid, order.queue)  # 12-22: what comes after it

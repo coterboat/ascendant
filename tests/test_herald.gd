@@ -106,7 +106,7 @@ func test_research_done_is_a_minor_panel_of_ones_own_only() -> void:
 	assert_eq(solo.queue_research("crown_drillyard"), "")
 	_turn(solo)
 	var alone: Dictionary = _panels(solo, CROWN)[0]
-	assert_eq(alone.lines[1], "Nothing is queued behind it.")
+	assert_eq(alone.lines[1], "Unless you choose: Arbalests next.", "nothing is queued: it says what research goes on to by itself")
 	assert_eq(String(alone.action), "research")
 	assert_eq(String(alone.action_text), "Choose next")
 

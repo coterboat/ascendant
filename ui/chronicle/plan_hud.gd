@@ -40,6 +40,8 @@ func _init(p_game: GameScreen) -> void:
 	game.chronicle_hud.column.visibility_changed.connect(_column_changed)
 	game.chronicle_hud.column.plan_tab.pressed.connect(_column_changed)
 	game.chronicle_hud.column.read_tab.pressed.connect(_column_changed)
+	# however the tab was changed: at a turn's start the seal still said "Seal in the Plan" over the news (players, round 3, Candlewake t5)
+	game.chronicle_hud.column.plan_holder.visibility_changed.connect(_column_changed)
 
 
 func _settings() -> ChronicleSettings:
@@ -63,6 +65,8 @@ func set_review(mode: String) -> void:
 func seal() -> String:
 	if review_on() and _looking():
 		open_plan()
+		return ""
+	if _looking() and game.ask_empty_turn():
 		return ""
 	return game.end_turn()
 
@@ -96,7 +100,7 @@ func dress_seal() -> void:
 	page.pulse_seal(pointing)
 	if not pointing:
 		return
-	game.end_turn_button.text = "Seal in\nthe Plan →"
+	game.end_turn_button.text = "Seal in\nthe Plan ↑"
 	game.end_turn_button.tooltip_text = TooltipText.plain("Seal in the Plan", "Your orders are open in the Chronicle's Plan, each with its forecast. Seal the orders at its foot ends the turn; the Chronicle's x goes back to the board.")
 	game.map.table().set_seal_pulse(false)
 

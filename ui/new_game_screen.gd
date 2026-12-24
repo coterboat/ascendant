@@ -208,7 +208,7 @@ const DEFENSE_MODES := [
 var defense_mode := "levies" if DefenseRules.DEFAULT else "off"
 var defense_picker: OptionButton
 var casters_toggle: CheckBox  # 12-23: caster commanders; counts only with hired commanders and magic
-var ending_picker: OptionButton  # 12-23: "Ending: land" or "Ending: the Ascension" (RiteData.ENDINGS)
+var ending_picker: OptionButton  # 12-23: "Ending: conquest" or "Ending: the Ascension" (RiteData.ENDINGS)
 var land_win_toggle: CheckBox  # the land win (LandWin): shown and asked for only with three seats
 var three_way_label: Label  # three seats: how a game of three is won and what happens to a faction that falls
 var error_label: Label
@@ -383,7 +383,7 @@ func _refresh_neutrals() -> void:
 	neutrals_picker.disabled = not independents_on()
 	var line := String(NeutralData.SET_LINES[neutrals()])
 	neutrals_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Neutrals: %s" % String(NeutralData.SET_NAMES[neutrals()]),
-		"%s\n\n%s" % [line, RulesCodex.text(NeutralRules.CODEX)]), NeutralRules.CODEX)
+		line), NeutralRules.CODEX)  # the kinds, one by one, are the Codex page's (players, round 2: cut in the middle)
 
 
 ## 12-22: the harvest design picked (a DeadData id), "" for the game as it ships.
@@ -583,6 +583,20 @@ func swap_seats() -> void:
 		picks.push_front(picks.pop_back())
 	for i in n:
 		seat_pickers[i].select(picks[i])
+	_refresh()
+
+
+var _picks_shown := []  ## each seat's pick at the last _refresh: what a seat had before the person changed it
+
+
+## A person picked a faction for seat `i` (0-based) from its list. When another seat in the game had it, the two trade, so there is no
+## error to clear by hand (players, round 1: "Why not just swap?").
+func _take_faction(i: int) -> void:
+	var was := int(_picks_shown[i]) if i < _picks_shown.size() else -1
+	if i < seat_count() and was >= 0 and was < seat_pickers[i].item_count:
+		for j in seat_count():
+			if j != i and seat_pickers[j].selected == seat_pickers[i].selected:
+				seat_pickers[j].select(was)
 	_refresh()
 
 
@@ -1035,6 +1049,7 @@ func _refresh() -> void:
 		pace_picker.disabled = not pace_matters()
 	if research_picker != null:
 		research_picker.disabled = not paths_on()
+	_picks_shown = seat_pickers.map(func(p): return p.selected)
 	var problems := _problems()
 	error_label.text = "\n".join(problems)
 	error_label.visible = not problems.is_empty()
@@ -1190,7 +1205,7 @@ func _computer_short() -> String:
 
 
 ## "Capital Crownkeep, 50 gold to start. Spearmen, Crossbowmen and Knights, led by a Knight Captain." CW-7: the capital as
-## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil (at Fangridge), ...", then the
+## this seating names it (`players`, faction ids in seat order): "Capital the Long Vigil, ...", then the
 ## faction's own rule and the preview line when it has them. Units poured only on marked land (the candlebeasts) are named
 ## after the rest.
 func _faction_summary(f: Faction, players: Array = []) -> String:
@@ -1215,16 +1230,11 @@ func _faction_summary(f: Faction, players: Array = []) -> String:
 	return text
 
 
-## "Crownkeep", or for a faction that names the capital it takes, "the Long Vigil (at Fangridge)" (CW-7).
+## "Crownkeep", or "the Long Vigil" for a faction that names the capital it takes (CW-7). It added "(at Fangridge)", a name that is nowhere in
+## the game that follows (players, round 3, Candlewake: "Both at Crownkeep?").
 static func _capital_phrase(fid: String, players: Array, on_map: String = "") -> String:
-	var seating := players if players.has(fid) else [fid]
-	var shown := FactionData.capital_shown(fid, seating, on_map)
-	var ground := FactionData.capital_ground(fid, seating, on_map)
-	if shown.is_empty():
-		return "unknown"
-	if ground.is_empty() or ground == shown:
-		return shown
-	return "%s (at %s)" % [shown, ground]
+	var shown := FactionData.capital_shown(fid, players if players.has(fid) else [fid], on_map)
+	return shown if not shown.is_empty() else "unknown"
 
 
 ## CW-7: how a faction without a capital of its own gets one: "The Candlewake take whichever capital their rival leaves
@@ -1428,9 +1438,9 @@ func _build() -> void:
 		picker.name = "FactionPicker"
 		picker.custom_minimum_size = Vector2(320, 44)
 		picker.add_theme_font_size_override("font_size", 22)
-		picker.item_selected.connect(func(_index: int): _refresh())
+		picker.item_selected.connect(func(_index: int): _take_faction(i))
 		# The picked faction reads in the seat's colour, the colour it will have in the game.
-		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			picker.add_theme_color_override(state_name, UiPalette.seat_color(i).lightened(0.3))
 		row.add_child(picker)
 		seat_pickers.append(picker)
@@ -1498,7 +1508,7 @@ func _build() -> void:
 	swap_button.text = "Swap seats"
 	swap_button.custom_minimum_size = Vector2(170, 38)
 	swap_button.add_theme_font_size_override("font_size", 18)
-	swap_button.tooltip_text = "Player 1 and Player 2 trade factions, and with them their colours (colours belong to the seat). Player 1 still gives orders first, and each seat keeps its player, a person or the computer. With three players, every faction moves one seat on."
+	swap_button.tooltip_text = TooltipText.plain("Swap seats", "Player 1 and Player 2 trade factions; each seat keeps its colour and its player. With three players, every faction moves one seat on.")
 	swap_button.pressed.connect(swap_seats)
 	seats_head.add_child(swap_button)
 
@@ -1650,7 +1660,7 @@ func _build() -> void:
 	_build_magic_row(grid)
 	_build_fog_row(grid)
 	_build_independents_row(grid)
-	rulers_label = _label("RulersLabel", "Each player picks a ruler and mandates on the next screen, in secret. Builds are public once the game starts.", 16, UiPalette.TEXT_SECONDARY)
+	rulers_label = _label("RulersLabel", "Each player picks a ruler and mandates on the next screen, in secret.", 16, UiPalette.TEXT_SECONDARY)
 	rulers_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(rulers_label, CodexLink.with_link(TooltipText.plain(String(RulesCodex.entry("build").get("title", "")), RulesCodex.text("build")), "build"))
 	rulers_label.visible = false
@@ -1718,7 +1728,10 @@ func _build() -> void:
 		ending_picker.add_item(String(RiteData.ENDING_NAMES[id]))
 		ending_picker.get_popup().set_item_tooltip(ending_picker.item_count - 1, TooltipText.wrap_text(String(RiteData.ENDING_HELP[id])))
 	ending_picker.select(RiteData.ENDINGS.find(RiteData.DEFAULT))
-	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends", "%s %s" % [RiteData.ENDING_HELP[RiteData.ASCENSION], "Needs Rulers."]), RiteRules.CODEX)
+	var rite := String(RiteData.ENDING_HELP[RiteData.ASCENSION])
+	ending_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("How the game ends",
+		"Conquest: take your rival's capital. In a game of three, be the last one standing or hold two thirds of the land. Ascension (needs Rulers): %s%s" % [
+			rite.left(1).to_lower(), rite.substr(1)]), RiteRules.CODEX)
 	ending_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(ending_picker, RiteRules.CODEX, codex_requested.emit)
 	rules_box.add_child(ending_picker)

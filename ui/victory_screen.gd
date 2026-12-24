@@ -153,13 +153,13 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 		seat_label.text = "The last two capitals fell in the same turn, so nobody wins." if three_way \
 			else "Both capitals fell in the same turn, so nobody wins."
 	else:
-		headline_label.text = "%s wins%s" % [_faction_name(winner, state), " by land" if summary.get("land", false) else ""]
+		headline_label.text = "%s %s%s" % [_faction_name(winner, state), "win" if _faction_name(winner, state).ends_with("s") else "wins", " by land" if summary.get("land", false) else ""]
 		if by_rite:
 			headline_label.text = "The %s ascend" % _faction_name(winner, state)
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))
 		seat_label.text = "Player %d wins the game." % (seat + 1) if seat >= 0 else ""
 		if seat >= 0 and not computer_seats.is_empty():
-			seat_label.text = _computer_game_line(winner, seat, seats, computer_seats)
+			seat_label.text = _computer_game_line(winner, seat, seats, computer_seats) + your_fall(seats, computer_seats, state)
 	_show_ending(winner if by_rite else "", state)
 	seat_label.visible = not seat_label.text.is_empty()
 	headline_label.tooltip_text = rule_tip
@@ -473,6 +473,14 @@ static func _province_name(pid: String, state: GameState) -> String:
 static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> String:
 	return "%d. The %s, out on turn %d: the %s took %s." % [n, _faction_name(String(o.get("faction", "")), state), int(o.get("turn", 0)),
 		_faction_name(String(o.get("by", "")), state), _capital_name(String(o.get("capital", "")), String(o.get("faction", "")), state)]
+
+
+## " You were out on turn 18." for the one person of a game of three whose capital fell before its end, else "" (players, round 2, Candlewake:
+## the headline named a winner by land, and that their own capital had fallen stood three screens down).
+static func your_fall(seats: Array, computer_seats: Dictionary, state: GameState) -> String:
+	var people := seats.filter(func(fid): return not computer_seats.has(fid))
+	var f: Faction = state.find_faction(String(people[0])) if state != null and people.size() == 1 else null
+	return " You were out on turn %d." % f.out_turn if f != null and f.out_turn > 0 else ""
 
 
 static func _computer_game_line(winner: String, seat: int, seats: Array, computer_seats: Dictionary) -> String:

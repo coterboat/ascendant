@@ -44,6 +44,7 @@ var more_button: Button
 var action_button: Button
 var ok_button: Button
 var _shown_at := 0
+var folded := 0
 
 
 func _init() -> void:
@@ -62,8 +63,10 @@ func current() -> Dictionary:
 	return items[index] if index >= 0 and index < items.size() else {}
 
 
-func present(p_items: Array) -> void:
+## `p_folded`: how many more there were, left to the Chronicle (HeraldHud.announce).
+func present(p_items: Array, p_folded: int = 0) -> void:
 	items = p_items.duplicate()
+	folded = p_folded
 	index = 0
 	skipped = 0
 	if items.is_empty():
@@ -147,9 +150,9 @@ func _show_current() -> void:
 		l.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY if i == 0 else UiPalette.TEXT_SECONDARY)
 		lines_box.add_child(l)
 	var several := items.size() > 1
-	count_label.visible = several
-	count_label.text = "%d of %d" % [index + 1, items.size()]
 	var last := index == items.size() - 1
+	count_label.visible = several or folded > 0
+	count_label.text = ("%d of %d" % [index + 1, items.size()] if several else "") + (("" if not several else " · ") + "%d more in the Chronicle" % folded if last and folded > 0 else "")
 	skip_button.visible = several and not last
 	skip_button.text = "Skip the rest (%d)" % (items.size() - index - 1)
 	more_button.visible = not String(it.get("chronicle", "")).is_empty()

@@ -125,13 +125,13 @@ func test_each_seat_line_names_the_capital_as_the_game_will() -> void:
 	screen.set_seats([CROWN, WAKE])
 	assert_true(screen.faction_labels[0].text.begins_with("Plays in Vermilion. Capital Crownkeep,"), screen.faction_labels[0].text)
 	var wake_line := screen.faction_labels[1].text
-	assert_true(wake_line.begins_with("Plays in Cobalt. Capital the Long Vigil (at Fangridge), 45 gold to start."), wake_line)
+	assert_true(wake_line.begins_with("Plays in Cobalt. Capital the Long Vigil, 45 gold to start."), wake_line)
 	assert_true(wake_line.contains("Wick"), "their own rule in a line: %s" % wake_line)
 	assert_true(wake_line.contains("with candlebeasts poured in Deep Wake"), "the candlebeasts after the rest: %s" % wake_line)
 	assert_false(wake_line.contains("Wax Hounds"), "not listed as if recruited anywhere: %s" % wake_line)
-	assert_true(screen.faction_labels[1].tooltip_text.contains("Capital the Long Vigil (at Fangridge)"), screen.faction_labels[1].tooltip_text)
+	assert_true(screen.faction_labels[1].tooltip_text.contains("Capital the Long Vigil"), screen.faction_labels[1].tooltip_text)
 	screen.set_seats([WAKE, CLANS])
-	assert_true(screen.faction_labels[0].text.contains("Capital the Long Vigil (at Crownkeep)"), screen.faction_labels[0].text)
+	assert_true(screen.faction_labels[0].text.contains("Capital the Long Vigil"), screen.faction_labels[0].text)
 	assert_true(screen.faction_labels[1].text.contains("Capital Fangridge,"), screen.faction_labels[1].text)
 	_free(screen)
 

@@ -100,7 +100,12 @@ func _make(m: Dictionary) -> Button:
 	b.set_meta("event", m.event)
 	b.set_meta("chosen", chosen)
 	var e: Dictionary = (m.event as Dictionary).duplicate(true)
-	b.pressed.connect(func(): watch_requested.emit(e.duplicate(true)))
+	var place := String(m.province)
+	b.pressed.connect(func():
+		if map != null and map.move_armed():  # players, round 3 (Candlewake, t4): marching there, a click opened the battle instead
+			map.select_province(place)
+		else:
+			watch_requested.emit(e.duplicate(true)))
 	b.size = b.get_combined_minimum_size()
 	return b
 
