@@ -2090,7 +2090,12 @@ func _process(_delta: float) -> void:
 			order.append(key)
 		(groups[key] as Array).append([id, s2])
 	var chips_shown := {}
+	_tethers.clear()
 	for key in order:
+		var stands := Vector2.ZERO  ## where the group's armies stand on screen, and the ground its plates cover
+		for m in groups[key]:
+			stands += (m[1] as Vector2) / float((groups[key] as Array).size())
+		var spread := Rect2()
 		for pr in _place_stack(String(key), groups[key], blocked):
 			var pc: Control = pr[0]
 			chips_shown[pc] = true
@@ -2098,8 +2103,12 @@ func _process(_delta: float) -> void:
 			placed.append(rect)
 			blocked.append(rect)
 			pc.position = rect.position.round()
+			spread = rect if spread.size == Vector2.ZERO else spread.merge(rect)
 			var c := rect.get_center()
 			pc.visible = c.x > -100 and c.x < vp.x + 100 and c.y > -50 and c.y < vp.y + 50
+		if tether_needed(spread, stands):
+			var owner_id := String(board.map.state.find_army(String(groups[key][0][0])).owner) if board.map.state.find_army(String(groups[key][0][0])) != null else ""
+			_tethers.append([spread, stands, UiPalette.seat_color(UiPalette.seat_index(board.map.state, owner_id, board.map.seat_order()))])
 	for c in _stack_chips.values():  ## a chip whose group shows every plate (or none) hides; one in use is never hidden a frame (its hover)
 		if not chips_shown.has(c):
 			(c as Control).visible = false
@@ -2643,9 +2652,31 @@ func _plate_size(pl: Dictionary, with_name: bool) -> Vector2:
 	return Vector2(maxf(others, row_then.x), now.y + row_then.y - row_now.y)
 
 
+## Players, round 1 (two of three: "Warchief labels hop: over Blackwood though both are in Wildmoor"): where plates are crowded, a group slides
+## off its own ground onto the next province. A line now runs from it to where its armies stand.
+var _tethers := []  ## [[Rect2 of the plates, Vector2 where the armies stand, the owner's colour]]
+const TETHER_GAP := 34.0
+
+
+static func tether_needed(plates: Rect2, stands: Vector2) -> bool:
+	return plates.size != Vector2.ZERO and not plates.grow(TETHER_GAP).has_point(stands)
+
+
+func _draw_tethers() -> void:
+	for t in _tethers:
+		var r: Rect2 = t[0]
+		var to: Vector2 = t[1]
+		var from := Vector2(clampf(to.x, r.position.x + 6.0, r.end.x - 6.0), clampf(to.y, r.position.y, r.end.y))
+		draw_line(from, to, Color(UiPalette.KEYLINE_INK, 0.85), 4.0, true)
+		draw_line(from, to, t[2], 2.0, true)
+		draw_circle(to, 5.0, UiPalette.KEYLINE_INK)
+		draw_circle(to, 3.5, t[2])
+
+
 func _draw() -> void:
 	if board == null or not board.prepared or board.map == null:
 		return
+	_draw_tethers()
 	_draw_lens_marks()
 	_draw_plate_drag()
 	for arrow in arrow_plan():

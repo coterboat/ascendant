@@ -608,8 +608,8 @@ static func recruit_cost(state: GameState, faction_id: String, unit_type_id: Str
 
 
 ## The recruit forecast for one `unit_type_id` (M4-2, §9.4): its price and the hp it arrives with, from the
-## same TurnResolver.price_recruits the recruitment phase pays with (Blood Levy: a quarter off the price and
-## a quarter of its hp missing). `orders` are the faction's queued orders (a queued sacrifice counts).
+## same TurnResolver.price_recruits the recruitment phase pays with (Blood Levy: a fifth off the price and
+## a fifth of its hp missing). `orders` are the faction's queued orders (a queued sacrifice counts).
 ## Returns {"ok", "reason", "unit_type", "name", "price", "price_text", "hp", "max_hp", "text"}.
 static func recruit(state: GameState, faction_id: String, unit_type_id: String, orders: Array = []) -> Dictionary:
 	var view := RulerRules.state_after_orders(state, faction_id, orders)

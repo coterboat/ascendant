@@ -98,6 +98,13 @@ func test_every_look_gives_the_codex_list_a_face_its_ink_reads_on() -> void:
 		var a := maxf(face.get_luminance(), ink.get_luminance()) + 0.05
 		var b := minf(face.get_luminance(), ink.get_luminance()) + 0.05
 		assert_true(a / b >= 4.5, "%s: %.1f to 1" % [fid, a / b])
+	# and the look leaves its words alone: it re-inked them for the parchment behind the list, brown on grey
+	var skin := FactionSkin.new()
+	skin.faction = CROWN
+	var list := ItemList.new()
+	assert_eq(skin.own_face(list), "other", "the list is a face of its own, light text on dark")
+	list.free()
+	skin.free()
 
 
 ## "no fighter falls", 24 of 24, and one fell: the average rounded to none, the worst test battle did not.
@@ -214,3 +221,18 @@ func test_a_ruler_who_musters_in_the_field_does_so_at_a_keep_just_taken() -> voi
 	var button := map.cards.find_child("RecruitButton", true, false) as Button
 	assert_true(button != null and not button.disabled, "Recruit opens the ruler's own list")
 	map.free()
+
+
+## The Recruit button's hover was 28 lines, as tall as the window.
+func test_no_plain_hover_is_taller_than_the_most_lines() -> void:
+	var tip := TooltipText.plain("Recruit", "Buy units here. " + RulesCodex.text("recruit"))
+	assert_true(tip.split("\n").size() <= TooltipText.MAX_LINES + 2, "%d lines" % tip.split("\n").size())
+	assert_true(tip.contains(TooltipText.CUT_LINE), "and it says where the rest is")
+
+
+## A plate pushed off its army's ground says whose it is by a line; one over its army needs none.
+func test_a_plate_far_from_its_army_is_tied_to_it() -> void:
+	var overlay := load("res://world3d/board_overlay.gd")
+	assert_false(overlay.tether_needed(Rect2(100, 100, 60, 20), Vector2(130, 140)), "right above its army")
+	assert_true(overlay.tether_needed(Rect2(100, 100, 60, 20), Vector2(130, 190)), "slid away")
+	assert_false(overlay.tether_needed(Rect2(), Vector2(130, 190)), "nothing shown, nothing tied")
