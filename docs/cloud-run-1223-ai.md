@@ -221,6 +221,22 @@ would reach the winning share. Not built tonight.
 - **Warning from tonight:** letting *every* retreat take land (000ed2a) lifted the Crown to 45%. The rule should fire only when it finishes the game,
   and must be measured on all three factions: whoever leads most often gains most.
 
+## The full check (81cc24f, new-game defaults, 120 games a map and 60 duels a pairing)
+
+With the garrison stepping out:
+
+| Map | Crown | Clans | Candlewake | Rival battles a game | Quiet late turns |
+|---|---|---|---|---|---|
+| Noonfork | 38% | 31% | 28% | 9.5 | 52% |
+| Highnoon | 44% | 32% | 20% | 13.5 | 39% |
+| Longmarch | 41% | 19% | 34% | 5 | 54% |
+| Broadmead | 47% | 28% | 18% | 12 | 51% |
+| All four (480) | 42% | 28% | 25% | 9 | 49% |
+
+Duels: Crown beat Clans in 43%, Crown beat Candlewake in 64%, Clans beat Candlewake in 65%. The last two are outside 40-60%; the tool marks both as possibly luck.
+
+With the garrison at home, only Noonfork is in so far: 40/30/28%, 7 battles, 55% quiet. The other three maps and the duels are still playing.
+
 ## Still open
 
 - **A Crown that gave its capital away** (one fresh player's duel, players lane, build 516476c, which does not have the sortie): it lost its ruler attacking neutrals on
