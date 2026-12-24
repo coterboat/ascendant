@@ -17,7 +17,7 @@ UNKNOWN = "unknown"
 CODE_DIRS = ["rules", "ai", "data", "tools/autoplay"]
 # keys of a game row that describe that one game, not the conditions it was played under
 PER_GAME = {"seed", "winner", "winner_seat", "turns", "ms", "finished", "draw", "by_land", "violations", "errors", "path_total",
-            "tree_total", "strong", "seats", "head"}
+            "tree_total", "strong", "seats", "head", "by_rite", "rites", "land_id"}
 
 
 def sh(*args):
@@ -74,6 +74,40 @@ def games_hash(games):
     return hashlib.sha1(json.dumps(key).encode()).hexdigest()[:16]
 
 
+def _leader(row):
+    """Who alone holds the most land in a turn's row, or None."""
+    top = max(v["land"] for v in row.values())
+    who = [f for f, v in row.items() if v["land"] == top]
+    return who[0] if len(who) == 1 else None
+
+
+def late_changes(games):
+    """How many games had, after turn 20, another faction alone in the lead than the one that led at turn 20 (or first after it)."""
+    n = 0
+    for g in games:
+        leads = [x for x in (_leader(r) for r in g["rows"][19:]) if x]
+        n += int(any(x != leads[0] for x in leads[1:])) if leads else 0
+    return n
+
+
+def rites_of(games):
+    """The Ascensions of a set of games (pace_trace.gd's "rites"): how many games saw one, the median turn of the first, how many began,
+    were broken (by whom) and were finished. "land_lead": how many of those begun were begun by the faction with the most land."""
+    ev = [(g, e) for g in games for e in g.get("rites", [])]
+    began = [e for _, e in ev if e["event"] == "began"]
+    broken = [e for _, e in ev if e["event"] == "broken"]
+    by = {}
+    for e in broken:
+        k = e["by"] or e["why"]
+        by[k] = by.get(k, 0) + 1
+    firsts = [min(e["turn"] for e in g["rites"] if e["event"] == "began") for g in games if any(e["event"] == "began" for e in g.get("rites", []))]
+    marches = [e for _, e in ev if e["event"] == "march"]
+    return {"games": len(firsts), "first_turn": _med(firsts), "began": len(began), "began_by_leader": sum(1 for e in began if e["land"] >= e["lead"]),
+            "broken": len(broken), "broken_by": by, "done": sum(1 for _, e in ev if e["event"] == "done"), "marches": len(marches),
+            "assaults": sum(1 for _, e in ev if e["event"] == "assault"), "assaults_won": sum(1 for _, e in ev if e["event"] == "assault" and not e["held"]),
+            "marches_beaten": sum(1 for e in marches if e["held"])}
+
+
 def summarize(games):
     """The results half of a line, from game rows of any recorder that has seed, seats and winner. What a recorder did not
     write is None (null), never a guess."""
@@ -109,6 +143,8 @@ def summarize(games):
            "problems": sum(int(g.get("violations", 0) or 0) + int(g.get("errors", 0) or 0) for g in games)
            if any("violations" in g or "errors" in g for g in games) else None,
            "decided": None, "rival_battles": None, "quiet_last_third": None, "leader12": None, "at10": None, "at20": None}
+    if any(g.get("rites") for g in games):
+        res["rites"] = rites_of(games)
     if traced and len(traced) == n:
         res["decided"] = _med([_decided(g) for g in games])
         if all("rival" in v for v in traced[0]["rows"][0].values()):
@@ -118,6 +154,9 @@ def summarize(games):
                 last = g["rows"][(2 * len(g["rows"])) // 3:]
                 quiet.append(sum(1 for r in last if all(v["rival"] == 0 and v.get("hold", 0) == 0 for v in r.values())) / max(1, len(last)))
             res["quiet_last_third"] = round(100.0 * sum(quiet) / n, 1)
+            calm = [g["rows"][(2 * len(g["rows"])) // 3:] for g in games]  # late turns with no battle between RIVALS (a fight with neutrals is still calm)
+            res["no_rival_last_third"] = round(100.0 * sum(sum(1 for r in last if all(v["rival"] == 0 for v in r.values())) / max(1, len(last)) for last in calm) / n, 1)
+            res["lead_change_after_20"] = late_changes(games)
         lead, tot = 0.0, 0
         for g in games:
             if len(g["rows"]) >= 12 and g.get("winner"):

@@ -130,7 +130,8 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 	var held: Dictionary = summary.get("provinces_held", {})
 	var seats: Array = players.duplicate() if not players.is_empty() else held.keys()
 	var three_way := summary.has("fallen_order")  # three seats: the last one standing wins (VictoryCheck, EliminationRules)
-	var entry_key := LandWin.CODEX if summary.get("land", false) else "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
+	var by_rite := bool(summary.get("rite", false))  # 12-23: the Ascension
+	var entry_key := RiteRules.CODEX if by_rite else LandWin.CODEX if summary.get("land", false) else "simultaneous_capture" if is_draw else ("last_standing" if three_way else "victory")
 	var rule := RulesCodex.entry(entry_key)
 	var rule_tip := TooltipText.plain(String(rule.get("title", "")), String(rule.get("text", "")))
 	var turn := int(summary.get("turn", 0))
@@ -153,10 +154,13 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 			else "Both capitals fell in the same turn, so nobody wins."
 	else:
 		headline_label.text = "%s wins%s" % [_faction_name(winner, state), " by land" if summary.get("land", false) else ""]
+		if by_rite:
+			headline_label.text = "The %s ascend" % _faction_name(winner, state)
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))
 		seat_label.text = "Player %d wins the game." % (seat + 1) if seat >= 0 else ""
 		if seat >= 0 and not computer_seats.is_empty():
 			seat_label.text = _computer_game_line(winner, seat, seats, computer_seats)
+	_show_ending(winner if by_rite else "", state)
 	seat_label.visible = not seat_label.text.is_empty()
 	headline_label.tooltip_text = rule_tip
 	seat_label.tooltip_text = rule_tip
@@ -281,6 +285,41 @@ func _first_button() -> Button:
 		if c is Button and (c as Button).visible and actions_row.visible:
 			return c
 	return new_game_button
+
+
+## 12-23: an Ascension's own part of the screen: the sky it leaves across the top, and every rite of the game in a line each. Both go again
+## for any other ending.
+func _show_ending(winner: String, state: GameState) -> void:
+	for n in ["EndingSky", "RitesHeading", "RitesBox"]:
+		var old := _box.get_node_or_null(n)
+		if old != null:
+			_box.remove_child(old)
+			old.queue_free()
+	if not winner.is_empty():
+		var sky := EndingSky.new(winner, String(RiteData.rite(winner).ends))
+		_box.add_child(sky)
+		_box.move_child(sky, 0)
+	var lines := RiteRules.log_lines(state) if state != null and RiteRules.in_play(state) else []
+	if lines.is_empty():
+		return
+	var at := captures_heading
+	while at.get_parent() != _box:
+		at = at.get_parent()
+	var heading := _label("The Ascensions", 22, UiPalette.GILT)
+	heading.name = "RitesHeading"
+	var box := VBoxContainer.new()
+	box.name = "RitesBox"
+	for text in lines:
+		var l := _label(String(text), 19, UiPalette.TEXT_PRIMARY)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.tooltip_text = TooltipText.plain("The Ascension", RiteRules.rule_text(state))
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		CodexLink.attach(l, RiteRules.CODEX, codex_requested.emit)
+		box.add_child(l)
+	_box.add_child(heading)
+	_box.add_child(box)
+	_box.move_child(heading, at.get_index())
+	_box.move_child(box, heading.get_index() + 1)
 
 
 ## M3c S-3: each faction's forts built, sieges won and storms, in a game with sieges.
@@ -429,7 +468,7 @@ static func _province_name(pid: String, state: GameState) -> String:
 
 
 ## The seat line of a game with a computer seat: "You beat the computer (Normal)." when the only person
-## won, "The computer (Normal) wins the game." when a computer seat did.
+## won, "You lost: the computer (Normal) wins the game." when a computer seat did.
 ## Three seats: one line of the order the factions fell in: "1. The Thornmane Clans, out on turn 9: the Candlewake took Fangridge."
 static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> String:
 	return "%d. The %s, out on turn %d: the %s took %s." % [n, _faction_name(String(o.get("faction", "")), state), int(o.get("turn", 0)),
@@ -437,6 +476,9 @@ static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> Strin
 
 
 static func _computer_game_line(winner: String, seat: int, seats: Array, computer_seats: Dictionary) -> String:
+	var people := seats.filter(func(fid): return not computer_seats.has(fid))
+	if computer_seats.has(winner) and people.size() == 1:  # 12-23, a fresh player: "never 'you lost'"
+		return "You lost: the computer (%s) wins the game." % AISeat.level_name(String(computer_seats[winner]))
 	if computer_seats.has(winner):
 		return "Player %d, the computer (%s), wins the game." % [seat + 1, AISeat.level_name(String(computer_seats[winner]))]
 	var humans := seats.filter(func(fid): return not computer_seats.has(fid))

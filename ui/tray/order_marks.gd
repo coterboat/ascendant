@@ -66,7 +66,7 @@ static func class_of(order) -> String:
 		return "research"
 	if order is SpellbookOrder:
 		return "spellbook"
-	if order is SacrificeOrder:
+	if order is SacrificeOrder or order is RiteOrder:  # 12-23: the ruler's own orders
 		return "mandate"
 	return ""
 
@@ -260,6 +260,8 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 		m.label = "Spellbook"
 	elif o is SacrificeOrder:
 		m.label = RulerRules.mandate_name(o.mandate_id)
+	elif o is RiteOrder:  # 12-23
+		m.label = RulerRules._cap(RiteRules.rite_name(c.faction_id).trim_prefix("the "))
 
 
 ## "Split", "Transfer", "Merge" or "Swap": what a muster does, in one word.

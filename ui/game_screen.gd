@@ -164,6 +164,7 @@ var results_button: Button  # only once the game is over: it takes the seal's pl
 var ruler_button: Button  # M2-6: opens the ruler panel; only in a game with rulers
 var research_hud: ResearchHud  # M4-4: the research chip, the research panel and the lock-in preview
 var herald_hud: HeraldHud  # 12-22: the announcement panels (a path sworn, a capital taken, a ruler slain), after the turn has played
+var guide_hud: GuideHud  # 12-23: the guide of a guided first game (data/first_game.gd); idle in every other
 var first_game_guide: FirstGameGuide  # MVP-1 (#141): the card with the first turn's three steps (turn 1 of a first game)
 var report_overlay: Control
 var report_panel: TurnReportPanel
@@ -171,6 +172,7 @@ var battle_viewer: BattleReportViewer
 var battle_host: BattleHost  # M3-5: every battle playback
 var codex: CodexPanel
 var victory_screen: VictoryScreen
+var last_battle_button: Button  # 12-23: on the results screen, hidden when the last turn had no battle that can be watched
 var error_overlay: Control
 var error_title: Label
 var error_label: Label
@@ -308,7 +310,9 @@ func start_game(game_config: Dictionary = {}) -> void:
 		return
 	_turn_start_turns = -1
 	_check_turn_start()  # the turn-1 autosave, before a computer in seat 1 plans
+	guide_hud.begin()
 	_advance()
+	guide_hud.welcome()
 
 
 ## Plays on from `save` (SaveGame): the record is replayed into a new session at the start of the
@@ -346,6 +350,7 @@ func load_game(save: Dictionary) -> String:
 	var saved_name := String(loaded_header.get("name", "your save"))
 	# First, so the turn's own notices (a danger, a lost province) are added to it rather than wiped by it.
 	show_notice("Game loaded", "\"%s\": the start of turn %d. %s" % [saved_name, session.turn_number(), SaveGame.ORDERS_NOTE])
+	guide_hud.begin(true)
 	_advance()
 	return ""
 
@@ -470,6 +475,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
 	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
 	flags["pace"] = str(game_config.get("pace", ""))  # 12-22: the pace (PaceData), or `-- --pace=<id>`; "" is Quick, as before paces
+	flags["ending"] = str(game_config.get("ending", ""))  # 12-23: how it ends (RiteData), or `-- --ending=ascension`
 	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
 		if arg.begins_with("--upkeep="):
@@ -478,6 +484,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 			flags["healing"] = arg.trim_prefix("--healing=")
 		if arg.begins_with("--harvest="):
 			flags["harvest"] = arg.trim_prefix("--harvest=")
+		if arg.begins_with("--ending="):
+			flags["ending"] = arg.trim_prefix("--ending=")
 		if arg.begins_with("--pace="):
 			flags["pace"] = arg.trim_prefix("--pace=")
 		if arg.begins_with("--neutrals="):
@@ -485,8 +493,12 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
-	return GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
+	var state := GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
 		builds if builds is Dictionary else {}, errors, map_of(game_config))
+	var guided := FirstGameSetup.scenario_of_config(game_config)  # 12-23: a guided first game sets its own small board
+	if state != null and not guided.is_empty() and not FirstGameSetup.prepare(state, guided, errors):
+		return null
+	return state
 
 
 ## Maps: the map `game_config` names ("map": a MapRegistry id), "" for the default (a config without the key, as every config before
@@ -700,12 +712,21 @@ func open_ruler_panel() -> void:
 	map.open_ruler_panel()
 
 
+## The battle of the game's last turn (BattleOfTheTurn), {} when there was none or it can't be watched.
+func _last_battle() -> Dictionary:
+	if session == null or not session.is_over():
+		return {}
+	var e: Dictionary = BattleOfTheTurn.pick(_report().get("events", []), viewer(), map.state).get("event", {})
+	return e if not e.is_empty() and BattleHost.watch_problem(e, true).is_empty() else {}
+
+
 ## The victory screen again (the Results button after "View the map").
 func show_results() -> void:
 	_bind()
 	_sync_chronicle()
 	victory_screen.siege_stats = chronicle.stats()  # M3c S-3: forts built, sieges won, storms
 	victory_screen.fog_lift = _fog_lift_data()  # M5-2: the fog lifts
+	last_battle_button.visible = not _last_battle().is_empty()
 	if session != null and victory_screen.show_for(session):
 		_raise(victory_screen)
 
@@ -753,7 +774,7 @@ func _show_current_player(play: bool = true) -> void:
 		_play_on_board(fid)
 	var f := map.state.find_faction(fid)
 	var capital: Province = map.state.find_province(f.capital) if f else null
-	if capital and capital.owner == fid:
+	if capital and capital.owner == fid and not guide_hud.guided():  # 12-23: a guided first game opens on the map alone, one thing at a time
 		if play and map.board != null and map.board.is_playing():
 			# newcomer round 5: the capital's card, up during the playback, read "Walls 0 of 9, breached" while the board still stood the
 			# turn's start; like the notices, it comes when the playback ends (unless the player picked something meanwhile)
@@ -774,6 +795,7 @@ func _show_current_player(play: bool = true) -> void:
 func announce_turn_start() -> void:
 	if herald_hud != null:
 		herald_hud.begin()  # 12-22: the noteworthy news comes as a centred panel (announce(), last); its own notices stay down
+	announce_rite()  # 12-23: an Ascension begun, or in its last turn
 	announce_land()  # the land win: a rival that wins when this turn ends, or you do
 	announce_rivals_out()  # three seats: first, it changes the game more than anything else this turn
 	announce_capital_siege()  # newcomer round 6: a siege of your capital, or its breach, is the loudest news of a turn
@@ -785,6 +807,7 @@ func announce_turn_start() -> void:
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
 	announce_first_contact()  # newcomer round 7: a card of its own, after whatever notice is up
+	GuideHints.tell(self)  # 12-23: a first-time hint, only when nothing else is up
 	if herald_hud != null:
 		herald_hud.announce()
 
@@ -954,7 +977,7 @@ static func ruler_lost_notice(events: Array, state: GameState, viewer: String) -
 ## moves, how to beat them, their harbours, the Wake, their rituals and the rising dead, each term a link to its codex page, and the
 ## "Fighting the Candlewake" page. Once a game for each person; it waits for any notice already up (its OK brings it). Returns its text.
 func announce_first_contact() -> String:
-	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	var key := "%s|%d" % [fid, session.get_instance_id()]
@@ -1111,7 +1134,7 @@ var _auto_research_noticed := {}  # "<faction id>|<session>" -> true
 
 
 func announce_auto_research() -> String:
-	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	var key := "%s|%d" % [fid, session.get_instance_id()]
@@ -1280,7 +1303,7 @@ func _fog_hint() -> void:
 ## Esc), and is remembered in the settings (WickPrimer.HINT) like the fog hint: once per installation, until Settings' "Show the
 ## first-game guide again". It waits for the fog hint when that is up. Returns the card's text ("" when it didn't show).
 func show_wick_primer() -> String:
-	if session == null or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	if _report_turn() > 0 or GameSettings.hint_seen(WickPrimer.HINT) or not WickPrimer.applies(map.state, fid):
@@ -1640,7 +1663,7 @@ const FIRST_WATCH_TEXT := "Your armies fought at %s. Every battle can be watched
 func offer_first_watch() -> Dictionary:
 	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return {}
-	if GameSettings.hint_seen(FIRST_WATCH_HINT) or GameSettings.load_from().auto_watch_battles:  # auto-watch plays them anyway
+	if guide_hud.guided() or GameSettings.hint_seen(FIRST_WATCH_HINT) or GameSettings.load_from().auto_watch_battles:  # auto-watch plays them anyway
 		return {}
 	var fid := session.current_player()
 	var report := session.turn_report_for(fid)
@@ -1976,6 +1999,7 @@ static func replay_missed(game_record: Dictionary, up_to: int = 0) -> Array:
 func _show_victory(_victory: Dictionary) -> void:
 	_bind()
 	show_results()
+	guide_hud.ended(_victory)  # 12-23: a guided first game ends with its own card over the results
 
 
 func _show_setup_errors(errors: Array) -> void:
@@ -1999,7 +2023,8 @@ func _update_hud() -> void:
 	if plan_hud:
 		plan_hud.refresh()  # UX-5: the Plan follows the seat's orders
 	if first_game_guide:
-		first_game_guide.sync(session, map.state)  # MVP-1: ticks from the viewer's own orders; hidden behind the cover
+		first_game_guide.sync(session if not guide_hud.guided() else null, map.state)  # MVP-1: ticks from the viewer's own orders; hidden behind the cover
+		guide_hud.refresh()
 	var watching := is_watching()
 	var playing: bool = session != null and session.phase() == GameSession.Phase.ORDERS and not watching
 	var n: int = session.current_orders().size() if playing else 0
@@ -2043,6 +2068,8 @@ func _update_hud() -> void:
 	if watching:
 		map.set_hint("Watching the computer play both sides. Press Next turn to play a turn.",
 			TooltipText.plain("Watching", "Nobody but the computer plays in this game. Next turn plays one turn; the turn report shows what each computer was thinking. Hover any number to see where it comes from."))
+	elif playing and guide_hud.guided():
+		map.set_hint(guide_hud.goal_line(), _orders_help())
 	elif playing and session.human_seats() == 1:
 		# Against the computer the seat count means nothing to the player, and the opponent plaque needs the room.
 		map.set_hint(ControlsHelp.QUICK, _orders_help())
@@ -2181,6 +2208,8 @@ func _bind() -> void:
 	first_game_guide.codex_requested.connect(open_codex)
 	map.add_over_table(first_game_guide)  # #282: the Rulers panel (and the map's other panels) cover it when they open
 	map.table().hang("guide", first_game_guide)  # the Table places it under the realm plaque, inside the safe area
+	guide_hud = GuideHud.new(self)  # 12-23: in a guided first game its card has that place instead
+	add_child(guide_hud)
 
 
 func _build_hud() -> void:
@@ -2475,13 +2504,23 @@ func _refresh_opponent_labels() -> void:
 		chip.tooltip_text = CodexLink.with_link("Standings, as far as you know\n\n%s" % "\n".join(body), "standings")
 		for r in Standings.rows(map.state, viewer(), session.players()):
 			standing_rows[String(r.faction)] = r
-	var land := LandWin.status_line(map.state, viewer()) if session != null and not session.is_over() else {}
+	var rites := RiteRules.in_play(map.state)  # 12-23: the Ascension's count takes the land win's line
+	var land := {}
+	if session != null and not session.is_over():
+		land = RiteRules.status_line(map.state, viewer()) if rites else LandWin.status_line(map.state, viewer())
 	hud.land_label.visible = not land.is_empty()
 	if not land.is_empty():
 		hud.land_label.text = String(land.text)
 		hud.land_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if bool(land.alarm) else UiPalette.GILT)
-		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain("Winning by land", RulesCodex.text(LandWin.CODEX)), LandWin.CODEX)
-		CodexLink.attach(hud.land_label, LandWin.CODEX, open_codex)
+		var win_codex := RiteRules.CODEX if rites else LandWin.CODEX
+		var win_more := "Winning by land"
+		var win_text := RulesCodex.text(LandWin.CODEX)
+		if rites:
+			var count := RiteRules.countdown(map.state, viewer())
+			win_more = "The Ascension" if count.is_empty() else String(count.title)
+			win_text = RiteRules.rule_text(map.state) if count.is_empty() else String(count.text)
+		hud.land_label.tooltip_text = CodexLink.with_link(TooltipText.plain(win_more, win_text), win_codex)
+		CodexLink.attach(hud.land_label, win_codex, open_codex)
 	hud.fit_opponents()
 	for stack in opponent_box.get_children():
 		var seen := stack.find_child("LastSeen", true, false) as Label
@@ -2562,6 +2601,9 @@ func _build_overlays() -> void:
 	victory_screen.add_action("ViewMapButton", "View the map",
 		"Close this and look at the final map. Results (where End turn was) brings this back.").pressed.connect(
 			func(): victory_screen.visible = false)
+	last_battle_button = victory_screen.add_action("LastBattleButton", "Watch the last battle",
+		"Watch the battle that mattered most on the turn that ended the game. This screen comes back when it closes.")
+	last_battle_button.pressed.connect(func(): watch_battle(_last_battle()))
 	overlays.add_child(victory_screen)
 
 	report_overlay = _report_overlay()
@@ -3011,7 +3053,7 @@ func _play_on_board(faction_id: String) -> bool:
 	if int(_played_for.get(faction_id, 0)) == int(report.turn):
 		return false
 	_played_for[faction_id] = int(report.turn)
-	return _play_turn(report, true)
+	return _play_turn(report, not session.is_over())  # 12-23, a fresh player: the turn that ends the game always plays, whatever Settings skip
 
 
 ## Ticket 06 (12-17): round 6's player skipped the playback every turn and the game never learned it. After three skips running, one
@@ -3031,7 +3073,7 @@ func note_playback(skipped: bool) -> bool:
 		_skip_streak = 0
 		return false
 	_skip_streak += 1
-	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
+	if guide_hud.guided() or _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
 	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
 	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)
@@ -3205,3 +3247,31 @@ static func rebuild_battle_log(game_session: GameSession, event: Dictionary) -> 
 	if not BattleLog.cross_check(out.log, numbers.get("report", {})).is_empty():
 		return {"log": {}, "errors": ["The rebuilt playback doesn't match this battle's report, so it isn't shown."]}
 	return {"log": out.log, "errors": []}
+
+
+# --- 12-23: the Ascension (RiteRules, docs/cloud-run-1223-ending.md) ---------------------------------------------------------------
+
+## The turn start's word on a rite that runs: the war horn when it is a rival's and new, or in its last turn; and, when the announcement
+## panels don't tell it (Settings), a notice on those turns. The line under the rivals counts it every turn. Returns the notice's text, or "".
+var _rite_noticed := {}
+
+
+func announce_rite() -> String:
+	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+		return ""
+	var fid := session.current_player()
+	var view := session.state_for(fid)
+	var c := RiteRules.countdown(view, fid)
+	if c.is_empty():
+		return ""
+	var key := "%s|%d|%d" % [fid, session.turn_number(), session.get_instance_id()]
+	var fresh := int(RiteRules.rite_of(view, String(c.faction)).began) == view.current_turn
+	if _rite_noticed.has(key) or not (fresh or int(c.left) == 1):
+		return ""
+	_rite_noticed[key] = true
+	if not bool(c.mine):
+		sound_war_horn()
+	if _heralded("rite_began"):
+		return ""
+	_add_notice(String(c.title), String(c.text))
+	return String(c.text)

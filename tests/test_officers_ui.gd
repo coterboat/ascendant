@@ -48,8 +48,8 @@ func test_the_recruit_list_offers_the_three_kinds_above_the_units() -> void:
 		assert_true(row != null, "the hire row is there (sieges %s)" % sieges)
 		var names: Array = row.get_children().map(func(b): return String(b.name))
 		assert_eq(names, ["Hire_banneret", "Hire_knight_captain", "Hire_lord_marshal"], "the cheap one first")
-		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold")
-		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold")
+		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold · leads 4")
+		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold · leads 8")
 		var tip := (_find(row, "Hire_lord_marshal") as Button).tooltip_text
 		assert_true(tip.contains("Baggage Train"), "the hover names the trait")
 		assert_true(tip.contains("makes the next one 10 gold dearer"), "and the price rule")
@@ -87,7 +87,7 @@ func test_the_price_on_the_row_rises_with_the_commanders_in_your_pay() -> void:
 	Kit.army(s, CROWN, "crownkeep", ["spearmen"], "knight_captain")
 	var map := _map(s)
 	var section := _open_recruit(map, "crownkeep")
-	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold", "two already: the third is 10 dearer")
+	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold · leads 4", "two already: the third is 10 dearer")
 	assert_true((_find(section, "Hire_banneret") as Button).tooltip_text.contains("2 commanders in your pay"))
 	map.free()
 
@@ -371,3 +371,42 @@ func test_the_candlewake_computer_gathers_a_leaderless_band_to_a_led_host() -> v
 		assert_eq(now.size(), 1, "a band the plan already marches keeps one order")
 	var r := TurnResolver.resolve(s, {"candlewake": after}, TurnResolver.seed_for_turn(s))
 	assert_true(r.events.filter(func(e): return e.type == "order_rejected").is_empty(), "every order stands")
+
+
+## 12-24: a band with no leader does not march on a rival alone, except on a turn that may end the game (AILand.breaking,
+## AIRite.breaking), and an Ascension's guard is never swept off its place.
+func test_the_gathering_stops_no_last_chance_march_and_moves_no_ascension_guard() -> void:
+	AIPlayer.sweep_bands = true
+	var s := GameState.create(11, ["candlewake", CROWN], {"rulers": true, "officers": true})
+	var host: Army = s.armies.filter(func(a): return a.owner == "candlewake" and a.ruler == null)[0]
+	host.commander = Unit.new(s.find_faction("candlewake").commander_type, "candlewake")
+	var near: Province = s.find_province(String(s.find_province(host.location).neighbors[0]))
+	near.owner = "candlewake"
+	var band := Kit.army(s, "candlewake", near.id, ["wickwardens", "wickwardens"])
+	WickRules.light(s, band)
+	var ai := AIPlayer.new()
+	ai._begin(s, "candlewake", SeededRNG.new(5), "normal")
+	var swept := []
+	ai._sweep_bands(swept)
+	assert_eq(swept.size(), 1, "an idle band is gathered")
+	ai._rite.standing[band.id] = true
+	swept = []
+	ai._sweep_bands(swept)
+	assert_eq(swept.size(), 0, "but not a guard")
+	ai._rite.standing.clear()
+	var target: Province = null
+	for n in near.neighbors:
+		if String(n) != host.location:
+			target = s.find_province(String(n))
+	Kit.army(s, CROWN, target.id, ["knights"])
+	ai._begin(s, "candlewake", SeededRNG.new(5), "normal")
+	var march := MoveOrder.new(band.id, target.id)
+	var planned := [march]
+	ai._sweep_bands(planned)
+	assert_false(planned.has(march), "alone on a rival: it stays")
+	for part in [ai._race, ai._rite]:
+		part.breaking = true
+		planned = [march]
+		ai._sweep_bands(planned)
+		assert_true(planned.has(march), "the last chance: it goes")
+		part.breaking = false

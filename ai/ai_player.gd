@@ -373,6 +373,7 @@ var _hunt := {}  # the enemy army a stand-off hunts (_choose_hunt): {"pid", "rat
 ## 12-21 (_read_land, _land_bonus, _land_step). The bench sets it (ASCENDANT_LANDPLAY=off|hold) to play both.
 static var land_play := "hold"
 var _race := AILand.new()  # "hold": ai/ai_land.gd; nothing of it runs otherwise
+var _rite := AIRite.new()  # 12-23: the Ascension (ai/ai_rite.gd); nothing of it runs in a game with another ending
 var _land: Dictionary = {}  # the land win as this plan reads it (_read_land), {} in every game without it
 var _sally_to := ""  # where the garrison sallies to this turn (_sally), or ""
 var _foe_cache := {}  # #131: _foe_side's cache of the foe summaries for _recruit_value, this plan only
@@ -419,7 +420,9 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_plan_standoff()  # #94: read from the state alone, every plan
 	_recruit_plan = _plan_recruits([])  # a fresh army, for judging next turn's garrison
 	_race.break_claim()  # a rival that wins by land when this turn ends comes before everything
+	_rite.oppose()  # 12-23: a rival ascends: whoever can get there in time goes
 	_defend_capital()
+	_rite.stand()  # 12-23: our own Noonmark's guard
 	_hold_claims()  # design B of province defense: an army that beat a levy stays a turn to take the province (nothing without it)
 	if _state.sieges:
 		_sieges.defend_forts()  # M3c: our besieged forts (relief, sallies, leaving, holding)
@@ -427,6 +430,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	else:
 		_strike_capitals()
 	_race.march_on()  # the capital's defence may have held an army that breaks the count
+	_rite.march_on()
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
@@ -444,6 +448,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	if _level != "easy":
 		_recruit_plan = _plan_recruits(_armies_ending_at(_me.capital))
 	_race.march_on()
+	_rite.march_on()
 	_guard_holds()  # IND-1: no march into a garrison the armies going there together can't beat
 	out.append_array(_checked_moves())
 	out.append_array(_magic.checked(out))  # M5-10: the casts, after the moves they were planned around and before the recruits they were priced for
@@ -454,6 +459,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	else:
 		out.append_array(_checked_recruits())
 	_sweep_bands(out)  # 12-23: a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
+	out.append_array(_rite.orders(out))  # 12-23: the order to begin the Ascension
 	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
 	# Let go of this turn's state; only the notes and counters are kept.
@@ -477,6 +483,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_magic.end()
 	_wick.end()
 	_race.end()
+	_rite.end()
 	return out
 
 
@@ -666,6 +673,7 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 	for p in state.provinces:
 		_dist[p.id] = _bfs(p.id)
 	_collect_armies()
+	_rite.attach(self)
 	_preset = preset_for(state, faction_id)
 	_paths = AscensionRules.has_paths(state)
 	_branch = ""
@@ -726,6 +734,7 @@ func _rebase(state: GameState) -> void:
 	_collect_armies()
 	_foe_cache = {}
 	_race.read()
+	_rite.read()
 	_build_ctx()  # a sacrifice can change unit numbers (Royal Armories, Veteran Levies)
 
 
@@ -1028,7 +1037,7 @@ func _cover_capital() -> void:
 		return  # AISieges.defend_forts' business
 	if not _land.is_empty() and bool(_land.last_chance):
 		return  # the land win: a rival wins when this turn ends unless its land is taken, so nobody is called home for next turn
-	if _race.breaking:
+	if _race.breaking or _rite.breaking:
 		return  # the game ends this turn unless those armies march on, whatever stands near the capital
 	_cover_within(cap, 2)
 	# The capital guard (tickets 13, 14, 18), on in games of guard_seats factions or more: the far rings.
@@ -1081,7 +1090,7 @@ func _cover_within(cap: Province, k: int) -> void:
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
 	var over_sieges := EliminationRules.in_play(_state) or int(_guard_now().reach) > 2  # ticket 13: with the guard on, in two-seat games too
-	var cands := _mine.filter(func(a): return not _race.standing.has(a.id) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
+	var cands := _mine.filter(func(a): return not (_race.standing.has(a.id) or _rite.standing.has(a.id)) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
@@ -1353,11 +1362,14 @@ func _field_moves() -> void:
 		return
 	var main: Dictionary = groups[0]
 	var objective := _objective_for(main.loc)
+	var noonmark := _rite.goal()  # 12-23: a place to ascend at, "" in every game without that ending
+	if not noonmark.is_empty() and noonmark != main.loc:
+		objective = noonmark
 	if not _hunt.is_empty():
 		objective = String(_hunt.pid)  # #94: in a stand-off the main army marches on the army it hunts
 	elif _state.sieges:
 		objective = _sieges.target_from(main.loc, objective, main.armies)  # M3c: a fort on the road we could take first
-	var hosting := _wick.hosting()
+	var hosting := _wick.hosting() and noonmark.is_empty()
 	if hosting:
 		var goal := _wick.host_target(main.loc, main.armies)
 		if not goal.is_empty():
@@ -1938,14 +1950,16 @@ static var wick_hires := false
 func _sweep_bands(planned: Array) -> void:
 	if not sweep_bands or _state == null or not _wick.on or not OfficerRules.in_play(_state) or _level == "easy":
 		return
+	if _race.breaking or _rite.breaking:
+		return  # the game may end this turn: every march goes in, led or not
 	var led := []  # our armies with a leader and units
 	var bands := []
 	var lone := []  # our commanders with no units: a hire that found every army at the capital led
 	for a in TurnResolver._sorted_armies(_state):
 		if a.owner == _fid and a.ruler == null and a.units.is_empty() and a.commander != null:
 			lone.append(a)
-		if a.owner != _fid or a.ruler != null or a.units.is_empty():
-			continue
+		if a.owner != _fid or a.ruler != null or a.units.is_empty() or _rite.standing.has(a.id):
+			continue  # an Ascension's guard stays where it stands
 		if a.commander != null or OfficerRules.leading_ruler(_state, a) != null:
 			led.append(a)
 		else:
@@ -3061,6 +3075,8 @@ func _ruler_moves() -> void:
 		if not info.is_empty():
 			_note_top("No ruler this turn: %s" % RulerRules.successor_sentence(info))
 		return
+	if _rite.ruler_step():
+		return  # 12-23: the Ascension decides where it stands
 	if _state.sieges and _sieges.keeps_ruler():
 		return  # M3c: inside a besieged fort the ruler stays (or leaves with its garrison)
 	var here: String = _ruler.location

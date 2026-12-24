@@ -46,6 +46,9 @@ static func check(state: GameState, player_ids: Array) -> Dictionary:
 	var by_land := LandWin.winner(state) if not over else ""  # the land win: the last faction standing comes first
 	if not by_land.is_empty():
 		return {"over": true, "winner": by_land, "draw": false, "fallen": fallen, "standing": standing, "land": true}
+	var by_rite := RiteRules.winner(state) if not over else ""  # 12-23: the Ascension
+	if not by_rite.is_empty():
+		return {"over": true, "winner": by_rite, "draw": false, "fallen": fallen, "standing": standing, "rite": true}
 	return {
 		"over": over,
 		"winner": standing[0] if over and standing.size() == 1 else "",
@@ -93,6 +96,14 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 	var order := []  # three-seat games: who fell when, in order (EliminationRules.fallen_order)
 	if EliminationRules.in_play(state):
 		order = EliminationRules.fallen_order(state)
+	if result.get("rite", false):  # 12-23: the Ascension, with two seats or more
+		var fell_first := fallen_text(state, order) if not order.is_empty() else "Nobody's capital had fallen."
+		text = "%s ascended on turn %d, after %s: their ruler finished %s at %s. %s %s" % [Serial.cap(EliminationRules.the_name(state, winner)), turn, length,
+			RiteRules.rite_name(winner), TurnResolver._province_name(state, String(RiteRules.rite_of(state, winner).province)), String(RiteData.rite(winner).ends), fell_first]
+		cause = "ascension"
+		codex = RiteRules.CODEX
+		involved = [winner]
+	elif EliminationRules.in_play(state):
 		var fell := fallen_text(state, order)
 		if draw:
 			var last := order.filter(func(o): return int(o.turn) == turn).map(func(o): return EliminationRules.the_name(state, o.faction))
@@ -147,6 +158,9 @@ static func summary(state: GameState, players: Array, result: Dictionary, turn: 
 	if not player_builds.is_empty():
 		out["builds"] = player_builds
 		event.numbers["builds"] = player_builds.duplicate(true)
+	if result.get("rite", false):  # 12-23
+		out["rite"] = true
+		event.numbers["rite"] = true
 	if not order.is_empty() or EliminationRules.in_play(state):
 		out["fallen_order"] = order
 		if result.get("land", false):

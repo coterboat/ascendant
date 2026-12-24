@@ -62,6 +62,7 @@ var battle_speed_picker: OptionButton  # M3-5: 1x / 2x / 4x, the speed battles s
 var reduced_motion_toggle: CheckBox  # M3-5
 var screen_shake_toggle: CheckBox  # M3-5
 var guide_button: Button  # MVP-1: "Show the first-game guide again"
+var hints_toggle: CheckBox  # 12-23: "First-time hints" (GameSettings.hints_on)
 var guide_note: Label  # what the button did
 var error_label: Label
 var close_button: Button
@@ -96,6 +97,7 @@ func open(game_settings: GameSettings = null) -> void:
 	mute_toggle.set_pressed_no_signal(settings.muted)
 	skip_toggle.set_pressed_no_signal(settings.skip_playback)
 	looks_toggle.set_pressed_no_signal(settings.faction_looks)
+	hints_toggle.set_pressed_no_signal(GameSettings.hints_on(settings.path))
 	_show_battle_settings()
 	error_label.visible = false
 	guide_note.visible = false
@@ -244,8 +246,18 @@ func _save_battle(changes: Dictionary) -> void:
 	_show_battle_settings()
 
 
+## 12-23: every first-time hint of the game, on or off.
+func set_hints_on(on: bool) -> void:
+	var why := GameSettings.set_hints_on(on, settings.path if settings != null else "")
+	error_label.text = why
+	error_label.visible = not why.is_empty()
+
+
 ## MVP-1 (#141): the first-game guide shows on the first turn of the next game again.
 func show_guide_again() -> void:
+	if not GameSettings.hints_on(settings.path if settings != null else ""):
+		set_hints_on(true)  # asking for the guide is asking for hints
+		hints_toggle.set_pressed_no_signal(true)
 	var why := GameSettings.reset_hint(GameSettings.HINT_FIRST_GAME, settings.path if settings != null else "")
 	if why.is_empty():
 		why = GameSettings.reset_hint(WickPrimer.HINT, settings.path if settings != null else "")  # newcomer round 6: the Candlewake's card too
@@ -410,7 +422,16 @@ func _build() -> void:
 	_row(battles, "Announcements", herald_picker, TooltipText.plain("Announcements", Herald.MODE_HELP))
 
 	# MVP-1 (#141): the first-game guide card shows once; this brings it back.
-	battles.add_child(_label("HelpLabel", "Help", 26, UiPalette.GILT))
+	var help_row := HBoxContainer.new()
+	help_row.name = "HelpRow"
+	battles.add_child(help_row)
+	var help_label := _label("HelpLabel", "Help", 26, UiPalette.GILT)
+	help_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	help_row.add_child(help_label)
+	hints_toggle = _check("HintsToggle", "First-time hints", TooltipText.plain("First-time hints",
+		"A short note the first time something matters: a wounded army, too many units for one leader, nothing left to research. Off turns off every hint of this kind, the first turn's guide card with them. The guided first games are not touched."))
+	hints_toggle.toggled.connect(set_hints_on)
+	help_row.add_child(hints_toggle)
 	guide_button = Button.new()
 	guide_button.name = "GuideButton"
 	guide_button.text = "Show the first-game guide again"

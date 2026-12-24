@@ -1,0 +1,107 @@
+{
+ "batch": "ending",
+ "title": "The Ascension: results-screen pictures and announcement medallions (12-23)",
+ "note": "Candidates from Ludo, 4.5 credits, nothing approved (docs/cloud-run-1223-ending.md). The game draws its own sky until one is installed. Install copies the kept takes to assets/ui/rites/, where EndingSky and Herald find them with no code change. The medallions are the weaker half.",
+ "actions": [
+  {
+   "id": "install",
+   "kind": "install",
+   "label": "Install accepted",
+   "help": "Copy the kept takes to assets/ui/rites/ (then open the project in Godot 4.5 to import them)",
+   "cmd": [
+    "python3",
+    "tools/review/review.py",
+    "apply",
+    "ending"
+   ],
+   "options": [
+    {
+     "flag": "--dry-run",
+     "label": "Dry run",
+     "type": "bool",
+     "default": false
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ending_kingdom",
+   "kind": "image",
+   "label": "Results screen: the Aurel Crown ascend",
+   "file": "ending/kingdom.webp",
+   "group": "ending",
+   "text": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: noon forever: a blazing white-gold sun nailed exactly overhead at the top centre of a clear deep blue sky, long straight rays falling on a concentric limestone castle with blue cone roofs and on a bare stone pillar on a hill, tiny ranks of soldiers in steel, white and royal blue kneeling, no shadows anywhere, triumphant and still.",
+   "target": "assets/ui/rites/kingdom.webp",
+   "takes": [
+    {
+     "file": "ending/kingdom_b.webp",
+     "label": "take 2"
+    }
+   ],
+   "note_from_lane": "Noon nailed overhead. Take 2 puts the ranks at the pillar."
+  },
+  {
+   "id": "ending_beasts",
+   "kind": "image",
+   "label": "Results screen: the Thornmane Clans ascend",
+   "file": "ending/beasts.webp",
+   "group": "ending",
+   "text": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: a night without end: a huge pale moon in a deep indigo starry sky above black pine woods and thorn briars, a bare stone pillar on a hill with moonlight on it, a great pack of tusked beastfolk warriors and wolves in silhouette running down the hill howling, their eyes bright, wild and joyful.",
+   "target": "assets/ui/rites/beasts.webp",
+   "takes": [
+    {
+     "file": "ending/beasts_b.webp",
+     "label": "take 2"
+    }
+   ],
+   "note_from_lane": "The pack is small and dark; take 2 shows more of the wood."
+  },
+  {
+   "id": "ending_candlewake",
+   "kind": "image",
+   "label": "Results screen: the Candlewake ascend",
+   "file": "ending/candlewake.webp",
+   "group": "ending",
+   "text": "Wide landscape painting for a fantasy strategy game in a bright cel look: thick clean dark outlines, flat saturated colours with one hard shadow tone and one highlight tone, bold simple shapes, readable at small size, the painting running to every edge, no border, no frame, no text, no letters. Scene: the last sunset: a low sun on the horizon going out like a candle flame with a thin black wick and a curl of smoke, dusk violet and ember orange sky, a hill with a bare stone pillar, hundreds of small candle flames across the dark land going out one by one, calm waxy white figures lying down at peace among them, tender and quiet, not frightening.",
+   "target": "assets/ui/rites/candlewake.webp",
+   "takes": [
+    {
+     "file": "ending/candlewake_b.webp",
+     "label": "take 2"
+    }
+   ],
+   "note_from_lane": "The sleepers read a little like grubs in take 1; take 2 is better."
+  },
+  {
+   "id": "rite_kingdom",
+   "kind": "image",
+   "label": "Announcement panel: the Aurel Crown begin to ascend",
+   "file": "rite/kingdom.webp",
+   "group": "rite",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a king in steel and royal blue kneeling before a tall plain stone pillar, his sword planted, a column of golden light rising from the pillar into a golden-hour sky.",
+   "target": "assets/ui/rites/rite_kingdom.webp",
+   "note_from_lane": "It painted a ring of its own, though the prompt said none: the panel draws its ring over it, so it may need a crop."
+  },
+  {
+   "id": "rite_beasts",
+   "kind": "image",
+   "label": "Announcement panel: the Thornmane Clans begin to ascend",
+   "file": "rite/beasts.webp",
+   "group": "rite",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a great tusked beastfolk chieftain with a thorn mantle roaring at the sky beside a tall plain stone pillar, a column of cold blue moonlight rising from the pillar into a darkening sky.",
+   "target": "assets/ui/rites/rite_beasts.webp",
+   "note_from_lane": "The chieftain reads as a dwarf more than a beast, and it painted a ring."
+  },
+  {
+   "id": "rite_candlewake",
+   "kind": "image",
+   "label": "Announcement panel: the Candlewake begin to ascend",
+   "file": "rite/candlewake.webp",
+   "group": "rite",
+   "text": "Round notice medallion painting for a fantasy strategy game in a bright cel look: the subject large in the centre in front of a sky with one low hill, thick clean dark outline, flat saturated colours with one hard shadow tone and one highlight tone, square, the painting running to every edge, no ring, no border, no frame, no text, no letters. Subject: a tall calm wax-white figure with a candle flame above its brow holding a lantern beside a tall plain stone pillar, a column of violet candlelight rising from the pillar into a dusk sky.",
+   "target": "assets/ui/rites/rite_candlewake.webp",
+   "note_from_lane": "It painted a ring; the violet light is a candle, not a column."
+  }
+ ]
+}

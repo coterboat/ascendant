@@ -225,7 +225,7 @@ func refresh() -> void:
 ## same spot says so in a few words (the rules' reason is its hover). Its second line is the glance: who storms, the odds and the
 ## walls; the odds are worked out while the player rests (work_one_storm, the quick-odds pace), never on the click.
 const STORM_ON := "Storming at end of turn"
-const STORM_OFF := "Storm at end of turn"
+const STORM_OFF := "Storm this turn instead?"  # 12-24: it read "Storm at end of turn", and three fresh players took the offer for an order given
 const STORM_NO := "No storm this turn"
 var _storm_toggles := {}  ## province id -> Button
 var _storm_sig := ""
@@ -632,6 +632,23 @@ func _build_province_plates() -> void:
 			CodexLink.attach(hold, NeutralRules.PRIZE_CODEX if hold.prize else NeutralRules.CODEX, map.request_codex)
 			_marks_row(pl).add_child(hold)
 			pl["hold"] = hold
+		## 12-23 (RiteRules): a Noonmark a ruler can ascend at (a sun on the horizon), and over a running rite the turns left
+		if RiteRules.is_site(ms, p.id):
+			var rite := _RiteMark.new()
+			rite.name = "RiteMark"
+			var c := {}
+			for fid in RiteRules.running(ms):
+				if String(RiteRules.rite_of(ms, fid).province) == p.id:
+					c = RiteRules.countdown(ms, map.viewing_faction_id, fid)
+			rite.left = int(c.get("left", 0))
+			rite.mine = bool(c.get("mine", false))
+			rite.custom_minimum_size = Vector2(46, 26) if rite.left > 0 else Vector2(20, 15)
+			rite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			rite.mouse_filter = Control.MOUSE_FILTER_PASS
+			rite.tooltip_text = TooltipText.plain("Noonmark" if c.is_empty() else String(c.title), RiteRules.rule_text(ms) if c.is_empty() else String(c.text))
+			CodexLink.attach(rite, RiteRules.CODEX, map.request_codex)
+			_marks_row(pl).add_child(rite)
+			pl["rite"] = rite
 		var dead: DeadChip = DeadChip.make(ms, p.id, map.viewing_faction_id, map.request_codex) ## 12-22: the dead that lie here, always shown
 		if dead != null:
 			_marks_row(pl).add_child(dead)
@@ -1837,6 +1854,35 @@ func army_plate_rects() -> Array:
 		if is_instance_valid(c) and (c as Control).is_visible_in_tree():
 			out.append(Rect2((c as Control).position, (c as Control).size))
 	return out
+
+
+## 12-23: where province `id`'s name plate shows on the screen (Rect2() when it doesn't): what GuideHud points at when the land is meant
+## and an army stands in the middle of it.
+func province_plate_rect(id: String) -> Rect2:
+	var plate = _plates.get(id, {}).get("root")
+	return (plate as Control).get_global_rect() if is_instance_valid(plate) and (plate as Control).is_visible_in_tree() else Rect2()
+
+
+## 12-23: where the "+N" chip army `id` is folded behind shows (Rect2() when it is behind none).
+func stack_chip_rect(id: String) -> Rect2:
+	var c = _stack_chips.get(_army_group.get(id))
+	return (c as Control).get_global_rect() if is_instance_valid(c) and (c as Control).is_visible_in_tree() else Rect2()
+
+
+## 12-23: where the storm button over province `id`'s fort shows (Rect2() when there is none to press, or it is on already).
+func storm_button_rect(id: String) -> Rect2:
+	var b = _storm_toggles.get(id)
+	if not is_instance_valid(b) or not (b as Button).is_visible_in_tree() or (b as Button).disabled or (b as Button).button_pressed:
+		return Rect2()
+	return (b as Button).get_global_rect()
+
+
+## 12-23: where army `id`'s plate shows on the screen (GuideHud points at it); Rect2() while it is folded into its place's "+N" or hidden.
+func army_plate_rect(id: String) -> Rect2:
+	var c = _army_plates.get(id)
+	if is_instance_valid(c) and (c as Control).is_visible_in_tree():
+		return (c as Control).get_global_rect()
+	return Rect2()
 
 
 ## The army whose plate is under global point `global` ("" for none): the topmost visible plate there.
@@ -3339,6 +3385,37 @@ class _HoldMark extends Control:
 			closed.append(pip[0])
 			draw_polyline(closed, UiPalette.KEYLINE_INK, 1.2, true)
 			x += 10
+
+
+## 12-23 (RiteRules): a Noonmark in a game that can end there: the sun on the horizon line. While a rite runs, the sun and the turns left
+## in one chip, red for a rival's, gilt for your own.
+class _RiteMark extends Control:
+	var left := 0
+	var mine := false
+
+	func _draw() -> void:
+		var c := Vector2(11, size.y * 0.5 + 3)
+		if left > 0:
+			var box := StyleBoxFlat.new()
+			box.bg_color = UiPalette.KEYLINE_INK
+			box.border_color = UiPalette.GILT if mine else UiPalette.NEGATIVE
+			box.set_border_width_all(2)
+			box.set_corner_radius_all(6)
+			draw_style_box(box, Rect2(Vector2.ZERO, size))
+			c = Vector2(14, size.y * 0.5 + 4)
+		for i in 5:
+			var d := Vector2.LEFT.rotated(PI * i / 4.0)
+			draw_line(c + d * 6.0, c + d * 9.5, UiPalette.KEYLINE_INK, 3.2, true)
+			draw_line(c + d * 6.0, c + d * 9.0, UiPalette.GILT, 1.7, true)
+		var half := PackedVector2Array()
+		for i in 13:
+			half.append(c + Vector2.LEFT.rotated(PI * i / 12.0) * 5.0)
+		draw_colored_polygon(half, UiPalette.GILT)
+		draw_line(c + Vector2(-10, 1), c + Vector2(10, 1), UiPalette.KEYLINE_INK, 3.4)
+		draw_line(c + Vector2(-9, 1), c + Vector2(9, 1), UiPalette.GILT, 1.6)
+		if left > 0:
+			var font := get_theme_default_font()
+			draw_string(font, Vector2(27, size.y * 0.5 + 7), str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiPalette.TEXT_PRIMARY)
 
 
 ## The Wild Spreads' sprout (M4-2): the province turns to forest at the end of the turn.

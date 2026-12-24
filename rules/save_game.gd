@@ -228,6 +228,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["upkeep"] = state.upkeep
 	if state.land_win:
 		config["land_win"] = true
+	if not state.ending.is_empty():
+		config["ending"] = state.ending  # 12-23: a rematch ends the same way
 	if state.casters:
 		config["casters"] = true  # 12-23
 	if state.officers:

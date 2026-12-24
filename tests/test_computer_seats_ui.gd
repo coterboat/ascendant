@@ -388,7 +388,7 @@ func test_the_victory_screen_tags_the_computer() -> void:
 	_assert_no_raw_ids(_visible_text(screen), "victory screen against the computer")
 
 	assert_true(screen.show_for(_won_session({"kingdom": "easy"})))
-	assert_eq(screen.seat_label.text, "Player 1, the computer (Easy), wins the game.")
+	assert_eq(screen.seat_label.text, "You lost: the computer (Easy) wins the game.")
 	assert_true(screen.show_for(_won_session({})))
 	assert_eq(screen.seat_label.text, "Player 1 wins the game.", "hotseat wording unchanged")
 	assert_eq(screen.find_children("ComputerTag", "", true, false).filter(func(n): return not n.is_queued_for_deletion()).size(), 0)
