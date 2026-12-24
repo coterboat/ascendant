@@ -138,7 +138,20 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
   114), and 61 of the losers were still fairly even 5 turns before the end (off: 42). Both sides played it there, so win rates can't show it.
 - **It does not, against another computer.** 240 duels, one side stepping out and the other staying home (`--b ai_home`): **135 wins to 97**, 8
   undecided (58% of those decided, 95% range 52 to 64%). Crown 21-19 and 23-14, Clans 24-16 and 28-11, Candlewake 23-14 and 16-23, each at or above
-  what it wins when both stay home. Still to come: 90 a side against the "one big stack" player, then games of three.
+  what it wins when both stay home.
+- **It is not punished by the "one big stack" player either** (90 a side): the computer wins 64, then 67. Battles and quiet turns there do not move.
+- **Games of three are livelier, and nobody's wins move beyond luck** (60 medium lands and 60 Noonfork, the same seeds):
+
+| | off | on | difference, 95% |
+|---|---|---|---|
+| rival battles a game | 9.9 | 12.1 | +0.6 to +3.9 |
+| rival battles per 10 turns | 3.1 | 3.6 | +0.15 to +0.74 |
+| quiet turns, last third (mean of games) | 58% | 54% | -8 to 0 points |
+| turns a game, mean | 28.4 | 31.2 | +0.5 to +5.2 |
+| wins, medium: Crown / Clans / Candlewake | 27 / 21 / 10 | 26 / 23 / 10 | |
+| wins, Noonfork: Crown / Clans / Candlewake | 24 / 18 / 18 | 20 / 22 / 16 | |
+
+  Most of the extra battles are on Noonfork (7.9, then 11.2); on medium lands the rise is within luck. Games of three get about 3 turns longer.
 
 ## One host for the Candlewake (off; being measured)
 
