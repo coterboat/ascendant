@@ -54,6 +54,24 @@ Games not used to pick the change (36 medium generated lands, 24 small, 24 on No
 - **Battles without a leader are mostly lost, but the leader is not shown to be the cause.** Most are small fort garrisons being attacked. Those a leaderless
   army started itself were mostly won (Crown 53 of 63, Clans 45 of 58).
 
+## The computer that sat at home (one player's duel, replayed)
+
+A fresh player's Clans against a Normal Crown on the Twin Isle, seed 908188400 (`r1_clans_turn13.json` on `claude/ascendant-players-1223`):
+"the enemy never attacked me". The Crown gave no march order from turn 8 to 12 and lost its capital on turn 13. Replayed with
+`tools/autoplay/replay_save.gd`; its orders came out as recorded on 11 of 12 turns. One game, so a cause to test, not a rate.
+
+- **Against the main Clans army, staying in was right.** The battle forecast on the true board gives the Crown's whole garrison 8% on
+  turn 6 and 0% on turns 11 and 12. On turns 7 to 10 that army stood in a keep, where the forecast gives no open battle.
+- **It missed the smaller chances.** On turn 5 (9 units home, land level at 5 each) the garrison beat the Clans' 2 war bears and ruler at
+  Greenglade 100%. On every turn from 6 to 12 a Clans army of 2 to 5 units stood somewhere alone that it beat 100%. These are the odds of
+  that battle by itself: not whether the garrison could reach it that turn, nor what the main Clans army would do to the capital meanwhile.
+- **Why it did not see them:** `_size_garrison` keeps everyone in when all enemy armies within three moves, *added together*, are too much for
+  this turn's recruits. It never asks about one army alone.
+- **Fog makes it worse, but is not the cause.** The top of each sighting and a remembered army counted twice took the home garrison's
+  rough strength on one turn from 0.27 of the threat to 0.19. Either is under what it needs.
+- **Tried:** letting a garrison out when it beats all of them together. It never fired in this game, at 1.2, 1.5 or 2.0 times. Removed.
+- **Next to try:** a garrison that marches out at one army it clearly beats, that army's possible helpers counted, while the capital still holds.
+
 ## Tried and removed (24 medium lands each, the same seeds)
 
 | arm | what it did | Crown / Clans / Candlewake | rival battles a game | quiet late turns |
