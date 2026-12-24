@@ -19,7 +19,9 @@ Highnoon. A ruler who holds half the land, or has finished their path, stands at
 
 Decisions that are yours:
 
-1. **Should this be how a new game ends?** My pick: **not yet the default**. Play one first; the three fresh players' word is below. To turn it on for
+1. **Should this be how a new game ends?** My pick: **not yet the default**. Three fresh players each played one to the end. They all
+   understood it from the New game screen and two named the last battle at the Noonmark as the best moment. But two of them won with it on turns 16 and 18, so I added the
+   waking turn, and **no person has played it with that rule yet**. Play one first. To turn it on for
    good: `RiteData.DEFAULT = ASCENSION` in `data/rites.gd`. Picture: `1_a_rival_begins_panel.jpg`.
 2. **The names.** The Ascension; the Oath of Noon (Crown), the Long Hunt (Clans), the Last Vigil (Candlewake); Noonmark. They come from the
    lore room's proposal, which you have not signed off. My pick: keep them. All in `data/rites.gd`.
@@ -28,6 +30,9 @@ Decisions that are yours:
 4. **The pictures.** Nine candidates wait in the Review Table, batch `ending`; nothing is approved, and the game draws its own sky until you accept
    one. My pick: the three wide ones yes, the round ones redone (each painted itself a ring). `7_candidate_pictures.jpg`.
 5. **The two-faction stand-off** late in a game is the bigger cause of quiet turns, and this ending does not touch it. My pick: its own piece of work.
+
+6. **When it may first begin:** turn 20 on a large map, 14 on a small one. My pick: keep. Later makes a longer opening; no limit let a person win on turn 16.
+   `WAKE_SMALL` and `WAKE_LARGE` in `data/rites.gd`.
 
 ## The study
 
@@ -70,7 +75,7 @@ world comes to stop it.*
 
 1. **Earn it, one of two ways:** hold half the provinces, or finish your path (every node of your tree you can still reach). The first
    is the leader's road, the second is open to somebody who is behind on land.
-2. **Begin it:** your ruler stands at a Noonmark you own. Give the order; it begins when the turn ends. Every map has Noonmarks in this
+2. **Begin it:** from turn 20 (14 on a map of up to 20 provinces), your ruler stands at a Noonmark you own. Give the order; it begins when the turn ends. Every map has Noonmarks in this
    mode: the prize provinces where the neutrals set places them, else the most contested open provinces, marked on the map from turn 1.
 3. **The clock:** 6 turns on a map of up to 20 provinces, 8 on a larger one, and one fewer for every rite broken so far (anyone's), down
    to 4: the day gets looser each time. Everyone gets a panel, a line on the HUD that counts
