@@ -686,7 +686,7 @@ func test_a_glimpse_draws_blocks_from_the_shown_counts_under_an_approx_plate() -
 					match level:
 						FogRules.GLIMPSE:
 							glimpsed += 1
-							assert_eq(text, "≈%s" % FogView.about(a.seen.total), "%s: a glimpse's plate reads ≈ and the shown number" % label)
+							assert_eq(text, "≈%s" % _plate_count(a), "%s: a glimpse's plate reads ≈ and the shown number" % label)
 							assert_eq(text, FogView.badge_text(view, a), "%s: it is the 2D badge's own words" % label)
 							# never the truth: where the truth differs from the shown total, the plate says the shown one
 							var truth_n := 0
@@ -697,7 +697,7 @@ func test_a_glimpse_draws_blocks_from_the_shown_counts_under_an_approx_plate() -
 								rounded += 1
 								assert_ne(text, "≈%d" % truth_n, "%s: the plate shows the rounded %s, not the true %d" % [label, text, truth_n])
 						FogData.MEMORY:
-							assert_eq(text, "≈%s · %s" % [FogView.about(a.seen.total), Vision.ago_text(view, int(a.seen.turn))], "%s: a ghost's plate reads its age" % label)
+							assert_eq(text, "≈%s · %s" % [_plate_count(a), Vision.ago_text(view, int(a.seen.turn))], "%s: a ghost's plate reads its age" % label)
 							assert_true(text.ends_with("ago") or text.ends_with("start"), "%s: ends in its age (%s)" % [label, text])
 						_:
 							clear_exact += 1
@@ -1092,3 +1092,9 @@ func test_the_vision_texture_costs_almost_nothing() -> void:
 	assert_perf(stand_ms <= 100.0, "standing a whole fog view (armies, plates, sight) took %.1f ms (budget 100 ms)" % stand_ms)
 	_notes.append("vision texture: write %.3f ms, levels %.3f ms, a whole fog stand %.1f ms" % [write_ms, levels_ms, stand_ms])
 	_free(b)
+
+
+## The count a glimpsed army's plate reads: the shown number, and for "1-2" units under a commander "2-3", he counts too (players, round 3).
+func _plate_count(a: Army) -> String:
+	var n := FogView.about(a.seen.total)
+	return "2-3" if n == FogData.FEW_TEXT and a.commander != null else n
