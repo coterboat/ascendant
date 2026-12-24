@@ -237,11 +237,6 @@ const INCOME_KEY := "wake"
 ## The Wake's income part for province `p` (RulerRules.province_income_parts, before the floor and a siege's cut-off): its owner's
 ## own mark at this turn's stage (end_clock: the stage this turn's income is paid at) changes what it pays by that stage's
 ## "gold". [] for unmarked land, another faction's mark, or a stage that costs nothing.
-## A proposal, off (12-23, docs/cloud-run-1222-pace.md "Big maps"): the Wake costs its faction no gold before this turn; 0 is the game
-## as it ships. A switch of the running program: the bench sets it (ASCENDANT_WAKE=free6).
-static var free_wake_until := 0
-
-
 static func income_parts(state: GameState, p: Province) -> Array:
 	if not in_play(state) or p == null:
 		return []
@@ -250,7 +245,7 @@ static func income_parts(state: GameState, p: Province) -> Array:
 		return []
 	var stage := stage_at(state, p.id, end_clock(state))
 	var gold := stage_gold(state, p.owner, stage)
-	if gold == 0 or (gold < 0 and state.current_turn < free_wake_until):
+	if gold == 0:
 		return []
 	var rule := _gold_rule(state, p.owner) if gold > 0 else ""  # CW-4: Meadow Wake pays
 	return [{"key": INCOME_KEY, "name": rule if not rule.is_empty() else RulerRules._cap(stage_name(p.owner, stage)), "value": gold,

@@ -145,6 +145,10 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	AIPlayer.three_seat_builds = AIPlayer.CLANS_PLAY_MOOT if OS.get_environment("ASCENDANT_BUILDS") == "moot" else AIPlayer.three_seat_builds
 	RulerRules.tithed_clans = RulerRules.tithed_clans or OS.get_environment("ASCENDANT_BUILDS") == "tithes"
 	# 12-22 (commanders' bench): ASCENDANT_COMMAND=0 plays without the command rule; ASCENDANT_INSPIRE=1 and ASCENDANT_WARCHIEF=25 try numbers
+	if OS.get_environment("ASCENDANT_WICKHIRE") == "1":
+		AIPlayer.wick_hires = true
+	if OS.get_environment("ASCENDANT_SWEEP") == "0":
+		AIPlayer.sweep_bands = false  # 12-23: the Candlewake's computer as it was before it gathered its leaderless bands
 	if OS.get_environment("ASCENDANT_SPLIT") == "0":
 		AIPlayer.split_stacks = false  # 12-23: the computer as it was before it split stacks to command
 	if OS.get_environment("ASCENDANT_COMMAND") == "0":
@@ -159,12 +163,9 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests
-	# 12-23, two proposals for big maps, both off as shipped: ASCENDANT_TITHES=flat5 (per-province payers pay half beyond the first 5
-	# provinces) and ASCENDANT_WAKE=free6 (the Wake costs no gold before turn 6)
-	if OS.get_environment("ASCENDANT_TITHES").begins_with("flat"):
-		RulerRules.flat_tithes = int(OS.get_environment("ASCENDANT_TITHES").trim_prefix("flat"))
-	if OS.get_environment("ASCENDANT_WAKE").begins_with("free"):
-		MarkRules.free_wake_until = int(OS.get_environment("ASCENDANT_WAKE").trim_prefix("free"))
+	var sortie := OS.get_environment("ASCENDANT_SORTIE")  # 12-24: whether a garrison steps out of its capital (AIPlayer.sorties): "on" or "off"
+	if not sortie.is_empty():
+		AIPlayer.sorties = sortie != "off"
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play
@@ -797,6 +798,13 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 		if str(e.get("type", "")) == EliminationRules.EVENT:
 			for pid in e.get("provinces", []):
 				freed[str(pid)] = true
+		elif str(e.get("type", "")) == "summon_faded" and bool(Dictionary(e.get("numbers", {})).get("removed", false)):
+			# A fort whose last garrison was a summoned army that faded after the capture phase: its besiegers take it next turn
+			# (MagicRules._end_stale_siege).
+			for pid in e.get("provinces", []):
+				var fort: Province = provinces.get(str(pid))
+				if fort != null and fort.fort_level > 0 and e.get("factions", []).has(fort.owner):
+					freed[str(pid)] = true
 	var occupied: Array = owners_at.keys()
 	occupied.sort()
 	for pid in occupied:

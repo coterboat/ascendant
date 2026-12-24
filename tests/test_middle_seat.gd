@@ -48,3 +48,5 @@ func test_the_person_in_each_seat_gets_every_turn_and_the_computers_give_their_o
 	while Board3D._task >= 0 and not WorkerThreadPool.is_task_completed(Board3D._task) and Time.get_ticks_msec() < until:
 		RenderingServer.force_sync()
 		OS.delay_msec(2)
+	Board3D.use_map("")
+	MapLayout.use_map("")  # the tests after this one draw the first map again

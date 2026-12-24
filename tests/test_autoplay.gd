@@ -192,6 +192,26 @@ func test_occupied_province_must_belong_to_its_occupier() -> void:
 	assert_eq(_checks(Simulator.check_invariants(prev, next, [])), ["occupied_not_captured"])
 
 
+## A summoned garrison fades after the capture phase, so its fort's besiegers stand there alone until they take it next turn
+## (docs/cloud-run-1223-ai.md: Rookholt, large generated land, seed 18). Only that fort, on that turn, is let through.
+func test_a_fort_whose_summoned_garrison_faded_is_taken_next_turn() -> void:
+	var prev := GameState.new(1)
+	var next := GameState.new(1)
+	next.current_turn = 1
+	var fort := next.find_province("westwatch")
+	fort.owner = "beasts"
+	fort.fort_level = 2
+	next.find_army("kingdom-1").location = "westwatch"
+	var faded := {"type": "summon_faded", "provinces": ["westwatch"], "factions": ["beasts"], "numbers": {"removed": true}}
+	assert_false(_checks(Simulator.check_invariants(prev, next, [faded])).has("occupied_not_captured"))
+	assert_true(_checks(Simulator.check_invariants(prev, next, [])).has("occupied_not_captured"), "without the fading it is a fault")
+	faded.numbers.removed = false
+	assert_true(_checks(Simulator.check_invariants(prev, next, [faded])).has("occupied_not_captured"), "a garrison that only lost some still holds")
+	faded.numbers.removed = true
+	fort.fort_level = 0
+	assert_true(_checks(Simulator.check_invariants(prev, next, [faded])).has("occupied_not_captured"), "open land falls the same turn")
+
+
 # --- policies -------------------------------------------------------------------------------------
 
 func test_policy_names() -> void:
