@@ -419,6 +419,34 @@ func test_the_words_on_the_screens() -> void:
 	assert_eq(RiteData.MARCH_EVERY, 2, "\"every second turn\" in the Codex")
 
 
+func test_you_broke_it_only_when_your_army_did() -> void:
+	var s := _began(WAKE)
+	var pid := String(RiteRules.rite_of(s, WAKE).province)
+	for row in [[WAKE, true, "rival"], [CROWN, false, "by_you"], [CLANS, false, "rival"]]:
+		var t := s.deep_copy()
+		t.armies.erase(RulerRules.ruler_army(t, WAKE))
+		RulerRules.record_death(t, WAKE, t.current_turn + 1)
+		var events := [{"type": "battle", "phase": "battles", "provinces": [pid], "factions": [CLANS, WAKE, CROWN], "numbers": {"winner": row[0]}}]
+		RiteRules.step(t, [], events)
+		var broken: Dictionary = events.filter(func(e): return e.type == RiteRules.BROKEN)[0]
+		assert_eq(bool(broken.numbers.own_win), row[1])
+		assert_eq(Herald.variant(broken, {"viewer": CROWN, "state": t}), row[2], "won by %s" % row[0])
+		if row[1]:
+			assert_true(String(broken.text).contains("the ruler fell at") and String(broken.text).contains("in a battle they won"), broken.text)
+			var panel: Dictionary = Herald.build({"turn": 2, "events": [broken]}, t, CROWN).filter(func(i): return i.key == "rite_broken")[0]
+			assert_true(String(panel.title).contains("is broken") and String(panel.lines[0]).contains("in a battle they won"), str(panel))
+
+
+func test_the_panel_says_how_far_your_nearest_army_is() -> void:
+	var s := _state()
+	var pid := _ready(s, CROWN)
+	var r := _turn(s, {CROWN: [RiteOrder.new()]})
+	var n := RiteRules.nearest_army(r.new_state, CLANS, pid)
+	assert_true(n > 0)
+	var panel: Dictionary = Herald.build({"turn": 1, "events": r.events}, r.new_state, CLANS).filter(func(i): return i.key == "rite_began")[0]
+	assert_true(String(panel.lines[1]).begins_with("Your nearest army: %d move" % n), str(panel.lines))
+
+
 func test_the_computer_begins_it_and_holds_the_place() -> void:
 	var s := _state()
 	var pid := _ready(s, CROWN)

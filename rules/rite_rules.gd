@@ -449,12 +449,13 @@ static func _break_if(s: GameState, fid: String, turn: int, events: Array) -> vo
 	s.rites.running.erase(fid)
 	s.rites.rest[fid] = turn + RiteData.REST + 1
 	var by := _breaker(events, fid, pid) if why != "ruler_left" else ""
+	var own_win := why == "ruler_died" and _last_winner(events, fid, pid) == fid  # the ruler fell though their side held the field: nobody "broke" it
 	if by.is_empty() and why in ["place_lost", "ruler_died"] and not p.owner.is_empty() and p.owner != fid:
 		by = p.owner
 	s.rites.log.append({"faction": fid, "province": pid, "began": int(row.began), "ended": turn, "by": by, "why": why})
 	events.append(_event(BROKEN, PHASE, [pid], [fid] if by.is_empty() or IndependentData.is_independent(by) else [fid, by],
-		{"name": rite_name(fid), "place": p.name, "why": why, "by": by, "left": left, "rest_until": turn + RiteData.REST + 1},
-		broken_text(s, fid, by, why, p.name, left, turn + RiteData.REST + 1)))
+		{"name": rite_name(fid), "place": p.name, "why": why, "by": by, "own_win": own_win, "left": left, "rest_until": turn + RiteData.REST + 1},
+		broken_text(s, fid, by, why, p.name, left, turn + RiteData.REST + 1, own_win)))
 
 
 ## Who broke it: the last battle this turn that killed the ruler or took the place, by its winner; if the ruler fell though their side won,
@@ -471,6 +472,15 @@ static func _breaker(events: Array, fid: String, pid: String) -> String:
 			if String(other) != fid:
 				out = String(other)
 	return out
+
+
+## Who won the last battle `fid` fought at `pid` this turn, or "".
+static func _last_winner(events: Array, fid: String, pid: String) -> String:
+	for i in range(events.size() - 1, -1, -1):
+		var e: Dictionary = events[i]
+		if String(e.get("type", "")) in ["battle", "border_battle"] and Array(e.get("provinces", [])).has(pid) and Array(e.get("factions", [])).has(fid):
+			return String(e.get("numbers", {}).get("winner", ""))
+	return ""
 
 
 ## The Crown's sworn: fresh fighters join the lowest-numbered army of theirs at the place that is not the ruler's own, or form one.
@@ -505,7 +515,7 @@ static func count_text(s: GameState, fid: String, left: int, ends: int) -> Strin
 		"turn" if left == 1 else "turns", ends, " (half speed: two rites pull the day two ways)" if slowed(s) else ""]
 
 
-static func broken_text(s: GameState, fid: String, by: String, why: String, place: String, left: int, from: int) -> String:
+static func broken_text(s: GameState, fid: String, by: String, why: String, place: String, left: int, from: int, own_win: bool = false) -> String:
 	var how: String
 	match why:
 		"ruler_died":
@@ -516,7 +526,9 @@ static func broken_text(s: GameState, fid: String, by: String, why: String, plac
 			how = "they are out of the game"
 		_:
 			how = "%s was lost" % place
-	if not by.is_empty():
+	if own_win:
+		how += ", in a battle they won"
+	elif not by.is_empty():
 		how += " to %s" % ("the Free Holds" if IndependentData.is_independent(by) else EliminationRules.the_name(s, by))
 	return "%s of %s is broken, %d %s short: %s. They may not begin another before turn %d." % [Serial.cap(rite_name(fid)),
 		EliminationRules.the_name(s, fid), left, "turn" if left == 1 else "turns", how, from]
@@ -555,6 +567,22 @@ static func march_text(state: GameState, fid: String) -> String:
 	return "%s%d fighters of the Free Holds march on it %s." % ["" if now else "About ", int(row.march), "this turn" if now else "on turn %d" % int(row.march_turn)]
 
 
+## How many moves `viewer`'s nearest army is from `province_id`; -1 when it has none on the map.
+static func nearest_army(view: GameState, viewer: String, province_id: String) -> int:
+	var far := _moves_from(view, province_id)
+	var best := -1
+	for a in view.armies:
+		if a.owner == viewer and not a.units.is_empty() and far.has(a.location) and (best < 0 or int(far[a.location]) < best):
+			best = int(far[a.location])
+	return best
+
+
+## "Your nearest army: 3 moves.", "" when `viewer` has none.
+static func reach_text(view: GameState, viewer: String, province_id: String) -> String:
+	var n := nearest_army(view, viewer, province_id)
+	return "" if n < 0 else ("Your nearest army is there." if n == 0 else "Your nearest army: %d %s." % [n, "move" if n == 1 else "moves"])
+
+
 ## The countdown as `viewer` reads it before giving orders, for the rite nearest its end, or {}: {"faction", "mine", "left", "turn", "province",
 ## "place", "name", "title", "text", "alarm"}.
 static func countdown(view: GameState, viewer: String, faction_id: String = "") -> Dictionary:
@@ -574,7 +602,7 @@ static func countdown(view: GameState, viewer: String, faction_id: String = "") 
 		out["text"] = "Your ruler must stay at %s and hold it. %s" % [place, out.march]
 	else:
 		out["title"] = "%s ascend %s unless they are stopped" % [Serial.cap(EliminationRules.the_name(view, fid)), when]
-		out["text"] = "Take %s or kill their ruler, who can't leave it. %s" % [place, out.march]
+		out["text"] = "Take %s or kill their ruler, who can't leave it. %s %s" % [place, reach_text(view, viewer, String(row.province)), out.march]
 	return out
 
 

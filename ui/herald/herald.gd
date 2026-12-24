@@ -43,10 +43,10 @@ const RULES := [
 	["land",          "rival_count",   "major",  0, "bad",  "province_lost",  "war_horn",          "{who} win by land {when}", "They hold {land} of {of} provinces and need {need}.", "Take {take} from them to stop it.", ""],
 	["land",          "mine_count",    "major",  1, "good", "province_taken", "",                  "You win by land {when}", "You hold {land} of {of} provinces and need {need}.", "{spare_line}", ""],
 	# 12-23 (RiteRules): the Ascension, begun, close to its end, broken
-	["rite_began",    "rival",         "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend at {n_place}", "They win when turn {n_ends_turn} ends unless someone stops {n_name}.", "Take {n_place}, or kill the ruler who stands there. {march_line}", "map"],
+	["rite_began",    "rival",         "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend at {n_place}", "They win when turn {n_ends_turn} ends, unless someone takes {n_place} or kills their ruler there.", "{reach_line} {march_line}", "map"],
 	["rite_began",    "you",           "major",  0, "good", "oath_sworn",     "research_complete", "{n_name} has begun", "Keep your ruler at {n_place} until turn {n_ends_turn} ends and you win. Half your gold goes into it.", "{march_line}", "map"],
-	["rite_count",    "rival_last",    "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend when this turn ends", "This is the last turn to stop them.", "Take {n_place}, or kill the ruler who stands there. {march_line}", "map"],
-	["rite_count",    "rival",         "major",  1, "bad",  "ritual_cast",    "",                  "{who} ascend in {n_left} turns", "Take {n_place}, or kill the ruler who stands there.", "{march_line}", "map"],
+	["rite_count",    "rival_last",    "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend when this turn ends", "This is the last turn to take {n_place} or kill their ruler there.", "{reach_line} {march_line}", "map"],
+	["rite_count",    "rival",         "major",  1, "bad",  "ritual_cast",    "",                  "{who} ascend in {n_left} turns", "Take {n_place}, or kill the ruler who stands there.", "{reach_line} {march_line}", "map"],
 	["rite_count",    "you_last",      "major",  1, "good", "oath_sworn",     "",                  "You ascend when this turn ends", "Hold {n_place} and keep your ruler there.", "{march_line}", "map"],
 	["rite_broken",   "yours",         "major",  0, "bad",  "ruler_fallen",   "ruler_death",       "{n_name} is broken", "{why_line}", "You may begin another from turn {n_rest_until}.", "map"],
 	["rite_broken",   "by_you",        "major",  0, "good", "battle_won",     "capital_captured",  "You broke {n_name}", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
@@ -214,7 +214,7 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 		"rite_broken":
 			if first == viewer:
 				return "yours"
-			return "by_you" if String(n.get("by", "")) == viewer else "rival"
+			return "by_you" if String(n.get("by", "")) == viewer and not bool(n.get("own_win", false)) else "rival"
 		"land":
 			return "%s_%s" % ["mine" if bool(n.get("mine", false)) else "rival", String(n.get("stage", ""))]
 		"host_broken":  # the neutrals lane's guardian hosts: only the greatest falling is a panel; the rest is the Chronicle's
@@ -327,6 +327,8 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 				out["march_line"] = "%d of the Free Holds march on it %s." % [int(n.march), "this turn" if now else "on turn %d" % int(n.march_turn)]
 			else:
 				out["march_line"] = " "
+			var reach := RiteRules.reach_text(state, viewer, String(out.get("province_id", "")))
+			out["reach_line"] = reach if not reach.is_empty() else " "
 		"rite_earned":
 			out["earned_line"] = "%s %s." % ["You" if v == "you" else "They", "hold %d provinces, half the land" % int(n.get("land", 0)) if String(n.get("by", "")) == "land" else "have finished %s path" % ("your" if v == "you" else "their")]
 		"rite_broken":
@@ -334,6 +336,8 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			var who := "the Free Holds" if IndependentData.is_independent(by) else (EliminationRules.the_name(state, by) if state.find_faction(by) != null else "")
 			var whose := "Your" if v == "yours" else "Their"
 			match String(n.get("why", "")):
+				"ruler_died" when bool(n.get("own_win", false)):
+					out["why_line"] = "%s ruler fell%s, in a battle %s won." % [whose, String(out.get("at", "")), "you" if v == "yours" else "they"]
 				"ruler_died":
 					out["why_line"] = "%s ruler fell%s%s." % [whose, String(out.get("at", "")), "" if who.is_empty() or v == "by_you" else " to %s" % who]
 				"ruler_left":
