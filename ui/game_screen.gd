@@ -3046,7 +3046,7 @@ func note_playback(skipped: bool) -> bool:
 		_skip_streak = 0
 		return false
 	_skip_streak += 1
-	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
+	if guide_hud.guided() or _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
 	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
 	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)

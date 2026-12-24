@@ -42,14 +42,15 @@ func _init() -> void:
 	tag.add_child(words)
 
 
-## Rings `rect` (this layer's pixels) with `text` beside it; `is_round` for a place on the map.
-func point_at(rect: Rect2, text: String, is_round: bool = false) -> void:
+## Rings `rect` (this layer's pixels) with `text` by it; `is_round` for a place on the map; `beside`: to its right, where a button stands
+## under another one that must stay readable.
+func point_at(rect: Rect2, text: String, is_round: bool = false, beside: bool = false) -> void:
 	target = rect.grow(PAD)
 	round_ring = is_round
 	if words.text != text:
 		words.text = text
 	tag.size = tag.get_combined_minimum_size()
-	tag.position = tag_spot(target, tag.size, size).round()
+	tag.position = tag_spot(target, tag.size, size, beside).round()
 	visible = true
 	queue_redraw()
 
@@ -59,7 +60,9 @@ func clear() -> void:
 
 
 ## Where the tag stands: above the ring, else below it, else to its right or left, always whole on the screen.
-static func tag_spot(ring: Rect2, tag_size: Vector2, screen: Vector2) -> Vector2:
+static func tag_spot(ring: Rect2, tag_size: Vector2, screen: Vector2, beside: bool = false) -> Vector2:
+	if beside and ring.end.x + TAG_GAP + tag_size.x <= screen.x - 4.0:
+		return Vector2(ring.end.x + TAG_GAP, ring.get_center().y - tag_size.y * 0.5)
 	var x := clampf(ring.get_center().x - tag_size.x * 0.5, 4.0, maxf(4.0, screen.x - tag_size.x - 4.0))
 	if ring.position.y - TAG_GAP - tag_size.y >= 4.0:
 		return Vector2(x, ring.position.y - TAG_GAP - tag_size.y)

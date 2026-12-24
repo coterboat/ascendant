@@ -20,7 +20,7 @@ const PROVINCES: Array[Dictionary] = [
 	{"id": "oldwatch", "name": "Oldwatch", "terrain": "hills", "income": 6, "neighbors": ["larkrise", "millbrook", "briarfold", "ashmoor"], "is_capital": false, "has_fort": true},
 	{"id": "briarfold", "name": "Briarfold", "terrain": "forest", "income": 5, "neighbors": ["oldwatch", "fangridge"], "is_capital": false, "has_fort": false},
 	{"id": "ashmoor", "name": "Ashmoor", "terrain": "plains", "income": 6, "neighbors": ["oldwatch", "fangridge"], "is_capital": false, "has_fort": false},
-	{"id": "fangridge", "name": "Fangridge", "terrain": "plains", "income": 12, "neighbors": ["briarfold", "ashmoor"], "is_capital": true, "has_fort": true},
+	{"id": "fangridge", "name": "Fangridge", "terrain": "plains", "income": 4, "neighbors": ["briarfold", "ashmoor"], "is_capital": true, "has_fort": true},
 ]
 
 const POSITIONS := {

@@ -195,7 +195,7 @@ func _process(delta: float) -> void:
 func _look() -> Dictionary:
 	var s := game.session
 	if s == null or s.phase() != GameSession.Phase.ORDERS or s.is_computer_turn() or game.map.state == null or game.map.orders == null \
-			or (game.map.board != null and game.map.board.is_playing()):
+			or (game.map.board != null and (game.map.board.is_playing() or (DisplayServer.get_name() != "headless" and not game.map.board.land_shown()))):
 		return {}
 	var turn := s.turn_number()
 	if turn != _turn:
@@ -220,16 +220,14 @@ func _point() -> void:
 		return
 	pointer.still = bool(BattleFx.settings().get("reduced_motion", false)) if not pointer.visible else pointer.still
 	var top := game._top_overlay()
-	var list: Array = script_.points(_shown, _facts) if not _shown.is_empty() else []
-	if list.is_empty() and script_.idle(_facts) == "ordered" and _shown.is_empty():
-		list = [["seal", "", "seal"]]
+	var list: Array = script_.points(_shown, _facts)
 	var panel := game.research_hud.panel if game.research_hud != null else null
 	if panel != null and top == panel and not ["research", "queue"].has(_shown):
 		list = [["close_research", "", "close"]]
 	for p in list:
 		var spot := _spot(String(p[0]), String(p[1]), top)
 		if not spot.is_empty():
-			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)))
+			pointer.point_at(spot.rect, String(FirstGameData.POINTS[p[2]]), bool(spot.get("round", false)), String(p[0]) == "queue")
 			return
 	pointer.clear()
 

@@ -392,7 +392,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.text = _recruit_text(ut)
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
 		# newcomer round 7 (t10: the mage's reason three times in one hover): a refusal said at the hover's head is not said again in it
-		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
+		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.get("code", "")) != "not_enough_gold"
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		if not place.ok:
 			b.disabled = true  # the fort's reason, once, under the rows
@@ -562,7 +562,7 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		b.text = "%s\n%d gold" % [ut.name, orders.recruit_cost(ut.id)]
 		var fc: Dictionary = Forecast.recruit_at(view, viewing_faction_id, ut.id, at, orders.orders()) if state.sieges \
 			else Forecast.recruit(view, viewing_faction_id, ut.id, orders.orders())
-		var refused: bool = place_ok and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
+		var refused: bool = place_ok and not bool(fc.ok) and String(fc.get("code", "")) != "not_enough_gold"
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		tip += "\n\n" + TooltipText.wrap_text("%s. %s %s" % [hire_line(ut), OfficerRules.line(ut.id), OfficerRules.price_rule(view, f.id)])
 		if not place_ok:

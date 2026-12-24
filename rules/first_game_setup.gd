@@ -62,6 +62,8 @@ static func prepare(state: GameState, scenario: String, errors = null) -> bool:
 			state.find_province(String(pid)).owner = f.id
 			state.armies.assign(state.armies.filter(func(a): return a.location != String(pid)))
 		_seat_armies(state, f, side.armies)
+		if side.has("ruler_at"):
+			RulerRules.ruler_army(state, f.id).location = String(side.ruler_at)
 	for pid in row.get("forts", {}):
 		var p := state.find_province(String(pid))
 		p.fort_level = int(row.forts[pid])

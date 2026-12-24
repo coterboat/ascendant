@@ -26,12 +26,12 @@ const SCENARIOS := {
 		"tip": "The Aurel Crown against a weak Thornmane warband on a small map. The Herald teaches one thing at a time, each by doing it, and you can skip any of it. 15 to 20 minutes.",
 		"systems": ["rulers", "paths", "sieges", "independents", "officers"],
 		"sides": {
-			"kingdom": {"gold": 40, "lands": ["larkrise"], "armies": [
+			"kingdom": {"gold": 40, "lands": ["larkrise"], "ruler_at": "larkrise", "armies": [
 				{"at": "larkrise", "led": true, "units": ["spearmen", "crossbowmen", "knights"]},
 				{"led": false, "units": ["spearmen", "spearmen", "spearmen", "spearmen", "crossbowmen", "crossbowmen"]}]},
-			"beasts": {"gold": 20, "armies": [{"led": true, "units": ["tuskers", "tuskers", "fangthrowers", "fangthrowers"]}]},
+			"beasts": {"gold": 0, "armies": [{"led": true, "units": ["tuskers", "fangthrowers"]}]},
 		},
-		"forts": {"fangridge": 2},
+		"forts": {"fangridge": 1},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"],
 			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers", "free_spears"], "ashmoor": ["free_spears", "hill_slingers"],
 			"briarfold": ["wildkin", "hill_slingers"]},
@@ -48,11 +48,11 @@ const STEPS := {
 			"more": "A small Free Hold guards it. The card shows who should win before you commit. The march is only a plan until you end the turn: the tray at the bottom takes it back.", "codex": "move"},
 		{"id": "seal", "say": "Your order waits in the tray. Press End turn: both sides then move at the same moment.",
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
-		{"id": "result", "from": 2, "say": "Your army has fought. Press Watch on the map to see how, or carry on.",
+		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
 			"more": "Every battle you fight can be watched this turn. The Chronicle, at the top, keeps what happened and why.", "codex": "battle_rounds"},
 		{"id": "recruit", "from": 2, "say": "You have {gold} gold. Click {capital}, press Recruit, and buy one Spearmen unit.",
 			"more": "You pay now and the unit joins your army there when the turn ends. Every province you hold pays gold each turn.", "codex": "recruit"},
-		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader: too many to hold together, so they lose heart in battle. Hire a commander here.",
+		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader, so it loses heart in battle. Hire a commander here.",
 			"more": "{command_rule}", "codex": "hired_commanders"},
 		{"id": "research", "from": 3, "say": "Press Research, top left, and choose one thing to learn. It costs no gold.",
 			"more": "Your land earns research points every turn. What you learn stays with you for the whole game.", "codex": "research_order"},
@@ -60,13 +60,19 @@ const STEPS := {
 			"more": "When the first is done, the next begins by itself. You can change the order at any time.", "codex": "research_order", "after": ["research"]},
 		{"id": "rest", "from": 2, "say": "{hurt} is wounded. Give it no march this turn and it mends; in a fort like {capital} it mends twice as fast.",
 			"more": "An army that stays put heals every turn in your own fort, and every second turn on your open land. On foreign ground it does not heal.", "codex": "rest"},
-		{"id": "split", "from": 4, "say": "{over} has {units} units under a leader who holds {command}. Click it, tick a few units, and press Split.",
-			"more": "A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
+		{"id": "split", "from": 4, "say": "{over} has {units} units, but its leader can only hold {command}. Click it and press Split to make two armies of it.",
+			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
 		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge all to make them one, or keep both.",
 			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
-		{"id": "fort", "from": 3, "say": "Now {fort}, the fort in the middle. March two armies there on the same turn: they fight as one.",
-			"more": "A fort is worth more than its gold. Your wounded mend there every turn, and you can recruit there, close to the front.", "codex": "fort_levels", "after": ["march"]},
-		{"id": "siege", "from": 4, "say": "{enemy} has walls. March in and you besiege it: the walls fall a little every turn you stay.",
+		{"id": "guard", "from": 2, "say": "{capital} will stand empty. Leave an army there, or recruit one: if it falls, you lose.",
+			"more": "An empty capital falls to the first army that walks in. One with anyone inside has walls to hide behind.", "codex": "capital"},
+		{"id": "gather", "from": 3, "say": "{fort} is better held. Bring {far} up to {near}, beside your other army.",
+			"more": "Armies that arrive together fight as one side. One at a time, each meets the whole garrison alone.", "codex": "move", "after": ["march"]},
+		{"id": "fort", "from": 3, "say": "Now take {fort} and its fort. March both armies there on the same turn: they fight as one.",
+			"more": "A fort is worth more than its gold. Your wounded mend there every turn, and you can recruit there, close to the front.", "codex": "fort_levels", "after": ["gather"]},
+		{"id": "advance", "from": 4, "say": "{next} lies between you and {enemy}. Rest first if you are hurt, then march on it.",
+			"more": "Two armies side by side are safer than one. Your next recruits can come from the fort you just took.", "codex": "move", "after": ["fort"]},
+		{"id": "siege", "from": 4, "say": "{enemy} has walls. March your armies in and you besiege it: the walls fall a little every turn you stay.",
 			"more": "More troops bring walls down faster, up to a limit. A Siege Ram, bought where you recruit, helps too.", "codex": "siege", "after": ["fort"]},
 		{"id": "win", "from": 4, "say": "Tick Storm now on the army's card when the odds look good. Take {enemy} and you win.",
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
@@ -77,13 +83,18 @@ const STEPS := {
 const IDLE := {
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
-	"push": "March on {enemy}. Take it and you win.",
+	"spend": "You have {gold} gold. Recruit more at {muster}, nearer the front, or save it. Then End turn.",
+	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
+	"push": "March everyone you can spare on {enemy}. Take it and you win.",
 }
+
+## How the last battle went, for {fought}.
+const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {place}."}
 
 ## The words beside the pointer, by what it points at. Two to four words.
 const POINTS := {
 	"army": "Click this army", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
-	"capital": "Click your capital", "recruit": "Press Recruit", "unit": "Buy one", "hire": "Hire a leader", "research": "Open Research",
+	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "unit": "Buy one", "hire": "Hire a leader", "research": "Open Research",
 	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge all", "fort": "Take this fort",
 	"enemy": "Take this capital", "storm": "Tick Storm now", "bring": "Bring the others", "close": "Back to the map",
 }
