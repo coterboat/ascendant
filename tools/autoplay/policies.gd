@@ -33,6 +33,10 @@ extends RefCounted
 ##           while armies at least half its strength are within two moves behind it; at the enemy capital it storms when
 ##           Forecast.storm_odds gives it at least even odds, and otherwise sits in the siege. Armies at home stay there while
 ##           an enemy army is within two moves of it (the game's danger warning), and nowhere else is guarded.
+##   grabber (12-24, docs/cloud-run-1223-ai.md) a person who takes land with small armies while the main one grows, and never attacks:
+##           its research, recruits and strongest army are the computer's (Normal), without any march at a rival's army and without
+##           storms; every other army walks to the nearest land that is empty or weakly held by Free Holds, each its own. It wins no war, so what it measures is
+##           whether the computer facing it comes out: battles between rivals, quiet turns, and how soon the computer takes its capital.
 ##   ai_bleed (M5-11, #122) AIPlayer at "normal" playing Tithe of Blood the way a person who loves it might: every ritual a
 ##           Shaman's army can pay in blood is paid in blood, down to the last hit point each soldier can give
 ##           (the computer itself keeps two thirds of its hit points). The scripted build of band G9.
@@ -44,7 +48,7 @@ extends RefCounted
 ##   var policy = Policies.make("greedy")
 ##   var orders: Array = policy.orders(state, "kingdom", SeededRNG.new(7))
 
-const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll", "doomstack"]
+const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll", "doomstack", "grabber"]
 
 
 ## A new policy by name, or null for an unknown name.
@@ -68,6 +72,8 @@ static func make(policy_name: String) -> Base:
 			return AIPolicy.new("ai_roll", "normal", false, "roll")
 		"doomstack":
 			return DoomStack.new()
+		"grabber":
+			return Grabber.new()
 	return null
 
 
@@ -711,6 +717,59 @@ class Turtle extends Base:
 			if a[i] != b[i]:
 				return a[i] < b[i]
 		return false
+
+
+class Grabber extends Base:
+	var brain := AIPolicy.new("ai", "normal")
+
+	func _init() -> void:
+		policy_name = "grabber"
+
+	func configure(game_seed: int, seat: int, forced_branch: String = "") -> void:
+		brain.configure(game_seed, seat, forced_branch)
+
+	static func rivals_at(state: GameState, pid: String, fid: String) -> Array:
+		return enemies_at(state, pid, fid).filter(func(e): return e.owner != "independents")
+
+	## Nobody is there, or only a Free Holds garrison half as strong as `a`.
+	static func beats(state: GameState, a: Army, pid: String) -> bool:
+		if not rivals_at(state, pid, a.owner).is_empty():
+			return false
+		return enemies_at(state, pid, a.owner).reduce(func(n, e): return n + power(e), 0) * 2 <= power(a)
+
+	func orders(state: GameState, faction_id: String, rng: SeededRNG) -> Array:
+		var planned: Array = brain.orders(state, faction_id, rng)
+		var out := planned.filter(func(o): return not (o is MoveOrder or o is SiegeOrder))
+		var armies := armies_of(state, faction_id)
+		var main := ""
+		for a in armies:
+			if main.is_empty() or power(a) > power(state.find_army(main)):
+				main = a.id
+		var plan := {}
+		for o in planned:
+			if o is MoveOrder and o.army_id == main and rivals_at(state, o.to, faction_id).is_empty():
+				plan[main] = o.to
+		var taken := {}
+		for a in armies:
+			if a.id == main or a.units.is_empty() or a.ruler != null:
+				continue
+			var from_here := distances(state, a.location)
+			var goal := ""
+			for p in state.provinces:
+				if p.owner == faction_id or taken.has(p.id) or not from_here.has(p.id) or not beats(state, a, p.id) \
+						or (p.fort_level > 0 and p.walls > 0):
+					continue
+				if goal.is_empty() or int(from_here[p.id]) < int(from_here[goal]) or (from_here[p.id] == from_here[goal] and String(p.id) < goal):
+					goal = p.id
+			if goal.is_empty():
+				continue
+			taken[goal] = true
+			var step := step_toward(state, a.location, distances(state, goal), {}, rng)
+			if not step.is_empty() and beats(state, a, step):
+				plan[a.id] = step
+				bump("grabs")
+		out.append_array(checked_moves(state, faction_id, plan))
+		return out
 
 
 class AIPolicy extends Base:

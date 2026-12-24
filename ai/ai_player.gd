@@ -233,6 +233,8 @@ const PRIZE_RESEARCH_GOLD := 3.0
 ## Sally: the garrison may attack the enemy army next to the capital when it wins this surely. That
 ## army can then only reach the capital by fighting the garrison on the border (RulesCodex "swap").
 const SALLY_WIN := 0.9
+const SORTIE_WIN := 0.9  # _sortie: the odds against everything that could meet the garrison one step out
+static var sorties := true  # the garrison may step out of the capital (_sortie); off for benches (ASCENDANT_SORTIE=off)
 ## Rough value of holding ground for the guess (the forecast uses the real terrain and fort rules).
 const HOLD_BONUS := 1.15
 const FORT_BONUS := 1.25
@@ -946,6 +948,8 @@ func _size_garrison(cap: Province, home: Array) -> void:
 	var bonus := _ground_bonus(cap.id)
 	if _ratio_units(recruits, _units(threat), bonus, 1.0) >= need:
 		return
+	if sorties and _sortie(cap, home):
+		return
 	if home.is_empty():
 		if not near.is_empty():
 			_capital_short = _ratio_units(recruits, _units(threat), bonus, 1.0) < 1.0
@@ -957,6 +961,49 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		_capital_short = true
 	var where := _places_text(near if not near.is_empty() else far)
 	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
+
+
+## The garrison steps one province out of the capital (Normal and up). _size_garrison adds every enemy army within three moves into one
+## threat, so it kept the garrison in all game while small armies took the land around it, each of which it would have beaten.
+## No enemy army can reach the capital this turn (else it is _defend_capital's business), and next door the garrison can be
+## recalled, so it steps out where it would beat everything that could meet it there this turn at SORTIE_WIN, all of it together,
+## at the top of each sighting. It goes to win back land a rival took or to stand next to an army it can attack next turn; never onto
+## a province a fort or a levy holds, which needs a siege or a battle first. Returns true when it goes.
+func _sortie(cap: Province, home: Array) -> bool:
+	if home.is_empty() or _level == "easy":
+		return false
+	var best := ""
+	var best_worth := 0.0
+	var best_foes := []
+	var nbrs: Array = _nbrs[cap.id].duplicate()
+	nbrs.sort()
+	for n in nbrs:
+		var p := _state.find_province(n)
+		if not _foes_at(n).is_empty() or _holds.has(n) or p.owner.is_empty():
+			continue
+		if p.owner != _fid and _state.sieges and _sieges.walls_stand(n):
+			continue
+		var foes: Array = _threats_to(n)
+		var worth := 0.0 if p.owner == _fid else 2.0 + 0.01 * _income_if_ours(p)
+		if not foes.is_empty():
+			worth += 1.0
+		if worth <= best_worth:
+			continue
+		if not foes.is_empty() and _defense_rate(n, home, foes) < SORTIE_WIN:
+			continue
+		best = n
+		best_worth = worth
+		best_foes = foes
+	if best.is_empty():
+		return false
+	for a in home:
+		_move(a, best)
+	_stats["sorties"] = int(_stats.get("sorties", 0)) + 1
+	var land := _state.find_province(best).owner != _fid
+	_note("Marching out of %s to %s%s: no enemy army can reach %s this turn, and %s." % [cap.name, _province_name(best),
+		" to win it back" if land else " to face the enemy army at %s" % _places_text(best_foes), cap.name,
+		"nobody can meet us there" if best_foes.is_empty() else "we would beat all that could meet us there"])
+	return true
 
 
 ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after

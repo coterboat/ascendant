@@ -8,7 +8,8 @@ extends SceneTree
 ##   "battles"  every battle of two sides: turn, province's owner, winner, and per side units, worth, leader, health
 ## Jobs: "rival" marches at a rival's army; "hold" at a Free Holds garrison; "take" into land without defenders; "walk" through its own
 ## land; "siege" stands in a rival's province; "capital", "fort", "field" sits there in its own land.
-##   godot --headless --path . -s tools/autoplay/job_trace.gd -- [--map ID | --duel A,B] --from K --to M --jsonl OUT
+##   godot --headless --path . -s tools/autoplay/job_trace.gd -- [--map ID | --duel A,B [--b POLICY]] --from K --to M --jsonl OUT
+## --b grabber: in a duel, B is played by that policy (tools/autoplay/policies.gd) instead of the computer.
 ## ASCENDANT_MAP=new|new-m|new-l plays each game on its own generated land. Read back by tools/autoplay/job_report.py.
 const Simulator := preload("res://tools/autoplay/simulator.gd")
 const ThreeWay := preload("res://tools/autoplay/three_way.gd")
@@ -29,6 +30,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var map_id := ThreeWay._arg(args, "--map", ThreeWay.MAP)
 	var duel := ThreeWay._arg(args, "--duel", "")
+	var b_plays := ThreeWay._arg(args, "--b", "ai")
 	var out := FileAccess.open(ThreeWay._arg(args, "--jsonl", "user://jobs.jsonl"), FileAccess.WRITE)
 	for g in range(int(ThreeWay._arg(args, "--from", "0")), int(ThreeWay._arg(args, "--to", "12"))):
 		_turns = []
@@ -46,7 +48,7 @@ func _initialize() -> void:
 			options.erase("map")
 			options.land_win = false
 		var t0 := Time.get_ticks_msec()
-		var r := Simulator.play_game(1 + g, seats, seats.map(func(_s): return "ai"), Simulator.TURN_CAP, Callable(), options)
+		var r := Simulator.play_game(1 + g, seats, seats.map(func(f): return b_plays if not duel.is_empty() and f == duel.get_slice(",", 1) else "ai"), Simulator.TURN_CAP, Callable(), options)
 		out.store_line(JSON.stringify({"seed": 1 + g, "seats": seats, "winner": r.winner, "turns_n": r.turns, "finished": r.finished,
 			"by_land": r.get("by_land", false), "falls": r.get("capital_falls", []), "builds": r.builds, "ms": Time.get_ticks_msec() - t0,
 			"fallen": r.get("fallen_order", []).map(func(o): return {"faction": o.faction, "turn": o.turn, "by": o.by}),
