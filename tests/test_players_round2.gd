@@ -315,3 +315,22 @@ func test_the_plan_says_what_sworn_vassals_brings_or_why_nothing() -> void:
 			p.owner = CROWN
 	c = OrdersController.new(s, CROWN)
 	assert_true(PlanModel.vassal_line(c).contains("none is left"), PlanModel.vassal_line(c))
+
+
+## "Gold 159 → 311" in the Chronicle beside "Gold 322" in the bar: eleven more came from research with nothing left to learn.
+func test_the_chronicles_gold_ends_where_the_bar_does() -> void:
+	var s := GameState.new(5)
+	var income := {"type": "income", "factions": [CROWN], "numbers": {"gold_before": 159, "gold_after": 311, "income": 152}}
+	var sold := {"type": "research_sold", "factions": [CROWN], "numbers": {"research": 22, "gold": 11, "carried": 0, "pool": 22}}
+	assert_eq(ChronicleModel.summary([], {"events": [income]}, s, CROWN).gold.text, "Gold 159 → 311, +152 income")
+	assert_eq(ChronicleModel.summary([], {"events": [income, sold]}, s, CROWN).gold.text, "Gold 159 → 322, +152 income, +11 for research")
+
+
+## "It earns them 8 gold a turn", of a side that fell in the same turn.
+func test_a_side_that_is_out_earns_nothing() -> void:
+	var s := GameState.new(5)
+	var e := {"type": "captured", "factions": [CLANS, CROWN], "provinces": ["westwatch"], "numbers": {"income": 8}}
+	var ctx := {"state": s, "viewer": CROWN}
+	assert_eq(ChronicleModel.fields_of(e, "", ctx).earns, " It earns them 8 gold a turn.")
+	s.find_faction(CLANS).out_turn = 24
+	assert_eq(ChronicleModel.fields_of(e, "", ctx).earns, "")

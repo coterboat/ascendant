@@ -14,7 +14,7 @@ const CROWN := "kingdom"
 const CLANS := "beasts"
 ## The placeholders the model fills (fields_of): a template naming anything else is a typo.
 const FIELDS := ["row", "flame", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
-	"armies", "capital", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
+	"armies", "capital", "earns", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
 	"kept_before", "kept_after", "ritual", "caster", "from_terrain",
 	# an event's own numbers (the fog's safe ones and the resolver's)
 	"income", "gold", "gold_before", "gold_after", "cost", "gained", "walls", "walls_before", "walls_max", "turn_of_siege", "battle_turn",

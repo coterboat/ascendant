@@ -133,6 +133,8 @@ passed there, the Codex list's ink, was rewritten.)
 | a glimpsed army's hover "560 px high over the Armies panel and End turn" | Crown | who, about how many, and that a click tells the rest |
 | "Vassals has given me nothing since T6", and the pennant gone without a word | Clans | the Plan says who joins, or why nobody can |
 | "Clans wins" | Clans | "Clans win" |
+| "Gold 322" in the bar beside "159 → 311" in the Chronicle | Crown | the Chronicle adds what sold research paid: "+11 for research" |
+| "It earns them 8 gold a turn", of a side that fell the same turn | Crown | left out |
 | the Standings panel: cream words on parchment | Clans | dark again |
 | "Bring the other 2" pressed twice: "Cancel order" had taken its place, and the second press took the ruler's march back | Candlewake | Cancel order stands above it always; the spot it leaves is empty |
 | a hover about walls as tall as the map | Crown | the walls, the bonus and the repair; the rule is its Codex page |

@@ -141,7 +141,7 @@ const TABLE := {
 	},
 	"captured": {
 		"taken": ["land", "province_taken", "your_land", "{place} taken", "{place} is yours now. It pays {income} gold a turn.{capital}", "io"],
-		"lost": ["land", "province_lost", "your_land", "{place} lost", "{place} passes to {who}. It earns them {income} gold a turn.{capital}", "io"],
+		"lost": ["land", "province_lost", "your_land", "{place} lost", "{place} passes to {who}.{earns}{capital}", "io"],
 		"seen": ["abroad", "province_seen", "land_seen", "{Who} took {place}", "{place} passes to {who}.", ""],
 	},
 	"vassal_joined": {
@@ -620,7 +620,7 @@ static func _fill(template: String, fields: Dictionary) -> String:
 
 
 ## Placeholders that may be empty (an optional sentence tail).
-const FILL_EMPTY_OK := ["capital", "size"]
+const FILL_EMPTY_OK := ["capital", "size", "earns"]
 
 
 ## The placeholders an event offers: its own numbers and the names in the viewer's state. Only what the event holds goes in (a fog-rebuilt
@@ -646,6 +646,9 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 		f["who"] = _short(state, String(factions[0]))
 		f["Who"] = _cap(String(f.who))
 		f["factions"] = RulerRules._and_list(factions.map(func(id): return _short(state, String(id))))
+	# what the taker makes of it, unless it fell in the same turn (players, round 2, Crown t24: "it earns them 8", of a side that was out)
+	var taker := state.find_faction(String(factions[0])) if state != null and not factions.is_empty() else null
+	f["earns"] = " It earns them %d gold a turn." % int(numbers.income) if numbers.has("income") and (taker == null or taker.out_turn <= 0) else ""
 	f["order"] = _order_word(e)
 	if e.has("reason"):
 		f["reason"] = String(e.reason)
@@ -1149,6 +1152,13 @@ static func summary(items: Array, report: Dictionary, state: GameState, viewer: 
 			if n.has("gold_before") and n.has("gold_after"):
 				gold = {"text": "Gold %d → %d, +%d income" % [int(n.gold_before), int(n.gold_after), int(n.get("income", 0))],
 					"tip": "Your gold at the start of the income phase and after it, and what your provinces paid last turn. The number at the top left is what they pay next."}
+	for e in report.get("events", []):  # sold research comes after the income, and the top bar has it (players, round 2, Crown t27 and t28: 322 beside 311)
+		if String(e.get("type", "")) == "research_sold" and _first_faction(e) == viewer and not gold.is_empty():
+			var n: Dictionary = e.get("numbers", {})
+			var at := String(gold.text)
+			var after := int(at.get_slice("→ ", 1).get_slice(",", 0)) + int(n.get("gold", 0))
+			gold.text = "%s→ %d,%s, +%d for research" % [at.get_slice("→", 0), after, at.get_slice(",", 1), int(n.get("gold", 0))]
+			gold.tip = String(gold.tip) + " With nothing left to learn, your research is sold for gold."
 	return {"chips": chips, "gold": gold, "empty": chips.is_empty() and gold.is_empty()}
 
 
