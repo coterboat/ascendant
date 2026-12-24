@@ -159,6 +159,7 @@ const IDLE := {
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
 	"spend": "You have {gold} gold. Recruit as many as you can use at {muster}, then End turn.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
+	"ruler_too": "The walls of {enemy} stand at {walls}. Your ruler fights too: march him to the camp and look at the odds again.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
 	"push": "Move everyone you can spare toward {enemy}, by way of {next}. Take it and you win.",
 }
@@ -216,7 +217,7 @@ const HINTS := {
 	"over_command": {"title": "Too many for one leader", "text": "{army} has {units} units and its leader holds {command}. It fights with less heart until you split it or hire a better leader."},
 	"over_unled": {"title": "Nobody leads them", "text": "{army} has {units} units and no commander. Hire one at {place}, or it fights with less heart."},
 	"wounded": {"title": "Wounded", "text": "{army} is hurt. Without a march it mends: every turn in a fort of yours, every second turn on your open land."},
-	"queue_empty": {"title": "Nothing left to research", "text": "{node} is done and nothing waits behind it. Open Research and queue two or three."},
+	"queue_empty": {"title": "Nobody chose what comes next", "text": "{node} is done and nothing was queued, so your scholars carry on by themselves. Open Research and line up two or three."},
 }
 
 

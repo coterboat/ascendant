@@ -280,11 +280,12 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 			var plate: Rect2 = board.overlay.province_plate_rect(arg) if board != null and board.overlay != null and board.overlay.has_method("province_plate_rect") else Rect2()
 			return {"rect": plate} if plate.size.x > 0.0 else _spot("province", arg, null)
 		"card", "storm":
+			var overlay = game.map.board.overlay if game.map.board != null else null
+			if kind == "storm" and overlay != null and overlay.has_method("storm_button_rect"):
+				var over: Rect2 = overlay.storm_button_rect(arg)
+				if over.size.x > 0.0:
+					return {"rect": over}  # the button over the fort, which the card's words name; the card's own tick when it is not there
 			var spot := _control_spot(game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control)
-			if spot.is_empty() and kind == "storm" and game.map.board != null and game.map.board.overlay != null \
-					and game.map.board.overlay.has_method("storm_button_rect"):
-				var over: Rect2 = game.map.board.overlay.storm_button_rect(arg)
-				return {"rect": over} if over.size.x > 0.0 else {}
 			if not spot.is_empty():
 				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
 			return spot

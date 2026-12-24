@@ -128,6 +128,8 @@ func idle(facts: Dictionary) -> String:
 			return "lead"
 		if _gold(facts) >= 30:
 			return "spend"
+	if _nearest(facts) == 0 and _spare_army(facts) == null and _ruler_could_come(facts):
+		return "ruler_too"
 	if _spare_army(facts) != null and (_owns(facts, fort_id(facts)) or _nearest(facts) == 0):
 		return "camp" if _nearest(facts) == 0 else "push"
 	if _nearest(facts) == 0 and _board(facts).find_province(enemy_capital(facts)).walls > 0:
@@ -136,6 +138,11 @@ func idle(facts: Dictionary) -> String:
 
 
 ## An army that could march on the enemy now: fit, not there yet, no march given, and not the last one in the capital.
+static func _ruler_could_come(facts: Dictionary) -> bool:
+	var lord := _ruler(facts)
+	return lord != null and lord.location != enemy_capital(facts) and not _marching_out(facts, lord.id)
+
+
 static func _spare_army(facts: Dictionary) -> Army:
 	var hurt := hurt_army(facts)
 	for a in _armies(facts):
@@ -316,6 +323,8 @@ func idle_points(facts: Dictionary) -> Array:
 			return [["plate", at, "muster"]]
 		"ordered", "wait", "breach":
 			return [["seal", "", "seal"]]
+		"ruler_too":
+			return points("ruler", facts)
 		"push", "camp":
 			return _march_points(facts, enemy_capital(facts), "enemy")
 	return []
@@ -501,7 +510,7 @@ static func first_target(facts: Dictionary) -> String:
 ## An army with more units than a side without a leader can hold, and nobody leading it.
 static func unled_army(facts: Dictionary) -> Army:
 	for a in _armies(facts):
-		if a.commander == null and a.units.size() > OfficerData.COMMAND_NONE:
+		if a.commander == null and a.units.size() > OfficerData.COMMAND_NONE and OfficerRules.leading_ruler(_board(facts), a) == null:
 			return a
 	return null
 
@@ -676,6 +685,8 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"ruler":
 			var king := _ruler(facts)
 			return king != null and not _marching_out(facts, king.id) and steps_to(facts, king.location, enemy_capital(facts)) > maxi(1, _nearest(facts))
+		"advance":
+			return _armies(facts).any(func(a): return not _marching_out(facts, a.id) and not _last_guard(facts, a) and steps_to(facts, a.location, enemy_capital(facts)) == _nearest(facts))
 		"feed":
 			return _nearest(facts) >= 1 and String(own_battle(facts).get("numbers", {}).get("winner", "")) == String(facts.fid)
 		"burn":

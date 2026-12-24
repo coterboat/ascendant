@@ -167,7 +167,7 @@ func test_the_siege_and_the_win_tick() -> void:
 	g.note(f)
 	assert_eq(g.current(f), {}, "a storm the forecast calls a loss is not advised")
 	state.find_faction("kingdom").gold = 0
-	assert_true(["wait", "camp"].has(g.idle(f)), "the card says to hold the siege")
+	assert_true(["wait", "camp", "ruler_too"].has(g.idle(f)), "the card says to hold the siege")
 	state.find_province("fangridge").walls = 0
 	assert_eq(g.idle(f), "breach", "with the walls down the fight comes without an order")
 	state.find_province("fangridge").walls = 1
@@ -312,6 +312,9 @@ func test_each_first_time_hint_comes_when_it_first_matters_and_once() -> void:
 	army.commander = null
 	state.find_army("kingdom-2").location = "westwatch"  # the ruler does not lead it
 	assert_eq(String(GuideHints.due(f, never).id), "over_unled")
+	state.find_army("kingdom-2").location = army.location
+	assert_eq(GuideHints.due(f, never), {}, "a ruler standing with them leads them: nobody is told to hire")
+	state.find_army("kingdom-2").location = "westwatch"
 	while army.units.size() > 3:
 		army.units.pop_back()
 	f.events = [{"type": "research_done", "factions": ["kingdom"], "numbers": {"node": "crown_drillyard"}}]
