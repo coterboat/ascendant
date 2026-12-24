@@ -87,7 +87,7 @@ func test_the_price_on_the_row_rises_with_the_commanders_in_your_pay() -> void:
 	Kit.army(s, CROWN, "crownkeep", ["spearmen"], "knight_captain")
 	var map := _map(s)
 	var section := _open_recruit(map, "crownkeep")
-	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold", "two already: the third is 10 dearer")
+	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold\nleads %d" % OfficerData.COMMAND_CHEAP, "two already: the third is 10 dearer")
 	assert_true((_find(section, "Hire_banneret") as Button).tooltip_text.contains("2 commanders in your pay"))
 	map.free()
 
@@ -101,8 +101,8 @@ func test_the_army_card_says_who_leads() -> void:
 	var line := _find(map.details, "ArmyLeader") as Label
 	assert_true(line != null)
 	assert_eq(line.text, "Led by %s, Knight Captain · Leads 3/6 units" % a.commander.given_name)
-	assert_true(line.tooltip_text.contains("Every 2 units beyond"))
-	assert_true(line.tooltip_text.contains("+2 morale while it stands"))
+	assert_true(line.tooltip_text.replace("\n", " ").contains("Every 2 units beyond"))
+	assert_true(line.tooltip_text.replace("\n", " ").contains("+2 morale while it stands"))
 	var ruler := RulerRules.ruler_army(s, CROWN)
 	var home := ruler.location
 	ruler.location = s.find_province(home).neighbors[0]

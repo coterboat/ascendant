@@ -141,7 +141,7 @@ const TABLE := {
 	},
 	"captured": {
 		"taken": ["land", "province_taken", "your_land", "{place} taken", "{place} is yours now. It pays {income} gold a turn.{capital}", "io"],
-		"lost": ["land", "province_lost", "your_land", "{place} lost", "{place} passes to {who}. It paid you {income} gold a turn.{capital}", "io"],
+		"lost": ["land", "province_lost", "your_land", "{place} lost", "{place} passes to {who}. It earns them {income} gold a turn.{capital}", "io"],
 		"seen": ["abroad", "province_seen", "land_seen", "{Who} took {place}", "{place} passes to {who}.", ""],
 	},
 	"vassal_joined": {

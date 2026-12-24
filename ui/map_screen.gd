@@ -1249,6 +1249,31 @@ func new_army_from_recruit(unit_type_id: String, at: String) -> String:
 ## Queues `n` recruits of `unit_type_id` at `at` (RecruitOrder.at: AT_CAPITAL, a fort's id, or AT_RULER), one RecruitOrder each, as
 ## that many clicks would (the recruit row's "+5" and "Max": newcomer rounds 1 and 2 clicked once per unit). It stops at the first
 ## the rules refuse. Returns how many were queued; status_text says how many and, when it stopped short, why.
+## Players, round 1 (two of three, t8 and t9: "Leads 10/6 units: nothing warned me when I pressed Max 4"): what the recruits ordered at `at`
+## do to the army they join, when they take it past what its leader commands: "The Crown's 1st will lead 12 of 6 units: -3 morale." or "".
+func over_command_words(unit_type_id: String, at: String) -> String:
+	if orders == null or state == null or at == RecruitOrder.AT_RULER or not OfficerRules.in_play(state):
+		return ""
+	var view := orders.view_state()
+	var fc := Forecast.recruit_at(view, viewing_faction_id, unit_type_id, at, [])
+	var into: Army = view.find_army(String(fc.get("joins", "")))
+	if into == null:
+		return ""
+	var c := OfficerRules.armies_command(view, [into, OfficerRules.leading_ruler(view, into)] if OfficerRules.leading_ruler(view, into) != null else [into])
+	var f := view.find_faction(viewing_faction_id)
+	var coming := 0
+	for o in orders.orders():
+		if o is RecruitOrder and not o.is_with_ruler() and TurnResolver.recruit_at(view, f, o) == TurnResolver.recruit_at(view, f, RecruitOrder.new(unit_type_id, at)):
+			var ut: UnitType = TurnResolver.recruitable_type(f, o.unit_type_id, view)
+			if ut != null and not ut.is_commander and not SiegeRules.is_engine(ut):
+				coming += 1
+	var units := int(c.units) + coming
+	var morale := OfficerRules.overstretch_of(units, int(c.command))
+	if coming == 0 or morale >= 0:
+		return ""
+	return "%s will lead %d of %d units: %d morale." % [RulerRules._cap(TurnReportText.army_name(view, into.id, viewing_faction_id)), units, int(c.command), morale]
+
+
 func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	if n <= 0:
 		return 0
@@ -1275,6 +1300,9 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 			else ("Recruits ordered: %s %s you at %s when the turn ends." % [what, "joins" if done == 1 else "join", where])
 		if ruler == null and not forms.is_empty():
 			status_text = "Recruits ordered: %s %s %s." % [what, "forms" if done == 1 else "form", forms]
+		var over := over_command_words(unit_type_id, at)
+		if not over.is_empty():
+			status_text = "Ordered: %s. %s" % [what, over]
 		if done < n and not reason.is_empty():
 			status_text += " The next: %s" % _gold_sum(reason)
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
@@ -1316,6 +1344,9 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 		place.name if place != null else "your capital")
 	if reason.is_empty() and not forms.is_empty():
 		status_text = "Recruit ordered: it forms %s." % forms
+	var over := over_command_words(unit_type_id, at) if reason.is_empty() else ""
+	if not over.is_empty():
+		status_text = "Recruit ordered. %s" % over
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(place.id if place != null else (f.capital if f != null else ""))])
 	_order_sound(reason, "recruit")
@@ -1705,7 +1736,9 @@ func _show_details() -> void:
 ## A tray token, or an order's mark on the board, was clicked (UX-4): focuses the order's place (the province is selected and the board
 ## glides there) and opens the order's card, with Change (where the order allows it) and Cancel. A realm order has no place: just its
 ## card. The army is unselected first, so focusing a place can never read as the second click of a two-click move.
-func show_order(index: int) -> void:
+## `glide`: the camera goes to its place (the tray's tokens). A coin on the board is in sight already: the view stays (players, round 1, t6-t11:
+## "map zoomed in uninvited. 3rd time").
+func show_order(index: int, glide: bool = true) -> void:
 	_bind()
 	if orders == null or state == null or casting():
 		return
@@ -1715,7 +1748,10 @@ func show_order(index: int) -> void:
 	var place := OrderMarks.place_of(orders, index)
 	if not place.is_empty() and state.find_province(place) != null:
 		selected_army_id = ""
-		focus_province(place)
+		if glide:
+			focus_province(place)
+		else:
+			select_province(place, false)
 	cards.open_order(list[index])
 
 

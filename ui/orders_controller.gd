@@ -883,9 +883,9 @@ func ruler_recruit_info() -> Dictionary:
 	var name := RulerRules.current_name(view, faction_id)
 	var f := view.find_faction(faction_id)
 	var where := view.find_province(army.location)
-	var text := "%s can recruit %d regular %s per turn (Warband Muster at ability rank %d), at the usual prices. They gather at %s, where %s starts this turn, and join your armies there at the end of the turn, even if %s marches on; if you no longer own %s then, or %s has fallen, they are cancelled and cost nothing. Commanders come only from your capital." % [
+	var text := "%s can recruit %d regular %s per turn (Warband Muster at ability rank %d), at the usual prices. They gather at %s, where %s starts this turn, and join your armies there at the end of the turn, even if %s marches on; if you no longer own %s then, or %s has fallen, they are cancelled and cost nothing. Commanders come only from %s." % [
 		RulerRules._cap(name), limit, "unit" if limit == 1 else "units", RulerRules.ability_rank(f.kept_power),
-		where.name if where else "off the map", name, name, where.name if where else "it", name]
+		where.name if where else "off the map", name, name, where.name if where else "it", name, "a keep or a citadel" if view.sieges else "your capital"]
 	return {"ok": true, "army_id": army.id, "province": army.location, "ruler": name, "limit": limit, "used": used,
 		"left": maxi(0, limit - used), "text": text}
 

@@ -414,7 +414,8 @@ static func _check_recruit_with_ruler(state: GameState, faction: Faction, ut: Un
 		var names := []
 		for u in faction.unit_types:
 			names.append(u.name)
-		return _reject("commander_with_ruler", "Commanders come only from your capital. With %s you can recruit regular units: %s." % [
+		return _reject("commander_with_ruler", "Commanders come only from %s. With %s you can recruit regular units: %s." % [
+			"a keep or a citadel" if state.sieges else "your capital",
 			RulerRules.current_name(state, fid), RulerRules._and_list(names)])
 	var limit := RulerRules.field_recruit_limit(state, fid)
 	if with_ruler_before >= limit:

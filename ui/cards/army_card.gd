@@ -943,7 +943,7 @@ func _add_leader(a: Army, box: Control) -> void:
 	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
 	if not leads.is_empty():
 		text += " · " + leads
-		tip += " " + OfficerRules.command_rule()
+		tip = "%s %s" % [OfficerRules.command_rule(), tip]
 		if leads.contains("morale in battle"):
 			colour = UiPalette.NEGATIVE.lightened(0.25)
 	var l := add_text(text, TooltipText.plain(text, tip), colour, box)

@@ -386,6 +386,9 @@ func _place_storm_toggles(taken: Array) -> void:
 		var spot := _clear_spot(want, taken)
 		if not spot.has_area():
 			spot = want
+		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
+		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
+			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
 		b.visible = at.x > -9000.0
 		b.position = spot.position.round()
 		taken.append(Rect2(b.position, b.size))
@@ -431,7 +434,7 @@ func _build_order_marks() -> void:
 			if not under.is_empty() and under != String(map.board_army(map.selected_army_id).location if map.board_army(map.selected_army_id) != null else ""):
 				map.select_province(under)
 			else:
-				map.show_order(i))
+				map.show_order(i, false))
 		t.cancel_requested.connect(func(i: int): map.cancel_order(i))
 		add_child(t)
 		_order_marks.append(t)

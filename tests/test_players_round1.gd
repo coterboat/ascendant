@@ -236,3 +236,43 @@ func test_a_plate_far_from_its_army_is_tied_to_it() -> void:
 	assert_false(overlay.tether_needed(Rect2(100, 100, 60, 20), Vector2(130, 140)), "right above its army")
 	assert_true(overlay.tether_needed(Rect2(100, 100, 60, 20), Vector2(130, 190)), "slid away")
 	assert_false(overlay.tether_needed(Rect2(), Vector2(130, 190)), "nothing shown, nothing tied")
+
+
+## Two ticked fighters dragged by one of them: both go. The press that starts the drag unticked the one under it.
+func test_a_drag_from_a_ticked_fighter_keeps_every_tick() -> void:
+	var chip := UnitStrip.Chip.new()
+	var toggles := [0]
+	chip.pick_toggle = func(c: UnitStrip.Chip):
+		toggles[0] += 1
+		c.picked = not c.picked
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	chip._gui_input(press)
+	chip._gui_input(release)
+	assert_true(chip.picked, "a click ticks it")
+	chip._gui_input(press)
+	assert_true(chip.picked, "held down, about to be dragged: still ticked")
+	chip.notification(Node.NOTIFICATION_DRAG_BEGIN)
+	chip._gui_input(release)
+	assert_true(chip.picked, "dragged: ticked")
+	chip._gui_input(press)
+	chip._gui_input(release)
+	assert_false(chip.picked, "a second click unticks it")
+	chip.free()
+
+
+## Eight Spearmen piled onto a commander of six, and nothing said so.
+func test_recruits_that_overload_their_leader_are_said() -> void:
+	var s := GameState.create(5, [CROWN, CLANS], {"rulers": true, "sieges": true, "officers": true})
+	s.find_faction(CROWN).gold = 200
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CROWN)
+	map.queue_recruits("spearmen", "crownkeep", 1)
+	assert_false(map.status_text.contains("morale"), map.status_text)
+	map.queue_recruits("spearmen", "crownkeep", 7)
+	assert_true(map.status_text.contains("will lead") and map.status_text.contains("morale"), map.status_text)
+	map.free()

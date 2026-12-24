@@ -68,6 +68,9 @@ func _click(chip: UnitStrip.Chip) -> void:
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = true
 	chip._gui_input(e)
+	var up := e.duplicate() as InputEventMouseButton
+	up.pressed = false
+	chip._gui_input(up)
 
 
 # --- the card ------------------------------------------------------------------------------------------------------
