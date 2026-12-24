@@ -165,3 +165,52 @@ func test_the_realm_plaque_keeps_the_old_numbers_while_the_turn_plays_out() -> v
 	map.set_told(null)
 	assert_true(map.gold_label.text.begins_with("Gold %d " % after.find_faction(CROWN).gold), "and tells the new ones after")
 	map.free()
+
+
+## Pressing Recruit on an army at a keep just taken (it recruits only next turn) drew the province's card twice, one under the other.
+func test_a_card_is_drawn_once_however_it_is_opened() -> void:
+	var s := GameState.create(4, [CLANS, CROWN], {"sieges": true, "rulers": true})
+	s.current_turn = 4
+	var fort := s.find_province("stonegate")
+	fort.owner = CROWN
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2)
+	fort.owned_since = s.current_turn
+	s.find_army("kingdom-1").location = "stonegate"
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CROWN)
+	map.select_army("kingdom-1")
+	map.select_province("stonegate", false)
+	map.cards.open_section("recruit", true)
+	assert_eq(map.cards.holder.get_child_count(), 1, "one card")
+	assert_eq(map.cards.pinned.find_children("RecruitButton*", "Button", true, false).size(), 1, "one row of buttons")
+	map.free()
+
+
+## The Clans' ruler recruits two where it stands; at a keep it had just taken the button was greyed.
+func test_a_ruler_who_musters_in_the_field_does_so_at_a_keep_just_taken() -> void:
+	var s := GameState.create(4, [CLANS, CROWN], {"sieges": true, "rulers": true})
+	var info := {"ok": false}
+	for f in s.factions:
+		if RulerRules.field_recruit_limit(s, f.id) > 0:
+			info = {"ok": true, "faction": f.id}
+	if not info.ok:
+		return  # this build's rulers have no Warband Muster
+	var army := RulerRules.ruler_army(s, info.faction)
+	s.current_turn = 4
+	var fort := s.find_province("stonegate")
+	fort.owner = info.faction
+	fort.fort_level = 2
+	fort.has_fort = true
+	fort.walls = SiegeRules.walls_max(2)
+	fort.owned_since = s.current_turn
+	army.location = "stonegate"
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, info.faction)
+	map.select_province("stonegate")
+	var button := map.cards.find_child("RecruitButton", true, false) as Button
+	assert_true(button != null and not button.disabled, "Recruit opens the ruler's own list")
+	map.free()

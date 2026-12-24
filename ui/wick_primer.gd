@@ -107,17 +107,14 @@ static func glances(state: GameState, fid: String) -> Dictionary:
 
 static func bbcode(state: GameState, fid: String) -> String:
 	var rows := PackedStringArray()
-	var all := lines(state, fid)
 	var short := glances(state, fid)
-	for l in all:
-		var term := String(l.term)
-		if not short.has(term):
-			continue
-		var full := String(l.text)
-		if term == "Flame":
-			for other in all:
-				if String(other.term) == "Rising and falling":
-					full += " " + RulerRules._cap(String(other.text))
-		rows.append("[url=%s]%s[/url]: [hint=%s]%s[/hint]" % [String(l.key), term, TooltipText.wrap_text(RulerRules._cap(full)).replace("[", "(").replace("]", ")"),
-			String(short[term])])
+	for l in lines(state, fid):
+		if short.has(String(l.term)):
+			rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(short[String(l.term)])])
 	return "\n".join(rows)
+
+
+## What hovering the word that links to `key` says: the numbers behind its line (the Flame's has Rising and falling's too). "" for no such line.
+static func detail(state: GameState, fid: String, key: String) -> String:
+	var mine := lines(state, fid).filter(func(l): return String(l.key) == key)
+	return TooltipText.plain(String(mine[0].term), " ".join(mine.map(func(l): return RulerRules._cap(String(l.text))))) if not mine.is_empty() else ""

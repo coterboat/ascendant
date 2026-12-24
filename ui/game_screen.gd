@@ -218,6 +218,7 @@ var _fog_missed_turns := {}
 var _turn_notice := false  # newcomer round 3: the notice is the turn start's (turn_notice_up)
 var _notice_shown_at := 0  # newcomer round 5: when the notice came up (Time.get_ticks_usec), for Esc's newest-first
 var _fog_hint_up := false  # M5-2: the notice shows the first fog turn's hint (its button says Got it)
+var notice_links_tip := ""
 var _primer_up := false  # newcomer round 6: the notice shows the Candlewake's first-turn card (WickPrimer; its button says Got it)
 var _foe_up := {}  # newcomer round 7: the first-contact card the notice shows ({"viewer", "seen"}; FoePrimer), {} when it shows another
 var _foe_pending := {}  # newcomer round 7: the first-contact card waiting for the notice up to close ({"viewer", "seen"})
@@ -2786,6 +2787,8 @@ func _build_save_dialog() -> void:
 func _build_notice() -> void:
 	notice_panel = PanelContainer.new()
 	notice_panel.name = "Notice"
+	notice_panel.set_meta(FactionSkin.NO_CREST_META, true)  # right under the system row (players, round 1)
+	notice_panel.set_meta(FactionSkin.NO_FOOT_META, true)  # and right above the guide or a card
 	notice_panel.visible = false
 	var style := UiPalette.panel_style(16)
 	style.border_color = UiPalette.GILT
@@ -2839,7 +2842,12 @@ func _build_notice() -> void:
 	notice_links.add_theme_color_override("default_color", UiPalette.TEXT_PRIMARY)
 	notice_links.add_theme_color_override("meta_color", UiPalette.LINK)
 	notice_links.meta_clicked.connect(func(meta: Variant): open_codex(String(meta)))
-	notice_links.tooltip_text = TooltipText.plain("Your people", "Hover a line for its numbers, or click a word to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.meta_hover_started.connect(func(meta: Variant):
+		var more := WickPrimer.detail(map.state, session.current_player(), String(meta)) if session != null and _primer_up else ""
+		notice_links.tooltip_text = more if not more.is_empty() else notice_links_tip)
+	notice_links.meta_hover_ended.connect(func(_meta: Variant): notice_links.tooltip_text = notice_links_tip)
+	notice_links_tip = TooltipText.plain("Your people", "Hover an underlined word for its numbers, or click it to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")
+	notice_links.tooltip_text = notice_links_tip
 	notice_links.visible = false
 	column.add_child(notice_links)
 

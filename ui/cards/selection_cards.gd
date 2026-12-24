@@ -596,7 +596,12 @@ func _pinned_height() -> float:
 	return h
 
 
+var _fills := 0
+
+
 func _fill() -> void:
+	_fills += 1
+	var mine := _fills
 	for child in holder.get_children():
 		holder.remove_child(child)
 		child.queue_free()
@@ -620,6 +625,12 @@ func _fill() -> void:
 			"province":
 				card = ProvinceCard.make(map, _province)
 				title_label.text = "Province"
+		if mine != _fills:
+			# Making the card filled this panel again (a Recruit section that can't open yet closes itself, and the closing refreshes): that
+			# card is in. Adding this one too drew the whole card twice, buttons and all (players, round 1, turn 7).
+			if card != null:
+				card.free()
+			return
 		if card != null:
 			holder.add_child(card)
 			_lift_pinned(card)

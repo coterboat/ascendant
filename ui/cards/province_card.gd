@@ -131,10 +131,14 @@ func _add_actions(p: Province) -> void:
 	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
 	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.
 	var wait: Dictionary = SiegeRules.recruit_wait(state, viewing_faction_id, province_id) if can_act else {"turns": 0}
-	if int(wait.turns) > 0:
+	# A ruler with Warband Muster recruits where it stands, fort or no fort: at a keep just taken the button stays its own (players, round 1, t7:
+	# "he can muster 2 on bare land anywhere").
+	var info := orders.ruler_recruit_info() if can_act else {}
+	if int(wait.turns) > 0 and not (bool(info.get("ok", false)) and String(info.get("province", "")) == province_id):
 		if recruit_button == null:
 			recruit_button = action_button("RecruitButton", "Recruit", "recruit", "", "recruit")
 			actions.add_child(recruit_button)
+		recruit_button.set_pressed_no_signal(false)  # a held toggle that stops being one says it was let go, and that filled the panel twice
 		recruit_button.toggle_mode = false
 		recruit_button.disabled = true
 		recruit_button.text = recruit_wait_words(wait)

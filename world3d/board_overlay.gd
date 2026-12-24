@@ -424,7 +424,14 @@ func _build_order_marks() -> void:
 		return
 	for bm in bms:
 		var t := OrderToken.make(bm, map.orders, OrderToken.Look.BOARD)
-		t.pressed.connect(func(i: int): map.show_order(i))
+		t.pressed.connect(func(i: int):
+			# Players, round 1 (Clans, t6 and t7): choosing where to march, a click on a province whose coin was under the pointer opened that
+			# order's card, moved the camera and dropped the march. While a march waits for its province, a coin is part of the ground.
+			var under: String = board.province_at(board.get_local_mouse_position()) if map.move_armed() else ""
+			if not under.is_empty() and under != String(map.board_army(map.selected_army_id).location if map.board_army(map.selected_army_id) != null else ""):
+				map.select_province(under)
+			else:
+				map.show_order(i))
 		t.cancel_requested.connect(func(i: int): map.cancel_order(i))
 		add_child(t)
 		_order_marks.append(t)
@@ -1928,7 +1935,7 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 		drawn.append(sight_words)
 	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn)))
 	text = text.replace("dashed gilt ring", "dashed gilt band").replace(region.click_hint_line(), TooltipText.wrap_text(region.click_hint_line().replace("\n", " ").replace(
-		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there.")))
+		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there." if CardBase.first_game() else "").strip_edges()))
 	return CodexLink.with_link(text, link_key if not link_key.is_empty() else TooltipText.codex_for("province"))
 
 

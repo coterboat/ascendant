@@ -61,9 +61,15 @@ func test_the_card_has_a_linked_line_for_each_thing_to_know() -> void:
 	for key in ["wick", "guttering", "harbour", "the_wake", "ritual"]:
 		assert_true(bb.contains("[url=%s]" % key), "the %s line is a link" % key)
 	# players, round 1: the card was "a wall of about 200 words". What it shows is a glance; the numbers are each line's hover.
-	var shown := RegEx.create_from_string("\\[hint=[^\\]]*\\]|\\[[^\\]]*\\]").sub(bb, "", true)
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.text = bb
+	var shown := label.get_parsed_text()  # what a player reads: a tag that doesn't parse shows up here
+	label.free()
 	assert_true(shown.split(" ", false).size() <= 90, "%d words: %s" % [shown.split(" ", false).size(), shown])
-	assert_true(bb.replace("\n", " ").contains("-1 at 0 up to"), "the numbers are in the hover")
+	assert_false(shown.contains("["), shown)
+	var flame := WickPrimer.detail(s, WAKE, "wick").replace("\n", " ")
+	assert_true(flame.contains("-1 at 0 up to") and flame.contains("A win raises it"), "the numbers are in the word's hover: %s" % flame)
 	assert_eq(WickPrimer.title(s, WAKE), "Your people: the Candlewake")
 
 

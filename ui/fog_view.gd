@@ -169,7 +169,8 @@ static func province_text(state: GameState, viewer: String, pid: String, memory:
 	var entry: Dictionary = memory.get("provinces", {}).get(pid, {})
 	var parts := []
 	if level != FogRules.VEILED:
-		parts.append(FogRules.sources_sentence(state, viewer, pid))
+		# the first reason only: "Also seen from your fort at ... and your army at ..." made the hover box a third of the map (players, round 1)
+		parts.append(FogRules.sources_sentence(state, viewer, pid).get_slice(" Also seen from", 0))
 	else:
 		var seen_turn := int(entry.get("seen_turn", -1))
 		if seen_turn < 0:

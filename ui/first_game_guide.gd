@@ -140,6 +140,7 @@ func _init() -> void:
 	offset_bottom = TOP
 	custom_minimum_size = Vector2(WIDTH, 0)
 	set_meta(FactionSkin.NO_CREST_META, true)  # right under the system row: a crest there covered "Turn report" (players, round 1)
+	set_meta(FactionSkin.NO_FOOT_META, true)  # a card stands right under it
 	var style := UiPalette.panel_style(8)
 	style.border_color = UiPalette.GILT
 	add_theme_stylebox_override("panel", style)
