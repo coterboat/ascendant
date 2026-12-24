@@ -167,7 +167,16 @@ func test_the_siege_and_the_win_tick() -> void:
 	g.note(f)
 	assert_eq(g.current(f), {}, "a storm the forecast calls a loss is not advised")
 	state.find_faction("kingdom").gold = 0
-	assert_true(["wait", "camp"].has(g.idle(f)), "the card says to hold the siege")
+	assert_true(["wait", "camp", "ruler_too"].has(g.idle(f)), "the card says to hold the siege")
+	var whole := {}
+	for id in ["kingdom-1", "kingdom-3"]:
+		whole[id] = state.find_army(id).units.duplicate()
+		state.find_army(id).units.resize(1)
+	f.turn = 7
+	assert_eq(g.idle(f), "danger", "a camp the garrison would beat is warned of")
+	for id in whole:
+		state.find_army(id).units.assign(whole[id])
+	f.turn = 6
 	state.find_province("fangridge").walls = 0
 	assert_eq(g.idle(f), "breach", "with the walls down the fight comes without an order")
 	state.find_province("fangridge").walls = 1
@@ -201,6 +210,10 @@ func test_the_clans_steps_complete_on_their_actions() -> void:
 	var fed: Dictionary = GuideScript.own_battle(_facts(s)).numbers.get("fed", {})
 	assert_true(int(fed.get("healed", 0)) > 0, "the pack was hurt at the start, so the win fed it")
 	assert_true(g.words(g.step("feed"), _facts(s)).contains(str(int(fed.healed))), "and the card says how much")
+	assert_eq(s.queue_move("beasts-1", "millbrook"), "")
+	assert_eq(at.call(), "feed", "one pack of the two is on its way: the other is still to send")
+	assert_eq(s.queue_move("beasts-3", "millbrook"), "")
+	assert_ne(at.call(), "feed")
 
 
 ## The Candlewake's: one led host, a win for the flame, the ruler beside it.
@@ -213,6 +226,7 @@ func test_the_candlewakes_steps_complete_on_their_actions() -> void:
 		g.note(f)
 		return String(g.current(f).get("id", ""))
 	assert_eq(at.call({"army": "candlewake-1"}), "merge")
+	assert_eq(s.state().find_army("candlewake-3").flame, s.state().find_army("candlewake-1").flame, "so the merge costs no flame")
 	assert_eq(GuideScript.joiner(_facts(s)).id, "candlewake-3", "the host without a leader joins the led one")
 	assert_eq(s.queue_order(MusterOrder.merge("candlewake-3", "candlewake-1")), "")
 	assert_eq(at.call(), "hunt")
@@ -225,6 +239,23 @@ func test_the_candlewakes_steps_complete_on_their_actions() -> void:
 	var host := GuideScript.main_army(_facts(s))
 	assert_eq(host.flame, 2, "the win fed the flame")
 	assert_true(g.words(g.step("burn"), _facts(s)).contains("burns at 2"), "and the card says so")
+	assert_true(g.words(g.step("burn"), _facts(s)).contains(FirstGameData.WAITING.harbour), "it stands in a fort of its own: nothing dims there")
+	var open := _facts(s)
+	open.state.find_army(host.id).location = "ashmoor"
+	open.board = open.state
+	assert_true(g.words(g.step("burn"), open).contains(FirstGameData.WAITING.open))
+	open.state.find_army(host.id).location = "oldwatch"
+	assert_eq(s.queue_move("candlewake-1", "millbrook"), "")
+	assert_eq(at.call(), "burn", "the ruler is still to send")
+	assert_eq(s.queue_move("candlewake-2", "millbrook"), "")
+	assert_ne(at.call(), "burn")
+	_end_turn(s, computer)
+	assert_eq(at.call(), "siege")
+	assert_eq(s.queue_move("candlewake-1", "crownkeep"), "")
+	assert_eq(at.call(), "siege", "a camp's flame dims: the ruler is sent as well")
+	assert_eq(String(g.points("siege", _facts(s))[0][0]), "army")
+	assert_eq(s.queue_move("candlewake-2", "crownkeep"), "")
+	assert_ne(at.call(), "siege")
 
 
 func test_skipping_any_step_or_all_of_them_is_safe() -> void:
@@ -312,6 +343,9 @@ func test_each_first_time_hint_comes_when_it_first_matters_and_once() -> void:
 	army.commander = null
 	state.find_army("kingdom-2").location = "westwatch"  # the ruler does not lead it
 	assert_eq(String(GuideHints.due(f, never).id), "over_unled")
+	state.find_army("kingdom-2").location = army.location
+	assert_eq(GuideHints.due(f, never), {}, "a ruler standing with them leads them: nobody is told to hire")
+	state.find_army("kingdom-2").location = "westwatch"
 	while army.units.size() > 3:
 		army.units.pop_back()
 	f.events = [{"type": "research_done", "factions": ["kingdom"], "numbers": {"node": "crown_drillyard"}}]

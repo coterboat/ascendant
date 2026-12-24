@@ -44,7 +44,7 @@ func _init() -> void:
 
 
 ## Rings `rect` (this layer's pixels) with `text` by it; `is_round` for a place on the map; `clear_of`: a panel whose words the tag must
-## not hide: it stands to the panel's right then, tied to the ring by a line.
+## not hide: it stands to the panel's right then, tied to the ring by a line. No `text`: the ring alone.
 func point_at(rect: Rect2, text: String, is_round: bool = false, clear_of: Rect2 = Rect2(), avoid: Array = []) -> void:
 	target = rect.grow(PAD)
 	round_ring = is_round
@@ -53,6 +53,7 @@ func point_at(rect: Rect2, text: String, is_round: bool = false, clear_of: Rect2
 		words.text = text
 	tag.size = tag.get_combined_minimum_size()
 	tag.position = tag_spot(target, tag.size, size, clear_of, avoid).round()
+	tag.visible = not text.is_empty()
 	visible = true
 	queue_redraw()
 
@@ -106,6 +107,8 @@ func _draw() -> void:
 		box.shadow_color = Color(0, 0, 0, 0.35)
 		box.shadow_size = 3
 		draw_style_box(box, ring)
+	if not tag.visible:
+		return
 	# the tag's beak, toward the ring
 	var t := Rect2(tag.position, tag.size)
 	var c := ring.get_center()

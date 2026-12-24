@@ -208,7 +208,7 @@ func _look() -> Dictionary:
 	var turn := s.turn_number()
 	if turn != _turn:
 		if _turn > 0 and game.map.board != null and game.map.board.prepared:
-			game.map.board.fit_whole()  # the playback leaves the camera on the last fight; the next thing to do may be off the screen
+			game.map.board.fit_whole(true)  # the playback leaves the camera on the last fight; the next thing to do may be off the screen. At once, not a glide: three fresh players clicked a thing that slid away
 		_turn = turn
 		_did = {}
 	if game.battle_host.visible or game.battle_viewer.visible:
@@ -241,7 +241,7 @@ func _point() -> void:
 		if not spot.is_empty():
 			if String(p[0]) == "plate" and game.map.move_armed() and not game.map.cards.marching:
 				game.map.disarm_move()  # the click the guide asks for opens the place's card: it must not send the selected army there
-			pointer.point_at(spot.rect, String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
+			pointer.point_at(spot.rect, "" if spot.get("bare", false) else String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
 				_plates(spot.rect) if ["army", "province", "plate"].has(String(p[0])) else [])
 			return
 	pointer.clear()
@@ -280,13 +280,16 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 			var plate: Rect2 = board.overlay.province_plate_rect(arg) if board != null and board.overlay != null and board.overlay.has_method("province_plate_rect") else Rect2()
 			return {"rect": plate} if plate.size.x > 0.0 else _spot("province", arg, null)
 		"card", "storm":
-			var spot := _control_spot(game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control)
-			if spot.is_empty() and kind == "storm" and game.map.board != null and game.map.board.overlay != null \
-					and game.map.board.overlay.has_method("storm_button_rect"):
-				var over: Rect2 = game.map.board.overlay.storm_button_rect(arg)
-				return {"rect": over} if over.size.x > 0.0 else {}
+			var overlay = game.map.board.overlay if game.map.board != null else null
+			if kind == "storm" and overlay != null and overlay.has_method("storm_button_rect"):
+				var over: Rect2 = overlay.storm_button_rect(arg)
+				if over.size.x > 0.0:
+					return {"rect": over}  # the button over the fort, which the card's words name; the card's own tick when it is not there
+			var button := game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control
+			var spot := _control_spot(button)
 			if not spot.is_empty():
 				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
+				spot["bare"] = beside(spot.rect, _card_buttons())  # the tag would hang on that button instead: the ring alone, then
 			return spot
 		"seal":
 			return _control_spot(game.end_turn_button)
@@ -338,6 +341,16 @@ func _first_of(set_: Dictionary) -> Dictionary:
 		if first == null:
 			first = b
 	return _control_spot(first)
+
+
+## Whether one of `others` stands to the right of `rect` on its row.
+static func beside(rect: Rect2, others: Array) -> bool:
+	return others.any(func(o): return o.position.x >= rect.end.x and absf(o.get_center().y - rect.get_center().y) < rect.size.y * 0.5)
+
+
+## Where the buttons in view on the selection's card are.
+func _card_buttons() -> Array:
+	return game.map.cards.find_children("*", "BaseButton", true, false).filter(func(b): return b.is_visible_in_tree()).map(func(b): return b.get_global_rect())
 
 
 func _control_spot(c: Control) -> Dictionary:

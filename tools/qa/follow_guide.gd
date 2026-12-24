@@ -9,6 +9,7 @@ var scenario := "crown"
 var out := ""
 var cap := 18
 var seed_ := -1
+var scale := 100  # --scale=125: Settings' interface size
 var game: GameScreen
 var last := ""
 var shots := 0
@@ -23,6 +24,8 @@ func _initialize() -> void:
 			out = a.trim_prefix("--out=")
 		elif a.begins_with("--turns="):
 			cap = int(a.trim_prefix("--turns="))
+		elif a.begins_with("--scale="):
+			scale = int(a.trim_prefix("--scale="))
 		elif a.begins_with("--seed="):
 			seed_ = int(a.trim_prefix("--seed="))
 	var dir := out if not out.is_empty() else OS.get_cache_dir().path_join("ascendant-follow-%s-%d" % [scenario, OS.get_process_id()])
@@ -34,7 +37,9 @@ func _initialize() -> void:
 	var gs := GameSettings.load_from()
 	gs.playback_speed = 4
 	gs.skip_playback = true
+	gs.set_ui_scale(scale)
 	gs.save()
+	root.content_scale_factor = gs.ui_scale / 100.0
 	_run()
 
 
@@ -91,7 +96,13 @@ func _run() -> void:
 		if stuck > 2:
 			stuck = 0
 			_end_turn()
-	await _settle()
+	for i in 200:  # the last turn plays before the results and the farewell card come
+		if not game.session.is_over() or (game.guide_hud.farewell != null and game.guide_hud.farewell.visible):
+			break
+		await _settle()
+		if game.map.board != null and game.map.board.is_playing():
+			game.map.board.skip_playback()
+	print("farewell card: %s" % ("up" if game.guide_hud.farewell != null and game.guide_hud.farewell.visible else "NOT up"))
 	if not out.is_empty():
 		await create_timer(2.0).timeout
 	await _shot("farewell")

@@ -30,15 +30,16 @@ static func _names(id: String, facts: Dictionary) -> Dictionary:
 			if not OfficerRules.in_play(state):
 				return {}
 			for a in GuideScript._armies(facts):
-				var led: bool = a.commander != null
-				var c := OfficerRules.armies_command(state, [a])
+				var lord := OfficerRules.leading_ruler(state, a)  # a ruler standing with an unled army leads it
+				var led: bool = a.commander != null or lord != null
+				var c := OfficerRules.armies_command(state, [a, lord] if lord != null else [a])
 				if int(c.morale) < 0 and led == (id == "over_command"):
 					return {"army": TurnReportText.army_name(state, a.id), "units": int(c.units), "command": int(c.command),
 						"place": state.find_province(GuideScript.capital(facts)).name}
 		"wounded":
 			var hurt := GuideScript.hurt_army(facts) if MendRules.on(state) else null
 			if hurt != null:
-				return {"army": TurnReportText.army_name(state, hurt.id)}
+				return {"army": TurnReportText.army_name(state, hurt.id), "place": state.find_province(hurt.location).name}
 		"queue_empty":
 			if AscensionRules.has_paths(state) and AscensionRules.research_queue(state, fid).is_empty():
 				for e in GuideScript._events(facts):
