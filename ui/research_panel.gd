@@ -94,7 +94,7 @@ func _init() -> void:
 ## What End turn will research by itself (the chip's "auto"): nothing is queued and the viewer is giving orders, as
 ## GameSession.carried_research. "" otherwise.
 func carried_research() -> String:
-	if state == null or not can_order or AscensionRules.queued_research(orders) != null:
+	if state == null or not can_order or AscensionRules.queued_research(orders, state, viewer_fid) != null:
 		return ""
 	return AscensionRules.carry_on(state, viewer_fid)
 

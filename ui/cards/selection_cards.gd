@@ -572,9 +572,7 @@ func _select(kind: String, id: String, province: String) -> void:
 	var same := kind == _kind and id == _id and province == _province
 	if not same and not carry_sections:
 		_sections.clear()
-	if not same and carry_sections and section_open("recruit"):
-		_scroll_to = "recruit"  # another fort from the picker: its rows where the last one's were
-	elif not same or mode != kind:
+	if not same or mode != kind:
 		scroll.scroll_vertical = 0  # a new card starts at its top
 	carry_sections = false
 	_end_march(false)
@@ -660,7 +658,7 @@ func _lift_pinned(card: CardBase) -> void:
 ## After an open section was built, scrolls it into view once the containers have sorted it (two frames on; no frames, no scroll,
 ## in a headless test).
 func _scroll_after_layout(section: String) -> void:
-	var node_name := {"fort": "FortFrame", "siege": "SiegeFrame", "recruit": "RecruitSection"}.get(section, "") as String
+	var node_name := {"fort": "FortFrame", "siege": "SiegeFrame"}.get(section, "") as String
 	if node_name.is_empty() or not is_inside_tree():
 		return
 	await get_tree().process_frame
@@ -668,10 +666,7 @@ func _scroll_after_layout(section: String) -> void:
 	if not is_instance_valid(details) or not is_instance_valid(scroll):
 		return
 	var node := details.find_child(node_name, true, false) as Control
-	if node != null and node.visible and section == "recruit":
-		# from its own heading: at 125% the banner and a help line left a row and a half of units in sight (players, round 3, all three)
-		scroll.scroll_vertical = int(scroll.scroll_vertical + node.global_position.y - scroll.global_position.y)
-	elif node != null and node.visible:
+	if node != null and node.visible:
 		scroll.ensure_control_visible(node)
 
 

@@ -871,7 +871,7 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 				"Orders from %s were ignored: they were not a list of orders." % _faction_name(s, fid), "orders"))
 			continue
 		var ordered := {}
-		var research_given := ""  # M4: the node of this faction's research order this turn, if any
+		var research_given := {}  # M4: the node of this faction's research order this turn, by what pays for it: research (false), deeds (true: two tracks)
 		var spellbook_given := false  # M5-5: whether this faction's spellbook order passed this turn
 		var fortify_given := 0  # M3c: Fortify orders that passed this turn
 		var defend_given := {}  # 12-22: province id -> Defend orders that passed this turn
@@ -962,11 +962,12 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 				casts[fid].append(order)
 			elif order is ResearchOrder:
 				# M4: sets the research target (silently: the target is private). One per turn.
-				var check := _check_research_order(s, fid, order, research_given)
+				var by_deeds := DeepResearch.paid_by_deeds(s, fid, order.node_id)
+				var check := _check_research_order(s, fid, order, String(research_given.get(by_deeds, "")))
 				if not check.is_empty():
 					events.append(_rejected_event(s, fid, order, check, "orders"))
 					continue
-				research_given = order.node_id
+				research_given[by_deeds] = order.node_id
 				AscensionRules.set_target(s, fid, order.node_id)
 				if order.sets_queue:
 					AscensionRules.set_queue(s, fid, order.queue)  # 12-22: what comes after it

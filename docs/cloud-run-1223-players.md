@@ -39,9 +39,18 @@ Questions only you can answer. Each has the player's words and a picture (all in
 12. **The start of a turn stacks panels over the map** (news, notice, province, Chronicle): "the same four closes each turn". Round 2's fix cut the
    announcements to two. Should the Chronicle open by itself every turn at all?
 
-13. **Sworn Vassals: a free province every turn.** Every player who took it says so (round 4, all three; the Clans' player in round 2): "six free
-   provinces in six turns, two of them guarded keeps. By turn 7 it was 10 provinces to 2"; "8 provinces vs 3 on turn 6 without fighting";
-   "feels far too strong". Picture: `r4_clans_t7_ten_to_two.jpg`. Too strong, or only against a Normal computer? No rule was touched.
+13. **Sworn Vassals: a free province every turn.** Every player who took it says it is too strong (round 4, all three; the Clans' player in round
+   2): "six free provinces in six turns, two of them guarded keeps"; "8 provinces vs 3 on turn 6 without fighting". Picture:
+   `r4_clans_t7_ten_to_two.jpg`. The twelve finished games, replayed from their saves, every side counted (people and computers):
+
+   | | sides | provinces at the start of turn 5 | of turn 7 | won, of the sides whose game was decided |
+   |---|---|---|---|---|
+   | with Sworn Vassals | 9 | 7.8 (6 to 10) | 9.3 (6 to 12) | 6 of 8 |
+   | without | 18 | 4.3 | 4.9 (2 to 8) | 5 of 16 |
+
+   It is the same on the small map (14 provinces: 9.5 against 4.9 on turn 7) and the medium ones (24: 9.2 against 4.9). Twelve games are few, and a
+   side with it also takes land its rival would have had, so read the gap as "about twice the land", not to the decimal. Two that had it lost all
+   the same. No number was changed. Choices: leave it, let it work every other turn, or stop it taking forts and landmarks.
 14. **Recruits join the army that is already too big for its commander** while a hired leader stands empty beside it (Clans, turns 4 to 7). Should
    they join the leader with room?
 
@@ -219,11 +228,12 @@ announcements at a turn's start, the rest in the Chronicle; the notice waits for
 
 **One rule for what a forecast does not know** (the director's ask): every headline starts with `Forecast.verdict`, which adds "mandates unseen" while fog
 hides a rival's whole build ("likely win 24/24, mandates unseen · 2+ fall"), on the card, the banner, the Plan and the fort panel. A relief army
-already leads with "risky". The mark is set in one place (`AutoBattleResolver.mark_hidden_build`); no odds changed.
+already leads with "risky". The mark is set in one place (`Forecast.mark_hidden_build`); no odds changed.
 
 **"Wrong units because the recruit list moves" (three players in two rounds): explained.** Nothing in the list moves: a live window was watched
 frame by frame through purchases. Two of a player's pictures, six seconds apart with no input between them, show the wheel's scroll arriving late
-on this slow machine. What was real: at 125% the opened list showed the banner and a help line and hardly a unit. It now opens at its own heading.
+on this slow machine. What was real: at 125% the opened list showed the banner and a help line and hardly a unit. While recruiting, the card
+leaves its banner out. (My first fix scrolled to the list two frames late, and slid the rows from under two of round 5's players; it is gone.)
 
 **Seen on screen after the fixes:** `r3_after_mandates_unseen_hover.jpg` (the Crown's turn 10, from the player's save), `r3_after_codex_forgets.jpg`,
 `r3_after_recruit_opens_at_list.jpg`, `r3_after_lock_in_125.jpg`, `r3_after_storm_banner_125.jpg`, `r3_after_banner_beside_armies_125.jpg` (which showed one more: the storming army listed as
@@ -264,6 +274,8 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | "research Sunlance in the Magic tab", where nothing can be researched in this mode | Crown | names the road steps that teach a spell |
 | "line up two or three", with no Queue button until one is chosen | Crown | says to press Research first, then Queue |
 
-**Still open from round 4:** in Two tracks, choosing a research replaces the Oath chosen the same turn (one research order a turn: the rules'
-matter); the build screen's income leaves out a neighbour's toll (14 there, 12 in play; the gold hover names the toll); King's Roads and King's
+**Fixed after round 4, at the director's word:** in Two tracks a research chosen the same turn threw the Oath out ("the two tracks behave like
+one"). There is now one order for each, and each replaces only its own kind, through the order book, the turn and a replay.
+
+**Still open from round 4:** the build screen's income leaves out a neighbour's toll (14 there, 12 in play; the gold hover names the toll); King's Roads and King's
 Highways are two names for one thing; the help of Two tracks opens the page of Deep.

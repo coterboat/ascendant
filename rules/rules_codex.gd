@@ -1257,7 +1257,7 @@ const ENTRIES := {
 	},
 	"oath_track": {
 		"title": "Research: Two tracks",
-		"text": "A new-game setting, off unless you pick it. It plays the deep research trees with one change: the Oath, the Becoming and the Height of a road are not bought with research. They are paid in a second number your faction earns by deeds, by playing as that faction plays. Research buys everything else. An Oath needs only its road's Opening there, and one Oath still closes the far half of your other three roads. You choose an Oath-track step as you choose research, and both go on side by side; when the number covers the step's price it is taken, and the next step of your road becomes the one you save toward."
+		"text": "A new-game setting, off unless you pick it. It plays the deep research trees with one change: the Oath, the Becoming and the Height of a road are not bought with research. They are paid in a second number your faction earns by deeds, by playing as that faction plays. Research buys everything else. An Oath needs only its road's Opening there, and one Oath still closes the far half of your other three roads. You choose an Oath-track step as you choose research, one of each in the same turn if you like, and both go on side by side; when the number covers the step's price it is taken, and the next step of your road becomes the one you save toward."
 			+ " Each faction's number, its deeds and its prices have their own page (Deeds and sources). A faction without such a number yet buys its whole deep tree with research in the same game.",
 	},
 	"research": {
@@ -1270,7 +1270,7 @@ const ENTRIES := {
 	},
 	"research_order": {
 		"title": "Research orders",
-		"text": "A research order makes one node of your path your research target. It is checked in the orders phase, after sacrifices, and is legal when the node is on your path, not researched yet, not closed by an Oath you swore, and all its prerequisites were researched by the start of the turn. The target stays from turn to turn until the node is done or you change it, so most turns need no research order. Only one counts per turn: choosing another replaces it. Changing the target moves nothing: the pool simply saves toward the new node. Your target is yours alone; the other player never sees it. You can also line nodes up behind the target (Queue, in the research panel): a node may wait behind its own prerequisite, and you can move it sooner or later or take it out. The queue is yours alone too.",
+		"text": "A research order makes one node of your path your research target. It is checked in the orders phase, after sacrifices, and is legal when the node is on your path, not researched yet, not closed by an Oath you swore, and all its prerequisites were researched by the start of the turn. The target stays from turn to turn until the node is done or you change it, so most turns need no research order. Only one counts per turn: choosing another replaces it (with Research: Two tracks, one for research and one for the Oath, each replacing its own kind). Changing the target moves nothing: the pool simply saves toward the new node. Your target is yours alone; the other player never sees it. You can also line nodes up behind the target (Queue, in the research panel): a node may wait behind its own prerequisite, and you can move it sooner or later or take it out. The queue is yours alone too.",
 	},
 	"research_phase": {
 		"title": "The research phase",

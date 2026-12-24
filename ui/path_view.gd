@@ -45,7 +45,11 @@ const FORK_GLYPHS := {"gilt": "a gilt sun ring", "iron": "riveted iron", "moss":
 ## when neither is queued. Only for the faction's own screens (it reads the private target).
 static func view_state(state: GameState, fid: String, orders: Array = []) -> GameState:
 	var view := RulerRules.state_after_orders(state, fid, orders)
-	var queued := AscensionRules.queued_research(orders)
+	var oath := AscensionRules.queued_oath(orders, state, fid)
+	if oath != null and view.find_faction(fid).oath_target != oath.node_id and AscensionRules.check_research(view, fid, oath.node_id).is_empty():
+		view = state.deep_copy([]) if view == state else view
+		AscensionRules.set_target(view, fid, oath.node_id)
+	var queued := AscensionRules.queued_research(orders, state, fid)
 	if queued == null or AscensionRules.research_target(view, fid) == queued.node_id:
 		return view
 	if not AscensionRules.check_research(view, fid, queued.node_id).is_empty():
@@ -122,7 +126,7 @@ static func _card(state: GameState, fid: String, nid: String, orders: Array = []
 	var out := {"node": nid, "name": name, "kind": AscensionRules.node_kind(nid), "kind_name": AscensionRules.kind_name(nid),
 		"cost": cost, "branch": side, "state": "", "state_line": "", "reason": "", "effect": String(n.get("text", "")),
 		"detail": "", "eta": 0, "done_turn": 0, "number_text": "", "breakdown": {}, "codex": String(n.get("codex", "path_node")),
-		"can_research": false, "is_oath": AscensionRules.is_oath(nid), "queued": own and queued_node(orders) == nid,
+		"can_research": false, "is_oath": AscensionRules.is_oath(nid), "queued": own and orders.any(func(o): return o is ResearchOrder and o.node_id == nid),
 		"colour": String(AscensionRules.branch_data(side).get("colour", ""))}
 	var st := AscensionRules.node_state(view, fid, nid)
 	var done_turn := AscensionRules.researched_turn(view, fid, nid)
@@ -338,15 +342,6 @@ static func sidebar(state: GameState, fid: String, orders: Array = [], own: bool
 	out.carried = String(fc.target) if auto else ""
 	if not String(out.target).is_empty() and bool(fc.get("ok", false)):
 		out.target_glance = "Never at this pace" if int(fc.eta) < 0 else ("Done this turn" if int(fc.eta) == 1 else "Done turn %d, in %d turns" % [int(fc.done_turn), int(fc.eta)])
-	if DeepResearch.paid_by_deeds(state, fid, String(out.target)):
-		# players, round 4 (Crown, two tracks): "Oath of the Writ: 0 of 40, done turn 8" over "Fealty: 3 of 13". It is never paid in research.
-		var coin := DeepResearch.renown_name(fid)
-		out.cost = DeepResearch.mark(view, fid, String(out.target))
-		out.pool = DeepResearch.level(view, fid)
-		out.target_glance = "Paid in %s, not research" % coin
-		out.target_text = "%s is taken the turn you hold %d %s, which your deeds earn. Your research goes on beside it." % [String(out.target_name), int(out.cost), coin]
-		out.progress = {"title": String(out.target_name), "description": "", "lines": [{"label": "%s you hold" % coin, "value": int(out.pool), "note": ""}],
-			"total_label": "%s it takes" % coin, "total": int(out.cost), "codex": "oath_track"}
 	if auto:
 		out.target_text = "You have not picked anything, so when you end the turn your research carries on by itself with %s, next along the line you researched last (the top bar's \"auto\"). %s To change it, press Research this on another card." % [
 			String(fc.name), out.target_text]

@@ -36,11 +36,11 @@ func test_an_oath_paid_in_deeds_is_never_counted_in_research() -> void:
 	var oath := String(road.nodes.filter(func(n): return String(n.step) == DeepPathData.OATH)[0].id)
 	s = AscensionRules.with_nodes(s, CROWN, [String(road.nodes[0].id)])
 	s.find_faction(CROWN).renown = 3
-	var side := PathView.sidebar(s, CROWN, [ResearchOrder.new(oath)])
-	assert_eq(String(side.target), oath, "fixture: the Oath is chosen")
-	assert_eq(int(side.pool), 3, "what it counts is what the deeds earned")
-	assert_eq(int(side.cost), DeepResearch.mark(s, CROWN, oath))
-	assert_false(String(side.target_glance).contains("turn"), String(side.target_glance))
+	var orders := [ResearchOrder.new(oath)]
+	assert_ne(String(PathView.sidebar(s, CROWN, orders).target), oath, "it is no research")
+	var col := DeepResearch.oath_column(PathView.view_state(s, CROWN, orders), CROWN)
+	assert_eq(int(col.held), 3, "what it counts is what the deeds earned")
+	assert_true(col.steps.any(func(st): return String(st.state) == "chosen" or String(st.state) == "ready"), "and it is the one chosen: %s" % str(col.steps))
 
 
 ## The Crown: every spell read "Closed for the rest of the game" and, under it, "research that"; and "Needs any 0 ordinary nodes".
@@ -142,3 +142,45 @@ func test_the_end_screen_knows_an_oath_of_the_roads() -> void:
 	var line: Dictionary = PathView.victory_lines(s).filter(func(l): return l.faction == CROWN)[0]
 	assert_false(String(line.full).contains("Swore no Oath"), String(line.full))
 	assert_eq(String(line.full).count("(turn"), ids.size(), "each step once: %s" % line.full)
+
+
+## The Crown: "clicking Research on Dawn Chapels un-chose the Oath". The Oath is paid in deeds, the research in points: one order of each a turn,
+## each replacing only its own kind, through the order book, the resolver and a replay.
+func test_two_tracks_take_an_oath_and_a_research_in_one_turn() -> void:
+	var s := _tracks()
+	var road: Dictionary = DeepResearch.tree(CROWN).roads[0]
+	var oath := String(road.nodes.filter(func(n): return String(n.step) == DeepPathData.OATH)[0].id)
+	var other := String(DeepResearch.tree(CROWN).roads[1].nodes[0].id)
+	var third := String(DeepResearch.tree(CROWN).roads[2].nodes[0].id)
+	s = AscensionRules.with_nodes(s, CROWN, [String(road.nodes[0].id)])
+	var g := GameSession.new(s, [CROWN, "beasts"], 21)
+	assert_eq(g.queue_research(oath), "")
+	assert_eq(g.queue_research(other), "")
+	var nodes := func() -> Array: return g.current_orders().filter(func(o): return o is ResearchOrder).map(func(o): return o.node_id)
+	assert_eq(nodes.call(), [oath, other], "both stand")
+	assert_eq(g.queue_research(third), "")
+	assert_eq(nodes.call(), [oath, third], "a research replaces a research, not the Oath")
+	var side := PathView.sidebar(g.state_for(CROWN), CROWN, g.current_orders())
+	assert_eq(String(side.target), third, "the panel's research is the research")
+	assert_eq(DeepResearch.oath_column(PathView.view_state(g.state_for(CROWN), CROWN, g.current_orders()), CROWN).steps.filter(func(st): return String(st.state) == "chosen" or String(st.state) == "ready").size(), 1,
+		"and the Oath is chosen beside it")
+	assert_eq(g.end_turn(), "")
+	assert_eq(g.begin_turn(), "")
+	assert_eq(g.end_turn(), "")
+	var f := g._state.find_faction(CROWN)
+	assert_eq(f.oath_target, oath, "the turn kept the Oath")
+	assert_true(f.research_target == third or AscensionRules.has_node(g._state, CROWN, third), "and the research")
+	assert_false(g.turn_report().get("events", []).any(func(e): return String(e.type) == "order_rejected"), "nothing refused")
+	var again := GameSession.replay(JSON.parse_string(JSON.stringify(g.record())))
+	assert_eq(again.errors, [], "it replays")
+	assert_eq(JSON.stringify(again.state.to_dict()), JSON.stringify(g._state.to_dict()), "to the same game")
+
+
+func test_only_an_oath_chosen_leaves_the_research_to_carry_on() -> void:
+	var s := _tracks()
+	var road: Dictionary = DeepResearch.tree(CROWN).roads[0]
+	s = AscensionRules.with_nodes(s, CROWN, [String(road.nodes[0].id)])
+	var g := GameSession.new(s, [CROWN, "beasts"], 21)
+	var before := g.carried_research()
+	assert_eq(g.queue_research(String(road.nodes[3].id)), "")
+	assert_eq(g.carried_research(), before, "the chip's \"auto\" is what it was")

@@ -374,7 +374,7 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 		"province_ids": [province_id], "state": state}
 	if levy != null:
 		ctx.defender = levy.owner
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	if levy != null:
 		odds["levy"] = levy.units.size()
@@ -442,7 +442,7 @@ static func _border_fight(state: GameState, faction_id: String, army_ids: Array,
 	var ends := [from_id, to_id]
 	ends.sort()
 	var ctx := {"kind": "border", "defender": "", "province": null, "province_ids": ends, "state": state}
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["border"] = true
 	return odds
@@ -579,7 +579,7 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	if walls_up and p.owner == faction_id:
 		ctx["siege"] = SiegeRules.siege_block(state, p, SiegeRules.OPEN, "relief_sally" if garrison_out else "empty", fids,
 			inside if garrison_out else [])
-	var odds := AutoBattleResolver.estimate(sides, ctx, faction_id, samples)
+	var odds := _estimate(sides, ctx, faction_id, samples)
 	odds["ok"] = true
 	odds["safe"] = false
 	odds["arrivals"] = ids
@@ -1061,7 +1061,7 @@ static func research(state: GameState, faction_id: String, orders: Array = [], n
 	out.pool = pool
 	var target := node_id
 	if target.is_empty():
-		var queued := AscensionRules.queued_research(orders)
+		var queued := AscensionRules.queued_research(orders, view, faction_id)
 		if queued != null and AscensionRules.check_research(view, faction_id, queued.node_id).is_empty():
 			target = queued.node_id
 		else:
@@ -1588,7 +1588,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
 	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
 	AutoBattleResolver.add_cost(out, costs)
-	AutoBattleResolver.mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner))
+	mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner))
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
@@ -1935,11 +1935,33 @@ static func loss_risky(odds: Dictionary) -> bool:
 # read the same everywhere: "likely loss · won 3 of 24 test battles", and under fog, only when it changes the verdict, "if they
 # have as many as 20: likely loss · won 0 of 24 test battles".
 
+## The one place that marks what a forecast could not know. Players, round 3: "likely win 22/24" lost all 23, and "~2 of 31 fall" cost 12: the
+## enemy had fought with mandates fog had hidden, and nothing in the headline said they weren't counted. When fog hides every mandate of a
+## rival with a ruler, `odds` carries "unseen": true (and its cost "hidden": true), and every headline says so (verdict,
+## fell_count). Words only: the test battles are as they were.
+static func mark_hidden_build(odds: Dictionary, state: GameState, factions: Array) -> void:
+	if state == null or not state.fog or not state.is_view:
+		return
+	for fid in factions:
+		var f := state.find_faction(String(fid))
+		if f != null and f.id != state.view_of and f.has_ruler() and f.mandates.is_empty():
+			odds["unseen"] = true
+			if odds.has("cost"):
+				odds.cost["hidden"] = true
+
+
+## AutoBattleResolver.estimate for a forecast, marked with what the viewer could not know. The battle code itself never reads fog.
+static func _estimate(sides: Array, ctx: Dictionary, perspective: String, samples: int) -> Dictionary:
+	var odds := AutoBattleResolver.estimate(sides, ctx, perspective, samples)
+	mark_hidden_build(odds, ctx.get("state"), sides.map(func(x): return String(x.faction)))
+	return odds
+
+
 const UNSEEN := "mandates unseen"
 
 
 ## The verdict every headline starts with: "likely win", or "likely win, mandates unseen" when the enemy's are hidden and so not counted
-## (AutoBattleResolver.mark_hidden_build). A likely loss is one with or without them.
+## (mark_hidden_build). A likely loss is one with or without them.
 static func verdict(odds: Dictionary) -> String:
 	var label := String(odds.get("label", ""))
 	return "%s, %s" % [label, UNSEEN] if bool(odds.get("unseen", false)) and not label.is_empty() and label != "likely loss" else label

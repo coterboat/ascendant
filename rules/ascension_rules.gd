@@ -636,10 +636,20 @@ static func road_need(state: GameState, faction_id: String, side: String) -> Dic
 	return {"need": need, "lines": lines, "parts": parts}
 
 
-## The first ResearchOrder in `orders`, or null.
-static func queued_research(orders: Array) -> ResearchOrder:
+## The first ResearchOrder in `orders`, or null. With `state` and `faction_id`, the one that spends research: in a game of two tracks an
+## Oath step is paid in deeds and has an order of its own beside it (queued_oath).
+static func queued_research(orders: Array, state: GameState = null, faction_id: String = "") -> ResearchOrder:
 	for o in orders:
-		if o is ResearchOrder:
+		if o is ResearchOrder and (state == null or not DeepResearch.paid_by_deeds(state, faction_id, o.node_id)):
+			return o
+	return null
+
+
+## Two tracks: the order that chooses the Oath step `faction_id`'s deeds go to, or null. Players, round 4 (Crown): a research chosen in the
+## same turn threw the Oath out, though the two are paid in different things and go on side by side.
+static func queued_oath(orders: Array, state: GameState, faction_id: String) -> ResearchOrder:
+	for o in orders:
+		if o is ResearchOrder and DeepResearch.paid_by_deeds(state, faction_id, o.node_id):
 			return o
 	return null
 
@@ -777,7 +787,7 @@ static func plan(state: GameState, faction_id: String, orders: Array = []) -> Ar
 		return []
 	var target := f.research_target
 	var queue := f.research_queue.duplicate()
-	var o := queued_research(orders)
+	var o := queued_research(orders, state, faction_id)
 	if o != null and check_research_order(state, faction_id, o).is_empty():
 		target = o.node_id
 		queue = o.queue.duplicate() if o.sets_queue else queue
@@ -1677,7 +1687,7 @@ static func after_research(state: GameState, faction_id: String, orders: Array =
 	if f == null:
 		return state
 	var target := f.research_target
-	var queued := queued_research(orders)
+	var queued := queued_research(orders, state, faction_id)
 	if queued != null and check_research(state, faction_id, queued.node_id).is_empty():
 		target = queued.node_id
 	if target.is_empty() or node_kind(target) != PathData.TRANSFORMATION or not check_research(state, faction_id, target).is_empty():

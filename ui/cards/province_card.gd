@@ -88,6 +88,9 @@ func _add_header(p: Province) -> void:
 		flat.set_content_margin_all(8)
 		header.add_theme_stylebox_override("panel", flat)
 	add_child(header)
+	# While recruiting, the rows have its room ("Recruit at Crownkeep" says where): at 125% it left a row and a half of units in sight (players,
+	# round 3). Left out, not scrolled past: a scroll two slow frames later slid the rows from under the click (round 5, two of three).
+	header.visible = map.cards == null or not map.cards.section_open("recruit")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	header.add_child(row)
