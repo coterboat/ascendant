@@ -19,6 +19,7 @@ const FIELDS := ["row", "flame", "place", "from", "to", "who", "Who", "factions"
 	# an event's own numbers (the fog's safe ones and the resolver's)
 	"income", "gold", "gold_before", "gold_after", "cost", "gained", "walls", "walls_before", "walls_max", "turn_of_siege", "battle_turn",
 	"recruit_from", "successor_turn", "successor_power", "kept_power", "until_turn", "budget", "mandate_name", "ruler_name",
+	"prize",  # a landmark's or prize's own name (players, round 4)
 	"battle_when"]  # #279: a breach's battle turn in the reader's words
 
 

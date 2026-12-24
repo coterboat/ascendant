@@ -1404,7 +1404,7 @@ func _result_sentence() -> String:
 		return BattleWhy.result_sentence(_log)  # #265: who left the field and when, every side by name
 	for line in _report.get("lines", []):
 		if String(line).begins_with("Result: "):
-			return String(line).trim_prefix("Result: ")
+			return BattleReportViewer.by_name(String(line).trim_prefix("Result: "), _report)
 	var end_i := BattleLog.find_event(_log, "end")
 	if end_i < 0:
 		return "The playback stops here: this battle's log was cut short."

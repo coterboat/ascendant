@@ -54,11 +54,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
 | 4 | Clans | none | won on turn 8 |
+| 4 | Candlewake | none | won on turn 15, by Ascension |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in ten finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in eleven finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -233,6 +234,7 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | player | ended | in their own words |
 |---|---|---|
 | the Clans | won on turn 8, stormed Crownkeep | "Very clear. The last battle felt earned. The war less so, because free provinces had decided it by about turn 4." Best moment: "won 0 of 24" becoming "24/24" after "Bring the other army". Casters: "She never fought." Upkeep: "almost invisible". |
+| the Candlewake | won on turn 15 by Ascension | "Clear and earned, but safe": the countdown was "always visible", "flat in the middle", tense on the last turn. "I could start on turn 7": that build is from before the Noonmarks sleep until turn 20. Worst: turn 9, all 13 lost at "likely win 24/24" (`r4_candle_24_of_24.jpg`, `r4_candle_all_13_lost.jpg`). |
 
 **Faults fixed so far** (tests in `tests/test_players_round4.gd`)
 
@@ -249,3 +251,6 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | "Rough strength: 76" unchanged over half-empty bars | Clans | "76 when healed" |
 | "next turn 135" where the numbers give 136 | Clans | "(1 more for upkeep)" |
 | the battle's Why tab dark on dark; an empty strip on the card of an army with its march | Clans | the tab's own ink; no strip |
+| **one army: "Likely loss 1/24 if the Clans' ~3 come too"; a second joined it, and it read "likely win 24/24"; all 13 fell** | Candlewake | replayed from the save: with the neighbours the rounded count still won (20 of 24), so nothing was said; against what was there, 0 of 24. The neighbours are now tested at the most that was glimpsed too, and the card and the Plan lead with it |
+| "the enemy broke and fled", read by the one who broke (`r4_candle_enemy_broke.jpg`) | Candlewake | the loser by name |
+| "a Noonmark you hold" of one not held | Candlewake | the ending lane had already changed it |

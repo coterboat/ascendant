@@ -617,7 +617,8 @@ static func arrivals_text(state: GameState, faction_id: String, to_id: String, o
 	if bool(odds.get("garrison_out", false)):
 		text += " If they all came, your arriving army and the garrison would fight them together: %s." % odds_text(odds)
 	else:
-		text += " If they all came, you would fight them there: %s." % odds_text(odds)
+		text += " If they all came%s, you would fight them there: %s." % [
+			"" if int(odds.get("top_count", 0)) <= 0 else ", and were the most you glimpsed (%d with those already there)" % int(odds.top_count), odds_text(odds)]
 	if loss_risky(odds):
 		text += " " + LOSS_WARNING
 	if is_fog_view(state):

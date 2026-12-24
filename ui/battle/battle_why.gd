@@ -275,6 +275,8 @@ func _now(p: int, n: int, state: Dictionary, info: Dictionary, totals: Array, fe
 			return "Battle over after %d %s: %s won (%s)." % [rounds, "round" if rounds == 1 else "rounds", _side_name(int(e.winner)), how_it_ended(_log)]
 		var how: String = {"rout": "the enemy broke", "destroyed": "no enemy was left standing",
 			"round_cap": "the last round ended with both sides standing", "mutual": "both sides broke, and it kept the field"}.get(String(e.how), "")
+		if String(e.how) == "rout" and _log.sides.size() == 2:
+			how = "%s broke" % _side_name(1 - int(e.winner))  # "the enemy broke", said to the one who broke (players, round 4)
 		return "Battle over after %d %s: %s won (%s)." % [rounds, "round" if rounds == 1 else "rounds", _side_name(int(e.winner)), how]
 	if n <= 0:
 		var parts := []

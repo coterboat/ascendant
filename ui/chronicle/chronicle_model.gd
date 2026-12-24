@@ -641,10 +641,10 @@ static func fields_of(e: Dictionary, row_text: String, ctx: Dictionary) -> Dicti
 	f["row"] = row_text
 	if not provinces.is_empty():
 		f["place"] = _province_name(state, String(provinces[0]))
-	if String(e.get("type", "")) == "prize_taken":  # by its own name: "took the Noonmark at Stonegate" was the Barrowfield (players, round 4)
-		f["prize"] = String(e.get("numbers", {}).get("name", "the prize"))
 		f["from"] = _province_name(state, String(provinces[0]))
 		f["to"] = _province_name(state, String(provinces.back()))
+	if type == "prize_taken":  # by its own name: "took the Noonmark at Stonegate" was the Barrowfield (players, round 4)
+		f["prize"] = String(numbers.get("name", "the prize"))
 	if not factions.is_empty():
 		f["who"] = _short(state, String(factions[0]))
 		f["Who"] = _cap(String(f.who))

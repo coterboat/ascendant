@@ -344,6 +344,8 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
+	if int(reach.get("top_count", 0)) > 0:  # lost only at the most that was glimpsed, those standing there counted too
+		return "if %s neighbours, up to %d in all," % [who, int(reach.top_count)] + COME_TOO + Forecast.tally(reach)
 	return "if %s ~%d" % [who, n] + COME_TOO + Forecast.tally(reach)
 
 

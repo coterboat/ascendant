@@ -707,6 +707,22 @@ func arrival_odds(army_id: String, to: String) -> Dictionary:
 	var odds := Forecast.arrival_odds(view, faction_id, ids, to)
 	if not bool(odds.get("ok", false)) or (not bool(odds.get("safe", false)) and not odds.has("label")):
 		odds = {}
+	# Players, round 4 (Candlewake, t9): two armies marched on "likely win 24/24" and all 13 fell. With the neighbours the shown numbers still
+	# won (20 of 24), so nothing was said; at the most that was glimpsed they lost. That is tested too, and when it turns the verdict it is the
+	# one shown, with its count ("top_count").
+	if not odds.is_empty() and Forecast.is_fog_view(view) and not Forecast.loss_risky(odds):
+		var most := view
+		for pid in [to] + Forecast.arrivals(view, faction_id, to).map(func(a): return a.location):
+			most = Forecast.top_of_range(most, faction_id, String(pid))
+		var top := Forecast.arrival_odds(most, faction_id, ids, to)
+		if bool(top.get("ok", false)) and top.has("label") and Forecast.loss_risky(top):
+			var n := 0
+			for a in Forecast.arrivals(most, faction_id, to):
+				n += Forecast.fighters_of(a)
+			for a in most.armies:
+				n += Forecast.fighters_of(a) if a.location == to and a.owner != faction_id and String(a.seen.get("level", "")) != FogData.MEMORY else 0
+			top["top_count"] = n
+			odds = top
 	_odds_cache[key] = odds
 	return odds
 
