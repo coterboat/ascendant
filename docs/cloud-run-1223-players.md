@@ -34,8 +34,9 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 1 | Candlewake | turn 1, whole army and ruler, at "likely win 23/24" | lost on turn 7 |
 | 1 | Clans | none | won on turn 13 |
 | 1 | Crown | none in the player's notes | won on turn 18 |
+| 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-One lost battle in three games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in four finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -98,7 +99,11 @@ passed there, the Codex list's ink, was rewritten.)
 
 ### Round 2: a game of three, medium generated land, Neutrals: Varied, on 40fece0
 
-(The three games are still being played; how they ended goes here.)
+| player | ended | in their own words |
+|---|---|---|
+| the Candlewake | capital stormed on turn 18, the Clans won by land on turn 19 | "The loss was earned: I threw away 16 fighters on turn 9." Best moment: "a sally shown as 2/24 became 23/24 once I ticked my ruler." "It dragged through too many panels and clicks per turn." Would not release it with: forecasts that mislead; wax over words; the abrupt ending. |
+
+(The Clans' and the Crown's games are still being played.)
 
 **Faults fixed so far** (tests in `tests/test_players_round2.gd`)
 
@@ -119,10 +124,13 @@ passed there, the Codex list's ink, was rewritten.)
 | the build screen said 14 gold a turn and the game paid 12 | all three | the neighbours' tolls are counted |
 | "1 fang_sworn" in the repeat button; price rises unexplained | Clans, Crown | names, and the heading says why |
 | "BIG": the siege notice said "If you sally out: likely loss, 2 of 24" and left the ruler out without a word; with him it was 23 of 24. "I'd nearly sat there until dead." | Candlewake | both lines: without your ruler, and with |
+| "close 15/24" on hover, "likely win" once clicked: the hover left out the ruler who rides with the army he leads | a first-game lane player | every forecast before the click counts him |
+| a glimpsed army's hover "560 px high over the Armies panel and End turn" | Crown | who, about how many, and that a click tells the rest |
 | the Standings panel: cream words on parchment | Clans | dark again |
 | "Bring the other 2" pressed twice: "Cancel order" had taken its place, and the second press took the ruler's march back | Candlewake | Cancel order stands above it always; the spot it leaves is empty |
 | a hover about walls as tall as the map | Crown | the walls, the bonus and the repair; the rule is its Codex page |
 | the ruler's plate over the next province, with nothing to tie it | Crown | a plate beside its army gets its line sooner |
+| the end named a winner by land and not that the player's own capital had fallen | Candlewake | "You were out on turn 18." under the headline |
 | the storm banner's last letters under its own frame | Crown | wide enough |
 | "Siege ordered: no battle", "It fights this turn" and "Storm at end of turn" on one screen, and the sentence cut at "tick..." | Clans | "Siege ordered at X: no battle. Tick Storm now to fight." and "It marches this turn" |
 | "likely win · likely l": the bad half cut off in the Armies panel | Crown | the bad half first: "likely loss if rivals come, else likely win" |

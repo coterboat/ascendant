@@ -270,3 +270,34 @@ func test_the_end_screen_says_when_you_fell() -> void:
 	s.find_faction(WAKE).out_turn = 18
 	assert_eq(VictoryScreen.your_fall(seats, computers, s), " You were out on turn 18.")
 	assert_eq(VictoryScreen.your_fall(seats, {CROWN: "normal"}, s), "", "two people at the table: neither is \"you\"")
+
+
+## "Close 15/24" on hover, "likely win" once clicked: the ruler rides with the army it leads, and the hover fought without it.
+func test_the_forecast_before_the_click_is_the_one_after_it() -> void:
+	const Kit := preload("res://tests/siege_fixtures.gd")
+	var s := GameState.create(7, [CROWN, CLANS], {"rulers": true, "officers": true})
+	var ruler := RulerRules.ruler_army(s, CROWN)
+	for a in s.armies.filter(func(x): return x.owner == CROWN and x.id != ruler.id):
+		a.commander = null  # so the ruler leads the first of them
+	var led: Army = null
+	for a in s.armies:
+		if a.owner == CROWN and OfficerRules.leading_ruler(s, a) != null and a.id != ruler.id:
+			led = a
+	assert_true(led != null, "fixture: the ruler leads an army")
+	s.armies.append(Kit.army(s, ["beasts-40", CLANS, "westwatch", Kit.units("tuskers", 5)]))
+	var c := OrdersController.new(s, CROWN)
+	assert_eq(c.rider(led.id, "westwatch"), ruler.id)
+	var before: Dictionary = c.march_odds(led.id, "westwatch")
+	assert_eq(c.queue_move(led.id, "westwatch"), "")
+	assert_eq(c.ruler_rode, ruler.id, "fixture: he rides")
+	assert_eq(c.rider(led.id, "westwatch"), "", "ordered: his march is his own order now")
+	var after: Dictionary = c.march_odds(led.id, "westwatch")
+	assert_eq([before.odds.wins, before.odds.label, before.ruler], [after.odds.wins, after.odds.label, after.ruler], "hover and click agree")
+	assert_true(bool(before.ruler), "and the hover says a ruler fights")
+
+
+func test_a_bad_turns_headline_stays_short() -> void:
+	assert_eq(GameScreen.joined_title("Province lost", "Research goes on"), "Province lost · Research goes on")
+	var long := GameScreen.joined_title("Province lost", "War horn: the Crown's armies ≈11 can reach your ruler at Blackwood; yours there 8")
+	assert_eq(long, "Province lost · and more below")
+	assert_eq(GameScreen.joined_title(long, "The Crown can reach Fangridge in 3 turns"), long, "said once")

@@ -185,7 +185,7 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 static func _fort(orders: OrdersController, view: GameState, dest: Province, army_id: String, kind: String, arrive: String, full: String) -> Dictionary:
 	var viewer := orders.faction_id
 	var level := SiegeRules.level_name(dest.fort_level)
-	var with_move: Array = orders.orders() + [orders.move_order_for(army_id, dest.id)]
+	var with_move: Array = orders.orders() + orders.click_moves(army_id, dest.id)
 	var lines := []
 	var icon := "siege"
 	match kind:

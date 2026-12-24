@@ -835,7 +835,7 @@ class _Plate extends VBoxContainer:
 ## was), else Province's.
 func plate_tooltip(pid: String) -> String:
 	var lens_tip := lens_tooltip(pid)
-	var own := without_marks(province_tooltip(pid, plate_codex(pid)))  # players, round 2: "Player 2's province: Cobalt wash" reads as a legend
+	var own := province_tooltip(pid, plate_codex(pid))
 	return own if lens_tip.is_empty() else "%s\n\n%s" % [lens_tip, own]
 
 
@@ -1993,10 +1993,9 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 	var region = map.regions.get(pid)
 	if p == null or region == null:
 		return ""
-	var seats: Array = map.seat_order()
-	var seat: int = UiPalette.seat_index(st, p.owner, seats)
-	var marks := "Neutral: no colour wash." if seat < 0 else "Player %d's province: %s wash and inner border, %s emblem on its armies' plates." % [
-		seat + 1, UiPalette.seat_color_name(seat), SeatEmblem.shape_of(seat)]
+	# Whose it is stands on the first line; players, round 2 (Clans, t13): "Player 2's province: Cobalt wash and inner border, square emblem
+	# on its armies' plates" read as a legend for artists. The "?" legend keeps how the board draws an owner.
+	var marks := ""
 	if p.is_capital:
 		marks += " Capital (the crown, and the fortress whose yard musters its armies)."
 	elif p.has_fort:
@@ -2015,7 +2014,9 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 	var sight_words := Vision.words(String(board.vision_levels.get(pid, ""))) ## M5-3: how the ground shows its sight level
 	if not sight_words.is_empty():
 		drawn.append(sight_words)
-	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn)))
+	drawn = drawn.map(func(d): return String(d).strip_edges()).filter(func(d): return not d.is_empty())
+	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn))) if not drawn.is_empty() \
+		else text.replace("\n\n" + region.marks_paragraph(), "")
 	text = text.replace("dashed gilt ring", "dashed gilt band").replace(region.click_hint_line(), TooltipText.wrap_text(region.click_hint_line().replace("\n", " ").replace(
 		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there." if CardBase.first_game() else "").strip_edges()))
 	return CodexLink.with_link(text, link_key if not link_key.is_empty() else TooltipText.codex_for("province"))
@@ -2043,6 +2044,17 @@ func legend_text() -> String:
 	var st: GameState = board.map.state if board != null and board.map != null else null
 	return LEGEND % [Models.block_rule_text(), (SIEGE_LEGEND if st != null and st.sieges else "") \
 		+ (INDEPENDENTS_LEGEND if st != null and st.independents else "") + Vision.legend_lines(st) + EnchantDecals.legend_lines(st)] ## M5-9: magic's lines
+
+
+## The hover of an army's figures. A rival you only glimpse or remember: who and about how many, and that a click tells the rest. Players,
+## round 2 (Crown, t12): "opens a tooltip 560 px high over the Armies panel and End turn".
+func army_brief(aid: String) -> String:
+	var full := army_tooltip(aid)
+	var a: Army = board.map.state.find_army(aid)
+	if a == null or not Vision.is_stand_in(a):
+		return full
+	var parts := full.split("\n\n")
+	return "\n\n".join([parts[0], "Click it: what is known of it, on its card."] + ([parts[-1]] if parts.size() > 1 and parts[-1].begins_with("Codex: ") else []))
 
 
 ## An army's tooltip: its 2D badge's own (its units' breakdown or the ruler's summary, whose it is, a

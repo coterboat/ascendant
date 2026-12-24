@@ -1596,7 +1596,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if not aid.is_empty():
 		var there: Army = map.board_army(aid)
 		var marching := march_tip(there.location) if there != null else ""
-		return marching if not marching.is_empty() else overlay.army_tooltip(aid)
+		return marching if not marching.is_empty() else overlay.army_brief(aid)
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""

@@ -1258,12 +1258,25 @@ func _add_notice(title: String, text: String) -> void:
 		_notice_offer = ""
 	if notice_panel.visible and not _fog_hint_up and not _primer_up and not notice_label.text.is_empty():
 		var horn := not notice_title.tooltip_text.is_empty()  # the war horn's notice, stacked on: its headline keeps its hover
-		show_notice("%s · %s" % [notice_title.text, title], "%s\n\n%s" % [notice_label.text, text])
+		show_notice(joined_title(notice_title.text, title), "%s\n\n%s" % [notice_label.text, text])
 		if horn:
 			_horn_plate()
 	else:
 		show_notice(title, text)
 	_mark_turn_notice()
+
+
+## Two notices in one: both headlines while they are short, else the first and that there is more. A bad turn's three made a headline of
+## six lines over a notice taller than the window (12-24, a fresh player of the first-game lane).
+const TITLE_MOST := 90
+const TITLE_MORE := " · and more below"
+
+
+static func joined_title(first: String, next: String) -> String:
+	if first.ends_with(TITLE_MORE):
+		return first
+	var both := "%s · %s" % [first, next]
+	return both if both.length() <= TITLE_MOST else first + TITLE_MORE
 
 
 ## The notice now up is the turn start's: its OK says the key that closes it, with a Chronicle that opened by itself.

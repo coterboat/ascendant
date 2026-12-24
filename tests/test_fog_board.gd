@@ -977,6 +977,7 @@ func test_the_legend_plates_and_tooltips_name_the_levels_and_the_age_of_a_ghost(
 						"glimpse":
 							assert_true(tip.contains("drawn from the estimate on the plate"), "%s: %s's tooltip says its blocks are an estimate" % [label, a.id])
 							assert_true(tip.contains("glimpse"), "%s: and that it is glimpsed" % label)
+							assert_true(b.overlay.army_brief(a.id).split("\n").size() <= 12, "%s: the figures' hover is short (players, round 2)" % label)
 						"memory":
 							assert_true(tip.contains("grey ghost") and tip.contains("ago") and tip.contains("a step every 2 turns"), "%s: %s's tooltip says how old the ghost is: %s" % [label, a.id, tip])
 	assert_true(tips_checked >= 100, "many tooltips were checked (%d)" % tips_checked)
