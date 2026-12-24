@@ -128,7 +128,7 @@ const OFFICERS_LINE := "Hired commanders"
 const NEUTRALS_DEFAULT := ""
 ## 12-23: caster commanders, unticked until they are benched.
 const CASTERS_DEFAULT := false
-const ASCENSION_LINE := "The Ascension: hold half the land, or finish your path, and from turn 14 your ruler may begin it at a Noonmark. Stand 6 turns there and you win. On a large map: turn 20, 8 turns."
+const ASCENSION_LINE := "The Ascension: hold half the land, or finish your path, and from turn 14 your ruler may begin it at a Noonmark. Stand 6 turns there and you win. On a map of more than 20 provinces: turn 20, 8 turns."
 const LAND_WIN_LINE := "Win by land: two thirds of the provinces, held at the end of two turns in a row, also wins"
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
