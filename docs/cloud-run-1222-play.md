@@ -237,6 +237,10 @@ full run without them queued, and its rows go to the ledger. To turn each off, b
 (the bench: `ASCENDANT_SORTIE=off`) for the sortie; `AIPlayer.sweep_bands = false` (the bench: `ASCENDANT_SWEEP=0`) for band gathering
 and leader-to-host together.
 
+| # | branch | head | conflicts | whole suite on the merge | what changes for a player |
+|---|---|---|---|---|---|
+| 8 | `claude/ascendant-players-1223`, its third and last hand-over | e7820c4a | none | 61e16242: **3107 passed, 0 failed**, 283 files; compile 795 / 0 | a relief of a besieged fort has one forecast (`rules/forecast.gd`: the garrison's siege forecast counts a relief already ordered): the Plan's sallies read "with the relief", and the fort panel counts every army ordered in; a sacrifice queued this turn is counted in the siege odds; the siege alert says "You, if they storm this turn: ..."; with a finished research path the reminder says so and points to Magic; the recruit hover says "Room for 3 more now" |
+
 ## HANDOFF (kept current)
 
 - **Head and suite:** 709022e8: **2961 passed, 0 failed in 274 files**, compile check 765 / 0. It adds the pace lane's c4b00987, the
