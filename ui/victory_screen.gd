@@ -468,7 +468,7 @@ static func _province_name(pid: String, state: GameState) -> String:
 
 
 ## The seat line of a game with a computer seat: "You beat the computer (Normal)." when the only person
-## won, "The computer (Normal) wins the game." when a computer seat did.
+## won, "You lost: the computer (Normal) wins the game." when a computer seat did.
 ## Three seats: one line of the order the factions fell in: "1. The Thornmane Clans, out on turn 9: the Candlewake took Fangridge."
 static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> String:
 	return "%d. The %s, out on turn %d: the %s took %s." % [n, _faction_name(String(o.get("faction", "")), state), int(o.get("turn", 0)),
@@ -476,6 +476,9 @@ static func fallen_line(n: int, o: Dictionary, state: GameState = null) -> Strin
 
 
 static func _computer_game_line(winner: String, seat: int, seats: Array, computer_seats: Dictionary) -> String:
+	var people := seats.filter(func(fid): return not computer_seats.has(fid))
+	if computer_seats.has(winner) and people.size() == 1:  # 12-23, a fresh player: "never 'you lost'"
+		return "You lost: the computer (%s) wins the game." % AISeat.level_name(String(computer_seats[winner]))
 	if computer_seats.has(winner):
 		return "Player %d, the computer (%s), wins the game." % [seat + 1, AISeat.level_name(String(computer_seats[winner]))]
 	var humans := seats.filter(func(fid): return not computer_seats.has(fid))

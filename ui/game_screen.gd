@@ -171,6 +171,7 @@ var battle_viewer: BattleReportViewer
 var battle_host: BattleHost  # M3-5: every battle playback
 var codex: CodexPanel
 var victory_screen: VictoryScreen
+var last_battle_button: Button  # 12-23: on the results screen, hidden when the last turn had no battle that can be watched
 var error_overlay: Control
 var error_title: Label
 var error_label: Label
@@ -703,12 +704,21 @@ func open_ruler_panel() -> void:
 	map.open_ruler_panel()
 
 
+## The battle of the game's last turn (BattleOfTheTurn), {} when there was none or it can't be watched.
+func _last_battle() -> Dictionary:
+	if session == null or not session.is_over():
+		return {}
+	var e: Dictionary = BattleOfTheTurn.pick(_report().get("events", []), viewer(), map.state).get("event", {})
+	return e if not e.is_empty() and BattleHost.watch_problem(e, true).is_empty() else {}
+
+
 ## The victory screen again (the Results button after "View the map").
 func show_results() -> void:
 	_bind()
 	_sync_chronicle()
 	victory_screen.siege_stats = chronicle.stats()  # M3c S-3: forts built, sieges won, storms
 	victory_screen.fog_lift = _fog_lift_data()  # M5-2: the fog lifts
+	last_battle_button.visible = not _last_battle().is_empty()
 	if session != null and victory_screen.show_for(session):
 		_raise(victory_screen)
 
@@ -2576,6 +2586,9 @@ func _build_overlays() -> void:
 	victory_screen.add_action("ViewMapButton", "View the map",
 		"Close this and look at the final map. Results (where End turn was) brings this back.").pressed.connect(
 			func(): victory_screen.visible = false)
+	last_battle_button = victory_screen.add_action("LastBattleButton", "Watch the last battle",
+		"Watch the battle that mattered most on the turn that ended the game. This screen comes back when it closes.")
+	last_battle_button.pressed.connect(func(): watch_battle(_last_battle()))
 	overlays.add_child(victory_screen)
 
 	report_overlay = _report_overlay()
@@ -3025,7 +3038,7 @@ func _play_on_board(faction_id: String) -> bool:
 	if int(_played_for.get(faction_id, 0)) == int(report.turn):
 		return false
 	_played_for[faction_id] = int(report.turn)
-	return _play_turn(report, true)
+	return _play_turn(report, not session.is_over())  # 12-23, a fresh player: the turn that ends the game always plays, whatever Settings skip
 
 
 ## Ticket 06 (12-17): round 6's player skipped the playback every turn and the game never learned it. After three skips running, one
