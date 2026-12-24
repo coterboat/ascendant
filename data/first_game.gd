@@ -216,7 +216,7 @@ const MENU := {"button": "First game", "tip": "A small map, one weak rival and a
 const HINTS := {
 	"over_command": {"title": "Too many for one leader", "text": "{army} has {units} units and its leader holds {command}. It fights with less heart until you split it or hire a better leader."},
 	"over_unled": {"title": "Nobody leads them", "text": "{army} has {units} units and no commander. Hire one at {place}, or it fights with less heart."},
-	"wounded": {"title": "Wounded", "text": "{army} is hurt. Without a march it mends: every turn in a fort of yours, every second turn on your open land."},
+	"wounded": {"title": "Wounded", "text": "{army} at {place} is hurt. The fallen are gone, but the wounded mend while it does not march: every turn in your fort, every second turn on your open land."},
 	"queue_empty": {"title": "Nobody chose what comes next", "text": "{node} is done and nothing was queued, so your scholars carry on by themselves. Open Research and line up two or three."},
 }
 

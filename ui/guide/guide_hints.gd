@@ -39,7 +39,7 @@ static func _names(id: String, facts: Dictionary) -> Dictionary:
 		"wounded":
 			var hurt := GuideScript.hurt_army(facts) if MendRules.on(state) else null
 			if hurt != null:
-				return {"army": TurnReportText.army_name(state, hurt.id)}
+				return {"army": TurnReportText.army_name(state, hurt.id), "place": state.find_province(hurt.location).name}
 		"queue_empty":
 			if AscensionRules.has_paths(state) and AscensionRules.research_queue(state, fid).is_empty():
 				for e in GuideScript._events(facts):
