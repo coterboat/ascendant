@@ -298,3 +298,41 @@ func test_one_sight_of_a_rivals_armies_is_one_row() -> void:
 	var said := box.find_children("*", "Button", true, false).filter(func(b): return String(b.text).contains("fighters of the")).size()
 	assert_true(said < shown.size(), "%d rows for %d armies in one sight" % [said, shown.size()])
 	map.free()
+
+
+## "likely win 23/24" on turn 1, and everything was gone: a likely win that can be lost says how often and what is staked.
+func test_a_likely_win_says_how_often_it_is_lost() -> void:
+	assert_eq(Forecast.loss_chance({"label": "likely win", "wins": 23, "samples": 24}), "1 in 24")
+	assert_eq(Forecast.loss_chance({"label": "likely win", "wins": 19, "samples": 24}), "1 in 5")
+	assert_eq(Forecast.loss_chance({"label": "likely win", "wins": 24, "samples": 24}), "", "never lost: nothing to say")
+	assert_eq(Forecast.loss_chance({}), "")
+	var found := 0
+	for n in range(1, 9):
+		var s := GameState.new(5)
+		s.armies.append(Fx.army(s, ["beasts-9", CLANS, "westwatch", Fx.units("tuskers", n)]))
+		var c := OrdersController.new(s, CROWN)
+		var odds: Dictionary = c.march_odds("kingdom-1", "westwatch").odds
+		if String(odds.get("label", "")) != "likely win" or Forecast.loss_chance(odds).is_empty():
+			continue
+		found += 1
+		var g := MoveGlance.build(c, "kingdom-1", "westwatch")
+		assert_true(g.lines.any(func(l): return String(l).begins_with("lose (%s): " % Forecast.loss_chance(odds))), "%s" % [g.lines])
+		assert_eq(c.queue_move("kingdom-1", "westwatch"), "")
+		assert_true(OrderGlance.line(c, 0).contains("%s loses it all" % Forecast.loss_chance(odds)), OrderGlance.line(c, 0))
+	assert_true(found > 0, "fixture: some garrison gives a likely win that can be lost")
+
+
+## "Storm now" and "Bring the other army" never share a spot: the usual click for one ordered the other.
+func test_bring_the_others_never_stands_where_storm_now_does() -> void:
+	var s := GameState.new(5)
+	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "crownkeep", Fx.units("spearmen", 3)]))
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CROWN)
+	map.select_army("kingdom-1")
+	assert_eq(map.queue_move("kingdom-1", "westwatch"), "")
+	var bring := map.cards.find_child("BringButton", true, false) as Button
+	assert_true(bring != null, "fixture: another army stands beside it")
+	if bring != null:
+		assert_true(bring.get_index() > 0, "the first spot of the slot is kept for Storm now")
+	map.free()

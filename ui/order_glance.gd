@@ -87,6 +87,8 @@ static func verdict(c: OrdersController, index: int) -> String:
 		var reach := c.arrival_odds(o.army_id, o.to)
 		if Forecast.loss_risky(reach) and reach.has("label") and String(reach.label) != label:
 			return "%s · %s if rivals come" % [label, String(reach.label)]
+		if label == "likely win" and not Forecast.loss_chance(march.odds).is_empty():
+			return "likely win, %s loses it all" % Forecast.loss_chance(march.odds)
 		return label
 	var info := c.move_odds(o.army_id, o.to)
 	if bool((info.get("odds", {}) as Dictionary).get("no_odds", false)):

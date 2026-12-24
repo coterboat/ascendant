@@ -129,14 +129,19 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 			reward = "lose: whole army lost"  # newcomer round 1: no retreats, said before the march (the win is in the "i")
 			if bool(march.ruler):
 				reward = "lose: army and ruler lost"  # newcomer round 2: the ruler fights in it (the cost is in the "i")
+		elif not Forecast.loss_chance(march.odds).is_empty():
+			# players, round 1: a likely win that can be lost says how often, and what is staked (the win's gold is in the "i")
+			reward = "lose (%s): %s" % [Forecast.loss_chance(march.odds), "army and ruler lost" if bool(march.ruler) else "the whole army"]
+			ground_text = ""
 		var lines := ["%s %s: fight %s" % [IF_YOU_MARCH, dest.name, who_text(view, to, enemies)], odds,
 			"%s · %s" % [ground_text, reward] if not ground_text.is_empty() else reward]
 		var codex := "battle_odds" if not odds.is_empty() else "move"
 		var breaks := Forecast.break_short(march.odds)
-		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds) and Forecast.loss_chance(march.odds).is_empty():
 			# Newcomer round 9 (t6): "likely win, won 21 of 24", and the army broke and was cut down to the last fighter. How often it broke
 			# in the test battles, and what that costs, in place of the win's reward (that is in the "i"); the "i" opens the rule.
 			lines[2] = breaks
+		if not breaks.is_empty() and not Forecast.loss_risky(march.odds):
 			codex = "battle_rounds"
 		var more := if_more_line(march.odds)
 		if not more.is_empty():

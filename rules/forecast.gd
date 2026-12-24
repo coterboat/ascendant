@@ -1843,6 +1843,16 @@ const INFO := "ⓘ"
 const LOSS_WARNING := "If you lose, every army of yours in the battle is destroyed, not only the fighters who fall: there are no retreats, and those who flee are cut down."
 
 
+## How often the test battles were lost, "1 in 5" ("" when none was, or there are no odds). Players, round 1: "likely win 23/24" on turn 1 lost
+## the whole army and the ruler, and the player read it as safe; whoever marches on a likely win is told what the other times cost.
+static func loss_chance(odds: Dictionary) -> String:
+	var n := int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))
+	var lost := n - int(odds.get("wins", n))
+	if lost <= 0 or not odds.has("label"):
+		return ""
+	return "1 in %d" % PortableMath.round_i(float(n) / float(lost)) if lost * 2 <= n else "%d in %d" % [lost, n]
+
+
 ## True when `odds` (a battle_odds-shaped result, or a fog view_odds one with its "top" figure) is a real battle that is not a likely win,
 ## so its forecast warns that losing destroys the whole army (LOSS_WARNING).
 static func loss_risky(odds: Dictionary) -> bool:

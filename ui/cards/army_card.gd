@@ -485,6 +485,14 @@ func _add_actions(a: Army, box: Control) -> void:
 			continue
 		_to_right_slot(storm_now_toggle(target), 0)
 	_add_bring_button(a)
+	if bring_button != null and not list.any(func(i): return not orders.storm_target(i).is_empty()) and choice != "storm":
+		# Players, round 1 (two of three, t11 and t18): "Storm now" stood exactly where "Bring the other army" had been on every march before, and
+		# the usual click ordered a storm at 0 of 24. The top spot is Storm now's, kept empty where there is none.
+		var kept := Control.new()
+		kept.name = "StormSpot"
+		kept.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kept.custom_minimum_size = Vector2(0, ceilf(bring_button.get_combined_minimum_size().y))
+		_to_right_slot(kept, 0)
 	# Cast a ritual: when a caster stands in the army (today's cast dialog).
 	cast_button = _cast_button(a)
 	if cast_button != null:
