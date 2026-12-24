@@ -112,6 +112,7 @@ second seat, whose colour is blue.
 
 ## Suite
 
-- Whole suite on cb959a6c (the last code on this branch; only this file and pictures after it): **2980 passed, 0 failed, 276 files**.
+- Whole suite on 800ce5a6 (the last code on this branch; only this file after it): **2981 passed, 0 failed, 276 files**.
+- The first hand-over, cb959a6c: 2980 passed, 0 failed, 276 files.
 - An earlier whole run, before round 3's fixes: 2976 passed, 3 failed, all three this lane's: the faction audit wanted the new files marked
   (two tests), and the title's button order (one).
