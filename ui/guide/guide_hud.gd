@@ -207,7 +207,7 @@ func _look() -> Dictionary:
 		return {}
 	var turn := s.turn_number()
 	if turn != _turn:
-		if _turn > 0 and game.map.board != null:
+		if _turn > 0 and game.map.board != null and game.map.board.prepared:
 			game.map.board.fit_whole()  # the playback leaves the camera on the last fight; the next thing to do may be off the screen
 		_turn = turn
 		_did = {}

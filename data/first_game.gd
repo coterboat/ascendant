@@ -47,7 +47,7 @@ const SCENARIOS := {
 			"beasts": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "fangridge", "armies": [
 				{"at": "ashmoor", "led": true, "units": ["tuskers", "tuskers", "fangthrowers", "war_bear"], "hurt": 0.4},
 				{"at": "briarfold", "led": false, "units": ["tuskers", "fangthrowers", "fangthrowers"]}]},
-			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "crossbowmen"]}]},
+			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "spearmen", "crossbowmen"]}]},
 		},
 		"forts": {"crownkeep": 1},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"], "larkrise": ["hill_slingers", "free_spears", "hill_slingers"],
@@ -113,7 +113,7 @@ const STEPS := {
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
 	],
 	"clans": [
-		{"id": "read", "say": "The pack is out at Ashmoor, and some of it is hurt. Click {main} to see.",
+		{"id": "read", "say": "The pack is out at Ashmoor, still hurt from its last fight. Click {main} to see.",
 			"more": "The Clans hit hard and wear little armour. They take wounds in every fight, and that is their way.", "codex": "army"},
 		{"id": "hunt", "say": "Do not rest them. March on {target}: a pack that wins a fight feeds, and its wounds close at once.",
 			"more": "Other peoples mend by standing still. The Clans mend the moment a battle is won, against a rival or a Free Hold.", "codex": "rest"},
@@ -123,7 +123,7 @@ const STEPS := {
 			"more": "Orders wait until you end the turn. Then both sides move at the same moment.", "codex": "orders", "after": ["hunt"]},
 		{"id": "feed", "from": 2, "say": "{fed} Hunt again while they are fresh: march on {next}.",
 			"more": "Small fights feed a pack faster than resting does. Pick prey it can beat, and keep moving.", "codex": "rest", "after": ["seal"]},
-		{"id": "siege", "from": 3, "say": "{enemy} is next. March in: walls mean a siege, and the pack does not feed while it waits.",
+		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and you besiege its walls. The pack does not feed while it waits, so storm when the odds look fair.",
 			"more": "The walls fall a little every turn you camp there, but nobody eats until a battle is won.", "codex": "siege", "after": ["feed"]},
 		{"id": "win", "from": 3, "say": "Tick Storm now on the army's card once the odds look fair. Take {enemy} and you win.",
 			"more": "Waiting brings the walls down and brings the Crown more soldiers. The Clans like to go early.", "codex": "storm", "after": ["siege"]},
@@ -156,7 +156,7 @@ const IDLE := {
 	"spend": "You have {gold} gold. Recruit more at {muster}, or save it. Then End turn.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
-	"push": "Move everyone you can spare toward {enemy}. Take it and you win.",
+	"push": "Move everyone you can spare toward {enemy}, by way of {next}. Take it and you win.",
 }
 
 ## How the last battle went, for {fought}.

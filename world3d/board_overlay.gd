@@ -225,7 +225,7 @@ func refresh() -> void:
 ## same spot says so in a few words (the rules' reason is its hover). Its second line is the glance: who storms, the odds and the
 ## walls; the odds are worked out while the player rests (work_one_storm, the quick-odds pace), never on the click.
 const STORM_ON := "Storming at end of turn"
-const STORM_OFF := "Storm at end of turn"
+const STORM_OFF := "Storm this turn instead?"  # 12-24: it read "Storm at end of turn", and three fresh players took the offer for an order given
 const STORM_NO := "No storm this turn"
 var _storm_toggles := {}  ## province id -> Button
 var _storm_sig := ""
