@@ -92,6 +92,14 @@ func announce() -> Array:
 	return items
 
 
+## 12-23: panels that are not news of the turn (the guide's welcome to a first game): shown as they are, whatever the setting says,
+## since the player asked for them.
+func present_own(items: Array) -> void:
+	_ensure_panel()
+	_seat = viewer()
+	panel.present(items)
+
+
 func is_up() -> bool:
 	return panel != null and panel.visible
 

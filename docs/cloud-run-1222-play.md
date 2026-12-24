@@ -214,6 +214,15 @@ battle. This box draws with a software renderer: colours are brighter than a rea
 - Province levies ticked on was not played by hand here (its own tests pass; it is off).
 - Sound was not listened to.
 
+## The second night (12-24 UTC): merges onto 558776e9
+
+Rule for every row: the lane's own whole suite green first, then merged in a side worktree, then this lane's whole suite there, and
+only then pushed. Defaults stay as they are except fault fixes and the First game entry.
+
+| # | branch | head | conflicts | whole suite on the merge | what changes for a player |
+|---|---|---|---|---|---|
+| 1 | `claude/ascendant-firstgame-1223` | 32c8fe56 | none | b1016a7e: **2980 passed, 0 failed**, 276 files; compile 777 / 0 | a "First game" button on the title screen (between Continue and New game) and on the New game screen: a guided opening on its own small map, two short faction lessons, a farewell card; four first-time hints, and a "First-time hints" switch in Settings. The hire buttons read "20 gold · leads 4"; the storm toggle reads "Storm this turn instead?" |
+
 ## HANDOFF (kept current)
 
 - **Head and suite:** 709022e8: **2961 passed, 0 failed in 274 files**, compile check 765 / 0. It adds the pace lane's c4b00987, the

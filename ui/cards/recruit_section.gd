@@ -109,9 +109,7 @@ func _add_repeat_button(at: String) -> void:
 	var f: Faction = state.find_faction(viewing_faction_id)
 	var names := {}
 	var gold := 0
-	for ut in f.unit_types:
-		names[ut.id] = ut.name
-	for ut in OfficerRules.kinds(f):  # a hired commander's name too: "1 fang_sworn" (players, round 2)
+	for ut in f.unit_types + OfficerRules.kinds(f):  # the commanders too: it read "1 lord_marshal"
 		names[ut.id] = ut.name
 	for r in rows:
 		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))
@@ -394,7 +392,7 @@ func _add_fort_recruit_section(f: Faction) -> void:
 		b.text = _recruit_text(ut)
 		var fc := Forecast.recruit_at(orders.view_state(), viewing_faction_id, ut.id, at, orders.orders())
 		# newcomer round 7 (t10: the mage's reason three times in one hover): a refusal said at the hover's head is not said again in it
-		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
+		var refused: bool = bool(place.ok) and not bool(fc.ok) and String(fc.get("code", "")) != "not_enough_gold"
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		if not place.ok:
 			b.disabled = true  # the fort's reason, once, under the rows
@@ -562,10 +560,10 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	for ut in kinds:
 		var b := Button.new()
 		b.name = "Hire_%s" % ut.id.validate_node_name()
-		b.text = "%s\n%d gold\nleads %d" % [ut.name, orders.recruit_cost(ut.id), int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER))]  # players, round 1: the one thing to choose by
+		b.text = "%s\n%d gold · leads %d" % [ut.name, orders.recruit_cost(ut.id), int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER))]  # 12-23, a fresh player: "it never says how many units each can lead"
 		var fc: Dictionary = Forecast.recruit_at(view, viewing_faction_id, ut.id, at, orders.orders()) if state.sieges \
 			else Forecast.recruit(view, viewing_faction_id, ut.id, orders.orders())
-		var refused: bool = place_ok and not bool(fc.ok) and String(fc.code) != "not_enough_gold"
+		var refused: bool = place_ok and not bool(fc.ok) and String(fc.get("code", "")) != "not_enough_gold"
 		var tip := TooltipText.from_breakdown(orders.recruit_breakdown(ut.id, at, refused))
 		tip += "\n\n" + TooltipText.wrap_text("%s. %s %s" % [hire_line(ut), OfficerRules.line(ut.id), OfficerRules.price_rule(view, f.id)])
 		if not place_ok:
