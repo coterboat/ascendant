@@ -96,7 +96,13 @@ func _run() -> void:
 		if stuck > 2:
 			stuck = 0
 			_end_turn()
-	await _settle()
+	for i in 200:  # the last turn plays before the results and the farewell card come
+		if not game.session.is_over() or (game.guide_hud.farewell != null and game.guide_hud.farewell.visible):
+			break
+		await _settle()
+		if game.map.board != null and game.map.board.is_playing():
+			game.map.board.skip_playback()
+	print("farewell card: %s" % ("up" if game.guide_hud.farewell != null and game.guide_hud.farewell.visible else "NOT up"))
 	if not out.is_empty():
 		await create_timer(2.0).timeout
 	await _shot("farewell")

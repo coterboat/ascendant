@@ -112,7 +112,10 @@ second seat, whose colour is blue.
 
 ## Suite
 
-- Whole suite on 800ce5a6 (the last code on this branch; only this file after it): **2981 passed, 0 failed, 276 files**.
+- Whole suite on 9d1cb89c, with the play branch's ending lane merged in (after it only `tools/qa/follow_guide.gd` and this file changed):
+  **3004 passed, 0 failed, 277 files**; compile check 785 scripts, 0 failed. The scripted hand wins all three lessons there with every step
+  done, and the farewell card comes up after the last turn has played.
+- Before that merge, 800ce5a6: 2981 passed, 0 failed, 276 files.
 - The first hand-over, cb959a6c: 2980 passed, 0 failed, 276 files.
 - An earlier whole run, before round 3's fixes: 2976 passed, 3 failed, all three this lane's: the faction audit wanted the new files marked
   (two tests), and the title's button order (one).
