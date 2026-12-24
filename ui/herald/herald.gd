@@ -54,7 +54,7 @@ const RULES := [
 	["rite_broken",   "by_you",        "major",  0, "good", "battle_won",     "capital_captured",  "You broke {n_name}", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
 	["rite_broken",   "rival",         "major",  1, "good", "battle_won",     "",                  "{n_name} is broken", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
 	["rite_woke",     "all",           "major", 24, "",     "oath_sworn",     "",                  "The Noonmarks wake", "A ruler who has earned it may now ascend at one.", "{n_places}.", ""],
-	["rite_earned",   "you",           "major", 25, "good", "oath_sworn",     "research_complete", "You may ascend", "{earned_line}", "Bring your ruler to a Noonmark you hold{wake_words}: {n_places}.", ""],
+	["rite_earned",   "you",           "major", 25, "good", "oath_sworn",     "research_complete", "You may ascend", "{earned_line}", "{where_line}", ""],
 	["rite_earned",   "rival",         "major", 26, "bad",  "ritual_cast",    "",                  "{who} may ascend", "{earned_line}", "Watch the Noonmarks{wake_words}: {n_places}.", ""],
 	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
 	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
@@ -363,6 +363,14 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 					out["hunt_line"] = "You beat %s." % String(out.hunt_line).split(" beat ", true, 1)[1].trim_suffix(".")
 		"rite_earned":
 			out["wake_words"] = " from turn %d on" % int(n.wake) if int(n.get("wake", 0)) > 0 else ""
+			var held := RiteRules.sites(state).filter(func(pid): return state.find_province(String(pid)).owner == viewer)
+			var ruler := RulerRules.ruler_army(state, viewer)
+			if ruler != null and held.has(ruler.location):  # a fresh player's ruler stood there already, and the panel named all four Noonmarks
+				out["where_line"] = "Your ruler stands at %s: the order is on its card%s." % [TurnResolver._province_name(state, ruler.location), out.wake_words]
+			elif not held.is_empty():
+				out["where_line"] = "Bring your ruler to %s%s." % [RulerRules._or_list(held.map(func(pid): return TurnResolver._province_name(state, String(pid)))), out.wake_words]
+			else:
+				out["where_line"] = "Take a Noonmark and bring your ruler there%s: %s." % [out.wake_words, String(n.get("places", ""))]
 			out["earned_line"] = "%s %s." % ["You" if v == "you" else "They", "hold %d provinces, half the land" % int(n.get("land", 0)) if String(n.get("by", "")) == "land" else "have finished %s path" % ("your" if v == "you" else "their")]
 		"rite_broken":
 			var by := String(n.get("by", ""))

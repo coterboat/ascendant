@@ -169,6 +169,10 @@ func test_the_noonmarks_sleep_at_first() -> void:
 	var told := _event(_turn(s), RiteRules.EARNED)
 	assert_eq(int(told.numbers.wake), RiteData.WAKE_SMALL)
 	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).contains("from turn %d on" % RiteData.WAKE_SMALL))
+	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).begins_with("Your ruler stands at "))
+	RulerRules.ruler_army(s, CROWN).location = s.find_faction(CROWN).capital
+	assert_true(String(Herald.build({"turn": 1, "events": [told]}, s, CROWN)[0].lines[1]).begins_with("Bring your ruler to "), "only the ones you hold")
+	_ready(s, CROWN)
 	s.current_turn = RiteData.WAKE_SMALL - 1 - RiteData.WAKE_NOTICE
 	assert_eq(RiteRules.status_line(s, CLANS).text, "The Noonmarks wake on turn %d" % RiteData.WAKE_SMALL, "said ahead to everyone")
 	s.current_turn = RiteData.WAKE_SMALL - 2
@@ -217,6 +221,13 @@ func test_a_turn_that_counted_twice_says_so_and_so_does_the_end() -> void:
 	RiteRules.step(t, [], [won])
 	assert_eq(String(t.rites.log[-1].note), "")
 	assert_true(String(Herald.finale(t, CLANS, CLANS).lines[1]).begins_with("You held"))
+
+
+func test_what_is_left_of_the_path_is_named() -> void:
+	var s := _state()
+	assert_true(RiteRules.path_left_text(s, CROWN).contains("every step of it"))
+	assert_eq(AscensionRules.steps_left(s, CROWN).is_empty(), AscensionRules.path_complete(s, CROWN))
+	assert_true(String(RiteRules.check_begin(s, CROWN).reason).contains("finish your path"))
 
 
 func test_a_rival_on_a_noonmark_says_how_near_they_are() -> void:
