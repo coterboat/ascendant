@@ -166,6 +166,11 @@ stands; the bench turns it on with `ASCENDANT_HOSTFROM=15`.
 
 ## Still open
 
+- **A Crown that gave its capital away** (one fresh player's duel, players lane, build 516476c, which does not have the sortie): it lost its ruler attacking neutrals on
+  turn 5, marched its last army out of Crownkeep, lost it on the border, and the player walked in on turn 8. No save to replay, so the cause is not
+  known. It is rare between computers: a capital fell by turn 8 in 2 of 120 duels, with the sortie off and with it on; by turn 12, 12 and 13.
+  Against the "one big stack" player the computer lost its capital by turn 12 in 12 of 90 games, 10 with the sortie.
+
 - The duels (Clans v Candlewake was 63% Clans on the play branch): the hunt cannot change them.
 - The Candlewake on generated lands stay low: 10 of 60 on medium, 15 of 84 on small, 5 of 24 on large (large: Crown 11, Clans 7, one unfinished;
   14.2 rival battles a game, 34% quiet late turns).
