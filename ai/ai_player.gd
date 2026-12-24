@@ -977,9 +977,10 @@ func _size_garrison(cap: Province, home: Array) -> void:
 ## No enemy army can reach the capital this turn (else it is _defend_capital's business), and next door the garrison can be
 ## recalled, so it steps out where it would beat everything that could meet it there this turn at SORTIE_WIN, all of it together,
 ## at the top of each sighting. It goes to win back land a rival took or to stand next to an army it can attack next turn; never onto
-## a province a fort or a levy holds, which needs a siege or a battle first. Returns true when it goes.
+## a province a fort or a levy holds, which needs a siege or a battle first. Only in a game with hired commanders (every new game by default,
+## and the only kind it was measured in), so the recorded games without them play as they were recorded. Returns true when it goes.
 func _sortie(cap: Province, home: Array) -> bool:
-	if home.is_empty() or _level == "easy":
+	if home.is_empty() or _level == "easy" or not OfficerRules.in_play(_state):
 		return false
 	var best := ""
 	var best_worth := 0.0
@@ -1369,13 +1370,6 @@ func _field_moves() -> void:
 		objective = String(_hunt.pid)  # #94: in a stand-off the main army marches on the army it hunts
 	elif _state.sieges:
 		objective = _sieges.target_from(main.loc, objective, main.armies)  # M3c: a fort on the road we could take first
-	var hosting := _wick.hosting() and noonmark.is_empty()
-	if hosting:
-		var goal := _wick.host_target(main.loc, main.armies)
-		if not goal.is_empty():
-			objective = goal
-			_note("One host: %s at %s march on %s." % [_count_text(main.armies), _province_name(main.loc), _province_name(goal)])
-		_wick.host_goal = objective
 	var claimed := {}
 	var main_dest: String = main.loc
 	# Mass before pushing: the main army waits while a big share of our strength is still on its way.
@@ -1388,12 +1382,10 @@ func _field_moves() -> void:
 				waiting_for += 1
 	main["massed"] = float(main.power) >= MASS_SHARE * nearby
 	main["waiting_for"] = waiting_for
-	if hosting and float(main.power) * 2.0 >= groups.reduce(func(n, g): return n + float(g.power), 0.0):
-		main["massed"] = true  # it holds half of what is free to march: it does not wait for the rest
 	for i in groups.size():
 		var g: Dictionary = groups[i]
 		_last_via = ""
-		var dest := _field_move(g, i == 0, objective, main_dest, claimed, hosting and i >= 2)
+		var dest := _field_move(g, i == 0, objective, main_dest, claimed)
 		if _wick.on:
 			var kept := _wick.keep_in_time(g.armies, g.loc, dest)  # CW-6 (§8.2): never out of time to keep the flame
 			if kept != dest:
@@ -1410,7 +1402,7 @@ func _field_moves() -> void:
 				_move(a, dest, _last_via)
 
 
-func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: String, claimed: Dictionary, to_host: bool = false) -> String:
+func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: String, claimed: Dictionary) -> String:
 	var here: String = g.loc
 	var armies: Array = g.armies
 	var here_name := _province_name(here)
@@ -1445,8 +1437,6 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		if not step.is_empty():
 			_note("Sending %s from %s back toward %s: enemy armies are closing in on it." % [_count_text(armies), here_name, _province_name(cap)])
 			return step
-	if to_host:
-		return _join(g, main_dest)  # 12-24: past the host and one second band, every army goes to the host
 	# Take a safe, undefended province next door.
 	var capture := _best_capture(g, is_main, objective, claimed)
 	if _wick.on:

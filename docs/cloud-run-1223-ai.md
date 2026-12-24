@@ -33,7 +33,7 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
    Ideas, none built or measured: (a) **a slower land win on generated lands**, a larger share or more turns to hold it. My pick, because it goes at
    the 73 games lost to the clock. It makes games longer, and would help anyone who grows late; (b) a Candlewake reward for land that pays from
    the start, not only once they have gathered; (c) make them need fewer fort garrisons. The computer may also just gather badly: a person playing
-   them may not have this problem, so ask someone who has before changing a rule.
+   them may not have this problem, so ask someone who has before changing a rule. One gathered host was tried after this was written and won no more games.
 
 7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
    already begun. The rules do it on purpose; a player may not see why.
@@ -153,16 +153,26 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 
   Most of the extra battles are on Noonfork (7.9, then 11.2); on medium lands the rise is within luck. Games of three get about 3 turns longer.
 
-## One host for the Candlewake (off; being measured)
+## One host for the Candlewake: tried and removed
 
 From turn 15 in games of three: one host, one second band and the capital's garrison; everyone else goes to the host, bands standing together merge,
-forts are not garrisoned for their own sake, and the host marches at the nearest rival province it can take. `AIWick.host_from`, 0 as the branch
-stands; the bench turns it on with `ASCENDANT_HOSTFROM=15`.
+forts are not garrisoned for their own sake, and the host marches at the nearest rival province it can take. In history at bf3139a.
 
-- The merging was already written, but only plays with one rival left. On 9 December it was tried together with pressing the win in games
-  of three, and handed them to the third side (60 games on Noonfork). This arm leaves the pressing out.
-- **It does what it says** (5 medium games, so no word on winning): armies on turns 15 to 22 go from 11.8 to 6.8, the biggest from 11 to 23 units, and
-  most units now have a leader (59%, from 39%). It has a target it beats on about 7 turns in 10.
+60 medium generated lands, the same seeds, sortie off on both sides:
+
+| | off | one host |
+|---|---|---|
+| wins, Crown / Clans / Candlewake | 27 / 21 / 10 | 25 / 23 / 10 |
+| their wins, median turn (10 games a side, so luck) | 36.5 | 29.5 |
+| rival battles a game | 11.9 | 10.2 (-3.5 to 0) |
+| quiet late turns (mean of games) | 53% | 56% (-2 to +9 points) |
+| turns 15 to 22: armies, biggest army | 15.8, 13 units | 11.0, 21 units |
+| turns 15 to 22: share of the army marching at rivals | 11% | 11% |
+
+- **It gathered them and won nothing by it**, with fewer battles. Bigger stacks did not march at rivals more often.
+- It fell short of what was asked: they still stood in 5 places, not 3 (new recruits, stacks that can't pass an enemy), and the host had a target it
+  beat on 83% of turns 15 to 22, not all. A stricter version might do better; this one gives no reason to expect it.
+- So, with the hunt for land, two different ways of playing the Candlewake on generated lands have now failed to lift them clearly.
 
 ## Still open
 

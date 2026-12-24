@@ -166,9 +166,6 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	var sortie := OS.get_environment("ASCENDANT_SORTIE")  # 12-24: whether a garrison steps out of its capital (AIPlayer.sorties): "on" or "off"
 	if not sortie.is_empty():
 		AIPlayer.sorties = sortie != "off"
-	var hostfrom := OS.get_environment("ASCENDANT_HOSTFROM")  # 12-24: the turn a people with a flame gathers to one host (AIWick.host_from), "0" for never
-	if not hostfrom.is_empty():
-		AIWick.host_from = int(hostfrom)
 	var land_play := OS.get_environment("ASCENDANT_LANDPLAY")  # how the computer plays the race for land (AIPlayer.land_play)
 	if not land_play.is_empty():
 		AIPlayer.land_play = "" if land_play == "off" else land_play

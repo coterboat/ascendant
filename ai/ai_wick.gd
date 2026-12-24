@@ -140,7 +140,6 @@ func attach(p_ai) -> void:
 	_dist = {}
 	_floors = {}
 	host_dest = ""
-	host_goal = ""
 	_press = ""
 
 
@@ -193,7 +192,6 @@ func end() -> void:
 	ai = null
 	_press = ""
 	host_dest = ""
-	host_goal = ""
 	_part = {}
 	_shelters = {}
 	_dist = {}
@@ -280,10 +278,10 @@ func worth_ending(armies: Array, pid: String) -> bool:
 		# on its way to a fight it wins (only a win relights it): taking land at 0 is no reason. cwhost: nor is a harbour any
 		# better than the road at 0 (it gutters in both), so a step that brings it to the host, where the next win relights it,
 		# is worth ending too.
-		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or ((one_rival() or hosting()) and toward_host(armies, pid))
+		return keeps_flame(pid) or marching(armies, pid) or not _dist.has(pid) or (one_rival() and toward_host(armies, pid))
 	if keeps_flame(pid) or purposeful(armies, pid) or dead_worth(armies, pid) >= DEAD_WORTH:
 		return true
-	if (pressing() or hosting()) and toward_host(armies, pid):
+	if pressing() and toward_host(armies, pid):
 		return true  # cwhost: while we press the win, the march on the host and the rival's capital is worth the flame
 	var p: Province = ai._state.find_province(pid)
 	if p == null or p.owner == String(ai._fid):
@@ -934,44 +932,6 @@ func one_rival() -> bool:
 	return n == 1
 
 
-## 12-24 (docs/cloud-run-1223-ai.md), games of three: from this turn on a people that keeps a flame gathers to three stacks (the capital's
-## garrison, one host, one second band) and its host marches at a rival it can beat every turn it is not mending. 0: never. The bench sets
-## it (ASCENDANT_HOSTFROM).
-const HOST_BEATS := 1.4  # host_target: the rough strength ratio that is a likely win (AIPlayer._rate_from_ratio: 66%)
-static var host_from := 0
-## Where the host marches this turn while hosting (host_target), or "".
-var host_goal := ""
-
-
-func hosting() -> bool:
-	return on and host_from > 0 and ai != null and ai._level != "easy" and ai._state.current_turn + 1 >= host_from and not one_rival()
-
-
-## The rival province the host `armies` at `here` marches at: the nearest one it could take by the rough guess, whatever stands there and
-## next door counted (AISieges.feasible for a fort), the richest of those as near, then by id. "" when it beats nothing.
-func host_target(here: String, armies: Array) -> String:
-	var best := ""
-	var best_d := 1 << 30
-	var best_gold := -1
-	for p in ai._sorted_provinces():
-		if p.id == here or p.owner == String(ai._fid) or (p.owner.is_empty() and ai._foes_at(p.id).is_empty()):
-			continue
-		var d: int = ai._d(here, p.id)
-		if d > best_d or (d == best_d and p.income <= best_gold):
-			continue
-		if ai._state.sieges and p.fort_level > 0 and not SiegeRules.garrison(ai._state, p.id).is_empty():
-			if not ai._sieges.feasible(p.id, armies):
-				continue
-		else:
-			var foes: Array = ai._foes_at(p.id) + ai._foes_next_to(p.id)
-			if not foes.is_empty() and float(ai._ratio(armies, foes, 1.0, ai._ground_bonus(p.id))) < HOST_BEATS:
-				continue
-		best = p.id
-		best_d = d
-		best_gold = p.income
-	return best
-
-
 ## Whether we press the win this turn (cwhost): one rival is left in the game (in a game of three, pressing one rival hands the
 ## war to the other), our armies are at least PRESS_RATIO times the strength (the rough guess, which
 ## counts the flame) of every rival's armies we can see, we hold at least PRESS_LAND of the provinces, and it is turn PRESS_TURN or later. Then the
@@ -1056,7 +1016,7 @@ func toward_host(armies: Array, pid: String) -> bool:
 	if armies.is_empty():
 		return false
 	var here: String = armies[0].location
-	for target in [host_dest, host_goal if hosting() else String(ai._objective_for(here))]:
+	for target in [host_dest, String(ai._objective_for(here))]:
 		if not String(target).is_empty() and (pid == target or int(ai._d(pid, target)) < int(ai._d(here, target))):
 			return true
 	return false
@@ -1083,7 +1043,7 @@ func vigil_near(here: String) -> String:
 ## never an army under a blessing (it would lose it), never two commanders into one army. Each order is checked with
 ## MusterRules on the board the earlier ones leave. [] for a faction that keeps no flame. Its note says what it did.
 func merges() -> Array:
-	if not on or not (one_rival() or hosting()):
+	if not on or not one_rival():
 		return []
 	var state: GameState = ai._state
 	var fid := String(ai._fid)

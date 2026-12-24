@@ -358,8 +358,6 @@ func _relief_within(pid: String) -> bool:
 ## only where another stays free to attack. After the attacks, before the field moves, it holds the last one
 ## too, so marching armies never leave a fort open to a raider.
 func keep_garrisons(spare_only: bool = false) -> void:
-	if ai._wick.hosting():
-		return  # 12-24: three stacks only, so no fort but the capital keeps an army for its own sake
 	for p in ai._sorted_provinces():
 		if p.owner != fid or p.fort_level <= 0 or p.id == me.capital or not ai._foes_at(p.id).is_empty():
 			continue

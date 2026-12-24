@@ -23,6 +23,7 @@ func _many(id: String, n: int) -> Array:
 func _state(specs: Array, owners: Dictionary) -> GameState:
 	AIPlayer.sorties = true
 	var s := GameState.new(99)
+	OfficerRules.setup(s)  # it steps out only in a game with hired commanders
 	s.armies.clear()
 	for spec in specs:
 		var a := Army.new()
@@ -81,6 +82,14 @@ func test_the_garrison_stays_when_an_army_could_reach_the_capital() -> void:
 	var s := _two_armies(1)
 	s.find_army("beasts-2").location = "westwatch"
 	assert_ne(_plan(s).to.get("kingdom-1", ""), "rivermarch")
+
+
+func test_a_game_without_hired_commanders_plays_as_before() -> void:
+	var s := _two_armies(1)
+	s.officers = false
+	var p := _plan(s)
+	assert_false(p.notes.contains("Marching out"), p.notes)
+	assert_true(p.notes.contains("Keeping the garrison in Crownkeep"), p.notes)
 
 
 func test_easy_and_the_switch_keep_the_garrison_in() -> void:
