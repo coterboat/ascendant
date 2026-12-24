@@ -6,7 +6,8 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 
 1. **The Candlewake's hunt for land was tried and taken out.** It looked like 19% to 33% of games at first. On 60 small lands nobody had played it
    gave 12, then 15 wins, and the Clans went to 47%. Over 294 games a side: 23%, then 29%, with the Crown pushed under its range on Noonfork.
-2. **A garrison that comes out is being measured now** ("The computer that sat at home"). It is on in this branch and nothing is offered for landing.
+2. **A garrison that comes out is being measured now** ("The computer that sat at home"). It is on in this branch. In the full check it gave more fighting and moved no
+   win rate by more than four points ("The full check").
 3. **The Clans do not stop taking land, as we thought. They lose it as fast as they take it.** The fixes tried (the table below) did not slow that.
 4. **One idea was thrown out for the reason you gave.** Leaving forts that can't be held cut battles between rivals from 11.4 to 7.2 a game.
 
@@ -119,6 +120,9 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 
 ## Tests
 
+- **Whole suite on bd96bc1 (the play branch c0535e8 merged in): 3,092 passed, 0 failed, all 281 files, in four processes; 793 scripts compile, 0 failed.** Only this log and
+  the balance rows have changed since.
+- Before that:
 - **Whole suite on 81cc24f (the play branch 2c7dcf7 merged in): 3,024 passed, 0 failed, all 277 files, in four processes; 788 scripts compile, 0 failed.** Only this log has
   changed since. 8 games with hired commanders are identical on ed9fc5f and 81cc24f.
 - Before that:
@@ -131,9 +135,11 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 
 ## Also on this branch
 
-- The commanders lane's d4b587a is merged with its switches on (band gathering, leader to host, stack split). It was not re-measured by itself
+- **Landing this branch lands the Candlewake's band gathering too.** It is the commanders lane's rule (`AIPlayer._sweep_bands`), it is not on the play
+  branch, and it was on in both halves of the full check, so that check says nothing about it. A full check with it off (`ASCENDANT_SWEEP=0`) is queued.
+- The commanders lane's d4b587a is merged with its switches on (band gathering, leader to host, stack split), and its art: caster commanders wear their mage's face. It was not re-measured by itself
   here. "Off" on 60 medium lands gives 27 / 21 / 10, against 29 / 18 / 11 on the play branch's 60: no visible change.
-- `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone; 8 Noonfork games were identical before and after.
+- `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone, with their code in `rules/` and their test; 8 Noonfork games were identical before and after.
 - New bench tools: `tools/autoplay/job_trace.gd` with `job_report.py` (what each army was ordered to do) and `pile_report.py`.
 
 ### The sortie, measured so far (duels; the same seeds off and on)
