@@ -4,7 +4,30 @@ Branch `claude/ascendant-ending-1223`, from `claude/ascendant-play-1222` 558776e
 
 ## For Alex
 
-(filled in as the work lands)
+**What is new:** a second way for a game to end, off until you pick it. New game, bottom row, **"Ending: Ascension"**. Try it with three seats on
+Highnoon. A ruler who holds half the land, or has finished their path, stands at a Noonmark and begins to settle the day. It takes 8 turns
+there (6 on a small map). Everyone is told, everyone sees the count and the place, and everyone can come and break it.
+
+**Does it work?** 60 computer games against 60 of the land ending, on the same large lands (the table is under "The claim"):
+
+- The game is decided six turns later (turn 24, was 18), and only 9 games end before turn 25, where 17 did.
+- 27 of 60 games are won by an Ascension: Crown 10, Clans 9, Candlewake 8. **In 11 of those the winner did not hold the most land.**
+- 106 were begun and 67 broken, 43 of them by rivals.
+- **It did not do two things you wanted.** Whoever leads at turn 12 still wins about as often (44%, was 48%: no real difference). And late
+  turns are no livelier between rivals (55% have no such battle, was 52%). Most of that quiet comes once one faction is out and two face
+  each other, under either ending.
+
+Decisions that are yours:
+
+1. **Should this be how a new game ends?** My pick: **not yet the default**. Play one first; the three fresh players' word is below. To turn it on for
+   good: `RiteData.DEFAULT = ASCENSION` in `data/rites.gd`. Picture: `1_a_rival_begins_panel.jpg`.
+2. **The names.** The Ascension; the Oath of Noon (Crown), the Long Hunt (Clans), the Last Vigil (Candlewake); Noonmark. They come from the
+   lore room's proposal, which you have not signed off. My pick: keep them. All in `data/rites.gd`.
+3. **What becomes of the world** when each wins: noon nailed in place, a night without end, death finished. My pick: keep. Pictures:
+   `5_results_crown.jpg`, `5b_results_candlewake_in_the_look.jpg`.
+4. **The pictures.** Nine candidates wait in the Review Table, batch `ending`; nothing is approved, and the game draws its own sky until you accept
+   one. My pick: the three wide ones yes, the round ones redone (each painted itself a ring). `7_candidate_pictures.jpg`.
+5. **The two-faction stand-off** late in a game is the bigger cause of quiet turns, and this ending does not touch it. My pick: its own piece of work.
 
 ## The study
 
@@ -114,3 +137,40 @@ commanders, Standard pace, Normal in every seat. Same seeds in every column. `to
 
 **Does the rite open while the others can still act?** (the director's question) On the 30 land-ending games somebody first holds half the
 land at turn 22 (median); the game then ran 9.5 turns more, and that faction won 18 of 30. On 60 recorded Highnoon games: turn 22, 8 turns, 44 of 60.
+
+## The claim: 60 games against 60
+
+The same 60 large generated lands and the same code (`d5ed5845`), Varied, hired commanders, Standard, Normal in every seat.
+
+| | Ascension | land |
+|---|---|---|
+| median turns | 36 | 33.5 |
+| games of 35 to 45 turns; under 25; at the 60-turn cap | 24; 9; 1 | 19; 17; 2 |
+| decided (median turn) | 24 | 18 |
+| games where the lead changes after turn 20 | 32 | 25 |
+| turn-12 leader wins | 44% | 48% |
+| late turns with no battle at all | 30% | 37% |
+| late turns with no battle between rivals | 55.5% | 52.4% |
+| Crown / Clans / Candlewake | 45 / 27 / 27 | 45 / 28 / 23 |
+| problems | 0 | 0 |
+
+**What 60 games can show:** a share is good to about 13 points, so the turn-12 figure and the faction shares are "no visible difference". The
+30-game rows above read the turn-12 leader's share anywhere from 30% to 41%; that drop was mostly luck.
+
+**Where the quiet is** (share of late turns with no battle between rivals): two factions left 63% (land 57%), three left 50% (land 44%); no rite running
+56%, the early turns of a rite 64%, its last four turns 49%.
+
+**Tried and taken out:** rivals chasing the ascender's undefended land while they wait. On 30 lands the quiet went from 53% to 54% and the Crown
+from 53% to 60%.
+
+## Pictures (`docs/cloud-run-1223-ending-shots/`)
+
+| file | shows | what is still wrong |
+|---|---|---|
+| `1_a_rival_begins_panel` | a rival begins: the panel, the red count under the rivals | taken before the panel said how far your nearest army is |
+| `2_the_button_on_your_noonmark` | your own Noonmark, "Begin the Last Vigil", "You have earned the Ascension" | a Fortify button still shows there, though no fort can be built |
+| `3_last_turn_on_the_map` | the last turn: the circle, the light, the plate's "1" | the light column is faint against pale ground |
+| `4_you_broke_it` | a rite broken in a three-way battle | the words were wrong: the Candlewake won that battle. Fixed since: "Their ruler fell at Stairfoot, in a battle they won" |
+| `5_results_crown`, `5b_results_candlewake_in_the_look` | the results of an Ascension | the list of every Ascension of the game is below the fold |
+| `6_results_you_lost` | an ordinary defeat: "You lost", "Watch the last battle" | nothing new |
+| `7_candidate_pictures` | six of the nine Ludo candidates | not in the game |
