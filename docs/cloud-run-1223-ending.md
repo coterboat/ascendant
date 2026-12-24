@@ -168,7 +168,7 @@ from 53% to 60%.
 | file | shows | what is still wrong |
 |---|---|---|
 | `1_a_rival_begins_panel` | a rival begins: the panel, the red count under the rivals | taken before the panel said how far your nearest army is |
-| `2_the_button_on_your_noonmark` | your own Noonmark, "Begin the Last Vigil", "You have earned the Ascension" | a Fortify button still shows there, though no fort can be built |
+| `2_the_button_on_your_noonmark` | your own Noonmark, "Begin the Last Vigil", "You have earned the Ascension" | a Fortify button showed there though no fort can be built; it is gone since |
 | `3_last_turn_on_the_map` | the last turn: the circle, the light, the plate's "1" | the light column is faint against pale ground |
 | `4_you_broke_it` | a rite broken in a three-way battle | the words were wrong: the Candlewake won that battle. Fixed since: "Their ruler fell at Stairfoot, in a battle they won" |
 | `5_results_crown`, `5b_results_candlewake_in_the_look` | the results of an Ascension | the list of every Ascension of the game is below the fold |

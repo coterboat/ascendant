@@ -284,7 +284,7 @@ func _add_rite_line(p: Province) -> void:
 	if not RiteRules.is_site(state, p.id):
 		return
 	var text := "Noonmark: a ruler can ascend here"
-	var tip := RiteRules.rule_text(state)
+	var tip := RiteRules.rule_text(state) + " No fort can be built here."
 	var colour := UiPalette.GILT
 	for fid in RiteRules.running(state):
 		if String(RiteRules.rite_of(state, fid).province) == p.id:
