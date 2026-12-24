@@ -11,7 +11,7 @@ extends RefCounted
 ##   orders        the order to begin, once the ruler and enough guards stand there.
 ## Going against it:
 ##   oppose        a rival ascends: armies that can still get there in time march on the place, mass next to it, and attack when the odds are
-##                 what NEED asks; the fewer turns are left, the less it asks. On the last turn everything next to it goes in.
+##                 what NEED asks; until then they take what the ascender left behind (capture_bonus, nearer); the fewer turns are left, the less it asks. On the last turn everything next to it goes in.
 ## Armies that are too far to matter play on as always, so nobody turns passive on either side.
 
 ## The win chance an attack on the place asks for, by turns left; NEED_FAR above that. On the last turn, none.
@@ -193,6 +193,24 @@ func _step(a: Army, together: Array) -> String:
 			best = n
 			best_rate = rate
 	return best if not best.is_empty() else (a.location if left <= d + 1 else "")
+
+
+## Until it is time to go to the place, and for armies too far from it: the ascender's army is tied to the Noonmark, so what it left behind is
+## worth more to take (gold a turn, as _best_capture scores), worth turning aside for, and its capital counts as nearer.
+const LEFT_BEHIND := 10.0
+const HOME_STEPS := 2
+
+
+func capture_bonus(p: Province) -> float:
+	return LEFT_BEHIND if may_turn_aside(p) else 0.0
+
+
+func may_turn_aside(p: Province) -> bool:
+	return on and not rival.is_empty() and p.owner == rival
+
+
+func nearer(faction_id: String) -> int:
+	return HOME_STEPS if on and not rival.is_empty() and faction_id == rival else 0
 
 
 ## The marches nothing may call back: the last chance to stop a rival, and the guard of our own rite.

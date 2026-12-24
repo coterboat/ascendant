@@ -1522,7 +1522,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		var land := _land_bonus(p)  # the land win: 0.0 in every game without it
 		# 12-22 (docs/cloud-run-1222-neutrals.md): a prize province gets no leave here. Tried and measured: a main army that left its
 		# road for a Noonmark took the Crown from 41% to 55% of games of three on the same 49 seeds, so it stays on its road.
-		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p):
+		if is_main and not objective.is_empty() and _d(n, objective) > _d(here, objective) and land < LAND_TURN_ASIDE and not _race.may_turn_aside(p) and not _rite.may_turn_aside(p):
 			continue
 		if land < LAND_STOP and not _safe_at(g.armies, n):
 			continue
@@ -1538,7 +1538,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score = (float(p.income) + NeutralRules.prize_worth(_state, p)) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
-		score += land + _race.capture_bonus(p)
+		score += land + _race.capture_bonus(p) + _rite.capture_bonus(p)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
@@ -1822,6 +1822,7 @@ func _objective_for(from_id: String) -> String:
 				if o.id != f.id and land >= _land_of(o.id) + LEAD_MARGIN:
 					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
 					break
+			d -= _rite.nearer(f.id)  # 12-23: a rival who ascends has its army at the Noonmark, so its home is the nearest prize
 			d -= _race.nearer(f.id)  # a rival close to winning by land, nearer still
 		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
 		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
