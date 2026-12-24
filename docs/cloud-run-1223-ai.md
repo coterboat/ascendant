@@ -1,0 +1,78 @@
+# Cloud run 2026-12-23/24: how the computer plays each faction (lane COMPUTER PLAYER)
+
+Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. Only the computer's play changes; no rule, price or table.
+
+## For Alex
+
+1. **One change is on: the Candlewake's computer now hunts for land all game.** Before, every computer only went out of its way for a
+   province once it was close to winning by land. The Candlewake now do it from turn 1. In the game's notes you will read "Hunting for
+   land: heading for ...". It applies to games of three with the land win on, at Normal and up. Duels play as before.
+2. **It is not proven yet.** The table under "What is known" is honest about where it helped and where it did not.
+3. **The Clans do not stop taking land, as we thought. They lose it as fast as they take it.** The fixes tried (the table below) did not slow that.
+4. **One idea was thrown out for the reason you gave.** Leaving forts that can't be held cut battles between rivals from 11.4 to 7.2 a game.
+
+To undo the change: `AILand.hunters` in `ai/ai_land.gd`, set it to `[]`. The bench plays both sides with `ASCENDANT_HUNT=off`.
+
+## What is known
+
+Games of three, computer at Normal, hired commanders on, Standard pace, land win on. "Off" is this branch without the hunt.
+
+Games not used to pick the change (36 medium generated lands, 24 small, 24 on Noonfork):
+
+| | Crown | Clans | Candlewake |
+|---|---|---|---|
+| off, 84 games | 37 (44%) | 28 (33%) | 16 (19%) |
+| hunt, 84 games | 23 (27%) | 33 (39%) | 28 (33%) |
+
+| Candlewake wins | off | hunt |
+|---|---|---|
+| 36 medium lands | 7 | 6 |
+| 24 small lands | 3 | 11 |
+| 24 on Noonfork | 6 | 11 |
+
+- **The gain is on small lands and Noonfork. On medium lands there is none.** On Noonfork the Crown fell to 3 of 24, which may be too low.
+- 84 games know a share to about 10 points either way.
+- **Livelier or duller?** Rival battles a game, mean, off then hunt: medium (all 60) 11.8, 12.9; small 7.8, 9.8; Noonfork 9.1, 8.8.
+  Quiet turns in the last third: 48, 47%; 52, 48%; 58, 55%. No sign of a turtle.
+
+## Diagnosis (24 medium lands, before any change)
+
+- **Clans, turns 11 to 18:** they take 6.2 provinces per 10 turns and lose 6.4; the Crown loses 3.6. 62% of what they lose on turns 11 to
+  26 is open land, 38% forts.
+- **Not a pile-on.** Rivals take the Clans' land somewhat more than its size explains (Crown 456 against 388 expected, Candlewake 391
+  against 348, six arms pooled on the same lands), and the other way round on Noonfork.
+- **Battles without a leader are mostly lost, but the leader is not shown to be the cause.** Most are small fort garrisons being attacked. Those a leaderless
+  army started itself were mostly won (Crown 53 of 63, Clans 45 of 58).
+
+## Tried and removed (24 medium lands each, the same seeds)
+
+| arm | what it did | Crown / Clans / Candlewake | rival battles a game | quiet late turns |
+|---|---|---|---|---|
+| none | | 10 / 10 / 3 | 11.4 | 48% |
+| spare | the capital keeps only the armies it needs | 9 / 10 / 4 | 9.9 | 50% |
+| token | leave a fort that can't be held | 8 / 11 / 4 | 7.2 | 64% |
+| spare + token | | 10 / 9 / 4 | 6.4 | 66% |
+| stand | reinforce a fort when that holds it | 9 / 8 / 4 | 16.3 | 55% |
+| spare + split | half a pinned capital stack marches with its leader | 9 / 8 / 6 | 10.8 | 45% |
+| spare + stand + split | | 7 / 10 / 5 | 11.5 | 52% |
+| lean | favour land and battles against the rival in front | 9 / 10 / 5 | 11.2 | 51% |
+| save (Clans) | turn back to a fort next door that can be saved | 9 / 10 / 5 | 12.4 | 46% |
+| hunt, Clans | land for its own sake all game | 4 / 15 / 4 | 15.3 | 48% |
+| hunt, Clans and Candlewake | | 5 / 13 / 4 | 14.2 | 45% |
+| **hunt, Candlewake (kept)** | | 6 / 9 / 6 | 12.2 | 47% |
+
+No row of 24 settles a win rate. They were read for battles, quiet turns and land. The code of the
+removed arms is in this branch's history, commits 834f6f2 to 40cdcd5.
+
+## Also on this branch
+
+- The commanders lane's d4b587a is merged with its switches on (band gathering, leader to host, stack split). It was not re-measured by itself
+  here. "Off" on 60 medium lands gives 27 / 21 / 10, against 29 / 18 / 11 on the play branch's 60: no visible change.
+- `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone; 8 Noonfork games were identical before and after.
+- New bench tools: `tools/autoplay/job_trace.gd` with `job_report.py` (what each army was ordered to do) and `pile_report.py`.
+
+## Still open
+
+- The duels (Clans v Candlewake was 63% Clans on the play branch): the hunt cannot change them.
+- Medium and large lands for the Candlewake. Large lands were not played at all here.
+- The Clans losing land; taking their own Moot was not looked at.
