@@ -43,23 +43,26 @@ In the Highnoon row somebody holds half the land at turn 22 (median), and that f
 *A ruler who has earned it stands at a Noonmark and begins to settle the day. It takes a fixed number of turns, everyone knows, and the
 world comes to stop it.*
 
+*(As built. What changed from the first draft, and why, is under "What the rows changed".)*
+
 1. **Earn it, one of two ways:** hold half the provinces, or finish your path (every node of your tree you can still reach). The first
    is the leader's road, the second is open to somebody who is behind on land.
 2. **Begin it:** your ruler stands at a Noonmark you own. Give the order; it begins when the turn ends. Every map has Noonmarks in this
    mode: the prize provinces where the neutrals set places them, else the most contested open provinces, marked on the map from turn 1.
-3. **The clock:** 6 turns on a map of up to 20 provinces, 8 on a larger one. Everyone gets a panel, a line on the HUD that counts
+3. **The clock:** 6 turns on a map of up to 20 provinces, 8 on a larger one, and one fewer for every rite broken so far (anyone's), down
+   to 4: the day gets looser each time. Everyone gets a panel, a line on the HUD that counts
    down, and the place lit on the map, through fog.
 4. **What the leader commits:** the ruler has to stay at the place, and **your land pays half its gold** while it runs (your people's
    power goes into the ground). Leave, and it ends.
 5. **The world marches:** every second turn a host of the Free Holds marches on the place. Its size is a share of the ascender's own
-   fighters and grows each time, so it is a real cost to a giant and not a wall to a small ruler. When, where and how many is stated
-   before it comes.
+   fighters (10%, 15%, 20%, 25%), so it is a real cost to a giant and not a wall to a small ruler. The guard meets it first; it reaches
+   the ruler only if the guard falls. When, where and how many is stated before it comes. No fort can be built on a Noonmark.
 6. **How a rival breaks it, stated in the panel:** take the place, or kill the ruler who stands there. Or begin a rite of your own: two
    rites pull the day two ways, and each then counts only every other turn.
 7. **Broken:** the ascender loses the ruler and army that stood there (an heir comes, as always), the gold it gave up, and may not begin
    again for 6 turns. It is not out of the game.
-8. **One rule, three faces:** the Crown's sworn ground gives its armies there +2 defense; every battle the Clans win against a rival
-   brings the end one turn closer (once a turn); the Candlewake's flames at the place burn full and never burn down.
+8. **One rule, three faces:** 2 Spearmen come to swear at the Crown's place each turn, and stay; a turn in which the Clans beat a rival host of
+   6 fighters or more counts twice; the Candlewake's flames at the place burn full and never burn down.
 
 The land win is off in this mode: land earns the rite, it does not end the game. Taking the last rival capital still does.
 
@@ -82,3 +85,32 @@ moment, no commitment by the leader, and the date is the designer's, not the pla
 
 **Choice: A.** It has a moment, a place, a bet by the leader and a fight for everyone else. It takes one thing from B: the Noonmarks
 are on the map from the first turn, so the place is known long before it matters.
+
+
+## What the rows changed
+
+30 computer games of three on large generated lands (30 provinces, another land each game, seeds 1001-1030), Neutrals: Varied, hired
+commanders, Standard pace, Normal in every seat. Same seeds in every column. `tools/balance/check.py check --maps wilds3l`.
+
+| | land ending (`fa57d6db`) | A `1dc4cc9b` | B `eb3044fe` | C `0da3a6c6` | **D, as it stands** `59d51046` |
+|---|---|---|---|---|---|
+| median turns; at the 60-turn cap | 34; 0 | 37; 2 | 41.5; 4 | 37; 2 | **37.5; 1** |
+| turn-12 leader wins | 45% | 30% | 33% | 38% | **41%** |
+| games where the lead changes after turn 20 | 9 | 11 | 13 | 12 | **13** |
+| late turns with no battle at all | 36% | 32% | 32% | 29% | **29%** |
+| late turns with no battle between rivals | 52% | 60% | 55% | 52% | **53%** |
+| battles between rivals a game | 11.5 | 9.5 | 14 | 10.5 | **10.5** |
+| Crown / Clans / Candlewake wins | 50 / 17 / 33 | 57 / 17 / 20 | 47 / 20 / 20 | 53 / 23 / 17 | **53 / 20 / 23** |
+| rites begun / broken / finished | | 52 / 34 / 12 | 58 / 42 / 9 | 62 / 42 / 11 | **52 / 35 / 11** |
+| broken by rivals / by the Free Holds | | 12 / 21 | 20 / 22 | 18 / 24 | **23 / 11** |
+
+- **Before A** (rows stopped part way, not in the table): the computer began a rite with its ruler nearly alone, and a palisade built on
+  a Noonmark made a rite impossible to stop on its last turn. Now: no walls on a Noonmark, and no beginning without a guard.
+- **A to B:** rulers died in front of guards that won, and rivals with 242 fighters stood two moves away and never attacked, because an army
+  barred the road. Now the guard fights first, and the computer fights its way through.
+- **B to C:** seven rites in ten were broken and four games never ended. Now each broken rite makes the next a turn shorter, and the
+  hosts are smaller.
+- **C to D:** the computer called its guard home to cover the capital on the very turn the Free Holds arrived. Now the guard stays.
+
+**Does the rite open while the others can still act?** (the director's question) On the 30 land-ending games somebody first holds half the
+land at turn 22 (median); the game then ran 9.5 turns more, and that faction won 18 of 30. On 60 recorded Highnoon games: turn 22, 8 turns, 44 of 60.
