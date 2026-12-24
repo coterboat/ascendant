@@ -7,7 +7,9 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 1. **One change is on: the Candlewake's computer now hunts for land all game.** Before, every computer only went out of its way for a
    province once it was close to winning by land. The Candlewake now do it from turn 1. In the game's notes you will read "Hunting for
    land: heading for ...". It applies to games of three with the land win on, at Normal and up. Duels play as before.
-2. **It is not proven yet.** The table under "What is known" is honest about where it helped and where it did not.
+2. **It is weaker than I first wrote, and it has not been offered for landing.** An earlier version of this page said the Candlewake went from
+   19% to 33%. With the fixed maps and more seeds in, it is 24% to 29% over 234 games a side, nearly all of it on small lands. On Noonfork it
+   costs the Crown its place in the range (40% to 22%, 60 games a side).
 3. **The Clans do not stop taking land, as we thought. They lose it as fast as they take it.** The fixes tried (the table below) did not slow that.
 4. **One idea was thrown out for the reason you gave.** Leaving forts that can't be held cut battles between rivals from 11.4 to 7.2 a game.
 
@@ -27,23 +29,23 @@ To undo the change: `AILand.hunters` in `ai/ai_land.gd`, set it to `[]`. The ben
 
 Games of three, computer at Normal, hired commanders on, Standard pace, land win on. "Off" is this branch without the hunt.
 
-Games not used to pick the change (36 medium generated lands, 24 small, 24 on Noonfork):
+Wins, Crown / Clans / Candlewake, the same seeds on both sides:
 
-| | Crown | Clans | Candlewake |
-|---|---|---|---|
-| off, 84 games | 37 (44%) | 28 (33%) | 16 (19%) |
-| hunt, 84 games | 23 (27%) | 33 (39%) | 28 (33%) |
+| where | games a side | off | hunt | rival battles a game, off then hunt |
+|---|---|---|---|---|
+| Noonfork | 60 | 24 / 18 / 18 | 13 / 25 / 21 | 7.8, 9.4 (mean) |
+| Highnoon | 30 | 37 / 27 / 33% | 43 / 20 / 33% | 7.5, 12.5 (median) |
+| Longmarch | 30 | 30 / 27 / 40% | 50 / 23 / 20% | 5, 6 (median) |
+| Broadmead | 30 | 43 / 40 / 13% | 30 / 37 / 30% | 11.5, 10 (median) |
+| medium generated | 60 | 27 / 21 / 10 | 22 / 23 / 12 | 11.8, 12.9 (mean) |
+| small generated | 24 | 10 / 9 / 3 | 4 / 9 / 11 | 7.8, 9.8 (mean) |
 
-| Candlewake wins | off | hunt |
-|---|---|---|
-| 36 medium lands | 7 | 6 |
-| 24 small lands | 3 | 11 |
-| 24 on Noonfork | 6 | 11 |
-
-- **The gain is on small lands and Noonfork. On medium lands there is none.** On Noonfork the Crown fell to 3 of 24, which may be too low.
-- 84 games know a share to about 10 points either way.
-- **Livelier or duller?** Rival battles a game, mean, off then hunt: medium (all 60) 11.8, 12.9; small 7.8, 9.8; Noonfork 9.1, 8.8.
-  Quiet turns in the last third: 48, 47%; 52, 48%; 58, 55%. No sign of a turtle.
+- **CHECK (4 fixed maps, 30 games each, on 4bb2b55), pooled:** off 37 / 32 / 28%, hunt 35 / 30 / 32%. Both are inside 25 to 42%, so on the
+  fixed maps the hunt fixes nothing that was broken. Battles: median 7, then 9. Quiet late turns 52, 53%.
+- **Candlewake over everything above: 57 of 234, then 69 of 234 (24%, 29%).** 24 of the medium games were used to pick the change.
+- **The case for it rests on 24 small lands** (3 wins, then 11). 60 more small lands on unused seeds are being played to test that.
+- **The Crown's 3 of 24 on Noonfork was partly luck:** it won 10 of 36 on fresh seeds. Over all 60 it is 13 (22%), still under the range.
+- A 30-game row is good to about 17 points, so no single row above settles anything.
 
 ## Diagnosis (24 medium lands, before any change)
 
