@@ -2,7 +2,7 @@
 """The shared balance check (docs/balance-testing.md): one tool, three tiers, every lane.
 
    python3 tools/balance/check.py smoke|check|full [--rules "ASCENDANT_X=1 ..."] [--label NAME] [--jobs N]
-                                                  [--maps a,b] [--no-stop] [--no-cache]
+                                                  [--maps a,b] [--games N] [--no-stop] [--no-cache]
    python3 tools/balance/check.py report LABEL FILE.jsonl[.gz] [...]     one report line from rows you already have
    python3 tools/balance/check.py cost                                    seconds a game per map, from the cache
 
@@ -259,9 +259,9 @@ def _row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
     return [have[s] for s in want if s in have], note, played
 
 
-def run(tier, rules, label, jobs, maps, stop, use_cache):
+def run(tier, rules, label, jobs, maps, stop, use_cache, games=0):
     t0 = time.time()
-    spec = TIERS[tier]
+    spec = dict(TIERS[tier], games=games or TIERS[tier]["games"])
     env = dict(os.environ)
     for part in rules.split():
         k, _, v = part.partition("=")
@@ -342,7 +342,7 @@ def main(argv):
     if tier not in TIERS:
         print(__doc__)
         return 2
-    opt = {"--rules": "", "--label": "", "--jobs": str(os.cpu_count() or 4), "--maps": ""}
+    opt = {"--rules": "", "--label": "", "--jobs": str(os.cpu_count() or 4), "--maps": "", "--games": ""}
     flags = set()
     i = 1
     while i < len(argv):
@@ -353,7 +353,7 @@ def main(argv):
             flags.add(argv[i])
             i += 1
     return run(tier, opt["--rules"], opt["--label"], int(opt["--jobs"]), [m for m in opt["--maps"].split(",") if m],
-               "--no-stop" not in flags, "--no-cache" not in flags)
+               "--no-stop" not in flags, "--no-cache" not in flags, int(opt["--games"] or 0))
 
 
 if __name__ == "__main__":

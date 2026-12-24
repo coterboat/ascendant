@@ -47,6 +47,9 @@ python3 tools/balance/check.py cost                      # seconds a game per ma
 - **Rules are switched by the bench's environment names** (`--rules`), the same ones `bench.sh` takes. A rule your lane adds needs
   one such switch read in `tools/autoplay/simulator.gd`, or the check cannot play it.
 - **The pace is Standard unless `--rules` says otherwise** (`ASCENDANT_PACE=quick` replays the game from before paces).
+- **`--games N`** plays N games a map instead of the tier's number, for one row on one map (`check --maps wilds3l --games 60`).
+- **Generated lands:** `--maps wilds3`, `wilds3m` or `wilds3l` (small, medium, large) plays another land each game: land seed 1000 + the
+  game's. They are not in the set.
 - **It uses every core** (`--jobs N` to change). Seeds are split over the processes and the rows merged in seed order, so the
   result is the same as one process playing them in a row (checked: seeds 1-4 serial equal the parallel rows, turn for turn).
 - **Commit before you run.** With uncommitted changes under `rules/`, `ai/`, `data/` or `tools/autoplay/` the run still plays, but
