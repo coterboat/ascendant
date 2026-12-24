@@ -43,3 +43,20 @@ func test_every_hired_commander_has_a_name_in_the_repeat_button() -> void:
 func test_a_research_hover_says_a_thing_once() -> void:
 	assert_eq(PathView.with_preview("You take gold once.", "you take gold once"), "You take gold once.")
 	assert_eq(PathView.with_preview("Tuskers +3 hit points.", "Tuskers 14 to 17"), "Tuskers +3 hit points. If researched: Tuskers 14 to 17.")
+
+
+## The news's gold numbers left the board only when the column was drawn afresh: pressing the Plan's tab left both sets there.
+func test_the_news_numbers_hide_with_the_news() -> void:
+	var game := load("res://ui/game_screen.tscn").instantiate() as GameScreen
+	game.autosave_enabled = false
+	_root().add_child(game)
+	game.start_game({"players": [CROWN, CLANS], "seed": 4242, "ai": {CLANS: "normal"}})
+	var hud := game.chronicle_hud
+	hud.open()
+	assert_true(hud.markers.visible, "on Read they show")
+	hud.column.plan_tab.pressed.emit()
+	assert_eq(hud.column.current_tab(), "plan")
+	assert_false(hud.markers.visible, "on the Plan only the orders' numbers")
+	hud.column.read_tab.pressed.emit()
+	assert_true(hud.markers.visible, "and they come back")
+	game.free()

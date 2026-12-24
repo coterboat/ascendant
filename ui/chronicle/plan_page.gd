@@ -323,6 +323,8 @@ func _build() -> void:
 	review_option.tooltip_text = review_tooltip()
 	review_option.item_selected.connect(func(i: int): review_changed.emit(String(ChronicleSettings.REVIEWS[i])))
 	review_row.add_child(review_option)
+	# Its list opens upward: it opened over "Seal the orders" just below, and the click that chose "Never" ended the turn (players, round 2).
+	review_option.get_popup().about_to_popup.connect(_open_list_upward.call_deferred)
 	seal_button = Button.new()
 	seal_button.name = "SealButton"
 	seal_button.set_meta(FactionSkin.NO_CREST_META, true)  # its flame stood on "Your first game", the row above (players, rounds 1 and 2)
@@ -337,6 +339,15 @@ func _build() -> void:
 	seal_button.add_theme_stylebox_override("normal", st)
 	seal_button.pressed.connect(seal_requested.emit)
 	add_child(seal_button)
+
+
+func _open_list_upward() -> void:
+	var list := review_option.get_popup()
+	if not list.visible:
+		return
+	var above := review_option.get_screen_position().y - float(list.size.y)
+	if above > 0.0:
+		list.position.y = int(above)
 
 
 static func review_tooltip() -> String:
