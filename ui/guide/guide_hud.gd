@@ -289,7 +289,7 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 			var spot := _control_spot(button)
 			if not spot.is_empty():
 				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
-				spot["bare"] = _button_to_the_right(button)  # the tag would hang on that button instead: the ring alone, then
+				spot["bare"] = beside(spot.rect, _card_buttons())  # the tag would hang on that button instead: the ring alone, then
 			return spot
 		"seal":
 			return _control_spot(game.end_turn_button)
@@ -343,11 +343,14 @@ func _first_of(set_: Dictionary) -> Dictionary:
 	return _control_spot(first)
 
 
-## Whether another button stands to the right of `c` on its row.
-static func _button_to_the_right(c: Control) -> bool:
-	var r := c.get_global_rect()
-	return c.get_parent().get_children().any(func(o): return o != c and o is BaseButton and o.visible \
-			and o.get_global_rect().position.x >= r.end.x and absf(o.get_global_rect().get_center().y - r.get_center().y) < r.size.y * 0.5)
+## Whether one of `others` stands to the right of `rect` on its row.
+static func beside(rect: Rect2, others: Array) -> bool:
+	return others.any(func(o): return o.position.x >= rect.end.x and absf(o.get_center().y - rect.get_center().y) < rect.size.y * 0.5)
+
+
+## Where the buttons in view on the selection's card are.
+func _card_buttons() -> Array:
+	return game.map.cards.find_children("*", "BaseButton", true, false).filter(func(b): return b.is_visible_in_tree()).map(func(b): return b.get_global_rect())
 
 
 func _control_spot(c: Control) -> Dictionary:

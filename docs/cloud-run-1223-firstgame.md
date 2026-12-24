@@ -6,16 +6,18 @@ Branch `claude/ascendant-firstgame-1223`, from the play branch `claude/ascendant
 
 1. **Play it: title screen, "First game".** You are the Crown on a seven-province map against one weak Clans rival. The Herald asks for one thing
    at a time and a ring points at it. The picture: `cloud-run-1223-firstgame-shots/strip_first_game.jpg` (every step, in order).
-2. **It is shorter than you asked.** You asked for 10 to 12 turns. The four fresh players who played it won on turns 7, 6, 8 and 6, and a scripted
+2. **It is shorter than you asked.** You asked for 10 to 12 turns. The five fresh players who played it won on turns 7, 6, 8, 6 and 7, and a scripted
    hand that only does what the guide points at wins on turn 8 or 9. To make it longer, raise the rival's income (`"incomes": {"fangridge": 5}`
    in `data/first_game.gd`): at 7 the scripted hand (an earlier, clumsier script) lost one game of three. I left it at 5 because a lost first game is worse than a short one.
    How long it takes a person in minutes was not measured.
 3. **The voice is "The Herald".** Its name, its face and every word are in one file, `data/first_game.gd`, to change as you like.
-4. **Two follow-ons,** on the New game screen's title row and on the farewell card: the Clans' first hunt and the Candlewake's first vigil, 4 to 7
-   turns for the scripted hand. One fresh player each, both before their rivals were made harder.
+4. **Two follow-ons,** on the New game screen's title row and on the farewell card: the Clans' first hunt and the Candlewake's first vigil, 5 and 6
+   turns for the scripted hand. Two fresh players each. The last Clans player still won on turn 3, so its garrison went up once more after that.
 5. **First-time hints in normal games:** too many units for a leader, an army nobody leads, the first wounded army, research finished with nothing
    queued. Settings, Help, "First-time hints" turns these and every other one-time hint off.
-6. **I changed one of your wordings:** the button over a fort, from "Storm at end of turn" to "Storm this turn instead?" (why: below).
+6. **The hints were tried in a normal game** by a fresh player who skipped the lesson and won on turn 11: useful, never in the way. One was wrong
+   (it said nobody led an army the ruler was leading) and is fixed. What did get in their way is the older pile of notices on a bad turn (below).
+7. **I changed one of your wordings:** the button over a fort, from "Storm at end of turn" to "Storm this turn instead?" (why: below).
 
 ## What existed already (looked for first)
 
@@ -74,13 +76,24 @@ to read any file. They are not people: they read faster and follow better than a
 | 3 | First game | 8, after a turn of siege | "Press Recruit" pointed at a list already open, so pressing it shut the list; their capital stood empty and nothing said so; the guide missed a storm the fort's own button called 24/24 | An open list is never pointed at; the capital is watched every turn; the storm is advised on the game's own forecast, with the armies marching in |
 | 3 | Candlewake | 3 | The old five-rule card opened over the lesson; the guided merge went one unit over the leader's limit; too easy | The card stays down in a lesson; the host fits its leader; a harder garrison |
 | 4 | First game | 6 | A ring sat on the Ruler while the army it meant was folded behind "+2"; the guide still said to storm after the storm was ordered; the pointer drew over the Rulers window | The ring goes to the "+2" with its own words; both others fixed; a step on what the ruler is for, which every player had asked |
+| 5 | First game | 7 | The map still moved while they aimed; "no march and it mends" was not the whole truth; the Herald went on repeating himself once both armies were sent; he never thought of bringing the ruler to the siege | The map is framed at once; the resting rule told as it is; he falls quiet; he sends for the ruler. The ruler step, the storm button and the siege were all seen, and used |
+| 5 | Clans | 3 | "Its wounds close at once" (a tenth of them do); with both packs sent and the odds at 24/24 the Herald talked about gold; still too easy | True numbers; the storm is told the moment the forecast is good; both packs are asked for; two more soldiers in the garrison |
+| 5 | Candlewake | 6 | The merge threw a flame away; "wait and it dims" in a fort where it doesn't; the guide never asked for the ruler once the army was ordered; "Press March" hung on "Cancel muster"; their camp stood at 6 of 24 against a sally and nobody said so | Both hosts start at one flame; the line depends on where they stand; the ruler is asked for; the ring alone where another button is in the way; a warning when the garrison would beat the camp |
+| 5 | A normal game, hints on | 11 | "Nobody leads them" about an army the ruler led; "Nothing left to research" beside a top bar that said "auto" | Both fixed; "Wounded" now says where the army is, and that the fallen are gone |
+
+All ten players (nine in a lesson, one in a normal game) were asked whether they would now start a full game: every one said yes.
 
 All three who played the first game before the last change also said: "your land is red" while the banner is blue. The Crown now sits in the
 second seat, whose colour is blue.
 
 **What several said that this lane did not change** (none of it is the scenario's):
 
-- Mandates and Oaths. (The ruler and "4 kept" are now a step; no fresh player has seen that step yet.)
+- Mandates and Oaths, "kept" in the two follow-ons, the Wake, and what a flame of 0 does.
+- On a bad turn of a normal game, three announcements, a merged notice taller than the screen and the Chronicle all come at once
+  (`cloud-run-1223-firstgame-shots/for-players-lane/5_notices_run_off_the_screen.jpg`).
+- The hover forecast leaves out the ruler who then marches along by himself: "close 15/24" became "likely win" after the click. It put the player off two good attacks.
+- "Bring the other army" turns into "Storm now" on the same spot the turn after; one storm at 0/24 was ordered that way.
+- The card of a captured fort drew "Recruits from turn 3 / Fort panel" twice.
 - The province tooltip is too big: it covers the very province they are told to click. All five of rounds 1 to 3.
 - A right-click on the map opens the Codex full screen; two players tried it to march, "like every strategy game".
 - After Storm is ticked, the army card still says "besiege". Four players.
@@ -92,10 +105,10 @@ second seat, whose colour is blue.
 
 ## Not done, or not known
 
-- **The last changes have not been seen by a fresh player:** the ruler step, the ring on "+2", the storm button, and the harder Clans and Candlewake
-  rivals. They were looked at in pictures (Crown) or only played by the scripted hand (the follow-ons).
-- The fresh players storm as soon as the odds are good, so only one of the four laid a siege for even a turn.
-- At 1280x720 only the title and the opening were looked at (the window scales whole). Not looked at: 125% interface size, the first-time hints in the real window, sound.
+- **The changes made after round 5 have not been seen by a fresh player,** only by the scripted hand, the tests and pictures.
+- Nobody chose a siege over a storm in the first game; the Candlewake player camped for two turns.
+- At 1280x720 only the title and the opening were looked at (the window scales whole). At 125% interface size the first game's opening six steps, the follow-ons' openings and the
+  four hints (`cloud-run-1223-firstgame-shots/hints_at_125.jpg`, set up by a script) were looked at and fit. Not looked at: 125% later in a game, sound.
 
 ## Suite
 
