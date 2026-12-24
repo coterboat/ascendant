@@ -168,9 +168,14 @@ static func tip(c: OrdersController, index: int) -> String:
 static func gold_line(c: OrdersController) -> String:
 	var g := c.gold_after_recruits()
 	var s := c.spendable()
+	# what is recruited is kept from the turn it joins: "31", "+105 per turn" and "next turn 135" did not add up (players, round 4)
+	var f := c.state.find_faction(c.faction_id)
+	var more := (UpkeepRules.cost(c.state, c.faction_id, UpkeepRules.size(c.state, c.faction_id) + int(g.joining))
+		- UpkeepRules.cost(c.state, c.faction_id, UpkeepRules.size(c.state, c.faction_id))) if f != null and UpkeepRules.on(c.state) else 0
+	var keep := " (%d more for upkeep)" % more if more > 0 else ""
 	if int(s.queued) <= 0:
 		return "Gold %d · next turn %d" % [int(s.left), int(g.gold_next_turn)]
-	return "Gold %d − %d = %d · next turn %d" % [int(s.treasury), int(s.queued), int(s.left), int(g.gold_next_turn)]
+	return "Gold %d − %d = %d · next turn %d%s" % [int(s.treasury), int(s.queued), int(s.left), int(g.gold_next_turn), keep]
 
 
 static func _place(c: OrdersController, province_id: String) -> String:

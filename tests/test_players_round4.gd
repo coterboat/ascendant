@@ -52,3 +52,22 @@ func test_a_game_of_roads_never_says_closed_or_needs_nothing() -> void:
 	var spell := PathView._card(s, CROWN, "sunlance")
 	assert_eq(String(spell.state), AscensionRules.CLOSED, "fixture")
 	assert_false(String(spell.state_line).contains("Closed"), String(spell.state_line))
+
+
+## The Clans, turn 7: "about 10 (8-12) at Crownkeep" on the card and "≈13" on the map, which counted the three leaders too.
+func test_a_glimpsed_dangers_count_names_its_leaders() -> void:
+	var s := GameState.new(5)
+	assert_true(s.setup_rulers(), "fixture")
+	var foe: Army = s.armies.filter(func(a): return a.owner == "beasts" and a.ruler == null)[0]
+	foe.location = "stonegate"
+	for i in 6:
+		foe.units.append(Unit.new(foe.units[0].type, "beasts"))
+	assert_true(s.setup_fog(), "fixture")
+	var view := GameSession.new(s, [CROWN, "beasts"], 21).state_for(CROWN)
+	var led := view.armies.filter(func(a): return a.owner == "beasts" and a.location == "stonegate" and a.commander != null).size()
+	var level := String(view.armies.filter(func(a): return a.owner == "beasts" and a.location == "stonegate")[0].seen.get("level", "")) \
+		if view.armies.any(func(a): return a.owner == "beasts" and a.location == "stonegate") else ""
+	if level == FogRules.GLIMPSE and led > 0:
+		assert_true(Forecast._foes_brief(view, "beasts", "stonegate", "Stonegate").contains("leader"), Forecast._foes_brief(view, "beasts", "stonegate", "Stonegate"))
+	else:
+		assert_true(false, "fixture: a glimpsed, led army (level %s, leaders %d)" % [level, led])

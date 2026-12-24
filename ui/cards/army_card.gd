@@ -249,7 +249,9 @@ func _add_stats(a: Army, box: Control) -> void:
 	# has the real odds, so the label says "rough" and the tooltip points at the forecast.
 	var sb := Breakdown.army_strength(state, a.id)
 	sb.description = "%s %s" % [sb.get("description", ""), STRENGTH_GUIDE]
-	var strength := add_text("Rough strength: %d" % int(sb.total), TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
+	var hurt: bool = (a.units + ([a.commander] if a.commander != null else [])).any(func(u): return u.current_hp < MagicRules._max_hp(state, u))
+	# "76", the same as before the battle, over two bars at half (players, round 4): the figure is the army's when whole
+	var strength := add_text("Rough strength: %d%s" % [int(sb.total), " when healed" if hurt else ""], TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
 	strength.name = "StrengthLabel"
 	strength.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(strength, "army_strength", sb)
@@ -422,7 +424,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	storm_slot.name = "RightSlot"
 	storm_slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	storm_slot.add_theme_constant_override("separation", 6)
-	wants_forecast = true  # an army of yours: hovering a province shows what a march there would do
+	wants_forecast = orders == null or not ArmyRoster.order_indexes(orders, a.id).any(func(i): return orders.orders()[i] is MoveOrder)  # with its march ordered the slot stood empty (players, round 4); an army of yours: hovering a province shows what a march there would do
 	var list := order_indexes(a)
 	var cards := map.cards
 	# March: MoveOrder through today's targeting; the card collapses to a strip while you pick the province.

@@ -37,6 +37,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 12. **The start of a turn stacks panels over the map** (news, notice, province, Chronicle): "the same four closes each turn". Round 2's fix cut the
    announcements to two. Should the Chronicle open by itself every turn at all?
 
+13. **Sworn Vassals: a free province every turn.** Every player who took it says so (round 4, all three; the Clans' player in round 2): "six free
+   provinces in six turns, two of them guarded keeps. By turn 7 it was 10 provinces to 2"; "8 provinces vs 3 on turn 6 without fighting";
+   "feels far too strong". Picture: `r4_clans_t7_ten_to_two.jpg`. Too strong, or only against a Normal computer? No rule was touched.
+14. **Recruits join the army that is already too big for its commander** while a hired leader stands empty beside it (Clans, turns 4 to 7). Should
+   they join the leader with room?
+
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
 | round | game | a battle lost on turns 1 to 3 | the game |
@@ -47,11 +53,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 3 | Candlewake | none | won on turn 8 |
 | 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
+| 4 | Clans | none | won on turn 8 |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in nine finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in ten finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -217,3 +224,28 @@ on this slow machine. What was real: at 125% the opened list showed the banner a
 **Seen on screen after the fixes:** `r3_after_mandates_unseen_hover.jpg` (the Crown's turn 10, from the player's save), `r3_after_codex_forgets.jpg`,
 `r3_after_recruit_opens_at_list.jpg`, `r3_after_lock_in_125.jpg`, `r3_after_storm_banner_125.jpg`, `r3_after_banner_beside_armies_125.jpg` (which showed one more: the storming army listed as
 "No orders"; it now says "Storm" and is not counted as idle).
+
+### Round 4: the pickers that are off by default, on 2e7b9a70
+
+The Crown: Casters, Landmarks, Two tracks, a medium generated land. The Clans: Casters, Landmarks, Upkeep, the Twin Isle. The Candlewake: the
+Reaping harvest, the Ascension ending, a medium generated land. (This build has the Ascension of before the ending lane's "sleep until turn 20".)
+
+| player | ended | in their own words |
+|---|---|---|
+| the Clans | won on turn 8, stormed Crownkeep | "Very clear. The last battle felt earned. The war less so, because free provinces had decided it by about turn 4." Best moment: "won 0 of 24" becoming "24/24" after "Bring the other army". Casters: "She never fought." Upkeep: "almost invisible". |
+
+**Faults fixed so far** (tests in `tests/test_players_round4.gd`)
+
+| what they met | who | now |
+|---|---|---|
+| "Ascension: I Needs Rulers.and alone does not win." (`r4_clans_ending_garbled.jpg`) | all three | whole sentences |
+| "Oath of the Writ: 0 of 40, done turn 8" over "Fealty: 3 of 13" (`r4_crown_oath_both_currencies.jpg`) | Crown | an Oath paid in deeds is counted in them, never in research turns |
+| every landmark's news said "the Noonmark" | Crown, Clans | its own name |
+| a spell card said "Closed for the rest of the game" and "research that" | Crown | "Not researched here" |
+| "+1 morale, not a commander's +2", then "+2 morale" | Crown, Clans | +1 in both |
+| "Needs any 0 ordinary nodes"; "+1 of your deed currency"; "Packmoth er"; cut research lines; a white heading on cream | Crown, Clans | corrected; two lines where the page has the room |
+| the gold hover ran off the bottom of the screen (`r4_clans_gold_hover_too_tall.jpg`) | Clans | cut to the sum; the rules are in the Codex |
+| "about 10" on the card, "≈13" on the map | Clans | "8-12 and 3 leaders" |
+| "Rough strength: 76" unchanged over half-empty bars | Clans | "76 when healed" |
+| "next turn 135" where the numbers give 136 | Clans | "(1 more for upkeep)" |
+| the battle's Why tab dark on dark; an empty strip on the card of an army with its march | Clans | the tab's own ink; no strip |

@@ -1488,6 +1488,9 @@ func set_told(before: GameState) -> void:
 			ruler_line.text = "%s · %d kept" % [RulerRules.current_name(st, viewing_faction_id), RulerRules.kept_power(st, viewing_faction_id)]
 
 
+const GOLD_LINES := 26  ## the most the gold hover shows: a large realm's provinces are a line each
+
+
 func _update_gold_label() -> void:
 	if told != null and gold_label != null and told.find_faction(viewing_faction_id) != null:
 		var was := Breakdown.gold(told, viewing_faction_id)
@@ -1510,6 +1513,8 @@ func _update_gold_label() -> void:
 	else:
 		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
 		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+	# the sum, and what keeping the armies costs; the rules behind it are the codex page's. It ran off the bottom of the screen (players, round 4)
+	gold_label.tooltip_text = TooltipText.capped(gold_label.tooltip_text, GOLD_LINES)
 	CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)  # the hover ends with its codex entry, whichever it is
 
 

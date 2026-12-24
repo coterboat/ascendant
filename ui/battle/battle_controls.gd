@@ -517,7 +517,12 @@ func _build() -> void:
 	why_label.size = Vector2(TAB.y - 12.0, TAB.x)
 	why_label.position = Vector2(0, TAB.y - 6.0)
 	why_label.rotation = -PI / 2.0
+	why_label.set_meta(FactionSkin.OFF_META, true)
 	tab.add_child(why_label)
+	tab.draw.connect(func():  # the word in the ink of the tab's own face: dark on dark while the panel was open (players, round 4)
+		var ink := tab.get_theme_color(&"font_pressed_color" if tab.button_pressed else &"font_color")
+		if why_label.get_theme_color(&"font_color") != ink:
+			why_label.add_theme_color_override("font_color", ink))
 	_update_tab()
 	# The queue row (M3-5): the host's queue of battles, shown by set_queue.
 	queue_row = PanelContainer.new()

@@ -2249,7 +2249,13 @@ static func _foes_brief(state: GameState, fid: String, pid: String, place: Strin
 	if is_fog_view(state) and not seen.is_empty():
 		var total: Dictionary = seen.get("total", FogRules.round_count(0))
 		count = _range_words(total) if String(seen.get("level", "")) == FogRules.GLIMPSE else str(int(total.get("shown", 0)))
-	return "%s %s%s at %s" % [possessive, "" if count.is_valid_int() == false else "~", count, place]
+	var led := 0
+	for a in state.armies:
+		if a.owner == fid and a.location == pid:
+			led += (0 if a.commander == null else 1) + (0 if a.ruler == null else 1)
+	# "about 10 (8-12)" on the card and "≈13" on the map: the plate counted the three leaders (players, round 4). In clear sight they are in `n`.
+	var leaders := "" if led == 0 or not (is_fog_view(state) and String(seen.get("level", "")) == FogRules.GLIMPSE) else " and %s" % ("a leader" if led == 1 else "%d leaders" % led)
+	return "%s %s%s%s at %s" % [possessive, "" if count.is_valid_int() == false else "~", count, leaders, place]
 
 
 ## "about 20 (18-22) fighters of the Aurel Crown (Iron Knights, an Iron Colossus and a Knight Captain)": what you see of `fid`'s armies at
