@@ -11,7 +11,7 @@ extends RefCounted
 ##     fights whoever of theirs stands there BEFORE any rival's battle of the turn (march_battles): the guard first, and the ruler only if
 ##     the guard falls. A beaten host is gone; one that wins
 ##     goes home and leaves the place nobody's. How many come is counted one turn ahead, so what is announced is what comes;
-##   - everyone sees the place clearly, fog or not (FogRules._clear_set).
+##   - everyone sees the place clearly, fog or not (the view's clear set).
 ## Two rites at once pull the day two ways: each counts at half speed. The first to finish wins (VictoryCheck "rite").
 ## Every rite broken, whoever held it, makes the next one begun a turn shorter (turns_needed).
 ## A broken rite: that faction may not begin again for RiteData.REST turns. Its ruler and army are lost if they died there, as always.
@@ -22,7 +22,7 @@ extends RefCounted
 ## GameState.rites, saved only in a game with it: {"sites": [province ids], "running": {faction id: {"province", "began" (the turn it began
 ## at the end of), "need" (turns in all), "done" (half-turns counted), "march_turn", "march" (the next host, and how many)}}, "rest": {faction id: the first
 ## turn it may begin again}, "told": {faction id: true} (who has earned it, told once), "log":
-## [{"faction", "province", "began", "ended", "by", "why"}] (every rite that is over, in order), "won": faction id or ""}. All of it is public (FogRules.build_view carries it whole).
+## [{"faction", "province", "began", "ended", "by", "why"}] (every rite that is over, in order), "won": faction id or ""}. All of it is public (a player's view carries it whole).
 ##
 ## Where in the turn: the order is checked with the others; the marches come after border battles and before the province battles;
 ## the "rite" phase is the last of the turn, after "elimination": broken ones first, then the count, then new ones begin.
@@ -87,13 +87,26 @@ static func find_sites(state: GameState) -> Array:
 				continue
 			var near := 99
 			for f in state.factions:
-				near = mini(near, int(FogRules.distances(state, f.capital, 99).get(p.id, 99)))
+				near = mini(near, int(_moves_from(state, f.capital).get(p.id, 99)))
 			if near > best:
 				best = near
 				out = []
 			if near == best:
 				out.append(p.id)
 	out.sort()
+	return out
+
+
+## Moves from `from` to every province it reaches.
+static func _moves_from(state: GameState, from: String) -> Dictionary:
+	var out := {from: 0}
+	var queue := [from]
+	while not queue.is_empty():
+		var at: String = queue.pop_front()
+		for n in state.find_province(at).neighbors:
+			if not out.has(String(n)):
+				out[String(n)] = int(out[at]) + 1
+				queue.append(String(n))
 	return out
 
 
@@ -381,9 +394,10 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 		if f.out_turn > 0 or s.rites.told.has(f.id) or not bool(e.earned):
 			continue
 		s.rites.told[f.id] = true
+		var how := "hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if int(e.land) >= int(e.need) else "have finished their path"
 		events.append(_event(EARNED, PHASE, [], [f.id], {"by": e.by, "land": int(e.land), "need": int(e.need), "places": places_text(s)},
 			"%s have earned the Ascension: they %s. Their ruler may begin it at %s, if they hold it." % [Serial.cap(EliminationRules.the_name(s, f.id)),
-				"hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if e.by == "land" else "have finished their path", places_text(s)]))
+				how, places_text(s)]))
 	# Everything is known now: who runs, how fast, and who marches next.
 	for fid in _sorted_running(s):
 		var row: Dictionary = s.rites.running[fid]

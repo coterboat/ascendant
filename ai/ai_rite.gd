@@ -141,13 +141,13 @@ func oppose() -> void:
 				_sent[a.id] = [a, place]
 			ai._stats["rite_attacks"] = 1
 			ai._note_top("Marching on %s to stop %s of %s: %s." % [ai._province_name(place), RiteRules.rite_name(rival), ai._faction_name(rival),
-				"it is done when this turn ends" if last else "about %d%% to win there" % roundi(rate * 100.0)])
+				"it is done when this turn ends" if last else "about %d%% to win there" % PortableMath.round_i(rate * 100.0)])
 		else:
 			for a in near:
 				if ai._safe_at(near, a.location) or left <= 2:
 					ai._hold(a)
 			ai._note_top("Gathering next to %s to stop %s: not strong enough yet (about %d%%), %d turns left." % [ai._province_name(place),
-				RiteRules.rite_name(rival), roundi(rate * 100.0), left])
+				RiteRules.rite_name(rival), PortableMath.round_i(rate * 100.0), left])
 	breaking = left <= COMMIT
 	for a in far:
 		var step := _step(a, far.filter(func(b): return b.location == a.location))
