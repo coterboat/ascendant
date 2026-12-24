@@ -37,6 +37,8 @@ extends RefCounted
 ##           its research, recruits and strongest army are the computer's (Normal), without any march at a rival's army and without
 ##           storms; every other army walks to the nearest land that is empty or weakly held by Free Holds, each its own. It wins no war, so what it measures is
 ##           whether the computer facing it comes out: battles between rivals, quiet turns, and how soon the computer takes its capital.
+##   ai_home (12-24) the computer at Normal whose garrison never steps out of its capital (AIPlayer.sorties off for its plans only):
+##           played against "ai", it says whether stepping out wins or loses games, which two computers that both do it can't.
 ##   ai_bleed (M5-11, #122) AIPlayer at "normal" playing Tithe of Blood the way a person who loves it might: every ritual a
 ##           Shaman's army can pay in blood is paid in blood, down to the last hit point each soldier can give
 ##           (the computer itself keeps two thirds of its hit points). The scripted build of band G9.
@@ -48,7 +50,7 @@ extends RefCounted
 ##   var policy = Policies.make("greedy")
 ##   var orders: Array = policy.orders(state, "kingdom", SeededRNG.new(7))
 
-const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll", "doomstack", "grabber"]
+const NAMES := ["greedy", "random", "turtle", "ai", "ai_easy", "ai_bleed", "ai_aggressive", "ai_roll", "doomstack", "grabber", "ai_home"]
 
 
 ## A new policy by name, or null for an unknown name.
@@ -74,6 +76,8 @@ static func make(policy_name: String) -> Base:
 			return DoomStack.new()
 		"grabber":
 			return Grabber.new()
+		"ai_home":
+			return StayHome.new()
 	return null
 
 
@@ -717,6 +721,23 @@ class Turtle extends Base:
 			if a[i] != b[i]:
 				return a[i] < b[i]
 		return false
+
+
+class StayHome extends Base:
+	var brain := AIPolicy.new("ai", "normal")
+
+	func _init() -> void:
+		policy_name = "ai_home"
+
+	func configure(game_seed: int, seat: int, forced_branch: String = "") -> void:
+		brain.configure(game_seed, seat, forced_branch)
+
+	func orders(state: GameState, faction_id: String, rng: SeededRNG) -> Array:
+		var was := AIPlayer.sorties
+		AIPlayer.sorties = false
+		var out: Array = brain.orders(state, faction_id, rng)
+		AIPlayer.sorties = was
+		return out
 
 
 class Grabber extends Base:

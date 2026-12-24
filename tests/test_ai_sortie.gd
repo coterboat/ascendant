@@ -99,3 +99,12 @@ func test_the_grabber_never_marches_at_a_rival() -> void:
 	for o in grabber.orders(s, "beasts", SeededRNG.new(3)):
 		if o is MoveOrder:
 			assert_true(Policies.Grabber.rivals_at(s, o.to, "beasts").is_empty(), o.describe())
+
+
+## The bench's other side: a computer that never steps out, without switching it off for whoever it plays against.
+func test_the_stay_home_policy_leaves_the_switch_as_it_was() -> void:
+	var s := _two_armies(1)
+	var home = Policies.make("ai_home")
+	home.configure(1, 0)
+	assert_false(home.orders(s, "kingdom", SeededRNG.new(7)).any(func(o): return o is MoveOrder and o.army_id == "kingdom-1" and o.to == "rivermarch"))
+	assert_true(AIPlayer.sorties)
