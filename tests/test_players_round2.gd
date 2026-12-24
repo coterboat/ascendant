@@ -301,3 +301,17 @@ func test_a_bad_turns_headline_stays_short() -> void:
 	var long := GameScreen.joined_title("Province lost", "War horn: the Crown's armies ≈11 can reach your ruler at Blackwood; yours there 8")
 	assert_eq(long, "Province lost · and more below")
 	assert_eq(GameScreen.joined_title(long, "The Crown can reach Fangridge in 3 turns"), long, "said once")
+
+
+## "Vassals has given me nothing since T6": the Plan says who joins, or why nobody does.
+func test_the_plan_says_what_sworn_vassals_brings_or_why_nothing() -> void:
+	var s := GameState.create(5, [CROWN, CLANS], {"rulers": true})
+	var c := OrdersController.new(s, CROWN)
+	assert_eq(PlanModel.vassal_line(c), "", "no such mandate")
+	s.find_faction(CROWN).mandates.append(RulerRules.SWORN_VASSALS)
+	assert_true(PlanModel.vassal_line(c).contains("joins you this turn"), PlanModel.vassal_line(c))
+	for p in s.provinces:
+		if p.owner.is_empty():
+			p.owner = CROWN
+	c = OrdersController.new(s, CROWN)
+	assert_true(PlanModel.vassal_line(c).contains("none is left"), PlanModel.vassal_line(c))

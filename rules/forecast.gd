@@ -185,8 +185,8 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 	var picks := RulerRules.vassal_picks(state, board.owners, board.occupied)
 	if not picks.picks.has(faction_id):
 		return {"ok": true, "province": "", "income": 0, "contested_with": [], "text":
-			"Sworn Vassals: no neutral province next to %s land is free of armies, so nobody swears fealty to %s this turn." % [
-				"your" if who == "you" else RulerRules._possessive(f.faction_name), who]}
+			"Sworn Vassals: nobody swears fealty to %s this turn. No neutral province next to %s land can: %s." % [
+				who, "your" if who == "you" else RulerRules._possessive(f.faction_name), _why_no_vassal(state, faction_id, board)]}
 	var p := state.find_province(picks.picks[faction_id])
 	var contested: Array = picks.contested.get(p.id, [])
 	var others := []
@@ -205,6 +205,26 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 		unless = "unless an army ends the turn there, or one you can't see stands there now"  # M5-2 (§2.10): it picks on the truth
 	return {"ok": true, "province": p.id, "income": p.income, "contested_with": [], "text":
 		"Sworn Vassals: %s (%d gold) swears fealty to %s at the end of this turn, %s." % [p.name, p.income, who, unless]}
+
+
+## Why no neutral next to `fid`'s land would swear (vassal, above): there is none left, a faction's army stands there, or its holder is of
+## the strongest kind, which never does. Players, round 2 (Clans): "Vassals has given me nothing since T6", and nothing told them why.
+static func _why_no_vassal(state: GameState, fid: String, board: Dictionary) -> String:
+	var proud := 0
+	var taken := 0
+	for p in state.provinces:
+		if not str(board.owners.get(p.id, "")).is_empty() or not p.neighbors.any(func(n): return str(board.owners.get(n, "")) == fid):
+			continue
+		if board.occupied.has(p.id):
+			taken += 1
+		elif NeutralRules.never_swears(state, p):
+			proud += 1
+	var parts := []
+	if proud > 0:
+		parts.append("%d %s held by a strong guard, which never swears" % [proud, "is" if proud == 1 else "are"])
+	if taken > 0:
+		parts.append("%d %s an army in it" % [taken, "has" if taken == 1 else "have"])
+	return ", and ".join(parts) if not parts.is_empty() else "none is left"
 
 
 ## The board after this turn's captures if the moves in `orders` arrive and every other army holds

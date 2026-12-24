@@ -145,6 +145,19 @@ static func checks(state: GameState, viewer: String, report_turn: int, orders: A
 	return ChronicleModel.need_items(ChronicleModel.needs(state, viewer, report_turn, orders), state, report_turn)
 
 
+## "\nSworn Vassals: Willowfield joins you" under the Plan's gold, "" without that mandate. Players, round 2 (Clans, t8): "the vassal pennant is
+## not on the map any more and no province joined; nothing told me why". The why is Forecast.vassal's, on the gold's hover and here in short.
+static func vassal_line(c: OrdersController) -> String:
+	for v in c.vassal_forecasts():
+		if String(v.faction) != c.faction_id:
+			continue
+		if String(v.province).is_empty():
+			return "\n" + String(v.text)
+		var p := c.view_state().find_province(String(v.province))
+		return "\nSworn Vassals: %s %s" % [p.name, "is sought by a rival too, so joins nobody" if not (v.contested_with as Array).is_empty() else "joins you this turn"]
+	return ""
+
+
 ## The Plan as the page draws it: {"sentences", "checks", "gold" (the gold after the orders, in words), "gold_tip"}. Empty lists and
 ## words for nobody (no controller, or nobody in particular looking).
 static func build(c: OrdersController, state: GameState, viewer: String, report_turn: int) -> Dictionary:
@@ -153,5 +166,5 @@ static func build(c: OrdersController, state: GameState, viewer: String, report_
 	var g := c.gold_after_recruits()
 	var dead := DeadRules.plan_words(c.view_state(), viewer, c.orders(), int(g.get("gold_after", -1)))  # 12-22: what standing still raises
 	return {"sentences": sentences(c), "checks": checks(state, viewer, report_turn, c.orders()),
-		"gold": OrderGlance.gold_line(c) + ("\n" + dead if not dead.is_empty() else ""),  # note 5: numbers; the sentence is the hover
+		"gold": OrderGlance.gold_line(c) + vassal_line(c) + ("\n" + dead if not dead.is_empty() else ""),  # note 5: numbers; the sentence is the hover
 		"gold_tip": TooltipText.capped(TooltipText.wrap_text(String(g.get("text", ""))) + "\n\n" + TooltipText.from_breakdown(c.gold_breakdown()))}

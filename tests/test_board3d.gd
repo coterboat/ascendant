@@ -335,6 +335,7 @@ func test_clicks_on_the_board_select_through_the_map_screen() -> void:
 	assert_eq(moves.size(), 1, "the second click ordered the move (%s)" % map.status_text)
 	if moves.size() == 1:
 		assert_eq(moves[0].to, to)
+	map.selected_army_id = ""  # with an army picked a right-click marches it and the hover is the march's (players, round 2): nothing picked here
 	## the tooltips: the province's (its 2D wording, the 3D marks, its income) and the army's
 	var tip: String = b._get_tooltip(s)
 	assert_true(tip.contains(st.find_province(to).name), "the ground's tooltip names the province")

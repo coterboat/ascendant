@@ -153,7 +153,7 @@ func show_victory(summary: Dictionary, state: GameState = null, players: Array =
 		seat_label.text = "The last two capitals fell in the same turn, so nobody wins." if three_way \
 			else "Both capitals fell in the same turn, so nobody wins."
 	else:
-		headline_label.text = "%s wins%s" % [_faction_name(winner, state), " by land" if summary.get("land", false) else ""]
+		headline_label.text = "%s %s%s" % [_faction_name(winner, state), "win" if _faction_name(winner, state).ends_with("s") else "wins", " by land" if summary.get("land", false) else ""]
 		if by_rite:
 			headline_label.text = "The %s ascend" % _faction_name(winner, state)
 		headline_label.add_theme_color_override("font_color", seat_color(seat).lightened(0.25))

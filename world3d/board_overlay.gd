@@ -2701,9 +2701,10 @@ func _declutter_plates(spots: Dictionary) -> Array:
 		if root.visible:
 			kept.append(rect)
 			var detail = pl.get("detail")
-			if detail is Control and (detail as Control).visible and plate_active(String(id)):
+			if detail is Control and (detail as Control).visible and plate_active(String(id)) and String(board.map.selected_province_id) != String(id):
 				# Players, rounds 1 and 2 (three of six): a province hovered or selected opens its numbers, and the army plates jumped 45 px as the
-				# click came down. The armies' plates keep their place: they stand clear of the plate without its numbers.
+				# click came down. The armies' plates keep their place: they stand clear of the plate without its numbers. A selected
+				# province's numbers stay up, so there they do make room (on Broadmead the capital's covered the next province's army).
 				rect.size.y = maxf(8.0, rect.size.y - (detail as Control).get_combined_minimum_size().y)
 			stood.append(rect)
 	return stood
@@ -2816,7 +2817,12 @@ func _draw() -> void:
 
 ## Peaks along every ridge, as on a paper map: the two provinces touch there and no army crosses. Players, round 2 (Clans, t8 and t10):
 ## "Fallowweald touches Saltscar on the map along a long border", and the march was refused; the raised rock alone did not say it.
+const RIDGE_ZOOM := 0.35  # the board zoom (0 the whole map, 1 closest) up to which they are drawn
+
+
 func _draw_ridges() -> void:
+	if float(board.zoom) > RIDGE_ZOOM:
+		return  # close up the rock itself is a wall, and the peaks would stand beside it
 	var t = board.wv.terrain
 	for key in t.ridges:
 		var line: PackedVector2Array = t.ridges[key]
