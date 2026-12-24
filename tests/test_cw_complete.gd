@@ -602,7 +602,7 @@ func test_flame_wick_and_guttering_are_explained() -> void:
 
 func test_harvest_is_explained() -> void:
 	var s := _game("half_death", {"rulers": true})
-	_tip("harvest", RulerRules.ability_text("half_death", 1), "Wickwardens rise")
+	_tip("harvest", RulerRules.ability_text("half_death", 1), "Wickwarden rises")
 	_codex("harvest", String(WickRules.CODEX.harvest))
 	_report("harvest", s, WickRules.harvest_event(s, s.find_army("candlewake-1"), "wickwardens", 1, true), [], "Harvest")
 	_count("harvest", 1)

@@ -290,7 +290,7 @@ func _build_storm_toggles() -> void:
 			board.stop_glide()
 			if map.move_armed():  # a march waits for its province: the banner is part of the ground, as the coins are
 				b.set_pressed_no_signal(not on)
-				var under: String = board.province_at(board.get_local_mouse_position())
+				var under: String = board.province_at(board.get_local_mouse_position()) if board.is_inside_tree() else ""
 				map.select_province(under if not under.is_empty() else place)
 				return
 			map.set_storm(place, on)
@@ -444,7 +444,7 @@ func _build_order_marks() -> void:
 		t.pressed.connect(func(i: int):
 			# Players, round 1 (Clans, t6 and t7): choosing where to march, a click on a province whose coin was under the pointer opened that
 			# order's card, moved the camera and dropped the march. While a march waits for its province, a coin is part of the ground.
-			var under: String = board.province_at(board.get_local_mouse_position()) if map.move_armed() else ""
+			var under: String = board.province_at(board.get_local_mouse_position()) if map.move_armed() and board.is_inside_tree() else ""
 			if not under.is_empty() and under != String(map.board_army(map.selected_army_id).location if map.board_army(map.selected_army_id) != null else ""):
 				map.select_province(under)
 			else:

@@ -448,7 +448,7 @@ static func _their(rule: String) -> String:
 	return text
 
 
-static func _succession_line(f: Faction) -> String:
+func _succession_line(f: Faction) -> String:
 	var next := RulerRules.successor_for(f.ruler_type, f.kept_power, f.ruler_generation)
 	var later := "%d %s" % [int(next.delay), "turn" if int(next.delay) == 1 else "turns"]
 	match String(RulerRules.ruler_data(f.ruler_type).get("kind", "")):
@@ -571,7 +571,7 @@ static func fill(box: Control, state: GameState, army: Army, request_codex: Call
 	CodexLink.attach(mandates_label, "mandates", request_codex)
 
 	var kind_key := String(RulerData.KINDS.get(String(RulerRules.ruler_data(rid).get("kind", "")), {}).get("codex", "succession"))
-	var succession_label := _text(box, "Succession: %s" % _succession_line(f), TooltipText.plain("Succession",
+	var succession_label := _text(box, "Succession: %s" % {"mortal": "an heir follows it", "undying": "it re-forms if it falls", "god": "it returns if it falls, with less power"}.get(String(RulerRules.ruler_data(rid).get("kind", "")), RulerRules.kind_name(rid)), TooltipText.plain("Succession",
 		RulerRules.succession_text(rid, f.kept_power, f.ruler_generation, _province_name(state, f.capital))), UiPalette.TEXT_SECONDARY)
 	succession_label.name = "SuccessionLabel"
 	CodexLink.attach(succession_label, kind_key, request_codex)

@@ -56,7 +56,7 @@ const RULES := [
 	["ruler_died",    "rival",         "major", 11, "good", "ruler_fallen",   "ruler_death",       "{name} is slain", "The ruler of {faction} died in battle{at}.", "{successor_line}", "battle"],
 	["land",          "rival_close",   "major", 15, "bad",  "province_seen",  "",                  "{who} are close to a win by land", "They hold {land} of {of} provinces and need {need}.", "", ""],
 	["land",          "mine_close",    "major", 16, "good", "province_taken", "",                  "You are close to a win by land", "You hold {land} of {of} provinces and need {need}.", "", ""],
-	["captured",      "fort_lost",     "major", 20, "bad",  "province_lost",  "",                  "The {fort} at {province} is lost", "{taker} holds it now.", "", "map"],
+	["captured",      "fort_lost",     "major", 20, "bad",  "province_lost",  "",                  "The {fort} at {province} is lost", "Taken by {taker_by}.", "", "map"],
 	["oath_sworn",    "own",           "major", 30, "good", "oath_sworn",     "research_complete", "{node_ref} is sworn", "{gives}", "Next: {next_name}. {next_brings}", "research"],
 	["transformed",   "own",           "major", 31, "good", "transformed",    "research_complete", "You are {people}", "{brings}", "{rule_line}", ""],
 	["ritual_cast",   "rival_greater", "major", 40, "bad",  "ritual_cast",    "",                  "{faction} cast {ritual}", "A greater working of {school}{until}.", "", "map"],
@@ -256,6 +256,7 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			out["n_%s" % String(key)] = String(n[key]) if not n[key] is int else str(n[key])
 	if state.find_faction(first) != null:
 		out["taker"] = Serial.cap(EliminationRules.the_name(state, first))
+		out["taker_by"] = EliminationRules.the_name(state, first)
 	if factions.size() > 1 and state.find_faction(String(factions[1])) != null:
 		out["loser"] = EliminationRules.the_name(state, String(factions[1]))
 	if String(n.get("picture", "")).begins_with("res://"):
@@ -312,6 +313,7 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			var loser := String(factions[1]) if factions.size() > 1 else ""
 			if state.find_faction(first) != null:
 				out["taker"] = Serial.cap(EliminationRules.the_name(state, first))
+				out["taker_by"] = EliminationRules.the_name(state, first)
 			if state.find_faction(loser) != null:
 				out["loser"] = EliminationRules.the_name(state, loser)
 			if int(n.get("fort_level", 0)) > 0:

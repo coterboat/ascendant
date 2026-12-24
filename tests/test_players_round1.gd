@@ -125,8 +125,8 @@ func test_harvest_at_one_reads_as_one() -> void:
 	assert_false(one.contains("1 Wickwardens") or one.contains("(1 when"), one)
 
 
-## A merge says "march it", so the next hover of a province forecasts that march.
-func test_after_a_merge_the_army_is_still_armed_for_its_march() -> void:
+## A merge never leaves the next click a march (newcomer round 10), so its line says to press March, and the empty forecast slot says so too.
+func test_after_a_merge_the_card_says_how_to_march() -> void:
 	var s := GameState.new(5)
 	s.armies.append(Fx.army(s, ["kingdom-8", CROWN, "crownkeep", Fx.units("spearmen", 2)]))
 	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
@@ -134,8 +134,9 @@ func test_after_a_merge_the_army_is_still_armed_for_its_march() -> void:
 	map.set_state(s, CROWN)
 	map.select_army("kingdom-1")
 	assert_eq(map.queue_muster(MusterOrder.merge("kingdom-8", "kingdom-1")), "")
-	assert_true(map.move_armed(), "armed")
-	assert_false(map.preview_move("westwatch").is_empty(), "and the forecast shows")
+	assert_false(map.move_armed(), "not armed")
+	assert_true(map.status_text.contains("press March"), map.status_text)
+	assert_true(map.cards.forecast_hint.text.begins_with("Press March"), map.cards.forecast_hint.text)
 	map.free()
 
 

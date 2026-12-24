@@ -203,7 +203,7 @@ func test_an_order_line_fits_two_lines_or_says_there_is_more() -> void:
 			"Storm ordered: your armies attack Stonegate's garrison when the turn ends.",
 			"Ritual ordered: Far Sight, cast before anyone moves; the army holds this turn.",
 			"Sacrifice ordered: Royal Armories. It comes first; your other orders count on it.",
-			"Merged into the Clans' 5th: march it and everyone goes.",
+			"Merged into the Clans' 5th: press March and everyone goes.",
 			"Fortify ordered: a palisade at Stonegate, up at the end of turn 12 if no enemy is there.",
 			"Sally ordered: the Crown's 3rd comes out to fight the siege lines when the turn ends."]:
 		CardBase.fit_status(l, line)

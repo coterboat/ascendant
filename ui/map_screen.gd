@@ -1182,7 +1182,7 @@ func queue_muster(order: MusterOrder) -> String:
 		# Players, round 1 (Clans, t4): "everyone goes", and the Warchief stood there alone: an army that has a leader (its own, or the
 		# ruler it stands with) takes the fighters and leaves the commander.
 		var stays: Army = orders.view_state().find_army(order.from_army)
-		var said := "march it and everyone goes" if stays == null or stays.commander == null else "%s stays: that army has a leader" % stays.commander.type.name
+		var said := "press March and everyone goes" if stays == null or stays.commander == null else "%s stays: that army has a leader" % stays.commander.type.name
 		status_text = "Merged into %s: %s.%s" % [into, said, _removed_text(orders.last_removed())]  # short: it must fit the status slot's two lines
 	elif reason.is_empty():
 		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
@@ -1195,8 +1195,6 @@ func queue_muster(order: MusterOrder) -> String:
 	_status_about(before, armies.filter(func(id): return not String(id).is_empty()).map(func(id): return about_army(String(id))))
 	_order_sound(reason, "")
 	_orders_changed()
-	if reason.is_empty() and not selected_army_id.is_empty() and not _has_its_move(selected_army_id):
-		_move_armed = true  # players, round 1: "march it and everyone goes", and hovering a province then showed no forecast at all
 	return reason
 
 
