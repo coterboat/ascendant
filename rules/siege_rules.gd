@@ -427,6 +427,8 @@ static func check_fortify(state: GameState, faction_id: String, province_id: Str
 		return _reject("fortify_not_owned", "You can build a fort only in a province you owned at the start of the turn, and %s is not yours." % p.name)
 	if p.is_capital:
 		return _reject("fortify_capital", "%s is a capital, and capitals are already citadels, the strongest fort." % p.name)
+	if RiteRules.is_site(st, province_id):  # 12-23: nobody ascends behind walls
+		return _reject("fortify_noonmark", "%s is a Noonmark. The land there is unfinished and holds no wall: whoever ascends there is defended by their army alone." % p.name)
 	if p.fort_level >= FortData.MAX_BUILT:
 		return _reject("fortify_max", "%s is already %s: a keep is the most a fort outside a capital can be." % [p.name, fort_phrase(p.fort_level)])
 	if not besiegers(st, province_id).is_empty():

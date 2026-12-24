@@ -247,6 +247,8 @@ static func _clear_set(state: GameState, viewer: String) -> Dictionary:
 			out[a.location] = true
 	for pid in MagicRules.vision_grants(state, viewer):
 		out[String(pid)] = true
+	for fid in RiteRules.running(state):
+		out[String(RiteRules.running(state)[fid].province)] = true  # 12-23: the light of an Ascension shows its place to everyone
 	return out
 
 
@@ -829,6 +831,9 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 	if state.land_win:
 		d["land_win"] = true  # LandWin: who owns a province is public, so the count is too
 		d["land_held"] = state.land_held.duplicate()
+	if not state.ending.is_empty():
+		d["ending"] = state.ending  # 12-23: the Ascension is public, its place, its count and the host that marches on it
+		d["rites"] = RiteRules.copy(state.rites)
 	if state.magic:
 		d["magic"] = true
 		d["enchantments"] = _view_enchantments(state, viewer, view_sight, ins)

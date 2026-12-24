@@ -33,6 +33,7 @@ const HOST_PANEL_TIER := 4
 ## The panel shows it when the file is there (the neutrals lane installs accepted ones) and the event's medallion until then.
 const LANDMARK_ART := "res://assets/ui/landmarks/%s.webp"
 const HOST_ART := "res://assets/ui/hosts/%s.webp"
+const RITE_ART := "res://assets/ui/rites/rite_%s.webp"  # 12-23: a people's Ascension, by its faction
 const HOW_WORDS := {"battle": "after the battle there", "hold": "on land you hold"}
 const MAX_LINES := 2
 const MAX_LINE := 100  # characters: a line this long still fits the panel in two rows
@@ -41,6 +42,17 @@ const MAX_LINE := 100  # characters: a line this long still fits the panel in tw
 const RULES := [
 	["land",          "rival_count",   "major",  0, "bad",  "province_lost",  "war_horn",          "{who} win by land {when}", "They hold {land} of {of} provinces and need {need}.", "Take {take} from them to stop it.", ""],
 	["land",          "mine_count",    "major",  1, "good", "province_taken", "",                  "You win by land {when}", "You hold {land} of {of} provinces and need {need}.", "{spare_line}", ""],
+	# 12-23 (RiteRules): the Ascension, begun, close to its end, broken
+	["rite_began",    "rival",         "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend at {n_place}", "They win when turn {n_ends_turn} ends unless someone stops {n_name}.", "Take {n_place}, or kill the ruler who stands there. {march_line}", "map"],
+	["rite_began",    "you",           "major",  0, "good", "oath_sworn",     "research_complete", "{n_name} has begun", "Keep your ruler at {n_place} until turn {n_ends_turn} ends and you win. Half your gold goes into it.", "{march_line}", "map"],
+	["rite_count",    "rival_last",    "major",  0, "bad",  "ritual_cast",    "war_horn",          "{who} ascend when this turn ends", "This is the last turn to stop them.", "Take {n_place}, or kill the ruler who stands there. {march_line}", "map"],
+	["rite_count",    "rival",         "major",  1, "bad",  "ritual_cast",    "",                  "{who} ascend in {n_left} turns", "Take {n_place}, or kill the ruler who stands there.", "{march_line}", "map"],
+	["rite_count",    "you_last",      "major",  1, "good", "oath_sworn",     "",                  "You ascend when this turn ends", "Hold {n_place} and keep your ruler there.", "{march_line}", "map"],
+	["rite_broken",   "yours",         "major",  0, "bad",  "ruler_fallen",   "ruler_death",       "{n_name} is broken", "{why_line}", "You may begin another from turn {n_rest_until}.", "map"],
+	["rite_broken",   "by_you",        "major",  0, "good", "battle_won",     "capital_captured",  "You broke {n_name}", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
+	["rite_broken",   "rival",         "major",  1, "good", "battle_won",     "",                  "{n_name} is broken", "{why_line}", "They may not begin another before turn {n_rest_until}.", "map"],
+	["rite_earned",   "you",           "major", 25, "good", "oath_sworn",     "research_complete", "You may ascend", "{earned_line}", "Bring your ruler to a Noonmark you hold: {n_places}.", ""],
+	["rite_earned",   "rival",         "major", 26, "bad",  "ritual_cast",    "",                  "{who} may ascend", "{earned_line}", "Watch the Noonmarks: {n_places}.", ""],
 	["faction_out",   "by_you",        "major",  2, "good", "province_taken", "capital_captured",  "{who} are out of the game", "You took {capital}. Their armies leave the board.", "{left_line}", "map"],
 	["faction_out",   "by_rival",      "major",  3, "",     "province_seen",  "capital_captured",  "{who} are out of the game", "{by} took {capital}. Their lands stand empty.", "{left_line}", "map"],
 	["prize_taken",   "you",           "major",  7, "good", "province_taken", "capital_captured",  "{n_name} is yours", "{prize_line}", "{guard_line}", "map"],
@@ -138,8 +150,8 @@ static func _panel(type: String, e: Dictionary, index: int, ctx: Dictionary) -> 
 	var lines := []
 	for text in [row[8], row[9]]:
 		var line := _fill(String(text), f)
-		if not line.is_empty():
-			lines.append(line)
+		if not line.strip_edges().is_empty():
+			lines.append(line.strip_edges())
 	var action := _fill(String(row[10]), f)
 	var province := String(f.get("province_id", ""))
 	var battle: Dictionary = f.get("battle", {})
@@ -194,6 +206,15 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			if led.is_empty():
 				return ""
 			return "commander_lost" if String(led.owner) == viewer else "commander_slain"
+		"rite_count":  # said again near the end only: the line under the rivals counts every turn
+			var left := int(n.get("left", 0))
+			if first == viewer:
+				return "you_last" if left == 1 else ""
+			return "rival_last" if left == 1 else ("rival" if left == 3 else "")
+		"rite_broken":
+			if first == viewer:
+				return "yours"
+			return "by_you" if String(n.get("by", "")) == viewer else "rival"
 		"land":
 			return "%s_%s" % ["mine" if bool(n.get("mine", false)) else "rival", String(n.get("stage", ""))]
 		"host_broken":  # the neutrals lane's guardian hosts: only the greatest falling is a panel; the rest is the Chronicle's
@@ -264,6 +285,8 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 		var art_id := String(n.get(pair[0], ""))
 		if not out.has("picture") and not art_id.is_empty() and ResourceLoader.exists(String(pair[1]) % art_id):
 			out["picture"] = String(pair[1]) % art_id
+	if String(e.get("type", "")) in ["rite_began", "rite_count"] and ResourceLoader.exists(RITE_ART % first):
+		out["picture"] = RITE_ART % first
 	if n.has("how"):
 		out["how_words"] = String(HOW_WORDS.get(String(n.how), "")).replace("you hold", "you hold" if v == "you" else "they hold")
 		if String(out.how_words).is_empty():
@@ -298,6 +321,27 @@ static func fields(e: Dictionary, v: String, ctx: Dictionary) -> Dictionary:
 			out["battle"] = _battle_at(ctx.events, String(out.get("province_id", "")))
 			if not out.has("at"):
 				out["at"] = ""
+		"rite_began", "rite_count":
+			if int(n.get("march", 0)) > 0:
+				var now := int(n.march_turn) == int(ctx.turn) + 1
+				out["march_line"] = "%d of the Free Holds march on it %s." % [int(n.march), "this turn" if now else "on turn %d" % int(n.march_turn)]
+			else:
+				out["march_line"] = " "
+		"rite_earned":
+			out["earned_line"] = "%s %s." % ["You" if v == "you" else "They", "hold %d provinces, half the land" % int(n.get("land", 0)) if String(n.get("by", "")) == "land" else "have finished %s path" % ("your" if v == "you" else "their")]
+		"rite_broken":
+			var by := String(n.get("by", ""))
+			var who := "the Free Holds" if IndependentData.is_independent(by) else (EliminationRules.the_name(state, by) if state.find_faction(by) != null else "")
+			var whose := "Your" if v == "yours" else "Their"
+			match String(n.get("why", "")):
+				"ruler_died":
+					out["why_line"] = "%s ruler fell%s%s." % [whose, String(out.get("at", "")), "" if who.is_empty() or v == "by_you" else " to %s" % who]
+				"ruler_left":
+					out["why_line"] = "%s ruler left %s." % [whose, String(n.get("place", ""))]
+				"out":
+					out["why_line"] = "They are out of the game."
+				_:
+					out["why_line"] = "%s was lost%s." % [String(n.get("place", "")), "" if who.is_empty() or v == "by_you" else " to %s" % who]
 		"faction_out":
 			var cap := state.find_province(String(n.get("capital", "")))
 			if cap != null:

@@ -60,6 +60,8 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is SacrificeOrder:
 		var cost := RulerRules.sacrifice_cost(o.mandate_id)
 		return "Sacrifice for %s · %d power, keeping %d" % [label, cost, RulerRules.kept_power(c.state, c.faction_id) - cost]
+	if o is RiteOrder:  # 12-23
+		return "Begin %s" % RiteRules.rite_name(c.faction_id)
 	return label if not label.is_empty() else String(OrderMarks.CLASS_NAME.get(String(m.get("class", "")), "Order"))
 
 
