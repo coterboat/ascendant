@@ -335,6 +335,8 @@ func test_bring_the_others_never_stands_where_storm_now_does() -> void:
 	assert_true(bring != null, "fixture: another army stands beside it")
 	if bring != null:
 		assert_true(bring.get_index() > 0, "the first spot of the slot is kept for Storm now")
+		var cancel := map.cards.find_child("CancelButton", true, false) as Button
+		assert_true(cancel != null and cancel.get_index() < bring.get_index(), "and Cancel order never comes to stand where it was (players, round 2)")
 	map.free()
 
 

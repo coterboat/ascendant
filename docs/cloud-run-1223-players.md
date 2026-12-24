@@ -118,6 +118,12 @@ passed there, the Codex list's ink, was rewritten.)
 | a second destination in the Armies panel was refused | Candlewake | it replaces the first |
 | the build screen said 14 gold a turn and the game paid 12 | all three | the neighbours' tolls are counted |
 | "1 fang_sworn" in the repeat button; price rises unexplained | Clans, Crown | names, and the heading says why |
+| "BIG": the siege notice said "If you sally out: likely loss, 2 of 24" and left the ruler out without a word; with him it was 23 of 24. "I'd nearly sat there until dead." | Candlewake | both lines: without your ruler, and with |
+| the Standings panel: cream words on parchment | Clans | dark again |
+| "Bring the other 2" pressed twice: "Cancel order" had taken its place, and the second press took the ruler's march back | Candlewake | Cancel order stands above it always; the spot it leaves is empty |
+| a hover about walls as tall as the map | Crown | the walls, the bonus and the repair; the rule is its Codex page |
+| the ruler's plate over the next province, with nothing to tie it | Crown | a plate beside its army gets its line sooner |
+| the storm banner's last letters under its own frame | Crown | wide enough |
 | "Siege ordered: no battle", "It fights this turn" and "Storm at end of turn" on one screen, and the sentence cut at "tick..." | Clans | "Siege ordered at X: no battle. Tick Storm now to fight." and "It marches this turn" |
 | "likely win · likely l": the bad half cut off in the Armies panel | Crown | the bad half first: "likely loss if rivals come, else likely win" |
 | "Player 2's province: Cobalt wash and inner border ..." on a province's plate | Clans | left out of the hover |

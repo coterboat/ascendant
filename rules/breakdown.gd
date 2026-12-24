@@ -523,8 +523,8 @@ static func walls(state: GameState, province_id: String) -> Dictionary:
 	var lines := [_line(SiegeRules.level_name(p.fort_level), top, "full walls")]
 	if p.walls < top:
 		lines.append(_line("Siege damage not yet repaired", p.walls - top, "the walls drop only by siege damage"))
-	var desc := "%s Repair: +%d a turn while no army of another faction is here (%s), up to %d. %s" % [SiegeRules.walls_text(state, p.id),
-		SiegeRules.repair_amount(p.fort_level), SiegeRules.level_word(p.fort_level), top, RulesCodex.text("walls")]
+	var desc := "%s Repair: +%d a turn while no army of another faction is here (%s), up to %d." % [SiegeRules.walls_text(state, p.id),
+		SiegeRules.repair_amount(p.fort_level), SiegeRules.level_word(p.fort_level), top]  # the rule is its codex page (players, round 2: a hover as tall as the map)
 	return _coded(_make("Walls of %s" % p.name, desc, lines, "Walls", p.walls), "walls")
 
 

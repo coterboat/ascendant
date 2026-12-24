@@ -1252,6 +1252,10 @@ static func _garrison_odds(state: GameState, fid: String, p: Province, out: Dict
 		out["sally_odds"] = sally
 		if sally.ok:
 			out.text += " Sallying now with %s: %s." % [_count(garrison.size(), "army", "armies"), _odds_words(sally)]
+	# Players, round 2 (Candlewake, t14): "If you sally out: likely loss, 2/24" left the ruler out without a word; with him it was 23/24.
+	var all := SiegeRules.garrison(state, p.id).map(func(a): return a.id)
+	if all.size() > garrison.size():
+		out["sally_ruler_odds"] = sally_odds(state, fid, all)
 	if not Array(out.reach).is_empty():
 		var move := MoveOrder.new(String(out.reach[0]), p.id)
 		var relief := relief_odds(state, fid, move, garrison)

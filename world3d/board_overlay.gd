@@ -357,6 +357,9 @@ func _fill_storm_toggle(pid: String) -> void:
 		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
 			what + " Every army of yours there or marching in takes part; one you order away keeps its march and is left out.")
 	CodexLink.attach(b, "storm", map.request_codex)
+	b.custom_minimum_size.x = 0.0
+	b.reset_size()
+	b.custom_minimum_size.x = b.size.x + 14.0  # a skin's border ate its last letter: "walls 3" at the edge (players, round 2)
 	b.reset_size()
 
 
@@ -2748,7 +2751,8 @@ const TETHER_GAP := 34.0
 
 
 static func tether_needed(plates: Rect2, stands: Vector2) -> bool:
-	return plates.size != Vector2.ZERO and not plates.grow(TETHER_GAP).has_point(stands)
+	# beside its army, not over it, a plate is on another province sooner (players, round 2, Crown t14: "my ruler shown at Umberweald")
+	return plates.size != Vector2.ZERO and not plates.grow_individual(6.0, TETHER_GAP, 6.0, TETHER_GAP).has_point(stands)
 
 
 func _draw_tethers() -> void:

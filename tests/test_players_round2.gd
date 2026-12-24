@@ -235,3 +235,38 @@ func test_provinces_that_touch_without_a_road_have_a_ridge_and_the_refusal_names
 	var g := MoveGlance.build(c, "kingdom-1", pair[1])
 	Board3D._terrain = was
 	assert_true(String(g.lines[0]).contains("a ridge lies between"), str(g.lines))
+
+
+## "If you sally out: likely loss, won 2 of 24" left the ruler out without a word; with him it was 23 of 24.
+func test_a_siege_notice_gives_the_sally_with_and_without_the_ruler() -> void:
+	var s := GameState.create(7, [CROWN, CLANS], {"rulers": true, "sieges": true})
+	var ruler := RulerRules.ruler_army(s, CROWN)
+	assert_eq(ruler.location, "crownkeep", "fixture: the ruler is at home")
+	var foe := s.find_army("beasts-1")
+	foe.location = "crownkeep"
+	s.find_province("crownkeep").siege_since = 1
+	s.current_turn = 2
+	if SiegeRules.garrison(s, "crownkeep").all(func(a): return a.ruler != null):
+		s.find_army("kingdom-1").location = "crownkeep"
+	var fc := Forecast.siege(s, CROWN, "crownkeep", [], true)
+	assert_true(bool(fc.sally_odds.get("ok", false)) and bool(fc.sally_ruler_odds.get("ok", false)), "both are worked out")
+	ruler.location = "westwatch"
+	assert_false(Forecast.siege(s, CROWN, "crownkeep", [], true).has("sally_ruler_odds"), "a ruler elsewhere: one line")
+
+
+## "My ruler shown at Umberweald": the plate stood beside its army, over the next province, with nothing to tie it.
+func test_a_plate_beside_its_army_is_tied_to_it() -> void:
+	const Overlay := preload("res://world3d/board_overlay.gd")
+	assert_true(Overlay.tether_needed(Rect2(970, 445, 138, 26), Vector2(940, 490)))
+	assert_false(Overlay.tether_needed(Rect2(970, 445, 138, 26), Vector2(1030, 490)), "over it: no line")
+
+
+## "Thornmane Clans wins by land", and nowhere near it that the player's own capital had fallen the turn before.
+func test_the_end_screen_says_when_you_fell() -> void:
+	var s := GameState.create(3, [WAKE, CLANS, CROWN], {}, {}, [], "noonfork")
+	var seats := [WAKE, CLANS, CROWN]
+	var computers := {CLANS: "normal", CROWN: "normal"}
+	assert_eq(VictoryScreen.your_fall(seats, computers, s), "")
+	s.find_faction(WAKE).out_turn = 18
+	assert_eq(VictoryScreen.your_fall(seats, computers, s), " You were out on turn 18.")
+	assert_eq(VictoryScreen.your_fall(seats, {CROWN: "normal"}, s), "", "two people at the table: neither is \"you\"")

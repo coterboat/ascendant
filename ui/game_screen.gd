@@ -911,7 +911,11 @@ static func capital_siege_notice(state: GameState, viewer: String) -> Dictionary
 	# Players, round 1 (Crown, t15): the best warning in the game was one block of about 90 words. A line a fact; the fort panel has the sums.
 	var lines := PackedStringArray(["The %s besiege %s, your capital: %s." % [who, p.name, force],
 		"Its walls (%d) reach 0 %s, %s." % [p.walls, TurnReportText.reader_end(end, turn), FortView.IF_THEY_STAY]])
-	for row in [["If they storm this turn", fc.get("storm_odds", {})], ["If you sally out", fc.get("sally_odds", {})]]:
+	# the ruler's line only where it changes the verdict, or is the only sally there is
+	var with_ruler: Dictionary = fc.get("sally_ruler_odds", {})
+	var led: bool = bool(with_ruler.get("ok", false)) and String(with_ruler.get("label", "")) != String((fc.get("sally_odds", {}) as Dictionary).get("label", ""))
+	for row in [["If they storm this turn", fc.get("storm_odds", {})], ["If you sally out without your ruler" if led else "If you sally out", fc.get("sally_odds", {})],
+			["If you sally out with your ruler", with_ruler if led else {}]]:
 		var odds: Dictionary = row[1]
 		if bool(odds.get("ok", false)) and odds.has("label"):
 			lines.append("%s: %s." % [row[0], Forecast.odds_tight(odds)])
@@ -2405,6 +2409,7 @@ func toggle_standings() -> void:
 	if pop == null:
 		pop = PopupPanel.new()
 		pop.name = "StandingsPanel"
+		pop.set_meta(FactionSkin.OFF_META, true)  # players, round 2 (Clans, t15): the skin's parchment under this panel's own cream words
 		pop.popup_hide.connect(func(): pop.set_meta("hidden_at", Time.get_ticks_msec()))
 		var style := StyleBoxFlat.new()
 		style.bg_color = UiPalette.PANEL_RAISED

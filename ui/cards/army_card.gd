@@ -509,6 +509,10 @@ func _add_actions(a: Army, box: Control) -> void:
 		cancel.pressed.connect(map.cancel_order.bind(i))
 		cancel_buttons.append(cancel)
 		_to_right_slot(cancel)
+	if bring_button != null and not cancel_buttons.is_empty():
+		# Players, round 2 (Candlewake, t18): "Bring the other 2" pressed twice on a slow screen; it was gone and "Cancel order" stood in its
+		# place, so the second press took the ruler's march back. Last in the slot, its place is empty once it is used.
+		storm_slot.move_child(bring_button, -1)
 	if storm_slot.get_child_count() > 0:
 		action_row.add_child(storm_slot)
 	else:
