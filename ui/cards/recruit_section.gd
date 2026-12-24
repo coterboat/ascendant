@@ -109,7 +109,7 @@ func _add_repeat_button(at: String) -> void:
 	var f: Faction = state.find_faction(viewing_faction_id)
 	var names := {}
 	var gold := 0
-	for ut in f.unit_types:
+	for ut in f.unit_types + OfficerRules.kinds(f):  # the commanders too: it read "1 lord_marshal"
 		names[ut.id] = ut.name
 	for r in rows:
 		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))

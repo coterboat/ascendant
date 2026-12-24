@@ -29,13 +29,13 @@ const SCENARIOS := {
 			"kingdom": {"gold": 40, "lands": ["larkrise"], "ruler_at": "larkrise", "armies": [
 				{"at": "larkrise", "led": true, "units": ["spearmen", "crossbowmen", "knights"]},
 				{"led": false, "units": ["spearmen", "spearmen", "spearmen", "spearmen", "crossbowmen", "crossbowmen"]}]},
-			"beasts": {"gold": 0, "armies": [{"led": true, "units": ["tuskers", "fangthrowers"]}]},
+			"beasts": {"gold": 10, "armies": [{"led": true, "units": ["tuskers", "tuskers", "fangthrowers"]}]},
 		},
 		"forts": {"fangridge": 2},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"],
 			"oldwatch": ["hill_slingers", "free_spears", "hill_slingers", "free_spears"], "ashmoor": ["free_spears", "hill_slingers"],
 			"briarfold": ["wildkin", "hill_slingers"]},
-		"incomes": {"fangridge": 4},
+		"incomes": {"fangridge": 5},
 	},
 	"clans": {
 		"human": "beasts", "rival": "kingdom", "level": "easy", "seed": 1224,
@@ -85,7 +85,7 @@ const STEPS := {
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
 		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
 			"more": "Every battle you fight can be watched this turn. The Chronicle, at the top, keeps what happened and why.", "codex": "battle_rounds"},
-		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader: only {alone} hold together alone. Click {capital}, press Recruit and hire a commander who can lead them.",
+		{"id": "hire", "from": 2, "say": "Your army at {unled_place} has {units} units and no leader: without one only {alone} hold together. Click {capital}, press Recruit and hire a commander who can lead them.",
 			"more": "{command_rule}", "codex": "hired_commanders"},
 		{"id": "recruit", "from": 2, "say": "You have {gold} gold left. Buy one Spearmen unit here too: it joins the army when the turn ends.",
 			"more": "Every province you hold pays gold each turn. Gold lying idle wins nothing, but a leader can only hold so many units.", "codex": "recruit", "after": ["hire"]},
@@ -107,7 +107,7 @@ const STEPS := {
 			"more": "A fort is worth more than its gold. Your wounded mend there every turn, and you can recruit there, close to the front.", "codex": "fort_levels", "after": ["gather"]},
 		{"id": "advance", "from": 4, "say": "{next} lies between you and {enemy}. Rest first if you are hurt, then march on it.",
 			"more": "Two armies side by side are safer than one. Your next recruits can come from the fort you just took.", "codex": "move", "after": ["fort"]},
-		{"id": "siege", "from": 4, "say": "{enemy} has walls. March your armies in and you besiege it: the walls fall a little every turn you stay.",
+		{"id": "siege", "from": 4, "say": "{enemy} has walls. March everyone in: camp there and the walls fall each turn, or tick Storm to fight at once.",
 			"more": "More troops bring walls down faster, up to a limit. A Siege Ram, bought where you recruit, helps too.", "codex": "siege", "after": ["fort"]},
 		{"id": "win", "from": 4, "say": "You are strong enough: tick Storm now on the army's card, then End turn. Take {enemy} and you win.",
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
@@ -150,10 +150,11 @@ const STEPS := {
 
 ## What the card says when no step is due: the nearest goal. "idle" by what is true now (GuideScript.idle).
 const IDLE := {
+	"breach": "The walls of {enemy} are down. End turn: the fight for it comes by itself.",
 	"wait": "The walls of {enemy} stand at {walls} and fall each turn you camp. End turn and hold the siege.",
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
-	"spend": "You have {gold} gold. Recruit more at {muster}, or save it. Then End turn.",
+	"spend": "You have {gold} gold. Recruit as many as you can use at {muster}, then End turn.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
 	"push": "Move everyone you can spare toward {enemy}, by way of {next}. Take it and you win.",

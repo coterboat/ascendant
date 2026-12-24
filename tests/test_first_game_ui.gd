@@ -26,6 +26,9 @@ func _first(scenario: String = "crown") -> GameScreen:
 
 ## A game on a map other than the first bakes that map's land on a worker: let it finish, or the run can't end (tests/test_middle_seat.gd).
 func _let_the_land_finish() -> void:
+	Board3D.use_map("")
+	MapLayout.use_map("")  # the tests after these draw the first map again
+	RulesCodex.shown_map = MapRegistry.DEFAULT
 	var until := Time.get_ticks_msec() + 120000
 	while Board3D._task >= 0 and not WorkerThreadPool.is_task_completed(Board3D._task) and Time.get_ticks_msec() < until:
 		RenderingServer.force_sync()

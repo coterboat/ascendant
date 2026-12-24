@@ -144,6 +144,7 @@ func test_the_siege_and_the_win_tick() -> void:
 		g.skip(id)
 	var state := s.state()
 	state.find_province("oldwatch").owner = "kingdom"
+	state.armies.erase(state.garrison_at("oldwatch"))
 	state.find_army("kingdom-1").location = "oldwatch"
 	var f := {"state": state, "fid": "kingdom", "turn": 6, "orders": [], "events": []}
 	g.note(f)
@@ -155,11 +156,18 @@ func test_the_siege_and_the_win_tick() -> void:
 	state.find_army("kingdom-1").location = "fangridge"
 	state.find_army("kingdom-3").location = "fangridge"
 	f.events = [{"type": "siege_started", "factions": ["kingdom", "beasts"], "provinces": ["fangridge"], "numbers": {}}]
+	state.current_turn = 5
+	state.find_province("fangridge").siege_since = 5
+	g._storm_wins = 0.2  # the forecast, worked out for this camp
+	g._odds_key = "6|kingdom-1,kingdom-3|6"
 	g.note(f)
-	assert_eq(g.current(f), {}, "with the walls whole a storm is not advised")
+	assert_eq(g.current(f), {}, "a storm the forecast calls a loss is not advised")
 	state.find_faction("kingdom").gold = 0
 	assert_true(["wait", "camp"].has(g.idle(f)), "the card says to hold the siege")
 	state.find_province("fangridge").walls = 0
+	assert_eq(g.idle(f), "breach", "with the walls down the fight comes without an order")
+	state.find_province("fangridge").walls = 1
+	state.find_army("beasts-1").units.resize(1)
 	g.note(f)
 	assert_eq(String(g.current(f).id), "win")
 	state.find_province("fangridge").owner = "kingdom"

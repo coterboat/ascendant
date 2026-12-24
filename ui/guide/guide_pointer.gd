@@ -11,6 +11,7 @@ var tag: PanelContainer
 var words: Label
 var target := Rect2()
 var round_ring := false
+var panel_edge := 0.0  # the right edge of the panel the tag stands clear of: the line starts there, so it strikes through no button
 var still := false
 var _t := 0.0
 
@@ -47,6 +48,7 @@ func _init() -> void:
 func point_at(rect: Rect2, text: String, is_round: bool = false, clear_of: Rect2 = Rect2(), avoid: Array = []) -> void:
 	target = rect.grow(PAD)
 	round_ring = is_round
+	panel_edge = clear_of.end.x
 	if words.text != text:
 		words.text = text
 	tag.size = tag.get_combined_minimum_size()
@@ -113,7 +115,7 @@ func _draw() -> void:
 		var x := clampf(c.x, t.position.x + 12.0, t.end.x - 12.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 9, t.end.y - 1), Vector2(x + 9, t.end.y - 1), Vector2(x, t.end.y + 9)]), gilt)
 	elif t.position.x >= target.end.x:
-		var from := Vector2(ring.end.x, c.y)
+		var from := Vector2(maxf(ring.end.x, panel_edge), t.get_center().y)
 		var to := Vector2(t.position.x, t.get_center().y)
 		draw_line(from, to, Color(UiPalette.KEYLINE_INK, 0.6), 7.0, true)
 		draw_line(from, to, gilt, 4.0, true)

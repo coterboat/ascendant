@@ -19,6 +19,10 @@ var scenario := ""
 var done := {}  # step id -> true
 var skipped := {}
 var stopped := false
+const STORM_FROM := 0.75
+const SPEND_ORDERS := 3  # recruits ordered this turn before the card stops asking for more
+var _odds_key := ""
+var _storm_wins := 0.0
 var _guard_seen := false  # the capital was going to stand empty: "guard" is done once somebody stays
 
 
@@ -111,10 +115,12 @@ func words(s: Dictionary, facts: Dictionary, key: String = "say") -> String:
 
 ## The idle line's key in FirstGameData.IDLE: money lying idle first, then a leader for a crowd, then the march, then the seal.
 func idle(facts: Dictionary) -> String:
-	var bought := _orders(facts).any(func(o): return o is RecruitOrder)
-	if not bought and int(facts.get("turn", 1)) > 2 and not muster_place(facts).is_empty():
+	if _nearest(facts) == 0 and _board(facts).find_province(enemy_capital(facts)).walls <= 0:
+		return "breach"
+	var bought := _orders(facts).filter(func(o): return o is RecruitOrder).size()
+	if bought < SPEND_ORDERS and int(facts.get("turn", 1)) > 2 and not muster_place(facts).is_empty():
 		var crowd := unled_army(facts)
-		if crowd != null and _gold(facts) >= 45 and [muster_place(facts), capital(facts)].has(crowd.location) and _owns(facts, crowd.location):
+		if crowd != null and not _orders(facts).any(func(o): return o is RecruitOrder and _is_commander(facts, o.unit_type_id)) and _gold(facts) >= 45 and [muster_place(facts), capital(facts)].has(crowd.location) and _owns(facts, crowd.location):
 			return "lead"
 		if _gold(facts) >= 30:
 			return "spend"
@@ -143,7 +149,7 @@ func names(facts: Dictionary) -> Dictionary:
 	var state: GameState = _board(facts)
 	var fid := String(facts.get("fid", ""))
 	var f := state.find_faction(fid) if state != null else null
-	var out := {"fought": "Your army has fought.", "flame": 1, "walls": "full strength", "far_place": "home", "ruler": "Your ruler", "unled_host": "One host", "fed": "", "far": "your second army", "near": "the front", "muster": "your fort", "main": "your army", "target": "the next province", "next": "the next province", "gold": "some", "capital": "your capital", "unled": "One of your armies",
+	var out := {"fought": "Your army has fought.", "flame": 1, "walls": "full strength", "far_place": "home", "unled_place": "home", "ruler": "Your ruler", "unled_host": "One host", "fed": "", "far": "your second army", "near": "the front", "muster": "your fort", "main": "your army", "target": "the next province", "next": "the next province", "gold": "some", "capital": "your capital", "unled": "One of your armies",
 		"units": "many", "command": "fewer", "hurt": "Your army", "over": "Your army", "together": "one place", "fort": "the fort",
 		"enemy": "the enemy capital", "command_rule": OfficerRules.command_rule(), "alone": OfficerData.COMMAND_NONE}
 	if f == null:
@@ -191,6 +197,8 @@ func names(facts: Dictionary) -> Dictionary:
 	if muster != null:
 		out.muster = muster.name
 	out.gold = _gold(facts)
+	var crowd := unled_army(facts)
+	out["unled_place"] = state.find_province(crowd.location).name if crowd != null else "home"
 	var both := pair_place(facts)
 	if not both.is_empty():
 		out.together = state.find_province(both).name
@@ -287,7 +295,7 @@ func idle_points(facts: Dictionary) -> Array:
 			if String(facts.get("province", "")) == at:
 				return [["card", "Hire_%s" % leader(facts), "hire"] if lead else ["card", "Recruit_%s" % soldier(facts), "unit"], ["card", "RecruitButton", "recruit"]]
 			return [["plate", at, "muster"]]
-		"ordered", "wait":
+		"ordered", "wait", "breach":
 			return [["seal", "", "seal"]]
 		"push", "camp":
 			return _march_points(facts, enemy_capital(facts), "enemy")
@@ -365,22 +373,26 @@ static func _owns(facts: Dictionary, pid: String) -> bool:
 	return p != null and p.owner == String(facts.get("fid", ""))
 
 
-## A rough count of what armies are worth in a fight: a unit 1, a leader or a ruler 2.
+## A rough count of how big armies are, to send the biggest first: a unit 1, a leader 2.
 static func _weight(armies: Array) -> int:
 	var n := 0
 	for a in armies:
-		n += a.units.size() + (2 if a.commander != null else 0) + (2 if a.ruler != null else 0)
+		n += a.units.size() + (2 if a.commander != null else 0)
 	return n
 
 
-## Whether the player's camp at the enemy's capital is worth a storm: clearly more than stands inside, and more for every step of wall that does.
-static func ready_to_storm(facts: Dictionary) -> bool:
+## Whether the player's camp at the enemy's capital should storm now: the game's own forecast says it wins at least STORM_FROM of its
+## tries. Worked out once for each turn's camp, since a forecast is 24 fights.
+func ready_to_storm(facts: Dictionary) -> bool:
 	var goal := enemy_capital(facts)
-	var here: Array = Array(_board(facts).armies).filter(func(a): return a.location == goal)
-	var mine := here.filter(func(a): return a.owner == String(facts.get("fid", "")))
-	var theirs := here.filter(func(a): return a.owner != String(facts.get("fid", "")))
-	var p := _board(facts).find_province(goal)
-	return not mine.is_empty() and _weight(mine) >= _weight(theirs) + p.walls + 1
+	var camp := _armies(facts).filter(func(a): return a.location == goal and not _marching_out(facts, a.id))
+	if camp.is_empty():
+		return false
+	var key := "%d|%s|%d" % [int(facts.get("turn", 0)), ",".join(PackedStringArray(camp.map(func(a): return a.id))), _board(facts).find_province(goal).walls]
+	if key != _odds_key:
+		_odds_key = key
+		_storm_wins = float(Forecast.storm_odds(facts.state, String(facts.fid), goal).get("win_rate", 0.0))
+	return _storm_wins >= STORM_FROM
 
 
 ## How many marches `from` is from `to`.
