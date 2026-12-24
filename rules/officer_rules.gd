@@ -339,10 +339,14 @@ static func ruler_led(state: GameState, faction_id: String) -> Army:
 	var ruler := RulerRules.ruler_army(state, faction_id)
 	if ruler == null:
 		return null
+	# The first by its number, as the rule says and the Armies list shows. Sorted by id the 10th came before the 3rd: three new knights marched in,
+	# and the ruler left the nine he had led to lead them, in front of the enemy (players, round 5, Crown t11).
+	var first: Army = null
 	for a in TurnResolver._sorted_armies(state):
-		if a.owner == faction_id and a.location == ruler.location and a.ruler == null and a.commander == null and not a.units.is_empty():
-			return a
-	return null
+		if a.owner == faction_id and a.location == ruler.location and a.ruler == null and a.commander == null and not a.units.is_empty() \
+				and (first == null or TurnReportText.army_number(a.id) < TurnReportText.army_number(first.id)):
+			first = a
+	return first
 
 
 ## The ruler's army that leads `army`, or null.

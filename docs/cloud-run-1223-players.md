@@ -54,6 +54,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 14. **Recruits join the army that is already too big for its commander** while a hired leader stands empty beside it (Clans, turns 4 to 7). Should
    they join the leader with room?
 
+15. **On a large map every army is ordered one province at a time.** "New knights from the capital need 5 separate orders to reach the front";
+   "a turn cost 20 to 35 clicks, over half spent walking reinforcements" (Crown, round 5, 30 provinces). A march of several turns, or a rally
+   point for recruits? It is a new order, so I have not built it.
+16. **Should a ruler stay with the army it leads?** The rule is "the first army here without a commander", so an older army marching in still takes
+   the ruler from the one it led. Round 5's case was worse, a fault, and is fixed (`r5_crown_ruler_left_the_3rd.jpg`).
+
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
 | round | game | a battle lost on turns 1 to 3 | the game |
@@ -64,6 +70,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 3 | Candlewake | none | won on turn 8 |
 | 3 | Crown and Clans at one computer | none | the Crown won on turn 10 |
 | 3 | Clans and Candlewake at one computer | none | Candlewake won on turn 10 |
+| 5 | Crown | none in the player's notes | won on turn 19, by land |
 | 4 | Crown | none | won on turn 14 |
 | 4 | Clans | none | won on turn 8 |
 | 4 | Candlewake | none | won on turn 15, by Ascension |
@@ -71,7 +78,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in twelve finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in thirteen finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -279,3 +286,22 @@ one"). There is now one order for each, and each replaces only its own kind, thr
 
 **Still open from round 4:** the build screen's income leaves out a neighbour's toll (14 there, 12 in play; the gold hover names the toll); King's Roads and King's
 Highways are two names for one thing; the help of Two tracks opens the page of Deep.
+
+### Round 5: a long game of three, a siege game, a default game, on 17818046
+
+The Crown: the large land for three, Long pace, no Sworn Vassals. The Clans: a medium land, strong levies, no Sworn Vassals. The Candlewake: the
+default game.
+
+| player | ended | in their own words |
+|---|---|---|
+| the Crown | won by land on turn 19 | "Very clear. Earned against the Clans, but early: Candlewake still had 78 fighters to my 81 and I had barely fought them." Best: turns 8 to 14, warned by the war horn, holding out for Living Iron, then retaking Mosswood without loss. "From turn 14 nearly every attack read 24/24, so odds stopped being a decision." It meant to run past turn 30 and did not. |
+
+**Faults fixed so far** (tests in `tests/test_players_round5.gd`)
+
+| what they met | who | now |
+|---|---|---|
+| **the ruler left the nine it led for three new knights, in front of the enemy** | Crown | armies were ordered by the letters of their names, so the 10th came before the 3rd; by number now, as the rule says |
+| three Plan lines that all read "→ Thistlemead · turn 4 · likely win" (`r5_crown_plan_no_army_names.jpg`) | Crown, Candlewake | "3rd → Thistlemead ..." |
+
+**Still open, on the 2D map** (the player changed to it for speed): Watch covers names and counts, a fort's "Storm" label stands on its neighbour,
+the capital's name is under the top buttons, the Armies panel hides the east of the land.

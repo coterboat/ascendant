@@ -215,7 +215,8 @@ func test_the_sentences_follow_the_trays_numbers_with_the_same_forecasts() -> vo
 	# what a line shows: its first sentence, and for the march into a fight the odds as the sentence words them
 	# playtest note 5 (12-22): what a line shows is the order in one line, the tray's grammar, with a march's verdict in it
 	for s in shown:
-		assert_eq(String(s.head), OrderGlance.line(c, int(s.index)), "order %d: the line is the order's glance" % int(s.index))
+		var glance := OrderGlance.line(c, int(s.index))  # a march's has its army in front of it (players, round 5)
+		assert_true(String(s.head) == glance if not glance.begins_with("→") else String(s.head).ends_with(" " + glance), "order %d: the line is the order's glance: %s" % [int(s.index), s.head])
 		assert_true(String(s.forecast).is_empty(), "order %d: no second line" % int(s.index))
 	assert_true(String(shown[0].head).ends_with(OrderGlance.verdict(c, int(shown[0].index))) and not OrderGlance.verdict(c, int(shown[0].index)).is_empty(),
 		"the march into the Free Holds' garrison ends with its battle verdict: %s" % String(shown[0].head))
