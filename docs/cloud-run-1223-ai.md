@@ -121,6 +121,23 @@ removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's
 - `ASCENDANT_TITHES=flat5` and `ASCENDANT_WAKE=free6` are gone; 8 Noonfork games were identical before and after.
 - New bench tools: `tools/autoplay/job_trace.gd` with `job_report.py` (what each army was ordered to do) and `pile_report.py`.
 
+### The sortie, measured so far (duels; the same seeds off and on)
+
+| | off | on | difference, 95% |
+|---|---|---|---|
+| **120 plain duels:** quiet turns, last third | 73% | 65% | -11 to -4 points |
+| rival battles per 10 turns | 1.4 | 2.0 | +0.35 to +0.67 |
+| rival battles a game | 3.6 | 4.0 | -0.0 to +1.0 |
+| turns a game, mean | 25 | 21 | -6.5 to -2.7 |
+| **90 against the scripted land-grabber:** quiet turns, last third | 62% | 58% | -8 to +1 points |
+| rival battles per 10 turns | 2.2 | 2.5 | +0.15 to +0.50 |
+| computer wins | 86 of 90 | 85 of 90 | |
+
+- Plain duel wins of 40, off then on: Crown v Clans 20-20, 18-22; Clans v Candlewake 26-13, 24-16; Crown v Candlewake 21-14, 23-15 (the rest undecided).
+- **The worry: it may throw games away.** A big garrison left the capital empty in the last 4 turns of 39 of 118 lost duels (off: 18 of 114), and
+  61 of the losers were still fairly even 5 turns before the end (off: 42). Both sides played it there, so win rates can't show it. 240 duels
+  of a computer that steps out against one that stays home are running, then 90 a side against the "one big stack" player.
+
 ## One host for the Candlewake (off; being measured)
 
 From turn 15 in games of three: one host, one second band and the capital's garrison; everyone else goes to the host, bands standing together merge,
