@@ -62,6 +62,81 @@ func _scene_p5() -> void:
 	await _shot("storm_armies")
 
 
+## Scene p7 (round 3): the Crown's turn 10 from the player's own save (--save=auto_000010.json, the game for two at one computer). The storm
+## of Fangridge with its headline and its hover; the recruit card; then the Codex: the Crown searches "Storm", ends its turn, the Clans open it.
+func _scene_p7() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var st: GameState = game.map.state
+	var near: Array = st.find_province("fangridge").neighbors
+	var last := ""
+	for a in st.armies:
+		if a.owner == _me() and near.has(a.location) and String(game.map.queue_move(a.id, "fangridge")).is_empty():
+			last = a.id
+	print("INFO storm: ", game.map.orders.set_storm("fangridge", true))
+	game.map.select_army(last)
+	game.map.board.focus_on("fangridge", true, game.map.board.framing_area())
+	await create_timer(8.0).timeout
+	await _shot("storm")
+	var toggle: Button = game.map.board.overlay.storm_toggle("fangridge")
+	print("INFO toggle ", toggle.text.replace("\n", " / ") if toggle != null else "none")
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(4.0).timeout
+	await _shot("plan")
+	for l in game.chronicle_hud.column.find_children("*", "Control", true, false):
+		var words := String(l.get("text")) if l.get("text") != null else ""
+		if words.contains(Forecast.UNSEEN) and (l as Control).is_visible_in_tree():
+			print("INFO plan line: ", words, " | hover: ", (l as Control).tooltip_text)
+			_motion((l as Control).get_global_rect().get_center())
+			await create_timer(2.5).timeout
+			await _shot("plan_hover")
+			break
+	game.chronicle_hud.close()
+	game.map.select_province("ironspike")
+	game.map.select_province(String(st.find_faction(_me()).capital))
+	await _frames(4)
+	game.map.cards.open_section("recruit")
+	await create_timer(3.0).timeout
+	await _shot("recruit")
+	game.open_codex()
+	game.codex._search.text = "Storm"
+	game.codex.filter("Storm")
+	await _shot("codex_crown")
+	game.codex.close()
+	print("INFO end: ", game.end_turn())
+	await create_timer(2.0).timeout
+	await _shot("cover")
+	game.handoff.ready_button.pressed.emit()
+	await create_timer(4.0).timeout
+	game.open_codex()
+	await _frames(6)
+	await _shot("codex_clans")
+
+
+## Scene p8 (round 3, 125%): the build screen with every power spent; "Lock in build" stood off the window.
+func _scene_p8() -> void:
+	root.size = Vector2i(1600, 900)
+	root.content_scale_factor = scale
+	for fid in ["beasts", "candlewake"]:
+		var b := load(BuildScreen.SCENE).instantiate() as BuildScreen
+		root.add_child(b)
+		var cfg := {"players": [fid, "kingdom"], "seed": 4242}
+		cfg.merge(NewGameScreen.default_systems())
+		b.begin(cfg)
+		if b.step == BuildScreen.Step.HANDOFF:
+			b.acknowledge()
+		for preset in RulerRules.presets_for(fid):
+			if String(preset.style) == "spend":
+				b.apply_preset(String(preset.id))
+		await create_timer(2.0).timeout
+		await _shot("lock_in_" + fid)
+		b.queue_free()
+		await _frames(4)
+	quit()
+	await create_timer(60.0).timeout
+
+
 ## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
 func _scene_p2() -> void:
 	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})

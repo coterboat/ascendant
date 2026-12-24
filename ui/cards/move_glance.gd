@@ -155,8 +155,7 @@ static func _build(orders: OrdersController, army_id: String, to: String, queued
 		elif Forecast.loss_risky(march.odds):
 			var joint := orders.joint_odds(army_id, to)
 			if not joint.is_empty() and not Forecast.loss_risky(joint.odds):
-				lines[2] = "with %s: %s %d/%d" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count),
-					String(joint.odds.label), int(joint.odds.wins), int(joint.odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+				lines[2] = "with %s: %s" % ["the other one here" if int(joint.count) == 1 else "%d others here" % int(joint.count), Forecast.tally(joint.odds)]
 				full = "%s That is this army alone. March the others standing with it to %s too (once it has its order, its card has a button for that) and they fight as one side: %s." % [
 					full, dest.name, Forecast.odds_text(joint.odds)]
 		return {"ok": true, "kind": "fight", "icon": "battle", "lines": lines.filter(func(l): return not String(l).is_empty()), "full": full,
@@ -345,7 +344,7 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 		if not owners.has(a.owner):
 			owners.append(a.owner)
 	var who := RulerRules._possessive(TurnReportText.faction_short(view, String(owners[0]))) if owners.size() == 1 else "rivals'"
-	return "if %s ~%d" % [who, n] + COME_TOO + "%s %d/%d" % [String(reach.label), int(reach.wins), int(reach.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if %s ~%d" % [who, n] + COME_TOO + Forecast.tally(reach)
 
 
 ## Newcomer round 9 (t35): one glance carried "likely win 18/24" and "if the Clans' ~51 come: likely loss 0/24", and which was which was not
@@ -354,7 +353,7 @@ static func arrivals_line(orders: OrdersController, army_id: String, to: String,
 static func nobody_else(odds: Dictionary, fallback: String) -> String:
 	if odds.is_empty() or not odds.has("label"):
 		return fallback
-	return "if no one else comes: %s %d/%d" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "if no one else comes: %s" % Forecast.tally(odds)
 
 
 ## The fighters of `viewer`'s that a storm of `pid` would bring: every army of theirs there or marching in with `orders`, on `view` (the

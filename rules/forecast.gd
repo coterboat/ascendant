@@ -1587,7 +1587,7 @@ static func _plan_odds(state: GameState, perspective: String, province_id: Strin
 		return {"ok": false, "code": "no_battle", "reason": why, "text": why, "siege": true}
 	var out := AutoBattleResolver.odds_summary(wins, scores, briefs, perspective, copy, {}, samples)
 	AutoBattleResolver.add_cost(out, costs)
-	AutoBattleResolver.mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner), perspective)
+	AutoBattleResolver.mark_hidden_build(out, copy, originals.filter(func(a): return a.location == province_id).map(func(a): return a.owner))
 	out["ok"] = true
 	out["code"] = ""
 	out["reason"] = ""
@@ -1934,11 +1934,27 @@ static func loss_risky(odds: Dictionary) -> bool:
 # read the same everywhere: "likely loss · won 3 of 24 test battles", and under fog, only when it changes the verdict, "if they
 # have as many as 20: likely loss · won 0 of 24 test battles".
 
+const UNSEEN := "mandates unseen"
+
+
+## The verdict every headline starts with: "likely win", or "likely win, mandates unseen" when the enemy's are hidden and so not counted
+## (AutoBattleResolver.mark_hidden_build). A likely loss is one with or without them.
+static func verdict(odds: Dictionary) -> String:
+	var label := String(odds.get("label", ""))
+	return "%s, %s" % [label, UNSEEN] if bool(odds.get("unseen", false)) and not label.is_empty() and label != "likely loss" else label
+
+
+## The verdict and the test battles, for a glance: "likely win 22/24", or "likely win 22/24, mandates unseen".
+static func tally(odds: Dictionary) -> String:
+	var label := String(odds.get("label", ""))
+	return "%s %d/%d%s" % [label, int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), verdict(odds).trim_prefix(label)]
+
+
 ## "likely loss · won 3 of 24 test battles" for a battle_odds-shaped result; "" when there are no odds.
 static func odds_words(odds: Dictionary) -> String:
 	if odds.is_empty() or not odds.has("label") or not odds.has("wins"):
 		return ""
-	return "%s · won %d of %d test battles" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
+	return "%s · won %d of %d test battles" % [verdict(odds), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))]
 
 
 ## odds_words without its last words, for a glance line that has a lead of its own: "likely win · won 20 of 24"; "" for none.
@@ -2104,12 +2120,12 @@ static func odds_line(odds: Dictionary) -> String:
 		if line.length() <= CARD_CHARS:
 			return line
 		# Newcomer round 8: the card showed "likely loss · won 0 of 24 · 15 fighters to …"; the tight odds keep the reason whole.
-		line = "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), why]
+		line = "%s %d/%d · %s" % [verdict(odds), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), why]
 		if line.length() <= GLANCE_CHARS:
 			return line
 	if cost.is_empty():
 		return odds_words(odds)
-	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), cost]
+	return "%s · %s" % [tally(odds), "%s fall" % fell_count(odds.cost) if bool(odds.get("unseen", false)) and int(odds.cost.fell) > 0 else cost]
 
 
 ## The tightest form, for a line with a lead of its own that must fit the march strip (about 40 characters): "likely win 24/24 · ~4 of
@@ -2120,7 +2136,9 @@ static func odds_tight(odds: Dictionary) -> String:
 		return odds_short(odds)
 	var fell := int(odds.cost.fell)
 	var tight := cost if fell == 0 and int(odds.cost.get("most", 0)) > 0 else "none fall" if fell == 0 else "%s of %d fall" % [fell_count(odds.cost), int(odds.cost.fighters)]
-	return "%s %d/%d · %s" % [String(odds.label), int(odds.wins), int(odds.get("samples", AutoBattleResolver.ODDS_SAMPLES)), tight]
+	if bool(odds.get("unseen", false)) and fell > 0:
+		tight = "%s fall" % fell_count(odds.cost)  # the words about what is unseen take the room
+	return "%s · %s" % [tally(odds), tight]
 
 
 ## The odds of the other side of a battle: `odds` (battle_odds' shape, one side's wins) seen from the side it fought, with its verdict
@@ -2138,6 +2156,8 @@ static func flipped(odds: Dictionary) -> Dictionary:
 		label = "likely loss"
 	var out := {"ok": true, "code": "", "win_rate": rate, "wins": wins, "samples": samples, "label": label, "reasons": [],
 		"text": "%s: won %d of %d test battles." % [RulerRules._cap(label), wins, samples]}
+	if bool(odds.get("unseen", false)):
+		out["unseen"] = true
 	if odds.has("why_for"):
 		out["why"] = odds.why_for  # newcomer round 5: what most helped the first side is what most hurt this one
 	if odds.has("why"):

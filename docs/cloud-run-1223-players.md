@@ -32,7 +32,7 @@ Questions only you can answer. Each has the player's words and a picture (all in
    strength figure on the plate, or bigger figures for bigger units?
 
 11. **Under fog a forecast counts no mandates until you have seen them**, so it leans your way in every first fight. In round 3 it said 2 of 31
-   would fall; with the Clans' two hidden mandates it says 6, and 12 fell. The words now own up ("2+ of 31 fall"). Should the test battles
+   would fall; with the Clans' two hidden mandates it says 6, and 12 fell. The words now own up ("mandates unseen · 2+ fall"). Should the test battles
    assume a usual build instead, or should builds be public, as the setup screens used to say? Picture: `r3_crown_2_of_31_fall.jpg`.
 12. **The start of a turn stacks panels over the map** (news, notice, province, Chronicle): "the same four closes each turn". Round 2's fix cut the
    announcements to two. Should the Chronicle open by itself every turn at all?
@@ -190,14 +190,14 @@ at 125%. (The two shared games are still being played.)
 | greyed words unreadable on brown | Clans | lighter |
 | "Ending: land", and a hover that explains only the Ascension | Crown, Candlewake | both are explained |
 | **the Codex opened on the last player's search: the Clans read "Storm" and garrisoned** (`r3_crown_codex_leak.jpg`) | Crown and Clans at one computer | it forgets at every handover |
-| **"~2 of 31 fall", and 12 fell** (`r3_crown_2_of_31_fall.jpg`, `r3_crown_12_of_31_lost.jpg`) | Crown | replayed from the save: with the two mandates fog had hidden, the same test battles cost about 6. The words are now "2+ of 31 fall", with why on hover |
+| **"~2 of 31 fall", and 12 fell** (`r3_crown_2_of_31_fall.jpg`, `r3_crown_12_of_31_lost.jpg`) | Crown | replayed from the save: with the two mandates fog had hidden, the same test battles cost about 6. It now reads "mandates unseen · 2+ fall", with why on hover |
 | one army, "≈1-2" on its plate and "≈3" under the province (`r3_crown_plate_1_2_badge_3.jpg`) | Crown | the plate counts the leader: "≈2-3" |
 | "18 fighters" in the report, "16 fought you" on the end screen | Crown | "16 and 2 leaders fought you" |
 | "The same forces met", when the enemy had fought with a mandate the Clans never saw (`r3_clans_same_forces_met.jpg`) | Clans | the report names the mandate and says it wasn't counted |
 | builds "are public", and the Rulers panel: "none you know of" | both shared games | the setup screens say what fog hides |
 | "Skip them" took the other player's playback away too | Crown and Clans | not offered when people share a computer |
 | the storm banner lay over the Armies panel, and a click on it chose an army (`r3_crown_storm_chip_over_armies.jpg`) | Crown | no banner over that panel |
-| how to win stood only in the Codex | both shared games | the first-turn guide and the rival's name say it: "To win, take Fangridge, the Clans' capital."; the option is called "Ending: conquest" |
+| how to win stood only in the Codex | both shared games | the first-turn guide says "Win: take Fangridge. Lose: Crownkeep falls.", and the rival's name on hover; the option is called "Ending: conquest" |
 | the Plan said nothing when orders emptied the capital | Clans | "Your orders leave no army in Fangridge, with ... next to it" |
 | "1 siege_ram"; "Seal in the Plan" with no orders | both shared games | the engine's name; the button follows the open page |
 | "the Long Vigil (at Crownkeep)" | Candlewake | the capital's own name |
@@ -206,6 +206,12 @@ at 125%. (The two shared games are still being played.)
 army (~14) comes") and the danger line gives the same verdict; End turn asks once before a turn with no orders ("Don't ask again"); at most two
 announcements at a turn's start, the rest in the Chronicle; the notice waits for them.
 
-**Could not be made to happen:** "wrong units because the recruit list moves as gold changes" (three players in two rounds). Buying was measured in
-a live window for all three factions, at both sizes, hiring first and units first: no row moves. Their scrolling may have come in late on this
-slow machine.
+**One rule for what a forecast does not know** (the director's ask): every headline starts with `Forecast.verdict`, which adds "mandates unseen" while fog
+hides a rival's whole build ("likely win 24/24, mandates unseen · 2+ fall"), on the card, the banner, the Plan and the fort panel. A relief army
+already leads with "risky". The mark is set in one place (`AutoBattleResolver.mark_hidden_build`); no odds changed.
+
+**"Wrong units because the recruit list moves" (three players in two rounds): explained.** Nothing in the list moves: a live window was watched
+frame by frame through purchases. Two of a player's pictures, six seconds apart with no input between them, show the wheel's scroll arriving late
+on this slow machine. What was real: at 125% the opened list showed the banner and a help line and hardly a unit. It now opens at its own heading.
+
+**Seen on screen after the fixes:** `r3_after_lock_in_125.jpg`, `r3_after_storm_banner_125.jpg`.

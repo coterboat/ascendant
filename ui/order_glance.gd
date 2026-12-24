@@ -86,7 +86,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 		"besiege":
 			return "joins the storm" if c.storm_index(o.to) >= 0 else "besiege"
 		"breach", "relief":
-			return "%s · %s" % [kind, label] if not label.is_empty() else kind
+			return "%s · %s" % [kind, Forecast.verdict(march.odds)] if not label.is_empty() else kind
 		"own":
 			return _own_land(c, o)
 	if not label.is_empty():
@@ -94,7 +94,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 		if Forecast.loss_risky(reach) and reach.has("label") and String(reach.label) != label:
 			return "%s if rivals come, else %s" % [String(reach.label), label]  # the bad half first: a narrow row cuts the end (players, round 2)
 		if label == "likely win":
-			var words := [label]
+			var words := [Forecast.verdict(march.odds)]
 			var chance := Forecast.loss_chance(march.odds)
 			if not chance.is_empty():
 				words.append("%s loses it all" % chance)
@@ -102,7 +102,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 			if int(cost.get("fell", 0)) > 0 and int(cost.fell) * 2 >= int(cost.get("fighters", 0)):
 				words.append("%s of %d fall" % [Forecast.fell_count(cost), int(cost.fighters)])  # players, round 2 (Crown, t6): a dear win read as a cheap one
 			return ", ".join(words)
-		return label
+		return Forecast.verdict(march.odds)
 	var info := c.move_odds(o.army_id, o.to)
 	if bool((info.get("odds", {}) as Dictionary).get("no_odds", false)):
 		return "out of sight"

@@ -362,7 +362,11 @@ static func goal_text(view: GameState, fid: String) -> String:
 		return stake
 	if not LandWin.in_play(view):
 		var target := win_text(view, fid)
-		return stake if target.is_empty() else "%s %s" % [target, stake]
+		if target.is_empty():
+			return stake
+		# one line, or the card reaches down over the capital's order tags (tests/test_screens_fit.gd); the rival's name has it in full
+		var goal := target.trim_prefix("To win, ").get_slice(", ", 0)
+		return "Win: %s%s. Lose: %s falls." % [goal, " or ascend" if view.ending == RiteData.ASCENSION else "", view.find_province(view.find_faction(fid).capital).name]
 	# players, round 2 (Candlewake, t7): a game of three said how it is won only in the Standings' hover, found on turn 7
 	return "%s Win: be the last one standing, or hold %d of the %d provinces for %d turns." % [stake, LandWin.need(view), view.provinces.size(), LandWin.HOLD]
 

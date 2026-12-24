@@ -437,7 +437,7 @@ static func estimate(sides: Array, ctx: Dictionary, perspective: String, samples
 				spells[sr.faction][sid] = true
 	var out := odds_summary(wins, scores, briefs, perspective, ctx.get("state"), spells, samples)
 	add_cost(out, costs)
-	mark_hidden_build(out, ctx.get("state"), sides.map(func(x): return String(x.faction)), perspective)
+	mark_hidden_build(out, ctx.get("state"), sides.map(func(x): return String(x.faction)))
 	out["broke"] = broke
 	return out
 
@@ -473,16 +473,19 @@ static func win_cost(sides: Array, perspective: String) -> Dictionary:
 	return out
 
 
-## Players, round 3 (Crown, t10): "~2 of 31 fall", and 12 fell: the Clans had fought with two mandates the forecast could not know, and with
-## them the same test battles cost 7. When fog hides every mandate of a rival with a ruler, `odds.cost` says so ("hidden": true), and the
-## words say "2 or more" (Forecast.cost_words). Shown words only: the test battles are as they were.
-static func mark_hidden_build(odds: Dictionary, state: GameState, factions: Array, perspective: String) -> void:
-	if state == null or not state.fog or not state.is_view or not odds.has("cost"):
+## The one place that marks what a forecast could not know. Players, round 3: "likely win 22/24" lost all 23, and "~2 of 31 fall" cost 12: the
+## enemy had fought with mandates fog had hidden, and nothing in the headline said they weren't counted. When fog hides every mandate of a
+## rival with a ruler, `odds` carries "unseen": true (and its cost "hidden": true), and every headline says so (Forecast.verdict,
+## Forecast.fell_count). Words only: the test battles are as they were.
+static func mark_hidden_build(odds: Dictionary, state: GameState, factions: Array) -> void:
+	if state == null or not state.fog or not state.is_view:
 		return
 	for fid in factions:
 		var f := state.find_faction(String(fid))
-		if f != null and f.id != perspective and f.has_ruler() and f.mandates.is_empty():
-			odds.cost["hidden"] = true
+		if f != null and f.id != state.view_of and f.has_ruler() and f.mandates.is_empty():
+			odds["unseen"] = true
+			if odds.has("cost"):
+				odds.cost["hidden"] = true
 
 
 ## Adds the average cost of the won test battles (`costs`: win_cost results) to an odds summary `odds`: "cost": {"hp_pct" (the share of

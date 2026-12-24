@@ -138,7 +138,15 @@ func _hiring_keeps_the_row() -> void:
 		var y := b.global_position.y
 		var n := game.session.current_orders().size()
 		await _click(_centre(b))
-		await _frames(8)
+		var strayed := 0.0  # not one frame off, not only at rest: a slow machine draws a frame long enough to click in
+		for i in 12:
+			var there := map.cards.details.find_child(unit, true, false) as Button if is_instance_valid(map.cards.details) else null
+			if there == null or there.is_queued_for_deletion():
+				strayed = INF
+			elif absf(there.global_position.y - y) > absf(strayed):
+				strayed = there.global_position.y - y
+			await process_frame
+		_check(absf(strayed) < 1.5, "%s never leaves the pointer while the card redraws: %s px off" % [unit, strayed])
 		_check(game.session.current_orders().size() > n, "%s was bought" % unit)
 		var now := map.cards.details.find_child(unit, true, false) as Button
 		_check(now != null and absf(now.global_position.y - y) < 1.5, "%s stays under the pointer: %s, was %s" % [unit, now.global_position.y if now != null else -1.0, y])

@@ -72,8 +72,11 @@ func test_losses_against_an_unseen_build_are_a_minimum() -> void:
 	var odds: Dictionary = OrdersController.new(view, "kingdom").march_odds("kingdom-1", "westwatch").odds
 	assert_true(bool(odds.cost.get("hidden", false)), str(odds.get("cost")))
 	odds.cost.fell = 2
-	assert_true(Forecast.odds_tight(odds).contains("2+ of "), Forecast.odds_tight(odds))
+	assert_true(Forecast.odds_tight(odds).contains(", mandates unseen · 2+ fall"), Forecast.odds_tight(odds))
+	for words in [Forecast.odds_words(odds), Forecast.odds_short(odds), Forecast.odds_line(odds), Forecast.odds_text(odds)]:
+		assert_true(String(words).contains("likely win") and String(words).contains(Forecast.UNSEEN), "every headline says it: %s" % words)
 	assert_true(Forecast.cost_words(odds).contains("2 or more of your"), Forecast.cost_words(odds))
 	view.find_faction("beasts").mandates.assign(["iron_discipline"])
 	var known: Dictionary = OrdersController.new(view, "kingdom").march_odds("kingdom-1", "westwatch").odds
 	assert_false(bool(known.cost.get("hidden", false)), "a mandate seen: an estimate again")
+	assert_false(Forecast.odds_tight(known).contains(Forecast.UNSEEN), Forecast.odds_tight(known))
