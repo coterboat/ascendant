@@ -186,6 +186,7 @@ func set_fog(memory: Dictionary, intel: Dictionary, before: GameState) -> void:
 
 ## Shows `new_state` as seen by `faction_id`. Rebuilds every region; the state is only read.
 func set_state(new_state: GameState, faction_id: String) -> void:
+	told = null
 	if orders == null or orders.state != new_state or orders.faction_id != faction_id or orders.session != session:
 		if cast_dialog != null and cast_dialog.visible:
 			cast_dialog.close()  # M5-8: a new turn or another seat: the dialog's orders are stale
@@ -1169,7 +1170,7 @@ func siege_status(province_id: String) -> String:
 	var place := state.find_province(province_id).name
 	if orders.storm_index(province_id) >= 0:
 		return "Storm ordered: this army joins the storm of %s when the turn ends. Untick Storm now to wait instead." % place
-	return "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % place
+	return "Siege ordered at %s: no battle. Tick Storm now to fight." % place
 
 
 ## ARM-1: queues a muster (a split, a transfer, a merge or a swap of commanders between your armies in one province). Returns ""
@@ -1181,7 +1182,11 @@ func queue_muster(order: MusterOrder) -> String:
 		# Newcomer round 2: the merged army couldn't march that turn, and nothing said so.
 		var into := TurnReportText.army_name(orders.view_state(), order.to_army, viewing_faction_id)
 		# Playtest note 10 (12-22): merged at once, and said so: it read "can't march on its own this turn", as if a turn were lost.
-		status_text = "Merged into %s: march it and everyone goes.%s" % [into, _removed_text(orders.last_removed())]  # short: it must fit the status slot's two lines
+		# Players, round 1 (Clans, t4): "everyone goes", and the Warchief stood there alone: an army that has a leader (its own, or the
+		# ruler it stands with) takes the fighters and leaves the commander.
+		var stays: Army = orders.view_state().find_army(order.from_army)
+		var said := "press March and everyone goes" if stays == null or stays.commander == null else "%s stays: that army has a leader" % stays.commander.type.name
+		status_text = "Merged into %s: %s.%s" % [into, said, _removed_text(orders.last_removed())]  # short: it must fit the status slot's two lines
 	elif reason.is_empty():
 		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
 			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]
@@ -1245,6 +1250,31 @@ func new_army_from_recruit(unit_type_id: String, at: String) -> String:
 ## Queues `n` recruits of `unit_type_id` at `at` (RecruitOrder.at: AT_CAPITAL, a fort's id, or AT_RULER), one RecruitOrder each, as
 ## that many clicks would (the recruit row's "+5" and "Max": newcomer rounds 1 and 2 clicked once per unit). It stops at the first
 ## the rules refuse. Returns how many were queued; status_text says how many and, when it stopped short, why.
+## Players, round 1 (two of three, t8 and t9: "Leads 10/6 units: nothing warned me when I pressed Max 4"): what the recruits ordered at `at`
+## do to the army they join, when they take it past what its leader commands: "The Crown's 1st will lead 12 of 6 units: -3 morale." or "".
+func over_command_words(unit_type_id: String, at: String) -> String:
+	if orders == null or state == null or at == RecruitOrder.AT_RULER or not OfficerRules.in_play(state):
+		return ""
+	var view := orders.view_state()
+	var fc := Forecast.recruit_at(view, viewing_faction_id, unit_type_id, at, [])
+	var into: Army = view.find_army(String(fc.get("joins", "")))
+	if into == null:
+		return ""
+	var c := OfficerRules.armies_command(view, [into, OfficerRules.leading_ruler(view, into)] if OfficerRules.leading_ruler(view, into) != null else [into])
+	var f := view.find_faction(viewing_faction_id)
+	var coming := 0
+	for o in orders.orders():
+		if o is RecruitOrder and not o.is_with_ruler() and TurnResolver.recruit_at(view, f, o) == TurnResolver.recruit_at(view, f, RecruitOrder.new(unit_type_id, at)):
+			var ut: UnitType = TurnResolver.recruitable_type(f, o.unit_type_id, view)
+			if ut != null and not ut.is_commander and not SiegeRules.is_engine(ut):
+				coming += 1
+	var units := int(c.units) + coming
+	var morale := OfficerRules.overstretch_of(units, int(c.command))
+	if coming == 0 or morale >= 0:
+		return ""
+	return "%s will lead %d of %d units: %d morale." % [RulerRules._cap(TurnReportText.army_name(view, into.id, viewing_faction_id)), units, int(c.command), morale]
+
+
 func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 	if n <= 0:
 		return 0
@@ -1271,6 +1301,9 @@ func queue_recruits(unit_type_id: String, at: String, n: int) -> int:
 			else ("Recruits ordered: %s %s you at %s when the turn ends." % [what, "joins" if done == 1 else "join", where])
 		if ruler == null and not forms.is_empty():
 			status_text = "Recruits ordered: %s %s %s." % [what, "forms" if done == 1 else "form", forms]
+		var over := over_command_words(unit_type_id, at)
+		if not over.is_empty():
+			status_text = "Ordered: %s. %s" % [what, over]
 		if done < n and not reason.is_empty():
 			status_text += " The next: %s" % _gold_sum(reason)
 	var about := [about_army(ruler.id), about_province(ruler.location)] if ruler != null else [about_province(place.id if place != null else (f.capital if f != null else ""))]
@@ -1312,6 +1345,9 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 		place.name if place != null else "your capital")
 	if reason.is_empty() and not forms.is_empty():
 		status_text = "Recruit ordered: it forms %s." % forms
+	var over := over_command_words(unit_type_id, at) if reason.is_empty() else ""
+	if not over.is_empty():
+		status_text = "Recruit ordered. %s" % over
 	var f := state.find_faction(viewing_faction_id)
 	_status_about(before, [about_province(place.id if place != null else (f.capital if f != null else ""))])
 	_order_sound(reason, "recruit")
@@ -1438,7 +1474,29 @@ func _gold_sum(reason: String) -> String:
 
 ## The realm plaque's gold: what you hold, or, once orders of yours take gold, what is left to spend first ("Gold 7 left of 47"), the
 ## moment an order is queued or cancelled. The gold is not gone until the turn ends, so the treasury stays in the line.
+var told: GameState = null  ## while a turn plays out on the board: the viewer's view from before it, which the realm plaque and the Magic chip keep
+
+
+## Players, round 1 (all three): the plaque gave the turn away: "+21 per turn" before the battle that won the land was shown, "0 mages" before
+## the ruler fell. It keeps last turn's numbers until the playback ends (null).
+func set_told(before: GameState) -> void:
+	told = before
+	_update_gold_label()
+	if state != null and ruler_line != null and ruler_line.visible:
+		var st := told if told != null else state
+		if st.find_faction(viewing_faction_id) != null and st.find_faction(viewing_faction_id).has_ruler():
+			ruler_line.text = "%s · %d kept" % [RulerRules.current_name(st, viewing_faction_id), RulerRules.kept_power(st, viewing_faction_id)]
+
+
+const GOLD_LINES := 26  ## the most the gold hover shows: a large realm's provinces are a line each
+
+
 func _update_gold_label() -> void:
+	if told != null and gold_label != null and told.find_faction(viewing_faction_id) != null:
+		var was := Breakdown.gold(told, viewing_faction_id)
+		gold_label.text = "Gold %d   (+%d per turn)" % [told.find_faction(viewing_faction_id).gold, was.total - told.find_faction(viewing_faction_id).gold]
+		gold_label.tooltip_text = TooltipText.from_breakdown(was)
+		return
 	var f := state.find_faction(viewing_faction_id) if state != null else null
 	if f == null or gold_label == null:
 		return
@@ -1455,6 +1513,8 @@ func _update_gold_label() -> void:
 	else:
 		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
 		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+	# the sum, and what keeping the armies costs; the rules behind it are the codex page's. It ran off the bottom of the screen (players, round 4)
+	gold_label.tooltip_text = TooltipText.capped(gold_label.tooltip_text, GOLD_LINES)
 	CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)  # the hover ends with its codex entry, whichever it is
 
 
@@ -1697,7 +1757,9 @@ func _show_details() -> void:
 ## A tray token, or an order's mark on the board, was clicked (UX-4): focuses the order's place (the province is selected and the board
 ## glides there) and opens the order's card, with Change (where the order allows it) and Cancel. A realm order has no place: just its
 ## card. The army is unselected first, so focusing a place can never read as the second click of a two-click move.
-func show_order(index: int) -> void:
+## `glide`: the camera goes to its place (the tray's tokens). A coin on the board is in sight already: the view stays (players, round 1, t6-t11:
+## "map zoomed in uninvited. 3rd time").
+func show_order(index: int, glide: bool = true) -> void:
 	_bind()
 	if orders == null or state == null or casting():
 		return
@@ -1707,7 +1769,10 @@ func show_order(index: int) -> void:
 	var place := OrderMarks.place_of(orders, index)
 	if not place.is_empty() and state.find_province(place) != null:
 		selected_army_id = ""
-		focus_province(place)
+		if glide:
+			focus_province(place)
+		else:
+			select_province(place, false)
 	cards.open_order(list[index])
 
 

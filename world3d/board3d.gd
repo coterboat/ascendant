@@ -246,6 +246,11 @@ static func terrain_now() -> RefCounted:
 	return _terrain
 
 
+## True where the two provinces touch on the land drawn now with a ridge between them (Terrain3D.ridges); false before the land is baked.
+static func ridge_between(a: String, b: String) -> bool:
+	return _terrain != null and _terrain.ridge_between(a, b)
+
+
 ## Builds the world at once (tests and tools; the game builds it when the land is baked).
 func build_now() -> void:
 	_ensure_viewport()
@@ -1098,9 +1103,31 @@ func set_fit_rect(r: Rect2) -> void:
 		return
 	_compute_fit()
 	if grew:
+		_refit_in = REFIT_AFTER  # not under the pointer: once no button has been pressed for a moment (_watch_refit)
 		return
 	if zoom <= 0.001 and closeup.is_empty() and not _playing:
 		fit_whole(true)
+
+
+## Players, round 3 (Candlewake at the Large size, turns 1 and 2): "closing the battle leaves the map tiny, half of the screen empty sea". The
+## Chronicle opens by itself at a turn's start and the land kept that narrow framing for the whole turn. It glides to the wider area once
+## REFIT_AFTER seconds have passed without a press, so a click on its way lands where it was aimed; a map zoomed by hand is left alone.
+const REFIT_AFTER := 1.5
+var _refit_in := -1.0
+
+
+func _watch_refit(delta: float) -> void:
+	if _refit_in < 0.0:
+		return
+	if zoom > 0.001 or not closeup.is_empty() or _playing:
+		_refit_in = -1.0
+		return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_refit_in = REFIT_AFTER
+		return
+	_refit_in -= delta
+	if _refit_in < 0.0:
+		fit_whole()
 
 
 func _fit_area() -> Rect2:
@@ -1305,6 +1332,7 @@ func _process(delta: float) -> void:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
 	if not live:
 		return
+	_watch_refit(delta)
 	_watch_land()
 	_fit_viewport()
 	if overlay != null and (hover_id != "" or _playing):
@@ -1466,6 +1494,12 @@ func _gui_input(event: InputEvent) -> void:
 				stop_glide()
 				_drag_ground = unproject(mb.position)
 			accept_event()
+		elif CodexLink.is_open_click(mb) and not march_tip(_province_under(mb.position)).is_empty():
+			# "Like every strategy game" (players of rounds 1 and 2, and two of the first-game lane's): with an army picked, a right-click on another
+			# province marches there. It opened the Codex over the whole screen. Everywhere else it still does.
+			stop_glide()
+			map.select_province(_province_under(mb.position))
+			accept_event()
 		elif CodexLink.is_open_click(mb):
 			var key := codex_key_at(mb.position)
 			if not key.is_empty() and map != null:
@@ -1584,11 +1618,36 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var on_plate := plate_province_at(at_position)
 	var aid := army_at(at_position) if on_plate.is_empty() else ""
 	if not aid.is_empty():
-		return overlay.army_tooltip(aid)
+		var there: Army = map.board_army(aid)
+		var marching := march_tip(there.location) if there != null else ""
+		return marching if not marching.is_empty() else overlay.army_brief(aid)
 	var pid := on_plate if not on_plate.is_empty() else province_at(at_position)
 	if pid.is_empty():
 		return ""
+	var marching := march_tip(pid)
+	if not marching.is_empty():
+		return marching
 	return BoardOverlay.without_marks(overlay.province_tooltip(pid))  # newcomer round 17: it hid the neighbours; the plate and the "?" keep the marks
+
+
+func _province_under(local: Vector2) -> String:
+	var on_plate := plate_province_at(local)
+	return on_plate if not on_plate.is_empty() else province_at(local)
+
+
+## While a march waits for its province and `pid` could be it: two short lines, what the place is and what a click does; "" otherwise.
+## Players of three rounds, and the first-game lane's six: the hover box covered the provinces to choose from, and over an army it said
+## "Click to select this army" where a click orders the march. The forecast is in the army's card.
+func march_tip(pid: String) -> String:
+	if map == null or map.state == null or not map.has_method("move_armed") or not map.move_armed() or map.state.find_province(pid) == null:
+		return ""
+	var mover: Army = map.board_army(map.selected_army_id)
+	if mover == null or mover.owner != map.viewing_faction_id or mover.location == pid:
+		return ""
+	var place: String = overlay.province_tooltip(pid).split("\n\n")[0]
+	var can := bool(map.orders.move_forecast(mover.id, pid).get("ok", false)) if map.orders != null else false
+	return "%s\n%s" % [place, "Click to march here (its forecast is in the army's card)." if can \
+		else "This army has its march already." if map.orders != null and not map.orders.march_target(mover.id).is_empty() else "This army can't reach it this turn."]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

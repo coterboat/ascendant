@@ -94,7 +94,7 @@ func _init() -> void:
 ## What End turn will research by itself (the chip's "auto"): nothing is queued and the viewer is giving orders, as
 ## GameSession.carried_research. "" otherwise.
 func carried_research() -> String:
-	if state == null or not can_order or AscensionRules.queued_research(orders) != null:
+	if state == null or not can_order or AscensionRules.queued_research(orders, state, viewer_fid) != null:
 		return ""
 	return AscensionRules.carry_on(state, viewer_fid)
 
@@ -488,7 +488,7 @@ func _deep_tree(own: bool) -> VBoxContainer:
 		var band := PanelContainer.new()
 		band.name = "Road_%s" % (String(row.road) if not String(row.road).is_empty() else "common")
 		var style := StyleBoxFlat.new()
-		var tint: Color = Color.html(String(row.colour)) if not String(row.colour).is_empty() else UiPalette.PANEL_BORDER
+		var tint: Color = Color.html(String(row.colour)) if not String(row.colour).is_empty() else Color("#8f9ca6")  # as light as the roads' own: on the dark border's tint the Crown's look wrote white on cream (players, round 4)
 		style.bg_color = Color(tint, 0.22 if bool(row.sworn) else 0.10)
 		style.border_color = tint if bool(row.sworn) else Color(tint, 0.35)
 		style.set_border_width_all(2 if bool(row.sworn) else 1)
@@ -601,7 +601,13 @@ func _deep_card(c: Dictionary, own: bool) -> PanelContainer:
 	CodexLink.attach(name_label, String(c.codex), codex_requested.emit)
 	var effect := _label(box, String(c.get("short", c.effect)), 11, UiPalette.TEXT_SECONDARY)
 	effect.name = "Effect"
-	effect.clip_text = true
+	if get_viewport_rect().size.y >= 860.0 if is_inside_tree() else false:
+		effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # "Teaches Dawn Bles", with half the page empty (players, round 4)
+		effect.max_lines_visible = 2
+		effect.custom_minimum_size.y = 34
+	else:
+		effect.clip_text = true
+		effect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	effect.tooltip_text = TooltipText.plain(String(c.name), hover)
 	effect.set_meta("rule_text", true)
 	CodexLink.attach(effect, String(c.codex), codex_requested.emit)
@@ -1153,6 +1159,7 @@ func _build() -> void:
 	tree_holder.add_child(links)
 	tree_holder.move_child(links, 0)  # under the cards
 	tree_box.resized.connect(links.queue_redraw)
+	tree_box.sort_children.connect(func(): links.queue_redraw.call_deferred())  # a tab's new cards take their places a frame later (players, round 1: broken lines)
 	var side_panel := PanelContainer.new()
 	side_panel.name = "Sidebar"
 	side_panel.custom_minimum_size = Vector2(SIDEBAR_WIDTH, 0)

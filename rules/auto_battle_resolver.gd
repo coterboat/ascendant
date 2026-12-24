@@ -474,19 +474,21 @@ static func win_cost(sides: Array, perspective: String) -> Dictionary:
 
 ## Adds the average cost of the won test battles (`costs`: win_cost results) to an odds summary `odds`: "cost": {"hp_pct" (the share of
 ## its hit points the army loses, 0-100, rounded), "fell" (fighters that fall, rounded), "fighters" (it brings), "battles" (won test
-## battles it is the average of)}. Nothing when no test battle was won (a loss costs every army there: Forecast.LOSS_WARNING).
+## battles it is the average of), "most" (the worst of them, fighters fallen)}. Nothing when no test battle was won (a loss costs every army there: Forecast.LOSS_WARNING).
 static func add_cost(odds: Dictionary, costs: Array) -> void:
 	if costs.is_empty():
 		return
 	var lost := 0.0
 	var fell := 0.0
 	var fighters := 0
+	var most := 0
 	for c in costs:
+		most = maxi(most, int(c.fell))
 		lost += float(int(c.hp0) - int(c.hp1)) / maxf(1.0, float(c.hp0))
 		fell += float(c.fell)
 		fighters = maxi(fighters, int(c.fighters))
 	var n := float(costs.size())
-	odds["cost"] = {"hp_pct": clampi(PortableMath.round_i(100.0 * lost / n), 0, 100), "fell": PortableMath.round_i(fell / n), "fighters": fighters, "battles": costs.size()}
+	odds["cost"] = {"hp_pct": clampi(PortableMath.round_i(100.0 * lost / n), 0, 100), "fell": PortableMath.round_i(fell / n), "fighters": fighters, "battles": costs.size(), "most": most}
 
 
 ## Adds one test battle's "why" factors to `scores` (factor key -> summed impact from `perspective`'s point of view,

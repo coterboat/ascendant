@@ -72,6 +72,15 @@ static func _explain(event: Dictionary, viewer: String, before: GameState, order
 	var short := int(f.ours) - ours
 	if short > 0:
 		why.append("only %d of the %d fighters it counted on your side were in the battle" % [ours, int(f.ours)])
+	# Players, round 3 (Clans, t9): "The same forces met" of a battle the enemy fought with Kindling, which only the end screen owned up to
+	for side in event.get("numbers", {}).get("report", {}).get("sides", []):
+		var foe := before.find_faction(String(side.get("faction", "")))
+		if foe == null or foe.id == viewer or not foe.has_ruler() or not Forecast.is_fog_view(before):
+			continue  # only fog hides a build; without rulers everyone fights with the starting mandates, which the forecast knows
+		var hidden := FogView.unseen_mandates(side, before)
+		if not hidden.is_empty():
+			why.append("they fought with %s, a mandate you hadn't seen, so it wasn't counted" % hidden[0] if hidden.size() == 1
+				else "they fought with %s, mandates you hadn't seen, so they weren't counted" % RulerRules._and_list(hidden))
 	if why.is_empty():
 		var n := int(f.odds.get("samples", AutoBattleResolver.ODDS_SAMPLES))
 		var lost := n - int(f.odds.wins)

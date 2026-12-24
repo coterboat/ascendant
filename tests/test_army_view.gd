@@ -735,7 +735,7 @@ func test_an_army_marching_in_is_shown_as_a_merge_for_next_turn() -> void:
 	view.choose(first.id)
 	var later := view.panel.list.find_child("MergeLater_%s" % second.id.validate_node_name(), true, false) as Button
 	assert_true(later != null and later.disabled, "the army marching in is named, greyed")
-	assert_true(later.text.ends_with("joins when it arrives · next turn"), later.text)
+	assert_true(later.text.ends_with("next turn, once it is there"), later.text)
 	assert_true(view.panel.list.find_child("Merge_%s" % second.id.validate_node_name(), true, false) == null, "and no merge is offered now")
 	# seen from the marching army: the one it marches to
 	view.choose(second.id)

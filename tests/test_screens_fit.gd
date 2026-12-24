@@ -14,7 +14,7 @@ const PROBE := "res://tests/screen_fit_probe.gd"
 const SCRATCH := "user://screen_fit_probe"  # the probe's own settings and saves (tests/screen_fit_probe.gd)
 const SIZES := {"1600x900": Vector2(1600, 900), "1280x720": Vector2(1280, 720)}
 const SCREENS := ["title", "new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three", "title_candlewake", "build_candlewake", "victory", "victory_actions", "victory_everything",
-	"victory_draw", "build", "codex", "settings", "load", "guide", "game", "game_research", "game_research_clans", "game_report", "game_over_report", "game_cast"]
+	"victory_draw", "build", "build_spent_kingdom", "build_spent_beasts", "build_spent_candlewake", "codex", "settings", "load", "guide", "game", "game_research", "game_research_clans", "game_report", "game_over_report", "game_cast"]
 const NEW_GAMES := ["new_game", "new_game_full", "new_game_error", "new_game_candlewake", "new_game_three"]
 const VICTORIES := ["victory", "victory_actions", "victory_everything", "victory_draw"]
 ## A scroll container smaller than this is not a visible way to the content in it.
@@ -193,6 +193,15 @@ func test_the_candlewake_banner_and_build_fit_at_both_sizes() -> void:
 		var b := _screen(key, "build_candlewake")
 		assert_true(_inside(_rect(b, "lock_in"), viewport) and _inside(_rect(b, "back"), viewport), "their Lock in build and Back are on screen at %s" % key)
 		assert_true(_inside(_rect(b, "columns"), viewport), "their columns sit in a visible scroll at %s" % key))
+
+
+## Players, round 3 (Clans at the Large size): "The Lock in button is ENTIRELY off screen; only Back shows. Would have been stuck."
+func test_lock_in_build_is_on_screen_with_every_power_spent() -> void:
+	_each_size(func(key: String, viewport: Vector2):
+		for fid in ["kingdom", "beasts", "candlewake"]:
+			var b := _screen(key, "build_spent_" + fid)
+			assert_true(_inside(_rect(b, "lock_in"), viewport) and _inside(_rect(b, "back"), viewport), "%s: Lock in build and Back are on screen at %s (%s)" % [fid, key, _rect(b, "lock_in")])
+			assert_true(_inside(_rect(b, "columns"), viewport), "%s: and the columns at %s (%s)" % [fid, key, _rect(b, "columns")]))
 
 
 func test_the_title_shows_the_dev_link_with_dev() -> void:

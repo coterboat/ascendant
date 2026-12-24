@@ -88,8 +88,33 @@ static func _rituals_text(state: GameState, fid: String) -> String:
 	return text
 
 
+## The card's own words, a line a term: what to do about it. The numbers (lines()) are each line's hover, the rest is its codex page.
+## Players, round 1: "a wall of about 200 words before I've seen the map". A term with no line here (Rising and falling) is in the
+## Flame line's hover.
+static func glances(state: GameState, fid: String) -> Dictionary:
+	var f := state.find_faction(fid)
+	return {
+		"Flame": "a win feeds an army's flame, a turn without a battle starves it. A high flame hits harder.",
+		"Guttering": "at flame 0 an army bleeds until it wins.",
+		"Harbours": "to rest without losing flame, wait in a fort of yours%s." % (" or on land of yours that has turned to wax" if MarkRules.has_marks(fid) else ""),
+		"The Wake": "land you hold turns to wax, and later the dead rise there to fight for you.",
+		"The dead rise": "win a battle and some of the fallen join you.",
+		"The unburied": "the fallen lie where they fell, for you to raise.",
+		"Rituals": "map magic, cast by %s." % (RulerRules._cap(RulerRules.current_name(state, fid)) if f != null and f.has_ruler() \
+			and not (MagicRules.ruler_magic(f.ruler_type).get("schools", []) as Array).is_empty() else "your mages"),
+	}
+
+
 static func bbcode(state: GameState, fid: String) -> String:
 	var rows := PackedStringArray()
+	var short := glances(state, fid)
 	for l in lines(state, fid):
-		rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(l.text).replace("[", "[lb]")])
+		if short.has(String(l.term)):
+			rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(short[String(l.term)])])
 	return "\n".join(rows)
+
+
+## What hovering the word that links to `key` says: the numbers behind its line (the Flame's has Rising and falling's too). "" for no such line.
+static func detail(state: GameState, fid: String, key: String) -> String:
+	var mine := lines(state, fid).filter(func(l): return String(l.key) == key)
+	return TooltipText.plain(String(mine[0].term), " ".join(mine.map(func(l): return RulerRules._cap(String(l.text))))) if not mine.is_empty() else ""

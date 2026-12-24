@@ -340,7 +340,8 @@ static func siege_chip(siege: Dictionary) -> Dictionary:
 			if cover > 0:
 				text += "; the garrison's fighters have +%d cover" % cover
 				tip += " The fighters who came from inside the walls kept +%d cover from their fort." % cover
-			return {"text": text, "tip": TooltipText.plain("Outside the walls", tip), "codex": _entry("battle_open", "inside_outside")}
+			# (its short words: without them the centre plate grew over the enemy's bar; players, round 1, t16)
+			return {"text": text, "short": "Outside the walls%s" % (" · +%d cover" % cover if cover > 0 else ""), "tip": TooltipText.plain("Outside the walls", tip), "codex": _entry("battle_open", "inside_outside")}
 	return {}
 
 

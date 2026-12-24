@@ -40,7 +40,7 @@ const ARROW_HALO := Color(0.102, 0.086, 0.071, 0.85)
 var _taken: Array = []
 ## How far a province plate may slide to clear another before it folds instead (UI-FIT, _declutter_plates).
 const PLATE_NUDGE := 40.0
-const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Your own armies' plates are filled with your colour, with a mark on the corner: a ring while the army has no orders this turn, a tick once it has (R lists every army; N selects the next one without orders). Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates. On your own, the chip wears the ring while one of them has no orders, and its hover says how many fighters are folded behind it.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
+const LEGEND := "The 3D board, what you see:\n- A province's colour wash and inner border: its owner, in their player colour. Its plate (name, owner's emblem, a crown on a capital) shows what warns (cut off, besieged, an heir countdown) and, on hover, Tab focus or selection, its gold, garrison and walls. Where plates would overlap (the whole map in a small window), one slides aside or folds to its emblem: hover it, or zoom in, for its name.\n- A white band inside a province: the one you selected. A cream band: the one under the mouse.\n- A soft gilt glow at the edges: where your selected army can march this turn.\n- A dashed gilt band: a King's Roads destination two provinces away.\n- Figures: each army as blocks of its units (a block per unit type, %s), its commander and banner bearer at the back. The plate above gives the exact count. Your own armies' plates are filled with your colour, with a mark on the corner: a ring while the army has no orders this turn, a tick once it has (R lists every army; N selects the next one without orders). Three or more armies of one side in a province show one plate (a ruler's, or the one you selected) and a \"+N\" chip: hover the chip to see all their plates. On your own, the chip wears the ring while one of them has no orders, and its hover says how many fighters are folded behind it.\n- In the woods every block stands on a tray in its owner's colour (a gilt ring for a ruler's army), so woods-green figures never pass for trees.\n- Zoomed far out, each army becomes a stand: a base in its owner's colour (a gilt ring for a ruler's army), its banner, and one figure for each of its three most numerous unit types, under its count plate. Zoom in and the blocks come back.\n- A fortress's muster yard: its armies stand a block to a slot (a capital holds 6 blocks), facing the gate. An army the yard can't hold musters in the war camp outside the walls: tents, a fire and its smoke. A big camp means a big muster: war is coming.\n- Translucent figures in a yard: the recruits you queued, in the slot each will take. Only you see them.\n- An army in a column at its gate (or the edge of its province), facing a road, with a gilt arrow on its plate: one you ordered to march. It leaves when the turn ends. Only you see it gathered.\n- Peaks along a border: a ridge. The two provinces touch there and no army crosses it.\n- White arrows along the roads: your queued moves.\n- Gilt numbered tokens: your queued orders, numbered in the order you gave them, the same numbers as the tray along the bottom. A march's number sits beside its arrow; a recruit (\"+2 units\"), a fortify (the walls icon), a storm or sally (the siege icon), a ritual and a muster (the split icon) have their token beside their province. Click a token to see its order and change or cancel it; right-click it to cancel. An order keeps its number all turn: cancel one and the others keep theirs. Only you see them.\n- During a turn's playback the captions follow the turn report's phases: Movement, Battles, Captures, Recruits. Crossed swords mark a battle: the lines trade blows and the fallen lie where they fell. A capture's colour sweeps out from the arriving column.\n- View fortress (in the recruit panel) or a double-click on a fortress: a close-up of its yard. Esc or zooming out leaves it.%s\n\nDrag or WASD to pan, the wheel (or a pinch or two-finger scroll on a trackpad) to zoom, double-click to glide to a province, C your capital, F the whole map, L Look A or B. Settings can switch to the 2D map."
 
 var board: Control ## board3d.gd
 var _plates := {} ## province id -> {"root": _Plate, "name": Label, "dot": SeatEmblem, "glyph": Control, "pennant": Control, "badge": Label, "chip": FortChip or null (only while it warns),
@@ -288,8 +288,23 @@ func _build_storm_toggles() -> void:
 		var place := String(pid)
 		b.toggled.connect(func(on: bool):
 			board.stop_glide()
-			map.set_storm(place, on))
+			if map.move_armed():  # a march waits for its province: the banner is part of the ground, as the coins are
+				b.set_pressed_no_signal(not on)
+				var under: String = board.province_at(board.get_local_mouse_position()) if board.is_inside_tree() else ""
+				map.select_province(under if not under.is_empty() else place)
+				return
+			map.set_storm(place, on)
+			# Players, round 1 (Clans, t13: a click meant for the land under it cancelled the winning storm "with no message"): the place's card
+			# opens, and its line says what was just switched.
+			map.selected_army_id = ""
+			var said: String = map.status_text
+			var about: Array = map.status_about.duplicate()
+			map.select_province(place, false)
+			map.status_text = said
+			map.status_about = about
+			map.cards.refresh_selection())
 		CodexLink.attach(b, "storm", map.request_codex)
+		b.z_index = 1  # players, round 1: a rival's plate drew over its words
 		add_child(b)
 		_storm_toggles[pid] = b
 		_fill_storm_toggle(String(pid))
@@ -333,14 +348,21 @@ func _fill_storm_toggle(pid: String) -> void:
 		b.text = "%s\n%s" % [STORM_NO, walls]
 		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
 	else:
-		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty()))
+		# their relief changes it: the risk on the first line under the title, the rest under it
+		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty())) if not odds.begins_with("risky") \
+			else "%s\n%s · %s" % [RulerRules._cap(odds), who, walls]
 		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance]
 		var what := "On: %s storm %s's walls when the turn ends. Click to wait instead." % [who, p.name] if on \
 			else "Off: your armies besiege %s and its walls drop each turn. Click, and %s storm it when this turn ends." % [p.name, who]
 		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
 			what + " Every army of yours there or marching in takes part; one you order away keeps its march and is left out.")
 	CodexLink.attach(b, "storm", map.request_codex)
+	b.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b.custom_minimum_size.x = 0.0
 	b.reset_size()
+	b.custom_minimum_size.x = b.size.x + 14.0  # a skin's border ate its last letter: "walls 3" at the edge (players, round 2)
+	b.reset_size()
+	b.set_meta("wide", b.size.x)
 
 
 ## Works out the odds of one waiting storm toggle (the fort's own siege forecast, FortView's, cached) and writes them on it. False
@@ -353,8 +375,7 @@ func work_one_storm() -> bool:
 	if map == null or map.orders == null or not _storm_toggles.has(pid):
 		return true
 	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
-	var odds: Dictionary = fc.get("storm_odds", {})
-	_storm_odds[_storm_key(pid)] = Forecast.odds_tight(odds) if bool(odds.get("ok", false)) and odds.has("label") else ""
+	_storm_odds[_storm_key(pid)] = Forecast.storm_glance(fc)
 	_fill_storm_toggle(pid)
 	_dirty = true
 	return true
@@ -380,14 +401,49 @@ func _place_storm_toggles(taken: Array) -> void:
 			b.add_theme_font_size_override("font_size", px)
 			b.icon = UiIcons.icon("siege", px + 5)
 			b.reset_size()
+		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
+		if board.map.get("hud") != null and board.map.hud.has_method("piece_rect"):
+			var list: Rect2 = board.map.hud.piece_rect("armies")
+			if list.has_area() and list.position.x > free.position.x:
+				free.end.x = minf(free.end.x, list.position.x)  # it lay over the Armies panel's third row, and a click on it chose that row (players, round 3, Crown t10)
+		var wide := float(b.get_meta("wide", b.size.x))  # its width on one line per part (_fill_storm_toggle)
+		if b.autowrap_mode != TextServer.AUTOWRAP_OFF and wide <= free.size.x - 8.0:
+			_fill_storm_toggle(pid)  # the Chronicle or the list closed: it has the room again
+		elif free.has_area() and free.size.x > 200.0 and wide > free.size.x - 8.0:
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # wider than the map left beside the card and the Chronicle: it wraps (players, round 3, 125%)
+			b.custom_minimum_size.x = floorf(free.size.x - 8.0)
+			b.reset_size()
 		var at: Vector2 = board.project(t.centre_of(pid), 14.0)
 		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
 		var spot := _clear_spot(want, taken)
 		if not spot.has_area():
-			spot = want
-		b.visible = at.x > -9000.0
+			spot = least_covered(want, taken)
+		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
+			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
+		if free.has_area():  # over the top row's buttons and the rivals' plaque, a press on it was theirs (players, round 4, Crown t13)
+			spot.position.y = maxf(spot.position.y, free.position.y + 4.0)
+		# a fort under the card or off the board has no banner: it lay over the card's Cancel order (players, round 3, Candlewake t8), and the
+		# card has the storm's own tick
+		b.visible = at.x > free.position.x and at.x < free.end.x and at.y > free.position.y - 40.0 and at.y < free.end.y + 40.0 if free.has_area() else at.x > -9000.0
 		b.position = spot.position.round()
 		taken.append(Rect2(b.position, b.size))
+
+
+## Where a plate covers the least of what is placed, when nowhere near `want` is clear: over or under it, a little to either side. Players,
+## round 2 (Candlewake, t8 and t9): the storm's banner lay over the names and armies round the fort for as long as the siege lasted.
+static func least_covered(want: Rect2, taken: Array) -> Rect2:
+	var best := want
+	var least := INF
+	for dy in [0.0, -30.0, 30.0, -60.0, -90.0, -120.0, 110.0, 140.0]:
+		for dx in [0.0, -60.0, 60.0, -120.0, 120.0, -180.0, 180.0]:
+			var r := Rect2(want.position + Vector2(dx, dy), want.size)
+			var cost := Vector2(dx, dy).length() * 4.0  # a near spot is worth a little cover: it must still read as its fort's
+			for o: Rect2 in taken:
+				cost += o.intersection(r).get_area()
+			if cost < least:
+				least = cost
+				best = r
+	return best
 
 
 ## UX-4 (design/UX_WAR_TABLE.md §3.4): the numbered marks of the viewer's own queued orders, replacing the dashed plate that was over each
@@ -423,7 +479,14 @@ func _build_order_marks() -> void:
 		return
 	for bm in bms:
 		var t := OrderToken.make(bm, map.orders, OrderToken.Look.BOARD)
-		t.pressed.connect(func(i: int): map.show_order(i))
+		t.pressed.connect(func(i: int):
+			# Players, round 1 (Clans, t6 and t7): choosing where to march, a click on a province whose coin was under the pointer opened that
+			# order's card, moved the camera and dropped the march. While a march waits for its province, a coin is part of the ground.
+			var under: String = board.province_at(board.get_local_mouse_position()) if map.move_armed() and board.is_inside_tree() else ""
+			if not under.is_empty() and under != String(map.board_army(map.selected_army_id).location if map.board_army(map.selected_army_id) != null else ""):
+				map.select_province(under)
+			else:
+				map.show_order(i, false))
 		t.cancel_requested.connect(func(i: int): map.cancel_order(i))
 		add_child(t)
 		_order_marks.append(t)
@@ -760,6 +823,17 @@ func _marks_row(pl: Dictionary) -> HBoxContainer:
 
 ## The plate that is a province's: a column of labels that carries the province's tooltip and codex link itself (so every plate
 ## says its sight and its facts on hover, and by keyboard focus in the focus tip), and draws a ring while it has the focus.
+## An army's plate: while a march waits for its province its hover is the short one (Board3D.march_tip), else its own.
+class _ArmyPlate extends PanelContainer:
+	var overlay: Control = null
+	var province_id := ""
+
+	func _get_tooltip(_at_position: Vector2) -> String:
+		if overlay == null or overlay.board == null or not overlay.board.has_method("march_tip") or String(overlay.board.march_tip(province_id)).is_empty():
+			return tooltip_text
+		return "%s\nA click here picks this army; click the land beside it to march there." % tooltip_text.split("\n\n")[0]
+
+
 class _Plate extends VBoxContainer:
 	var overlay: Control = null ## the BoardOverlay
 	var province_id := ""
@@ -1275,7 +1349,9 @@ func _build_army_plates() -> void:
 		var seat: int = UiPalette.seat_index(st, a.owner, seats)
 		var col: Color = UiPalette.seat_color(seat)
 		var selected: bool = a.id == map.selected_army_id
-		var pc := PanelContainer.new()
+		var pc := _ArmyPlate.new()
+		pc.overlay = self
+		pc.province_id = a.location
 		pc.name = "ArmyPlate_%s" % a.id.validate_node_name()
 		var sb := StyleBoxFlat.new()
 		var own: bool = is_own(a)
@@ -1555,13 +1631,27 @@ func _want_odds_mark(st: GameState, a: Army) -> void:
 		return
 	if Vision.is_memory(a) or (Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR):
 		return
-	var key := odds_key(st, mine, a)
+	var key := odds_key(st, mine, a) + "|" + ",".join(odds_party(mine.id, a.location))
 	if _odds_marks.has(key):
 		_apply_odds_mark(a.id, String(_odds_marks[key]), mine)
 		return
 	if not _odds_queue.any(func(j): return j[2] == key):
 		_odds_queue.append([mine.id, a.id, key])
 	_drain_odds.call_deferred()
+
+
+## Your armies whose march to `to` the mark speaks for: the selected one and every one already ordered there, as the march's own forecast
+## counts them (OrdersController._odds_for). Players, round 1 (two of three): the card said "likely win" and the mark on the same garrison "✕",
+## because the mark sent the selected army alone.
+func odds_party(mine_id: String, to: String) -> Array:
+	var ids := [mine_id]
+	var orders = board.map.get("orders")
+	if orders is OrdersController:
+		for o in (orders as OrdersController).orders():
+			if o is MoveOrder and o.to == to and not ids.has(o.army_id):
+				ids.append(o.army_id)
+	ids.sort()
+	return ids
 
 
 static func odds_key(st: GameState, mine: Army, a: Army) -> String:
@@ -1628,7 +1718,7 @@ func _work_one_odds() -> bool:
 	var rival: Army = st.find_army(String(job[1])) if st != null else null
 	if mine == null or rival == null or board.map.selected_army_id != mine.id:
 		return true
-	var odds := Forecast.battle_odds(st, mine.owner, [mine.id], rival.location)
+	var odds := Forecast.battle_odds(st, mine.owner, odds_party(mine.id, rival.location), rival.location)
 	if bool(odds.get("ok", false)) and odds.has("label"):
 		_odds_marks[String(job[2])] = String(odds.label)
 		_apply_odds_mark(rival.id, String(odds.label), mine)
@@ -1649,6 +1739,9 @@ func _apply_odds_mark(rival_id: String, label: String, mine: Army) -> void:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(pc.get_child(0) as Control).add_child(mark)
 	var who := TurnReportText.army_name(board.map.state, mine.id, mine.owner)
+	var party := odds_party(mine.id, String(board.map.state.find_army(rival_id).location)).size() if board.map.state.find_army(rival_id) != null else 1
+	if party > 1:
+		who += " and the %s already ordered there" % ("army" if party == 2 else "%d armies" % (party - 1))
 	pc.tooltip_text = capped_plate_tip("%s against it: %s.\n\n%s\n\n%s" % [RulerRules._cap(who), label, "The quick odds, from the same test battles as a march's forecast (hover a province next to your army for the whole of it).", pc.tooltip_text])
 
 
@@ -1920,10 +2013,9 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 	var region = map.regions.get(pid)
 	if p == null or region == null:
 		return ""
-	var seats: Array = map.seat_order()
-	var seat: int = UiPalette.seat_index(st, p.owner, seats)
-	var marks := "Neutral: no colour wash." if seat < 0 else "Player %d's province: %s wash and inner border, %s emblem on its armies' plates." % [
-		seat + 1, UiPalette.seat_color_name(seat), SeatEmblem.shape_of(seat)]
+	# Whose it is stands on the first line; players, round 2 (Clans, t13): "Player 2's province: Cobalt wash and inner border, square emblem
+	# on its armies' plates" read as a legend for artists. The "?" legend keeps how the board draws an owner.
+	var marks := ""
 	if p.is_capital:
 		marks += " Capital (the crown, and the fortress whose yard musters its armies)."
 	elif p.has_fort:
@@ -1942,9 +2034,11 @@ func province_tooltip(pid: String, link_key: String = "") -> String:
 	var sight_words := Vision.words(String(board.vision_levels.get(pid, ""))) ## M5-3: how the ground shows its sight level
 	if not sight_words.is_empty():
 		drawn.append(sight_words)
-	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn)))
+	drawn = drawn.map(func(d): return String(d).strip_edges()).filter(func(d): return not d.is_empty())
+	text = text.replace(region.marks_paragraph(), TooltipText.wrap_text("On the board: " + " ".join(drawn))) if not drawn.is_empty() \
+		else text.replace("\n\n" + region.marks_paragraph(), "")
 	text = text.replace("dashed gilt ring", "dashed gilt band").replace(region.click_hint_line(), TooltipText.wrap_text(region.click_hint_line().replace("\n", " ").replace(
-		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there.")))
+		ProvinceRegion.CLICK_HINT, "Click for its card; double-click to glide there." if CardBase.first_game() else "").strip_edges()))
 	return CodexLink.with_link(text, link_key if not link_key.is_empty() else TooltipText.codex_for("province"))
 
 
@@ -1970,6 +2064,17 @@ func legend_text() -> String:
 	var st: GameState = board.map.state if board != null and board.map != null else null
 	return LEGEND % [Models.block_rule_text(), (SIEGE_LEGEND if st != null and st.sieges else "") \
 		+ (INDEPENDENTS_LEGEND if st != null and st.independents else "") + Vision.legend_lines(st) + EnchantDecals.legend_lines(st)] ## M5-9: magic's lines
+
+
+## The hover of an army's figures. A rival you only glimpse or remember: who and about how many, and that a click tells the rest. Players,
+## round 2 (Crown, t12): "opens a tooltip 560 px high over the Armies panel and End turn".
+func army_brief(aid: String) -> String:
+	var full := army_tooltip(aid)
+	var a: Army = board.map.state.find_army(aid)
+	if a == null or not Vision.is_stand_in(a):
+		return full
+	var parts := full.split("\n\n")
+	return "\n\n".join([parts[0], "Click it: what is known of it, on its card."] + ([parts[-1]] if parts.size() > 1 and parts[-1].begins_with("Codex: ") else []))
 
 
 ## An army's tooltip: its 2D badge's own (its units' breakdown or the ruler's summary, whose it is, a
@@ -2099,7 +2204,12 @@ func _process(_delta: float) -> void:
 			order.append(key)
 		(groups[key] as Array).append([id, s2])
 	var chips_shown := {}
+	_tethers.clear()
 	for key in order:
+		var stands := Vector2.ZERO  ## where the group's armies stand on screen, and the ground its plates cover
+		for m in groups[key]:
+			stands += (m[1] as Vector2) / float((groups[key] as Array).size())
+		var spread := Rect2()
 		for pr in _place_stack(String(key), groups[key], blocked):
 			var pc: Control = pr[0]
 			chips_shown[pc] = true
@@ -2107,19 +2217,26 @@ func _process(_delta: float) -> void:
 			placed.append(rect)
 			blocked.append(rect)
 			pc.position = rect.position.round()
+			spread = rect if spread.size == Vector2.ZERO else spread.merge(rect)
 			var c := rect.get_center()
 			pc.visible = c.x > -100 and c.x < vp.x + 100 and c.y > -50 and c.y < vp.y + 50
+		if tether_needed(spread, stands):
+			var owner_id := String(board.map.state.find_army(String(groups[key][0][0])).owner) if board.map.state.find_army(String(groups[key][0][0])) != null else ""
+			_tethers.append([spread, stands, UiPalette.seat_color(UiPalette.seat_index(board.map.state, owner_id, board.map.seat_order()))])
 	for c in _stack_chips.values():  ## a chip whose group shows every plate (or none) hides; one in use is never hidden a frame (its hover)
 		if not chips_shown.has(c):
 			(c as Control).visible = false
 	_place_army_tags(order, placed)
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
-	_place_storm_toggles(placed)
+	_place_storm_toggles(blocked)
 	_taken = blocked.duplicate()  ## UI-CLUTTER: what the Chronicle's markers keep clear of
 	for tok in _order_marks:
 		if (tok as Control).visible:
 			_taken.append(Rect2((tok as Control).position, (tok as Control).size))
+	for pid in _storm_toggles:  # the Watch markers stood over a storm's odds (players, round 1, t18)
+		if (_storm_toggles[pid] as Control).visible:
+			_taken.append(Rect2((_storm_toggles[pid] as Control).position, (_storm_toggles[pid] as Control).size))
 	if _playing:
 		_play_label.text = _play_text()
 		_update_caption()
@@ -2567,6 +2684,7 @@ func _declutter_plates(spots: Dictionary) -> Array:
 		ranks[id] = _plate_rank(String(id)) * 1000 + int(t.index_of(id))
 	ids.sort_custom(func(a, b): return int(ranks[a]) < int(ranks[b]))
 	var kept: Array = []
+	var stood: Array = []  ## the same, for the army plates
 	for id in ids:
 		var pl: Dictionary = _plates[id]
 		var root: Control = pl["root"]
@@ -2585,7 +2703,14 @@ func _declutter_plates(spots: Dictionary) -> Array:
 		root.position = rect.position.round()
 		if root.visible:
 			kept.append(rect)
-	return kept
+			var detail = pl.get("detail")
+			if detail is Control and (detail as Control).visible and plate_active(String(id)) and String(board.map.selected_province_id) != String(id):
+				# Players, rounds 1 and 2 (three of six): a province hovered or selected opens its numbers, and the army plates jumped 45 px as the
+				# click came down. The armies' plates keep their place: they stand clear of the plate without its numbers. A selected
+				# province's numbers stay up, so there they do make room (on Broadmead the capital's covered the next province's army).
+				rect.size.y = maxf(8.0, rect.size.y - (detail as Control).get_combined_minimum_size().y)
+			stood.append(rect)
+	return stood
 
 
 ## Where a plate goes clear of the ones already placed: where the camera put it, or the nearest spot beside one it would sit on, up to
@@ -2652,9 +2777,33 @@ func _plate_size(pl: Dictionary, with_name: bool) -> Vector2:
 	return Vector2(maxf(others, row_then.x), now.y + row_then.y - row_now.y)
 
 
+## Players, round 1 (two of three: "Warchief labels hop: over Blackwood though both are in Wildmoor"): where plates are crowded, a group slides
+## off its own ground onto the next province. A line now runs from it to where its armies stand.
+var _tethers := []  ## [[Rect2 of the plates, Vector2 where the armies stand, the owner's colour]]
+const TETHER_GAP := 34.0
+
+
+static func tether_needed(plates: Rect2, stands: Vector2) -> bool:
+	# beside its army, not over it, a plate is on another province sooner (players, round 2, Crown t14: "my ruler shown at Umberweald")
+	return plates.size != Vector2.ZERO and not plates.grow_individual(6.0, TETHER_GAP, 6.0, TETHER_GAP).has_point(stands)
+
+
+func _draw_tethers() -> void:
+	for t in _tethers:
+		var r: Rect2 = t[0]
+		var to: Vector2 = t[1]
+		var from := Vector2(clampf(to.x, r.position.x + 6.0, r.end.x - 6.0), clampf(to.y, r.position.y, r.end.y))
+		draw_line(from, to, Color(UiPalette.KEYLINE_INK, 0.85), 4.0, true)
+		draw_line(from, to, t[2], 2.0, true)
+		draw_circle(to, 5.0, UiPalette.KEYLINE_INK)
+		draw_circle(to, 3.5, t[2])
+
+
 func _draw() -> void:
 	if board == null or not board.prepared or board.map == null:
 		return
+	_draw_ridges()
+	_draw_tethers()
 	_draw_lens_marks()
 	_draw_plate_drag()
 	for arrow in arrow_plan():
@@ -2667,6 +2816,33 @@ func _draw() -> void:
 	var yaw: float = float(board.wv.rig.get("yaw", 0.0))
 	if absf(wrapf(yaw, -180.0, 180.0)) > 2.0:
 		_draw_compass(Vector2(size.x - 44.0, size.y - 52.0), deg_to_rad(yaw))
+
+
+## Peaks along every ridge, as on a paper map: the two provinces touch there and no army crosses. Players, round 2 (Clans, t8 and t10):
+## "Fallowweald touches Saltscar on the map along a long border", and the march was refused; the raised rock alone did not say it.
+const RIDGE_ZOOM := 0.1  # the board zoom (0 the whole map, 1 closest) up to which they are drawn
+
+
+func _draw_ridges() -> void:
+	if float(board.zoom) > RIDGE_ZOOM:
+		return  # close up the rock itself is a wall, and the peaks would stand beside it
+	var t = board.wv.terrain
+	for key in t.ridges:
+		var line: PackedVector2Array = t.ridges[key]
+		if line.size() < 2:
+			continue
+		for p in line:
+			var lift: float = t.height_at(p) * 0.4  # on the rock's face, not over its crest
+			var at: Vector2 = board.project(p, lift)
+			if at.x < -40.0 or at.y < -40.0 or at.x > size.x + 40.0 or at.y > size.y + 40.0:
+				continue
+			var w := clampf(board.project(p + Vector2(10, 0), lift).distance_to(at) * 0.8, 6.0, 15.0)
+			var top := at + Vector2(0, -w * 1.25)
+			var left := at + Vector2(-w, w * 0.35)
+			var right := at + Vector2(w, w * 0.35)
+			draw_colored_polygon(PackedVector2Array([top, right, left]), Color("#6f6b68"))
+			draw_colored_polygon(PackedVector2Array([top, at + Vector2(-w * 0.15, w * 0.35), left]), Color("#d9d4cb"))
+			draw_polyline(PackedVector2Array([left, top, right]), UiPalette.KEYLINE_INK, 2.0, true)
 
 
 ## The move arrows the board shows now: [{"army", "to", "via", "preview"}], one per queued move of the viewing faction and, with
@@ -2994,6 +3170,7 @@ func _draw_play_marches() -> void:
 	var map: Control = board.map
 	var seats: Array = map.seat_order()
 	var me := String(map.viewing_faction_id)
+	var said: Array = []
 	for a in play_march_arrows():
 		var pts: PackedVector2Array = a.points
 		if pts.size() < 2:
@@ -3014,6 +3191,9 @@ func _draw_play_marches() -> void:
 		if not words.is_empty() and String(a.owner) != me:
 			var font := get_theme_default_font()
 			var at: Vector2 = pts[0] + (side * 16.0 if not bool(a.get("arrival", false)) else Vector2(10, 4))
+			while said.any(func(q): return absf(q.x - at.x) < 60.0 and absf(q.y - at.y) < 17.0):
+				at.y += 18.0  # two armies leaving together: "5" and "Ruler" printed one over the other as "5uler" (players, round 3)
+			said.append(at)
 			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, ARROW_HALO)
 			draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.lightened(0.3))
 

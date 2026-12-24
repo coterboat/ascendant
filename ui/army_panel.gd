@@ -18,7 +18,7 @@ signal merge_chosen(army_id: String, into_id: String)
 signal split_chosen(army_id: String, unit_indices: Array)
 
 ## The commanders lane's agreed words (12-23) for a merge with an army that is still on the march this turn.
-const MERGE_LATER := "joins when it arrives · next turn"
+const MERGE_LATER := "next turn, once it is there"
 
 ## The split picker's state, kept across rebuilds of the list: {"army", "open", "counts" (kind id -> how many go)}.
 var _split := {"army": "", "open": false, "counts": {}}
@@ -227,10 +227,11 @@ func _row(r: Dictionary) -> Control:
 	top.name = "Top"
 	var status := String(r.order_text) + ("" if String(r.note).is_empty() else " (%s)" % String(r.note))
 	var under := _line(lines, "Where", "%s · %s" % [String(r.province), status], UiPalette.TYPE_SMALL, UiPalette.GILT if bool(r.idle) else UiPalette.POSITIVE,
-		"Strength", str(int(r.strength)), UiPalette.TEXT_SECONDARY)
+		"Strength", str(int(r.strength)) if int(r.strength) > 0 else "", UiPalette.TEXT_SECONDARY)  # a ruler alone read "0" (players, round 2)
 	under.name = "Under"
 	var icon := TextureRect.new()  # the strength icon before its number: the words left no room for the orders at Large text
 	icon.name = "StrengthIcon"
+	icon.visible = int(r.strength) > 0
 	icon.texture = UiIcons.icon("strength", UiIcons.SIZE_SMALL)
 	icon.modulate = UiPalette.TEXT_SECONDARY
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -388,7 +389,7 @@ func _action_box(actions: Dictionary) -> Control:
 		var into := String(mg.id)
 		var gb := Button.new()
 		gb.name = "Merge_%s" % into.validate_node_name()
-		gb.text = "Merge into %s · %d together" % [String(mg.name), int(mg.fighters)]
+		gb.text = "Merge into %s · %d together" % [short_name(String(mg.name)), int(mg.fighters)]
 		gb.focus_mode = Control.FOCUS_NONE
 		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		gb.clip_text = true
@@ -399,7 +400,7 @@ func _action_box(actions: Dictionary) -> Control:
 	for lt in actions.get("later", []):  # an army marching in (or the one this army marches to): no merge this turn, and why
 		var lb := Button.new()
 		lb.name = "MergeLater_%s" % String(lt.id).validate_node_name()
-		lb.text = "Merge into %s: %s" % [String(lt.name), MERGE_LATER]
+		lb.text = "Merge into %s: %s" % [short_name(String(lt.name)), MERGE_LATER]
 		lb.disabled = true
 		lb.focus_mode = Control.FOCUS_NONE
 		lb.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -492,3 +493,9 @@ class OrderPip extends Control:
 			ci.draw_circle(at, r, UiPalette.GILT)
 			ci.draw_polyline(PackedVector2Array([at + Vector2(-0.5, 0.05) * r, at + Vector2(-0.12, 0.42) * r, at + Vector2(0.52, -0.38) * r]),
 				UiPalette.KEYLINE_INK, maxf(r * 0.3, 1.6), true)
+
+
+## "the 4th" for "the Candlewake's 4th": every army this list merges is yours, and the whole name ran off its button (players, round 2).
+static func short_name(name: String) -> String:
+	var at := maxi(name.find("'s "), name.find("s' "))
+	return "the " + name.substr(at + 3) if name.begins_with("the ") and at > 0 else name

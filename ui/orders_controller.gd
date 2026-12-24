@@ -94,6 +94,28 @@ func queue_move(army_id: String, to_province: String) -> String:
 var ruler_rode := ""
 
 
+## The id of the ruler's army that a click on `to` would send along with `army_id` (_ruler_rides_with), "" when none would: every forecast
+## made before the click counts it. A fresh player of the first-game lane (12-24): "close 15/24" on hover and "likely win" once clicked.
+func rider(army_id: String, to: String) -> String:
+	if not march_target(army_id).is_empty():
+		return ""  # ordered already: whoever rides has an order of its own
+	var view := view_state()
+	var army := view.find_army(army_id) if view != null else null
+	var ruler := OfficerRules.leading_ruler(view, army) if army != null else null
+	if ruler == null or ruler.id == army_id or not march_target(ruler.id).is_empty() or not bool(move_forecast(ruler.id, to).get("ok", false)):
+		return ""
+	return ruler.id
+
+
+## The moves a click on `to` with `army_id` selected would queue: its own and its rider's.
+func click_moves(army_id: String, to: String) -> Array:
+	var out: Array = [move_order_for(army_id, to)]
+	var with := rider(army_id, to)
+	if not with.is_empty():
+		out.append(move_order_for(with, to))
+	return out
+
+
 func _ruler_rides_with(army_id: String, to_province: String) -> void:
 	ruler_rode = ""
 	var view := view_state()
@@ -524,6 +546,9 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 
 func _odds_for(first: Array, to: String) -> Dictionary:
 	var ids := first.duplicate()
+	var with := rider(String(first[0]), to)
+	if not with.is_empty() and not ids.has(with):
+		ids.append(with)
 	for o in orders():
 		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 			ids.append(o.army_id)
@@ -612,7 +637,7 @@ func _fog_odds(view: GameState, ids: Array, to: String) -> Dictionary:
 func march_odds(army_id: String, to: String) -> Dictionary:
 	var kind := siege_kind(army_id, to)
 	var view := view_state()
-	var with_move: Array = orders() + [move_order_for(army_id, to)]
+	var with_move: Array = orders() + click_moves(army_id, to)
 	var odds := {}
 	var out_kind := kind
 	match kind:
@@ -669,6 +694,9 @@ func arrival_odds(army_id: String, to: String) -> Dictionary:
 	if view == null or Forecast.arrivals(view, faction_id, to).is_empty():
 		return {}
 	var ids := [army_id]
+	var with := rider(army_id, to)
+	if not with.is_empty():
+		ids.append(with)
 	for o in orders():
 		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 			ids.append(o.army_id)
@@ -679,6 +707,22 @@ func arrival_odds(army_id: String, to: String) -> Dictionary:
 	var odds := Forecast.arrival_odds(view, faction_id, ids, to)
 	if not bool(odds.get("ok", false)) or (not bool(odds.get("safe", false)) and not odds.has("label")):
 		odds = {}
+	# Players, round 4 (Candlewake, t9): two armies marched on "likely win 24/24" and all 13 fell. With the neighbours the shown numbers still
+	# won (20 of 24), so nothing was said; at the most that was glimpsed they lost. That is tested too, and when it turns the verdict it is the
+	# one shown, with its count ("top_count").
+	if not odds.is_empty() and Forecast.is_fog_view(view) and not Forecast.loss_risky(odds):
+		var most := view
+		for pid in [to] + Forecast.arrivals(view, faction_id, to).map(func(a): return a.location):
+			most = Forecast.top_of_range(most, faction_id, String(pid))
+		var top := Forecast.arrival_odds(most, faction_id, ids, to)
+		if bool(top.get("ok", false)) and top.has("label") and Forecast.loss_risky(top):
+			var n := 0
+			for a in Forecast.arrivals(most, faction_id, to):
+				n += Forecast.fighters_of(a)
+			for a in most.armies:
+				n += Forecast.fighters_of(a) if a.location == to and a.owner != faction_id and String(a.seen.get("level", "")) != FogData.MEMORY else 0
+			top["top_count"] = n
+			odds = top
 	_odds_cache[key] = odds
 	return odds
 
@@ -697,6 +741,9 @@ func border_armies(army_id: String, to: String) -> Array:
 	if army == null or not move_order_for(army_id, to).via.is_empty():
 		return []
 	var out := [army]
+	var with := view.find_army(rider(army_id, to))
+	if with != null:
+		out.append(with)
 	for o in orders():
 		if o is MoveOrder and o.to == to and o.via.is_empty() and o.army_id != army_id:
 			var a := view.find_army(o.army_id)
@@ -727,7 +774,7 @@ func border_text(army_id: String, to: String) -> String:
 ## The orders a click relieving `to` with `army_id` would leave queued (queue_move's): the move, and a sally tied to it for every garrison
 ## army with no move but the ruler's, a sally ticked before the relief among them.
 func relief_click_orders(army_id: String, to: String) -> Array:
-	var list: Array = orders() + [move_order_for(army_id, to)]
+	var list: Array = orders() + click_moves(army_id, to)
 	for a in relief_garrison(army_id, to):
 		var i := sally_index(a.id)
 		if (i >= 0 and String(orders()[i].with_army).is_empty()) or (i < 0 and a.ruler == null):
@@ -739,7 +786,7 @@ func relief_click_orders(army_id: String, to: String) -> Array:
 ## march there, or, at a fort you storm or attack through the breach, your armies already there.
 func ruler_fights(army_id: String, to: String, kind: String) -> bool:
 	var view := view_state()
-	var ids := [army_id]
+	var ids := [army_id, rider(army_id, to)]
 	for o in orders():
 		if o is MoveOrder and o.to == to:
 			ids.append(o.army_id)
@@ -883,9 +930,9 @@ func ruler_recruit_info() -> Dictionary:
 	var name := RulerRules.current_name(view, faction_id)
 	var f := view.find_faction(faction_id)
 	var where := view.find_province(army.location)
-	var text := "%s can recruit %d regular %s per turn (Warband Muster at ability rank %d), at the usual prices. They gather at %s, where %s starts this turn, and join your armies there at the end of the turn, even if %s marches on; if you no longer own %s then, or %s has fallen, they are cancelled and cost nothing. Commanders come only from your capital." % [
+	var text := "%s can recruit %d regular %s per turn (Warband Muster at ability rank %d), at the usual prices. They gather at %s, where %s starts this turn, and join your armies there at the end of the turn, even if %s marches on; if you no longer own %s then, or %s has fallen, they are cancelled and cost nothing. Commanders come only from %s." % [
 		RulerRules._cap(name), limit, "unit" if limit == 1 else "units", RulerRules.ability_rank(f.kept_power),
-		where.name if where else "off the map", name, name, where.name if where else "it", name]
+		where.name if where else "off the map", name, name, where.name if where else "it", name, "a keep or a citadel" if view.sieges else "your capital"]
 	return {"ok": true, "army_id": army.id, "province": army.location, "ruler": name, "limit": limit, "used": used,
 		"left": maxi(0, limit - used), "text": text}
 
@@ -928,6 +975,10 @@ func vassal_forecasts() -> Array:
 			fids.append(f.id)
 	fids.sort()
 	for fid in fids:
+		# Players, round 3 (two at one computer): the Clans saw a red flag for the Crown's vassal, on the wrong province at that, for it counts the
+		# rival's armies where they stand now. In a game with fog a rival's plans are the rival's; without fog it is the board's own forecast.
+		if fid != faction_id and Forecast.is_fog_view(view):
+			continue
 		var v := Forecast.vassal(view, fid, orders(), faction_id)
 		v["faction"] = fid
 		out.append(v)
@@ -1217,7 +1268,7 @@ func siege_move_text(army_id: String, to: String, others: Array, queued: bool, q
 		return ""
 	var arrive := _arrival_sentence(f)
 	var p := view.find_province(to)
-	var with_move: Array = others + [move]
+	var with_move: Array = others + ([move] if queued else click_moves(army_id, to))
 	match kind:
 		"besiege":
 			var fc := FortView.siege_forecast(view, faction_id, to, with_move)  # with S-2's odds lines: they are on screen

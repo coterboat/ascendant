@@ -634,11 +634,17 @@ func _add_round_cap() -> void:
 
 # --- text -----------------------------------------------------------------------------------------
 
+## "the enemy broke and fled", read by the one who broke (players, round 4, Candlewake t10): in a fight of two, the loser by its name.
+static func by_name(sentence: String, report: Dictionary) -> String:
+	var losers: Array = report.get("sides", []).filter(func(s): return String(s.get("name", "")) != String(report.get("winner_name", "")))
+	return sentence if losers.size() != 1 or not report.has("winner_name") else sentence.replace("the enemy broke", "%s broke" % String(losers[0].get("name", "the enemy")))
+
+
 ## The report's own "Result: ..." line when it has one, otherwise "<winner> won after N rounds."
 func _result_sentence() -> String:
 	for line in _report.get("lines", []):
 		if String(line).begins_with("Result: "):
-			return String(line).trim_prefix("Result: ")
+			return by_name(String(line).trim_prefix("Result: "), _report)
 	var n := int(_report.get("rounds_fought", 0))
 	return "%s won after %d %s." % [_report.get("winner_name", "The winner"), n, "round" if n == 1 else "rounds"]
 

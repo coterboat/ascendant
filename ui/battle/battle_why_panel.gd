@@ -67,6 +67,7 @@ var close_button: Button
 
 
 func _init() -> void:
+	set_meta(&"skin_no_foot", true)  # the wax hung over "Skip to end" (players, round 1)
 	set_meta(&"skin_no_crest", true)  # 12-23: its title runs across the top, under where a faction look would hang its crest
 	name = "BattleWhyPanel"
 	size = SIZE
@@ -311,6 +312,9 @@ func _fill_chips(chips: Array) -> void:
 		style.content_margin_bottom = 2
 		l.add_theme_stylebox_override("normal", style)
 		l.tooltip_text = TooltipText.plain(String(c.title), String(c.tip) + (" Lit: it mattered this round." if c.lit else ""))
+		if l.get_combined_minimum_size().x > WIDTH:  # "Iron Discipline: it decided a morale check this round" widened the whole panel off the
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # screen's right edge, its numbers cut (players, round 1, t16)
+			l.custom_minimum_size.x = WIDTH
 		chips_box.add_child(l)
 		CodexLink.attach(l, String(c.codex), codex_requested.emit)
 

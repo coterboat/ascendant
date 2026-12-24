@@ -210,6 +210,8 @@ func chip_tooltip(province_id: String) -> String:
 
 
 func _process(_delta: float) -> void:
+	# 12-24: a loaded game showed the numbers alone on the blank sea while the board still said "Raising the land..."
+	modulate.a = 0.0 if map != null and map.board != null and map.board.has_method("land_shown") and not map.board.land_shown() else 1.0
 	_place()
 
 

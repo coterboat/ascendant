@@ -245,7 +245,10 @@ static func ability_text(ruler_id: String, rank: int, generation: int = 1) -> St
 	var trial := _harvest_words(ruler_id, rank, generation)
 	if not trial.is_empty():
 		return String(trial.text)
-	return effect.format({"ruler": ruler_name(ruler_id, generation), "value": ability_value(ruler_id, rank)})
+	var value := ability_value(ruler_id, rank)
+	if value == 1:  # "1 Wickwardens rise ... (1 when it beat only a Free Hold)" (players, round 1)
+		effect = effect.replace("{value} Wickwardens rise", "1 Wickwarden rises").replace(" (1 when it beat only a Free Hold)", "").replace("They join", "It joins").replace(", or form a new", ", or forms a new")
+	return effect.format({"ruler": ruler_name(ruler_id, generation), "value": value})
 
 
 ## 12-22: Harvest's words in the game the screens show when it plays a harvest design (RulesCodex.shown_harvest, display only), or {}.

@@ -241,8 +241,9 @@ static func _unit_trait(state: GameState, faction_id: String, unit_type_id: Stri
 	return ""
 
 
+## Never taller than MAX_LINES (players, round 1: the Recruit button's hover was 28 lines, the height of the window, over the card in use).
 static func plain(title: String, description: String) -> String:
-	return "%s\n\n%s" % [title, wrap_text(description)]
+	return "%s\n\n%s" % [title, capped(wrap_text(description))]
 
 
 ## "1 unit", "3 units", "0 units": a count with its noun in the right number. Pass `plural` for

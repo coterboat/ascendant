@@ -109,13 +109,13 @@ func test_same_faction_twice_is_rejected_with_a_reason() -> void:
 	assert_eq(started, [], "nothing starts with the same faction twice")
 	_assert_no_raw_ids(_visible_text(screen), "same-faction error")
 
-	# Picking through the dropdown works the same way.
+	# A person picking a taken faction from the list trades with the other seat (players, round 1): no error to clear by hand.
 	assert_true(screen.select_faction(2, "beasts"))
 	assert_true(screen.is_valid())
 	screen.seat_pickers[0].select(1)
 	screen.seat_pickers[0].item_selected.emit(1)
-	assert_false(screen.is_valid())
-	assert_true(screen.error_text().contains("Thornmane Clans"), screen.error_text())
+	assert_true(screen.is_valid(), screen.error_text())
+	assert_eq([screen.seat_pickers[0].selected, screen.seat_pickers[1].selected], [1, 0], "they traded")
 	screen.seat_pickers[0].select(0)
 	screen.seat_pickers[0].item_selected.emit(0)
 	assert_true(screen.is_valid())

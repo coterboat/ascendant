@@ -88,6 +88,9 @@ func _add_header(p: Province) -> void:
 		flat.set_content_margin_all(8)
 		header.add_theme_stylebox_override("panel", flat)
 	add_child(header)
+	# While recruiting, the rows have its room ("Recruit at Crownkeep" says where): at 125% it left a row and a half of units in sight (players,
+	# round 3). Left out, not scrolled past: a scroll two slow frames later slid the rows from under the click (round 5, two of three).
+	header.visible = map.cards == null or not map.cards.section_open("recruit")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	header.add_child(row)
@@ -132,10 +135,14 @@ func _add_actions(p: Province) -> void:
 	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
 	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.
 	var wait: Dictionary = SiegeRules.recruit_wait(state, viewing_faction_id, province_id) if can_act else {"turns": 0}
-	if int(wait.turns) > 0:
+	# A ruler with Warband Muster recruits where it stands, fort or no fort: at a keep just taken the button stays its own (players, round 1, t7:
+	# "he can muster 2 on bare land anywhere").
+	var info := orders.ruler_recruit_info() if can_act else {}
+	if int(wait.turns) > 0 and not (bool(info.get("ok", false)) and String(info.get("province", "")) == province_id):
 		if recruit_button == null:
 			recruit_button = action_button("RecruitButton", "Recruit", "recruit", "", "recruit")
 			actions.add_child(recruit_button)
+		recruit_button.set_pressed_no_signal(false)  # a held toggle that stops being one says it was let go, and that filled the panel twice
 		recruit_button.toggle_mode = false
 		recruit_button.disabled = true
 		recruit_button.text = recruit_wait_words(wait)
@@ -458,11 +465,22 @@ func _add_armies(p: Province) -> void:
 	armies_box.add_theme_constant_override("separation", 6)
 	add_child(armies_box)
 	var any := false
+	# Players, round 1 (Clans, t13): "≈25 fighters" four times over, one row an army, where the sight is one of 25 in all. One row a sight.
+	var sights := {}
+	for a in state.armies:
+		if a.location == p.id and a.ruler == null and FogView.is_stand_in(a):
+			var said := FogView.army_heading(state, a)
+			sights[said] = int(sights.get(said, 0)) + 1
 	for a in state.armies:
 		if a.location != p.id:
 			continue
 		any = true
-		_add_army_row(a)
+		var said := FogView.army_heading(state, a) if a.ruler == null and FogView.is_stand_in(a) else ""
+		if said.is_empty():
+			_add_army_row(a)
+		elif sights.has(said):
+			_add_army_row(a, int(sights[said]))
+			sights.erase(said)
 	if not any and FogView.active(state) and FogView.vision_level(state, viewing_faction_id, p.id, map.fog_memory) in [FogRules.VEILED, FogView.NEVER]:
 		var unknown := add_text("None that you know of: you can't see %s now." % p.name, TooltipText.plain("Out of sight",
 			FogView.province_text(state, viewing_faction_id, p.id, map.fog_memory)), UiPalette.TEXT_SECONDARY, armies_box)
@@ -473,5 +491,9 @@ func _add_armies(p: Province) -> void:
 		link(none, "no_armies")
 
 
-func _add_army_row(a: Army) -> void:
-	armies_box.add_child(ArmyRow.make(map, a))
+func _add_army_row(a: Army, armies: int = 1) -> void:
+	var row := ArmyRow.make(map, a)
+	armies_box.add_child(row)
+	if armies > 1:
+		var more := add_text("in %d armies" % armies, TooltipText.plain("One sight, %d armies" % armies, "You glimpse them together: the number is all their fighters, not each army's."), UiPalette.TEXT_SECONDARY, armies_box)
+		more.add_theme_font_size_override("font_size", 14)

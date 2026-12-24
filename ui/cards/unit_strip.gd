@@ -129,6 +129,7 @@ class Chip extends Control:
 	var max_hp := 0
 	var bar_h := 0.0
 	var picked := false
+	var _untick := false  ## a ticked chip is held: letting go unticks it, a drag does not
 	var heal := 0  ## note 7: the hit points it gains (or, negative, loses) by the start of next turn; 0 for none or unknown
 	var _base_tip := ""
 	var pick_toggle: Callable = Callable()
@@ -139,10 +140,23 @@ class Chip extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
+	## A press ticks a chip at once; a ticked one is unticked as the button is let go, so a drag that starts on it still takes every ticked
+	## one (players, round 1, t9: "I ticked two portraits and dragged: only one moved"). A drag's release goes to where it is dropped, not here.
 	func _gui_input(event: InputEvent) -> void:
-		if pick_toggle.is_valid() and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if not pick_toggle.is_valid() or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if event.pressed:
+			_untick = picked
+			if not picked:
+				pick_toggle.call(self)
+		elif _untick:
+			_untick = false
 			pick_toggle.call(self)
-			accept_event()
+		accept_event()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_BEGIN:
+			_untick = false
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
 		if not drag_data.is_valid():

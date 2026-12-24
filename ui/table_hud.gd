@@ -155,6 +155,7 @@ func set_chronicle_open(open: bool) -> void:
 	chronicle_toggled.emit(open)
 	if not open:
 		menu_slid_at = Time.get_ticks_msec()
+		menu_slid_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.INF
 	queue_layout()
 
 
@@ -163,11 +164,15 @@ func set_chronicle_open(open: bool) -> void:
 ## For MENU_SLIDE_GUARD_MS after Menu slid there, a press on it does nothing (menu_slid_under()).
 const MENU_SLIDE_GUARD_MS := 1200
 var menu_slid_at := -100000
+var menu_slid_mouse := Vector2.INF  ## where the pointer was when it slid: until it moves, a press is not meant for Menu
 
 
 ## True for a short while after the Chronicle closed and Menu slid into the place of its ×.
 func menu_slid_under() -> bool:
-	return Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
+	# players, round 2 (Crown, "caught me three times"): on a slow screen the second click comes later than that, with the pointer where it was
+	var still: bool = is_inside_tree() and menu_slid_mouse.is_finite() and menu_slid_mouse.distance_to(get_viewport().get_mouse_position()) < 5.0
+	var since := Time.get_ticks_msec() - menu_slid_at
+	return (still and since < 4 * MENU_SLIDE_GUARD_MS) or Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
 
 
 ## Puts `button` in the system row at the place SYSTEM_ORDER gives `id`. A second button for the same id replaces the first.
@@ -178,6 +183,7 @@ func add_system_button(id: String, button: Button) -> Button:
 			system_row.remove_child(old)
 		old.queue_free()
 	_system[id] = button
+	button.set_meta(FactionSkin.NO_CREST_META, true)  # no flame over the realm plaque's gold line, just above (players, round 1)
 	button.focus_mode = Control.FOCUS_NONE
 	_give_icon(id, button)
 	if button.get_parent() != system_row:
@@ -430,11 +436,11 @@ func relayout() -> void:
 	# The open Chronicle takes its column on the right (§1.3), so the opponent plaque and Menu keep to the board's side of it.
 	var taken := TableLayout.chronicle_width(vp) if chronicle_open else 0.0
 	right_column.offset_right = -(PLAQUE_MARGIN.x + taken)
-	# The tray starts at the band's left and the seal ends at its right, left of the Chronicle when it is open (the band narrows with
-	# the column). Newcomer playtest (12-09, turn 11): the two were centred together, so each order the tray took slid End turn to
+	# The tray starts at the band's left and the seal ends at its right. Newcomer playtest (12-09, turn 11): the two were centred together, so each order the tray took slid End turn to
 	# the right and the click landed on the tray; now an order never moves the seal, and a token never moves the ones before it.
-	bottom_row.offset_right = -(PLAQUE_MARGIN.x + taken)
-	_fit_tray(vp.x - taken)
+	# Players, round 2 (Clans, t7): closing the Chronicle slid the seal into its corner, under a click on the Chronicle's own list, and a
+	# turn ended with no orders. The seal stays in the corner always, and the open Chronicle ends above it.
+	_fit_tray(vp.x)
 	var card := _piece("card")
 	if card != null and is_instance_valid(card) and card.has_method("fit"):
 		card.call("fit", TableLayout.card_max_height(vp, chronicle_open))
@@ -496,7 +502,23 @@ func _arrange_with_guide(vp: Vector2, pieces_now: Dictionary) -> Dictionary:
 	if not squeezed:
 		return result
 	pieces_now["guide"] = _wanted_size("guide", guide, vp)
-	return TableLayout.arrange(vp, pieces_now, chronicle_open)
+	result = TableLayout.arrange(vp, pieces_now, chronicle_open)
+	if pieces_now.has("notice") and not (result.overflow as Array).is_empty():
+		# Players, round 3 (Candlewake, Large size, turn 1): the notice, the guide and the capital's card had no room together, and the guide lay
+		# over the card's title and buttons. The guide steps aside until the notice is closed.
+		var size_now: Vector2 = pieces_now["guide"]
+		pieces_now.erase("guide")
+		result = TableLayout.arrange(vp, pieces_now, chronicle_open)
+		result.rects["guide"] = Rect2(ASIDE, size_now)
+	return result
+
+
+const ASIDE := Vector2(-4000, -4000)  ## where a piece that must wait stands: off the window, and back at the next layout with room
+
+
+## Where the floating piece of that kind stands now; no area while it is away.
+func piece_rect(kind: String) -> Rect2:
+	return _last_rects.get(kind, Rect2()) if _shown(kind) != null else Rect2()
 
 
 func _shown(kind: String) -> Control:

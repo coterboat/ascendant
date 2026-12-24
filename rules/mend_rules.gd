@@ -222,7 +222,8 @@ static func forecast(state: GameState, faction_id: String, orders: Array = []) -
 			facts.fought[aid] = true  # no rest in a turn with a battle
 		var how := rest(s, s.find_army(aid), facts)
 		out[aid].tier = how.tier
-		out[aid].why = "It fights this turn, so it doesn't rest." if out[aid].battle else how.why
+		# players, round 2 (Clans, t13): "It fights this turn" on an army ordered to besiege, beside "no battle this turn"
+		out[aid].why = "It marches this turn, so it doesn't rest." if moved.has(aid) else "It fights this turn, so it doesn't rest." if out[aid].battle else how.why
 		if int(how.pct) > 0:
 			for u in _fighters(s.find_army(aid)):
 				var mx := RulerRules.unit_max_hp(s, u)

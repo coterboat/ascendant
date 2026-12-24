@@ -508,13 +508,14 @@ static func order_from_dict(data: Dictionary, errors = null):
 	return null
 
 
-## Removes the faction's queued research order, if any, before `order` replaces it (one per turn, §2.2).
+## Removes the faction's queued research order, if any, before `order` replaces it (one per turn, §2.2; in a game of two tracks
+## one for the research and one for the Oath, each replacing its own kind).
 ## Returns what it removed, as last_dropped() reports it.
 func _replace_research(state: GameState, faction_id: String, order: ResearchOrder) -> Array:
 	var out := []
 	var kept := []
 	for o in _orders.get(faction_id, []):
-		if o is ResearchOrder:
+		if o is ResearchOrder and DeepResearch.paid_by_deeds(state, faction_id, o.node_id) == DeepResearch.paid_by_deeds(state, faction_id, order.node_id):
 			out.append({"order": o, "code": "replaced", "reason": "you chose %s instead." % AscensionRules.node_name(order.node_id),
 				"text": "%s replaced: you chose %s instead." % [short_text(state, faction_id, o), AscensionRules.node_name(order.node_id)]})
 		else:

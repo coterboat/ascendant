@@ -245,7 +245,7 @@ func test_the_sentences_follow_the_trays_numbers_with_the_same_forecasts() -> vo
 	assert_eq(String(twice[0].span), "2–3", "numbered by both")
 	var grouped: Control = rows[lines.find(twice[0])]
 	assert_eq((grouped.find_child("Sentence", true, false) as Label).text, String(twice[0].head))
-	assert_eq((grouped.find_child("Span", true, false) as Label).text, "–3")
+	assert_eq((grouped.find_child("Number", true, false) as Control).tooltip_text, "Orders 2–3", "the badge is the first number, its hover all of them")
 	assert_eq(String((rows[0] as Control).tooltip_text).split("\n\nCodex: ")[0], String(shown[0].tip), "a row's tooltip is the token's")
 	assert_eq(_page(game).gold_label.text, OrderGlance.gold_line(c), "the foot: gold after the orders, as numbers (playtest note 5)")
 	assert_true(_page(game).gold_label.tooltip_text.replace("\n", " ").contains(String(c.gold_after_recruits().text).left(40)), "with the sentence on hover")

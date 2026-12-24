@@ -277,7 +277,7 @@ func test_a_deed_site_pays_its_deed_in_a_game_of_two_tracks_and_its_gold_otherwi
 			site = p
 			break
 	assert_true(site != null, "Noonfork has a deed site")
-	assert_true(NeutralRules.prize_short(s, site).contains("of your deed currency"), "unowned, the card names the deed, not gold: %s" % NeutralRules.prize_short(s, site))
+	assert_true(NeutralRules.prize_short(s, site).contains("toward its owner's Oath"), "unowned, the card names the deed, not gold: %s" % NeutralRules.prize_short(s, site))
 	_give(s, site.id, CLANS)
 	var row := NeutralRules.pays(s, site)
 	assert_eq([int(row.gold), int(row.deed)], [0, 1], "its owner is paid a deed, not gold")

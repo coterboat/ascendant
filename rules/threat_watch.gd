@@ -108,7 +108,7 @@ static func _threat(state: GameState, viewer: String, cap: Province, fid: String
 	var who := TurnReportText.faction_short(state, fid)
 	var n := int(seen.fighters)
 	var fighters := "about %d fighter%s" % [n, "" if n == 1 else "s"]
-	var verdict := "No army of yours holds it now" if ours <= 0 else "Against the %d you have there now: %s" % [ours, Forecast.odds_short(danger.odds)]
+	var verdict := "No army of yours holds it now" if ours <= 0 else "The %d you have there now: %s" % [ours, Forecast.odds_short(danger.odds).replace("won ", "you won ")]
 	var text := "%s can reach %s, your capital, in %d turns with %s (%s at %s). %s. Bring an army home, recruit there, or stand in their way." % [
 		RulerRules._cap(who), cap.name, turns, fighters, "all of them" if armies.size() == 1 else "the most", at.name if at != null else "sea", verdict]
 	return {"rival": fid, "turns": turns, "fighters": n, "approx": bool(seen.approx), "ours": ours, "armies": ids, "at": biggest.location,

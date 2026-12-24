@@ -205,7 +205,8 @@ func test_a_glimpsed_army_shows_its_ranges_and_last_turn() -> void:
 					for type_id in a.seen.counts:
 						var c: Dictionary = a.seen.counts[type_id]
 						var type_name := FogRules.type_name(view, a.owner, String(type_id))
-						assert_true(panel.contains("about %d %s (%d-%d)" % [int(c.shown), type_name, int(c.low), int(c.high)]),
+						var said := "about %d %s (%d-%d)" % [int(c.shown), type_name, int(c.low), int(c.high)] if int(c.low) != int(c.high) else "%d %s" % [int(c.shown), type_name]
+						assert_true(panel.contains(said),
 							"%s: %s and its range: %s" % [where, type_name, panel])
 					assert_true(panel.contains("Last turn:"), "%s: last turn's sighting: %s" % [where, panel])
 					var last: Army = before.find_army(a.id) if before != null else null

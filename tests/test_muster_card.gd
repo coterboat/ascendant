@@ -68,6 +68,9 @@ func _click(chip: UnitStrip.Chip) -> void:
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = true
 	chip._gui_input(e)
+	var up := e.duplicate() as InputEventMouseButton
+	up.pressed = false
+	chip._gui_input(up)
 
 
 # --- the card ------------------------------------------------------------------------------------------------------
@@ -291,13 +294,13 @@ func test_the_engines_stepper_sends_engines_with_the_next_split() -> void:
 	map.select_army(a.id)
 	var board := _board(map)
 	assert_true(board.engines_row != null, "an army that carries engines has the stepper")
-	assert_true(board.engines_label.text.contains("0 of 2"), board.engines_label.text)
+	assert_true(board.engines_label.text.contains("split off or send: 0"), board.engines_label.text)
 	(_node(board, "EnginesMore") as Button).pressed.emit()
 	(_node(board, "EnginesMore") as Button).pressed.emit()
 	(_node(board, "EnginesMore") as Button).pressed.emit()
-	assert_true(board.engines_label.text.contains("2 of 2"), "never more than the army has: %s" % board.engines_label.text)
+	assert_true(board.engines_label.text.contains("split off or send: 2"), "never more than the army has: %s" % board.engines_label.text)
 	(_node(board, "EnginesLess") as Button).pressed.emit()
-	assert_true(board.engines_label.text.contains("1 of 2"))
+	assert_true(board.engines_label.text.contains("split off or send: 1"))
 	assert_eq(board.button_order("split").engines, 1)
 	board.split_button.pressed.emit()
 	var order: MusterOrder = map.orders.orders()[0]

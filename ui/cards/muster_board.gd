@@ -133,7 +133,7 @@ func _add_engines(me: Army) -> void:
 	engines_label = Label.new()
 	engines_label.name = "EnginesLabel"
 	engines_label.add_theme_font_size_override("font_size", 16)
-	engines_label.tooltip_text = TooltipText.plain("Siege engines", "Engines move only when you say so. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
+	engines_label.tooltip_text = TooltipText.plain("Siege engines", "An army always marches with its engines. This many of %s go with the next fighters you drag or split off, or alone to your partner army with Send engines (never to a new army: it has no one to carry them). An army carries at most %d. %s" % [
 		TurnReportText.army_name(_board, me.id, me.owner), FortData.ARMY_ENGINES_MAX, WHEN])
 	engines_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	engines_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,7 +164,10 @@ func _show_engines() -> void:
 		return
 	var me := _board.find_army(army_id)
 	var of := me.engines if me != null else 0
-	engines_label.text = "Engines going with them: %d of %d" % [engines_going, of]
+	# Players, rounds 2, 3 and 4 (the Crown each time): "Engines going with them: 0 of 3" read as "the army marches without its rams", and they set
+	# it every turn or gave up on rams. An army always takes its engines along: this counts only what a split or a drag takes from it.
+	engines_label.text = "%s with this army. To split off or send: %d" % ["1 engine marches" if of == 1 else "%d engines march" % of, engines_going]
+	engines_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 ## Split, Merge all and Swap commanders. Each is disabled with the order book's reason when the rules refuse it, and shows its forecast
@@ -301,12 +304,17 @@ func _refresh_buttons() -> void:
 			if not check.is_empty():
 				why = String(check.reason)
 				ruler_alone = String(check.get("code", "")) == "ruler_army"
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+		b.custom_minimum_size.x = 0.0
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
 		if kind == "give":
 			b.text = "Give commander" if partner_id.is_empty() else "Give commander to %s" % _short_partner()
 		var title := String(texts[kind])
 		if kind == "merge" and not partner_id.is_empty():
-			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
+			b.text = merge_label(_short_partner())
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # players, round 2: a long name made the whole card wider, over the capital
+			b.custom_minimum_size.x = 300.0
+			# newcomer round 6: which way, and that it costs the march, on the button itself
 			title = "Merge %s into %s" % [TurnReportText.army_name(_board, army_id, _fid()), _short_partner()]
 		if kind == "merge" and ruler_alone:
 			# Newcomer round 8 (t2): greyed with the ruler in the stack, and why only after scrolling the card. The button says it.

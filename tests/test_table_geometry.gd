@@ -273,7 +273,7 @@ func test_the_open_chronicle_has_its_band_and_everything_gives_way() -> void:
 		var band: Rect2 = TableLayout.bands(vp, true)["chronicle"]
 		var column := _rect(m, "chronicle")
 		assert_eq(column.size.x, TableLayout.chronicle_width(vp), "%s: 420 px wide, 360 below 1600 logical" % where)
-		assert_true(is_equal_approx(column.position.x, band.position.x) and column.size.y == vp.y, "%s: it takes its whole band (%s)" % [where, column])
+		assert_true(is_equal_approx(column.position.x, band.position.x) and column.size.y == band.size.y, "%s: it takes its whole band (%s)" % [where, column])
 		var safe := Rect2(m.safe[0], m.safe[1], m.safe[2], m.safe[3])
 		assert_eq(safe, TableLayout.safe_area(vp, true), "%s: the safe area narrowed to make room" % where)
 		for name in m.pieces.keys():
@@ -523,7 +523,7 @@ func test_markers_badges_order_marks_and_names_give_way_to_each_other() -> void:
 				assert_false(bool(w[1]), "%s: the tray's \"%s\" is trimmed with room to spare" % [where, w[0]])
 			counts.tray_words += 1
 		var vp := _viewport(m)
-		var band_end: float = vp.x - (TableLayout.chronicle_width(vp) if scenario == "chronicle" else 0.0)
+		var band_end: float = vp.x  # the seal keeps its corner under the open Chronicle (players, round 2)
 		var tray := _rect(m, "tray")
 		var seal := _rect(m, "seal")
 		assert_true(tray.position.x >= TableHud.PLAQUE_MARGIN.x - 0.5 and tray.end.x <= band_end + 0.5, "%s: the tray is in its band (%s, to %d)" % [where, tray, band_end])

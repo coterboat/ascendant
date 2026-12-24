@@ -14,11 +14,12 @@ const CROWN := "kingdom"
 const CLANS := "beasts"
 ## The placeholders the model fills (fields_of): a template naming anything else is a typo.
 const FIELDS := ["row", "flame", "place", "from", "to", "who", "Who", "factions", "order", "reason", "size", "foe", "Foe", "sides", "Winner", "toll",
-	"armies", "capital", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
+	"armies", "capital", "earns", "units", "provinces", "Besieger", "fort", "from_walls", "to_walls", "node", "node_kind", "branch", "closed", "name",
 	"kept_before", "kept_after", "ritual", "caster", "from_terrain",
 	# an event's own numbers (the fog's safe ones and the resolver's)
 	"income", "gold", "gold_before", "gold_after", "cost", "gained", "walls", "walls_before", "walls_max", "turn_of_siege", "battle_turn",
 	"recruit_from", "successor_turn", "successor_power", "kept_power", "until_turn", "budget", "mandate_name", "ruler_name",
+	"prize",  # a landmark's or prize's own name (players, round 4)
 	"battle_when"]  # #279: a breach's battle turn in the reader's words
 
 
@@ -501,7 +502,7 @@ func test_the_summary_line_counts_what_happened() -> void:
 	assert_true(texts.has("+2 provinces"), "Wildmoor and Deepwood: %s" % [texts])
 	assert_false(sum.gold.is_empty(), "the gold line")
 	var income: Variant = t.report.events.filter(func(e): return e.type == "income" and e.factions[0] == CROWN)[0]
-	assert_eq(sum.gold.text, "Gold %d → %d, +%d a turn" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 a turn")
+	assert_eq(sum.gold.text, "Gold %d → %d, +%d income" % [income.numbers.gold_before, income.numbers.gold_after, income.numbers.income], "5 → 23, +18 income")
 	var rival := ChronicleModel.summary(ChronicleModel.build(t.report, t.state, CLANS), t.report, t.state, CLANS)
 	var rt: Variant = rival.chips.map(func(c): return String(c.text))
 	assert_true(rt.has("1 battle won"), "the Clans: %s" % [rt])

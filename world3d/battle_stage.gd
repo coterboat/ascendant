@@ -1255,6 +1255,15 @@ func reset_perf() -> void:
 
 # --- beats -----------------------------------------------------------------------------------------------
 
+## The fort's name as the battle's title has it (players, round 1: "Battle of the Long Vigil" over "The walls of Crownkeep": a capital wears
+## its people's name in the game, which the map's own table doesn't know), else the map's.
+func _siege_place(pids: Array) -> String:
+	var said := String(_report.get("place", "")).trim_prefix("of ").trim_prefix("at ")
+	if not said.is_empty() and pids.size() == 1:
+		return said.get_slice(" (", 0)
+	return BattleBackdrop.province_name(String(pids[0])) if not pids.is_empty() else "the fort"
+
+
 ## M3c S-5: before round 1's caption, a battle at walls says in a line what the walls (or their lack) mean for the fight
 ## about to be played (the +6 is on screen before the first hit lands); it links to the codex entry of the walls.
 func _set_caption(lines: Array) -> void:
@@ -1265,7 +1274,7 @@ func _set_caption(lines: Array) -> void:
 	var pids: Array = _log.get("provinces", [])
 	var holder := int(siege.get("holder", -1))  # MVP-3 (#177): a neutral fort's garrison holds the ground
 	var sides: Array = _log.get("sides", [])
-	var text := Walls.caption_text(siege, BattleBackdrop.province_name(String(pids[0])) if not pids.is_empty() else "the fort",
+	var text := Walls.caption_text(siege, _siege_place(pids),
 		String(_log.get("terrain", "")), String(sides[holder].get("name", "")) if holder >= 0 and holder < sides.size() else "")
 	if text.is_empty():
 		return

@@ -714,7 +714,7 @@ func carried_research() -> String:
 	if _phase != Phase.ORDERS or is_computer(current_player()):
 		return ""
 	var fid := current_player()
-	if AscensionRules.queued_research(_books[fid].orders_for(fid)) != null:
+	if AscensionRules.queued_research(_books[fid].orders_for(fid), _state, fid) != null:
 		return ""
 	return AscensionRules.carry_on(_state, fid)
 

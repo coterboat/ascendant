@@ -107,10 +107,8 @@ func _add_repeat_button(at: String) -> void:
 	if rows.is_empty():
 		return
 	var f: Faction = state.find_faction(viewing_faction_id)
-	var names := {}
+	var names := unit_names(state, f)
 	var gold := 0
-	for ut in f.unit_types + OfficerRules.kinds(f):  # the commanders too: it read "1 lord_marshal"
-		names[ut.id] = ut.name
 	for r in rows:
 		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))
 	var b := Button.new()
@@ -229,6 +227,13 @@ func _grey_if_mage_locked(b: Button, ut: UnitType, notes: Array) -> bool:
 	if not MagicRules.is_mage(ut) or MagicRules.knows_a_spell(orders.view_state(), viewing_faction_id):
 		return false
 	var reason := mage_locked_reason(MagicRules.mage_gate_reason(orders.view_state(), viewing_faction_id, ut))
+	if DeepResearch.is_deep(state, viewing_faction_id):  # spells come with the roads there, and the Magic tab researches none (players, round 4)
+		var teach := []
+		for nid in DeepResearch.node_ids(viewing_faction_id):
+			if String(DeepResearch.node(nid).step) != DeepPathData.HEIGHT and Array(DeepResearch.node(nid).grants).any(func(g):
+					return AscensionRules.is_arcana(String(g)) and String(MagicData.SPELLS.get(String(g), {}).get("tier", "")) == "I"):
+				teach.append(String(DeepResearch.node(nid).name))
+		reason = "%s can be recruited once you know a spell. In this game a road teaches it: research %s (the Research button)." % [ut.name, RulerRules._or_list(teach)]
 	b.disabled = true
 	b.tooltip_text = refused_tip("Can't recruit %s yet" % ut.name, reason, b.tooltip_text)
 	notes.append(_add_reason.bind(ut, reason))
@@ -546,7 +551,8 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	if kinds.is_empty():
 		return
 	var view := orders.view_state()
-	var head := add_text("Hire a commander to lead an army (one a turn)", TooltipText.plain("Hire a commander",
+	var dearer := OfficerRules.surcharge(view, f.id)  # players, rounds 1 and 2 (four of six): "prices rise by 10 each time, nothing says why"
+	var head := add_text("Hire a commander to lead an army (one a turn)%s" % ("" if dearer <= 0 else ". %d gold more: you pay %d already" % [dearer, OfficerRules.living(view, f.id)]), TooltipText.plain("Hire a commander",
 		"A commander leads one army: +%d morale while it stands, its trait, and under fog its army sees further. An army has one leader. %s" % [
 		AutoBattleResolver.COMMANDER_MORALE, OfficerRules.price_rule(view, f.id)]), UiPalette.TEXT_SECONDARY)
 	head.name = "HireHeading"
@@ -573,6 +579,10 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 			if not hire_refused:
 				hire_refused = true  # one line for the row: the kinds share their reasons (one a turn; nowhere to lead)
 				notes.append(_add_reason.bind(ut, String(fc.reason)))
+		elif not fc.ok:  # players, round 1 (two of three): the unit rows greyed for want of gold and the commanders beside them did not
+			b.disabled = true
+			tip = refused_tip("Not enough gold for %s %s" % ["an" if "AEIOU".contains(ut.name.left(1)) else "a", ut.name],
+				"Needs %d gold: %s." % [orders.recruit_cost(ut.id), orders.spendable_sum()], tip)
 		b.tooltip_text = tip
 		_style_unit_button(b, ut.id, f.id, false)
 		# three to a row: the face above, then the name and the price, whole
@@ -582,8 +592,13 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 		b.add_theme_constant_override("icon_max_width", 40)
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", UiPalette.GILT)
-		b.custom_minimum_size = Vector2(0, 92 if kinds.size() <= 3 else 108)
+		b.custom_minimum_size = Vector2(0, 110 if kinds.size() <= 3 else 126)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if kinds.size() > 3 else TextServer.AUTOWRAP_OFF  # four to a row: a long name takes two lines
+		if kinds.size() > 3:  # "Packmoth er" (players, round 4)
+			for look in ["normal", "hover", "pressed", "disabled"]:
+				var box := b.get_theme_stylebox(look)
+				box.content_margin_left = 2
+				box.content_margin_right = 2
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		link(b, OfficerRules.CODEX)
 		var type_id: String = ut.id
@@ -598,11 +613,15 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	var unled: Army = null
 	for a in TurnResolver._sorted_armies(view):
 		if place != null and a.owner == f.id and a.location == place.id and a.ruler == null and a.commander == null \
-				and OfficerRules.leading_ruler(view, a) == null:
+				and OfficerRules.leading_ruler(view, a) == null and orders.march_target(a.id) in ["", place.id]:  # players, round 2 (Crown, t9): not one marching out
 			unled = a
 			break
-	var goes := add_text("A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
-		else "Every army here has a leader: a hire waits here as an army of his own.",
+	# Players, round 2: "A hire will lead the Crown's 3rd", and the ruler, marching in that turn, led it instead.
+	var ruler_in: Army = RulerRules.ruler_army(view, f.id)
+	var coming: bool = unled != null and ruler_in != null and ruler_in.location != place.id and orders.march_target(ruler_in.id) == place.id
+	var goes := add_text("%s arrives and leads %s: a hire waits here as an army of his own." % [RulerRules._cap(RulerRules.current_name(view, f.id)),
+		TurnReportText.army_name(view, unled.id, f.id)] if coming else "A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
+		else "Every army staying here has a leader: a hire waits here as an army of his own.",
 		TooltipText.plain("Where a hire goes", "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
 		UiPalette.TEXT_SECONDARY)
 	goes.name = "HireGoes"
@@ -615,4 +634,16 @@ var hire_refused := false
 ## A commander kind in a line: "+2 morale while it stands · Inspire: +2 morale".
 static func hire_line(ut: UnitType) -> String:
 	var short := OfficerRules.trait_short(ut.trait_id)
-	return "+%d morale while it stands · %s%s" % [AutoBattleResolver.COMMANDER_MORALE, ut.trait_id, ": %s" % short if not short.is_empty() else ""]
+	return "Leads %d units · +%d morale while it stands · %s%s" % [int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER)), OfficerRules.leader_morale(ut), ut.trait_id, ": %s" % short if not short.is_empty() else ""]
+
+
+## {unit id: its name} of everything `f` can order: its units, the commanders ("1 lord_marshal") and, with sieges, its engine ("1 siege_ram",
+## players, round 3).
+static func unit_names(p_state: GameState, f: Faction) -> Dictionary:
+	var names := {}
+	for ut in f.unit_types + OfficerRules.kinds(f):
+		names[ut.id] = ut.name
+	if p_state.sieges:
+		var engine := SiegeRules.engine_type(f.id)
+		names[engine.id] = engine.name
+	return names

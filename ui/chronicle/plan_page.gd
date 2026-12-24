@@ -175,17 +175,8 @@ func _row(s: Dictionary) -> PanelContainer:
 		badge.name = "Number"
 		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(badge)
-		if int(s.get("count", 1)) > 1:  # a group: its first number on the badge, the rest in words ("2–3")
+		if int(s.get("count", 1)) > 1:  # a group: its first number on the badge, all of them in its hover (players, round 1: "4 –5 Recruit Tuskers ×2" read as a sum)
 			badge.tooltip_text = "Orders %s" % String(s.span)
-			var more := Label.new()
-			more.name = "Span"
-			more.text = String(s.span).substr(str(int(s.number)).length())
-			more.add_theme_font_override("font", UiFonts.number())
-			more.add_theme_font_size_override("font_size", UiPalette.TYPE_SMALL)
-			more.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
-			more.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			more.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			line.add_child(more)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -332,8 +323,11 @@ func _build() -> void:
 	review_option.tooltip_text = review_tooltip()
 	review_option.item_selected.connect(func(i: int): review_changed.emit(String(ChronicleSettings.REVIEWS[i])))
 	review_row.add_child(review_option)
+	# Its list opens upward: it opened over "Seal the orders" just below, and the click that chose "Never" ended the turn (players, round 2).
+	review_option.get_popup().about_to_popup.connect(_open_list_upward.call_deferred)
 	seal_button = Button.new()
 	seal_button.name = "SealButton"
+	seal_button.set_meta(FactionSkin.NO_CREST_META, true)  # its flame stood on "Your first game", the row above (players, rounds 1 and 2)
 	seal_button.text = "Seal the orders · End turn"
 	seal_button.focus_mode = Control.FOCUS_NONE
 	seal_button.custom_minimum_size = Vector2(0, 48)
@@ -345,6 +339,15 @@ func _build() -> void:
 	seal_button.add_theme_stylebox_override("normal", st)
 	seal_button.pressed.connect(seal_requested.emit)
 	add_child(seal_button)
+
+
+func _open_list_upward() -> void:
+	var list := review_option.get_popup()
+	if not list.visible:
+		return
+	var above := review_option.get_screen_position().y - float(list.size.y)
+	if above > 0.0:
+		list.position.y = int(above)
 
 
 static func review_tooltip() -> String:

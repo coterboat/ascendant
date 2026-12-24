@@ -181,7 +181,7 @@ func test_a_whole_game_from_the_title_screen_to_the_victory_screen() -> void:
 	assert_true(screen.visible, "the victory screen shows")
 	assert_false(game.handoff.visible, "no handoff after the last turn")
 	var seat := SWAPPED.find(winner)
-	assert_eq(screen.headline_label.text, "%s wins" % final.find_faction(winner).faction_name)
+	assert_eq(screen.headline_label.text, "%s %s" % [final.find_faction(winner).faction_name, "win" if final.find_faction(winner).faction_name.ends_with("s") else "wins"])
 	assert_eq(screen.seat_label.text, "Player %d wins the game." % (seat + 1))
 	assert_eq(screen.turns_label.text, "Turns played: %d" % (3 + march.size()))
 	assert_eq(screen.battles_label.text, "Battles fought: 1")
