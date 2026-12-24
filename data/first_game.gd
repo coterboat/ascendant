@@ -93,7 +93,7 @@ const STEPS := {
 			"more": "Your land earns research points every turn. What you learn stays with you for the whole game.", "codex": "research_order"},
 		{"id": "queue", "from": 3, "say": "Now queue a second thing behind it, so your scholars never sit idle.",
 			"more": "When the first is done, the next begins by itself. You can change the order at any time.", "codex": "research_order", "after": ["research"]},
-		{"id": "rest", "from": 2, "say": "{hurt} is wounded. Give it no march this turn and it mends; in a fort like {capital} it mends twice as fast.",
+		{"id": "rest", "from": 2, "say": "{hurt} is wounded. Left without a march it mends: every turn in a fort like {capital}, every second turn out on your land.",
 			"more": "An army that stays put heals every turn in your own fort, and every second turn on your open land. On foreign ground it does not heal.", "codex": "rest"},
 		{"id": "split", "from": 4, "say": "{over} has {units} units and its leader can lead {command}. Click it, scroll down and press Split to make two armies of it.",
 			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},

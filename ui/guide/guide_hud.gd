@@ -208,7 +208,7 @@ func _look() -> Dictionary:
 	var turn := s.turn_number()
 	if turn != _turn:
 		if _turn > 0 and game.map.board != null and game.map.board.prepared:
-			game.map.board.fit_whole()  # the playback leaves the camera on the last fight; the next thing to do may be off the screen
+			game.map.board.fit_whole(true)  # the playback leaves the camera on the last fight; the next thing to do may be off the screen. At once, not a glide: three fresh players clicked a thing that slid away
 		_turn = turn
 		_did = {}
 	if game.battle_host.visible or game.battle_viewer.visible:

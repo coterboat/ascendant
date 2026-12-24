@@ -606,6 +606,11 @@ static func own_battle(facts: Dictionary) -> Dictionary:
 	return {}
 
 
+## Whether every one of `armies` already has its march to `to`: there is nothing left to say about it but End turn.
+static func _all_sent(facts: Dictionary, armies: Array, to: String) -> bool:
+	return not armies.is_empty() and armies.all(func(a): return _orders(facts).any(func(o): return o is MoveOrder and o.army_id == a.id and o.to == to))
+
+
 ## Whether `a` is all that would hold the capital: the guide never sends it off by itself.
 static func _last_guard(facts: Dictionary, a: Army) -> bool:
 	if a.location != capital(facts):
@@ -688,7 +693,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"guard":
 			return _owns(facts, capital(facts)) and not guarded(facts)
 		"siege":
-			return _nearest(facts) == 1
+			return _nearest(facts) == 1 and not _all_sent(facts, _armies(facts).filter(func(a): return steps_to(facts, a.location, enemy_capital(facts)) == 1), enemy_capital(facts))
 		"win":
 			return not _storm_ordered(facts) and ready_to_storm(facts)
 		"split":
@@ -698,7 +703,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"gather":
 			return far_army(facts) != null and _coming_up(facts) < 2
 		"fort":
-			return not fort_id(facts).is_empty() and (at_front(facts).size() > 1 or _coming_up(facts) + (1 if far_army(facts) != null else 0) < 2)
+			return not fort_id(facts).is_empty() and not _all_sent(facts, at_front(facts), fort_id(facts)) and (at_front(facts).size() > 1 or _coming_up(facts) + (1 if far_army(facts) != null else 0) < 2)
 	return true
 
 
