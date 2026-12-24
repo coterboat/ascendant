@@ -6,6 +6,7 @@ extends Control
 ##   Continue     only when there is a save: loads the newest one that can be read (SaveStore.latest)
 ##                and switches to its game screen (SceneFlow.make_loaded_game). A save that turns out
 ##                to be damaged is explained under the buttons instead.
+##   First game   12-23: the guided first game (FirstGameData, FirstGameSetup.config): a small map, one weak rival and a guide
 ##   New game     opens the NewGameScreen over the title (you against the computer, every system on). Start
 ##                hands its config to a new GameScreen (SceneFlow.make_game: start_game(config) runs
 ##                before it enters the tree) and switches to it; Back (or Esc) closes it.
@@ -38,6 +39,7 @@ const PREVIEW_BANNER_HEIGHT := 150.0
 const PREVIEW_BANNER_GAP := 52.0  # below the Clans' banner rect: clear of its caption (8 to 40 below it)
 
 var continue_button: Button
+var first_game_button: Button  # 12-23
 var new_game_button: Button
 var load_button: Button
 var quick_start_button: Button
@@ -89,6 +91,18 @@ func _bind() -> void:
 	quit_button = $Center/Box/QuitButton
 	map_preview_button = $Center/Box/MapPreviewButton
 	error_label = $Center/Box/ErrorLabel
+	first_game_button = Button.new()
+	first_game_button.name = "FirstGameButton"
+	first_game_button.text = String(FirstGameData.MENU.button)
+	first_game_button.tooltip_text = TooltipText.plain(first_game_button.text, String(FirstGameData.MENU.tip))
+	first_game_button.custom_minimum_size = new_game_button.custom_minimum_size
+	first_game_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	first_game_button.add_theme_font_size_override("font_size", 24)
+	$Center/Box.add_child(first_game_button)
+	$Center/Box.add_theme_constant_override("separation", 6)  # one button more, and the dev link, still fit 1280x720
+	$Center/Box.move_child(first_game_button, new_game_button.get_index())
+	first_game_button.pressed.connect(func(): start_game(FirstGameSetup.config("crown")))
+	_style_menu_button(first_game_button, not GameSettings.hint_seen(GameSettings.HINT_FIRST_GAME))  # gilt for a new player
 	for b in [continue_button, new_game_button, load_button, quick_start_button, codex_button, settings_button, quit_button]:
 		_style_menu_button(b, b == continue_button)
 	_use_backdrop_art()
@@ -363,7 +377,8 @@ func _focus_first() -> void:
 ## world preview on the same frame (world3d/launch.gd), so it checks again instead of focusing a button
 ## that is out of the tree (an engine error at boot).
 func _grab_first_focus() -> void:
-	var button: Button = continue_button if continue_button.visible else new_game_button
+	var fresh := not GameSettings.hint_seen(GameSettings.HINT_FIRST_GAME)
+	var button: Button = continue_button if continue_button.visible else (first_game_button if fresh else new_game_button)
 	if button.is_inside_tree():
 		button.grab_focus()
 

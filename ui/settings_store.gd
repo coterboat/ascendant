@@ -211,10 +211,25 @@ const HINTS := "hints"
 const HINT_FIRST_GAME := "first_game_guide"
 
 
+## 12-23: Settings' "First-time hints": off, every one-time hint, card and offer of the game counts as already seen.
+const HINTS_OFF := "all_off"
+
+
+static func hints_on(file_path: String = "") -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(file_path if not file_path.is_empty() else default_path) != OK or cfg.get_value(HINTS, HINTS_OFF, false) != true
+
+
+static func set_hints_on(on: bool, file_path: String = "") -> String:
+	return _set_hint(HINTS_OFF, not on, file_path)
+
+
 static func hint_seen(key: String, file_path: String = "") -> bool:
 	var cfg := ConfigFile.new()
 	if cfg.load(file_path if not file_path.is_empty() else default_path) != OK:
 		return false
+	if cfg.get_value(HINTS, HINTS_OFF, false) == true:
+		return true
 	return cfg.get_value(HINTS, key, false) == true
 
 

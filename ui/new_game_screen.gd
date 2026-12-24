@@ -189,6 +189,7 @@ var _hotseat_title: Label
 var seat_labels: Array[Label] = []
 var faction_labels: Array[Label] = []
 var hotseat_label: Label
+var guided_buttons := {}  # 12-23: guided game (FirstGameData.SCENARIOS) -> its button in the title's row
 var rematch_label: Label  # shown after prefill(): why the seats are already set
 var seed_edit: LineEdit
 var new_seed_button: Button
@@ -896,13 +897,20 @@ func build_screen_open() -> bool:
 ## CW-0 (#251): `preview` is the Candlewake's preview box (CW-7, #258; design/CANDLEWAKE.md §12). The two factions come from quick_start_factions, so
 ## with the preview off they are the Crown and the Clans and the dice fall exactly as before; with it on, the Candlewake can
 ## come up once they play every system Quick start turns on.
-static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool = false) -> Dictionary:
+## 12-23: Quick start's game with `human` in the person's seat (the farewell card of a guided first game). Any faction, the preview one too.
+static func full_game_config(human: String, rng: RandomNumberGenerator = null) -> Dictionary:
+	return quick_start_config(rng, FactionData.is_preview(human), human)
+
+
+static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool = false, chosen: String = "") -> Dictionary:
 	var dice := rng
 	if dice == null:
 		dice = RandomNumberGenerator.new()
 		dice.randomize()
 	var ids := quick_start_factions(preview, default_systems())
 	var human: String = ids[dice.randi_range(0, ids.size() - 1)]
+	if ids.has(chosen):
+		human = chosen
 	var others := ids.filter(func(fid): return fid != human)
 	var opponent: String = others[dice.randi_range(0, others.size() - 1)]
 	var game_seed := dice.randi_range(1, MAX_RANDOM_SEED)
@@ -1323,6 +1331,25 @@ func _build() -> void:
 	defaults_label.size_flags_vertical = Control.SIZE_SHRINK_END
 	defaults_label.visible = false
 	title_row.add_child(defaults_label)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_row.add_child(space)
+	for id in FirstGameData.SCENARIOS:  # 12-23: the guided first games, one click each, in the title's row, which had the room
+		var row: Dictionary = FirstGameData.SCENARIOS[id]
+		var b := Button.new()
+		b.name = "Guided_%s" % String(id)
+		b.text = String(row.title)
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.custom_minimum_size = Vector2(0, 40)
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_color_override("font_color", UiPalette.GILT)
+		b.tooltip_text = TooltipText.plain(String(row.title), String(row.tip))
+		var scenario := String(id)
+		b.pressed.connect(func(): start_requested.emit(FirstGameSetup.config(scenario)))
+		title_row.add_child(b)
+		guided_buttons[scenario] = b
 	rematch_label = _label("RematchLabel", "Rematch: the same players in the same seats as the last game, with a new seed. Change anything you like.", 17, UiPalette.GILT)
 	rematch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rematch_label.visible = false

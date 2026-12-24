@@ -43,6 +43,8 @@ const MARKS := {
 	"data/map.gd": [10, "safe: the map's two capitals and their neighbours, its description and layout, and the mirror's twin; the Candlewake take whichever is free (FactionData.capitals_for)"],
 	"data/landmarks.gd": [2, "safe: a landmark that speaks to one people names that faction by id in its row (speaks_to); the rule reads the id, so any faction can be named"],
 	"rules/neutral_rules.gd": [1, "safe: the doc comment of the landmarks' turn names the two peoples the first two sites speak to; the code reads LandmarkData's speaks_to"],
+	"data/maps/first_march.gd": [8, "safe: the guided first games' map (12-23) keeps the Crown's and the Clans' fixed capital ids so seating finds them; the Candlewake take the free one"],
+	"data/first_game.gd": [27, "safe: the guided first games (12-23): one lesson a faction, each row naming who plays, what stands on its board and what the farewell card says of it; the script reads the rows (GuideScript, FirstGameSetup)"],
 	"data/maps/broadmead.gd": [11, "safe: as Noonfork: a test map's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home"],
 	"data/maps/longmarch.gd": [11, "safe: as Noonfork: a test map's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home"],
 	"data/maps/highnoon.gd": [11, "safe: as Noonfork: Highnoon's three capitals keep the Crown's and the Clans' fixed capital ids so seating finds them; the third is the Candlewake's home (MapRegistry.home_capital)"],

@@ -331,7 +331,7 @@ func test_continue_appears_only_when_there_is_a_save() -> void:
 	game.free()
 	title = _title(store)
 	assert_true(title.continue_button.visible, "with a save: Continue")
-	assert_eq(title.continue_button.get_index(), title.new_game_button.get_index() - 1, "first, above New game")
+	assert_eq(title.continue_button.get_index(), title.first_game_button.get_index() - 1, "first, above First game")
 	assert_true(title.continue_button.tooltip_text.contains("Autosave"), title.continue_button.tooltip_text)
 	title.continue_button.pressed.emit()
 	var loaded := title.next_scene as GameScreen

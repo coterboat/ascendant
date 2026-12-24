@@ -48,8 +48,8 @@ func test_the_recruit_list_offers_the_three_kinds_above_the_units() -> void:
 		assert_true(row != null, "the hire row is there (sieges %s)" % sieges)
 		var names: Array = row.get_children().map(func(b): return String(b.name))
 		assert_eq(names, ["Hire_banneret", "Hire_knight_captain", "Hire_lord_marshal"], "the cheap one first")
-		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold")
-		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold")
+		assert_eq((_find(row, "Hire_banneret") as Button).text, "Banneret\n20 gold · leads 4")
+		assert_eq((_find(row, "Hire_lord_marshal") as Button).text, "Lord Marshal\n50 gold · leads 8")
 		var tip := (_find(row, "Hire_lord_marshal") as Button).tooltip_text
 		assert_true(tip.contains("Baggage Train"), "the hover names the trait")
 		assert_true(tip.contains("makes the next one 10 gold dearer"), "and the price rule")
@@ -87,7 +87,7 @@ func test_the_price_on_the_row_rises_with_the_commanders_in_your_pay() -> void:
 	Kit.army(s, CROWN, "crownkeep", ["spearmen"], "knight_captain")
 	var map := _map(s)
 	var section := _open_recruit(map, "crownkeep")
-	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold", "two already: the third is 10 dearer")
+	assert_eq((_find(section, "Hire_banneret") as Button).text, "Banneret\n30 gold · leads 4", "two already: the third is 10 dearer")
 	assert_true((_find(section, "Hire_banneret") as Button).tooltip_text.contains("2 commanders in your pay"))
 	map.free()
 

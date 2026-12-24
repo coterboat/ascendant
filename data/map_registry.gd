@@ -31,6 +31,8 @@ const Broadmead := preload("res://data/maps/broadmead.gd")
 const ORDER := ["isle", "noonfork", "highnoon", "longmarch", "broadmead"]
 ## The wheels: maps of three alike thirds, each a script with NAME, DESCRIPTION, PROVINCES, THIRDS, SHAPE, BOARD, CENTRE, SCALE and
 ## AXIS_DEG (data/maps/noonfork.gd says what each is), and optionally HUB (a province in the middle) and EXTENT (land_extent).
+## The guided first games' map (12-23, data/first_game.gd): a map like any other to every call here, but in no picker (not in ids()).
+const FirstMarch := preload("res://data/maps/first_march.gd")
 const WHEELS := {"noonfork": Noonfork, "highnoon": Highnoon, "longmarch": Longmarch, "broadmead": Broadmead}
 
 static var _positions := {} ## map id -> {province id: Vector2}, filled on first use
@@ -47,13 +49,15 @@ static func resolve(map_id: String) -> String:
 
 
 static func has(map_id: String) -> bool:
-	return ORDER.has(resolve(map_id)) or MapGen.is_id(map_id)
+	return ORDER.has(resolve(map_id)) or map_id == FirstMarch.ID or MapGen.is_id(map_id)
 
 
 static func display_name(map_id: String) -> String:
 	match resolve(map_id):
 		"isle":
 			return MapData.NAME
+		FirstMarch.ID:
+			return FirstMarch.NAME
 	if WHEELS.has(resolve(map_id)):
 		return WHEELS[resolve(map_id)].NAME
 	return String(MapGen.make(map_id).get("name", map_id))
@@ -63,6 +67,8 @@ static func description(map_id: String) -> String:
 	match resolve(map_id):
 		"isle":
 			return MapData.DESCRIPTION
+		FirstMarch.ID:
+			return FirstMarch.DESCRIPTION
 	if WHEELS.has(resolve(map_id)):
 		return WHEELS[resolve(map_id)].DESCRIPTION
 	return String(MapGen.make(map_id).get("description", ""))
@@ -73,6 +79,8 @@ static func provinces(map_id: String) -> Array:
 	match resolve(map_id):
 		"isle":
 			return MapData.PROVINCES
+		FirstMarch.ID:
+			return FirstMarch.PROVINCES
 	if WHEELS.has(resolve(map_id)):
 		return WHEELS[resolve(map_id)].PROVINCES
 	return MapGen.make(map_id).get("provinces", [])
@@ -124,6 +132,8 @@ static func symmetry(map_id: String) -> Dictionary:
 	match resolve(map_id):
 		"isle":
 			return {"mode": "mirror", "axis_x": 500.0}
+		FirstMarch.ID:
+			return {"mode": "none"}
 	if WHEELS.has(resolve(map_id)):
 		var wheel = WHEELS[resolve(map_id)]
 		return {"mode": "rotate3", "centre": wheel.CENTRE, "scale": wheel.SCALE, "axis_deg": wheel.AXIS_DEG}
@@ -135,6 +145,8 @@ static func symmetry(map_id: String) -> Dictionary:
 static func board_size(map_id: String) -> Vector2:
 	if WHEELS.has(resolve(map_id)):
 		return WHEELS[resolve(map_id)].BOARD
+	if map_id == FirstMarch.ID:
+		return FirstMarch.BOARD
 	return MapGen.make(map_id).get("board", Vector2(1000, 600))
 
 
@@ -165,6 +177,8 @@ static func positions(map_id: String) -> Dictionary:
 				var at: Vector2 = MapData.WEST[w]
 				out[w] = at
 				out[MapData.MIRROR[w]] = Vector2(1000.0 - at.x, at.y)
+		FirstMarch.ID:
+			out = FirstMarch.POSITIONS.duplicate()
 	if WHEELS.has(id):
 		var wheel = WHEELS[id]
 		for k in wheel.THIRDS.size():
