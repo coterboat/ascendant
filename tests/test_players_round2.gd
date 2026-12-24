@@ -334,3 +334,16 @@ func test_a_side_that_is_out_earns_nothing() -> void:
 	assert_eq(ChronicleModel.fields_of(e, "", ctx).earns, " It earns them 8 gold a turn.")
 	s.find_faction(CLANS).out_turn = 24
 	assert_eq(ChronicleModel.fields_of(e, "", ctx).earns, "")
+
+
+## "→ Umberweald" printed red in the Plan with no word why: a march into your own land that a rival next door could turn into a battle.
+func test_a_red_order_says_why() -> void:
+	const F := preload("res://tests/siege_fixtures.gd")
+	var s: GameState = F.state([
+		["kingdom-1", CROWN, "crownkeep", F.units("spearmen", 1)],
+		["beasts-4", CLANS, "stonegate", F.units("war_bear", 12)],
+	], {"westwatch": CROWN, "stonegate": CLANS})
+	var c := OrdersController.new(s, CROWN)
+	assert_eq(c.queue_move("kingdom-1", "westwatch"), "")
+	assert_true(OrderGlance.risky(c, 0), "fixture: it is drawn red")
+	assert_true(OrderGlance.verdict(c, 0).contains("if rivals come"), OrderGlance.line(c, 0))

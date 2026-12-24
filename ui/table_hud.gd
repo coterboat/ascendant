@@ -155,6 +155,7 @@ func set_chronicle_open(open: bool) -> void:
 	chronicle_toggled.emit(open)
 	if not open:
 		menu_slid_at = Time.get_ticks_msec()
+		menu_slid_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.INF
 	queue_layout()
 
 
@@ -163,11 +164,14 @@ func set_chronicle_open(open: bool) -> void:
 ## For MENU_SLIDE_GUARD_MS after Menu slid there, a press on it does nothing (menu_slid_under()).
 const MENU_SLIDE_GUARD_MS := 1200
 var menu_slid_at := -100000
+var menu_slid_mouse := Vector2.INF  ## where the pointer was when it slid: until it moves, a press is not meant for Menu
 
 
 ## True for a short while after the Chronicle closed and Menu slid into the place of its ×.
 func menu_slid_under() -> bool:
-	return Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
+	# players, round 2 (Crown, "caught me three times"): on a slow screen the second click comes later than that, with the pointer where it was
+	var still: bool = is_inside_tree() and menu_slid_mouse.is_finite() and menu_slid_mouse.distance_to(get_viewport().get_mouse_position()) < 5.0
+	return still or Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
 
 
 ## Puts `button` in the system row at the place SYSTEM_ORDER gives `id`. A second button for the same id replaces the first.

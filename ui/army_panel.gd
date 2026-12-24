@@ -227,10 +227,11 @@ func _row(r: Dictionary) -> Control:
 	top.name = "Top"
 	var status := String(r.order_text) + ("" if String(r.note).is_empty() else " (%s)" % String(r.note))
 	var under := _line(lines, "Where", "%s · %s" % [String(r.province), status], UiPalette.TYPE_SMALL, UiPalette.GILT if bool(r.idle) else UiPalette.POSITIVE,
-		"Strength", str(int(r.strength)), UiPalette.TEXT_SECONDARY)
+		"Strength", str(int(r.strength)) if int(r.strength) > 0 else "", UiPalette.TEXT_SECONDARY)  # a ruler alone read "0" (players, round 2)
 	under.name = "Under"
 	var icon := TextureRect.new()  # the strength icon before its number: the words left no room for the orders at Large text
 	icon.name = "StrengthIcon"
+	icon.visible = int(r.strength) > 0
 	icon.texture = UiIcons.icon("strength", UiIcons.SIZE_SMALL)
 	icon.modulate = UiPalette.TEXT_SECONDARY
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED

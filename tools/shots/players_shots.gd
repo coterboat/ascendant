@@ -61,3 +61,21 @@ func _scene_p2() -> void:
 	print("INFO ", game._show_foe_when_free())
 	await create_timer(3.0).timeout
 	await _shot("contact")
+
+
+## Scenes p3 and p4 (round 2, Clans t15 and Crown t25): the Standings panel, unreadable in both skins.
+func _scene_p3() -> void:
+	await _standings("kingdom")
+
+
+func _scene_p4() -> void:
+	await _standings("beasts")
+
+
+func _standings(seat: String) -> void:
+	var others: Array = ["kingdom", "beasts", "candlewake"].filter(func(f): return f != seat)
+	await _start({"players": [seat] + others, "seed": 4, "map": "noonfork", "sieges": true, "land_win": true, "ai": {others[0]: "normal", others[1]: "normal"}})
+	await _key(KEY_ESCAPE)
+	game.toggle_standings()
+	await create_timer(3.0).timeout
+	await _shot("standings")

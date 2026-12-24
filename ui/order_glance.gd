@@ -89,7 +89,7 @@ static func verdict(c: OrdersController, index: int) -> String:
 		"breach", "relief":
 			return "%s · %s" % [kind, label] if not label.is_empty() else kind
 		"own":
-			return ""
+			return _own_land(c, o)
 	if not label.is_empty():
 		var reach := c.arrival_odds(o.army_id, o.to)
 		if Forecast.loss_risky(reach) and reach.has("label") and String(reach.label) != label:
@@ -114,7 +114,14 @@ static func verdict(c: OrdersController, index: int) -> String:
 		if Forecast.loss_risky(reach2) and reach2.has("label"):
 			return "%s if rivals come, else empty" % String(reach2.label)
 		return "undefended"
-	return ""
+	return _own_land(c, o)
+
+
+## A march through your own land: "" unless a rival next door could make a losing battle of it. Players, round 2 (Crown, t29): "→ Umberweald"
+## printed red, and no word why.
+static func _own_land(c: OrdersController, o: MoveOrder) -> String:
+	var into := c.arrival_odds(o.army_id, o.to)
+	return "%s if rivals come" % String(into.label) if Forecast.loss_risky(into) and into.has("label") else ""
 
 
 static func risky(c: OrdersController, index: int) -> bool:
