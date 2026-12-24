@@ -264,8 +264,8 @@ func points(id: String, facts: Dictionary) -> Array:
 				if o is SiegeOrder:
 					return [["seal", "", "seal"]]  # the storm is ordered
 			if there != null and mine and (picked.id == there.id or picked.location == enemy_capital(facts)):
-				return [["storm", "", "storm"]]
-			return _army_point(there)
+				return [["storm", enemy_capital(facts), "storm"]]
+			return [["storm", enemy_capital(facts), "storm"]] + _army_point(there)
 		"seal":
 			return [["seal", "", "seal"]]
 		"result":
@@ -322,7 +322,7 @@ func _march_points(facts: Dictionary, to: String, what: String) -> Array:
 	var picked := _board(facts).find_army(String(facts.get("army", "")))
 	if picked != null and _armies(facts).has(picked) and picked.location != to:
 		var hop := next_hop(facts, picked.location, to)
-		var spot := ["province", hop, what if hop == to else "target"]
+		var spot := ["province", hop, what if hop == to else ("target" if hop == next_place(facts) else "way")]
 		if bool(facts.get("marching", false)):
 			return [spot]
 		if not _marching_out(facts, picked.id):

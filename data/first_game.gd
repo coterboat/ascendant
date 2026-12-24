@@ -109,7 +109,7 @@ const STEPS := {
 			"more": "Two armies side by side are safer than one. Your next recruits can come from the fort you just took.", "codex": "move", "after": ["fort"]},
 		{"id": "siege", "from": 4, "say": "{enemy} has walls. March everyone in: camp there and the walls fall each turn, or tick Storm to fight at once.",
 			"more": "More troops bring walls down faster, up to a limit. A Siege Ram, bought where you recruit, helps too.", "codex": "siege", "after": ["fort"]},
-		{"id": "win", "from": 4, "say": "You are strong enough: tick Storm now on the army's card, then End turn. Take {enemy} and you win.",
+		{"id": "win", "from": 4, "say": "You are strong enough: press the Storm button over {enemy}, then End turn. Take {enemy} and you win.",
 			"more": "Walls still standing help the defenders, so waiting makes a storm easier. Once the walls are at zero you fight on even ground.", "codex": "storm", "after": ["siege"]},
 	],
 	"clans": [
@@ -168,10 +168,10 @@ const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {p
 
 ## The words beside the pointer, by what it points at. Two to four words.
 const POINTS := {
-	"army": "Click this army", "stack": "More armies here: open them", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
+	"army": "Click this army", "stack": "More armies here: open them", "march": "Press March", "target": "Click here", "way": "This way first", "seal": "End the turn", "watch": "Watch the battle",
 	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "ruler": "Click your ruler", "unit": "Buy one", "hire": "He leads 6", "research": "Open Research",
 	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge", "fort": "Take this fort",
-	"enemy": "Take this capital", "storm": "Tick Storm now", "bring": "Bring the others", "close": "Back to the map",
+	"enemy": "Take this capital", "storm": "Press Storm", "bring": "Bring the others", "close": "Back to the map",
 }
 
 ## The card's own words.

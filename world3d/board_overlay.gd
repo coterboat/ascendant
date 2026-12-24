@@ -1846,10 +1846,18 @@ func province_plate_rect(id: String) -> Rect2:
 	return (plate as Control).get_global_rect() if is_instance_valid(plate) and (plate as Control).is_visible_in_tree() else Rect2()
 
 
-## 12-23: where province `id`'s "+N" chip shows (Rect2() when it has none): some of its armies are folded into it.
+## 12-23: where the "+N" chip army `id` is folded behind shows (Rect2() when it is behind none).
 func stack_chip_rect(id: String) -> Rect2:
-	var c = _stack_chips.get(id)
+	var c = _stack_chips.get(_army_group.get(id))
 	return (c as Control).get_global_rect() if is_instance_valid(c) and (c as Control).is_visible_in_tree() else Rect2()
+
+
+## 12-23: where the storm button over province `id`'s fort shows (Rect2() when there is none to press, or it is on already).
+func storm_button_rect(id: String) -> Rect2:
+	var b = _storm_toggles.get(id)
+	if not is_instance_valid(b) or not (b as Button).is_visible_in_tree() or (b as Button).disabled or (b as Button).button_pressed:
+		return Rect2()
+	return (b as Button).get_global_rect()
 
 
 ## 12-23: where army `id`'s plate shows on the screen (GuideHud points at it); Rect2() while it is folded into its place's "+N" or hidden.

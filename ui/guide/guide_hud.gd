@@ -279,6 +279,10 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 			return {"rect": plate} if plate.size.x > 0.0 else _spot("province", arg, null)
 		"card", "storm":
 			var spot := _control_spot(game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control)
+			if spot.is_empty() and kind == "storm" and game.map.board != null and game.map.board.overlay != null \
+					and game.map.board.overlay.has_method("storm_button_rect"):
+				var over: Rect2 = game.map.board.overlay.storm_button_rect(arg)
+				return {"rect": over} if over.size.x > 0.0 else {}
 			if not spot.is_empty():
 				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
 			return spot
@@ -313,7 +317,7 @@ func _army_spot(id: String) -> Dictionary:
 			return {"rect": r}
 	var a := game.map.board_army(id)
 	if a != null and board != null and board.overlay != null and board.overlay.has_method("stack_chip_rect"):
-		var chip: Rect2 = board.overlay.stack_chip_rect(a.location)
+		var chip: Rect2 = board.overlay.stack_chip_rect(id)
 		if chip.size.x > 0.0:
 			return {"rect": chip, "say": "stack"}  # several armies here: the plate is folded into the "+N"
 	return _spot("province", a.location, null) if a != null else {}

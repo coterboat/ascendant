@@ -102,6 +102,10 @@ func _faction(fid: String) -> Control:
 		b.tooltip_text = TooltipText.plain(String(FirstGameData.SCENARIOS[lesson].title), String(FirstGameData.SCENARIOS[lesson].line))
 		b.pressed.connect(func(): lesson_requested.emit(lesson))
 		lesson_buttons[fid] = b
+	elif FirstGameData.SCENARIOS.size() > 1:
+		var gap := Control.new()  # so the three Play buttons stand in one row
+		gap.custom_minimum_size = Vector2(0, 42)
+		column.add_child(gap)
 	return column
 
 
