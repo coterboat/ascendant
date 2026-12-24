@@ -18,9 +18,10 @@ extends RefCounted
 const NEED := {1: 0.0, 2: 0.3, 3: 0.4}
 const NEED_FAR := 0.5
 ## How strong our guard at the place must be against the nearest rivals and the next host: to begin, and to stop calling more.
-const BEGIN_RATIO := 0.9
+const BEGIN_RATIO := 1.1
 const GUARD_RATIO := 1.35
 ## How far a rival's army counts as a threat to the place, and how far we call guards from.
+const RACE_LOST := 4
 const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
@@ -109,10 +110,12 @@ func oppose() -> void:
 	var s := ai._state
 	var home: String = ai._me.capital
 	var last := left <= 1
+	# Our own rite ends later than theirs: guarding it wins nothing, so in the last turns its guard marches too.
+	var losing := not ours.is_empty() and left <= RACE_LOST and left < RiteRules.turns_left(s, ai._fid)
 	var near := []
 	var far := []
 	for a in ai._mine:
-		if ai._busy.has(a.id) or a.units.is_empty() or (not ours.is_empty() and a.location == site):
+		if ai._busy.has(a.id) or a.units.is_empty() or (not ours.is_empty() and a.location == site and not losing):
 			continue
 		var d := ai._d(a.location, place)
 		if a.location == home and not last and (left > 2 or ai._level == "easy"):
@@ -141,7 +144,7 @@ func oppose() -> void:
 			ai._note_top("Gathering next to %s to stop %s: not strong enough yet (about %d%%), %d turns left." % [ai._province_name(place),
 				RiteRules.rite_name(rival), roundi(rate * 100.0), left])
 	for a in far:
-		var step := _step(a)
+		var step := _step(a, far.filter(func(b): return b.location == a.location))
 		if not step.is_empty():
 			ai._move(a, step)
 			ai._stats["rite_marches"] = int(ai._stats.get("rite_marches", 0)) + 1
@@ -162,12 +165,13 @@ func _rate(att: Array, march: int) -> float:
 	return ai._rate_from_ratio(ratio)
 
 
-## One step nearer the place: a safe one, or with little time left any that no enemy army stands on.
-func _step(a: Army) -> String:
-	var step := ai._step_toward(a.location, place, [a])
-	if not step.is_empty() or left > 3:
-		return step
+## One step nearer the place for `a`, judged with everyone who goes from there: a safe one, or, when waiting would come too late, any that no
+## army stands on.
+func _step(a: Army, together: Array) -> String:
+	var step := ai._step_toward(a.location, place, together)
 	var d := ai._d(a.location, place)
+	if not step.is_empty() or left > d + 1:
+		return step
 	for n in ai._nbrs.get(a.location, []):
 		if ai._d(n, place) == d - 1 and ai._foes_at(n).is_empty() and ai._state.garrison_at(n) == null:
 			return n
@@ -272,6 +276,8 @@ func ruler_step() -> bool:
 
 
 func orders(out: Array) -> Array:
-	if not _begin or OrderBook.ruler_marches(ai._state, ai._fid, out) or not RiteRules.check_begin(ai._state, ai._fid).is_empty():
+	if not _begin or _strength(ai._armies_ending_at(site), _threat(site)) < BEGIN_RATIO:
+		return []  # what was planned after the guard was counted has called some of it away
+	if OrderBook.ruler_marches(ai._state, ai._fid, out) or not RiteRules.check_begin(ai._state, ai._fid).is_empty():
 		return []
 	return [RiteOrder.new()]

@@ -289,7 +289,7 @@ func _add_rite_line(p: Province) -> void:
 	for fid in RiteRules.running(state):
 		if String(RiteRules.rite_of(state, fid).province) == p.id:
 			var c := RiteRules.countdown(state, viewing_faction_id, fid)
-			text = "%s ascend%s here: %d %s left" % ["You" if c.mine else TurnReportText.faction_short(state, fid), "" if c.mine or TurnReportText.faction_short(state, fid).ends_with("s") else "s",
+			text = "%s ascend here: %d %s left" % ["You" if c.mine else Serial.cap(EliminationRules.the_name(state, fid)),
 				int(c.left), "turn" if int(c.left) == 1 else "turns"]
 			tip = "%s. %s" % [c.title, c.text]
 			colour = UiPalette.GILT if c.mine else UiPalette.NEGATIVE.lightened(0.2)

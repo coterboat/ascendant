@@ -712,7 +712,7 @@ const ENTRIES := {
 		"title": "The Ascension",
 		"text": "In a game whose ending is the Ascension, land alone does not win. The sun has hung at golden hour for as long as anyone remembers, and at a Noonmark the day can be settled. The Noonmarks are marked on the map from the first turn."
 			+ " To begin: your faction holds half the provinces, or has finished its path; your ruler stands at a Noonmark you own; and you give the order on that province's card. It begins when the turn ends and takes 6 turns, 8 on a map of more than 20 provinces. If it stands to the end, you win."
-			+ " While it runs, your ruler has to stay there and half your land's gold goes into the ground. Every second turn the Free Holds march on the place, before any rival's battle there: 15 of theirs for every 100 fighters you have, then 25, 35 and 45. The number is told a turn ahead."
+			+ " While it runs, your ruler has to stay there and half your land's gold goes into the ground. Every second turn the Free Holds march on the place, before any rival's battle there: 10 of theirs for every 100 fighters you have, then 20, 30 and 35. The number is told a turn ahead."
 			+ " Everyone is told, sees the count, and sees the place through any fog. To break it: take the place, or kill the ruler there. Or begin your own: while two run, each counts at half speed. A broken rite is not the end: that faction may begin again after 6 turns."
 			+ " Each people has its own name for it and its own strength in it, on a page of its own. Taking the last rival capital still wins.",
 	},

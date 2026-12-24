@@ -264,6 +264,8 @@ func set_look(p_look: String) -> void:
 		(m as ShaderMaterial).next_pass = _own_outline.get(m, outline_mat) if cel and (prop_outlines or not _prop_mats.has(m)) else null
 	for m in _banner_mats:
 		(m as ShaderMaterial).set_shader_parameter("cel", 1.0 if cel else 0.0)
+	if sun.has_meta("rite_from"):
+		sun.remove_meta("rite_from") ## 12-23: an Ascension's tint starts again from this look's own light
 	if cel:
 		## flat bright colour: the shaders' light ramps hold the shadow tone, a little cool ambient,
 		## and a linear tonemap so the saturated colours stay as painted
@@ -463,6 +465,13 @@ func set_rites(st: GameState) -> void:
 		rite_light.name = "RiteLight"
 		add_child(rite_light)
 	rite_light.sync(terrain, st, bool(BattleFx.settings().get("reduced_motion", false)))
+	## the whole land's light turns toward the ending that is nearest, and back when it is broken (the lore: "the sky tints toward the leading ending")
+	if not sun.has_meta("rite_from"):
+		sun.set_meta("rite_from", sun.light_color)
+	var from: Color = sun.get_meta("rite_from")
+	var order := RiteRules.order(st)
+	var near := 0.0 if order.is_empty() else 1.0 - (RiteRules.turns_left(st, order[0]) - 1.0) / maxf(1.0, RiteRules.turns_needed(st) * (2.0 if RiteRules.slowed(st) else 1.0) - 1.0)
+	sun.light_color = from if order.is_empty() else from.lerp(RiteLight.TINTS.get(order[0], RiteLight.PLAIN), lerpf(0.15, 0.6, clampf(near, 0.0, 1.0)))
 
 
 ## CW-8: every building's [model material, its mesh] as the board stands now: the villages, landmarks and cottages (a material for

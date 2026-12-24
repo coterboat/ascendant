@@ -221,8 +221,8 @@ func test_the_free_holds_march_as_announced() -> void:
 	assert_true(Array(fought.factions).has(HOLDS) and Array(fought.factions).has(CROWN))
 	assert_true(r.new_state.garrison_at(String(march.provinces[0])) == null, "nobody of theirs stays")
 	assert_true(int(RiteRules.rite_of(r.new_state, CROWN).march) > told, "the next host is bigger")
-	assert_eq(RiteRules.march_size(100, 0), 15)
-	assert_eq(RiteRules.march_size(100, 9), 45, "the last share again")
+	assert_eq(RiteRules.march_size(100, 0), 10)
+	assert_eq(RiteRules.march_size(100, 9), 35, "the last share again")
 
 
 func test_a_host_that_wins_breaks_it_and_leaves_the_place_nobodys() -> void:
