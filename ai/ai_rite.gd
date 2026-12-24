@@ -25,10 +25,14 @@ const THROUGH := 0.4
 const RACE_LOST := 4
 ## From this many turns before the end nothing calls the marching armies back, the capital's cover included.
 const COMMIT := 5
+## An army this near the place stays near it.
+const MENACE := 2
 const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
 const NEARLY := 2
+## This many turns before the Noonmarks wake the ruler and its guard may gather at one; earlier they have better things to do.
+const EARLY := 3
 
 var ai: AIPlayer = null
 var on := false
@@ -73,6 +77,9 @@ func read() -> void:
 			break
 	ours = RiteRules.rite_of(s, ai._fid)
 	var e := RiteRules.earned(s, ai._fid)
+	var wake := RiteRules.wakes_on(s)
+	if ours.is_empty() and wake > 0 and wake - (s.current_turn + 1) > EARLY:
+		return  # the Noonmarks sleep for a good while yet: a ruler waiting at one is a target
 	ready = ours.is_empty() and bool(e.earned) and RiteRules.rests_until(s, ai._fid) == 0
 	if not ours.is_empty():
 		site = String(ours.province)
@@ -178,8 +185,13 @@ func _rate(att: Array, march: int) -> float:
 func _step(a: Army, together: Array) -> String:
 	var step := ai._step_toward(a.location, place, together)
 	var d := ai._d(a.location, place)
-	if not step.is_empty() or left > d + 2:
+	if not step.is_empty():
 		return step
+	# Nobody who has come close goes home again for want of a safe step: they stand there and threaten (a fresh player saw the same army come
+	# to the border and turn back three times, and stopped being afraid of it).
+	var wait: String = a.location if d <= MENACE and ai._safe_at(together, a.location) else ""
+	if left > d + 2:
+		return wait
 	var best := ""
 	var best_rate := THROUGH if left > d else 0.0
 	for n in ai._nbrs.get(a.location, []):
@@ -192,7 +204,7 @@ func _step(a: Army, together: Array) -> String:
 		if rate > best_rate:
 			best = n
 			best_rate = rate
-	return best if not best.is_empty() else (a.location if left <= d + 1 else "")
+	return best if not best.is_empty() else (a.location if left <= d + 1 else wait)
 
 
 ## The marches nothing may call back: the last chance to stop a rival, and the guard of our own rite.
@@ -261,7 +273,7 @@ func stand() -> void:
 	if ours.is_empty():
 		var there := guard.filter(func(a): return a.location == site or ai._d(a.location, site) == 1)
 		var ruler := ai._ruler
-		_begin = ruler != null and ruler.location == site and _strength(there, threat) >= BEGIN_RATIO
+		_begin = RiteRules.wakes_on(ai._state) == 0 and ruler != null and ruler.location == site and _strength(there, threat) >= BEGIN_RATIO
 		ai._note_top("%s: %s gathers at %s." % ["Beginning %s" % RiteRules.rite_name(ai._fid) if _begin else "Making ready for %s" % RiteRules.rite_name(ai._fid),
 			ai._army_names(guard), ai._province_name(site)])
 	else:

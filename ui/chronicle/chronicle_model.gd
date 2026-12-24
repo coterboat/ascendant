@@ -296,6 +296,7 @@ const TABLE := {
 		"you": ["rulers", "oath_sworn", "needs_you", "You have earned the Ascension", "{row}", "i"],
 		"rival": ["abroad", "oath_sworn", "fought", "{Who} have earned the Ascension", "{row}", "i"],
 	},
+	"rite_woke": {"default": ["needs_you", "oath_sworn", "needs_you", "The Noonmarks wake", "{row}", "i"]},
 	"rite_began": {
 		"you": ["rulers", "oath_sworn", "needs_you", "Your ruler begins to ascend at {place}", "{row}", "io"],
 		"rival": ["needs_you", "ritual_cast", "needs_you", "{Who} ascend at {place}", "{row}", "io"],
@@ -361,7 +362,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
 	"game_over", "sighting_changed", "sighting_lost", "memory_added", "army_changed",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
-	"rite_earned", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done", "rite_called_off",  # 12-23 (RiteRules)
+	"rite_earned", "rite_woke", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done", "rite_called_off",  # 12-23 (RiteRules)
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
 	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
 	"defense_raised", "province_contested",  # 12-22 (DefenseRules)

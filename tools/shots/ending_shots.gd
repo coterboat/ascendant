@@ -2,7 +2,8 @@ extends SceneTree
 ## Shots of the Ascension (RiteRules, docs/cloud-run-1223-ending.md) on the real game screen, from a real game: the computers play a game of
 ## three to its end, and the board is then opened as a person in one seat would have seen it. Dev tool only.
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 -s res://tools/shots/ending_shots.gd -- --out=/abs/dir
-##       [--seed=N] [--map=ID] [--ending=ascension|land] [--shots=new,earned,began,middle,last,broken,own,results]  [--close]
+##       [--seed=N] [--map=ID] [--ending=ascension|land] [--shots=new,earned,began,middle,last,broken,own,flat,finish,results]  [--winner=FACTION]
+## "flat": the 2D map with a rite running. "finish": the last turn ended on the real screen, as it plays out, the closing panel, the results.
 ## Names end in the ending. "land" plays the same seed as the game ships, for a side by side of the results and the turn before them.
 
 const GAME_SCENE := "res://ui/game_screen.tscn"
@@ -12,7 +13,8 @@ var out := "user://shots"
 var game_seed := 1
 var map_id := "highnoon"
 var ending := "ascension"
-var shots := ["new", "earned", "began", "middle", "last", "broken", "own", "results"]
+var wanted := ""  ## --winner=FACTION: tries seeds from --seed on until that faction wins by the Ascension
+var shots := ["new", "earned", "began", "middle", "last", "broken", "own", "flat", "finish", "results"]
 
 
 func _initialize() -> void:
@@ -25,6 +27,8 @@ func _initialize() -> void:
 			map_id = arg.trim_prefix("--map=")
 		elif arg.begins_with("--ending="):
 			ending = arg.trim_prefix("--ending=")
+		elif arg.begins_with("--winner="):
+			wanted = arg.trim_prefix("--winner=")
 		elif arg.begins_with("--shots="):
 			shots = Array(arg.trim_prefix("--shots=").split(",", false))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -155,6 +159,10 @@ func _run() -> void:
 		quit(0)
 		return
 	var g := _play()
+	while not wanted.is_empty() and (g.winner != wanted or _first(g.told, func(t): return t.type == RiteRules.DONE).is_empty()):
+		game_seed += 1
+		g = _play()
+	print("seed ", game_seed)
 	var told: Array = g.told
 	if shots.has("earned"):
 		var e := _first(told, func(t): return t.type == RiteRules.EARNED)
@@ -183,6 +191,17 @@ func _run() -> void:
 		var e := _first(told, func(t): return t.type == RiteRules.BROKEN)
 		if not e.is_empty():
 			await _board("broken", g.record, int(e.turn), _other(e.faction), e.place)
+	if shots.has("flat"):
+		var e := _first(told, func(t): return t.type == RiteRules.COUNT and t.left == 3)
+		if not e.is_empty():
+			var game := await _open(g.record, int(e.turn), _other(e.faction))
+			game.use_board("2d")
+			_no_panels(game)
+			await _shot("flat")
+			game.queue_free()
+			await _frames(5)
+	if shots.has("finish"):
+		await _finish(g)
 	if shots.has("results"):
 		var game := await _open(g.record, int(g.turns), _other(g.winner))
 		game.victory_screen.show_for(game.session)
@@ -191,3 +210,41 @@ func _run() -> void:
 		game.queue_free()
 		await _frames(5)
 	quit(0)
+
+
+## The game's last turn, ended by the winner's seat with the orders it gave in the record: eight moments of it playing out, then the panel
+## that closes an Ascension, then the results.
+func _finish(g: Dictionary) -> void:
+	var record: Dictionary = g.record
+	var game := await _open(record, int(g.turns) - 1, g.winner)
+	game.first_game_guide.visible = false
+	_no_panels(game)
+	var given := OrderBook.orders_from_dict(record.history[int(g.turns) - 1].orders)
+	for o in given.get(g.winner, []):
+		var why := game.session.queue_order(o)
+		if not why.is_empty():
+			print("order: ", why)
+	await _shot("finish_0_before")
+	game.end_turn()
+	print("over ", game.session.is_over(), ", held ", game.ending_held())
+	for i in 8:
+		await _frames(25)
+		await _shot("finish_1_playing_%d" % i)
+		if not game.ending_held():
+			break
+	print("held ", game.ending_held())
+	if game.ending_held():
+		game.map.board.skip_playback()
+	for i in 400:  # the camera goes to the Noonmark first (GameScreen.FINALE_LOOK)
+		if game.herald_hud.is_up():
+			break
+		if i == 20:
+			await _shot("finish_2_zero")
+		await process_frame
+	await _shot("finish_2_panel")
+	if game.herald_hud.is_up():
+		game.herald_hud.panel.advance()
+	await _frames(60)
+	await _shot("finish_3_results")
+	game.queue_free()
+	await _frames(5)

@@ -833,6 +833,23 @@ func test_a_march_pick_does_not_outlive_its_turn() -> void:
 	game.free()
 
 
+## 12-23, a fresh player of the Ascension: a click on one of your own badges while picking dropped the march without a word.
+func test_a_badge_on_the_2d_map_is_its_province_while_picking() -> void:
+	var game := _game()
+	var map := game.map
+	map.select_army("kingdom-1")
+	map.cards.begin_march()
+	var other: Army = null
+	for a in map.state.armies:
+		if a.owner == "beasts":
+			other = a
+	map.regions[other.location].army_pressed.emit(other.id)
+	assert_eq(map.selected_army_id, "kingdom-1", "still its march")
+	assert_true(map.cards.marching, "too far: the pick goes on, with the reason")
+	map.cards.end_march()
+	game.free()
+
+
 func test_picking_a_destination_orders_the_march_and_a_refusal_keeps_the_pick_going() -> void:
 	var game := _game()
 	var map := game.map

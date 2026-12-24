@@ -1239,7 +1239,7 @@ func announce_rivals_out() -> String:
 	var left := session.standing_players().filter(func(other): return String(other) != fid)
 	var names := left.map(func(other): return "the " + TurnResolver._faction_name(map.state, String(other)))
 	var tail := "Now it is you against %s: the last one standing wins%s." % [RulerRules._and_list(names),
-		", or the first to win by land" if LandWin.in_play(map.state) else ""] if not names.is_empty() else ""
+		", or the first to win by land" if LandWin.in_play(map.state) else (", or the first to ascend" if RiteRules.in_play(map.state) else "")] if not names.is_empty() else ""
 	var text := " ".join(lines) + ("\n\n" + tail if not tail.is_empty() else "")
 	_add_notice("You put a rival out" if took else "A rival is out", text)
 	return text
@@ -1260,8 +1260,20 @@ func _announce_out_watch() -> void:
 	for o in session.fallen_order():
 		if gone.has(String(o.faction)):
 			lines.append(EliminationRules.out_text(session.state_for(String(o.faction)), String(o.faction), String(o.by), 0, 0))
-	show_notice("You are out of the game", "%s The others play on without you, and the last one standing wins: press Next turn to watch the rest, or leave from the Menu." % \
-		" ".join(lines))
+	var wins := "the first of them to ascend wins, or the last one standing" if RiteRules.in_play(map.state) else "the last one standing wins"
+	# 12-23, a fresh player: their capital fell and all they saw was a box in the corner. In the middle of the screen, with the battle to see.
+	if gone.size() == 1 and herald_hud != null and HeraldSettings.load_from().mode != "off":
+		var fall := Herald.knocked_out(session.state_for(String(gone[0])), String(gone[0]), " ".join(lines), wins, _report().get("events", []))
+		if map.board != null and map.board.is_playing():  # they see it fall first
+			var told := session
+			map.board.playback_finished.connect(func():
+				if session == told and is_watching():
+					herald_hud.present_own([fall]), CONNECT_ONE_SHOT)
+		else:
+			herald_hud.present_own([fall])
+		return
+	show_notice("You are out of the game", "%s The others play on without you, and %s: press Next turn to watch the rest, or leave from the Menu." % \
+		[" ".join(lines), wins])
 
 
 ## Shows a turn-start notice, or adds to the one already up (a lost province, a danger, research going on by itself can come together).
@@ -1490,6 +1502,9 @@ func ending_held() -> bool:
 	return _ending_held
 
 
+const FINALE_LOOK := 2.5  # seconds on the Noonmark before the panel
+
+
 func _end_game_over_hold() -> void:
 	_ending_held = false
 	if session == null or not session.is_over():
@@ -1499,7 +1514,28 @@ func _end_game_over_hold() -> void:
 	CodexLink.attach(map.faction_label, TooltipText.codex_for("draw" if session.victory().get("draw", false) else "game_over"), open_codex)
 	_update_hud()
 	GameAudio.music(GameAudio.ending_sting(session.victory(), session.players(), session.computer_seats()))
-	_show_victory(session.victory())
+	var last := Herald.finale(map.state, _only_person(), String(session.victory().get("winner", ""))) if session.human_seats() > 0 and HeraldSettings.load_from().mode != "off" else {}
+	if last.is_empty() or herald_hud == null:
+		_show_victory(session.victory())
+		return
+	# 12-23, a fresh player ("oh, it's over?"): an Ascension that ended says so, and why, on a panel of its own before the results
+	var told := session
+	if map.board != null and is_inside_tree() and DisplayServer.get_name() != "headless":
+		# and it ends on the map: the camera goes to the Noonmark, where the count has reached 0
+		map.focus_province.call_deferred(String(last.province))
+		await get_tree().create_timer(FINALE_LOOK).timeout
+		if session != told or not session.is_over():
+			return
+	herald_hud.present_own([last])
+	herald_hud.panel.finished.connect(func():
+		if session == told and session.is_over():
+			_show_victory(session.victory()), CONNECT_ONE_SHOT)
+
+
+## The seat of the only person at the table, once the game is over; "" for several, or none.
+func _only_person() -> String:
+	var people: Array = session.players().filter(func(f): return not session.is_computer(String(f)))
+	return String(people[0]) if people.size() == 1 else ""
 
 
 ## Clicking a report line closes the report and shows that province on the map.

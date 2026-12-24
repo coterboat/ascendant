@@ -235,6 +235,7 @@ func test_self_drawn_text_and_marks_ask_for_their_ink() -> void:
 		"battle_strength_bar.gd": "outlined, over the battle's picture", "battle_backdrop.gd": "the battle's picture", "notice_medallion.gd": "on its own disc",
 		"number_badge.gd": "on its own gilt disc", "chronicle_markers.gd": "on its own gilt disc", "unit_strip.gd": "a frame round a portrait",
 		"ending_sky.gd": "the caption, on its own dark strip under the picture (12-23)",
+		"rite_mark.gd": "a map mark; its number on its own dark, bordered box (12-23)",
 		"army_panel.gd": "the order pip, on its own keylined disc (12-23, the play branch)"}
 	var rx := RegEx.new()
 	rx.compile("draw_(string|multiline_string|line|rect|circle|arc|polyline|colored_polygon|dashed_line)\\(")
