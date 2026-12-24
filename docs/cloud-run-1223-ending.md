@@ -229,3 +229,15 @@ from 53% to 60%.
 | `10_fresh_players` | the Crown's last battle and its map end; the Candlewake warned, then broken | taken before the fixes above |
 | `11_knocked_out` | the third player's own turn 23, played again: the capital's fall, then the panel | "Relief of the Long Vigil, the garrison sallying" is still a hard line to understand |
 | `7_candidate_pictures` | six of the nine Ludo candidates | not in the game |
+
+## Handoff
+
+Whole suite on `c1d4110f`: **3016 passed, 0 failed**, 277 files; compile check 786 scripts, 0 failed. Commits after it change only this log. Default: off.
+
+**Still wrong, or not known:**
+
+- No person has played it with the waking turn. The computers rarely began before turn 20 anyway, so their games say little about it.
+- Late turns are no livelier between rivals than under the land ending (55%), and the armies that now stand near a rite did not change that.
+- The 60-game claim is from before the fresh players' fixes; since then only one 30-game row.
+- The Free Holds' hosts are easy for a strong guard: one player beat hosts of 7, 12 and 18 without losing a fighter. In the rows they broke 8 of 48.
+- The closing panel and the "begun" panels have no paintings of their own until you accept some.
