@@ -255,6 +255,21 @@ The rule makes for more fighting and quicker duels, and moves no win rate by mor
 
 After merging the play branch at c0535e8 (head bd96bc1), 8 games with hired commanders replayed the same as on 81cc24f in every recorded field but clock time, so these rows are carried over.
 
+## Generated lands with the sortie (new-game defaults, the same seeds both ways; the rows are not in the ledger)
+
+Garrison at home -> stepping out; wins as Crown / Clans / Candlewake. Small and large with the sortie ran on 81cc24f; medium is the earlier run ("The sortie").
+
+| Lands | Games a side | At home | Stepping out | Rival battles a game (mean) | Quiet late turns |
+|---|---|---|---|---|---|
+| small | 60 | 23 / 22 / 11 | 24 / 22 / 11 | 9.8 -> 11.4 | 57 -> 56% |
+| medium | 60 | 27 / 21 / 10 | 26 / 23 / 10 | 11.9 -> 12.9 | 53 -> 50% |
+| large | 24 | 11 / 7 / 5 | 14 / 7 / 3 | 14.3 -> 13.9 | 47 -> 51% |
+| all | 144 | 61 / 50 / 26 | 64 / 52 / 24 | 11.4 -> 12.5 (-0.4 to +2.4) | 53 -> 53% (-4 to +3) |
+
+On generated lands the sortie does no clear good or harm: the gain in battles is not outside luck and quiet turns do not move. One thing does: more capitals fall,
+0.91 -> 1.08 a game (+0.05 to +0.30). Large lands lean the wrong way (Candlewake 5 -> 3, quiet 47 -> 51%), but 24 games cannot tell. Off target either way:
+the Crown wins 44% and the Candlewake 17%. Only 24 large lands were played, not 60.
+
 ## Still open
 
 - **A Crown that gave its capital away** (one fresh player's duel, players lane, build 516476c, which does not have the sortie): it lost its ruler attacking neutrals on
