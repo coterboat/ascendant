@@ -144,8 +144,8 @@ const STEPS := {
 		{"id": "burn", "from": 2, "say": "{main} burns at {flame} now. {waiting} March on {next}, and bring {ruler}.",
 			"more": "A fort you own is a harbour: an army that waits there keeps its flame. Anywhere else, a quiet turn costs one.", "codex": "harbour", "after": ["seal"]},
 		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and its walls fall each turn, but a camp is no harbour: the flame dims. Bring {ruler}, who keeps it alight.",
-			"more": "Beside her the flame never burns below 1. Storm when the odds over the fort turn fair; until then, hold the siege and send more.", "codex": "harbour", "after": ["burn"]},
-		{"id": "win", "from": 3, "say": "The flame is high: press the Storm button over {enemy}, then End turn. Take {enemy} and you win.",
+			"more": "Beside her the flame never burns below 1. Storm when the odds over the fort turn fair; until then hold the siege and send more, or feed the flame on a Free Hold nearby.", "codex": "harbour", "after": ["burn"]},
+		{"id": "win", "from": 3, "say": "{main} burns at {flame} and the odds look fair: press the Storm button over {enemy}, then End turn. Take {enemy} and you win.",
 			"more": "A win raises the flame again, so a storm that succeeds leaves the host hotter than it was.", "codex": "storm", "after": ["siege"]},
 	],
 }
@@ -158,6 +158,7 @@ const IDLE := {
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
 	"spend": "You have {gold} gold. Recruit as many as you can use at {muster}, then End turn.",
+	"danger": "Your camp at {enemy} is too thin: if the garrison comes out to fight, you likely lose it. Send more men this turn, or march away.",
 	"spend_siege": "The walls of {enemy} stand at {walls} and fall each turn you camp. Meanwhile, recruit at {muster} with your {gold} gold.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"ruler_too": "The walls of {enemy} stand at {walls}. Your ruler fights too: march him to the camp and look at the odds again.",

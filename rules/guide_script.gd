@@ -23,6 +23,8 @@ const STORM_FROM := 0.75
 const SPEND_ORDERS := 3  # recruits ordered this turn before the card stops asking for more
 var _odds_key := ""
 var _storm_wins := 0.0
+var _camp_key := ""
+var _camp_wins := 1.0
 var _guard_seen := false  # the capital was going to stand empty: "guard" is done once somebody stays
 
 
@@ -121,6 +123,8 @@ func idle(facts: Dictionary) -> String:
 		return "empty"
 	if _nearest(facts) == 0 and _board(facts).find_province(enemy_capital(facts)).walls <= 0:
 		return "breach"
+	if camp_in_danger(facts):
+		return "danger"
 	var bought := _orders(facts).filter(func(o): return o is RecruitOrder).size()
 	if bought < SPEND_ORDERS and int(facts.get("turn", 1)) > 1 and not muster_place(facts).is_empty():
 		var crowd := unled_army(facts)
@@ -330,7 +334,7 @@ func idle_points(facts: Dictionary) -> Array:
 			return [["seal", "", "seal"]]
 		"ruler_too":
 			return points("ruler", facts)
-		"push", "camp":
+		"push", "camp", "danger":
 			return _march_points(facts, enemy_capital(facts), "enemy")
 	return []
 
@@ -427,6 +431,21 @@ func ready_to_storm(facts: Dictionary) -> bool:
 		_odds_key = key
 		_storm_wins = float(Forecast.storm_odds(facts.state, String(facts.fid), goal, _orders(facts)).get("win_rate", 0.0))
 	return _storm_wins >= STORM_FROM
+
+
+## Whether the camp at the enemy's capital, with those marching in this turn, would more likely lose than win if the garrison sallied out: the
+## odds its own card gives (Forecast.breach_odds). Worked out once for each turn's camp, as ready_to_storm.
+func camp_in_danger(facts: Dictionary) -> bool:
+	var goal := enemy_capital(facts)
+	var camp := _armies(facts).filter(func(a): return a.location == goal and not _marching_out(facts, a.id))
+	if camp.is_empty() or _board(facts).find_province(goal).walls <= 0:
+		return false
+	var coming := _orders(facts).filter(func(o): return o is MoveOrder and o.to == goal)
+	var key := "%d|%s|%s" % [int(facts.get("turn", 0)), ",".join(PackedStringArray(camp.map(func(a): return a.id))), ",".join(PackedStringArray(coming.map(func(o): return o.army_id)))]
+	if key != _camp_key:
+		_camp_key = key
+		_camp_wins = float(Forecast.breach_odds(facts.state, String(facts.fid), goal, _orders(facts)).get("win_rate", 1.0))
+	return _camp_wins < 0.5
 
 
 ## How many marches `from` is from `to`.

@@ -168,6 +168,15 @@ func test_the_siege_and_the_win_tick() -> void:
 	assert_eq(g.current(f), {}, "a storm the forecast calls a loss is not advised")
 	state.find_faction("kingdom").gold = 0
 	assert_true(["wait", "camp", "ruler_too"].has(g.idle(f)), "the card says to hold the siege")
+	var whole := {}
+	for id in ["kingdom-1", "kingdom-3"]:
+		whole[id] = state.find_army(id).units.duplicate()
+		state.find_army(id).units.resize(1)
+	f.turn = 7
+	assert_eq(g.idle(f), "danger", "a camp the garrison would beat is warned of")
+	for id in whole:
+		state.find_army(id).units.assign(whole[id])
+	f.turn = 6
 	state.find_province("fangridge").walls = 0
 	assert_eq(g.idle(f), "breach", "with the walls down the fight comes without an order")
 	state.find_province("fangridge").walls = 1
