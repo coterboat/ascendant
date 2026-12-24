@@ -255,7 +255,7 @@ Reaping harvest, the Ascension ending, a medium generated land. (This build has 
 | "Rough strength: 76" unchanged over half-empty bars | Clans | "76 when healed" |
 | "next turn 135" where the numbers give 136 | Clans | "(1 more for upkeep)" |
 | the battle's Why tab dark on dark; an empty strip on the card of an army with its march | Clans | the tab's own ink; no strip |
-| **one army: "Likely loss 1/24 if the Clans' ~3 come too"; a second joined it, and it read "likely win 24/24"; all 13 fell** | Candlewake | replayed from the save: with the neighbours the rounded count still won (20 of 24), so nothing was said; against what was there, 0 of 24. The neighbours are now tested at the most that was glimpsed too, and the card and the Plan lead with it |
+| **one army: "Likely loss 1/24 if the Clans' ~3 come too"; a second joined it, and it read "likely win 24/24"; all 13 fell** | Candlewake | replayed from the save: with the neighbours the rounded count still won (20 of 24), so nothing was said; against what was there, 0 of 24. The neighbours are now tested at the most that was glimpsed too, and the card and the Plan lead with it. Seen on that same turn: `r4_after_neighbours_card.jpg`, `r4_after_neighbours_plan.jpg` |
 | "the enemy broke and fled", read by the one who broke (`r4_candle_enemy_broke.jpg`) | Candlewake | the loser by name |
 | "a Noonmark you hold" of one not held | Candlewake | the ending lane had already changed it |
 | **"Engines going with them: 0 of 3" read as "the army marches without its rams"** (`r4_crown_engines_0_of_3.jpg`) | Crown, rounds 2, 3 and 4 | "3 engines march with this army. To split off or send: 0" |
