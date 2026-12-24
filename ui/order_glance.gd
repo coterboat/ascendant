@@ -56,6 +56,9 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is SiegeOrder and o.is_storm():  # players, round 1 (Clans, t13): "each with its forecast", and the order that won the game had none
 		var won: Dictionary = FortView.siege_forecast(c.view_state(), c.faction_id, String(o.province), list).get("storm_odds", {})
 		return "%s%s" % [label, " · %s" % Forecast.odds_tight(won) if bool(won.get("ok", false)) and won.has("label") else ""]
+	if o is SiegeOrder and o.is_sally():  # players, round 1 (Crown, t15): three lines that all read "Sally Crownkeep"
+		var out: Dictionary = FortView.siege_forecast(c.view_state(), c.faction_id, String(m.get("place", "")), list).get("sally_odds", {})
+		return "%s · %s%s" % [label, TurnReportText.army_name(c.view_state(), o.army_id, c.faction_id), " · %s" % Forecast.odds_tight(out) if bool(out.get("ok", false)) and out.has("label") else ""]
 	if o is ResearchOrder:
 		var fc := Forecast.research(c.state, c.faction_id, list)
 		var done := " · done turn %d" % int(fc.done_turn) if bool(fc.get("ok", false)) and int(fc.get("done_turn", 0)) > 0 else ""

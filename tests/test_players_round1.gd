@@ -336,3 +336,13 @@ func test_bring_the_others_never_stands_where_storm_now_does() -> void:
 	if bring != null:
 		assert_true(bring.get_index() > 0, "the first spot of the slot is kept for Storm now")
 	map.free()
+
+
+## A lit factor's words, unwrapped, pushed the battle's Why panel off the right edge of the screen.
+func test_a_lit_factor_never_widens_the_why_panel() -> void:
+	var panel := BattleWhyPanel.new()
+	_root().add_child(panel)
+	var before := panel.get_combined_minimum_size().x
+	panel._fill_chips([{"text": "Iron Discipline: it decided a morale check this round", "lit": true, "title": "Iron Discipline", "tip": "", "codex": "morale"}])
+	assert_eq(panel.get_combined_minimum_size().x, before)
+	panel.free()

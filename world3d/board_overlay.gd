@@ -2137,6 +2137,9 @@ func _process(_delta: float) -> void:
 	for tok in _order_marks:
 		if (tok as Control).visible:
 			_taken.append(Rect2((tok as Control).position, (tok as Control).size))
+	for pid in _storm_toggles:  # the Watch markers stood over a storm's odds (players, round 1, t18)
+		if (_storm_toggles[pid] as Control).visible:
+			_taken.append(Rect2((_storm_toggles[pid] as Control).position, (_storm_toggles[pid] as Control).size))
 	if _playing:
 		_play_label.text = _play_text()
 		_update_caption()

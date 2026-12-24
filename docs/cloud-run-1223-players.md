@@ -17,8 +17,23 @@ Questions only you can answer. Each has the player's words and a picture (all in
    (a free province a turn). "Already feels lost." Picture: `r1_candle_t4_eight_to_two.jpg`. Is that pace what Normal should be for a first game?
 3. **The computer sat in its capital from the middle of the game.** The Clans' player won on turn 13 and called it "half earned, because the
    enemy never attacked me". (The computer-player lane is on this tonight.) Picture: `r1_clans_end.jpg`.
-4. **Pictures that are missing**: the Tallow Stag shows "Ta" in a box (`r1_tallow_stag_placeholder.jpg`), and the three hired commanders of a
+4. **Moving fighters between two armies is work.** "Source and target rarely fit on screen together, and the Armies list ignores drops. I gave
+   up." Picture: `r1_moving_fighters.jpg`. My suggestion: let the Armies panel take a drop. It is a new way in, so I have not built it.
+5. **A second destination for an army that has its march is refused, not swapped.** "Refused instead of replacing it." Should a new march
+   replace the old one?
+6. **Pictures that are missing**: the Tallow Stag shows "Ta" in a box (`r1_tallow_stag_placeholder.jpg`), and the three hired commanders of a
    faction share one face (`r1_three_commanders_one_picture.jpg`).
+
+## Does a lost battle in the first three turns decide the game? (counted for the director)
+
+| round | game | a battle lost on turns 1 to 3 | the game |
+|---|---|---|---|
+| 1 | Candlewake | turn 1, whole army and ruler, at "likely win 23/24" | lost on turn 7 |
+| 1 | Clans | none | won on turn 13 |
+| 1 | Crown | none in the player's notes | won on turn 18 |
+
+One lost battle in three games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+whole army"), on the card and in the Plan.
 
 ## How it is run
 
@@ -39,7 +54,7 @@ players are agents reading still pictures: they judge words, layout, rules and r
 |---|---|---|
 | the Candlewake | lost on turn 7, its capital stormed | "Mechanically yes. Strategically: I'm 3 provinces to 10, no idea how to come back." Best moment: taking Westwatch without a loss and a Wickwarden rising from the dead. |
 | the Clans | won on turn 13, stormed Crownkeep | "Half earned: the enemy never attacked me." Best moment: adding armies and seeing the storm go from 1 of 24 to 24 of 24. |
-| the Crown | (still playing when this was written) | |
+| the Crown | won on turn 18, stormed Fangridge | "Clear and earned." Best moment: besieged on turn 15, told the odds of holding and of sallying, it sallied and destroyed all 40 for 12 of its own; "Iron Discipline held the line past its breaking point: my sacrifice won the battle. Superb." |
 
 **What they praised, all of them:** the hover forecast, "Why did that happen", the Plan, the Oath comparison, the war horn's warning.
 
@@ -68,6 +83,12 @@ passed there, the Codex list's ink, was rewritten.)
 | commanders' buttons lit without the gold; nothing said how many units each leads | all three | greyed with the sum; "leads 4" on the button; a warning when recruits overload a leader |
 | plates over the wrong province | Crown, Clans | a line ties a plate that had to move to its army |
 | eleven lines of "You hadn't seen this army of the Free Holds" at the end | Candlewake, Clans | neutral garrisons are left out |
+| "Storm now" stood exactly where "Bring the other army" had been on every other turn; the usual click ordered a storm at 0 of 24 | Crown, Clans | that spot is kept empty when there is no storm to order |
+| the battle's "Why" panel ran off the screen, its numbers cut | Crown | it keeps its width (the cause was found by replaying that player's battle from the save) |
+| the battle's title plate covered the enemy's bar | Crown | shorter words where the long ones don't fit (not looked at on screen yet) |
+| the Plan had no forecast for a storm or a sally | Clans, Crown | both have their odds, and a sally names its army |
+| the end screen said "You hadn't seen" to the computer | Crown | the player's own battles only |
+| the siege warning was one block of 90 words | Crown | five lines |
 
 **Left as they are, with why:** the final storm is not shown before the result screen (the ending lane has that screen tonight); "lost 17" beside "dealt
 25" in a battle (hit points lost against damage dealt, both true); the tray's eight crosses to take back "Max 8" (one order each, by design).

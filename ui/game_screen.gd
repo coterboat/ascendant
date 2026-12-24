@@ -1974,7 +1974,8 @@ static func replay_missed(game_record: Dictionary, up_to: int = 0) -> Array:
 				s.queue_order(o)
 			s.end_turn()
 		out.append_array(FogView.missed_of_turn(s))
-	return out
+	var computers: Dictionary = game_record.get("ai", {})  # the replay seats nobody at the computer: its rows go here
+	return out.filter(func(m): return not computers.has(String(m.faction)))
 
 
 ## The victory screen over the final map.

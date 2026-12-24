@@ -532,6 +532,8 @@ static func missed_odds(event: Dictionary, viewer: String, before: GameState, si
 static func missed_of_turn(session: GameSession) -> Array:
 	var out := []
 	for fid in session.players():
+		if session.is_computer(String(fid)):
+			continue  # "Turn 3, Thornmane Clans: You hadn't seen ...": the end screen said "you" to the computer (players, round 1)
 		var report := session.turn_report_for(String(fid))
 		if not bool(report.get("fog", false)):
 			continue
