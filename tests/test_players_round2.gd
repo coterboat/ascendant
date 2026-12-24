@@ -411,3 +411,16 @@ func test_the_map_fits_the_room_again_once_the_pointer_is_quiet() -> void:
 	b._watch_refit(Board3D.REFIT_AFTER)
 	assert_true(b.goal != narrow, "then it uses the room")
 	map.free()
+
+
+## Players, round 3 (Clans): "disabled buttons dark on dark, unreadable".
+func test_the_clans_greyed_words_are_readable_on_hide() -> void:
+	var ink := SkinData.ink(CLANS, "tile", UiPalette.TEXT_DISABLED)
+	assert_true(SkinData.contrast(ink, SkinData.face(CLANS, "tile").worst) >= 4.5, "%.1f" % SkinData.contrast(ink, SkinData.face(CLANS, "tile").worst))
+
+
+## Two at one computer, fog on: the Clans saw the Crown's coming vassal, and on the wrong province.
+func test_a_rivals_vassal_is_not_forecast_in_fog() -> void:
+	var s := GameState.create(5, [CROWN, CLANS], {"rulers": true, "fog": true}, {CROWN: {"ruler": "aurel_king", "mandates": [RulerRules.SWORN_VASSALS]}})
+	assert_eq(OrdersController.new(FogRules.view_state(s, CLANS), CLANS).vassal_forecasts().size(), 0, "a rival's plans are the rival's")
+	assert_eq(OrdersController.new(FogRules.view_state(s, CROWN), CROWN).vassal_forecasts().size(), 1, "your own is yours")

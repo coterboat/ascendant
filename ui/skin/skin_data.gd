@@ -73,7 +73,7 @@ const LOOKS := {
 		"tile": {"ground": Color("#2C1E12"), "light": false, "worst": Color("#3B2A1A"), "texture": "beasts/panel.webp", "accent": Color("#EADBB8")},
 		"raised": {"ground": Color("#DCCDA9"), "light": true, "worst": Color("#BFAE87"), "texture": "beasts/raised.webp", "accent": Color("#A02A1C"), "quiet": true},
 		"border": Color("#8A6A45"),
-		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"),
+		"ink": [Color("#24160C"), Color("#4A3826"), Color("#5F5038")], "gold_ink": Color("#5F3300"), "dim": Color("#A39270"),
 		"frame": "beasts/frame.png", "trim": "beasts/trim.png", "edge": "beasts/edge.png", "crest": "beasts/crest.png",
 		"knot": "beasts/knot.png", "seal": "beasts/seal.png", "font": "beasts/display.ttf", "click": "ui_click_beasts", "cursor": "beasts/cursor.png", "motion": "ember", "motion_colour": Color("#FF7A2A"),
 	},
@@ -239,6 +239,9 @@ static func paint_edge(faction_id: String, c: Color, kind: String = "tile") -> C
 static func ink(faction_id: String, kind: String, c: Color) -> Color:
 	var f := face(faction_id, kind)
 	if f.is_empty() or not bool(f.light):
+		# Players, round 3 (Clans, t1): "disabled buttons dark on dark, unreadable": the game's violet grey sinks into brown hide
+		if look(faction_id).has("dim") and c.is_equal_approx(UiPalette.TEXT_DISABLED):
+			return look(faction_id).dim
 		return c
 	var inks: Array = look(faction_id).get("tag_ink" if kind == "tag" else "ink", look(faction_id).ink)
 	var out: Color

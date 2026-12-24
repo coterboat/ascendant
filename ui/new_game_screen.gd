@@ -1660,7 +1660,7 @@ func _build() -> void:
 	_build_magic_row(grid)
 	_build_fog_row(grid)
 	_build_independents_row(grid)
-	rulers_label = _label("RulersLabel", "Each player picks a ruler and mandates on the next screen, in secret. Builds are public once the game starts.", 16, UiPalette.TEXT_SECONDARY)
+	rulers_label = _label("RulersLabel", "Each player picks a ruler and mandates on the next screen, in secret.", 16, UiPalette.TEXT_SECONDARY)
 	rulers_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tooltip(rulers_label, CodexLink.with_link(TooltipText.plain(String(RulesCodex.entry("build").get("title", "")), RulesCodex.text("build")), "build"))
 	rulers_label.visible = false

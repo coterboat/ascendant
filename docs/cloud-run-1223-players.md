@@ -38,11 +38,12 @@ Questions only you can answer. Each has the player's words and a picture (all in
 | 1 | Candlewake | turn 1, whole army and ruler, at "likely win 23/24" | lost on turn 7 |
 | 1 | Clans | none | won on turn 13 |
 | 1 | Crown | none in the player's notes | won on turn 18 |
+| 3 | Candlewake | none | won on turn 8 |
 | 2 | Crown | none | won on turn 29 |
 | 2 | Clans | none | won on turn 19 |
 | 2 | Candlewake | none (the battle that decided it was on turn 9) | out on turn 18 |
 
-So far one early lost battle in six finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
+So far one early lost battle in seven finished games, and that game was lost. A likely win now says how often it is lost and what is staked ("lose (1 in 5): the
 whole army"), on the card and in the Plan.
 
 ## How it is run
@@ -157,7 +158,11 @@ passed there, the Codex list's ink, was rewritten.)
 ### Round 3: hotseat for two, and the Large interface (125%), on 516476c6
 
 Three games: the Crown and the Clans at one computer; the Clans and the Candlewake at one computer, at 125%; the Candlewake against the computer,
-at 125%. (Still being played; how they ended goes here.)
+at 125%. (The two shared games are still being played.)
+
+| player | ended | in their own words |
+|---|---|---|
+| the Candlewake, 125% | won on turn 8, took an empty Crownkeep | "Clear, but half earned": the Crown's ruler had died fighting neutrals on turn 5, and its last army marched out and lost on the border. Best moment: "The Ever-Regent is slain", then the rush. Would not release it with: panels and hovers over what you are using at 125%; the recruit list; "a Normal computer that loses its ruler to neutrals, then leaves its walls and loses its capital by turn 8". |
 
 **Faults fixed so far** (tests in `tests/test_players_round2.gd` and `tests/test_screens_fit.gd`)
 
@@ -166,9 +171,20 @@ at 125%. (Still being played; how they ended goes here.)
 | **with every power spent, "Lock in build" stood off the window: "Would have been stuck"** (`r3_clans_no_lock_in.jpg`) | Clans, 125% | the long lines wrap; a live check at 1280 x 720 for all three factions, which fails for all three on the older build |
 | the first-game guide lay over the capital's card | Candlewake, Clans, 125% | the guide steps aside until the notice above is closed |
 | the map stayed tiny after the Chronicle or a battle closed | Candlewake | it glides back to the room it has, once no button was pressed for a moment |
+| the storm banner lay over the card's "Cancel order" (`r3_candle_storm_banner_over_card.jpg`) | Candlewake | a fort under the card has no banner; the card has the tick |
+| a click to march opened a battle: "Watch" stood on the province | Candlewake | while a march waits for its province the marker is part of the ground |
+| "This army can't reach it this turn", of an army with its march ordered | Candlewake | "This army has its march already" |
+| "Playing out Turn 7" over "Turn 8 plays out"; "5uler" | Candlewake | one number; the labels stand under each other |
+| "the hills was worth" | Candlewake | "were" |
+| a red flag for the Crown's coming vassal on the Clans' screen, and on the wrong province | Crown and Clans at one computer | in fog a rival's vassal is not forecast |
+| greyed words unreadable on brown | Clans | lighter |
 | "Ending: land", and a hover that explains only the Ascension | Crown, Candlewake | both are explained |
 | "the Long Vigil (at Crownkeep)" | Candlewake | the capital's own name |
 
 **The director's four, from round 2:** a storm with a relief army in reach leads with the risk ("risky: 24/24 alone, likely loss if the Clans'
 army (~14) comes") and the danger line gives the same verdict; End turn asks once before a turn with no orders ("Don't ask again"); at most two
 announcements at a turn's start, the rest in the Chronicle; the notice waits for them.
+
+**Could not be made to happen:** "wrong units because the recruit list moves as gold changes" (three players in two rounds). Buying was measured in
+a live window for all three factions, at both sizes, hiring first and units first: no row moves. Their scrolling may have come in late on this
+slow machine.

@@ -1646,7 +1646,8 @@ func march_tip(pid: String) -> String:
 		return ""
 	var place: String = overlay.province_tooltip(pid).split("\n\n")[0]
 	var can := bool(map.orders.move_forecast(mover.id, pid).get("ok", false)) if map.orders != null else false
-	return "%s\n%s" % [place, "Click to march here (its forecast is in the army's card)." if can else "This army can't reach it this turn."]
+	return "%s\n%s" % [place, "Click to march here (its forecast is in the army's card)." if can \
+		else "This army has its march already." if map.orders != null and not map.orders.march_target(mover.id).is_empty() else "This army can't reach it this turn."]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

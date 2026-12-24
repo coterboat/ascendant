@@ -266,6 +266,15 @@ func open(key: String = "") -> void:
 		_search.grab_focus()
 
 
+## Another player sits down: the search and the page the last one left are theirs. Players, round 3 (the Crown and the Clans at one computer, t4):
+## "it opens on "Storm" typed by the Crown on the previous seat. So the Clans know a storm is planned."
+func forget() -> void:
+	_bind()
+	filter("")
+	if not _shown_keys.is_empty():
+		show_entry(String(_shown_keys[0]))
+
+
 ## Hides the panel and emits `closed` so the host can free it or restore focus.
 func close() -> void:
 	_bind()

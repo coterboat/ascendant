@@ -926,11 +926,40 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 			out.append(d)
 		else:
 			siege[0]["text"] = "%s %s" % [String(siege[0].text), String(d.text)]
+	out.append_array(capital_left_needs(state, viewer, orders))
 	out.append_array(fort_ready_needs(state, viewer, orders))
 	for t in ThreatWatch.threats(state, viewer):  # newcomer round 16: two or three turns away, before it is a danger
 		out.append({"key": "threat.%s" % String(t.rival), "kind": "threat", "text": String(t.text), "province": String(t.province),
 			"codex": ThreatWatch.CODEX, "variant": "threat", "headline": String(t.title)})
 	return out
+
+
+## Your orders march every army out of your capital while a rival army you can see stands next to it (or at its walls). Players, round 3 (the
+## Clans, t8): everything sallied out, "likely win" in the Plan, and it "did not mention that my capital, losing it loses the game, would stand
+## empty with rival armies next door".
+static func capital_left_needs(state: GameState, viewer: String, orders: Array) -> Array:
+	var f := state.find_faction(viewer)
+	var cap := state.find_province(f.capital) if f != null else null
+	if cap == null or cap.owner != viewer:
+		return []
+	var gone := {}
+	for o in orders:
+		if o is MoveOrder and o.to != cap.id:
+			gone[o.army_id] = true
+		elif o is MoveOrder or o is RecruitOrder and String(o.at) in ["", cap.id]:
+			return []  # someone comes, or is raised there
+		elif o is SiegeOrder and o.is_sally():
+			gone[o.army_id] = true
+	var home := state.armies.filter(func(a): return a.owner == viewer and a.location == cap.id)
+	if home.is_empty() or not home.all(func(a): return gone.has(a.id)):
+		return []
+	var near := state.armies.filter(func(a): return a.owner != viewer and a.owner != IndependentData.FACTION_ID \
+		and (a.location == cap.id or cap.neighbors.has(a.location)) and String(a.seen.get("level", "")) != FogData.MEMORY)
+	if near.is_empty():
+		return []
+	return [{"key": "capital_left", "kind": "danger", "province": cap.id, "codex": "victory", "variant": "danger",
+		"text": "Your orders leave no army in %s, with %s next to it. %s" % [cap.name, Forecast.arrivals_short(state, near), Forecast.capital_stake_text(state, viewer)],
+		"headline": "%s stands empty" % cap.name}]
 
 
 ## Playtest note 9 (12-22: "it's not immediately obvious that you can't start recruiting upon capturing a fort"): the other end of that

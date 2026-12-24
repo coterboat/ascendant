@@ -363,8 +363,8 @@ func _show_start_cover() -> void:
 	var f := _model.find_faction(String(players[0])) if not players.is_empty() else null
 	cover_turn.text = "Builds locked in"
 	cover_title.text = "Pass to %s" % (f.faction_name if f else "player 1")
-	cover_body.text = "Every build is locked in. Pass the computer to player 1, who plays the %s and gives the first orders. From the first turn both builds are public: hover a ruler's army to see its build." % (
-		f.faction_name if f else "first faction")
+	cover_body.text = "Every build is locked in. Pass the computer to player 1, who plays the %s and gives the first orders. %s" % [f.faction_name if f else "first faction",
+		"In the fog, a rival's mandates show as you meet them." if _model.fog else "From the first turn both builds are public: hover a ruler's army to see its build."]
 	ready_button.text = "Start the game"
 	ready_button.tooltip_text = "Press when player 1 has the computer. The game starts with player 1's orders for turn 1."
 	_show_cover()

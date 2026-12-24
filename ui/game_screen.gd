@@ -135,7 +135,7 @@ const OVER_BATTLE_Z := BattleHost.OVER_Z
 ## MVP-3 (#177): how dark the turn report's backdrop is (it was 0.45, which left the card's text half readable).
 const REPORT_DIM := 0.82
 ## The Ruler button's help (without fog).
-const RULER_HELP := "Your ruler and the enemy ruler, every number explained, with the mandates each side has and how succession works. Builds are public. Your living ruler can sacrifice power for a new mandate here."
+const RULER_HELP := "Your ruler and the enemy ruler, every number explained, with the mandates each side has and how succession works. In the fog, a rival's are the ones you have seen. Your living ruler can sacrifice power for a new mandate here."
 
 var session: GameSession = null
 var computer: AISeat = null  # plays the computer seats of `session`
@@ -1394,6 +1394,7 @@ func _show_handoff() -> void:
 ## now, and the board's kept frame is cleared, so the first frame the next player sees is theirs.
 func _rebuild_under_cover() -> void:
 	_close_overlays()
+	codex.forget()
 	_show_current_player(false)
 	var cleared := _clear_kept_frame()
 	handoff_log.append({"seat": session.current_seat(), "faction": session.current_player(), "covered": handoff.visible,
@@ -2130,7 +2131,7 @@ func _update_hud() -> void:
 			if FogView.active(map.state) else TooltipText.plain("Ruler", RULER_HELP)
 	if session == null or map.state == null or session.phase() == GameSession.Phase.INVALID:
 		return
-	map.turn_label.text = "Turn %d" % (session.turn_number() - (1 if map.told != null else 0))  # while the last turn plays out, it is still that turn
+	map.turn_label.text = "Turn %d" % (session.turn_number() - (1 if map.told != null and not session.is_over() else 0))  # while the last turn plays out, it is still that turn
 	map.turn_label.tooltip_text = _turn_tooltip()
 	CodexLink.attach(map.turn_label, TooltipText.codex_for("turn"), open_codex)
 	# The tray's one line of "what to do now" (two lines at most); the tooltip says the rest. The ? panel has all of it.
@@ -3153,6 +3154,8 @@ func note_playback(skipped: bool) -> bool:
 		_skip_streak = 0
 		return false
 	_skip_streak += 1
+	if session != null and session.players().filter(func(fid): return not session.is_computer(String(fid))).size() > 1:
+		return false  # one person's "Skip them" took the other's playback away too, unasked (players, round 3, two at one computer)
 	if guide_hud.guided() or _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
 	if turn_notice_up():
@@ -3170,7 +3173,7 @@ func note_playback(skipped: bool) -> bool:
 ## The realm plaque and the Magic chip wait for the playback, like the report and the notices do (MapScreen.set_told).
 func _tell_as_it_plays(before: GameState) -> void:
 	map.set_told(before)
-	map.turn_label.text = "Turn %d" % (session.turn_number() - 1)
+	map.turn_label.text = "Turn %d" % (session.turn_number() - (0 if session.is_over() else 1))
 	if research_hud == null:
 		return
 	research_hud.refresh()

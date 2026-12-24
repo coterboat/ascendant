@@ -525,7 +525,7 @@ static func _worth_phrase(battle_log: Dictionary, id: String, si: int, worth: in
 		return _spell_phrase(battle_log, id, si, worth, n)
 	match id:
 		"terrain":
-			return "the %s was worth about %d damage to the defending %s" % [String(battle_log.terrain), worth, side]
+			return "the %s %s worth about %d damage to the defending %s" % [String(battle_log.terrain), "were" if String(battle_log.terrain).ends_with("s") else "was", worth, side]
 		"fort":
 			return "the fort was worth about %d damage to the defending %s" % [worth, side]
 		AutoBattleResolver.WALLS:  # M3c

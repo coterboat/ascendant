@@ -407,7 +407,9 @@ func _place_storm_toggles(taken: Array) -> void:
 		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
 		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
 			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
-		b.visible = at.x > -9000.0
+		# a fort under the card or off the board has no banner: it lay over the card's Cancel order (players, round 3, Candlewake t8), and the
+		# card has the storm's own tick
+		b.visible = at.x > free.position.x and at.x < free.end.x and at.y > free.position.y - 40.0 and at.y < free.end.y + 40.0 if free.has_area() else at.x > -9000.0
 		b.position = spot.position.round()
 		taken.append(Rect2(b.position, b.size))
 
@@ -2815,7 +2817,7 @@ func _draw() -> void:
 
 ## Peaks along every ridge, as on a paper map: the two provinces touch there and no army crosses. Players, round 2 (Clans, t8 and t10):
 ## "Fallowweald touches Saltscar on the map along a long border", and the march was refused; the raised rock alone did not say it.
-const RIDGE_ZOOM := 0.35  # the board zoom (0 the whole map, 1 closest) up to which they are drawn
+const RIDGE_ZOOM := 0.1  # the board zoom (0 the whole map, 1 closest) up to which they are drawn
 
 
 func _draw_ridges() -> void:
@@ -3165,6 +3167,7 @@ func _draw_play_marches() -> void:
 	var map: Control = board.map
 	var seats: Array = map.seat_order()
 	var me := String(map.viewing_faction_id)
+	var said: Array = []
 	for a in play_march_arrows():
 		var pts: PackedVector2Array = a.points
 		if pts.size() < 2:
@@ -3185,6 +3188,9 @@ func _draw_play_marches() -> void:
 		if not words.is_empty() and String(a.owner) != me:
 			var font := get_theme_default_font()
 			var at: Vector2 = pts[0] + (side * 16.0 if not bool(a.get("arrival", false)) else Vector2(10, 4))
+			while said.any(func(q): return absf(q.x - at.x) < 60.0 and absf(q.y - at.y) < 17.0):
+				at.y += 18.0  # two armies leaving together: "5" and "Ruler" printed one over the other as "5uler" (players, round 3)
+			said.append(at)
 			draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, ARROW_HALO)
 			draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.lightened(0.3))
 

@@ -40,6 +40,8 @@ func _init(p_game: GameScreen) -> void:
 	game.chronicle_hud.column.visibility_changed.connect(_column_changed)
 	game.chronicle_hud.column.plan_tab.pressed.connect(_column_changed)
 	game.chronicle_hud.column.read_tab.pressed.connect(_column_changed)
+	# however the tab was changed: at a turn's start the seal still said "Seal in the Plan" over the news (players, round 3, Candlewake t5)
+	game.chronicle_hud.column.plan_holder.visibility_changed.connect(_column_changed)
 
 
 func _settings() -> ChronicleSettings:

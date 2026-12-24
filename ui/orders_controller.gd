@@ -959,6 +959,10 @@ func vassal_forecasts() -> Array:
 			fids.append(f.id)
 	fids.sort()
 	for fid in fids:
+		# Players, round 3 (two at one computer): the Clans saw a red flag for the Crown's vassal, on the wrong province at that, for it counts the
+		# rival's armies where they stand now. In a game with fog a rival's plans are the rival's; without fog it is the board's own forecast.
+		if fid != faction_id and Forecast.is_fog_view(view):
+			continue
 		var v := Forecast.vassal(view, fid, orders(), faction_id)
 		v["faction"] = fid
 		out.append(v)

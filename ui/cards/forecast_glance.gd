@@ -30,6 +30,7 @@ var _lines_box: VBoxContainer
 
 
 func _init() -> void:
+	set_meta(FactionSkin.NO_CREST_META, true)  # its flame stood on "March: pick a province", the line above (players, round 3)
 	name = "HoverPreview"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

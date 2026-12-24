@@ -107,10 +107,8 @@ func _add_repeat_button(at: String) -> void:
 	if rows.is_empty():
 		return
 	var f: Faction = state.find_faction(viewing_faction_id)
-	var names := {}
+	var names := unit_names(state, f)
 	var gold := 0
-	for ut in f.unit_types + OfficerRules.kinds(f):  # the commanders too: it read "1 lord_marshal"
-		names[ut.id] = ut.name
 	for r in rows:
 		gold += int(r.n) * orders.recruit_cost(String(r.unit_type))
 	var b := Button.new()
@@ -625,3 +623,15 @@ var hire_refused := false
 static func hire_line(ut: UnitType) -> String:
 	var short := OfficerRules.trait_short(ut.trait_id)
 	return "Leads %d units · +%d morale while it stands · %s%s" % [int(OfficerData.COMMAND.get(ut.id, OfficerData.COMMAND_OTHER)), AutoBattleResolver.COMMANDER_MORALE, ut.trait_id, ": %s" % short if not short.is_empty() else ""]
+
+
+## {unit id: its name} of everything `f` can order: its units, the commanders ("1 lord_marshal") and, with sieges, its engine ("1 siege_ram",
+## players, round 3).
+static func unit_names(p_state: GameState, f: Faction) -> Dictionary:
+	var names := {}
+	for ut in f.unit_types + OfficerRules.kinds(f):
+		names[ut.id] = ut.name
+	if p_state.sieges:
+		var engine := SiegeRules.engine_type(f.id)
+		names[engine.id] = engine.name
+	return names

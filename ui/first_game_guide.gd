@@ -85,7 +85,7 @@ const SHORT_NAMES := {"sieges": "Forts"}
 ## one line) and the codex entry the name opens. The flags are on the game's state (systems_on).
 const SYSTEMS := [
 	{"id": "rulers", "name": "Rulers", "rest": "turn power into mandates", "entry": "ruler",
-		"tip": "Every faction is led by a ruler. The power it keeps makes it strong in person; the power it spends buys mandates for the whole nation. Builds are public, and the Ruler button in the system row explains every number."},
+		"tip": "Every faction is led by a ruler. The power it keeps makes it strong in person; the power it spends buys mandates for the whole nation. The Ruler button in the system row explains every number."},
 	{"id": "paths", "name": "Paths", "rest": "research upgrades that lock in", "entry": "path",
 		"tip": "Your faction researches a path with research points from its land. Most nodes are ordinary upgrades; a few forks lock you in for the rest of the game."},
 	{"id": "sieges", "name": "Forts and sieges", "rest": "recruit at any fort", "entry": "fort_levels",

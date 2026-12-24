@@ -99,11 +99,49 @@ func _run() -> void:
 	await _seal_stays()
 	await _recruit_rows_stay()
 	await _menu_off_the_board()
+	await _hiring_keeps_the_row()
 	var failed := results.filter(func(r): return String(r).begins_with("FAIL"))
 	print("POINTER_PROBE ", "OK" if failed.is_empty() else "FAILED %d" % failed.size())
 	game.queue_free()
 	await process_frame
 	quit()
+
+
+## Players, rounds 2 and 3 (three of six): "Clicked wrong units because the list moves as gold changes". It could not be made to
+## happen (every faction, both sizes, hiring first or units first; their wheel turns may have come in late on a slow machine). This keeps it so.
+func _hiring_keeps_the_row() -> void:
+	game.queue_free()
+	await process_frame
+	game = load("res://ui/game_screen.tscn").instantiate()
+	game.autosave_enabled = false
+	game.save_store = SaveStore.new(SCRATCH.path_join("saves"))
+	var config := {"players": ["kingdom", "beasts"], "seed": 777, "ai": {"beasts": "normal"}}
+	config.merge(NewGameScreen.default_systems())
+	config["officers"] = true
+	game.start_game(config)
+	root.add_child(game)
+	if game.handoff.visible:
+		game.handoff.ready_button.pressed.emit()
+	await _frames(8)
+	var map := game.map
+	map.select_province(String(map.state.find_faction("kingdom").capital))
+	await _frames(4)
+	map.cards.open_section("recruit")
+	await _frames(8)
+	for unit in ["Recruit_spearmen", "Hire_banneret"]:
+		var b := map.cards.details.find_child(unit, true, false) as Button
+		_check(b != null and not b.disabled, "%s can be bought" % unit)
+		if b == null or b.disabled:
+			continue
+		map.cards.scroll.ensure_control_visible(b)
+		await _frames(4)
+		var y := b.global_position.y
+		var n := game.session.current_orders().size()
+		await _click(_centre(b))
+		await _frames(8)
+		_check(game.session.current_orders().size() > n, "%s was bought" % unit)
+		var now := map.cards.details.find_child(unit, true, false) as Button
+		_check(now != null and absf(now.global_position.y - y) < 1.5, "%s stays under the pointer: %s, was %s" % [unit, now.global_position.y if now != null else -1.0, y])
 
 
 ## Turns 13 and 16: a pick made the panel taller than the window, PanelFit shrank it and Close moved.

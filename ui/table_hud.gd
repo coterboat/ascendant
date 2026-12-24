@@ -171,7 +171,8 @@ var menu_slid_mouse := Vector2.INF  ## where the pointer was when it slid: until
 func menu_slid_under() -> bool:
 	# players, round 2 (Crown, "caught me three times"): on a slow screen the second click comes later than that, with the pointer where it was
 	var still: bool = is_inside_tree() and menu_slid_mouse.is_finite() and menu_slid_mouse.distance_to(get_viewport().get_mouse_position()) < 5.0
-	return still or Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
+	var since := Time.get_ticks_msec() - menu_slid_at
+	return (still and since < 4 * MENU_SLIDE_GUARD_MS) or Time.get_ticks_msec() - menu_slid_at < MENU_SLIDE_GUARD_MS
 
 
 ## Puts `button` in the system row at the place SYSTEM_ORDER gives `id`. A second button for the same id replaces the first.
