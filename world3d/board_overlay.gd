@@ -225,11 +225,12 @@ func refresh() -> void:
 ## same spot says so in a few words (the rules' reason is its hover). Its second line is the glance: who storms, the odds and the
 ## walls; the odds are worked out while the player rests (work_one_storm, the quick-odds pace), never on the click.
 const STORM_ON := "Storming at end of turn"
-const STORM_OFF := "Storm at end of turn"
+const STORM_OFF := "Storm this turn instead?"  # 12-24: it read "Storm at end of turn", and three fresh players took the offer for an order given
 const STORM_NO := "No storm this turn"
 var _storm_toggles := {}  ## province id -> Button
 var _storm_sig := ""
 var _storm_jobs: Array = []  ## province ids whose toggle still waits for its odds
+var _storm_relief := {}  ## the same key -> "likely loss if the Clans' army (~10) comes", "" where their relief changes nothing
 var _storm_odds := {}  ## "province|orders" -> the odds words, kept for the turn
 
 
@@ -349,7 +350,8 @@ func _fill_storm_toggle(pid: String) -> void:
 		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
 	else:
 		var glance := " · ".join([who, odds, walls].filter(func(x): return not String(x).is_empty()))
-		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance]
+		var relief := String(_storm_relief.get(_storm_key(pid), ""))
+		b.text = "%s\n%s" % [STORM_ON if on else STORM_OFF, glance] + ("" if relief.is_empty() else "\n" + RulerRules._cap(relief))
 		var what := "On: %s storm %s's walls when the turn ends. Click to wait instead." % [who, p.name] if on \
 			else "Off: your armies besiege %s and its walls drop each turn. Click, and %s storm it when this turn ends." % [p.name, who]
 		b.tooltip_text = TooltipText.plain("%s: %s" % [STORM_ON if on else STORM_OFF, p.name],
@@ -370,6 +372,7 @@ func work_one_storm() -> bool:
 	var fc: Dictionary = FortView.siege_forecast(map.board_state(), String(map.viewing_faction_id), pid, map.orders.orders())
 	var odds: Dictionary = fc.get("storm_odds", {})
 	_storm_odds[_storm_key(pid)] = Forecast.odds_tight(odds) if bool(odds.get("ok", false)) and odds.has("label") else ""
+	_storm_relief[_storm_key(pid)] = String(fc.get("relief_short", ""))
 	_fill_storm_toggle(pid)
 	_dirty = true
 	return true
@@ -399,13 +402,30 @@ func _place_storm_toggles(taken: Array) -> void:
 		var want := Rect2(at - Vector2(b.size.x * 0.5, b.size.y + 46.0), b.size)
 		var spot := _clear_spot(want, taken)
 		if not spot.has_area():
-			spot = want
+			spot = least_covered(want, taken)
 		var free: Rect2 = board.map.hud.framing_area() if board.map.get("hud") != null and board.map.hud.has_layout() else Rect2(Vector2.ZERO, size)
 		if at.x > free.position.x and at.x < free.end.x:  # players, round 1 (t11): it slid under the army's card, its first words gone
 			spot.position.x = clampf(spot.position.x, free.position.x + 4.0, maxf(free.position.x + 4.0, free.end.x - spot.size.x - 4.0))
 		b.visible = at.x > -9000.0
 		b.position = spot.position.round()
 		taken.append(Rect2(b.position, b.size))
+
+
+## Where a plate covers the least of what is placed, when nowhere near `want` is clear: over or under it, a little to either side. Players,
+## round 2 (Candlewake, t8 and t9): the storm's banner lay over the names and armies round the fort for as long as the siege lasted.
+static func least_covered(want: Rect2, taken: Array) -> Rect2:
+	var best := want
+	var least := INF
+	for dy in [0.0, -30.0, 30.0, -60.0, -90.0, -120.0, 110.0, 140.0]:
+		for dx in [0.0, -60.0, 60.0, -120.0, 120.0, -180.0, 180.0]:
+			var r := Rect2(want.position + Vector2(dx, dy), want.size)
+			var cost := Vector2(dx, dy).length() * 4.0  # a near spot is worth a little cover: it must still read as its fort's
+			for o: Rect2 in taken:
+				cost += o.intersection(r).get_area()
+			if cost < least:
+				least = cost
+				best = r
+	return best
 
 
 ## UX-4 (design/UX_WAR_TABLE.md §3.4): the numbered marks of the viewer's own queued orders, replacing the dashed plate that was over each
@@ -812,7 +832,7 @@ class _Plate extends VBoxContainer:
 ## was), else Province's.
 func plate_tooltip(pid: String) -> String:
 	var lens_tip := lens_tooltip(pid)
-	var own := province_tooltip(pid, plate_codex(pid))
+	var own := without_marks(province_tooltip(pid, plate_codex(pid)))  # players, round 2: "Player 2's province: Cobalt wash" reads as a legend
 	return own if lens_tip.is_empty() else "%s\n\n%s" % [lens_tip, own]
 
 
@@ -2145,7 +2165,7 @@ func _process(_delta: float) -> void:
 	_place_army_tags(order, placed)
 	_place_lens_chips(placed)  ## UX-7: the lens values, clear of the army plates
 	_place_order_marks(placed)
-	_place_storm_toggles(placed)
+	_place_storm_toggles(blocked)
 	_taken = blocked.duplicate()  ## UI-CLUTTER: what the Chronicle's markers keep clear of
 	for tok in _order_marks:
 		if (tok as Control).visible:

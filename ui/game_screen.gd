@@ -2842,6 +2842,8 @@ func _build_notice() -> void:
 	notice_links.meta_clicked.connect(func(meta: Variant): open_codex(String(meta)))
 	notice_links.meta_hover_started.connect(func(meta: Variant):
 		var more := WickPrimer.detail(map.state, session.current_player(), String(meta)) if session != null and _primer_up else ""
+		if session != null and not _foe_up.is_empty():
+			more = FoePrimer.detail(map.state, session.current_player(), String(_foe_up.seen.faction), String(meta))
 		notice_links.tooltip_text = more if not more.is_empty() else notice_links_tip)
 	notice_links.meta_hover_ended.connect(func(_meta: Variant): notice_links.tooltip_text = notice_links_tip)
 	notice_links_tip = TooltipText.plain("Your people", "Hover an underlined word for its numbers, or click it to open its codex page. Got it hides this card for good; the Codex button in the top bar has every page.")

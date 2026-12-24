@@ -561,6 +561,9 @@ func _add_storm_odds(pid: String) -> void:
 	else:
 		text = "Storm now: %s" % odds if not odds.is_empty() else "Not storming: the walls drop while you wait"
 		how = "Tick Storm now to storm %s this turn; unticked, you wait and the walls drop." % place
+	var relief := String(fc.get("relief_short", ""))
+	if not relief.is_empty():
+		text += ". %s." % RulerRules._cap(relief)  # one paragraph: playtest note 5
 	var tip := TooltipText.plain("Storm now", how)
 	if not odds.is_empty():
 		tip += "\n\n" + TooltipText.from_breakdown(FortView.odds_breakdown(fc.get("storm_odds", {}), "Storm odds"))
@@ -649,7 +652,7 @@ func _danger_words(a: Army, dangers: Array) -> Dictionary:
 		# the province's lead army (danger_lead); the others say in one line that it is there, the whole of it on hover.
 		var lead := danger_lead(state, viewing_faction_id, a.location)
 		if lead != null and lead.id != a.id:
-			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.odds_short(dangers[0].odds),
+			text = "Danger here, %s %s. The whole warning is on %s's card (hover for it)." % [Forecast.IF_ATTACKED, Forecast.danger_short(dangers[0].odds),
 				TurnReportText.army_name(state, lead.id, lead.owner)]
 	else:
 		var risk := FortView.sally_risk(state, viewing_faction_id, a.location, orders.orders())

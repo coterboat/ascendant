@@ -252,13 +252,18 @@ func test_the_hire_row_says_where_a_hire_goes_and_the_codex_quotes_this_games_pr
 	var s := _game(true)
 	var map := _map(s)
 	var section := _open_recruit(map, "crownkeep")
-	assert_eq((_find(section, "HireGoes") as Label).text, "Every army here has a leader: a hire waits here as an army of his own.")
+	assert_eq((_find(section, "HireGoes") as Label).text, "Every army staying here has a leader: a hire waits here as an army of his own.")
 	map.free()
 	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
 	Kit.army(s, CROWN, "crownkeep", ["spearmen"])
 	var two := _map(s)
 	# the ruler leads the 3rd, so the hire goes to the next unled army, the 4th
 	assert_eq((_find(_open_recruit(two, "crownkeep"), "HireGoes") as Label).text, "A hire will lead the Crown's 4th.")
+	# players, round 2 (Crown, t9): the 4th was marching out, and recruits join after the march
+	var fourth: Army = s.armies.filter(func(x): return x.owner == CROWN and x.location == "crownkeep")[-1]
+	assert_eq(two.orders.queue_move(fourth.id, s.find_province("crownkeep").neighbors[0]), "")
+	two.select_province("")
+	assert_eq((_find(_open_recruit(two, "crownkeep"), "HireGoes") as Label).text, "Every army staying here has a leader: a hire waits here as an army of his own.")
 	two.free()
 	RulesCodex.shown_officers = true
 	assert_true(RulesCodex.text("mandate_muster_grounds").contains("Knight Captain 36"), RulesCodex.text("mandate_muster_grounds"))

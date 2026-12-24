@@ -251,7 +251,7 @@ func _ruler_actions(board: GameState, army: Army) -> Dictionary:
 				continue
 			if here != null and here.neighbors.has(other.location):
 				var name := TurnReportText.army_name(board, other.id, me)
-				buttons.append({"label": "Join %s at %s" % [name, board.find_province(other.location).name],
+				buttons.append({"label": "Join %s at %s" % [ArmyPanel.short_name(name), board.find_province(other.location).name],
 					"tip": "%s marches to %s and leads %s from next turn: it has no commander." % [who, board.find_province(other.location).name, name],
 					"army": ruler.id, "to": other.location})
 		var text := "%s leads %s. To leave it, march %s alone." % [who, TurnReportText.army_name(board, led.id, me), who] if led != null \

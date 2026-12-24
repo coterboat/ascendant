@@ -301,12 +301,17 @@ func _refresh_buttons() -> void:
 			if not check.is_empty():
 				why = String(check.reason)
 				ruler_alone = String(check.get("code", "")) == "ruler_army"
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+		b.custom_minimum_size.x = 0.0
 		b.text = String(texts[kind]) if kind == "split" or partner_id.is_empty() else "%s: %s" % [texts[kind], _short_partner()]
 		if kind == "give":
 			b.text = "Give commander" if partner_id.is_empty() else "Give commander to %s" % _short_partner()
 		var title := String(texts[kind])
 		if kind == "merge" and not partner_id.is_empty():
-			b.text = merge_label(_short_partner())  # newcomer round 6: which way, and that it costs the march, on the button itself
+			b.text = merge_label(_short_partner())
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # players, round 2: a long name made the whole card wider, over the capital
+			b.custom_minimum_size.x = 300.0
+			# newcomer round 6: which way, and that it costs the march, on the button itself
 			title = "Merge %s into %s" % [TurnReportText.army_name(_board, army_id, _fid()), _short_partner()]
 		if kind == "merge" and ruler_alone:
 			# Newcomer round 8 (t2): greyed with the ruler in the stack, and why only after scrolling the card. The button says it.

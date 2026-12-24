@@ -125,3 +125,74 @@ func test_a_right_click_orders_the_picked_armys_march() -> void:
 	b._gui_input(e)
 	assert_eq(map.orders.march_target("kingdom-1"), "westwatch")
 	map.free()
+
+
+## "Storming: likely win 24/24" on the board, their army next door relieved the fort, and all 16 fighters were lost.
+func test_a_storm_says_what_their_relief_would_make_of_it() -> void:
+	const F := preload("res://tests/siege_fixtures.gd")
+	var s: GameState = F.state([
+		["kingdom-1", CROWN, "stonegate", F.units("spearmen", 1)],
+		["kingdom-3", CROWN, "westwatch", F.units("knights", 14)],
+		["beasts-4", CLANS, "stonegate", F.units("war_bear", 5)],
+	], {"stonegate": CROWN, "westwatch": CROWN, "blackwood": CLANS})
+	s.current_turn = 5
+	s.find_province("stonegate").siege_since = 4
+	var fc := Forecast.siege(s, CLANS, "stonegate", [], true)
+	assert_eq(String(fc.storm_odds.label), "likely win", "fixture: the storm alone is won")
+	assert_eq(String(fc.relief_storm_odds.label), "likely loss", "fixture: with the knights it is lost")
+	assert_eq(String(fc.relief_short), "likely loss if the Crown's army (~14) comes")
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	_root().add_child(map)
+	map.set_state(s, CLANS)
+	assert_eq(map.orders.set_storm("stonegate", true), "")
+	assert_true(OrderGlance.line(map.orders, 0).ends_with("likely loss if the Crown's army (~14) comes"), OrderGlance.line(map.orders, 0))
+	map.select_army("beasts-4")
+	var line := map.details.find_child("StormOddsLine", true, false) as Label
+	assert_true(line != null and line.text.contains(". Likely loss if"), line.text if line != null else "no line")
+	map.free()
+	# with nobody next door, or a relief that changes nothing, the line is the storm's alone
+	s.armies = s.armies.filter(func(a): return a.id != "kingdom-3")
+	assert_eq(String(Forecast.siege(s, CLANS, "stonegate", [], true).get("relief_short", "")), "")
+
+
+## The first-contact card ran off the bottom of the screen: a short line a word, its numbers on the word's hover.
+func test_the_first_contact_card_is_short_and_keeps_its_numbers() -> void:
+	var s := GameState.create(5, [CROWN, WAKE], {"rulers": true})
+	var card := RichTextLabel.new()
+	card.bbcode_enabled = true
+	card.text = FoePrimer.bbcode(s, CROWN, WAKE)
+	for l in card.get_parsed_text().split("\n"):
+		assert_true(l.length() <= 110, "a glance line: %s" % l)
+	assert_true(card.get_parsed_text().split("\n").size() <= 7, card.get_parsed_text())
+	card.free()
+	assert_true(FoePrimer.detail(s, CROWN, WAKE, "wick").contains("gutters"), FoePrimer.detail(s, CROWN, WAKE, "wick"))
+
+
+func test_names_in_the_armies_panel_and_the_win_in_the_guide() -> void:
+	assert_eq(ArmyPanel.short_name("the Candlewake's 4th"), "the 4th")
+	assert_eq(ArmyPanel.short_name("the Clans' 2nd"), "the 2nd")
+	assert_eq(ArmyPanel.short_name("Half-Death"), "Half-Death")
+	var three := GameState.create(3, [CROWN, CLANS, WAKE], {"land_win": true}, {}, [], "noonfork")
+	var said := FirstGameGuide.goal_text(three, CROWN)
+	assert_true(said.contains("last one standing") and said.contains("%d of the %d provinces" % [LandWin.need(three), three.provinces.size()]), said)
+
+
+## A red "Danger ... likely win · won 6 of 6": it was a danger only at the top of what was glimpsed, and the short line left that out.
+func test_a_dangers_glance_gives_the_verdict_that_makes_it_one() -> void:
+	var win := {"ok": true, "label": "likely win", "wins": 6, "samples": 6}
+	var worse := win.duplicate()
+	worse["top"] = {"ok": true, "label": "likely loss", "wins": 0, "samples": 6}
+	worse["top_count"] = 20
+	assert_eq(Forecast.danger_short(worse), "likely loss if they have as many as 20")
+	assert_eq(Forecast.danger_short(win), Forecast.odds_short(win))
+
+
+## The storm's banner covered the names and armies round its fort, though there was room beside them.
+func test_a_crowded_banner_takes_the_spot_that_covers_least() -> void:
+	const Overlay := preload("res://world3d/board_overlay.gd")
+	var want := Rect2(500, 500, 300, 50)
+	assert_eq(Overlay.least_covered(want, []), want)
+	var crowd := [Rect2(480, 490, 340, 70), Rect2(480, 440, 340, 40)]
+	var spot: Rect2 = Overlay.least_covered(want, crowd)
+	assert_true(crowd.all(func(o): return not o.intersects(spot)), "it moved clear: %s" % spot)
+	assert_true(spot.get_center().distance_to(want.get_center()) < 200.0, "and stayed by its fort: %s" % spot)

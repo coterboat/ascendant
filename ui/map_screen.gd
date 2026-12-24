@@ -1167,7 +1167,7 @@ func siege_status(province_id: String) -> String:
 	var place := state.find_province(province_id).name
 	if orders.storm_index(province_id) >= 0:
 		return "Storm ordered: this army joins the storm of %s when the turn ends. Untick Storm now to wait instead." % place
-	return "Siege ordered: no battle at %s this turn. To fight now, tick Storm now above." % place
+	return "Siege ordered at %s: no battle. Tick Storm now to fight." % place
 
 
 ## ARM-1: queues a muster (a split, a transfer, a merge or a swap of commanders between your armies in one province). Returns ""

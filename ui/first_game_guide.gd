@@ -344,7 +344,11 @@ func _show_for(session: GameSession, view: GameState, fid: String, turn: int) ->
 
 ## The goal line for `fid` on `view` (its own capital is public): "If Crownkeep falls, you lose the game." "" without a capital it holds.
 static func goal_text(view: GameState, fid: String) -> String:
-	return Forecast.capital_stake_text(view, fid)
+	var stake := Forecast.capital_stake_text(view, fid)
+	if stake.is_empty() or not LandWin.in_play(view):
+		return stake
+	# players, round 2 (Candlewake, t7): a game of three said how it is won only in the Standings' hover, found on turn 7
+	return "%s Win: be the last one standing, or hold %d of the %d provinces for %d turns." % [stake, LandWin.need(view), view.provinces.size(), LandWin.HOLD]
 
 
 func _tick(states: Dictionary) -> void:

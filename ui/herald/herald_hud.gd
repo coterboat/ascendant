@@ -135,6 +135,8 @@ func _ensure_panel() -> void:
 	panel.action_requested.connect(_on_action)
 	panel.read_more_requested.connect(_on_read_more)
 	layer.add_child(panel)
+	# Players, round 2 (Candlewake, t10): the panel lay over half the war horn's notice, both of them text. One at a time: the notice waits.
+	panel.visibility_changed.connect(func(): game.notice_panel.modulate.a = 0.0 if is_up() else 1.0)
 	if game.battle_host != null:
 		game.battle_host.visibility_changed.connect(_on_battle_visibility)
 

@@ -149,13 +149,36 @@ static func _rituals_text(fid: String) -> String:
 	return "%s. Your turn report says when you see one cast." % RulerRules._and_list(names)
 
 
+## Players, round 2 (Crown, t7): the card was longer than the screen, its last lines below it. One short line a word here; the numbers are
+## on the word's hover (detail) and in its codex page.
+static func glances(fid: String) -> Dictionary:
+	return {
+		"Their flame": "a win makes an army of theirs hotter, and a hot one hits harder. Idle turns cool it.",
+		"To beat them": "attack the cold ones; make the hot ones wait away from home.",
+		"Their harbours": "their forts%s keep them warm." % (" and waxed land" if MarkRules.has_marks(fid) else ""),
+		"The Wake": "land they hold turns to wax, and later their dead rise there. Take it back and it fades.",
+		"The dead rise": "a win on their own land raises some of the fallen.",
+		"The unburied": "the fallen lie where they fell, and they can raise them.",
+	}
+
+
+## What hovering the word that links to `key` says: its line in full. "" for no such line.
+static func detail(state: GameState, viewer: String, fid: String, key: String) -> String:
+	for l in lines(state, viewer, fid):
+		if String(l.key) == key:
+			return TooltipText.plain(String(l.term), RulerRules._cap(String(l.text)))
+	return ""
+
+
 static func bbcode(state: GameState, viewer: String, fid: String, seen: Dictionary = {}) -> String:
 	var rows := PackedStringArray()
 	var first := seen_line(state, seen)
 	if not first.is_empty():
 		rows.append(first.replace("[", "[lb]"))
+	var short := glances(fid)
 	for l in lines(state, viewer, fid):
-		rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(l.text).replace("[", "[lb]")])
+		if short.has(String(l.term)):
+			rows.append("[url=%s]%s[/url]: %s" % [String(l.key), String(l.term), String(short[String(l.term)])])
 	rows.append("[url=%s]Fighting the %s[/url]: the whole page." % [CODEX, TurnResolver._faction_name(state, fid)])
 	return "\n".join(rows)
 

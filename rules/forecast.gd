@@ -1169,7 +1169,7 @@ static func province_rules(state: GameState, faction_id: String, orders: Array =
 ## breach_turn and the fort is cut off from cut_off_from.
 ## M3c S-2: `with_odds` adds the odds lines (they fight the real rules on every test seed, so ask only when they are
 ## shown): for the besiegers "storm_odds" (storming now), "breach_odds" (against the garrison with its cover, as in a
-## sally or at the breach) and "relief_storm_odds" (storming with their nearest relief arriving too); for the
+## sally or at the breach) and "relief_storm_odds" (storming with every army of theirs next door arriving too; "relief_short" the glance of it); for the
 ## garrison "storm_odds" (if they storm: the garrison's odds), "sally_odds" (every garrison army but the ruler's
 ## sallies) and "relief_odds" (your nearest army relieves, with that sally). Each is a storm_odds-shaped result.
 static func siege(state: GameState, faction_id: String, province_id: String, orders: Array = [], with_odds: bool = false) -> Dictionary:
@@ -1199,7 +1199,7 @@ static func siege(state: GameState, faction_id: String, province_id: String, ord
 
 
 ## The besiegers' odds lines (§9.2): storming now, the garrison with its cover (a sally or the breach), and storming
-## with their nearest relief arriving too.
+## with their relief arriving too.
 static func _besieger_odds(state: GameState, fid: String, p: Province, orders: Array, out: Dictionary) -> void:
 	var storm := storm_odds(state, fid, p.id, orders)
 	out["storm_odds"] = storm
@@ -1210,11 +1210,33 @@ static func _besieger_odds(state: GameState, fid: String, p: Province, orders: A
 	if breach.ok:
 		out.text += " Against their garrison with its +%d cover, as in a sally or at the breach: %s." % [FortData.COVER_DEFENSE, _odds_words(breach)]
 	if not Array(out.reach).is_empty():
-		var with_relief := storm_odds(state, fid, p.id, orders, [out.reach[0]])
+		var with_relief := storm_odds(state, fid, p.id, orders, out.reach)
 		out["relief_storm_odds"] = with_relief
+		out["relief_short"] = relief_short(state, storm, with_relief, out.reach)
 		if with_relief.ok:
-			out.text += " Storming with their army from %s arriving too: %s." % [state.find_province(state.find_army(String(out.reach[0])).location).name,
-				_odds_words(with_relief)]
+			out.text += " Storming with %s arriving too: %s." % [relief_from(state, out.reach), _odds_words(with_relief)]
+
+
+## "their army from Stonegate", "their 2 armies from Stonegate and Blackwood": the relief a storm is counted with (_besieger_odds).
+static func relief_from(state: GameState, ids: Array) -> String:
+	var places := []
+	for id in ids:
+		var at := state.find_province(state.find_army(String(id)).location).name
+		if not places.has(at):
+			places.append(at)
+	return "their %s from %s" % ["army" if ids.size() == 1 else "%d armies" % ids.size(), RulerRules._and_list(places)]
+
+
+## Players, round 2 (Candlewake, t9): "Storming: likely win 24/24" on the board; the Clans next door relieved the fort and all 16 fighters
+## were lost. What a glance adds where their relief makes the storm worse: "likely loss if the Clans' army (~10) comes". "" where it doesn't.
+static func relief_short(state: GameState, storm: Dictionary, with_relief: Dictionary, ids: Array) -> String:
+	const ORDER := ["likely loss", "close", "likely win"]
+	if not bool(storm.get("ok", false)) or not bool(with_relief.get("ok", false)) or not storm.has("label") or not with_relief.has("label"):
+		return ""
+	if ORDER.find(String(with_relief.label)) >= ORDER.find(String(storm.label)):
+		return ""
+	return "%s if %s %s" % [String(with_relief.label), arrivals_short(state, ids.map(func(id): return state.find_army(String(id)))),
+		"comes" if ids.size() == 1 else "come"]
 
 
 ## The garrison's odds lines (§9.2): if they storm, sallying now, and relief with a sally.
@@ -1892,6 +1914,15 @@ static func odds_if_more(odds: Dictionary) -> String:
 	return "if they have as many as %d: %s" % [int(odds.get("top_count", 0)), odds_words(top)]
 
 
+## A danger's odds for a glance. Players, round 2 (Candlewake, t11): a red "Danger here, if they attack you here: likely win · won 6 of 6",
+## for it is a danger only if they have the most of what was glimpsed. Then that is what it says: "likely loss if they have as many as 20".
+static func danger_short(odds: Dictionary) -> String:
+	var top: Dictionary = odds.get("top", {})
+	if String(odds.get("label", "")) != "likely win" or not top.has("label") or String(top.label) == "likely win":
+		return odds_short(odds)
+	return "%s if they have as many as %d" % [String(top.label), int(odds.get("top_count", 0))]
+
+
 ## Newcomer round 5: "likely loss" said nothing of why. The biggest reason the test battles found against you (AutoBattleResolver's
 ## odds "why"), in a few words: "they have 56 fighters to your 51" for the bigger force, the factor's own brief otherwise ("the walls of
 ## Crownkeep (9 of 9) give the defending Aurel Crown +6 defense"). Read from the odds alone, so it says only what the forecast was fought
@@ -2369,7 +2400,7 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 	var who := String(d.who_short) if short and d.has("who_short") else String(d.who)
 	# Newcomer round 5: nothing said that losing the capital ends the game, not even the Danger box of the turn it fell.
 	var stake := (" " + capital_stake_text(state, viewer)) if bool(d.capital) and String(d.kind) != "relief" else ""
-	var odds := odds_short(d.odds) if short else odds_text(d.odds)  # ticket 07: the card's line says the verdict; the hover, the whole of it
+	var odds := danger_short(d.odds) if short else odds_text(d.odds)  # ticket 07: the card's line says the verdict; the hover, the whole of it
 	match String(d.kind):
 		"open":
 			return "Danger: %s could walk into %s this turn: no army of yours holds it.%s" % [who, where, stake]

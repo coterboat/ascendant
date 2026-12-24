@@ -19,10 +19,18 @@ Questions only you can answer. Each has the player's words and a picture (all in
    enemy never attacked me". (The computer-player lane is on this tonight.) Picture: `r1_clans_end.jpg`.
 4. **Moving fighters between two armies is work.** "Source and target rarely fit on screen together, and the Armies list ignores drops. I gave
    up." Picture: `r1_moving_fighters.jpg`. My suggestion: let the Armies panel take a drop. It is a new way in, so I have not built it.
-5. **A second destination for an army that has its march is refused, not swapped.** "Refused instead of replacing it." Should a new march
-   replace the old one?
+5. **A second destination for an army that has its march.** The Armies panel now replaces the old march (round 2). On the map the click is
+   still refused, "Refused instead of replacing it." Should the map replace it too?
 6. **Pictures that are missing**: the Tallow Stag shows "Ta" in a box (`r1_tallow_stag_placeholder.jpg`), and the three hired commanders of a
    faction share one face (`r1_three_commanders_one_picture.jpg`).
+
+7. **"End turn" moves when the Chronicle closes, and a turn was lost.** "Escape had also closed the Chronicle, the End turn button had slid
+   into exactly that corner, and my click ended turn 7 with no orders. No 'you gave no orders, sure?' question." They had set the review to
+   "Never" themselves. Pictures: `r2_clans_end_turn_moved.jpg`. My suggestion: ask once when a turn has no orders at all, whatever the setting.
+8. **On the generated land some provinces touch on the map and do not border.** "Fallowweald touches Saltscar on the map along a long border."
+   The refusal is clear, the map is not. Picture: `r2_clans_not_a_border.jpg`. Draw a mountain or river on such an edge, or let them border?
+9. **In a game of three the rivals run away early**: 7 to 9 provinces by turns 4 to 6 against the player's 3 or 4 (Crown and Candlewake). And the
+   Clans' player thinks Sworn Vassals (a free province a turn) is "overpowered with the 2/3 land win".
 
 ## Does a lost battle in the first three turns decide the game? (counted for the director)
 
@@ -92,3 +100,32 @@ passed there, the Codex list's ink, was rewritten.)
 
 **Left as they are, with why:** the final storm is not shown before the result screen (the ending lane has that screen tonight); "lost 17" beside "dealt
 25" in a battle (hit points lost against damage dealt, both true); the tray's eight crosses to take back "Max 8" (one order each, by design).
+
+### Round 2: a game of three, medium generated land, Neutrals: Varied, on 40fece0
+
+(The three games are still being played; how they ended goes here.)
+
+**Faults fixed so far** (tests in `tests/test_players_round2.gd`)
+
+| what they met | who | now |
+|---|---|---|
+| "Storming: likely win 24/24" beside "Danger ... won 0 of 6"; the Clans next door relieved the fort and all 16 fighters were lost | Candlewake | the storm banner, the army's card and the Plan add "likely loss if the Clans' army (~10) comes" |
+| the storm banner read "Storm at end of turn", an offer that looked like an order given | Candlewake | "Storm this turn instead?" (the first-game lane's words) |
+| "First contact: the Candlewake" ran off the bottom of the screen | Crown, Clans | a short line a word; the numbers are each word's hover |
+| a red "Danger ... likely win, won 6 of 6" | Candlewake | "likely loss if they have as many as N", which is why it was a danger |
+| the Plan said "likely win", and 4 of 6 fell | Crown | "likely win, ~4 of 6 fall" when half or more would, after the chance of losing it all |
+| "won 0 of 6": whose? | Candlewake | "The 7 you have there now: likely loss, you won 0 of 6" |
+| how a game of three is won, found on turn 7 in a hover | Candlewake | the first-turn guide says it |
+| the announcement and the war horn's notice on top of each other | Candlewake | the notice waits for the announcement to close |
+| "Merge into the Candlewake's 4th · 10 toge", "Join ... at the Long Vigi" | Candlewake | "Merge into the 4th · 10 together" |
+| a long merge button made the army's card wider, over the capital | Candlewake | the button takes two lines |
+| "A hire will lead the Crown's 6th", which was marching away | Crown | only armies that stay count |
+| a second destination in the Armies panel was refused | Candlewake | it replaces the first |
+| the build screen said 14 gold a turn and the game paid 12 | all three | the neighbours' tolls are counted |
+| "1 fang_sworn" in the repeat button; price rises unexplained | Clans, Crown | names, and the heading says why |
+| "Siege ordered: no battle", "It fights this turn" and "Storm at end of turn" on one screen, and the sentence cut at "tick..." | Clans | "Siege ordered at X: no battle. Tick Storm now to fight." and "It marches this turn" |
+| "likely win · likely l": the bad half cut off in the Armies panel | Crown | the bad half first: "likely loss if rivals come, else likely win" |
+| "Player 2's province: Cobalt wash and inner border ..." on a province's plate | Clans | left out of the hover |
+| the storm banner lay over names and armies | Candlewake | it takes the nearby spot that covers least |
+| the news's numbers alone on a blank sea while a loaded map is still being made | seen by me | they wait for the map |
+| a click on the news's list where "End turn" had moved ended a turn with no orders | Clans | not changed: see For Alex |
