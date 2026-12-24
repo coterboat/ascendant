@@ -163,9 +163,6 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	var rests := OS.get_environment("ASCENDANT_RESTS")  # how readily the computer rests a mauled army (AIPlayer.resting): "off", "wary", "bold"
 	if not rests.is_empty():
 		AIPlayer.resting = "" if rests == "off" else rests
-	var hunt := OS.get_environment("ASCENDANT_HUNT")  # 12-24: whose computer hunts for land all game (AILand.hunters): faction ids, or "off"
-	if not hunt.is_empty():
-		AILand.hunters = [] if hunt == "off" else Array(hunt.split(","))
 	var sortie := OS.get_environment("ASCENDANT_SORTIE")  # 12-24: whether a garrison steps out of its capital (AIPlayer.sorties): "on" or "off"
 	if not sortie.is_empty():
 		AIPlayer.sorties = sortie != "off"

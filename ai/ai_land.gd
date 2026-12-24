@@ -12,16 +12,12 @@ extends RefCounted
 ##   * nearer        a rival that is close, or holds it with turns left, counts as nearer when the main army picks whom to march on.
 ##   * capture_bonus its provinces are worth more to take.
 ## Playing for it:
-##   * racing        from RACE_FROM provinces short of the share (`hunters`: all game), every province is worth more, the main army may turn aside for one,
+##   * racing        from RACE_FROM provinces short of the share, every province is worth more, the main army may turn aside for one,
 ##                   and an army with nothing to take next door walks to the nearest one it can take (land_step) before it masses.
 ##   * hold_claim    holding the share, our free armies stand on the threatened provinces we need before they go anywhere else.
 
 ## How far short of the share a computer starts taking land for its own sake (8 of 18 on Noonfork).
 const RACE_FROM := 4
-## 12-24 (docs/cloud-run-1223-ai.md): the peoples whose computer (Normal and up) hunts for land from the first turn of a game with the land
-## win, as every computer does near the share: its main army may turn aside for a province next door, and its other armies go for one
-## before they join the main army. The bench sets it (ASCENDANT_HUNT="off", or faction ids: "beasts,candlewake").
-static var hunters: Array = ["candlewake"]
 ## What one more province is worth to the race, on top of its gold: ours while we race, and a close rival's while it does.
 const RACE_WORTH := 6.0
 const DENY_WORTH := 10.0
@@ -78,7 +74,7 @@ func read() -> void:
 		rival = front
 		rival_stage = HOLDING if LandWin.leader(s) == front else CLOSE
 	holding = LandWin.leader(s) == ai._fid
-	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM or (hunters.has(ai._fid) and ai._level != "easy")
+	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM
 
 
 func end() -> void:
@@ -227,9 +223,6 @@ func land_step(here: String, armies: Array, claimed: Dictionary) -> String:
 	if best.is_empty():
 		return ""
 	claimed[best] = true
-	if LandWin.land(ai._state, ai._fid) < LandWin.need(ai._state) - RACE_FROM:
-		ai._note("Hunting for land: heading for %s, which we can take." % ai._province_name(best))
-		return best_step
 	ai._note("Taking land for the win: heading for %s (we hold %d of the %d provinces it takes)." % [ai._province_name(best),
 		LandWin.land(ai._state, ai._fid), LandWin.need(ai._state)])
 	return best_step

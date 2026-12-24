@@ -4,12 +4,9 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 
 ## For Alex
 
-1. **One change is on: the Candlewake's computer now hunts for land all game.** Before, every computer only went out of its way for a
-   province once it was close to winning by land. The Candlewake now do it from turn 1. In the game's notes you will read "Hunting for
-   land: heading for ...". It applies to games of three with the land win on, at Normal and up. Duels play as before.
-2. **It is weaker than I first wrote, and it has not been offered for landing.** An earlier version of this page said the Candlewake went from
-   19% to 33%. With the fixed maps and more seeds in, it is 24% to 29% over 234 games a side, nearly all of it on small lands. On Noonfork it
-   costs the Crown its place in the range (40% to 22%, 60 games a side).
+1. **The Candlewake's hunt for land was tried and taken out.** It looked like 19% to 33% of games at first. On 60 small lands nobody had played it
+   gave 12, then 15 wins, and the Clans went to 47%. Over 294 games a side: 23%, then 29%, with the Crown pushed under its range on Noonfork.
+2. **A garrison that comes out is being measured now** ("The computer that sat at home"). It is on in this branch and nothing is offered for landing.
 3. **The Clans do not stop taking land, as we thought. They lose it as fast as they take it.** The fixes tried (the table below) did not slow that.
 4. **One idea was thrown out for the reason you gave.** Leaving forts that can't be held cut battles between rivals from 11.4 to 7.2 a game.
 
@@ -23,9 +20,9 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 
    They are not losing overall: 21 of 60 (35%) on medium lands without the hunt. The question is whether they feel right, more than whether they win.
 
-To undo the change: `AILand.hunters` in `ai/ai_land.gd`, set it to `[]`. The bench plays both sides with `ASCENDANT_HUNT=off`.
+To undo it: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
 
-## What is known
+## The Candlewake's hunt for land: what was measured before it was removed
 
 Games of three, computer at Normal, hired commanders on, Standard pace, land win on. "Off" is this branch without the hunt.
 
@@ -39,11 +36,13 @@ Wins, Crown / Clans / Candlewake, the same seeds on both sides:
 | Broadmead | 30 | 43 / 40 / 13% | 30 / 37 / 30% | 11.5, 10 (median) |
 | medium generated | 60 | 27 / 21 / 10 | 22 / 23 / 12 | 11.8, 12.9 (mean) |
 | small generated | 24 | 10 / 9 / 3 | 4 / 9 / 11 | 7.8, 9.8 (mean) |
+| small generated, unused seeds | 60 | 26 / 19 / 12 | 17 / 28 / 15 | 10.3, 9.6 (mean) |
 
 - **CHECK (4 fixed maps, 30 games each, on 4bb2b55), pooled:** off 37 / 32 / 28%, hunt 35 / 30 / 32%. Both are inside 25 to 42%, so on the
   fixed maps the hunt fixes nothing that was broken. Battles: median 7, then 9. Quiet late turns 52, 53%.
-- **Candlewake over everything above: 57 of 234, then 69 of 234 (24%, 29%).** 24 of the medium games were used to pick the change.
-- **The case for it rests on 24 small lands** (3 wins, then 11). 60 more small lands on unused seeds are being played to test that.
+- **Candlewake over everything above: 69 of 294, then 84 of 294 (23%, 29%).** 24 of the medium games were used to pick the change.
+- **Why it went:** the case rested on the first 24 small lands, and 60 more did not repeat it. What it took, it mostly took from the
+  Crown, and the Clans gained as much as the Candlewake did.
 - **The Crown's 3 of 24 on Noonfork was partly luck:** it won 10 of 36 on fresh seeds. Over all 60 it is 13 (22%), still under the range.
 - A 30-game row is good to about 17 points, so no single row above settles anything.
 
@@ -72,7 +71,10 @@ A fresh player's Clans against a Normal Crown on the Twin Isle, seed 908188400 (
 - **Fog makes it worse, but is not the cause.** The top of each sighting and a remembered army counted twice took the home garrison's
   rough strength on one turn from 0.27 of the threat to 0.19. Either is under what it needs.
 - **Tried:** letting a garrison out when it beats all of them together. It never fired in this game, at 1.2, 1.5 or 2.0 times. Removed.
-- **Next to try:** a garrison that marches out at one army it clearly beats, that army's possible helpers counted, while the capital still holds.
+- **Now on, being measured: the sortie** (`AIPlayer._sortie`, Normal and up). When no enemy army can reach the capital this turn, the garrison steps one
+  province out, to win land back or face an army next door, if it beats everything that could meet it there at 90%. Its note: "Marching out of
+  Crownkeep to Highcrag to face the enemy army at Thornvale". In this game it goes out on turns 7 and 9, and the Crown's odds of holding the
+  capital on turn 12 go from 67% to 96%. One game against recorded orders, so not a result.
 
 ## Tried and removed (24 medium lands each, the same seeds)
 
@@ -89,10 +91,10 @@ A fresh player's Clans against a Normal Crown on the Twin Isle, seed 908188400 (
 | save (Clans) | turn back to a fort next door that can be saved | 9 / 10 / 5 | 12.4 | 46% |
 | hunt, Clans | land for its own sake all game | 4 / 15 / 4 | 15.3 | 48% |
 | hunt, Clans and Candlewake | | 5 / 13 / 4 | 14.2 | 45% |
-| **hunt, Candlewake (kept)** | | 6 / 9 / 6 | 12.2 | 47% |
+| **hunt, Candlewake (kept at first, removed after more games)** | | 6 / 9 / 6 | 12.2 | 47% |
 
 No row of 24 settles a win rate. They were read for battles, quiet turns and land. The code of the
-removed arms is in this branch's history, commits 834f6f2 to 40cdcd5.
+removed arms is in this branch's history, commits 834f6f2 to 40cdcd5; the hunt's is in 531133c.
 
 ## Also on this branch
 

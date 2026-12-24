@@ -15,7 +15,7 @@ const Simulator := preload("res://tools/autoplay/simulator.gd")
 const ThreeWay := preload("res://tools/autoplay/three_way.gd")
 const WHY := {"massing": "Massing at", "rest": "Resting at", "torest": "Falling back to", "garrison": "Keeping the garrison", "cap_hold": "Holding ",
 	"recall": "Recalling", "rush": "Rushing", "gather": "Gathering against", "cover": "Covering", "back": "Pulling back", "noattack": "Not attacking",
-	"nohold": "Holding back from", "sweep": "Gathering the bands", "standoff": "Breaking the stand-off", "press": "Pressing on", "race": "Taking land for the win", "hunt": "Hunting for land",
+	"nohold": "Holding back from", "sweep": "Gathering the bands", "standoff": "Breaking the stand-off", "press": "Pressing on", "race": "Taking land for the win",
 	"holdclaim": "Holding on for the win", "stop": "Stopping the", "siege": "esieging", "short": "back toward"}
 
 var _turns := []
