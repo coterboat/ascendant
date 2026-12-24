@@ -432,6 +432,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
+		_sieges.save_forts()  # 12-23: and an army next door turns back to one it can save ("save_<faction>")
 	_race.hold_claim()  # counting ourselves, stand on the land it needs
 	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
@@ -976,6 +977,7 @@ func _size_garrison(cap: Province, home: Array) -> void:
 ##   "split"  one big led army pinned in the capital hands half its units to a garrison, so that its leader can march (_split_home)
 ##   "hunt_<faction>"  that faction takes land for its own sake all game (AILand.racing), not only near the land win
 ##   "lean"   in a game of three, land and battles against the rival that is ahead in land count for more (_lean)
+##   "save_<faction>"  that faction's armies turn back to a threatened fort next door that they can save (AISieges.save_forts)
 ## The bench sets it (ASCENDANT_HOST="spare,stand", or "off").
 static var host_play: Array = []
 

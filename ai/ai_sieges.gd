@@ -384,6 +384,38 @@ func keep_garrisons(spare_only: bool = false) -> void:
 			ai._army_names([inside[0]]), p.name, ai._places_text(threats), SiegeRules.level_word(p.fort_level)])
 
 
+## 12-23, "save_<faction>" (AIPlayer.host_play): after the attacks and the garrisons, before the field moves. A fort of ours that an enemy
+## army could reach this turn, and that those staying in it would not hold, is saved by the weakest free group next door that would
+## hold it with them (even strength behind its walls, the rough guess): it turns back and stands there. A fort nobody can save is
+## left as it was. Forts by id; each group saves one.
+func save_forts() -> void:
+	if not AIPlayer.host_play.has("save_" + fid) or ai._level == "easy":
+		return
+	for p in ai._sorted_provinces():
+		if p.owner != fid or p.fort_level <= 0 or p.id == me.capital or not ai._foes_at(p.id).is_empty():
+			continue
+		var threats := _unpinned_threats(p.id)
+		if threats.is_empty():
+			continue
+		var staying: Array = ai._mine_at(p.id).filter(func(a): return ai._busy.has(a.id) and String(ai._moves.get(a.id, a.location)) == p.id)
+		if not staying.is_empty() and not _enough_inside(p.id, staying, threats).is_empty():
+			continue
+		var groups: Array = ai._free_groups()
+		groups.reverse()  # the weakest that is enough
+		for g in groups:
+			if int(ai._d(g.loc, p.id)) > 1 or _enough_inside(p.id, staying + g.armies, threats).is_empty():
+				continue
+			for a in g.armies:
+				if g.loc == p.id:
+					ai._hold(a)
+				else:
+					ai._move(a, p.id)
+			_bump("forts_saved")
+			ai._note("Turning back to %s with %s: an enemy army at %s could attack it, and with them it holds." % [p.name,
+				ai._army_names(g.armies), ai._places_text(threats)])
+			break
+
+
 ## 12-23: the fewest of `inside`, weakest first, that hold the fort `pid` against the strongest single rival among `threats` at even
 ## strength behind its walls by the rough guess; [] when all of them together don't.
 func _enough_inside(pid: String, inside: Array, threats: Array) -> Array:
