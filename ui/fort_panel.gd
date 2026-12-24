@@ -166,6 +166,8 @@ func _add_walls(p: Province) -> void:
 	var w := _number("WallsLabel", "Walls %d of %d" % [p.walls, SiegeRules.walls_max(p.fort_level)], walls, UiPalette.TEXT_PRIMARY, row)
 	var d := Breakdown.walls_defense(s, province_id)
 	var text := "+%d defense if stormed" % int(d.total) if p.walls > 0 else "+0 defense: breached, nothing to storm"
+	if p.owner.is_empty() and p.walls > 0:  # "+4 if stormed" on a Free Holds keep, and a siege engine bought for walls that give it nothing (players, round 5, Clans t4)
+		text = "no use to the Free Holds; +%d once owned" % int(d.total)
 	var sd := _number("StormDefenseLabel", text, d, UiPalette.TEXT_SECONDARY, row)
 	for l in [w, sd]:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF  # in a flow row, each keeps its words together and wraps as a whole

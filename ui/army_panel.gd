@@ -187,8 +187,8 @@ func _row(r: Dictionary) -> Control:
 	b.toggle_mode = true
 	b.set_pressed_no_signal(String(r.id) == selected)
 	b.clip_contents = true
-	var words := "%s, %s. At %s: %s, rough strength %d. %s%s." % [String(r.name), String(r.leader), String(r.province),
-		TooltipText.count(int(r.fighters), "fighter"), int(r.strength),
+	var words := "%s, %s. At %s: %s%s. %s%s." % [String(r.name), String(r.leader), String(r.province),
+		TooltipText.count(int(r.fighters), "fighter"), ", rough strength %d" % int(r.strength) if int(r.strength) > 0 else "",  # a ruler alone read "rough strength 0" (players, round 5)
 		"It has no orders this turn" if bool(r.idle) else "This turn: %s" % String(r.order_text),
 		"" if String(r.note).is_empty() else " (%s)" % String(r.note)]
 	b.tooltip_text = TooltipText.plain(String(r.name), words + " Click to select it: the map goes there and its card opens, as a click on its plate does.")

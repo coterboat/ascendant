@@ -227,6 +227,7 @@ func refresh() -> void:
 const STORM_ON := "Storming at end of turn"
 const STORM_OFF := "Storm this turn instead?"  # 12-24: it read "Storm at end of turn", and three fresh players took the offer for an order given
 const STORM_NO := "No storm this turn"
+const STORM_DOWN := "Walls down: battle this turn"  # "No storm this turn · walls 0" stood over a battle that comes on its own (round 5's picture)
 var _storm_toggles := {}  ## province id -> Button
 var _storm_sig := ""
 var _storm_jobs: Array = []  ## province ids whose toggle still waits for its odds
@@ -345,7 +346,7 @@ func _fill_storm_toggle(pid: String) -> void:
 	b.set_pressed_no_signal(on)
 	b.disabled = not check.is_empty() and not on
 	if b.disabled:
-		b.text = "%s\n%s" % [STORM_NO, walls]
+		b.text = "%s\n%s" % [STORM_NO, walls] if p.walls > 0 else STORM_DOWN
 		b.tooltip_text = TooltipText.plain("%s at %s" % [STORM_NO, p.name], String(check.get("reason", "")))
 	else:
 		# their relief changes it: the risk on the first line under the title, the rest under it

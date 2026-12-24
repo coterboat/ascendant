@@ -523,7 +523,7 @@ func test_the_storm_odds_count_your_queued_merges_and_marches() -> void:
 	together.find_army("kingdom-1").units.append_array(together.find_army("kingdom-2").units)
 	together.armies.erase(together.find_army("kingdom-2"))
 	var same := FortView.siege_odds("storm", together, CROWN, "stonegate", [MoveOrder.new("kingdom-1", "stonegate")])
-	assert_true(String(g.lines[1]).begins_with("garrison 6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
+	assert_true(String(g.lines[1]).begins_with("6 vs your 10 · "), "the merge counts: %s" % g.lines[1])
 	assert_eq(String(g.lines[2]), "Storm: %s" % Forecast.odds_tight(same), "and the odds are the merged army's: %s" % g.lines[2])
 	assert_eq(String(same.label), "likely win", "ten fighters do")
 	# The storm order's own line counts the merge too (it used to fight on the bare state, without it).
@@ -578,7 +578,8 @@ func test_the_compact_forecast_of_a_move_into_a_fort_and_under_fog() -> void:
 	assert_eq(besiege.lines[0], "Stonegate: besiege, no fight at walls")
 	var garrison := FogView.garrison_of(fresh, "stonegate", "")
 	assert_eq(String(garrison.text), "4", "four Spearmen, no commander")
-	assert_eq(besiege.lines[1], "garrison 4 vs your 6 · walls %d/%d" % [p.walls, SiegeRules.walls_max(p.fort_level)])
+	assert_eq(besiege.lines[1], "4 vs your 6 · walls %d/%d, down in %d turns" % [p.walls, SiegeRules.walls_max(p.fort_level),
+		int(FortView.siege_forecast(fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")]).turns_to_breach)], "how long the siege takes (players, round 5)")
 	var storm := FortView.siege_odds("storm", fresh, CLANS, "stonegate", [MoveOrder.new("beasts-9", "stonegate")])
 	assert_eq(besiege.lines[2], "Storm: %s" % Forecast.odds_tight(storm), "how to storm instead, with the storm odds in the one format")
 	for line in besiege.lines:

@@ -923,6 +923,8 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 		out.append({"key": "siege.%s" % String(line.province), "kind": "siege", "text": String(line.text), "province": String(line.province),
 			"codex": codex, "variant": codex})
 	for d in danger_needs(state, viewer):
+		if everyone_leaves(state, viewer, String(d.province), orders):
+			continue  # "Danger at Wildmoor" stayed in the Plan with every army ordered out of it (players, round 5, Candlewake t6)
 		# A fort of yours already besieged has its own need: the danger (their storm, with your odds) joins it rather than doubling it.
 		var siege := out.filter(func(n): return String(n.kind) == "siege" and String(n.province) == String(d.province))
 		if siege.is_empty():
@@ -935,6 +937,19 @@ static func needs(state: GameState, viewer: String, report_turn: int, orders: Ar
 		out.append({"key": "threat.%s" % String(t.rival), "kind": "threat", "text": String(t.text), "province": String(t.province),
 			"codex": ThreatWatch.CODEX, "variant": "threat", "headline": String(t.title)})
 	return out
+
+
+## Whether `orders` march every army of `viewer`'s out of `pid`. Never of the capital: losing it loses the game, held or not.
+static func everyone_leaves(state: GameState, viewer: String, pid: String, orders: Array) -> bool:
+	var f := state.find_faction(viewer)
+	if f == null or f.capital == pid:
+		return false
+	var gone := {}
+	for o in orders:
+		if o is MoveOrder and o.to != pid:
+			gone[o.army_id] = true
+	var here := state.armies.filter(func(a): return a.owner == viewer and a.location == pid)
+	return not here.is_empty() and here.all(func(a): return gone.has(a.id))
 
 
 ## Your orders march every army out of your capital while a rival army you can see stands next to it (or at its walls). Players, round 3 (the
@@ -1050,6 +1065,12 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 		var pid := String(n.province)
 		var place := _province_name(state, pid) if not pid.is_empty() else ""
 		var headline := "Choose what to research"
+		# The notice beside it led with the bad end of the range ("likely loss if they have as many as 13"), the card with "likely win, won 5 of
+		# 6", and its two lines ended before the rest: one danger, two answers (players, round 5, Candlewake t11). The card leads as the notice does.
+		var detail := String(n.text)
+		var lead := PlanModel.first_sentence(String(n.get("short", "")))
+		if lead.contains("as many as") and not detail.begins_with(lead):
+			detail = "%s %s" % [lead, detail]
 		match String(n.variant):
 			"breach":
 				headline = "Walls are down at %s" % place
@@ -1064,7 +1085,7 @@ static func need_items(list: Array, state: GameState, report_turn: int) -> Array
 			"fort_ready":
 				headline = "%s can recruit now" % place
 		out.append({"id": "need.%s.t%d" % [String(n.key), report_turn], "turn": report_turn + 1, "kind": "needs_you", "image": "needs_you",
-			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": String(n.text), "province": pid, "place": place,
+			"rank": int(RANKS["needs_you"]), "headline": _cap(headline), "detail": detail, "province": pid, "place": place,
 			"codex": String(n.codex) if RulesCodex.ENTRIES.has(String(n.codex)) else "orders", "battle": {}, "source_rows": [String(n.text)],
 			"important": true, "routine": false, "own": true, "type": "need", "index": -1, "facts": {}, "variant": String(n.variant),
 			"need": String(n.key)})

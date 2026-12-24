@@ -159,6 +159,91 @@ func _scene_p9() -> void:
 	await _shot("plan")
 
 
+func _named(place: String) -> String:
+	return game.map.state.provinces.filter(func(p): return p.name == place)[0].id
+
+
+## Scenes p10 to p13 (round 5, Clans; --save= the player's game cut back to turn 4, 13, 15 and 18): a Free Holds keep's walls and the recruit
+## list; a siege by every army at once, on the card and in the Plan; the card at walls 0; the last turn's playback, "Crownkeep falls".
+func _scene_p10() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	game.map.select_province(_named("Tansyhold"))
+	await create_timer(4.0).timeout
+	await _shot("neutral_keep")
+	game.map.select_province(String(game.map.state.find_faction(_me()).capital))
+	await _frames(4)
+	game.map.cards.open_section("recruit")
+	for i in 3:
+		await create_timer([0.2, 1.5, 5.0][i]).timeout
+		await _shot("recruit_%d" % i)
+
+
+func _scene_p11() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var from := _named("Wrengrove")
+	var to := _named("Saltwatch")
+	var here: Array = game.map.state.armies.filter(func(a): return a.owner == _me() and a.location == from)
+	var first: Army = here.filter(func(a): return a.ruler == null and OfficerRules.leading_ruler(game.map.state, a) == null)[0]
+	print("INFO first: ", first.id, " of ", here.map(func(a): return a.id), " ", game.map.queue_move(first.id, to))
+	game.map.select_army(first.id)
+	await create_timer(4.0).timeout
+	for b in game.map.find_children("BringButton", "Button", true, false):
+		print("INFO bring: ", (b as Button).tooltip_text)
+	print("INFO sent: ", game.map.march_stack(first.id), " ", game.map.status_text)
+	game.map.select_army(first.id)
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(5.0).timeout
+	await _shot("siege_plan")
+	for i in game.map.orders.orders().size():
+		print("INFO line: ", PlanModel.sentence(game.map.orders, i).head)
+
+
+func _scene_p12() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var at := _named("Saltwatch")
+	game.map.select_army(game.map.state.armies.filter(func(a): return a.owner == _me() and a.location == at and a.ruler == null)[0].id)
+	await create_timer(5.0).timeout
+	await _shot("breached")
+
+
+func _scene_p13() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	print("INFO end: ", game.end_turn())
+	var shown := {}
+	for i in 20000:
+		await process_frame
+		var now: Dictionary = game.map.board.armies.phase_now()
+		var what := String(now.get("detail", ""))
+		if not what.is_empty() and float(now.get("k", 0.0)) > 0.0 and what.contains("falls") and not shown.has(what):
+			shown[what] = true
+			for j in 3:
+				await _shot("fall_%d_%d" % [shown.size(), j])
+				await create_timer(0.4).timeout
+		if i > 400 and not game.map.board.is_playing():
+			break
+	print("INFO falls: ", shown.keys())
+
+
+## Scene p14 (round 5, Candlewake; --save= turn 24): everyone marches off to Thornvale, 52 of the Crown two turns from the capital. The Plan.
+func _scene_p14() -> void:
+	await _load(save_path)
+	await _key(KEY_ESCAPE)
+	var from := _named("Wildmoor")
+	for a in game.map.state.armies.filter(func(x): return x.owner == _me() and x.location == from):
+		print("INFO march ", a.id, ": ", game.map.queue_move(a.id, _named("Thornvale")))
+	game.chronicle_hud.open()
+	game.chronicle_hud.column.show_tab("plan")
+	await create_timer(5.0).timeout
+	await _shot("capital_warned")
+	for n in PlanModel.checks(game.map.state, _me(), game.session.turn_number() - 1, game.map.orders.orders()):
+		print("INFO check: ", n.headline, " | ", n.detail)
+
+
 ## Scene p2 (round 2, Crown t7): the first-contact card, which ran off the bottom of the screen.
 func _scene_p2() -> void:
 	await _start({"players": ["kingdom", "candlewake"], "seed": 4, "sieges": true, "rulers": true, "magic": true, "paths": true})

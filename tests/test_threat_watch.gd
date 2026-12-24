@@ -101,3 +101,28 @@ func test_the_turn_start_says_it_and_the_chronicle_keeps_it() -> void:
 	assert_eq(String(item.headline), "The Clans can reach Crownkeep in 2 turns")
 	assert_eq(String(item.codex), "threat_watch", "its codex entry exists")
 	game.free()
+
+
+## Players, round 5 (Candlewake, t24): 52 of the Crown two turns off, armies of the player's own beside the capital, and not a word.
+func test_armies_of_yours_beside_the_capital_do_not_silence_it() -> void:
+	var s := _coming(40, 2)
+	var i := 0
+	for pid in s.find_province("crownkeep").neighbors:
+		i += 1
+		var p := s.find_province(pid)
+		if s.armies.any(func(a): return a.location == pid):
+			s.armies = s.armies.filter(func(a): return a.location != pid)
+		p.owner = CROWN
+		s.armies.append(Fx.army(s, ["kingdom-9%d" % i, CROWN, pid, Fx.units("spearmen", 1)]))
+	assert_true(s.deep_copy([]) != null, "fixture: a board a game allows")
+	var list := ThreatWatch.threats(s, CROWN)
+	assert_eq(list.size(), 1, "still named")
+	if list.size() == 1:
+		assert_true(String(list[0].text).contains("likely loss"), list[0].text)
+
+
+func test_every_way_in_can_be_tested_even_past_forts() -> void:
+	var s := _coming(40, 2)
+	for pid in s.find_province("crownkeep").neighbors:
+		Fx.set_fort(s, pid, 1)
+	assert_eq(ThreatWatch.threats(s, CROWN).size(), 1)

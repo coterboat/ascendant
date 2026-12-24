@@ -117,7 +117,7 @@ func test_the_plan_is_a_line_an_order_and_its_gold_is_numbers() -> void:
 	var c: OrdersController = map.orders
 	var plan := PlanModel.build(c, map.state, "kingdom", 0)
 	for s in plan.sentences:
-		assert_eq(String(s.head), OrderGlance.line(c, int(s.index)), "the Plan's line is the glance line")
+		assert_true(String(s.head).ends_with(OrderGlance.line(c, int(s.index))), "the Plan's line is the glance line, after the army that marches: %s" % s.head)
 		assert_true(String(s.forecast).is_empty(), "with no second line")
 		assert_eq(String(s.text), c.order_text(int(s.index)), "the whole sentence is still the order's")
 	var g := c.gold_after_recruits()

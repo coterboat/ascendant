@@ -163,7 +163,7 @@ static func wrap_text(text: String, width: int = WRAP) -> String:
 ## Playtest note 5 (12-22): no hover is taller than the window. `text` (already wrapped) cut to `max_lines` lines, the last one saying
 ## where the rest is; returned as it is when it fits. MAX_LINES is the most any forecast's hover may be.
 const MAX_LINES := 14
-const CUT_LINE := "… The rest is in the Codex: right-click, or F1."
+const CUT_LINE := "… Cut short here. How it works: right-click, or F1."  # it promised "the rest" in the Codex, which has the rule and not these numbers (players, round 5)
 
 
 static func capped(text: String, max_lines: int = MAX_LINES) -> String:
@@ -173,6 +173,15 @@ static func capped(text: String, max_lines: int = MAX_LINES) -> String:
 	var kept := Array(lines.slice(0, max_lines - 1))
 	while not kept.is_empty() and String(kept[kept.size() - 1]).strip_edges().is_empty():
 		kept.pop_back()
+	for back in [1, 2, 3]:  # end on a whole sentence when one ends near ("as in a sally or at the …": players, round 5, Clans t12)
+		if kept.size() <= back:
+			break
+		var last := String(kept[kept.size() - back])
+		var stop := last.length() if last.ends_with(".") else last.rfind(". ") + 1
+		if stop > 0:
+			kept.resize(kept.size() - back + 1)
+			kept[kept.size() - 1] = last.left(stop)
+			break
 	kept.append(CUT_LINE)
 	return "\n".join(kept)
 

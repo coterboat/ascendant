@@ -544,6 +544,8 @@ static func walls_defense(state: GameState, province_id: String) -> Dictionary:
 	var desc := "+%d defense = %d for every %d wall strength standing: %d -> %d %s (rounded up). Only a garrison that is stormed gets it; a sally, a relief and the battle after the breach are fought in the open." % [
 		SiegeRules.walls_defense(p.walls), FortData.WALLS_DEFENSE_PER_STEP, FortData.WALL_STEP, p.walls, SiegeRules.wall_steps(p.walls),
 		"step" if SiegeRules.wall_steps(p.walls) == 1 else "steps"]
+	if p.owner.is_empty():
+		desc = "The Free Holds get nothing from walls: you fight them in the open the turn you arrive, with no siege and no need of engines. Once a faction owns it: " + desc
 	return _coded(_make("Walls of %s if stormed" % p.name, desc, lines, "Defense if stormed", SiegeRules.walls_defense(p.walls)), "walls")
 
 

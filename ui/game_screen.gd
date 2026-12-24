@@ -383,6 +383,8 @@ func autosave() -> String:
 func _cannot_save() -> String:
 	if session == null or session.phase() == GameSession.Phase.INVALID:
 		return "There is no game to save."
+	if session.is_over() and _ending_held:  # it told the ending before the capital fell on screen (players, round 5, Candlewake t25)
+		return "The turn is still playing out. Save when it is done."
 	if session.is_over():
 		return "The game is over, so there is nothing left to save."
 	return ""

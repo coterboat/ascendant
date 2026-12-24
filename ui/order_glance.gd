@@ -84,7 +84,16 @@ static func verdict(c: OrdersController, index: int) -> String:
 	var label := String((march.odds as Dictionary).get("label", ""))
 	match kind:
 		"besiege":
-			return "joins the storm" if c.storm_index(o.to) >= 0 else "besiege"
+			if c.storm_index(o.to) >= 0:
+				return "joins the storm"
+			# How long, for every army ordered there together: the forecast on the way in was one army's, 6 turns, and all seven took 1; and the
+			# rivals who could fall on them first (players, round 5, Clans t13 and t14: both were only in a hover).
+			var siege := FortView.siege_forecast(c.view_state(), c.faction_id, o.to, list)
+			var length := TooltipText.count(int(siege.get("turns_to_breach", 0)), "turn") if int(siege.get("turns_to_breach", 0)) > 0 else ""
+			var relief := c.arrival_odds(o.army_id, o.to)
+			if Forecast.loss_risky(relief) and relief.has("label"):
+				return "%s if rivals come%s" % [String(relief.label), "" if length.is_empty() else ", siege %s" % length]
+			return "besiege" if length.is_empty() else "besiege, %s" % length
 		"breach", "relief":
 			return "%s · %s" % [kind, Forecast.verdict(march.odds)] if not label.is_empty() else kind
 		"own":
