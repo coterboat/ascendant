@@ -60,6 +60,7 @@ func test_it_opens_with_one_panel_and_one_card() -> void:
 	game.guide_hud.refresh()
 	assert_true(game.guide_hud.card.visible)
 	assert_eq(game.guide_hud.showing(), "read")
+	assert_false(game.research_hud.asks_for_pick(), "the Research button does not nag before its lesson")
 	assert_false(game.first_game_guide.visible, "the old first-turn card stays down")
 	assert_false(game.notice_up(), "and no notice is up")
 	assert_eq(game.map.selected_province_id, "", "the map opens with no card on it")
@@ -144,7 +145,7 @@ func test_a_loaded_save_goes_on_with_the_guide() -> void:
 
 func test_the_end_shows_the_factions_and_starts_a_full_game() -> void:
 	var game := _first()
-	game.guide_hud.ended()
+	game.guide_hud.ended({"winner": CROWN})
 	var card := game.guide_hud.farewell
 	assert_true(card.visible)
 	assert_eq(card.play_buttons.keys(), ["kingdom", "beasts", "candlewake"], "a full game as any of the three")

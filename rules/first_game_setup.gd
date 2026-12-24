@@ -97,7 +97,7 @@ static func _seat_armies(state: GameState, f: Faction, rows: Array) -> void:
 		a.location = f.capital if String(r.get("at", "")).is_empty() else String(r.at)
 		a.units = _units(state, f.id, r.units)
 		for u in a.units:
-			u.current_hp = maxi(1, roundi(u.type.hp * (1.0 - float(r.get("hurt", 0.0)))))
+			u.current_hp = maxi(1, PortableMath.round_i(u.type.hp * (1.0 - float(r.get("hurt", 0.0)))))
 		if not r.get("led", false):
 			a.commander = null
 		if a != first:

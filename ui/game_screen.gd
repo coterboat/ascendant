@@ -1985,7 +1985,7 @@ static func replay_missed(game_record: Dictionary, up_to: int = 0) -> Array:
 func _show_victory(_victory: Dictionary) -> void:
 	_bind()
 	show_results()
-	guide_hud.ended()  # 12-23: a guided first game ends with its own card over the results
+	guide_hud.ended(_victory)  # 12-23: a guided first game ends with its own card over the results
 
 
 func _show_setup_errors(errors: Array) -> void:

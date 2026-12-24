@@ -96,6 +96,14 @@ func welcome() -> void:
 		"sound": "", "action": "", "chronicle": ""}])
 
 
+## The Research button's "!" waits for its own lesson: until then it only pulls the eye off the thing being taught.
+func hushes_research() -> bool:
+	if not guided() or script_.stopped:
+		return false
+	var lesson := script_.step("research")
+	return lesson.is_empty() or (not script_.settled("research") and game.session.turn_number() < int(lesson.get("from", 1)))
+
+
 func skip_step() -> void:
 	var s := script_.current(_facts) if guided() else {}
 	if s.is_empty():
@@ -157,8 +165,8 @@ func showing() -> String:
 	return _shown if guided() and card.visible and not script_.stopped else ""
 
 
-## The guided game is over: the last steps tick, the card goes, and the farewell card comes over the victory screen.
-func ended() -> void:
+## The guided game is over: the last steps tick, the card goes, and the farewell card comes over the victory screen. `victory` is the ending the game screen shows.
+func ended(victory: Dictionary) -> void:
 	if not guided():
 		return
 	var s := game.session
@@ -176,7 +184,7 @@ func ended() -> void:
 		farewell.lesson_requested.connect(func(id: String): game._switch(SceneFlow.make_game(FirstGameSetup.config(id))))
 		farewell.title_requested.connect(func(): game._go_to_title())
 		game.overlays.add_child(farewell)
-	farewell.show_for(script_.scenario, String(s.victory().get("winner", "")) == fid, script_.names(facts))
+	farewell.show_for(script_.scenario, String(victory.get("winner", "")) == fid, script_.names(facts))
 	game._raise(farewell)
 
 
@@ -199,6 +207,8 @@ func _look() -> Dictionary:
 		return {}
 	var turn := s.turn_number()
 	if turn != _turn:
+		if _turn > 0 and game.map.board != null:
+			game.map.board.fit_whole()  # the playback leaves the camera on the last fight; the next thing to do may be off the screen
 		_turn = turn
 		_did = {}
 	if game.battle_host.visible or game.battle_viewer.visible:
@@ -223,10 +233,14 @@ func _point() -> void:
 	var list: Array = script_.points(_shown, _facts)
 	var panel := game.research_hud.panel if game.research_hud != null else null
 	if panel != null and top == panel and not ["research", "queue"].has(_shown):
-		list = [["close_research", "", "close"]]
+		# opened before its lesson: it may as well be picked now; after that, the way back
+		var free: bool = not script_.step("research").is_empty() and not script_.settled("research")
+		list = [["pick", "", "pick"]] if free else [["close_research", "", "close"]]
 	for p in list:
 		var spot := _spot(String(p[0]), String(p[1]), top)
 		if not spot.is_empty():
+			if String(p[0]) == "plate" and game.map.move_armed() and not game.map.cards.marching:
+				game.map.disarm_move()  # the click the guide asks for opens the place's card: it must not send the selected army there
 			pointer.point_at(spot.rect, String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
 				_plates(spot.rect) if ["army", "province", "plate"].has(String(p[0])) else [])
 			return

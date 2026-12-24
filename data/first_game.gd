@@ -85,7 +85,7 @@ const STEPS := {
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
 		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
 			"more": "Every battle you fight can be watched this turn. The Chronicle, at the top, keeps what happened and why.", "codex": "battle_rounds"},
-		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader: only {alone} hold together alone. Click {capital}, press Recruit and hire a Knight Captain, who leads 6.",
+		{"id": "hire", "from": 2, "say": "{unled} has {units} units and no leader: only {alone} hold together alone. Click {capital}, press Recruit and hire a commander who can lead them.",
 			"more": "{command_rule}", "codex": "hired_commanders"},
 		{"id": "recruit", "from": 2, "say": "You have {gold} gold left. Buy one Spearmen unit here too: it joins the army when the turn ends.",
 			"more": "Every province you hold pays gold each turn. Gold lying idle wins nothing, but a leader can only hold so many units.", "codex": "recruit", "after": ["hire"]},
@@ -99,7 +99,7 @@ const STEPS := {
 			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
 		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge into, or keep both.",
 			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
-		{"id": "guard", "from": 2, "say": "{capital} will stand empty. Leave an army there, or recruit one: if it falls, you lose.",
+		{"id": "guard", "from": 2, "say": "Good. Now {capital} needs a new garrison: recruit a unit there. If it falls, you lose.",
 			"more": "An empty capital falls to the first army that walks in. One with anyone inside has walls to hide behind.", "codex": "capital"},
 		{"id": "gather", "from": 3, "say": "{fort} is better held. Bring {far} up to {near}, beside your other army.",
 			"more": "Armies that arrive together fight as one side. One at a time, each meets the whole garrison alone.", "codex": "move", "after": ["march"]},
@@ -153,10 +153,10 @@ const IDLE := {
 	"wait": "The walls of {enemy} stand at {walls} and fall each turn you camp. End turn and hold the siege.",
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
-	"spend": "You have {gold} gold. Recruit more at {muster}, nearer the front, or save it. Then End turn.",
+	"spend": "You have {gold} gold. Recruit more at {muster}, or save it. Then End turn.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
-	"push": "March everyone you can spare on {enemy}. Take it and you win.",
+	"push": "Move everyone you can spare toward {enemy}. Take it and you win.",
 }
 
 ## How the last battle went, for {fought}.
@@ -167,14 +167,14 @@ const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {p
 ## The words beside the pointer, by what it points at. Two to four words.
 const POINTS := {
 	"army": "Click this army", "stack": "More armies here: open them", "march": "Press March", "target": "Click here", "seal": "End the turn", "watch": "Watch the battle",
-	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "ruler": "Click your ruler", "unit": "Buy one", "hire": "Hire him", "research": "Open Research",
+	"capital": "Click your capital", "muster": "Recruit here", "recruit": "Press Recruit", "ruler": "Click your ruler", "unit": "Buy one", "hire": "He leads 6", "research": "Open Research",
 	"pick": "Pick one", "queue": "Queue another", "chip": "Tick some units", "split": "Press Split", "merge": "Press Merge", "fort": "Take this fort",
 	"enemy": "Take this capital", "storm": "Tick Storm now", "bring": "Bring the others", "close": "Back to the map",
 }
 
 ## The card's own words.
 const CARD := {
-	"count": "{done} of {all}", "why": "Why?", "less": "Less", "page": "The whole rule", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
+	"count": "{done} of {all}", "why": "Why?", "less": "Less", "page": "Codex", "skip": "Skip", "stop": "Stop the guide", "resume": "Guide me again",
 	"why_tip": "Tells you the reason, here on the card.", "page_tip": "Opens the page about it in the Codex.",
 	"skip_tip": "Leave this one out and go on to the next.",
 	"stop_tip": "Play on without the guide. The button stays here if you want it back.",

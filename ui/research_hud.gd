@@ -74,7 +74,7 @@ func refresh() -> void:
 	if DeepResearch.is_tracks(st, fid):  # 12-23 (two tracks): the deed currency and the step it is saving toward, one line
 		chip.text += "\n" + DeepResearch.track_line(PathView.view_state(st, fid, game.session.current_orders()), fid)
 	chip.add_theme_color_override("font_color", UiPalette.GILT if c.attention else UiPalette.TEXT_PRIMARY)
-	_set_attention(c.attention)
+	_set_attention(c.attention and not (game.guide_hud != null and game.guide_hud.hushes_research()))
 	var lead := "" if String(c.tooltip).is_empty() else "%s\n\n" % TooltipText.wrap_text(String(c.tooltip))
 	chip.tooltip_text = "%s%s\n\n%s" % [lead, TooltipText.from_breakdown(c.breakdown), TooltipText.wrap_text("Click to open the research panel: your path, what each node does and when it would be done, and the enemy's path.")]
 	if MagicRules.has_magic(st):  # M5-8: a spell researched ahead of the road says what it does to your transformation

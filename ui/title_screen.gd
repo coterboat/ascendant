@@ -99,6 +99,7 @@ func _bind() -> void:
 	first_game_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	first_game_button.add_theme_font_size_override("font_size", 24)
 	$Center/Box.add_child(first_game_button)
+	$Center/Box.add_theme_constant_override("separation", 6)  # one button more, and the dev link, still fit 1280x720
 	$Center/Box.move_child(first_game_button, new_game_button.get_index())
 	first_game_button.pressed.connect(func(): start_game(FirstGameSetup.config("crown")))
 	_style_menu_button(first_game_button, not GameSettings.hint_seen(GameSettings.HINT_FIRST_GAME))  # gilt for a new player
