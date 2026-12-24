@@ -101,7 +101,7 @@ static func _seat_armies(state: GameState, f: Faction, rows: Array) -> void:
 		if not r.get("led", false):
 			a.commander = null
 		if a != first:
-			WickRules.light(state, a)  # a faction that keeps a flame: the new army burns at its start flame
+			a.flame = first.flame if first != null else -1  # a faction that keeps a flame: every host starts alike, so a merge costs none
 
 
 static func _units(state: GameState, fid: String, type_ids: Array) -> Array[Unit]:

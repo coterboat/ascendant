@@ -174,6 +174,13 @@ func test_the_end_shows_the_factions_and_starts_a_full_game() -> void:
 	_let_the_land_finish()
 
 
+func test_a_tag_never_hangs_on_the_button_beside_the_one_it_means() -> void:
+	var march := Rect2(100, 440, 110, 40)
+	assert_false(GuideHud.beside(march, [march]), "alone on its row")
+	assert_false(GuideHud.beside(march, [march, Rect2(400, 500, 180, 40)]), "the row below is out of the way")
+	assert_true(GuideHud.beside(march, [march, Rect2(400, 440, 180, 40)]), "Cancel muster stands between March and the tag: the ring alone, then")
+
+
 func test_the_pointers_tag_stays_on_the_screen() -> void:
 	var screen := Vector2(1280, 720)
 	var tag := Vector2(130, 32)
