@@ -337,6 +337,8 @@ func _first_of(set_: Dictionary) -> Dictionary:
 func _control_spot(c: Control) -> Dictionary:
 	if c == null or not is_instance_valid(c) or not c.is_visible_in_tree() or (c is BaseButton and (c as BaseButton).disabled):
 		return {}
+	if c is BaseButton and (c as BaseButton).toggle_mode and (c as BaseButton).button_pressed:
+		return {}  # already open or ticked: pressing it again would undo it
 	var r := _seen_rect(c)
 	if r.size.y >= c.size.y * 0.6 and r.size.x > 4.0:
 		return {"rect": r}

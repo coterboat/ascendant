@@ -1289,7 +1289,7 @@ func _fog_hint() -> void:
 ## Esc), and is remembered in the settings (WickPrimer.HINT) like the fog hint: once per installation, until Settings' "Show the
 ## first-game guide again". It waits for the fog hint when that is up. Returns the card's text ("" when it didn't show).
 func show_wick_primer() -> String:
-	if session == null or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	if _report_turn() > 0 or GameSettings.hint_seen(WickPrimer.HINT) or not WickPrimer.applies(map.state, fid):

@@ -72,6 +72,15 @@ func test_it_opens_with_one_panel_and_one_card() -> void:
 	_let_the_land_finish()
 
 
+func test_every_lesson_opens_without_the_old_notices() -> void:
+	for scenario in FirstGameData.SCENARIOS:
+		var game := _first(scenario)
+		assert_eq(game.guide_hud.showing(), "read", "%s: the guide speaks" % scenario)
+		assert_false(game.notice_up(), "%s: and nobody else does" % scenario)
+		game.free()
+	_let_the_land_finish()
+
+
 func test_the_card_follows_the_player_and_can_be_skipped_stopped_and_brought_back() -> void:
 	var game := _first()
 	var hud := game.guide_hud
