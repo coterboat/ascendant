@@ -470,7 +470,7 @@ func set_rites(st: GameState) -> void:
 		sun.set_meta("rite_from", sun.light_color)
 	var from: Color = sun.get_meta("rite_from")
 	var order := RiteRules.order(st)
-	var near := 0.0 if order.is_empty() else 1.0 - (RiteRules.turns_left(st, order[0]) - 1.0) / maxf(1.0, RiteRules.turns_needed(st) * (2.0 if RiteRules.slowed(st) else 1.0) - 1.0)
+	var near := 0.0 if order.is_empty() else 1.0 - (RiteRules.turns_left(st, order[0]) - 1.0) / maxf(1.0, RiteRules.turns_of(st, order[0]) * (2.0 if RiteRules.slowed(st) else 1.0) - 1.0)
 	sun.light_color = from if order.is_empty() else from.lerp(RiteLight.TINTS.get(order[0], RiteLight.PLAIN), lerpf(0.15, 0.6, clampf(near, 0.0, 1.0)))
 
 

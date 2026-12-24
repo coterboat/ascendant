@@ -203,6 +203,16 @@ func test_a_larger_map_takes_longer_and_two_seats_can_end_on_it() -> void:
 	assert_true(String(VictoryCheck.summary(s, [CROWN, CLANS], check, 7, 7, 3).text).contains("the Long Hunt"))
 
 
+func test_every_broken_rite_makes_the_next_shorter() -> void:
+	var s := _began()
+	assert_eq(RiteRules.turns_left(s, CROWN), 6)
+	for n in 5:
+		s.rites.log.append({"faction": CLANS, "province": "", "began": 1, "ended": 2, "by": CROWN, "why": "ruler_died"})
+		assert_eq(RiteRules.turns_needed(s), maxi(RiteData.TURNS_LEAST, 5 - n))
+	assert_eq(RiteRules.turns_left(s, CROWN), 6, "one that runs keeps its own date")
+	assert_true(RulesCodex.text(RiteRules.CODEX).contains("a turn shorter, down to %d" % RiteData.TURNS_LEAST))
+
+
 func test_half_the_gold_goes_into_the_ground() -> void:
 	var s := _state()
 	_ready(s, CROWN)
@@ -235,7 +245,7 @@ func test_the_free_holds_march_as_announced() -> void:
 	assert_true(r.new_state.garrison_at(String(march.provinces[0])) == null, "nobody of theirs stays")
 	assert_true(int(RiteRules.rite_of(r.new_state, CROWN).march) > told, "the next host is bigger")
 	assert_eq(RiteRules.march_size(100, 0), 10)
-	assert_eq(RiteRules.march_size(100, 9), 35, "the last share again")
+	assert_eq(RiteRules.march_size(100, 9), 25, "the last share again")
 
 
 func test_a_host_that_wins_breaks_it_and_leaves_the_place_nobodys() -> void:

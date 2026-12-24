@@ -13,13 +13,14 @@ extends RefCounted
 ##     goes home and leaves the place nobody's. How many come is counted one turn ahead, so what is announced is what comes;
 ##   - everyone sees the place clearly, fog or not (FogRules._clear_set).
 ## Two rites at once pull the day two ways: each counts at half speed. The first to finish wins (VictoryCheck "rite").
+## Every rite broken, whoever held it, makes the next one begun a turn shorter (turns_needed).
 ## A broken rite: that faction may not begin again for RiteData.REST turns. Its ruler and army are lost if they died there, as always.
 ##
 ## Each faction's own strength (RiteData.RITES): the Crown's sworn come to the place each turn; a turn the Clans beat a rival's host
 ## of real size counts twice; the Candlewake's flames at the place stay full (flame_floor, read by the Wick step).
 ##
 ## GameState.rites, saved only in a game with it: {"sites": [province ids], "running": {faction id: {"province", "began" (the turn it began
-## at the end of), "done" (half-turns counted), "march_turn", "march" (the next host, and how many)}}, "rest": {faction id: the first
+## at the end of), "need" (turns in all), "done" (half-turns counted), "march_turn", "march" (the next host, and how many)}}, "rest": {faction id: the first
 ## turn it may begin again}, "told": {faction id: true} (who has earned it, told once), "log":
 ## [{"faction", "province", "began", "ended", "by", "why"}] (every rite that is over, in order), "won": faction id or ""}. All of it is public (FogRules.build_view carries it whole).
 ##
@@ -110,8 +111,23 @@ static func is_site(state: GameState, province_id: String) -> bool:
 	return sites(state).has(province_id)
 
 
-static func turns_needed(state: GameState) -> int:
+## Turns the first rite of a game on this map takes.
+static func turns_base(state: GameState) -> int:
 	return RiteData.TURNS_SMALL if state.provinces.size() <= RiteData.SMALL_MAP else RiteData.TURNS_LARGE
+
+
+static func times_broken(state: GameState) -> int:
+	return state.rites.get("log", []).filter(func(r): return String(r.why) != "done").size()
+
+
+## Turns a rite begun now takes: one less for every rite broken so far.
+static func turns_needed(state: GameState) -> int:
+	return maxi(RiteData.TURNS_LEAST, turns_base(state) - times_broken(state))
+
+
+## Turns `faction_id`'s running rite takes in all: fixed when it began.
+static func turns_of(state: GameState, faction_id: String) -> int:
+	return int(rite_of(state, faction_id).get("need", turns_needed(state)))
 
 
 ## The running rites, {faction id: its row}. Never changed by a reader.
@@ -142,7 +158,7 @@ static func turns_left(state: GameState, faction_id: String) -> int:
 	var row := rite_of(state, faction_id)
 	if row.is_empty():
 		return 0
-	return maxi(1, ceili((2 * turns_needed(state) - int(row.done)) / float(1 if slowed(state) else 2)))
+	return maxi(1, ceili((2 * turns_of(state, faction_id) - int(row.done)) / float(1 if slowed(state) else 2)))
 
 
 ## The turn (as players count them) at whose end it is done, as things stand.
@@ -330,7 +346,7 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 			by *= 2
 			hastened[fid] = true
 		row.done = int(row.done) + by
-	var done := fids.filter(func(fid): return int(s.rites.running[fid].done) >= 2 * turns_needed(s))
+	var done := fids.filter(func(fid): return int(s.rites.running[fid].done) >= 2 * turns_of(s, fid))
 	if not done.is_empty():
 		done.sort_custom(func(a, b):  # both in one turn: the one that began first, then the one with more land
 			var ra: Dictionary = s.rites.running[a]
@@ -359,7 +375,7 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 			events.append(_event(CALLED_OFF, PHASE, [], [fid], {"why": why.code}, "The rite did not begin. %s" % why.reason))
 			continue
 		var pid := RulerRules.ruler_army(s, fid).location
-		s.rites.running[fid] = {"province": pid, "began": turn, "done": 0, "march_turn": 0, "march": 0}
+		s.rites.running[fid] = {"province": pid, "began": turn, "need": turns_needed(s), "done": 0, "march_turn": 0, "march": 0}
 	for f in TurnResolver._sorted_factions(s):
 		var e := earned(s, f.id)
 		if f.out_turn > 0 or s.rites.told.has(f.id) or not bool(e.earned):
@@ -511,8 +527,9 @@ static func preview_text(s: GameState, fid: String) -> String:
 
 ## The rule in short, for the Standings.
 static func rule_text(state: GameState) -> String:
-	return "Or by the Ascension: a ruler whose faction holds %d of the %d provinces%s may begin it at a Noonmark (%s), and wins if it stands %d turns." % [
-		land_needed(state), state.provinces.size(), " or has finished its path" if AscensionRules.has_paths(state) else "", places_text(state), turns_needed(state)]
+	return "Or by the Ascension: a ruler whose faction holds %d of the %d provinces%s may begin it at a Noonmark (%s), and wins if it stands %d turns.%s" % [
+		land_needed(state), state.provinces.size(), " or has finished its path" if AscensionRules.has_paths(state) else "", places_text(state), turns_needed(state),
+		" Every rite that is broken makes the next a turn shorter, down to %d." % RiteData.TURNS_LEAST if turns_base(state) > RiteData.TURNS_LEAST else ""]
 
 
 ## "8 fighters of the Free Holds march on Halfway when turn 24 ends." is wrong by a word: they fight DURING that turn.
@@ -602,7 +619,7 @@ static func from_data(data, state: GameState, errors) -> Variant:
 			GameState._report(errors, "The saved game has a rite that names no faction or province of this game.")
 			return null
 		out.running[str(fid)] = {"province": str(row.province)}
-		for key in ["began", "done", "march_turn", "march"]:
+		for key in ["began", "need", "done", "march_turn", "march"]:
 			out.running[str(fid)][key] = Serial.to_int(row.get(key, 0))
 	var rest = data.get("rest", {})
 	for fid in (rest if rest is Dictionary else {}):

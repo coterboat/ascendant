@@ -27,8 +27,8 @@ func sync(terrain, state: GameState, reduced: bool) -> void:
 	for ch in get_children():
 		remove_child(ch)
 		ch.queue_free()
-	var turns := float(maxi(1, RiteRules.turns_needed(state) - 1))
 	for pid in now:
+		var turns := float(maxi(1, RiteRules.turns_of(state, String(now[pid].faction)) - 1))
 		var near := 1.0 - clampf((int(now[pid].left) - 1) / turns, 0.0, 1.0)
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER

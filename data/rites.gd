@@ -17,6 +17,8 @@ const DEFAULT := LAND
 const SMALL_MAP := 20
 const TURNS_SMALL := 6
 const TURNS_LARGE := 8
+## Every rite that was broken, whoever held it, has loosened the day: the next one begun takes a turn less, never under this many.
+const TURNS_LEAST := 4
 ## The share of the provinces that earns it (rounded up).
 const LAND_NUM := 1
 const LAND_DEN := 2
@@ -27,7 +29,7 @@ const REST := 6
 ## The Free Holds march on the place every MARCH_EVERY turns of the rite; each march is this percent of the ascender's own fighters
 ## (the last figure again for any march after it), and at least MARCH_LEAST.
 const MARCH_EVERY := 2
-const MARCH_PERCENT := [10, 20, 30, 35]
+const MARCH_PERCENT := [10, 15, 20, 25]
 const MARCH_LEAST := 4
 ## The march's fighters, dealt in this order, over and over, with a captain at their head.
 const MARCH_UNITS := ["free_spears", "hill_slingers", "wildkin"]

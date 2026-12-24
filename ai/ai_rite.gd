@@ -67,7 +67,7 @@ func read() -> void:
 			rival = String(fid)
 			place = String(RiteRules.rite_of(s, rival).province)
 			# at full speed: a rite slowed by another doubles its pace the turn that one ends, so nobody counts on the slow turns
-			left = maxi(1, ceili((2 * RiteRules.turns_needed(s) - int(RiteRules.rite_of(s, rival).done)) / 2.0))
+			left = maxi(1, ceili((2 * RiteRules.turns_of(s, rival) - int(RiteRules.rite_of(s, rival).done)) / 2.0))
 			break
 	ours = RiteRules.rite_of(s, ai._fid)
 	var e := RiteRules.earned(s, ai._fid)
