@@ -202,6 +202,22 @@ forts are not garrisoned for their own sake, and the host marches at the nearest
   Clans 38%, 29%; Candlewake 22%, 22%; rival battles 12.1, 12.3 a game; quiet late turns 54, 54%. It lifted the Crown over its range, took from the Clans
   (-16 to -1 points), gave the Candlewake nothing and made nothing livelier. 60 medium lands and 60 Noonfork.
 
+## Next computer-player session, first item: close out the land win
+
+**The computer has no rule that finishes a land win it could have now.** Nothing counts whether the provinces it can take unopposed this turn and next
+would reach the winning share. Not built tonight.
+
+- **What it has instead** (`ai/ai_land.gd`): from 4 provinces short, "racing" makes every province worth more and sends idle armies to the nearest one
+  they can take. Holding the share, it guards what it needs. But each army asks about a retreat, and about going home to a threatened capital, *before* it asks about land
+  (`AIPlayer._field_move`), so the race never overrules either.
+- **The replay:** medium land seed 11, turn 17, the Candlewake on 14 of 16. Racing was on: one army's note that turn is "Taking land for the win: heading for Mosswood (we
+  hold 14 of the 16 provinces it takes)". The 22 units at Quillwatch pulled back first, past the rival's empty Marltor next door. On turn 18 they were
+  sent back toward Marltor, still on 14 of 16. They won on turn 24.
+- **To replay it:** check out bf3139a, then `ASCENDANT_SORTIE=off ASCENDANT_HOSTFROM=15 ASCENDANT_MAP=new-m ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard`,
+  `tools/autoplay/job_trace.gd -- --from 10 --to 11`. It needs the one-host switch, which is no longer on this branch.
+- **Warning from tonight:** letting *every* retreat take land (000ed2a) lifted the Crown to 45%. The rule should fire only when it finishes the game,
+  and must be measured on all three factions: whoever leads most often gains most.
+
 ## Still open
 
 - **A Crown that gave its capital away** (one fresh player's duel, players lane, build 516476c, which does not have the sortie): it lost its ruler attacking neutrals on
