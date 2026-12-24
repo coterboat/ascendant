@@ -240,6 +240,7 @@ and leader-to-host together.
 | # | branch | head | conflicts | whole suite on the merge | what changes for a player |
 |---|---|---|---|---|---|
 | 8 | `claude/ascendant-players-1223`, its third and last hand-over | e7820c4a | none | 61e16242: **3107 passed, 0 failed**, 283 files; compile 795 / 0 | a relief of a besieged fort has one forecast (`rules/forecast.gd`: the garrison's siege forecast counts a relief already ordered): the Plan's sallies read "with the relief", and the fort panel counts every army ordered in; a sacrifice queued this turn is counted in the siege odds; the siege alert says "You, if they storm this turn: ..."; with a finished research path the reminder says so and points to Magic; the recruit hover says "Room for 3 more now" |
+| 9 | `claude/ascendant-ai-1223`, log and ledger only | 04c02b7d | none | **not run, on purpose:** against the merged 35ff2ead it differs only in `docs/cloud-run-1223-ai.md`, `balance-ledger/ledger.jsonl` (7 rows) and their saved games under `balance-cache/`; no script, rule or data file. Checked instead: that diff, and `tools/balance/test_ledger.py` (OK). The last whole suite stands: 3107 passed, 0 failed on the code of row 8 | nothing. `AIPlayer.sweep_bands` (the Candlewake's band gathering) is left on: whether it stays is the owner's decision |
 
 ## HANDOFF (kept current)
 
