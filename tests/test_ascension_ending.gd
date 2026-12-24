@@ -112,6 +112,19 @@ func test_every_map_has_noonmarks_that_are_open_land() -> void:
 				assert_false(p.is_capital or p.has_fort, "%s on %s is open land" % [pid, row[0]])
 
 
+func test_no_walls_on_a_noonmark() -> void:
+	var flags := FULL.duplicate()
+	flags["sieges"] = true
+	var s := _state(flags)
+	var pid := String(RiteRules.sites(s)[0])
+	_take(s, pid, CROWN)
+	assert_eq(SiegeRules.check_fortify(s, CROWN, pid).code, "fortify_noonmark")
+	flags.erase("ending")
+	var t := _state(flags)
+	_take(t, pid, CROWN)
+	assert_eq(SiegeRules.check_fortify(t, CROWN, pid), {}, "any other game builds there as always")
+
+
 func test_who_may_begin_and_why_not() -> void:
 	var s := _state()
 	assert_eq(RiteRules.land_needed(s), 9, "half of 18")

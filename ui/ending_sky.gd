@@ -49,6 +49,7 @@ func _draw_sky() -> void:
 	var h := size.y
 	var ground := h * 0.72
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, ground), Vector2(0, ground)]), PackedColorArray([c[0], c[0], c[1], c[1]]))
+	draw_rect(Rect2(0, ground - 1, size.x, h - ground + 1), c[1])  # behind the low places of the ridge
 	var mid := size.x * 0.5
 	match faction:
 		"beasts":

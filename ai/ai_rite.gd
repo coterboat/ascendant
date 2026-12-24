@@ -22,6 +22,8 @@ const BEGIN_RATIO := 1.1
 const GUARD_RATIO := 1.35
 ## How far a rival's army counts as a threat to the place, and how far we call guards from.
 const RACE_LOST := 4
+## From this many turns before the end nothing calls the marching armies back, the capital's cover included.
+const COMMIT := 4
 const THREAT_REACH := 2
 const CALL_REACH := 3
 ## Close to earning it: this many provinces short.
@@ -118,8 +120,8 @@ func oppose() -> void:
 		if ai._busy.has(a.id) or a.units.is_empty() or (not ours.is_empty() and a.location == site and not losing):
 			continue
 		var d := ai._d(a.location, place)
-		if a.location == home and not last and (left > 2 or ai._level == "easy"):
-			continue  # the garrison goes only when nothing is left to lose
+		if a.location == home and not last and (left > d + 1 or ai._level == "easy"):
+			continue  # the garrison goes when waiting any longer would come too late: they win anyway if nobody stops them
 		if d == 1:
 			near.append(a)
 		elif d >= 2 and d <= left:
@@ -133,7 +135,6 @@ func oppose() -> void:
 			for a in near:
 				ai._move(a, place)
 				_sent[a.id] = [a, place]
-			breaking = last
 			ai._stats["rite_attacks"] = 1
 			ai._note_top("Marching on %s to stop %s of %s: %s." % [ai._province_name(place), RiteRules.rite_name(rival), ai._faction_name(rival),
 				"it is done when this turn ends" if last else "about %d%% to win there" % roundi(rate * 100.0)])
@@ -143,10 +144,12 @@ func oppose() -> void:
 					ai._hold(a)
 			ai._note_top("Gathering next to %s to stop %s: not strong enough yet (about %d%%), %d turns left." % [ai._province_name(place),
 				RiteRules.rite_name(rival), roundi(rate * 100.0), left])
+	breaking = left <= COMMIT
 	for a in far:
 		var step := _step(a, far.filter(func(b): return b.location == a.location))
 		if not step.is_empty():
 			ai._move(a, step)
+			_sent[a.id] = [a, step]
 			ai._stats["rite_marches"] = int(ai._stats.get("rite_marches", 0)) + 1
 
 
