@@ -49,3 +49,31 @@ play kit. The old turn-1 card still shows in a first full game of someone who ha
 - `world3d/board_overlay.gd`: the button over a fort read "Storm at end of turn" before it was pressed, and all three of the first fresh players
   who saw it took it for an order already given. It now reads "Storm this turn instead?". The wording was yours (playtest note 13): `STORM_OFF`.
 - `ui/title_screen.gd`: a "First game" button, with the menu's gaps 2 px tighter so it fits 1280x720.
+
+## The fresh players
+
+Each was a new agent told nothing about the game, with a mouse, a keyboard and screenshots of the real window (`tools/qa/play/`), and told not
+to read any file. They are not people: they read faster and follow better than a person would. All of them won.
+
+| round | lesson | won on turn | what stopped or misled them | what changed |
+|---|---|---|---|---|
+| 1 | First game | 7 | The guide had them hire a Banneret, who leads 4, as many as nobody does: "feels like the tutorial tricked me". It pointed at a commander left alone, at the capital's last garrison, and at an army that could not get there. "Why?" opened a Codex page that did not say why | A Knight Captain; "leads N" on the hire buttons; the strongest army is pointed at first and the last garrison never; Why? answers on the card; the tags stand beside the card, not over its words |
+| 2 | First game | 6 | "Click your capital" with an army selected ordered that army to march there. "Storm at end of turn" read as an order given | The click the guide asks for never marches an army; "Storm this turn instead?"; the rival made harder |
+| 2 | Clans | 3 | The camera stayed zoomed on the last fight; too easy; storming never mentioned | The whole map each turn; a harder garrison; the siege step names the storm |
+| 3 | First game | 8, after a turn of siege | "Press Recruit" pointed at a list already open, so pressing it shut the list; their capital stood empty and nothing said so; the guide missed a storm the fort's own button called 24/24 | An open list is never pointed at; the capital is watched every turn; the storm is advised on the game's own forecast, with the armies marching in |
+| 3 | Candlewake | 3 | The old five-rule card opened over the lesson; the guided merge went one unit over the leader's limit; too easy | The card stays down in a lesson; the host fits its leader; a harder garrison |
+
+All three who played the first game before the last change also said: "your land is red" while the banner is blue. The Crown now sits in the
+second seat, whose colour is blue.
+
+**What several said that this lane did not change** (none of it is the scenario's):
+
+- What the ruler is for, "4 kept", mandates and Oaths. Every player finished without knowing, and the lesson does not teach it.
+- The province tooltip is too big: it covers the very province they are told to click. All five of rounds 1 to 3.
+- A right-click on the map opens the Codex full screen; two players tried it to march, "like every strategy game".
+- After Storm is ticked, the army card still says "besiege". Four players.
+- The wax seal and ribbon of the faction looks cover words in tooltips and panels. Four players.
+- "Nothing is queued behind it" in the research panel's announcement while the top bar shows the next research on "auto". All five.
+- Ticks on provinces an army can't reach this turn are never explained.
+- The Candlewake player's forecast said "no fighter falls" and one fell, on two turns. The forecast was read before the ruler was added.
+- One player saw the gold line stay at 48 after buying a Siege Ram for 18. Not looked into.

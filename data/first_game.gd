@@ -101,7 +101,7 @@ const STEPS := {
 			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
 		{"id": "guard", "from": 2, "say": "Good. Now {capital} needs a new garrison: recruit a unit there. If it falls, you lose.",
 			"more": "An empty capital falls to the first army that walks in. One with anyone inside has walls to hide behind.", "codex": "capital"},
-		{"id": "gather", "from": 3, "say": "{fort} is better held. Bring {far} up to {near}, beside your other army.",
+		{"id": "gather", "from": 3, "say": "{fort} has a stronger garrison. Bring {far} up to {near}, beside your other army.",
 			"more": "Armies that arrive together fight as one side. One at a time, each meets the whole garrison alone.", "codex": "move", "after": ["march"]},
 		{"id": "fort", "from": 3, "say": "Now take {fort} and its fort. March both armies there on the same turn: they fight as one.",
 			"more": "A fort is worth more than its gold. Your wounded mend there every turn, and you can recruit there, close to the front.", "codex": "fort_levels", "after": ["gather"]},
