@@ -974,6 +974,7 @@ func _size_garrison(cap: Province, home: Array) -> void:
 ##   "stand"  a fort keeps enough armies to hold it when it has them, else its weakest (AISieges.keep_garrisons); it used to keep the weakest.
 ##            Measured and dropped, "token": leaving a fort that can't be held. It cut rival battles from 11.4 to 7.2 a game.
 ##   "split"  one big led army pinned in the capital hands half its units to a garrison, so that its leader can march (_split_home)
+##   "hunt_<faction>"  that faction takes land for its own sake all game (AILand.racing), not only near the land win
 ## The bench sets it (ASCENDANT_HOST="spare,stand", or "off").
 static var host_play: Array = []
 

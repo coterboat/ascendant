@@ -74,7 +74,9 @@ func read() -> void:
 		rival = front
 		rival_stage = HOLDING if LandWin.leader(s) == front else CLOSE
 	holding = LandWin.leader(s) == ai._fid
-	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM
+	# 12-23, "hunt" (AIPlayer.host_play, by faction: "hunt_beasts"): this people takes land for its own sake from the first turn on,
+	# not only near the share, so its main army may turn aside for a province and its other armies hunt one before they join it
+	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM or (AIPlayer.host_play.has("hunt_" + ai._fid) and ai._level != "easy")
 
 
 func end() -> void:
@@ -223,6 +225,9 @@ func land_step(here: String, armies: Array, claimed: Dictionary) -> String:
 	if best.is_empty():
 		return ""
 	claimed[best] = true
+	if LandWin.land(ai._state, ai._fid) < LandWin.need(ai._state) - RACE_FROM:
+		ai._note("Hunting for land: heading for %s, which we can take." % ai._province_name(best))
+		return best_step
 	ai._note("Taking land for the win: heading for %s (we hold %d of the %d provinces it takes)." % [ai._province_name(best),
 		LandWin.land(ai._state, ai._fid), LandWin.need(ai._state)])
 	return best_step
