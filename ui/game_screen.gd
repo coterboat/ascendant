@@ -164,6 +164,7 @@ var results_button: Button  # only once the game is over: it takes the seal's pl
 var ruler_button: Button  # M2-6: opens the ruler panel; only in a game with rulers
 var research_hud: ResearchHud  # M4-4: the research chip, the research panel and the lock-in preview
 var herald_hud: HeraldHud  # 12-22: the announcement panels (a path sworn, a capital taken, a ruler slain), after the turn has played
+var guide_hud: GuideHud  # 12-23: the guide of a guided first game (data/first_game.gd); idle in every other
 var first_game_guide: FirstGameGuide  # MVP-1 (#141): the card with the first turn's three steps (turn 1 of a first game)
 var report_overlay: Control
 var report_panel: TurnReportPanel
@@ -308,7 +309,9 @@ func start_game(game_config: Dictionary = {}) -> void:
 		return
 	_turn_start_turns = -1
 	_check_turn_start()  # the turn-1 autosave, before a computer in seat 1 plans
+	guide_hud.begin()
 	_advance()
+	guide_hud.welcome()
 
 
 ## Plays on from `save` (SaveGame): the record is replayed into a new session at the start of the
@@ -346,6 +349,7 @@ func load_game(save: Dictionary) -> String:
 	var saved_name := String(loaded_header.get("name", "your save"))
 	# First, so the turn's own notices (a danger, a lost province) are added to it rather than wiped by it.
 	show_notice("Game loaded", "\"%s\": the start of turn %d. %s" % [saved_name, session.turn_number(), SaveGame.ORDERS_NOTE])
+	guide_hud.begin(true)
 	_advance()
 	return ""
 
@@ -485,8 +489,12 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	if game_config.has("builds"):
 		flags.rulers = true  # builds, even none, ask for rulers, as they always have
 	var builds = game_config.get("builds", {})
-	return GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
+	var state := GameState.create(int(game_config.get("seed", 0)), seated_players(game_config), flags,
 		builds if builds is Dictionary else {}, errors, map_of(game_config))
+	var guided := FirstGameSetup.scenario_of_config(game_config)  # 12-23: a guided first game sets its own small board
+	if state != null and not guided.is_empty() and not FirstGameSetup.prepare(state, guided, errors):
+		return null
+	return state
 
 
 ## Maps: the map `game_config` names ("map": a MapRegistry id), "" for the default (a config without the key, as every config before
@@ -753,7 +761,7 @@ func _show_current_player(play: bool = true) -> void:
 		_play_on_board(fid)
 	var f := map.state.find_faction(fid)
 	var capital: Province = map.state.find_province(f.capital) if f else null
-	if capital and capital.owner == fid:
+	if capital and capital.owner == fid and not guide_hud.guided():  # 12-23: a guided first game opens on the map alone, one thing at a time
 		if play and map.board != null and map.board.is_playing():
 			# newcomer round 5: the capital's card, up during the playback, read "Walls 0 of 9, breached" while the board still stood the
 			# turn's start; like the notices, it comes when the playback ends (unless the player picked something meanwhile)
@@ -785,6 +793,7 @@ func announce_turn_start() -> void:
 	announce_transformation()
 	offer_first_watch()  # last: its Watch button joins whatever notice is up
 	announce_first_contact()  # newcomer round 7: a card of its own, after whatever notice is up
+	GuideHints.tell(self)  # 12-23: a first-time hint, only when nothing else is up
 	if herald_hud != null:
 		herald_hud.announce()
 
@@ -954,7 +963,7 @@ static func ruler_lost_notice(events: Array, state: GameState, viewer: String) -
 ## moves, how to beat them, their harbours, the Wake, their rituals and the rising dead, each term a link to its codex page, and the
 ## "Fighting the Candlewake" page. Once a game for each person; it waits for any notice already up (its OK brings it). Returns its text.
 func announce_first_contact() -> String:
-	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	var key := "%s|%d" % [fid, session.get_instance_id()]
@@ -1111,7 +1120,7 @@ var _auto_research_noticed := {}  # "<faction id>|<session>" -> true
 
 
 func announce_auto_research() -> String:
-	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	var key := "%s|%d" % [fid, session.get_instance_id()]
@@ -1280,7 +1289,7 @@ func _fog_hint() -> void:
 ## Esc), and is remembered in the settings (WickPrimer.HINT) like the fog hint: once per installation, until Settings' "Show the
 ## first-game guide again". It waits for the fog hint when that is up. Returns the card's text ("" when it didn't show).
 func show_wick_primer() -> String:
-	if session == null or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
+	if session == null or guide_hud.guided() or map.state == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return ""
 	var fid := session.current_player()
 	if _report_turn() > 0 or GameSettings.hint_seen(WickPrimer.HINT) or not WickPrimer.applies(map.state, fid):
@@ -1640,7 +1649,7 @@ const FIRST_WATCH_TEXT := "Your armies fought at %s. Every battle can be watched
 func offer_first_watch() -> Dictionary:
 	if session == null or session.phase() != GameSession.Phase.ORDERS or session.is_computer(session.current_player()):
 		return {}
-	if GameSettings.hint_seen(FIRST_WATCH_HINT) or GameSettings.load_from().auto_watch_battles:  # auto-watch plays them anyway
+	if guide_hud.guided() or GameSettings.hint_seen(FIRST_WATCH_HINT) or GameSettings.load_from().auto_watch_battles:  # auto-watch plays them anyway
 		return {}
 	var fid := session.current_player()
 	var report := session.turn_report_for(fid)
@@ -1976,6 +1985,7 @@ static func replay_missed(game_record: Dictionary, up_to: int = 0) -> Array:
 func _show_victory(_victory: Dictionary) -> void:
 	_bind()
 	show_results()
+	guide_hud.ended(_victory)  # 12-23: a guided first game ends with its own card over the results
 
 
 func _show_setup_errors(errors: Array) -> void:
@@ -1999,7 +2009,8 @@ func _update_hud() -> void:
 	if plan_hud:
 		plan_hud.refresh()  # UX-5: the Plan follows the seat's orders
 	if first_game_guide:
-		first_game_guide.sync(session, map.state)  # MVP-1: ticks from the viewer's own orders; hidden behind the cover
+		first_game_guide.sync(session if not guide_hud.guided() else null, map.state)  # MVP-1: ticks from the viewer's own orders; hidden behind the cover
+		guide_hud.refresh()
 	var watching := is_watching()
 	var playing: bool = session != null and session.phase() == GameSession.Phase.ORDERS and not watching
 	var n: int = session.current_orders().size() if playing else 0
@@ -2043,6 +2054,8 @@ func _update_hud() -> void:
 	if watching:
 		map.set_hint("Watching the computer play both sides. Press Next turn to play a turn.",
 			TooltipText.plain("Watching", "Nobody but the computer plays in this game. Next turn plays one turn; the turn report shows what each computer was thinking. Hover any number to see where it comes from."))
+	elif playing and guide_hud.guided():
+		map.set_hint(guide_hud.goal_line(), _orders_help())
 	elif playing and session.human_seats() == 1:
 		# Against the computer the seat count means nothing to the player, and the opponent plaque needs the room.
 		map.set_hint(ControlsHelp.QUICK, _orders_help())
@@ -2181,6 +2194,8 @@ func _bind() -> void:
 	first_game_guide.codex_requested.connect(open_codex)
 	map.add_over_table(first_game_guide)  # #282: the Rulers panel (and the map's other panels) cover it when they open
 	map.table().hang("guide", first_game_guide)  # the Table places it under the realm plaque, inside the safe area
+	guide_hud = GuideHud.new(self)  # 12-23: in a guided first game its card has that place instead
+	add_child(guide_hud)
 
 
 func _build_hud() -> void:
@@ -3031,7 +3046,7 @@ func note_playback(skipped: bool) -> bool:
 		_skip_streak = 0
 		return false
 	_skip_streak += 1
-	if _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
+	if guide_hud.guided() or _skip_streak < SKIP_OFFER_AFTER or GameSettings.hint_seen(SKIP_OFFER_HINT) or GameSettings.load_from().skip_playback:
 		return false
 	GameSettings.mark_hint_seen(SKIP_OFFER_HINT)
 	_add_notice("Skip playbacks?", SKIP_OFFER_TEXT)

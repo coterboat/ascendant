@@ -132,7 +132,7 @@ func on_report_ready(report_turn: int, context: Dictionary) -> void:
 	game.report_ready_effects(context)
 	var act := ChronicleModel.auto_open(_openers(), settings.auto_open)
 	_remember_needs()
-	if bool(act.open):
+	if bool(act.open) and not game.guide_hud.guided():  # 12-23: in a guided first game the guide says one thing at a time; the column waits to be opened
 		open(String(act.at))
 		opened_by_itself = true
 
