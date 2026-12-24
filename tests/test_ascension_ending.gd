@@ -636,6 +636,9 @@ func test_the_new_game_screen_asks_for_it_only_when_picked() -> void:
 	assert_eq(ng.ending(), RiteData.LAND)
 	assert_false(ng.config().has("ending"))
 	ng.set_ending(RiteData.ASCENSION)
+	for n in [RiteData.WAKE_SMALL, RiteData.WAKE_LARGE, RiteData.TURNS_SMALL, RiteData.TURNS_LARGE]:
+		assert_true(NewGameScreen.ASCENSION_LINE.contains(str(n)), "the line under the picker says %d" % n)
+		assert_true(RulesCodex.text(RiteRules.CODEX).contains(str(n)), "and so does the Codex")
 	assert_eq(ng.config().get("ending", ""), RiteData.ASCENSION)
 	assert_false(ng.config().has("land_win"))
 	ng.free()
