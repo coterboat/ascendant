@@ -1353,6 +1353,21 @@ func queue_recruit_at(unit_type_id: String, at: String) -> String:
 
 
 ## 12-22 (province defense): queues a Defend order for `province_id` (the province card's Raise defense). "" or the reason.
+## 12-23: gives (or takes back) the order to begin the Ascension.
+func toggle_rite() -> String:
+	var at := orders.rite_index()
+	if at >= 0:
+		cancel_order(at)
+		return ""
+	var before := _orders_about()
+	var reason := orders.queue_rite()
+	status_text = "%s begins when this turn ends, if your ruler still stands there." % RulerRules._cap(RiteRules.rite_name(viewing_faction_id)) if reason.is_empty() else reason
+	_status_about(before, [])
+	_order_sound(reason, "")
+	_orders_changed()
+	return reason
+
+
 func queue_defend(province_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_defend(province_id)

@@ -222,6 +222,7 @@ only then pushed. Defaults stay as they are except fault fixes and the First gam
 | # | branch | head | conflicts | whole suite on the merge | what changes for a player |
 |---|---|---|---|---|---|
 | 1 | `claude/ascendant-firstgame-1223` | 32c8fe56 | none | b1016a7e: **2980 passed, 0 failed**, 276 files; compile 777 / 0 | a "First game" button on the title screen (between Continue and New game) and on the New game screen: a guided opening on its own small map, two short faction lessons, a farewell card; four first-time hints, and a "First-time hints" switch in Settings. The hire buttons read "20 gold · leads 4"; the storm toggle reads "Storm this turn instead?" |
+| 2 | `claude/ascendant-ending-1223` | f0ff10f0 | none | fb9c8d4f: **3003 passed, 0 failed**, 277 files; compile 785 / 0 | a picker on the New game screen's Rules group, "Ending: land / Ending: Ascension", starting on land (off; `data/rites.gd` `DEFAULT`; `-- --ending=ascension`; the bench: `ASCENDANT_ENDING=ascension`). With it off, two things still change: the turn that ends the game always plays on the board, even with playbacks set to skip; and the results screen says "You lost: ..." when the only person loses, with a "Watch the last battle" button. Back is 40 px narrower and the Defence picker is cut to its shortest entry so the row fits 1280: **no other control fits on that row** |
 
 ## HANDOFF (kept current)
 

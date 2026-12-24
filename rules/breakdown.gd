@@ -54,6 +54,8 @@ static func gold(state: GameState, faction_id: String) -> Dictionary:
 				bits.append("%s %d" % [m.name, int(m.value)])
 			note = " + ".join(bits)
 		lines.append(_line("Income from %s" % _province_name(state, pid), income.by_province[pid], note))
+	if income.modifiers.has(RiteRules.INCOME_KEY):  # 12-23
+		lines.append(_line("The Ascension", int(income.modifiers[RiteRules.INCOME_KEY]), "half your land's gold goes into the ground while your ruler ascends"))
 	_upkeep_line(lines, state, faction_id, income)
 	var desc := "%s Gold next turn assumes you recruit nothing and no provinces change hands. %s" % [
 		Faction.describe("gold"), RulesCodex.text("income")]

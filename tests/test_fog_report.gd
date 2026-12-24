@@ -159,6 +159,13 @@ func test_every_event_type_follows_the_audience_table() -> void:
 		for v in [CROWN, CLANS, "candlewake"]:
 			_expect(e, v, FogRules.filter_events([e], v, three, three), three)
 		types[String(e.type)] = true
+	# 12-23 (the Ascension, RiteRules): its news is everyone's, but an order that came to nothing is its own faction's.
+	for t in RiteRules.EVENT_TYPES:
+		var told := TurnResolver._event(t, RiteRules.PHASE, [three.provinces[0].id], [CLANS], [], t, {"name": "the Long Hunt"}, "Told.", RiteRules.CODEX)
+		for v in [CROWN, CLANS, "candlewake"]:
+			_expect(told, v, FogRules.filter_events([told], v, three, three), three)
+			assert_eq(FogRules.filter_events([told], v, three, three).size(), 1 if v == CLANS or t != RiteRules.CALLED_OFF else 0, "%s for %s" % [t, v])
+		types[t] = true
 	# 12-22 (province defense): a paid raise is its owner's alone; a rival reads the new level off the province where it sees it.
 	var levied := GameState.create(8, [CROWN, CLANS], {"fog": true, "defense": true}, {}, [])
 	var raised := TurnResolver.resolve(levied, {CROWN: [DefendOrder.new(levied.find_faction(CROWN).capital)]}, 8)

@@ -45,6 +45,9 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 	elif order.is_road_move():
 		text = "%s moves by the King's Roads through %s and is at %s at the start of turn %d. On the road it never stops and never fights on a border; if an enemy army moves into %s too, you fight it there." % [
 			label, state.find_province(order.via).name, dest.name, arrival, dest.name]
+	if army.ruler != null and not RiteRules.rite_of(state, faction_id).is_empty():  # 12-23
+		text = "This breaks %s: your ruler has to stay at %s until it is done, and you could not begin again for %d turns. %s" % [
+			RiteRules.rite_name(faction_id), here.name, RiteData.REST, text]
 	var would_capture := false
 	if state.sieges and dest.fort_level > 0:
 		return _with_sight(state, faction_id, order, army,  # M3c: which row of §3.9

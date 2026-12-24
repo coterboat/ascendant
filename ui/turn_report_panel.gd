@@ -60,6 +60,7 @@ const PHASE_TITLES := {
 	"enchantments": "Enchantments",  # M5-6
 	"elimination": "Out of the game",  # three seats: EliminationRules
 	"land": "Winning by land",  # LandWin
+	"rite": "The Ascension",  # 12-23: RiteRules
 	"victory": "Victory",
 }
 const GAME_OVER_TYPE := "game_over"

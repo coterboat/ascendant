@@ -2,7 +2,7 @@
 """The shared balance check (docs/balance-testing.md): one tool, three tiers, every lane.
 
    python3 tools/balance/check.py smoke|check|full [--rules "ASCENDANT_X=1 ..."] [--label NAME] [--jobs N]
-                                                  [--maps a,b] [--no-stop] [--no-cache]
+                                                  [--maps a,b] [--games N] [--no-stop] [--no-cache]
    python3 tools/balance/check.py report LABEL FILE.jsonl[.gz] [...]     one report line from rows you already have
    python3 tools/balance/check.py cost                                    seconds a game per map, from the cache
 
@@ -30,6 +30,8 @@ PAIRS = [("kingdom", "beasts"), ("kingdom", "candlewake"), ("beasts", "candlewak
 # The map set, in order: maps made for three. A lane that adds a fixed map for three adds its MapRegistry id here.
 MAPS = ["noonfork", "highnoon", "longmarch", "broadmead"]
 DUEL_MAP = "isle"
+# Generated lands for three, another land each game (its seed 1000 + the game's): small, medium, large. Not in the set; ask with --maps.
+GENERATED = ["wilds3", "wilds3m", "wilds3l"]
 BAND3 = (0.25, 0.40)   # a faction's share of games of three
 BAND2 = (0.40, 0.60)   # the first-named faction's share of a pair's decisive duels
 TIERS = {"smoke": {"games": 12, "maps": 1, "duels": 0, "judge": False},
@@ -63,7 +65,7 @@ def rules_slug(rules):
 
 
 def have_map(map_id):
-    return map_id in ("noonfork", DUEL_MAP) or os.path.exists(os.path.join(ROOT, "data", "maps", map_id + ".gd"))
+    return map_id in ("noonfork", DUEL_MAP) or map_id in GENERATED or os.path.exists(os.path.join(ROOT, "data", "maps", map_id + ".gd"))
 
 
 def read_rows(path):
@@ -186,6 +188,19 @@ def line(label, rows, band=BAND3, factions=FACTIONS, judge=True):
         label, n, ", ".join(shares), m["median"], m["decided"], m["cap"], m["rival"], m["quiet"], m["problems"])
 
 
+def ending_line(rows):
+    """How the last third went (12-23, docs/cloud-run-1223-ending.md), and the Ascensions where the game has them."""
+    s = ledger.summarize(rows)
+    lead = s.get("leader12") or {"games": 0, "wins": 0}
+    out = "%-22s turn-12 leader wins %.0f%% | lead changes after turn 20 in %d | late turns with no battle between rivals %s%%" % (
+        "", 100.0 * lead["wins"] / max(1, lead["games"]), s.get("lead_change_after_20") or 0, s.get("no_rival_last_third"))
+    r = s.get("rites")
+    if r:
+        out += "\n%-22s Ascensions: in %d games, first turn %s, %d begun (%d by the land leader), %d broken %s, %d finished, rivals' assaults on the place %d (%d won), hosts beaten %d of %d" % (
+            "", r["games"], r["first_turn"], r["began"], r["began_by_leader"], r["broken"], r["broken_by"] or "", r["done"], r["assaults"], r["assaults_won"], r["marches_beaten"], r["marches"])
+    return out
+
+
 def clearly_out(rows, band, factions):
     out = []
     for f in factions:
@@ -244,9 +259,9 @@ def _row_set(tier, map_id, duel, n, env, jobs, cache_dir, stop):
     return [have[s] for s in want if s in have], note, played
 
 
-def run(tier, rules, label, jobs, maps, stop, use_cache):
+def run(tier, rules, label, jobs, maps, stop, use_cache, games=0):
     t0 = time.time()
-    spec = TIERS[tier]
+    spec = dict(TIERS[tier], games=games or TIERS[tier]["games"])
     env = dict(os.environ)
     for part in rules.split():
         k, _, v = part.partition("=")
@@ -270,6 +285,7 @@ def run(tier, rules, label, jobs, maps, stop, use_cache):
         pooled += rows
         secs[m] = measures(rows)["secs"] / max(1, len(rows))
         print(line(m, rows, judge=spec["judge"]) + ("   [%s]" % note if note else ""))
+        print(ending_line(rows))
     if len(present) > 1:
         print(line("pooled (%d maps)" % len(present), pooled, judge=spec["judge"]))
     duels = []
@@ -326,7 +342,7 @@ def main(argv):
     if tier not in TIERS:
         print(__doc__)
         return 2
-    opt = {"--rules": "", "--label": "", "--jobs": str(os.cpu_count() or 4), "--maps": ""}
+    opt = {"--rules": "", "--label": "", "--jobs": str(os.cpu_count() or 4), "--maps": "", "--games": ""}
     flags = set()
     i = 1
     while i < len(argv):
@@ -337,7 +353,7 @@ def main(argv):
             flags.add(argv[i])
             i += 1
     return run(tier, opt["--rules"], opt["--label"], int(opt["--jobs"]), [m for m in opt["--maps"].split(",") if m],
-               "--no-stop" not in flags, "--no-cache" not in flags)
+               "--no-stop" not in flags, "--no-cache" not in flags, int(opt["--games"] or 0))
 
 
 if __name__ == "__main__":
