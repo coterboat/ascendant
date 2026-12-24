@@ -42,7 +42,13 @@ Branch `claude/ascendant-ai-1223`, from `claude/ascendant-play-1222` 558776e. On
 7. **Is this how a keep should fall?** A keep held only by summoned Snuffed is taken "unopposed" the turn after they fade, with the siege around it
    already begun. The rules do it on purpose; a player may not see why.
 
-To undo the sortie: `AIPlayer.sorties` in `ai/ai_player.gd`, set it to `false`. The bench plays both sides with `ASCENDANT_SORTIE=on|off`.
+8. **A second change lands with the sortie: the Candlewake's band gathering and leader-to-host.** Small armies with no leader join a led one, and a
+   commander in a small army crosses to the biggest army without one. The commanders lane wrote it. It was on in both halves of the full check, so that check
+   does not show what it does, and it has never had a full check of its own. The commanders lane's small runs (40 to 60 games a side) showed no gain in duels and a hint in games of
+   three. A full check without it is queued, and its result goes at the top of this list if it hurts anyone.
+
+**The two switches, both in `ai/ai_player.gd`; set one to `false` to undo that change:** `AIPlayer.sorties` (the garrison steps out; bench `ASCENDANT_SORTIE=off`) and
+`AIPlayer.sweep_bands` (band gathering and leader-to-host together; bench `ASCENDANT_SWEEP=0`).
 
 ## The Candlewake's hunt for land: what was measured before it was removed
 
@@ -248,6 +254,21 @@ Garrison at home -> garrison stepping out:
 The rule makes for more fighting and quicker duels, and moves no win rate by more than four points. It does not mend the balance: with it on or off the Crown sits at the top edge of its range pooled (41 and 42%), the Candlewake is low on Highnoon and Broadmead and loses both its duels, and the Clans are low on Longmarch.
 
 After merging the play branch at c0535e8 (head bd96bc1), 8 games with hired commanders replayed the same as on 81cc24f in every recorded field but clock time, so these rows are carried over.
+
+## Generated lands with the sortie (new-game defaults, the same seeds both ways; the rows are not in the ledger)
+
+Garrison at home -> stepping out; wins as Crown / Clans / Candlewake. Small and large with the sortie ran on 81cc24f; medium is the earlier run ("The sortie").
+
+| Lands | Games a side | At home | Stepping out | Rival battles a game (mean) | Quiet late turns |
+|---|---|---|---|---|---|
+| small | 60 | 23 / 22 / 11 | 24 / 22 / 11 | 9.8 -> 11.4 | 57 -> 56% |
+| medium | 60 | 27 / 21 / 10 | 26 / 23 / 10 | 11.9 -> 12.9 | 53 -> 50% |
+| large | 24 | 11 / 7 / 5 | 14 / 7 / 3 | 14.3 -> 13.9 | 47 -> 51% |
+| all | 144 | 61 / 50 / 26 | 64 / 52 / 24 | 11.4 -> 12.5 (-0.4 to +2.4) | 53 -> 53% (-4 to +3) |
+
+On generated lands the sortie does no clear good or harm: the gain in battles is not outside luck and quiet turns do not move. One thing does: more capitals fall,
+0.91 -> 1.08 a game (+0.05 to +0.30). Large lands lean the wrong way (Candlewake 5 -> 3, quiet 47 -> 51%), but 24 games cannot tell. Off target either way:
+the Crown wins 44% and the Candlewake 17%. Only 24 large lands were played, not 60.
 
 ## Still open
 
