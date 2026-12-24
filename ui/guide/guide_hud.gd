@@ -241,7 +241,7 @@ func _point() -> void:
 		if not spot.is_empty():
 			if String(p[0]) == "plate" and game.map.move_armed() and not game.map.cards.marching:
 				game.map.disarm_move()  # the click the guide asks for opens the place's card: it must not send the selected army there
-			pointer.point_at(spot.rect, String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
+			pointer.point_at(spot.rect, "" if spot.get("bare", false) else String(FirstGameData.POINTS[spot.get("say", p[2])]), bool(spot.get("round", false)), spot.get("clear_of", Rect2()),
 				_plates(spot.rect) if ["army", "province", "plate"].has(String(p[0])) else [])
 			return
 	pointer.clear()
@@ -285,9 +285,11 @@ func _spot(kind: String, arg: String, top: Control) -> Dictionary:
 				var over: Rect2 = overlay.storm_button_rect(arg)
 				if over.size.x > 0.0:
 					return {"rect": over}  # the button over the fort, which the card's words name; the card's own tick when it is not there
-			var spot := _control_spot(game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control)
+			var button := game.map.cards.find_child(arg if kind == "card" else "StormNowToggle", true, false) as Control
+			var spot := _control_spot(button)
 			if not spot.is_empty():
 				spot["clear_of"] = game.map.cards.get_global_rect()  # the tag stands outside the card, so it hides none of its words
+				spot["bare"] = _button_to_the_right(button)  # the tag would hang on that button instead: the ring alone, then
 			return spot
 		"seal":
 			return _control_spot(game.end_turn_button)
@@ -339,6 +341,13 @@ func _first_of(set_: Dictionary) -> Dictionary:
 		if first == null:
 			first = b
 	return _control_spot(first)
+
+
+## Whether another button stands to the right of `c` on its row.
+static func _button_to_the_right(c: Control) -> bool:
+	var r := c.get_global_rect()
+	return c.get_parent().get_children().any(func(o): return o != c and o is BaseButton and o.visible \
+			and o.get_global_rect().position.x >= r.end.x and absf(o.get_global_rect().get_center().y - r.get_center().y) < r.size.y * 0.5)
 
 
 func _control_spot(c: Control) -> Dictionary:

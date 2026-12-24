@@ -38,16 +38,16 @@ const SCENARIOS := {
 		"incomes": {"fangridge": 5},
 	},
 	"clans": {
-		"human": "beasts", "rival": "kingdom", "level": "easy", "seed": 1224,
+		"human": "beasts", "rival": "kingdom", "level": "easy", "seed": 5,
 		"title": "The Clans' first hunt",
-		"line": "Five or six turns: what is different about the Thornmane Clans.",
-		"tip": "The Thornmane Clans against a small Crown garrison, on the first game's map. Only what is different about them: a pack that wins is a pack that feeds. Five or six turns.",
+		"line": "About five turns: what is different about the Thornmane Clans.",
+		"tip": "The Thornmane Clans against a small Crown garrison, on the first game's map. Only what is different about them: a pack that wins is a pack that feeds. About five turns.",
 		"systems": ["rulers", "paths", "sieges", "independents", "officers"],
 		"sides": {
 			"beasts": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "fangridge", "armies": [
 				{"at": "ashmoor", "led": true, "units": ["tuskers", "tuskers", "fangthrowers", "war_bear"], "hurt": 0.4},
 				{"at": "briarfold", "led": false, "units": ["tuskers", "fangthrowers", "fangthrowers"]}]},
-			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "spearmen", "crossbowmen"]}]},
+			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "spearmen", "spearmen", "crossbowmen", "crossbowmen"]}]},
 		},
 		"forts": {"crownkeep": 2},
 		"garrisons": {"millbrook": ["free_spears", "hill_slingers"], "larkrise": ["hill_slingers", "free_spears", "hill_slingers"],
@@ -117,17 +117,17 @@ const STEPS := {
 	"clans": [
 		{"id": "read", "say": "The pack is out at Ashmoor, still hurt from its last fight. Click {main} to see.",
 			"more": "The Clans hit hard and wear little armour. They take wounds in every fight, and that is their way.", "codex": "army"},
-		{"id": "hunt", "say": "Do not rest them. March on {target}: a pack that wins a fight feeds, and its wounds close at once.",
-			"more": "Other peoples mend by standing still. The Clans mend the moment a battle is won, against a rival or a Free Hold.", "codex": "rest"},
+		{"id": "hunt", "say": "Do not rest them. March on {target}: a pack that wins a fight feeds, and some of its wounds close at once.",
+			"more": "Other peoples mend by standing still. The Clans mend a tenth of their health the moment a battle is won, against a rival or a Free Hold.", "codex": "rest"},
 		{"id": "pair", "say": "Your second pack waits at {far_place}. Send it to {target} too: two packs on one prey fight as one, and both feed.",
 			"more": "Every army on the winning side feeds, so hunt together. Click the second pack, press March, then the same place.", "codex": "move", "after": ["hunt"]},
 		{"id": "seal", "say": "Press End turn, and watch what the win does for them.",
 			"more": "Orders wait until you end the turn. Then both sides move at the same moment.", "codex": "orders", "after": ["hunt"]},
-		{"id": "feed", "from": 2, "say": "{fed} Hunt again while they are fresh: march on {next}.",
-			"more": "Small fights feed a pack faster than resting does. Pick prey it can beat, and keep moving.", "codex": "rest", "after": ["seal"]},
+		{"id": "feed", "from": 2, "say": "{fed} Hunt again while they are fresh: march them all on {next}.",
+			"more": "A win mends as much as a whole turn's rest in a fort, and you take land as well. Pick prey they can beat, and keep moving.", "codex": "rest", "after": ["seal"]},
 		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and you besiege its walls. The pack does not feed while it waits, so storm when the odds look fair.",
 			"more": "The walls fall a little every turn you camp there, but nobody eats until a battle is won.", "codex": "siege", "after": ["feed"]},
-		{"id": "win", "from": 3, "say": "Tick Storm now on the army's card once the odds look fair. Take {enemy} and you win.",
+		{"id": "win", "from": 3, "say": "The odds look fair: press the Storm button over {enemy}, then End turn. Take {enemy} and you win.",
 			"more": "Waiting brings the walls down and brings the Crown more soldiers. The Clans like to go early.", "codex": "storm", "after": ["siege"]},
 	],
 	"candlewake": [
@@ -135,17 +135,17 @@ const STEPS := {
 			"more": "The flame runs from 0 to 3. The higher it burns, the harder the army hits. At 0 the host begins to melt.", "codex": "wick"},
 		{"id": "merge", "say": "{unled_host} has nobody to lead it. Click it and press Merge into, so one leader gathers the whole host.",
 			"more": "Merging is free, and takes the lower of the two flames. Watch how many units the leader can hold.", "codex": "muster"},
-		{"id": "hunt", "say": "Only victory feeds a flame. March on {target}.",
+		{"id": "hunt", "say": "{main} burns at {flame}, and only victory feeds a flame. March on {target}.",
 			"more": "An army that wins a battle burns one higher. A turn without a battle costs it one, unless it waits in a fort of yours.", "codex": "wick"},
 		{"id": "vigil", "say": "{ruler} keeps the Vigil: beside her no flame goes out. Send her to {target} as well.",
 			"more": "Your armies in her province never burn below 1. She marches as an army of her own, so she needs her own order.", "codex": "ability_vigil", "after": ["hunt"]},
 		{"id": "seal", "say": "Press End turn, and see the flame rise.",
 			"more": "Orders wait until you end the turn. Then both sides move at the same moment.", "codex": "orders", "after": ["hunt"]},
-		{"id": "burn", "from": 2, "say": "{main} burns at {flame} now. Wait a turn and it dims, so march on {next} while it is hot, and bring {ruler}.",
+		{"id": "burn", "from": 2, "say": "{main} burns at {flame} now. {waiting} March on {next}, and bring {ruler}.",
 			"more": "A fort you own is a harbour: an army that waits there keeps its flame. Anywhere else, a quiet turn costs one.", "codex": "harbour", "after": ["seal"]},
-		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and you besiege it, but a camp is no harbour: the flame dims each turn.",
-			"more": "The walls fall while you wait and so does your flame. Your ruler beside the host keeps it from going out.", "codex": "harbour", "after": ["burn"]},
-		{"id": "win", "from": 3, "say": "Tick Storm now while the flame is high. Take {enemy} and you win.",
+		{"id": "siege", "from": 3, "say": "{enemy} is next. March in and its walls fall each turn, but a camp is no harbour: the flame dims. Bring {ruler}, who keeps it alight.",
+			"more": "Beside her the flame never burns below 1. Storm when the odds over the fort turn fair; until then, hold the siege and send more.", "codex": "harbour", "after": ["burn"]},
+		{"id": "win", "from": 3, "say": "The flame is high: press the Storm button over {enemy}, then End turn. Take {enemy} and you win.",
 			"more": "A win raises the flame again, so a storm that succeeds leaves the host hotter than it was.", "codex": "storm", "after": ["siege"]},
 	],
 }
@@ -158,6 +158,7 @@ const IDLE := {
 	"ordered": "Your orders are in. Press End turn when you are ready.",
 	"land": "Take more land: each province pays you gold every turn. Then End turn.",
 	"spend": "You have {gold} gold. Recruit as many as you can use at {muster}, then End turn.",
+	"spend_siege": "The walls of {enemy} stand at {walls} and fall each turn you camp. Meanwhile, recruit at {muster} with your {gold} gold.",
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"ruler_too": "The walls of {enemy} stand at {walls}. Your ruler fights too: march him to the camp and look at the odds again.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
@@ -167,6 +168,7 @@ const IDLE := {
 ## How the last battle went, for {fought}.
 ## What the pack's last win did for it, for {fed}.
 const FED := {"fed": "The pack fed: {healed} hit points back at once.", "won": "The pack won and lost little.", "none": "No prey yet."}
+const WAITING := {"harbour": "This fort would keep the flame, but only a win raises it.", "open": "Wait a turn out here and it dims."}  # {waiting}: by where the host stands
 const FOUGHT := {"won": "You won at {place}.", "lost": "You lost the fight at {place}."}
 
 ## The words beside the pointer, by what it points at. Two to four words.
