@@ -28,6 +28,7 @@ const TESTS := "safe: tests build Crown–Clans games on purpose; the Candlewake
 ## {path: [hits, disposition]}: what was done about every hit in the file.
 const MARKS := {
 	# --- the engine: tests/test_faction_audit.gd checks these counts ---
+	"ai/ai_land.gd": [1, "safe: whose computer hunts for land all game (`hunters`: the Candlewake), a choice of play by faction, measured in docs/cloud-run-1223-ai.md; any other id in the list works the same"],
 	"ai/ai_paths.gd": [9, "safe: each preset's path plan by faction: the Crown's and the Clans', and the Candlewake's Golden or Red Wake lean (three presets)"],
 	"data/build_presets.gd": [3, "safe: presets by faction; the Candlewake's three (CW-2, #253) wait behind the preview (PREVIEW_PRESETS)"],
 	"data/factions.gd": [22, "fixed: the faction rows themselves, the Candlewake's behind the preview (PREVIEW_FACTIONS; CW-12 #263 adds the candlebeasts' three rows), LEGACY_PAIR, and capitals derived from the seated factions (capitals_for)"],
