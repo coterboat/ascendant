@@ -140,6 +140,29 @@ func test_near_the_share_it_walks_to_land_instead_of_massing() -> void:
 	assert_eq(ai._race.land_step("highgate", ai._mine, {}), "")
 
 
+func test_the_candlewake_hunt_for_land_from_the_start() -> void:
+	assert_eq(AILand.hunters, ["candlewake"], "as the game ships")
+	var racing := func(fid: String, level: String, land_win: bool) -> bool:
+		var ai := AIPlayer.new()
+		ai._begin(_state(land_win), fid, SeededRNG.new(1), level)
+		return ai._race.racing
+	assert_true(racing.call(WAKE, "normal", true), "with only their capital")
+	assert_false(racing.call(CROWN, "normal", true), "the others wait until they are near the share")
+	assert_false(racing.call(CLANS, "normal", true))
+	assert_false(racing.call(WAKE, "easy", true), "the easy computer plays as before")
+	assert_false(racing.call(WAKE, "normal", false), "and so does every game without the land win, duels included")
+
+
+func test_the_hunt_says_so_in_its_notes() -> void:
+	var s := _state()
+	_army(s, "candlewake-1", WAKE, s.find_faction(WAKE).capital, String(s.find_faction(WAKE).unit_types[0].id), 6)
+	var ai := AIPlayer.new()
+	ai._begin(s, WAKE, SeededRNG.new(1), "normal")
+	var here: String = s.find_faction(WAKE).capital
+	assert_false(ai._race.land_step(here, ai._mine, {}).is_empty(), "there is free land two or three moves off")
+	assert_true(ai.last_plan_notes().any(func(n): return String(n).begins_with("Hunting for land: heading for")), str(ai.last_plan_notes()))
+
+
 func test_holding_the_share_it_stands_on_what_it_needs() -> void:
 	var s := _state()
 	_own(s, CROWN, ["larkhill", "goldmead", "highgate", "oakenshaw", "hollowcross", "gloamwood", "midfold", "threeways", "ravenhold", "ashgate", "paleford"])

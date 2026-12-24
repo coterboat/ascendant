@@ -12,12 +12,16 @@ extends RefCounted
 ##   * nearer        a rival that is close, or holds it with turns left, counts as nearer when the main army picks whom to march on.
 ##   * capture_bonus its provinces are worth more to take.
 ## Playing for it:
-##   * racing        from RACE_FROM provinces short of the share, every province is worth more, the main army may turn aside for one,
+##   * racing        from RACE_FROM provinces short of the share (`hunters`: all game), every province is worth more, the main army may turn aside for one,
 ##                   and an army with nothing to take next door walks to the nearest one it can take (land_step) before it masses.
 ##   * hold_claim    holding the share, our free armies stand on the threatened provinces we need before they go anywhere else.
 
 ## How far short of the share a computer starts taking land for its own sake (8 of 18 on Noonfork).
 const RACE_FROM := 4
+## 12-24 (docs/cloud-run-1223-ai.md): the peoples whose computer (Normal and up) hunts for land from the first turn of a game with the land
+## win, as every computer does near the share: its main army may turn aside for a province next door, and its other armies go for one
+## before they join the main army. The bench sets it (ASCENDANT_HUNT="off", or faction ids: "beasts,candlewake").
+static var hunters: Array = ["candlewake"]
 ## What one more province is worth to the race, on top of its gold: ours while we race, and a close rival's while it does.
 const RACE_WORTH := 6.0
 const DENY_WORTH := 10.0
@@ -74,9 +78,7 @@ func read() -> void:
 		rival = front
 		rival_stage = HOLDING if LandWin.leader(s) == front else CLOSE
 	holding = LandWin.leader(s) == ai._fid
-	# 12-23, "hunt" (AIPlayer.host_play, by faction: "hunt_beasts"): this people takes land for its own sake from the first turn on,
-	# not only near the share, so its main army may turn aside for a province and its other armies hunt one before they join it
-	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM or (AIPlayer.host_play.has("hunt_" + ai._fid) and ai._level != "easy")
+	racing = LandWin.land(s, ai._fid) >= LandWin.need(s) - RACE_FROM or (hunters.has(ai._fid) and ai._level != "easy")
 
 
 func end() -> void:

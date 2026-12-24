@@ -411,10 +411,6 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		if not musters.is_empty():
 			_rebase(MusterRules.project(_state, faction_id, musters))
 			out.append_array(musters)
-	var halves := _split_home()
-	if not halves.is_empty():
-		_rebase(MusterRules.project(_state, faction_id, halves))
-		out.append_array(halves)
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -432,7 +428,6 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
-		_sieges.save_forts()  # 12-23: and an army next door turns back to one it can save ("save_<faction>")
 	_race.hold_claim()  # counting ourselves, stand on the land it needs
 	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
@@ -955,73 +950,13 @@ func _size_garrison(cap: Province, home: Array) -> void:
 		if not near.is_empty():
 			_capital_short = _ratio_units(recruits, _units(threat), bonus, 1.0) < 1.0
 		return
-	var stay: Array = home
-	if host_play.has("spare") and _level != "easy":
-		stay = _enough_home(home, recruits, threat, need, bonus)
-	for a in stay:
+	for a in home:
 		_hold(a)
-	if stay.size() < home.size():
-		_stats["spared"] = home.size() - stay.size()
-		_note("%s is safe with %s, so %s free to act." % [cap.name, _army_names(stay), "one more army is" if home.size() - stay.size() == 1 else "%d more armies are" % (home.size() - stay.size())])
 	var garrison: Array = recruits + _units(home)
 	if not near.is_empty() and _ratio_units(garrison, _units(threat), bonus, 1.0) < 1.0:
 		_capital_short = true
 	var where := _places_text(near if not near.is_empty() else far)
 	_note("Keeping the garrison in %s: an enemy army at %s is %s moves away." % [cap.name, where, "two" if not near.is_empty() else "three"])
-
-
-## 12-23 (docs/cloud-run-1223-ai.md): how the computer uses its spare armies; each word is a change measured on its own.
-##   "spare"  the capital keeps only the armies it needs against enemies two or three moves off (_size_garrison); it used to keep all
-##   "stand"  a fort keeps enough armies to hold it when it has them, else its weakest (AISieges.keep_garrisons); it used to keep the weakest.
-##            Measured and dropped, "token": leaving a fort that can't be held. It cut rival battles from 11.4 to 7.2 a game.
-##   "split"  one big led army pinned in the capital hands half its units to a garrison, so that its leader can march (_split_home)
-##   "hunt_<faction>"  that faction takes land for its own sake all game (AILand.racing), not only near the land win
-##   "lean"   in a game of three, land and battles against the rival that is ahead in land count for more (_lean)
-##   "save_<faction>"  that faction's armies turn back to a threatened fort next door that they can save (AISieges.save_forts)
-## The bench sets it (ASCENDANT_HOST="spare,stand", or "off").
-static var host_play: Array = []
-
-
-## "split": the musters that leave half of one big led army in the capital as its garrison, when it is the only army there and an
-## enemy two or three moves off would pin it; [] otherwise. They resolve before every other order, so the plan is made on the board
-## with them done. Whether the led half then marches is _size_garrison's judgement ("spare").
-const SPLIT_HOME_MIN := 8
-
-func _split_home() -> Array:
-	if not host_play.has("split") or _level == "easy" or _wick.on:
-		return []
-	var cap := _state.find_province(_me.capital)
-	if cap == null or cap.owner != _fid or not _foes_at(cap.id).is_empty() or not _threats_to(cap.id).is_empty() or not _foe_within(cap.id, 3):
-		return []
-	var home := _mine_at(cap.id).filter(func(a): return not a.units.is_empty())
-	if home.size() != 1 or home[0].commander == null or home[0].units.size() < SPLIT_HOME_MIN:
-		return []
-	var idx := []
-	for i in home[0].units.size():
-		if i % 2 == 1 and not home[0].units[i].type.summoned and not MagicRules.is_mage(home[0].units[i].type):
-			idx.append(i)
-	var order := MusterOrder.transfer(home[0].id, "", idx)
-	if idx.is_empty() or not MusterForecast.refusal(_state, _fid, order).is_empty():
-		return []
-	_stats["split_home"] = 1
-	_note("Leaving %d units to guard %s, so that the rest can march with their leader." % [idx.size(), cap.name])
-	return [order]
-
-
-## The fewest of our armies in the capital, leaderless and then strongest first, that with this turn's `recruits` are `need` times the `threat`; all
-## of them when even that falls short.
-func _enough_home(home: Array, recruits: Array, threat: Array, need: float, bonus: float) -> Array:
-	var by := home.duplicate()
-	by.sort_custom(func(x, y):  # the armies with no leader first: a leader is worth more in the field than behind the walls
-		if (x.commander == null) != (y.commander == null):
-			return x.commander == null
-		return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
-	var stay := []
-	for a in by:
-		stay.append(a)
-		if _ratio_units(recruits + _units(stay), _units(threat), bonus, 1.0) >= need:
-			return stay
-	return home
 
 
 ## Newcomer round 3 (t16: "take the empty citadel"): the capital is kept within reach of a guard for next turn. Runs after
@@ -1283,7 +1218,6 @@ func _attack_armies() -> void:
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
 		if _wick.against:
 			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
-		worth *= 1.0 + LEAN_FIGHT * _lean(String(held[0].owner))
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -1593,7 +1527,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 			score = (float(p.income) + NeutralRules.prize_worth(_state, p)) * (1.0 if p.owner.is_empty() else 2.0) + _rng.randf() * float(JITTER[_level])
 		if not objective.is_empty():
 			score -= 0.01 * _d(n, objective)
-		score += land + _race.capture_bonus(p) + LEAN_GOLD * _lean(p.owner)
+		score += land + _race.capture_bonus(p)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
@@ -1878,8 +1812,6 @@ func _objective_for(from_id: String) -> String:
 					d -= 1  # pulling ahead of the other rival: one step nearer in our plans
 					break
 			d -= _race.nearer(f.id)  # a rival close to winning by land, nearer still
-			if _lean(f.id) > 0.0:
-				d -= 1  # "lean"
 		var seen := _seen_fighters(f.id) if rivals.size() > 1 else 0
 		if d < best_d or (d == best_d and (land > best_land or (land == best_land and seen < best_seen))):
 			best = p.id
@@ -1887,24 +1819,6 @@ func _objective_for(from_id: String) -> String:
 			best_land = land
 			best_seen = seen
 	return best
-
-
-## "lean" (host_play), three seats: how far `owner` is ahead of our other rival in land, from -1.0 (LEAN_FULL provinces behind) to
-## 1.0; 0.0 for free land, with one rival left, and with the switch off. A computer that weighs it takes from the one in front.
-const LEAN_FULL := 4.0
-const LEAN_GOLD := 6.0  # what a province of a rival that far ahead is worth on top, in gold a turn (and less, of one that far behind)
-const LEAN_FIGHT := 0.5  # and a battle against it, as a share
-
-func _lean(owner: String) -> float:
-	if not host_play.has("lean") or _level == "easy" or owner.is_empty() or owner == _fid:
-		return 0.0
-	var other := ""
-	for f in _state.factions:
-		if f.id != _fid and f.id != owner and f.out_turn == 0:
-			other = f.id
-	if other.is_empty():
-		return 0.0
-	return clampf(float(_land_of(owner) - _land_of(other)) / LEAN_FULL, -1.0, 1.0)
 
 
 ## Three seats: how many provinces `faction_id` holds (public knowledge, fog or not), cached for the plan.
