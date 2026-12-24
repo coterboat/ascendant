@@ -95,4 +95,10 @@ second seat, whose colour is blue.
 - **The last changes have not been seen by a fresh player:** the ruler step, the ring on "+2", the storm button, and the harder Clans and Candlewake
   rivals. They were looked at in pictures (Crown) or only played by the scripted hand (the follow-ons).
 - The fresh players storm as soon as the odds are good, so only one of the four laid a siege for even a turn.
-- Not looked at: the guide at 1280x720 or at 125% interface size, the first-time hints in the real window, sound.
+- At 1280x720 only the title and the opening were looked at (the window scales whole). Not looked at: 125% interface size, the first-time hints in the real window, sound.
+
+## Suite
+
+- Whole suite on cb959a6c (the last code on this branch; only this file and pictures after it): **2980 passed, 0 failed, 276 files**.
+- An earlier whole run, before round 3's fixes: 2976 passed, 3 failed, all three this lane's: the faction audit wanted the new files marked
+  (two tests), and the title's button order (one).
