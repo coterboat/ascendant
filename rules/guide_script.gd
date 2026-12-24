@@ -115,6 +115,8 @@ func words(s: Dictionary, facts: Dictionary, key: String = "say") -> String:
 
 ## The idle line's key in FirstGameData.IDLE: money lying idle first, then a leader for a crowd, then the march, then the seal.
 func idle(facts: Dictionary) -> String:
+	if settled("guard") and _owns(facts, capital(facts)) and not guarded(facts) and _gold(facts) >= 8:
+		return "empty"
 	if _nearest(facts) == 0 and _board(facts).find_province(enemy_capital(facts)).walls <= 0:
 		return "breach"
 	var bought := _orders(facts).filter(func(o): return o is RecruitOrder).size()
@@ -256,7 +258,12 @@ func points(id: String, facts: Dictionary) -> Array:
 			return _march_points(facts, enemy_capital(facts), "enemy")
 		"win":
 			var there := _army_at(facts, enemy_capital(facts))
-			if there != null and mine and picked.location == there.location:
+			for o in _orders(facts):
+				if there == null and o is MoveOrder and o.to == enemy_capital(facts):
+					there = _board(facts).find_army(o.army_id)
+				if o is SiegeOrder:
+					return [["seal", "", "seal"]]  # the storm is ordered
+			if there != null and mine and (picked.id == there.id or picked.location == enemy_capital(facts)):
 				return [["storm", "", "storm"]]
 			return _army_point(there)
 		"seal":
@@ -289,6 +296,8 @@ func points(id: String, facts: Dictionary) -> Array:
 ## With no step due: where to spend, or the seal once the orders are in.
 func idle_points(facts: Dictionary) -> Array:
 	match idle(facts):
+		"empty":
+			return points("guard", facts)
 		"spend", "lead":
 			var lead := idle(facts) == "lead"
 			var at := unled_army(facts).location if lead else muster_place(facts)
@@ -381,17 +390,18 @@ static func _weight(armies: Array) -> int:
 	return n
 
 
-## Whether the player's camp at the enemy's capital should storm now: the game's own forecast says it wins at least STORM_FROM of its
+## Whether the player's camp at the enemy's capital, with those marching in this turn, should storm now: the game's own forecast says it wins at least STORM_FROM of its
 ## tries. Worked out once for each turn's camp, since a forecast is 24 fights.
 func ready_to_storm(facts: Dictionary) -> bool:
 	var goal := enemy_capital(facts)
 	var camp := _armies(facts).filter(func(a): return a.location == goal and not _marching_out(facts, a.id))
-	if camp.is_empty():
+	var coming := _orders(facts).filter(func(o): return (o is MoveOrder and o.to == goal) or o is MusterOrder)
+	if (camp.is_empty() and coming.is_empty()) or _board(facts).find_province(goal).walls <= 0:
 		return false
-	var key := "%d|%s|%d" % [int(facts.get("turn", 0)), ",".join(PackedStringArray(camp.map(func(a): return a.id))), _board(facts).find_province(goal).walls]
+	var key := "%d|%s|%d|%d" % [int(facts.get("turn", 0)), ",".join(PackedStringArray(camp.map(func(a): return a.id))), _board(facts).find_province(goal).walls, coming.size()]
 	if key != _odds_key:
 		_odds_key = key
-		_storm_wins = float(Forecast.storm_odds(facts.state, String(facts.fid), goal).get("win_rate", 0.0))
+		_storm_wins = float(Forecast.storm_odds(facts.state, String(facts.fid), goal, _orders(facts)).get("win_rate", 0.0))
 	return _storm_wins >= STORM_FROM
 
 
@@ -663,7 +673,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"siege":
 			return _nearest(facts) == 1
 		"win":
-			return _nearest(facts) == 0 and ready_to_storm(facts)
+			return ready_to_storm(facts)
 		"split":
 			return over_army(facts) != null
 		"merge":

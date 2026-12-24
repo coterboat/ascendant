@@ -150,6 +150,7 @@ const STEPS := {
 
 ## What the card says when no step is due: the nearest goal. "idle" by what is true now (GuideScript.idle).
 const IDLE := {
+	"empty": "{capital} stands empty again. Recruit a unit there before you end the turn.",
 	"breach": "The walls of {enemy} are down. End turn: the fight for it comes by itself.",
 	"wait": "The walls of {enemy} stand at {walls} and fall each turn you camp. End turn and hold the siege.",
 	"ordered": "Your orders are in. Press End turn when you are ready.",

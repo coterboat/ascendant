@@ -163,7 +163,7 @@ func test_the_siege_and_the_win_tick() -> void:
 	state.current_turn = 5
 	state.find_province("fangridge").siege_since = 5
 	g._storm_wins = 0.2  # the forecast, worked out for this camp
-	g._odds_key = "6|kingdom-1,kingdom-3|6"
+	g._odds_key = "6|kingdom-1,kingdom-3|6|0"
 	g.note(f)
 	assert_eq(g.current(f), {}, "a storm the forecast calls a loss is not advised")
 	state.find_faction("kingdom").gold = 0
