@@ -145,6 +145,7 @@ var map_canvas: Control
 var hud: TableHud
 var selection_host := SelectionHost.new()
 var lens_host := LensHost.new()
+var army_setup: ArmySetup  # 12-30: every fighter you have in a province, by leader (T)
 var army_view: ArmyView  # playtest note 1 (12-22): the Armies button, panel and keys (R, N)
 var cover_check := Callable()  # the game screen's: true while the handoff cover or a modal overlay hides the map (the army keys wait)
 var lens_ui: LensUi  # UX-7: the six lenses on this screen (keys 1 to 6, the legend card, the picker, both boards)
@@ -240,6 +241,7 @@ func set_state(new_state: GameState, faction_id: String) -> void:
 	_follow_ruler_panel()
 	lens_ui.refresh()  # UX-7: the active lens for this state (off for a new session or seat)
 	army_view.refresh()  # playtest note 1: the Armies panel for this state (closed for a new session or seat)
+	army_setup.follow()  # 12-30: closed for a new turn, session or seat
 	_sync_board()
 	_refresh_order_marks()
 
@@ -506,7 +508,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		lens_host.clear()
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
-	elif not _typing() and not (cover_check.is_valid() and bool(cover_check.call())) and army_view.handle_key(k):  # playtest note 1: R the Armies panel, N the next army without orders
+	elif not _typing() and not (cover_check.is_valid() and bool(cover_check.call())) and (army_view.handle_key(k) or army_setup.handle_key(k)):  # playtest note 1: R the Armies panel, N the next army without orders
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
 
@@ -918,6 +920,7 @@ func _register_cancel_layers() -> void:
 			cards.end_march()
 		disarm_move()
 		clear_preview())
+	army_setup = ArmySetup.attach(self)  # over the map and the Table, and on the modal layer
 	ui_cancel.register("card", func(): return cards.visible, dismiss_selection_card)
 	ui_cancel.register("lens", func(): return not lens_host.active_id().is_empty(), lens_host.clear)
 	ui_cancel.register("closeup", func(): return board != null and String(board.closeup) != "", func(): board.exit_closeup())

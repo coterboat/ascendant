@@ -33,14 +33,17 @@ signal marching_changed(on: bool)
 
 ## The least height the scrolling content is squeezed to (the pinned actions above it never are).
 const SCROLL_MIN := 24.0
-## The forecast slot: room for the hover forecast's three short lines, reserved while an army of yours is selected (so the card never
-## jumps as the pointer crosses the map), and the least the scroll must keep beside it for the slot to be worth showing.
+## The forecast slot: room for the hover forecast's three short lines at least, and the least the scroll must keep beside it for the slot to be
+## worth showing. 12-30 (the owner: "if you're not hovering over anything, it's just wasted space"): it was held open under the buttons,
+## empty, so the card would not jump. Now it opens at the card's FOOT while there is a forecast to show, and closes again: the card is as
+## tall as its column, so what is above keeps its place and only the scroll's bottom edge moves.
 const FORECAST_H := 72.0
 const FORECAST_SCROLL_MIN := 90.0
 
 var map: MapScreen
 ## Under the header: the card's pinned actions, then the scrolling card. map.details: every control of the open card is under it.
 var details: VBoxContainer
+var foot: VBoxContainer  # 12-30: under the scroll: an order's result (CardBase.add_status), only while there is one
 var pinned: VBoxContainer  # the open card's action buttons, kept in view (CardBase.pinned_nodes)
 var scroll: ScrollContainer
 var holder: VBoxContainer  # the open card, in the scroll
@@ -60,7 +63,7 @@ var marching := false
 ## The next selection keeps the open sections (the Recruit picker moves between your forts).
 var carry_sections := false
 
-## The hover forecast (MapScreen.hover_panel, a ForecastGlance) lives in this slot: under an army's actions, or in the march strip. The
+## The hover forecast (MapScreen.hover_panel, a ForecastGlance) lives in this slot: at the foot of an army's card, or in the march strip. The
 ## hint is what the slot says while nothing is hovered.
 var forecast_slot: Control
 var forecast_hint: Label
@@ -205,7 +208,11 @@ func _init() -> void:
 	forecast_slot.visible = false
 	forecast_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	details.add_child(forecast_slot)
-	details.move_child(forecast_slot, 1)
+	foot = VBoxContainer.new()
+	foot.name = "Foot"
+	foot.visible = false
+	details.add_child(foot)
+	foot.minimum_size_changed.connect(_want_layout)
 	forecast_hint = Label.new()
 	forecast_hint.name = "ForecastHint"
 	forecast_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -280,8 +287,8 @@ func _build_strip() -> void:
 
 # --- the hover forecast ---------------------------------------------------------------------------
 
-## The forecast panel (MapScreen.hover_panel) goes in the forecast slot: under an army's actions while its card shows, in the march strip
-## while a destination is picked. It fills the slot, so the card is as tall with a forecast as without one.
+## The forecast panel (MapScreen.hover_panel) goes in the forecast slot: at the foot of an army's card while it shows, in the march strip
+## while a destination is picked. It fills the slot.
 func adopt_forecast(panel: Control) -> void:
 	forecast_glance = panel
 	if panel.get_parent() != null:
@@ -292,8 +299,8 @@ func adopt_forecast(panel: Control) -> void:
 	panel.offset_top = 0
 	panel.offset_right = 0
 	panel.offset_bottom = 0
-	if not panel.visibility_changed.is_connected(_set_forecast_hint):
-		panel.visibility_changed.connect(_set_forecast_hint)
+	if not panel.visibility_changed.is_connected(_forecast_changed):
+		panel.visibility_changed.connect(_forecast_changed)
 	if panel is ForecastGlance and not (panel as ForecastGlance).shown.is_connected(fit_forecast_slot):
 		(panel as ForecastGlance).shown.connect(fit_forecast_slot)
 		panel.visibility_changed.connect(fit_forecast_slot)
@@ -328,6 +335,12 @@ func _set_forecast_hint() -> void:
 	forecast_hint.visible = forecast_glance == null or not forecast_glance.visible
 
 
+## The forecast came or went: the slot opens or closes with it.
+func _forecast_changed() -> void:
+	_update_forecast_slot()
+	_want_layout()
+
+
 ## Where the slot sits and whether it shows: in the strip while picking a destination; under the actions of an army of yours otherwise
 ## (when the card has the room: fit() decides).
 func _update_forecast_slot(room_ok: bool = true) -> void:
@@ -335,9 +348,10 @@ func _update_forecast_slot(room_ok: bool = true) -> void:
 	if forecast_slot.get_parent() != want_parent:
 		forecast_slot.get_parent().remove_child(forecast_slot)
 		want_parent.add_child(forecast_slot)
-		want_parent.move_child(forecast_slot, 1)
-	forecast_slot.visible = marching or (_wants_forecast and mode == "army" and room_ok)
+		want_parent.move_child(forecast_slot, 1 if marching else want_parent.get_child_count() - 2)  # in the card: over the foot
 	_set_forecast_hint()
+	var says := forecast_glance != null and forecast_glance.visible or not forecast_hint.text.is_empty()
+	forecast_slot.visible = marching or (_wants_forecast and mode == "army" and room_ok and says)
 
 
 # --- the SelectionHost's presenter ----------------------------------------------------------------
@@ -527,7 +541,7 @@ func fit(max_height: float) -> void:
 		# The forecast slot shows when the scroll keeps a useful height beside it; in a squeezed card the pinned actions win.
 		var sep := float(details.get_theme_constant("separation"))
 		var pinned_h := (pinned.get_combined_minimum_size().y + sep) if pinned.visible else 0.0
-		_update_forecast_slot(max_height - header_h - padding - pinned_h - forecast_h() - sep >= FORECAST_SCROLL_MIN)
+		_update_forecast_slot(max_height - header_h - padding - pinned_h - (foot.get_combined_minimum_size().y + sep if foot.visible else 0.0) - forecast_h() - sep >= FORECAST_SCROLL_MIN)
 	var room := maxf(max_height - header_h - padding - _pinned_height(), SCROLL_MIN)
 	var want := clampf(holder.get_combined_minimum_size().y, SCROLL_MIN, room)
 	if not is_equal_approx(scroll.custom_minimum_size.y, want):
@@ -586,7 +600,7 @@ func _select(kind: String, id: String, province: String) -> void:
 	_fill()
 
 
-## The height of what sits above the scroll: the pinned actions and, when it shows, the forecast slot, each with the gap under it.
+## The height of what sits around the scroll: the pinned actions over it, the forecast slot and the foot under it when they show, each with its gap.
 func _pinned_height() -> float:
 	var sep := float(details.get_theme_constant("separation"))
 	var h := 0.0
@@ -594,6 +608,8 @@ func _pinned_height() -> float:
 		h += pinned.get_combined_minimum_size().y + sep
 	if forecast_slot.visible and forecast_slot.get_parent() == details:
 		h += forecast_h() + sep
+	if foot.visible:
+		h += foot.get_combined_minimum_size().y + sep
 	return h
 
 
@@ -606,9 +622,10 @@ func _fill() -> void:
 	for child in holder.get_children():
 		holder.remove_child(child)
 		child.queue_free()
-	for child in pinned.get_children():
-		pinned.remove_child(child)
-		child.queue_free()
+	for box in [pinned, foot]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
 	back_button.visible = mode == "order" and _return_to_selection
 	if map != null and map.state != null:
 		var card: CardBase = null
@@ -638,6 +655,7 @@ func _fill() -> void:
 		_wants_forecast = card != null and card.wants_forecast
 	else:
 		_wants_forecast = false
+	foot.visible = foot.get_child_count() > 0
 	pinned.visible = pinned.get_child_count() > 0  # an empty slot would still take the gap under it
 	_update_forecast_slot()
 	_want_layout()
@@ -653,6 +671,10 @@ func _lift_pinned(card: CardBase) -> void:
 		if is_instance_valid(node) and node.get_parent() != null:
 			node.get_parent().remove_child(node)
 			pinned.add_child(node)
+	for node in card.foot_nodes:
+		if is_instance_valid(node) and node.get_parent() != null:
+			node.get_parent().remove_child(node)
+			foot.add_child(node)
 
 
 ## After an open section was built, scrolls it into view once the containers have sorted it (two frames on; no frames, no scroll,

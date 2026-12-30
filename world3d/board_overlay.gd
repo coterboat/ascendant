@@ -1619,7 +1619,7 @@ func plate_facts(a: Army) -> String:
 		return ""
 	var approx := Vision.is_stand_in(a) and String(a.seen.get("level", "")) != FogRules.CLEAR
 	var mark := "≈" if approx else ""
-	return "%sFighters: %s%d · rough strength %s%d\n\n" % ["", mark, Forecast.fighters_of(a), mark, StubBattleResolver.army_strength(a)]
+	return "%sFighters: %s%d · rough strength %s%d\n\n" % ["", mark, Forecast.fighters_of(a), mark, ArmyValue.of_army(a, board.map.state)]
 
 
 ## Ticket 16: with one of your armies selected, every rival army you see in clear sight wears a mark of the quick odds, "✓" likely win, "=" close,

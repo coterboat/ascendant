@@ -123,26 +123,21 @@ func test_a_result_still_shows_on_the_card_it_is_about() -> void:
 	game.free()
 
 
-## The status node a card shows (a line with text, or the empty slot that keeps its place), or null.
+## The order line a card shows, or null.
 func _status_node(map: MapScreen) -> Label:
-	var l := map.cards.find_child("StatusLabel", true, false) as Label
-	return l if l != null else map.cards.find_child("StatusSlot", true, false) as Label
+	return map.cards.find_child("StatusLabel", true, false) as Label
 
 
 func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
 	# Newcomer playtest (12-09): the "Recruit ordered." line appeared above the recruit list and pushed it ~2 lines down, so a
-	# second click on the same spot recruited the unit above. Your province's card keeps a fixed slot for the line.
+	# second click on the same spot recruited the unit above. The line goes to the card's foot, under everything a click needs; 12-30 (the
+	# owner: "it's just wasted space"): and nothing is kept empty for it before there is one.
 	var game := _game()
 	var map := game.map
 	var capital := map.state.find_faction(CROWN).capital
 	map.cards.show_province(capital)
 	map.cards.open_section("recruit")
-	var slot := _status_node(map)
-	assert_true(slot != null, "your province's card keeps a slot for the order line before any order")
-	assert_eq(String(slot.name), "StatusSlot", "an empty slot while nothing was ordered")
-	var height := slot.custom_minimum_size.y
-	assert_true(height > 30.0, "two lines high: %s" % height)
-	var index := slot.get_index()
+	assert_true(_status_node(map) == null and not map.cards.foot.visible, "no room held for a line that isn't there")
 	var button := map.cards.find_child("Recruit_spearmen", true, false) as Button
 	if button == null:
 		button = map.cards.find_children("Recruit_*", "Button", true, false)[0] as Button
@@ -151,8 +146,8 @@ func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
 	var line := _status_node(map)
 	assert_eq(String(line.name), "StatusLabel", "the order's line shows")
 	assert_true(line.text.begins_with("Recruit ordered"), line.text)
-	assert_eq(line.custom_minimum_size.y, height, "in the same slot height")
-	assert_eq(line.get_index(), index, "at the same place in the card")
+	assert_true(map.cards.foot.visible and line.get_parent() == map.cards.foot, "at the card's foot")
+	assert_true(map.cards.foot.get_index() > map.cards.scroll.get_parent().get_index(), "under the scroll, so no button moves for it")
 	assert_eq(line.max_lines_visible, 2, "a longer line ends in ... instead of growing")
 	assert_true(line.tooltip_text.replace("\n", " ").contains(map.status_text.left(30)), "the whole line on hover")
 	assert_true(map.cards.find_child(button_name, true, false) != null, "the button is still there")
@@ -160,7 +155,7 @@ func test_a_recruit_never_moves_the_recruit_buttons_under_the_pointer() -> void:
 	map.cards.open_section("recruit", false)
 	game.map.status_text = ""
 	map.cards.refresh_selection()
-	assert_true(map.cards.find_child("StatusSlot", true, false) == null, "no empty slot on a card at rest")
+	assert_true(_status_node(map) == null and not map.cards.foot.visible, "nothing at rest")
 	game.free()
 
 

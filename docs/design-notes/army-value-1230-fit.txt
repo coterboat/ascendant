@@ -1,0 +1,42 @@
+20000 battles, 5000 kept back to judge by; the first side wins 41%
+measure                                           right  log loss
+heads                                             64.9%     0.631
+gold                                              77.0%     0.474
+attack + defense (the card, before)               68.1%     0.609
+hp x attack (the practice players)                78.4%     0.450
+hp x (attack + defense) (the danger check)        79.0%     0.444
+sqrt(hp x attack)                                 79.7%     0.455
+sqrt(blows it takes x harm it does)               82.2%     0.412
+the computer player's guess (no rulers)           82.2%     0.399
+measured worth, a leader multiplies, wounds ^0.40    88.5%     0.256
+   the same, no rulers                            87.6%     0.279
+
+wounds ^0.40, a lead is worth 8.44, the defender's edge 0.09
+kind                            worth   gold   a gold by stats  leads    seen
+beasts/fangthrowers              11.7      8     1.46     11.1          75018
+beasts/tuskers                   15.6     11     1.42     14.4          62856
+beasts/war_bear                  30.6     22     1.39     27.3          43801
+beasts/fang_sworn                         20              20.3  x1.59    3085
+beasts/warchief                           35              35.8  x1.77    3265
+beasts/packmother                         45              31.1  x1.71    3064
+beasts/fang_chieftain            25.1      0              32.6  x1.18    2060
+beasts/thornmane_avatar          24.7      0              69.1  x1.58    1329
+candlewake/wax_hounds             8.8      6     1.46      7.7          45865
+candlewake/wickwardens           10.9      8     1.36     11.1          40581
+candlewake/gleaners              12.0      9     1.34     12.1          37389
+candlewake/tallow_stag           14.3     11     1.30     12.1          32813
+candlewake/guttering_bear        19.9     14     1.42     18.6          30693
+candlewake/hundred_wick          34.0     22     1.55     30.0          23309
+candlewake/pallbearer                     18              15.7  x1.51    3098
+candlewake/lamplighter                    30              20.4  x1.67    3102
+candlewake/wick_trimmer                   40              19.4  x1.56    3080
+candlewake/half_death             7.2      0              27.1  x1.26    1997
+candlewake/mother_tallow          0.0      0              27.6  x1.45    1312
+kingdom/spearmen                 10.0      8     1.25     10.0          75675
+kingdom/crossbowmen              13.3     10     1.33     14.5          69666
+kingdom/knights                  27.9     20     1.39     21.7          46188
+kingdom/banneret                          20              20.5  x1.29    3122
+kingdom/knight_captain                    45              42.9  x1.63    3105
+kingdom/lord_marshal                      50              35.9  x1.43    3106
+kingdom/aurel_king               24.1      0              52.5  x1.54    1340
+kingdom/ever_regent              20.7      0              21.6  x1.11    1921

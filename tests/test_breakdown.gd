@@ -48,13 +48,16 @@ func test_gold_breakdown_follows_province_ownership() -> void:
 	assert_true(labels.has("Income from Westwatch"), "the new province has its own line")
 
 
-func test_army_strength_matches_the_battle_rules() -> void:
+func test_army_strength_is_the_army_value() -> void:
 	var s := GameState.new()
 	for a in s.armies:
 		var b := Breakdown.army_strength(s, a.id)
 		_assert_consistent(b, a.id)
-		assert_eq(b.total, StubBattleResolver.army_strength(a), "strength total is what battles use")
-		assert_eq(b.lines.size(), a.units.size() + (1 if a.commander else 0), "one line per unit and commander")
+		assert_eq(b.total, ArmyValue.of_army(a, s), "the total is the army's value")
+		var kinds := {}
+		for u in a.units:
+			kinds[u.type.id] = true
+		assert_eq(b.lines.size(), kinds.size() + (1 if a.commander else 0), "a line a kind, and one for who leads them")
 
 
 func test_army_units_counts_units_by_type_without_the_commander() -> void:

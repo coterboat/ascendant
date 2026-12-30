@@ -29,7 +29,7 @@ extends RefCounted
 ##   mood(id)                          the land under the lens: {"mood": Vector4(drain, lightness, tone_k, 0), "tone": Color}
 ##   ramp(stops, t)                    a palette ramp; every lens scale runs in lightness, never hue alone (§4.0)
 ##   making_count(state, pid)          Making's first count (§4, Alex 10-10): {"marks", "lines"}
-##   threat_strength(army)             the size guide Threat sums: attack + defense of every unit, its commander and its ruler
+##   threat_strength(army)             the size guide Threat sums: the army's value (ArmyValue)
 ##   own_reach(state, viewer)          the provinces your armies can be in next turn, by the rules (Threat's amber)
 ##   sight_next(state, viewer, orders) next turn's sight from your queued marches (Sight's dashed ring)
 ## The legend: {"id", "n", "title", "question", "scale": {"kind": "ramp" | "swatches", "steps": [{"colour", "label", "pattern"}]},
@@ -283,15 +283,10 @@ static func _income(out: Dictionary, state: GameState, viewer: String, seats: Ar
 
 # --- 3. Threat: what could hit me next turn? (hatch) ----------------------------------------------------
 
-## The size guide Threat adds up: attack + defense of every unit and its commander (Breakdown.army_strength, the army card's
-## strength), and of its ruler. For a rival's stand-in it is what the view shows of it (the shown, rounded numbers).
+## The size guide Threat adds up: the army's value (ArmyValue, the army card's strength), its leaders in it. For a rival's stand-in it
+## is what the view shows of it (the shown, rounded numbers), without research nobody has seen.
 static func threat_strength(army: Army) -> int:
-	if army == null:
-		return 0
-	var total := StubBattleResolver.army_strength(army)
-	if army.ruler != null:
-		total += army.ruler.type.attack + army.ruler.type.defense
-	return total
+	return ArmyValue.of_army(army)
 
 
 ## The provinces `viewer`'s armies can be in next turn, by the rules on its own view: where each stands, each neighbour a move

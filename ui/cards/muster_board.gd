@@ -66,8 +66,16 @@ func _build() -> void:
 	heading.text = "Armies here"
 	heading.add_theme_font_size_override("font_size", 18)
 	heading.add_theme_color_override("font_color", UiPalette.GILT)
-	add_child(heading)
+	var head := HBoxContainer.new()
+	add_child(head)
+	head.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	CodexLink.attach(heading, MusterRules.CODEX, map.request_codex)
+	var setup := _make_button("ArmySetupButton", "Army setup")  # 12-30: all of it on one page, with big portraits
+	setup.tooltip_text = TooltipText.plain("Army setup (T)", ArmySetup.TOOLTIP)
+	CodexLink.attach(setup, MusterRules.CODEX, map.request_codex)  # the tooltip changed: it ends with the codex line again
+	setup.pressed.connect(func(): map.army_setup.open(me.location))
+	head.add_child(setup)
 	var mine: Array = _board.armies.filter(func(o): return o.location == me.location and o.owner == map.viewing_faction_id and not FogView.is_stand_in(o))
 	var ids: Array = TurnReportText.sort_ids(mine.map(func(o): return o.id))
 	var candidates := []

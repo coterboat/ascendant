@@ -2045,15 +2045,15 @@ func _show_battle_report(event: Dictionary) -> void:
 	var seats: Array = session.players() if session else []
 	battle_viewer.show_event(event, state, seats, ForecastMiss.for_session(session, event, _reader()))
 	_raise(battle_viewer)
-	_set_battle_audio(true)
+	_set_battle_audio(true, ArmyValue.battle_size(event.get("numbers", {}).get("log", {}), state))
 
 
 ## Battle music and bed over the ducked map theme while the battle report viewer is open.
-func _set_battle_audio(on: bool) -> void:
+func _set_battle_audio(on: bool, size := 0.0) -> void:
 	if on == _battle_audio:
 		return
 	_battle_audio = on
-	GameAudio.battle(on)
+	GameAudio.battle(on, size)
 
 
 func _on_battle_viewer_visibility() -> void:

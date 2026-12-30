@@ -131,6 +131,10 @@ func _add_actions(p: Province) -> void:
 		recruit_button.button_pressed = cards.section_open("recruit")
 		recruit_button.toggled.connect(func(on: bool): cards.open_section("recruit", on))
 		actions.add_child(recruit_button)
+	if can_act and ArmySetupRows.places(map.board_state(), viewing_faction_id).has(province_id):  # 12-30: who leads whom here, on one page
+		var setup := action_button("ArmySetupButton", "Army setup", "", TooltipText.plain("Army setup (T)", ArmySetup.TOOLTIP), MusterRules.CODEX)
+		setup.pressed.connect(func(): map.army_setup.open(province_id))
+		actions.add_child(setup)
 	# Playtest note 9 (12-22, the owner: "It's also not immediately obvious that you can't start recruiting upon capturing a fort."): a fort
 	# just taken says when it takes recruits, in the Recruit button's own place, greyed, with the rules' sentence on hover. The turn
 	# comes from the rules (SiegeRules.recruit_wait), never from a number written here.

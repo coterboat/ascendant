@@ -561,9 +561,9 @@ static func arrival_odds(state: GameState, faction_id: String, army_ids: Array, 
 	for fid in by_faction:
 		for a in by_faction[fid]:
 			if fid == faction_id:
-				mine += _rough_power(a)
+				mine += float(ArmyValue.of_army(a, state))
 			else:
-				theirs += _rough_power(a)
+				theirs += float(ArmyValue.of_army(a, state))
 	var inside_n := 0
 	for a in inside:
 		inside_n += fighters_of(a)
@@ -2405,8 +2405,8 @@ static func _danger_key(state: GameState, viewer: String, p: Province) -> String
 ## clears a danger, never makes one). Its odds are its own battle's: no other forecast fights the enemy's attack on you.
 const DANGER_SAMPLES := 6
 ## Your rough strength against theirs, with your ground or walls, at which no danger is fought out: far past what the battle rules turn
-## into a loss (the computer's forecast shortcut, AIPlayer.SURE_RATIO, is 4).
-const DANGER_SAFE_RATIO := 3.0
+## into a loss: at 1.6 to 1 in ArmyValue the stronger side won 98 of 100 measured battles.
+const DANGER_SAFE_RATIO := 1.8
 
 
 ## One rival's danger at `p` (see dangers()), or {} when it is a likely win for `viewer` there. Under fog it is judged at the top of what
@@ -2446,24 +2446,24 @@ static func _danger_from(state: GameState, viewer: String, p: Province, fid: Str
 	return {"kind": kind, "odds": odds}
 
 
-## A rough guess of `viewer`'s strength at `p` against `attackers`: every fighter's hit points times its attack and defense, yours with the
+## A rough guess of `viewer`'s strength at `p` against `attackers`: each army's value (ArmyValue), yours with the
 ## ground you hold (a fort's walls when they storm, the terrain otherwise). Only used to skip fighting out a danger that can't be one.
 static func danger_ratio(state: GameState, viewer: String, p: Province, attackers: Array, kind: String) -> float:
 	var theirs := 0.0
 	for a in attackers:
-		theirs += _rough_power(a)
+		theirs += float(ArmyValue.of_army(a, state))
 	var ours := 0.0
 	for a in state.armies:
 		if a.owner == viewer and a.location == p.id:
-			ours += _rough_power(a)
+			ours += float(ArmyValue.of_army(a, state))
 	if p.owner == viewer and not attackers.is_empty():
 		var levy := DefenseRules.levy_against(state, p.id, String(attackers[0].owner), FogData.MEMORY)  # 12-22: the levy counts
 		if levy != null:
-			ours += _rough_power(levy)
+			ours += float(ArmyValue.of_army(levy, state))
 	if kind == "relief":
 		for a in SiegeRules.garrison(state, p.id):
 			if a.ruler == null and a.owner != viewer:
-				theirs += _rough_power(a)
+				theirs += float(ArmyValue.of_army(a, state))
 	var ground := 1.0
 	if kind == "storm":
 		ground = 1.0 + 0.1 * float(SiegeRules.walls_defense(p.walls))
@@ -2471,16 +2471,6 @@ static func danger_ratio(state: GameState, viewer: String, p: Province, attacker
 		var bonus: Dictionary = AutoBattleResolver.TERRAIN.get(p.terrain, {})
 		ground = 1.0 + 0.1 * float(int(bonus.get("defense", 0)) + int(bonus.get("attack", 0)))
 	return ours * ground / theirs if theirs > 0.0 else 99.0
-
-
-static func _rough_power(a: Army) -> float:
-	var total := 0.0
-	for u in a.units:
-		total += float(u.current_hp) * float(u.type.attack + u.type.defense)
-	for u in [a.commander, a.ruler]:
-		if u != null:
-			total += float(u.current_hp) * float(u.type.attack + u.type.defense)
-	return total
 
 
 ## `viewer`'s odds at `p` if `fid`'s `armies` attack this turn, on the board `state`, on the first DANGER_SAMPLES test seeds: they storm your

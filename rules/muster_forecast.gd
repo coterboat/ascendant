@@ -85,8 +85,8 @@ static func of(state: GameState, faction_id: String, candidate: MusterOrder, ord
 
 # --- one army ---------------------------------------------------------------------------------------------------
 
-## `army` as the forecast lists it: its units, commander, engines, rough strength (attack + defense of every unit and the
-## commander: the army card's number), sight, name and how much of it its blessing covers.
+## `army` as the forecast lists it: its units, commander, engines, rough strength (ArmyValue: the army card's
+## number), sight, name and how much of it its blessing covers.
 static func army_summary(board: GameState, army: Army) -> Dictionary:
 	var units := []
 	var names := []
@@ -102,7 +102,7 @@ static func army_summary(board: GameState, army: Army) -> Dictionary:
 		"commander": army.commander.type.id if army.commander != null else "",
 		"commander_name": army.commander.type.name if army.commander != null else "",
 		"engines": army.engines, "fighters": units.size() + (1 if army.commander != null else 0),
-		"strength": StubBattleResolver.army_strength(army), "sight": int(sight.range), "sight_why": String(sight.why),
+		"strength": ArmyValue.of_army(army, board), "sight": int(sight.range), "sight_why": String(sight.why),
 		"location": army.location, "blessed": ritual, "covered": int(cov.covered), "outside": int(cov.outside)}
 
 

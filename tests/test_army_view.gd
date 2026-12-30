@@ -63,7 +63,7 @@ func test_the_roster_lists_every_army_of_the_viewer_and_nobody_elses() -> void:
 			assert_eq(a.owner, fid, "%s: only its own armies" % fid)
 			assert_eq(String(r.province), s.find_province(a.location).name, "where it stands")
 			assert_eq(int(r.fighters), Forecast.fighters_of(a), "its fighters, as its plate counts them")
-			assert_eq(int(r.strength), StubBattleResolver.army_strength(a), "its rough strength, as its card says")
+			assert_eq(int(r.strength), ArmyValue.of_army(a, s), "its rough strength, as its card says")
 			assert_eq(String(r.name), RulerRules._cap(TurnReportText.army_name(s, a.id, a.owner)), "the name the turn report gives it")
 			assert_true(bool(r.idle) and String(r.order_text) == ArmyRoster.NO_ORDERS, "no orders yet")
 			assert_true(not String(r.leader).is_empty(), "who leads it")

@@ -8,3 +8,4 @@
 - Never print or commit secrets. Never edit `design/`, `playtest/`, or `studio/` unless the issue says to.
 - In the PR description, add a line starting `playtest:` describing what to poke at.
 - Don't make review verdicts for the owner. Generate into a review batch (`review/<batch>/`); the owner accepts or rejects in the Review Table (`tools/review/README.md`).
+- Any time there is more than one take to compare (art, music, voices, models), it is a review batch, sent for a verdict before anything is installed. `review/*/` is gitignored: from a cloud session, `git add -f` the batch so the table on the owner's computer has it, send the takes in chat under the batch's own names, and record verdicts said in chat with `review.decide`.

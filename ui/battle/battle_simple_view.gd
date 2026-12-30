@@ -263,7 +263,7 @@ func show_battle(battle_log: Dictionary, report: Dictionary = {}, seats: Array =
 	_sound.reset()
 	if not _mood_on:
 		_mood_on = true
-		GameAudio.battle(true)
+		GameAudio.battle(true, ArmyValue.battle_size(_log))
 	_apply_width()
 	_build_field()
 	selection.bind(player, _tab_order())

@@ -250,8 +250,8 @@ func _add_stats(a: Army, box: Control) -> void:
 	var sb := Breakdown.army_strength(state, a.id)
 	sb.description = "%s %s" % [sb.get("description", ""), STRENGTH_GUIDE]
 	var hurt: bool = (a.units + ([a.commander] if a.commander != null else [])).any(func(u): return u.current_hp < MagicRules._max_hp(state, u))
-	# "76", the same as before the battle, over two bars at half (players, round 4): the figure is the army's when whole
-	var strength := add_text("Rough strength: %d%s" % [int(sb.total), " when healed" if hurt else ""], TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
+	# "76", the same as before the battle, over two bars at half (players, round 4): the wounds are in the figure now, and the whole beside it
+	var strength := add_text("Rough strength: %d%s" % [int(sb.total), " (%d when healed)" % ArmyValue.of_whole(a, state) if hurt else ""], TooltipText.from_breakdown(sb), UiPalette.TEXT_SECONDARY, row)
 	strength.name = "StrengthLabel"
 	strength.autowrap_mode = TextServer.AUTOWRAP_OFF
 	link(strength, "army_strength", sb)

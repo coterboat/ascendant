@@ -5,7 +5,7 @@ class_name Breakdown
 ##    "total_label": String, "total": int}
 ## and the total always equals the sum of the line values, so a tooltip can show
 ## "base + modifiers = total" and never disagree with the number on screen.
-## The math is taken from the rules code (TurnResolver.income_of, StubBattleResolver.army_strength),
+## The math is taken from the rules code (TurnResolver.income_of, ArmyValue.of_army),
 ## never redone here, and the descriptions come from the model describe() strings and RulesCodex.
 
 
@@ -121,20 +121,17 @@ static func army_units(state: GameState, army_id: String) -> Dictionary:
 	return _make("Units in %s" % TurnReportText.army_name(state, army.id, army.owner), desc, lines, "Units", army.units.size())
 
 
-## An army's strength: attack + defense of every unit and its commander (StubBattleResolver.army_strength).
-## A size guide only; real battles (AutoBattleResolver) don't use it, and RulesCodex "army_strength" says so.
+## An army's strength: its value (12-30, ArmyValue), kind by kind, then what its leaders multiply it by.
+## A guide only; real battles (AutoBattleResolver) don't use it, and RulesCodex "army_strength" says so.
 static func army_strength(state: GameState, army_id: String) -> Dictionary:
 	var army := state.find_army(army_id)
 	if army == null:
 		return _make("Strength", "This army is not in the game.", [], "Strength", 0)
 	var lines := []
-	for u in army.units:
-		lines.append(_line(u.type.name, u.type.attack + u.type.defense, "attack %d + defense %d" % [u.type.attack, u.type.defense]))
-	if army.commander:
-		var c := army.commander.type
-		lines.append(_line("%s (commander)" % c.name, c.attack + c.defense, "attack %d + defense %d" % [c.attack, c.defense]))
+	for part in ArmyValue.parts(army, state):
+		lines.append(_line(String(part.name), int(part.value), String(part.note)))
 	return _make("Strength of %s" % TurnReportText.army_name(state, army.id, army.owner), RulesCodex.text("army_strength"),
-		lines, "Strength", StubBattleResolver.army_strength(army))
+		lines, "Strength", ArmyValue.of_army(army, state))
 
 
 ## How many units of one type an army has, with that unit type's stats explained.

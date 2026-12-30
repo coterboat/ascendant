@@ -108,7 +108,7 @@ func test_select_province_fills_the_side_panel() -> void:
 	assert_eq(screen.selected_army_id, screen.state.armies[0].id, "pressing it selects the army")
 	assert_eq(_find(screen, "UnitsLabel").text, "Fighters: 4", "the starting army has four fighters: three units and its Knight Captain, as forecasts and plates count")
 	assert_eq(_find(screen, "CommanderLabel").text, "Commander: Knight Captain")
-	var strength := StubBattleResolver.army_strength(screen.state.armies[0])
+	var strength := ArmyValue.of_army(screen.state.armies[0], screen.state)
 	var strength_label := _find(screen, "StrengthLabel")
 	assert_eq(strength_label.text, "Rough strength: %d" % strength, "labelled as a rough guide")
 	assert_true(strength_label.tooltip_text.contains("move forecast"), "the tooltip points to the forecast odds")

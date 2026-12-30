@@ -79,7 +79,7 @@ static func rows(board: GameState, viewer: String, orders: OrdersController = nu
 			"province_id": a.location,
 			"province": p.name if p != null else a.location,
 			"fighters": Forecast.fighters_of(a),
-			"strength": StubBattleResolver.army_strength(a),
+			"strength": ArmyValue.of_army(a, board),
 			"orders": mine,
 			"order_text": ", ".join(texts) if not texts.is_empty() else NO_ORDERS,
 			"idle": mine.is_empty() and not storms,

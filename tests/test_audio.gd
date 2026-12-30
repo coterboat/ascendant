@@ -132,6 +132,50 @@ func test_a_people_hears_its_own_theme_and_falls_back_to_the_shared_one() -> voi
 	DirAccess.remove_absolute(path)
 
 
+## 12-30 (Alex): a theme with battle layers isn't left for a battle: layers of it come in, more of them the bigger the battle is.
+func test_a_layered_theme_goes_on_through_a_battle() -> void:
+	var path := _path("json")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "base": "res://assets/audio/", "buses": {"Music": "", "Ambiance": ""}, "events": {
+		"music_map": {"file": "music/map.mp3", "bus": "Music"}, "music_battle": {"file": "music/battle.mp3", "bus": "Music"},
+		"amb_battle": {"file": "ambiance/battle.mp3", "bus": "Ambiance"},
+		"music_map_beasts": {"file": "music/map.mp3", "bus": "Music", "battle_layers": [{"file": "music/no_layer_yet.mp3", "from": 0}]},
+		"music_map_kingdom": {"file": "music/map.mp3", "bus": "Music", "battle_layers": [
+			{"file": "music/battle.mp3", "from": 0}, {"file": "music/map.mp3", "from": 100}, {"file": "music/title.mp3", "from": 400}]}}}))
+	f.close()
+	var a := _audio(true)
+	a.manifest_path = path
+	var before := GameAudio.current
+	GameAudio.current = a
+	GameAudio.set_people("kingdom")
+	GameAudio.music("music_map")
+	assert_eq(a.layer_gains("music_map_kingdom"), [0.0, 0.0, 0.0], "no battle, no layers")
+	GameAudio.battle(true, 100.0)
+	assert_eq(a.music_name, "music_map_kingdom", "the same tune goes on")
+	assert_eq(a.ambiance_name, "amb_battle")
+	assert_eq(a.layer_gains("music_map_kingdom"), [1.0, 1.0, 0.0], "a middling battle: two of the three")
+	GameAudio.battle(false)
+	assert_eq(a.layer_gains("music_map_kingdom"), [0.0, 0.0, 0.0], "and out again")
+	assert_false(a.in_mood())
+	GameAudio.battle(true, 10.0)
+	assert_eq(a.layer_gains("music_map_kingdom"), [1.0, 0.0, 0.0], "a skirmish: the first alone")
+	GameAudio.battle(false)
+	GameAudio.battle(true, 1000.0)
+	assert_eq(a.layer_gains("music_map_kingdom"), [1.0, 1.0, 1.0], "a great one: all of them")
+	GameAudio.battle(false)
+	var s := a._stream("music_map_kingdom") as AudioStreamSynchronized
+	assert_eq(s.stream_count, 4, "one stream that starts the theme and its layers together")
+	GameAudio.set_people("beasts")
+	GameAudio.battle(true, 100.0)
+	assert_eq(a.music_name, "music_battle", "a layer that isn't made yet: a battle theme, as before")
+	GameAudio.battle(false)
+	assert_eq(a.music_name, "music_map_beasts")
+	assert_eq(a.warnings, PackedStringArray())
+	GameAudio.current = before
+	a.free()
+	DirAccess.remove_absolute(path)
+
+
 func test_a_missing_file_warns_once() -> void:
 	var path := _path("json")
 	var f := FileAccess.open(path, FileAccess.WRITE)

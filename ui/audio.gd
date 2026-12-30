@@ -8,7 +8,7 @@ extends Node
 ##   GameAudio.sfx(event, delay_s = 0.0)  a one-shot effect (ui_click, order_queued, capital_captured, ...)
 ##   GameAudio.music(event)               crossfade to a music track or sting; "" fades the music out
 ##   GameAudio.ambiance(event)            crossfade to an ambiance bed; "" fades it out
-##   GameAudio.battle(on)                 a battle is on screen: music_battle and amb_battle, with the map
+##   GameAudio.battle(on, size = 0.0)     a battle of this size (ArmyValue) is on screen: music_battle and amb_battle, with the map
 ##                                        music ducked under them; battle(false) brings the map back
 ##   GameAudio.report(events, delay_s)    the turn report's headline cues (report_cues), staggered
 ##   GameAudio.hush(on)                   M5-2: drop one-shot effects while on (a hotseat fog game's playback)
@@ -55,6 +55,9 @@ const BATTLE_MUSIC := "music_battle"
 const MAP_MUSIC := "music_map"
 const BATTLE_AMBIANCE := "amb_battle"
 const SILENT_META := &"silent"
+## A battle layer over a map theme comes in over this long, and leaves over this long.
+const LAYER_IN_S := 0.35
+const LAYER_OUT_S := 1.6
 
 ## The running audio node (the autoload sets itself here when it enters the tree; tests may set their own).
 static var current: GameAudio = null
@@ -73,6 +76,7 @@ var music_name := ""  # the music track or sting playing (or fading in) now
 var hushed := false
 var hushed_cues: Array[String] = []
 var ambiance_name := ""
+var battle_size := -1.0  # the battle on screen over a layered theme (ArmyValue.battle_size); below 0 outside one
 
 var _loaded := false
 var _streams := {}  # event name -> AudioStream, or null when its file is missing
@@ -155,10 +159,16 @@ static func hush(on: bool) -> void:
 
 ## A battle on screen (the battle report viewer, later its playback): battle music and bed over the
 ## ducked map music. battle(false) restores what played before.
-static func battle(on: bool) -> void:
+##
+## 12-30 (Alex): a people's map theme may carry battle layers (audio.json "battle_layers"): recordings of the same bars that all run
+## with it from its first beat. A battle then doesn't change the tune, it brings layers of it in, on the same beat, and the end of it
+## takes them out again. `size` (ArmyValue.battle_size) says how many: each layer names the size it comes in at ("from").
+static func battle(on: bool, size: float = 0.0) -> void:
 	if current == null:
 		return
-	if on:
+	if on and current.has_layers(current.music_name):
+		current.push_layers(size)
+	elif on:
 		current.push_mood(current.own_theme(BATTLE_MUSIC), BATTLE_AMBIANCE)
 	else:
 		current.pop_mood()
@@ -252,6 +262,9 @@ func load_manifest() -> bool:
 		entry["path"] = base.path_join(String(e.file))
 		if bool(e.get("optional", false)) and not ResourceLoader.exists(entry.path):
 			continue  # a people's own theme that is not in the game yet: the shared one plays
+		if e.has("battle_layers"):  # only the layers that are in the game: until they are, the battle has a theme of its own
+			entry["battle_layers"] = e.battle_layers.map(func(l): return l.merged({"path": base.path_join(String(l.file))})) \
+				.filter(func(l): return ResourceLoader.exists(l.path))
 		events[String(event_name)] = entry
 	if data.get("buses") is Dictionary:
 		bus_names = data.buses.keys()
@@ -312,8 +325,30 @@ func pop_mood() -> void:
 	if _moods.is_empty():
 		return
 	var m: Dictionary = _moods.pop_back()
+	battle_size = float(m.get("size", -1.0))
 	_switch("music", String(m.music), false)
 	_switch("ambiance", String(m.ambiance), false)
+
+
+## A battle over a theme that has layers: the music stays and its layers come in; pop_mood() takes them out.
+func push_layers(size: float) -> void:
+	_moods.push_back({"music": music_name, "ambiance": ambiance_name, "size": battle_size})
+	battle_size = size
+	_switch("ambiance", BATTLE_AMBIANCE, false)
+
+
+func has_layers(event: String) -> bool:
+	return has_event(event) and not (events[event].get("battle_layers", []) as Array).is_empty()
+
+
+## How loud each battle layer of `event` should be now, 0 to 1: all silent outside a battle, and in one every layer whose "from" the
+## battle reaches. Layers in between come in part way, so a bigger battle is always a fuller one.
+func layer_gains(event: String) -> Array:
+	var out := []
+	for l in events.get(event, {}).get("battle_layers", []):
+		var from := float(l.get("from", 0.0))
+		out.append(0.0 if battle_size < 0.0 else 1.0 if from <= 0.0 else clampf((battle_size / from - 0.75) / 0.25, 0.0, 1.0))
+	return out
 
 
 func in_mood() -> bool:
@@ -348,6 +383,8 @@ func _process(delta: float) -> void:
 		if not is_equal_approx(float(t.gain), float(t.target)):
 			t.gain = move_toward(float(t.gain), float(t.target), float(t.rate) * delta)
 			_apply_gain(t)
+		if t.has("layers"):
+			_mix_layers(t, delta)
 		if (t.stop_at_zero and float(t.gain) <= 0.0) or not player.playing:
 			_drop(t)
 
@@ -446,10 +483,32 @@ func _switch(kind: String, event: String, duck: bool) -> bool:
 	t = {"event": event, "kind": kind, "player": player, "base_db": float(e.get("volume_db", 0.0)),
 		"gain": 0.0 if fade_in > 0.0 else 1.0, "target": 1.0, "rate": 1.0 / fade_in if fade_in > 0.0 else 1.0,
 		"stop_at_zero": false}
+	if kind == "music" and has_layers(event) and player.stream is AudioStreamSynchronized:
+		t["layers"] = layer_gains(event)  # where each layer's volume is; _mix_layers moves it
+		_set_layers(t)
 	_tracks.append(t)
 	_apply_gain(t)
 	player.play()
 	return true
+
+
+## Moves the layers toward the battle on screen: in fast, so the blow lands with the music, and out slowly.
+func _mix_layers(t: Dictionary, delta: float) -> void:
+	var want := layer_gains(String(t.event))
+	if want == t.layers:
+		return
+	for i in want.size():
+		var up: bool = float(want[i]) > float(t.layers[i])
+		t.layers[i] = move_toward(float(t.layers[i]), float(want[i]), delta / (LAYER_IN_S if up else LAYER_OUT_S))
+	_set_layers(t)
+
+
+func _set_layers(t: Dictionary) -> void:
+	var s: AudioStreamSynchronized = t.player.stream
+	var rows: Array = events[t.event].battle_layers
+	for i in rows.size():
+		var gain := float(t.layers[i])
+		s.set_sync_stream_volume(i + 1, float(rows[i].get("volume_db", 0.0)) + linear_to_db(gain) if gain > 0.0001 else SILENT_DB)
 
 
 ## The playing track of `kind` for `event`, or null. A finished sting doesn't count.
@@ -503,8 +562,21 @@ func _stream(event: String) -> AudioStream:
 		stream = load(path) as AudioStream
 	if stream == null:
 		_warn("missing:" + event, "The sound file for '%s' is missing: %s." % [event, path])
+	elif has_layers(event):
+		stream = _layered(stream, events[event].battle_layers)
 	_streams[event] = stream
 	return stream
+
+
+## The theme and its battle layers as one stream that starts them together and keeps them on the same sample.
+func _layered(theme: AudioStream, rows: Array) -> AudioStream:
+	var s := AudioStreamSynchronized.new()
+	s.stream_count = 1 + rows.size()
+	s.set_sync_stream(0, theme)
+	for i in rows.size():
+		s.set_sync_stream(i + 1, load(String(rows[i].path)))
+		s.set_sync_stream_volume(i + 1, SILENT_DB)
+	return s
 
 
 func _remember(event: String) -> void:
