@@ -3394,13 +3394,16 @@ func _income_if_ours(p: Province) -> int:
 	var fort := AscensionRules.mandate_value(_state, _fid, "fort_income", 0)
 	if fort > 0 and p.has_fort:
 		total += fort
+	if ProsperityRules.on(_state):
+		total += ProsperityRules.income_if(_state, _fid, p)  # 12-30
 	total += int(NeutralRules.prize_worth(_state, p, PRIZE_RESEARCH_GOLD))  # 12-22: a Noonmark's gold, and its research at a price
 	return maxi(0, total)
 
 
 ## Raiding Parties' one-off gold if our armies capture `p` (AscensionRules.capture_gold), else 0.
 func _raid_gold(p: Province) -> float:
-	return float(AscensionRules.capture_gold(_state, _fid, p).get("gold", 0)) + float(LivelihoodRules.plunder(_state, _fid, p).gold)  # 12-30: and Plunder
+	return float(AscensionRules.capture_gold(_state, _fid, p).get("gold", 0)) + (
+		float(ProsperityRules.whole_meal(_state, p)) if ProsperityRules.eats(_state, _fid) else float(LivelihoodRules.plunder(_state, _fid, p).gold))  # 12-30: and Plunder, or all there is to eat
 
 
 ## What capturing `p` is worth a turn (paths): our income from it, what its owner loses, and RAID_WEIGHT of

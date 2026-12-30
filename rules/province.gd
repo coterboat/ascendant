@@ -33,6 +33,9 @@ var hold: String = ""  # the kind of neutral holder it started under ("toll", "d
 var prize: String = ""  # its prize (a NeutralData.PRIZES id: a Noonmark), "" for none
 var landmark: String = ""  # 12-23: its landmark (a LandmarkData id), on the map or found; a hidden one is in GameState.sites until found
 var grown: int = 0  # 12-23: fighters a restless guardian host has gained since the game began (HostData); saved only when not 0
+## 12-30 (ProsperityRules): 0 to the rule's most, and the quiet turns counted toward the next point. -1 in every other game, which saves neither.
+var prosperity: int = -1
+var tilled: int = 0
 var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:
@@ -78,6 +81,9 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 		d["siege_since"] = siege_since
 		d["owned_since"] = owned_since
 		d["lost"] = lost.duplicate()
+	if prosperity >= 0:
+		d["prosperity"] = prosperity
+		d["tilled"] = tilled
 	if with_defense:
 		d["defense"] = defense  # 12-22: only a game with province defense carries the keys
 		d["defense_wait"] = defense_wait
@@ -118,6 +124,8 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 		p.set(key, _int_fields(group, ["to", "left", "turn", "owned_since"]))
 	p.guard = Serial.to_int(data.get("guard", 0))
 	p.grown = Serial.to_int(data.get("grown", 0))
+	p.prosperity = Serial.to_int(data.get("prosperity", -1))
+	p.tilled = maxi(0, Serial.to_int(data.get("tilled", 0)))
 	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p

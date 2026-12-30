@@ -15,7 +15,8 @@ class_name LivelihoodRules
 ## that a save plays on with its own numbers: "FREE:RIVAL:SPOILS:YEARS:A,B,C,..." (the last: the gold of each step of holding, the last step for good).
 
 const NONE := ""
-const TRIAL := "1:2:10:4:-2,0,1,2,3"  # the second numbers; the first ("1:3:20:5:-3,-1,1,2,3") gave the Clans 17 of 30 (docs/cloud-run-1230-economy.md)
+const TRIAL := ProsperityRules.RULES  # what "by people" means now: prosperity, which the Crown builds and the Clans eat
+const BEFORE := "1:2:10:4:-2,0,1,2,3"  # Plunder and Settled Land, the evening of 12-30: the second numbers; the first ("1:3:20:5:-3,-1,1,2,3") gave the Clans 17 of 30 (docs/cloud-run-1230-economy.md)
 const DEFAULT := TRIAL  # what a new game starts with; "" would be off
 const RAIDERS := "beasts"
 const SETTLERS := "kingdom"
@@ -30,6 +31,8 @@ static func parse(rules: String):
 		return NONE
 	if rules == "on":
 		return TRIAL
+	if rules.begins_with(ProsperityRules.PREFIX):
+		return null if ProsperityRules.read(rules).is_empty() else rules
 	var p := rules.split(":")
 	if p.size() != 5:
 		return null
@@ -69,6 +72,8 @@ static func steps(state: GameState) -> Array:
 static func plunder(state: GameState, faction_id: String, p: Province) -> Dictionary:
 	if p == null or not raids(state, faction_id) or p.owner == faction_id:
 		return {"gold": 0, "times": 0, "why": "none"}
+	if ProsperityRules.on(state):
+		return ProsperityRules.bite(state, p).merged({"times": 0, "why": ""})
 	return _plunder(state, p, p.owner, p.owned_since, state.current_turn + 1)
 
 
@@ -76,6 +81,8 @@ static func plunder(state: GameState, faction_id: String, p: Province) -> Dictio
 static func plunder_taken(state: GameState, faction_id: String, p: Province, previous: String) -> Dictionary:
 	if not raids(state, faction_id):
 		return {"gold": 0, "times": 0, "why": "none"}
+	if ProsperityRules.on(state):
+		return ProsperityRules.bite(state, p).merged({"times": 0, "why": "none" if p.id == state.find_faction(faction_id).capital else ""})
 	return _plunder(state, p, previous, int(p.lost.get("owned_since", 0)), state.current_turn + 1)
 
 
@@ -91,7 +98,9 @@ static func _plunder(state: GameState, p: Province, from: String, since: int, tu
 
 ## The gold the winner of a battle takes for the soldiers and commanders beaten in it, whose hire prices add up to `worth`.
 static func spoils(state: GameState, winner: String, worth: int) -> int:
-	return floori(worth * _number(state, 2) / 100.0) if raids(state, winner) else 0
+	if not raids(state, winner):
+		return 0
+	return floori(worth * (int(ProsperityRules._r(state).spoils) if ProsperityRules.on(state) else _number(state, 2)) / 100.0)
 
 
 ## What the soldiers and commanders of `armies` cost to hire. Rulers and summoned creatures have no price.
@@ -115,6 +124,8 @@ static func turns_held(state: GameState, p: Province) -> int:
 
 ## `p`'s settled line for its owner, as RulerRules.province_income_parts lists them, or [].
 static func income_parts(state: GameState, p: Province) -> Array:
+	if ProsperityRules.on(state):
+		return ProsperityRules.income_parts(state, p)
 	if p == null or not settles(state, p.owner) or p.is_capital:
 		return []
 	var s := steps(state)
@@ -144,6 +155,8 @@ static func _times(n: int) -> String:
 
 ## The clause a move forecast adds for a capture: "you plunder 18 gold at once (3 turns' income)", or "".
 static func forecast_text(state: GameState, faction_id: String, p: Province) -> String:
+	if ProsperityRules.on(state):
+		return ProsperityRules.forecast_text(state, faction_id, p)
 	var got := plunder(state, faction_id, p)
 	if String(got.why) == "fresh":
 		return "There is nothing to plunder: the %s took it less than %d turns ago." % [_name(state, p.owner), HELD]
@@ -151,6 +164,8 @@ static func forecast_text(state: GameState, faction_id: String, p: Province) -> 
 
 
 static func taken_text(state: GameState, faction_id: String, p: Province, got: Dictionary, before: int, after: int) -> String:
+	if ProsperityRules.on(state):
+		return ProsperityRules.taken_text(state, faction_id, p, got, before, after)
 	return "Plunder: the %s took %d gold from %s (%s). Gold: %d → %d." % [_name(state, faction_id), int(got.gold), p.name, _times(int(got.times)), before, after]
 
 
@@ -168,6 +183,8 @@ static func rule_text(rules: String) -> String:
 	var parsed = parse(rules)
 	if parsed == null or String(parsed).is_empty():
 		return ""
+	if String(parsed).begins_with(ProsperityRules.PREFIX):
+		return ProsperityRules.rule_text(parsed)
 	var p := String(parsed).split(":")
 	var s := Array(p[4].split(",")).map(func(x): return _signed(int(x)))
 	return ("The Thornmane Clans live by plunder. When their armies capture a province they take gold at once: %s from neutral land, %s from a rival who has held it at least %d turns. Every battle they win pays %s%% of what the beaten soldiers and commanders cost to hire.\n"

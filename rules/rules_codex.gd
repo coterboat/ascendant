@@ -706,8 +706,8 @@ const ENTRIES := {
 	"livelihoods": {
 		"title": "Raiders and settlers",
 		"text": "Two peoples earn their gold in their own way, unless \"Economy: same for all\" was picked for the game.\n{livelihood_rule}\n"
-			+ "Plunder is paid the moment a province falls and spoils the moment a battle is won, on top of anything Raiding Parties or Red Harvest pay. A march's forecast says what a capture would plunder, and the turn report says what each battle and capture paid. Land that swears fealty is not plundered.\n"
-			+ "A province's income hover lists its \"New land\" or \"Settled land\" line, how long it has been held and when the next step comes. A province never earns less than nothing.\n"
+			+ "What a capture takes is paid the moment a province falls and spoils the moment a battle is won, on top of anything Raiding Parties or Red Harvest pay. A march's forecast says what a capture would take, and the turn report says what each battle and capture paid. Land that swears fealty is not plundered.\n"
+			+ "A province's card and its income hover say how it stands and when the next step comes; the Income lens (key 2) shows every province at once. A province never earns less than nothing.\n"
 			+ "The computer plays to it: its Clans always fight aggressively in such a game. A third people earns as it always does.",
 	},
 	"upkeep": {

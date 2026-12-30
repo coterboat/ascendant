@@ -248,6 +248,10 @@ func _add_facts(p: Province) -> void:
 	var income_label := add_text("Income: %d gold per turn" % int(income.total), income_tip, UiPalette.GILT)
 	income_label.name = "IncomeLabel"
 	link(income_label, "province_income", income)
+	if ProsperityRules.on(state):  # 12-30: what the Crown builds and the Clans eat
+		var ripe := add_text(ProsperityRules.card_text(state, p), TooltipText.plain(ProsperityRules.card_text(state, p), ProsperityRules.card_tip(state, p)), MapLens.PROSPERITY)
+		ripe.name = "ProsperityLabel"
+		link(ripe, LivelihoodRules.CODEX)
 	var capital_text := "No"
 	var capital_tip := TooltipText.codex_text("capital")
 	if p.is_capital:

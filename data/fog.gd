@@ -70,6 +70,7 @@ const AUDIENCE := {
 	"captured": {"whole": "actor", "others": "rebuilt"},
 	"raided": {"whole": "actor", "others": "none"},
 	"plundered": {"whole": "actor", "others": "none"},  # 12-30
+	"prosperity": {"whole": "actor", "others": "none"},  # 12-30: the number itself is public, on the map
 	"vassal_joined": {"whole": "actor", "others": "rebuilt"},
 	"vassal_contested": {"whole": "factions", "others": "rebuilt"},
 	# ARM-1 musters (splits, merges, commander swaps): the owner's alone. A rival never sees the order; it sees the result

@@ -317,6 +317,7 @@ func set_livelihoods(rules: String, errors = null) -> bool:
 		_report(errors, "There is no livelihood rule called '%s' in this version of the game." % rules)
 		return false
 	livelihoods = parsed
+	ProsperityRules.settle(self)  # 12-30: only a game with prosperity gives its land a number
 	return true
 
 
@@ -1050,6 +1051,7 @@ static func from_dict(data, errors = null) -> GameState:
 		if p == null:
 			return null
 		state.provinces.append(p)
+	ProsperityRules.settle(state)
 
 	var faction_list = Serial.expect_dicts(data, "factions", errors, WHO, "faction")
 	if faction_list == null:

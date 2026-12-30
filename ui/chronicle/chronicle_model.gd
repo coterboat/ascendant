@@ -154,6 +154,10 @@ const TABLE := {
 	},
 	"raided": {"raider": ["realm", "raided", "realm", "Raided {place}", "You took {gold} gold from {place}.", "o"]},
 	"plundered": {"raider": ["realm", "raided", "realm", "Plundered {place}", "You took {gold} gold in plunder from {place}.", "o"]},
+	"prosperity": {
+		"feeding": ["realm", "raided", "realm", "Your horde fed", "{text}", "o"],
+		"growing": ["realm", "raided", "realm", "Your land prospers", "{text}", ""],
+	},
 	"siege_started": {
 		"besieged": ["battles", "siege_begun", "fought", "{place} is besieged", "{Besieger} laid siege: the walls dropped to {walls} of {walls_max}.", "o"],
 		"besieging": ["battles", "siege_begun", "fought", "You besiege {place}", "The walls dropped from {walls_before} to {walls} of {walls_max}.", "o"],
@@ -357,7 +361,7 @@ const SKIPPED := ["game_over", "army_changed"]
 const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle", "captured", "recruited", "income", "wild_spread",
 	"walls_repaired", "walls_damaged", "walls_breached", "vassal_joined", "vassal_contested", "transformed", "summoned", "summon_faded",
 	"succession_waiting", "siege_started", "siege_lifted", "siege_ended", "sacrificed", "ruler_healed", "ruler_died", "ruler_arrived",
-	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "plundered", "path_healed", "trophies", "deeds",
+	"ritual_turned_aside", "ritual_fell", "ritual_cast", "research_sold", "research_gained", "research_done", "raided", "plundered", "prosperity", "path_healed", "trophies", "deeds",
 	"oath_sworn", "mending", "mended", "fort_raised", "fort_built", "far_sight_reading", "enchantment_ended", "enchantment_began", "curse_bit",
 	"construction_started", "construction_razed", "construction_halted", "army_disbanded", "army_split", "units_transferred",
 	"armies_merged", "commanders_swapped", "blessing_healed", "blood_paid", "storm_called_off", "sally_called_off", "sally_found_nothing",
@@ -559,6 +563,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 			return "you" if factions.has(viewer) else "rival"
 		"raided", "plundered":
 			return "raider" if mine else ""
+		"prosperity":
+			return String(e.get("cause", "growing")) if mine else ""
 		"siege_started", "walls_damaged":
 			return "besieged" if String(numbers.get("owner", "")) == viewer else "besieging"
 		"fort_built", "fort_raised", "wild_spread", "ruler_died", "ruler_arrived", "succession_waiting", "ritual_cast", "transformed", "oath_sworn", \

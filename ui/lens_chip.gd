@@ -79,8 +79,9 @@ func set_entry(id: String, p_entry: Dictionary, open: Callable = Callable()) -> 
 	pips.visible = int(entry.get("pips", -1)) >= 0
 	if pips.visible:
 		pips.marks = int(entry.pips)
+		pips.most = int(entry.get("pips_most", MapLens.MAKING_MAX))
 		pips.colour = entry.get("pip_colour", Color.WHITE)
-		pips.custom_minimum_size = Vector2(MapLens.MAKING_MAX * (PIP_R * 2.0 + PIP_GAP) - PIP_GAP + 2.0, PIP_R * 2.0 + 2.0)
+		pips.custom_minimum_size = Vector2(pips.most * (PIP_R * 2.0 + PIP_GAP) - PIP_GAP + 2.0, PIP_R * 2.0 + 2.0)
 		pips.queue_redraw()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UiPalette.KEYLINE_INK, 0.78)
@@ -108,10 +109,11 @@ static func _accent(c: Color) -> Color:
 ## without colour.
 class _Pips extends Control:
 	var marks := 0
+	var most := MapLens.MAKING_MAX  # 12-30: prosperity has five
 	var colour := Color.WHITE
 
 	func _draw() -> void:
-		for i in MapLens.MAKING_MAX:
+		for i in most:
 			var c := Vector2(1.0 + LensChip.PIP_R + i * (LensChip.PIP_R * 2.0 + LensChip.PIP_GAP), size.y * 0.5)
 			if i < marks:
 				draw_circle(c, LensChip.PIP_R + 1.0, UiPalette.KEYLINE_HALO)

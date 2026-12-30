@@ -17,7 +17,7 @@ extends RefCounted
 ##       "dim"        true for a nothing-here value (no threat, no magic): the plate draws it faint
 ##       "icon"       the UiIcons name beside the plate value ("" for none: Owner's seat emblem, Making's pips)
 ##       "seat"       Owner: the owner's seat for its emblem (-1 nobody)
-##       "pips"       Making: its marks (0 to 4), -1 for the other lenses; "pip_colour" their owner's colour
+##       "pips"       Making: its marks (0 to 4); Income: the land's prosperity in a game that has it, out of "pips_most"; -1 for the other lenses; "pip_colour" their owner's colour
 ##       "tint", "strength"   the lens colour and how strongly it lies on the land (0 to 1): the texture's first row
 ##       "mark", "flag"       the hatch or ring (0 to 1) and the second mark (Threat's amber pulse, Sight's dashed ring for next
 ##                            turn) (0 or 1): the texture's second row
@@ -60,6 +60,7 @@ const INCOME_RAMP := [Color("#3A2412"), Color("#7A4E1E"), Color("#C8923A"), Colo
 const THREAT_RAMP := [Color("#F2B8B0"), Color("#D8545A"), Color("#A3161F"), Color("#5E0610")]  # rose to deep red ink: more is darker
 const MAGIC_RAMP := [Color("#3B2163"), Color("#6A3FB0"), Color("#A884F0"), Color("#E3D4FF")]  # ink-violet, brighter for more
 const SIGHT_RAMP := [Color("#5A3A12"), Color("#B9782A"), Color("#FFD27A")]  # lantern light, brightest at the source
+const PROSPERITY := Color("#8FCB5A")  # 12-30: the filled pips of a land's prosperity, a ripe green beside the gilt
 const THREAT_INK := Color("#B01E28")
 const AMBER := Color("#FFB23A")
 ## Sight: how strongly a province is lit by its nearest source, by steps from it (0 the source itself).
@@ -262,6 +263,12 @@ static func _income(out: Dictionary, state: GameState, viewer: String, seats: Ar
 			body += " What %s really get from it is theirs to know: this lens never works it out." % _the(state, p.owner)
 		else:
 			body += " Nobody gets it while it is neutral."
+		if ProsperityRules.on(state):  # 12-30: public, like the base income
+			e.pips = p.prosperity
+			e.pips_most = ProsperityRules.most(state)
+			e.pip_colour = PROSPERITY
+			lines.append(["Prosperity", "%d of %d" % [p.prosperity, e.pips_most], ""])
+			body += " " + ProsperityRules.card_tip(state, p)
 		e.lines = lines
 		e.body = body
 		out.entries[p.id] = e
@@ -275,8 +282,9 @@ static func _income(out: Dictionary, state: GameState, viewer: String, seats: Ar
 	for fid in _factions_in_order(state, seats):
 		totals.append("%s%s: %d gold a turn, base." % [_faction_name(state, fid), " (you)" if fid == viewer else "", int(sums.get(fid, 0))])
 	totals.append("Neutral: %d gold a turn, base, paid to nobody." % int(sums.get("", 0)))
+	var ripe := ["The green dots are prosperity: the Crown builds it for gold, the Clans eat it for gold."] if ProsperityRules.on(state) else []
 	out.legend = {"scale": {"kind": "ramp", "steps": steps, "low": "%d gold" % lo, "high": "%d gold" % hi}, "totals": totals,
-		"notes": ["Base income only: these totals are what the land pays before mandates, paths and cut-offs, and say so. A rival's real income is never worked out here.",
+		"notes": ripe + ["Base income only: these totals are what the land pays before mandates, paths and cut-offs, and say so. A rival's real income is never worked out here.",
 			"Dark umber is poor land, bright gilt is rich; the plate gives the number."],
 		"notes_2d": ["On the 2D map: a flat colour, without the glow."]}
 

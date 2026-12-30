@@ -1875,13 +1875,15 @@ static func _raid(s: GameState, fid: String, p: Province, army_ids: Array, event
 ##   plundered  capture  the gold taken. Codex "livelihoods".
 static func _plunder(s: GameState, fid: String, p: Province, previous: String, army_ids: Array, events: Array) -> void:
 	var got := LivelihoodRules.plunder_taken(s, fid, p, previous)
-	if int(got.gold) <= 0:
+	ProsperityRules.taken(s, fid, p)  # its prosperity is knocked back (nothing in a game without)
+	if int(got.gold) <= 0 or String(got.why) == "none":
 		return
 	var f := s.find_faction(fid)
 	var before := f.gold
 	f.gold += int(got.gold)
 	events.append(_event("plundered", "capture", [p.id], [fid], army_ids.duplicate(), "plunder",
-		{"gold": got.gold, "income": p.income, "times": got.times, "gold_before": before, "gold_after": f.gold},
+		{"gold": got.gold, "income": p.income, "times": got.times, "gold_before": before, "gold_after": f.gold}.merged(
+			{"from": got.from, "to": got.to} if got.has("from") else {}),
 		LivelihoodRules.taken_text(s, fid, p, got, before, f.gold), LivelihoodRules.CODEX))
 
 
@@ -2110,6 +2112,21 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 
 
 static func _income(s: GameState, events: Array) -> void:
+	_pay_income(s, events)
+	_prosperity(s, events)
+
+
+## 12-30 (ProsperityRules), once the income is paid: the Clans' land loses the point they ate and quiet land grows. Nothing in a game without. Event:
+##   prosperity  income  the provinces whose number moved, for the people that lives by it. Codex "livelihoods".
+static func _prosperity(s: GameState, events: Array) -> void:
+	var moved := ProsperityRules.turn_end(s)
+	for fid in _faction_ids(s):
+		if moved.has(fid):
+			events.append(_event("prosperity", "income", moved[fid].map(func(m): return m.id), [fid], [], "feeding" if ProsperityRules.eats(s, fid) else "growing",
+				{"moved": moved[fid]}, ProsperityRules.turn_text(s, fid, moved[fid]), LivelihoodRules.CODEX))
+
+
+static func _pay_income(s: GameState, events: Array) -> void:
 	for fid in _faction_ids(s):
 		var faction := s.find_faction(fid)
 		var inc := income_of(s, fid)
