@@ -29,8 +29,10 @@ func _initialize() -> void:
 func _shot(name: String) -> void:
 	RenderingServer.render_loop_enabled = false  # nothing is drawn while the camera settles: a software renderer is slow
 	await create_timer(2.5).timeout
+	for i in 60:
+		await process_frame
 	RenderingServer.render_loop_enabled = true
-	for i in 5:
+	for i in 8:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("shot ", name)
@@ -60,27 +62,50 @@ func _run() -> void:
 			board.focus_on(p.id, true)
 			await _shot(pair[0])
 	if only.has("hires"):
+		var lands := s.provinces.filter(func(q): return q.terrain == "plains" and not q.is_capital)
+		var at := {}  # hire id -> where it stands: all of them are set down at once, then the camera goes round
 		for fid in THREE:
 			var types := OfficerRules.make_types(fid, true)
 			var army: Army = s.armies.filter(func(a): return a.owner == fid)[0]
-			var lands := s.provinces.filter(func(q): return q.terrain == "plains" and not q.is_capital)
-			var n := 0
 			for id in HIRES[fid]:
-				var type = types.filter(func(t): return String(t.id) == id)[0]
 				var a := Army.new()
-				a.id = "%s-shot-%d" % [fid, n]
+				a.id = "%s-shot-%s" % [fid, id]
 				a.owner = fid
-				a.location = lands[n].id if n < lands.size() else army.location
-				a.commander = Unit.new(type, fid)
+				a.location = lands[at.size()].id
+				a.commander = Unit.new(types.filter(func(t): return String(t.id) == id)[0], fid)
 				for k in 3:
-					a.units.append(Unit.new(army.units[0].type, fid))
+					a.units.append(Unit.new(army.units[k % army.units.size()].type, fid))
 				s.armies = s.armies.filter(func(b): return b.location != a.location)
 				s.armies.append(a)
-				lands[n].owner = fid
-				game.session._fog_cache.clear()
-				game.map.set_state(game.session.state_for("kingdom"), "kingdom")
-				board.zoom = 0.9
-				board.focus_on(a.location, true)
-				await _shot("hire_%s" % id)
-				n += 1
+				lands[at.size()].owner = fid
+				at[id] = a.location
+		# the Candlewake's own fighters, two armies of them with their rulers
+		var wake := s.find_faction("candlewake")
+		var hosts := {"host_a": ["wickwardens", "wickwardens", "wickwardens", "gleaners", "gleaners", "hundred_wick", "chandlers_apprentices"],
+			"host_b": ["amber_saints", "pyre_walkers", "snuffed", "wax_hounds", "wax_hounds", "tallow_stag", "guttering_bear"]}
+		for key in hosts:
+			var h := Army.new()
+			h.id = "candlewake-" + key
+			h.owner = "candlewake"
+			h.location = lands[at.size()].id
+			for tid in hosts[key]:
+				var ut: UnitType = TurnResolver.recruitable_type(wake, tid, s)
+				if ut != null:
+					h.units.append(Unit.new(ut, "candlewake"))
+				else:
+					print("no unit ", tid)
+			h.commander = Unit.new(OfficerRules.make_types("candlewake", true)[0], "candlewake")
+			h.flame = 3
+			s.armies = s.armies.filter(func(b): return b.location != h.location)
+			s.armies.append(h)
+			lands[at.size()].owner = "candlewake"
+			at[key] = h.location
+		game.session._fog_cache.clear()
+		game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+		var order: Array = at.keys()
+		order.reverse()
+		for id in order:
+			board.zoom = 0.9
+			board.focus_on(at[id], true)
+			await _shot("hire_%s" % id)
 	quit()

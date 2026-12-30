@@ -1,0 +1,188 @@
+{
+ "batch": "cw_models_1230",
+ "title": "The Candlewake in 3D",
+ "items": [
+  {
+   "id": "model_half_death_ready",
+   "kind": "model",
+   "group": "half_death",
+   "label": "Half-Death: model, ready",
+   "file": "slim/half_death_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/half_death_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_mother_tallow_ready",
+   "kind": "model",
+   "group": "mother_tallow",
+   "label": "Mother Tallow: model, ready",
+   "file": "slim/mother_tallow_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/mother_tallow_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_lamplighter_ready",
+   "kind": "model",
+   "group": "lamplighter",
+   "label": "Lamplighter: model, ready",
+   "file": "slim/lamplighter_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/lamplighter_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_wickwardens_ready",
+   "kind": "model",
+   "group": "wickwardens",
+   "label": "Wickwardens: model, ready",
+   "file": "slim/wickwardens_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/wickwardens_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_gleaners_ready",
+   "kind": "model",
+   "group": "gleaners",
+   "label": "Gleaners: model, ready",
+   "file": "slim/gleaners_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/gleaners_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_hundred_wick_ready",
+   "kind": "model",
+   "group": "hundred_wick",
+   "label": "Hundred-Wick: model, ready",
+   "file": "slim/hundred_wick_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/hundred_wick_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_amber_saints_ready",
+   "kind": "model",
+   "group": "amber_saints",
+   "label": "Amber Saints: model, ready",
+   "file": "slim/amber_saints_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/amber_saints_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_pyre_walkers_ready",
+   "kind": "model",
+   "group": "pyre_walkers",
+   "label": "Pyre-Walkers: model, ready",
+   "file": "slim/pyre_walkers_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/pyre_walkers_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_snuffed_ready",
+   "kind": "model",
+   "group": "snuffed",
+   "label": "The Snuffed: model, ready",
+   "file": "slim/snuffed_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/snuffed_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_chandlers_apprentices_ready",
+   "kind": "model",
+   "group": "chandlers_apprentices",
+   "label": "Chandler's Apprentices: model, ready",
+   "file": "slim/chandlers_apprentices_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/chandlers_apprentices_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_wax_hounds_ready",
+   "kind": "model",
+   "group": "wax_hounds",
+   "label": "Wax Hounds: model, ready",
+   "file": "slim/wax_hounds_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/wax_hounds_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_tallow_stag_ready",
+   "kind": "model",
+   "group": "tallow_stag",
+   "label": "Tallow Stag: model, ready",
+   "file": "slim/tallow_stag_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/tallow_stag_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  },
+  {
+   "id": "model_guttering_bear_ready",
+   "kind": "model",
+   "group": "guttering_bear",
+   "label": "Guttering Bear: model, ready",
+   "file": "slim/guttering_bear_ready.glb",
+   "takes": [],
+   "text": "Made from take 1 of its painted figure (cw_figures_1230), as it stands in the game now.",
+   "target": "assets/models/units/candlewake/guttering_bear_ready.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "A stand-in: in the game so you can see it move about, and waiting for your verdict. Marching, striking and fallen poses are made only from the ones you keep."
+   }
+  }
+ ]
+}

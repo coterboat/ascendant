@@ -260,6 +260,9 @@ func test_quick_start_picks_two_and_keeps_todays_dice() -> void:
 		now.erase("oath_track")
 		assert_eq(String(now.get("livelihoods", "")), LivelihoodRules.DEFAULT, "12-30: and its economy")
 		now.erase("livelihoods")
+		assert_eq(String(now.get("neutrals", "")), NewGameScreen.NEUTRALS_DEFAULT, "12-30: the land's neutrals are the landmarks")
+		now.erase("neutrals")
+		assert_false(now.has("harvest"), "12-30: a harvest only with the Candlewake seated")
 		assert_eq(now, _old_quick_start(b), "seed %d: the preview off, as before" % n)
 	# CW-5: the Candlewake play every default system now, so with the preview on Quick start may seat them; the same dice, the
 	# same config, and every config it gives can be seated.
@@ -276,6 +279,7 @@ func test_quick_start_picks_two_and_keeps_todays_dice() -> void:
 		assert_true(players.size() == 2 and players[0] != players[1] and players.all(func(fid): return [CROWN, CLANS, WAKE].has(fid)),
 			"seed %d: two of the three: %s" % [n, players])
 		assert_eq(GameState.seating_problems(players, config, config.builds), [], "seed %d: %s can be seated" % [n, players])
+		assert_eq(String(config.get("harvest", "")), NewGameScreen.HARVEST_DEFAULT if players.has(WAKE) else "", "12-30: the Candlewake play the Procession")
 		if players.has(WAKE):
 			seated += 1
 	assert_true(seated > 0, "the preview on seats the Candlewake now and then (%d of 40)" % seated)

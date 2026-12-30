@@ -1324,7 +1324,7 @@ func set_landmarks(st: GameState) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Landmark_" + String(pid)
 		mi.mesh = glb["mesh"]
-		mi.material_override = model_mat(Color.WHITE, glb["tex"], -1.0, true, float(row.get("tint", 0.92)), Color.WHITE, float(row.get("grade", BUILDING_GRADE)))
+		mi.material_override = model_mat(Color.WHITE, glb["tex"], -1.0, false, float(row.get("tint", 0.92)), Color.WHITE, float(row.get("grade", BUILDING_GRADE)))
 		mi.transform = Transform3D(Basis(Vector3.UP, float(spot.yaw)).scaled(Vector3.ONE * s), terrain.ground_at(spot.pos) - Vector3(0, 0.25, 0)) \
 			* Transform3D(Basis(), Vector3(-c.x, -aabb.position.y, -c.z))
 		buildings.add_child(mi)

@@ -8,6 +8,7 @@ extends "res://tests/test_case.gd"
 ## changes, in "variants" ("<unit>__<transformation id>"), which the board's table lists in an optional
 ## "variants" object on the base unit's row.
 
+const CandleFigures := preload("res://world3d/candle_figures.gd")
 const DESCRIPTOR := "res://assets/models/models.json"
 const POSES := ["ready", "march", "strike", "fallen"]
 const RULER_POSES := ["ready", "march", "strike", "fallen", "cheer"]
@@ -129,7 +130,30 @@ func test_every_unit_type_and_commander_has_all_four_poses() -> void:
 				if body < 0.0:
 					body = float(e["body_men"])
 				assert_eq(float(e["body_men"]), body, "%s: every pose has the same body height" % id)
-	assert_eq(count, units.size(), "no models for unit types the data doesn't have")
+	assert_eq(count + _stand_ins().size(), units.size(), "no models for unit types the data doesn't have")
+
+
+## 12-30: the hired commanders and the Candlewake stand on the board in a standing model only, until Alex has judged them (review/commander_models_1230,
+## review/cw_models_1230): the board stands them in it in every pose.
+func _stand_ins() -> Array:
+	var units: Dictionary = _desc().get("units", {})
+	return units.keys().filter(func(id): return String((units[id].get("ready", {}) as Dictionary).get("notes", "")).contains("stand-in"))
+
+
+func test_every_stand_in_is_somebody_in_the_game_and_has_its_standing_model() -> void:
+	var known := {}
+	for fid in ["kingdom", "beasts", "candlewake"]:
+		for t in OfficerRules.make_types(fid, true):
+			known[String(t.id)] = fid
+	for id in CandleFigures.IDS:
+		known[String(id)] = "candlewake"
+	for id in _stand_ins():
+		var e: Dictionary = _desc()["units"][id]["ready"]
+		assert_eq(String(e["faction"]), String(known.get(id, "nobody")), "%s is somebody of its people" % id)
+		assert_eq(String(e["path"]), "res://assets/models/units/%s/%s_ready.glb" % [e["faction"], id])
+		assert_eq(String(Models.figure_row(id).get("model", "")), String(e["path"]), "%s stands on the board in it" % id)
+		for pose in POSES:
+			assert_true(Models.figure_mesh(id, true, pose).get("mesh") != null, "%s is drawn when it is to %s" % [id, pose])
 
 
 ## Every unit a transformation changes (Spearmen into Sunspears, ...) has that look in all four poses,

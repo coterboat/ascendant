@@ -72,6 +72,15 @@ func test_each_burning_figures_wick_is_its_rows_anchor() -> void:
 	for id in CandleFigures.BURNING:
 		var top := CandleFigures.wick_top(id)
 		assert_true(top.y > 2.0, "%s has a wick: %s" % [id, top])
+		# 12-30: with a model of its own the flame stands on the model's wick: at a point of the model, with nothing of it close above
+		if not String(Models.figure_row(id).get("model", "")).is_empty():
+			top = Models.fx_top(id)
+			var near := INF
+			for v in (Models.figure_mesh(id, true, "ready").mesh as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				near = minf(near, top.distance_to(v))
+				assert_false(v.y > top.y + 0.25 and Vector2(v.x - top.x, v.z - top.z).length() < 0.15, "%s: the wick at %s is open above: %s" % [id, top, v])
+			assert_true(near < 0.25, "%s's flame stands on its model: %.2f away" % [id, near])
+			continue
 		assert_true(Models.fx_top(id).distance_to(top) < 0.01, "%s's row anchors the flame at its wick: %s vs %s" % [id, Models.fx_top(id), top])
 	for id in ["lamplighter", "mother_tallow", "chandlers_apprentices", "snuffed"]:
 		assert_false(CandleFigures.burns(id), "%s never burns the army's flame" % id)

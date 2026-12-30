@@ -1,6 +1,45 @@
 {
  "format": 1,
  "units": {
+  "half_death": {
+   "ready": {"body_men": 1.4, "body_share": 0.9, "bytes": 622656, "class": "ruler", "extent": [0.5184, 0.9975, 0.3898], "faces": 7965, "faction": "candlewake", "hue_keys": [], "id": "half_death", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/half_death_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.556}, "texture": 1024, "yaw": 0.0}
+  },
+  "mother_tallow": {
+   "ready": {"body_men": 1.3, "body_share": 0.97, "bytes": 612992, "class": "ruler", "extent": [0.545, 0.9994, 0.4398], "faces": 8233, "faction": "candlewake", "hue_keys": [], "id": "mother_tallow", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/mother_tallow_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.34}, "texture": 1024, "yaw": 0.0}
+  },
+  "lamplighter": {
+   "ready": {"body_men": 1.25, "body_share": 0.86, "bytes": 460000, "class": "commander", "extent": [0.5083, 0.9968, 0.268], "faces": 5867, "faction": "candlewake", "hue_keys": [], "id": "lamplighter", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/lamplighter_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.453}, "texture": 1024, "yaw": 0.0}
+  },
+  "wickwardens": {
+   "ready": {"body_men": 1.0, "body_share": 0.76, "bytes": 324028, "class": "infantry", "extent": [0.4336, 0.9847, 0.3237], "faces": 5054, "faction": "candlewake", "hue_keys": [], "id": "wickwardens", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/wickwardens_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.316}, "texture": 512, "yaw": 0.0}
+  },
+  "gleaners": {
+   "ready": {"body_men": 0.98, "body_share": 0.8, "bytes": 335308, "class": "infantry", "extent": [0.6807, 0.995, 0.4494], "faces": 5065, "faction": "candlewake", "hue_keys": [], "id": "gleaners", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/gleaners_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.225}, "texture": 512, "yaw": 0.0}
+  },
+  "hundred_wick": {
+   "ready": {"body_men": 1.3, "body_share": 1.0, "bytes": 514916, "class": "infantry", "extent": [0.8136, 0.9073, 0.98], "faces": 8188, "faction": "candlewake", "hue_keys": [], "id": "hundred_wick", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/hundred_wick_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.3}, "texture": 512, "yaw": 0.0}
+  },
+  "amber_saints": {
+   "ready": {"body_men": 1.05, "body_share": 0.98, "bytes": 359508, "class": "infantry", "extent": [0.7297, 0.9789, 0.3837], "faces": 5159, "faction": "candlewake", "hue_keys": [], "id": "amber_saints", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/amber_saints_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.071}, "texture": 512, "yaw": 0.0}
+  },
+  "pyre_walkers": {
+   "ready": {"body_men": 1.03, "body_share": 1.0, "bytes": 310896, "class": "infantry", "extent": [0.7525, 0.9982, 0.6241], "faces": 5163, "faction": "candlewake", "hue_keys": [], "id": "pyre_walkers", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/pyre_walkers_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.03}, "texture": 512, "yaw": 0.0}
+  },
+  "snuffed": {
+   "ready": {"body_men": 1.0, "body_share": 1.0, "bytes": 329348, "class": "infantry", "extent": [0.6161, 0.9965, 0.3713], "faces": 5009, "faction": "candlewake", "hue_keys": [], "id": "snuffed", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/snuffed_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.0}, "texture": 512, "yaw": 0.0}
+  },
+  "chandlers_apprentices": {
+   "ready": {"body_men": 0.92, "body_share": 1.0, "bytes": 294536, "class": "ranged", "extent": [0.5594, 0.9919, 0.4708], "faces": 5198, "faction": "candlewake", "hue_keys": [], "id": "chandlers_apprentices", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/chandlers_apprentices_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 0.92}, "texture": 512, "yaw": 0.0}
+  },
+  "wax_hounds": {
+   "ready": {"body_men": 0.62, "body_share": 1.0, "bytes": 429784, "class": "beast", "extent": [0.4174, 0.5712, 0.9851], "faces": 6307, "faction": "candlewake", "hue_keys": [], "id": "wax_hounds", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/wax_hounds_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 0.62}, "texture": 512, "yaw": 0.0}
+  },
+  "tallow_stag": {
+   "ready": {"body_men": 1.0, "body_share": 0.74, "bytes": 541884, "class": "beast", "extent": [0.7065, 0.7398, 0.9974], "faces": 8268, "faction": "candlewake", "hue_keys": [], "id": "tallow_stag", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/tallow_stag_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.351}, "texture": 512, "yaw": 0.0}
+  },
+  "guttering_bear": {
+   "ready": {"body_men": 0.95, "body_share": 1.0, "bytes": 488404, "class": "beast", "extent": [0.5061, 0.603, 0.997], "faces": 7861, "faction": "candlewake", "hue_keys": [], "id": "guttering_bear", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/cw_models_1230)", "path": "res://assets/models/units/candlewake/guttering_bear_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 0.95}, "texture": 512, "yaw": 0.0}
+  },
   "briar_seer": {
    "ready": {"body_men": 1.1, "body_share": 0.82, "bytes": 558016, "class": "commander", "extent": [0.7754, 0.9946, 0.8658], "faces": 5940, "faction": "beasts", "hue_keys": [], "id": "briar_seer", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/beasts/briar_seer_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.341}, "texture": 1024, "yaw": 0.0}
   },
