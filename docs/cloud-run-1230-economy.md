@@ -102,6 +102,21 @@ Ninety games are good to about 10 either way, so the swing from Clans to Crown i
 steady income stands still (29 gold on turn 10, 31 on turn 20, 40 on turn 30) while the Crown's goes 61, 95, 106. They eat what is near and then
 there is nothing to eat. `design-notes/clan-dens-1230.md` is the idea for it. No rule was broken in any game.
 
+## With dens and landmarks (30 December, evening)
+
+The build as it plays now: dens with their refills, landmarks on, the Candlewake on the Procession. 90 games each, the same seeds, three maps.
+
+| numbers | Crown | Clans | Candlewake | Noonfork Cr/Cl/Ca | Highnoon | Long March |
+|---|---|---|---|---|---|---|
+| as before (held land pays 40%, 20 gold a point, 3 pays +1) | 59% | 21% | 12% | 53/27/10 | 60/20/13 | 63/17/13 |
+| 60%, 25 gold, the Crown paid extra only from 4 up | 40% | 48% | 7% | 47/40/7 | 20/77/3 | 53/27/10 |
+| **50%, 25 gold, the same for the Crown: in the game** | **39%** | **39%** | **12%** | 50/33/10 | 13/60/7 | 53/23/20 |
+
+- Dens did not feed the Clans enough by themselves: their income stood at 28 to 30 gold from turn 10 to 25 while the Crown's went from 59 to 107.
+- **Level overall, not on each map.** The Clans are too strong on Highnoon and the Crown on Long March. Ninety games are good to about 10 either way, 30 to about 17.
+- **The Candlewake are weak in all three.** They have no living of their own yet: `design-notes/candlewake-economy-1230.md`.
+- No rule was broken in any of the 270 games. No duels were played on these numbers.
+
 ## Not settled
 
 - **Small maps favour the Clans, big ones the Crown.** 15 of 30 on Noonfork, 15 of 30 for the Crown on Long March.

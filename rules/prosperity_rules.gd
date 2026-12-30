@@ -18,7 +18,9 @@ class_name ProsperityRules
 
 const PREFIX := "prosper:"
 const NO_DENS := "prosper:2:3:5:2:1:20:40:35:-3,-2,-1,1,2,3"  # what a game began with earlier on 12-30, and plays on with
-const RULES := NO_DENS + DenRules.RULES  # the second numbers: docs/cloud-run-1230-economy.md
+## The third numbers (docs/cloud-run-1230-economy.md, "With dens and landmarks"): the Clans keep half of what held land pays and a point is 25 gold, and the
+## Crown's land pays more only from 4 up. A saved game plays on with the numbers it was begun with.
+const RULES := "prosper:2:3:5:2:1:25:50:35:-3,-2,-1,0,1,3" + DenRules.RULES
 const NONE := -1  # Province.prosperity in a game without the rule
 const FIELDS := ["start", "rest", "years", "knock", "floor", "meal", "hold", "spoils"]
 const KEY_BUILD := "prosperity"  # the Crown's income line

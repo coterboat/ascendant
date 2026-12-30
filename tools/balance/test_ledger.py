@@ -168,6 +168,8 @@ class FolderNames(unittest.TestCase):
         slug = check.rules_slug("ASCENDANT_LIVELIHOODS=1:2:10:4:-2,0,1,2,3 ASCENDANT_PACE=standard")
         self.assertEqual(slug, "livelihoods-1.2.10.4.-2,0,1,2,3_pace-standard")
         self.assertEqual(check.rules_slug("ASCENDANT_PACE=standard"), "pace-standard")
+        long = [check.rules_slug("ASCENDANT_LIVELIHOODS=" + "1:" * 90 + end) for end in ("5", "6")]
+        self.assertTrue(all(len(s) <= check.SLUG_MOST for s in long) and long[0] != long[1], "short enough, and still one folder a rule")
 
 
 if __name__ == "__main__":

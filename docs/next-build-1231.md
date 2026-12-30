@@ -32,7 +32,8 @@ name.
 
 Also in: the two long research tracks, the spellbook, the tighter army card with "Rough strength", the Candlewake's dripping menu.
 
-**Balance, computer against itself:** 90 games of this exact build are being played on 30 December; the result goes here when they finish.
+**Balance, computer against itself:** 90 games on three maps, Crown 39%, Clans 39%, Candlewake 12%. The numbers were moved once for it (the Crown was
+at 59%). It is level overall and not on each map: the Clans take 60% on Highnoon, the Crown 53% on Long March. `docs/cloud-run-1230-economy.md`.
 
 **CONCURRENT** has a branch of the same name, and its "finished" list is now all ticked: the last two fresh players would both release it. Since
 you last played: when a rival storms the same land as you, your odds are of ending up holding it; "Decided" waits while anyone can still

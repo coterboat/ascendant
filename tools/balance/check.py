@@ -59,10 +59,15 @@ def code_key():
     return hashlib.sha1(trees.encode()).hexdigest()[:12], dirty
 
 
+SLUG_MOST = 120
+
+
 def rules_slug(rules):
     parts = sorted(p for p in rules.split() if p)
     # a folder's name on every machine: Windows can't check out a name with a colon in it (ASCENDANT_LIVELIHOODS=1:2:10...)
-    return re.sub(r'[:*?"<>|/\\]', ".", "_".join(p.replace("ASCENDANT_", "").replace("=", "-").lower() for p in parts)) or "as-shipped"
+    slug = re.sub(r'[:*?"<>|/\\]', ".", "_".join(p.replace("ASCENDANT_", "").replace("=", "-").lower() for p in parts)) or "as-shipped"
+    # and Windows stops at 260 characters for the whole path: a long set of rules keeps its start and a hash (the ledger has it whole)
+    return slug if len(slug) <= SLUG_MOST else slug[:SLUG_MOST - 9] + "-" + hashlib.sha1(slug.encode()).hexdigest()[:8]
 
 
 def have_map(map_id):
