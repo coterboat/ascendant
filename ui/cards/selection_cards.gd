@@ -291,6 +291,7 @@ func _build_strip() -> void:
 ## while a destination is picked. It fills the slot.
 func adopt_forecast(panel: Control) -> void:
 	forecast_glance = panel
+	_forecast_showed = panel.visible
 	if panel.get_parent() != null:
 		panel.get_parent().remove_child(panel)
 	forecast_slot.add_child(panel)
@@ -335,15 +336,27 @@ func _set_forecast_hint() -> void:
 	forecast_hint.visible = forecast_glance == null or not forecast_glance.visible
 
 
-## The forecast came or went: the slot opens or closes with it.
+## The forecast came or went: the slot opens or closes with it. visibility_changed also fires when the slot around the panel shows or
+## hides, which is this card's own doing: only the panel's own coming and going counts, or the slot would open and close itself for ever.
+var _forecast_showed := false
+
+
 func _forecast_changed() -> void:
-	_update_forecast_slot()
+	var shows := forecast_glance != null and forecast_glance.visible
+	if shows == _forecast_showed:
+		return
+	_forecast_showed = shows
+	_update_forecast_slot(_slot_room_ok)
 	_want_layout()
 
 
 ## Where the slot sits and whether it shows: in the strip while picking a destination; under the actions of an army of yours otherwise
 ## (when the card has the room: fit() decides).
-func _update_forecast_slot(room_ok: bool = true) -> void:
+var _slot_room_ok := true  # what fit() last found
+
+
+func _update_forecast_slot(room_ok: bool = _slot_room_ok) -> void:
+	_slot_room_ok = room_ok
 	var want_parent: Control = _strip_col if marching else details
 	if forecast_slot.get_parent() != want_parent:
 		forecast_slot.get_parent().remove_child(forecast_slot)

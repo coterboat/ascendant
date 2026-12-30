@@ -454,6 +454,24 @@
    }
   },
   {
+   "id": "pic_vigil_keeper_fallen",
+   "kind": "image",
+   "group": "vigil_keeper",
+   "label": "Vigil Keeper: fallen pose",
+   "file": "pictures/vigil_keeper_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/vigil_keeper_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "fallen in battle, lying flat on his back on the floor with his arms out to the sides, the great candle lying on the floor beside him, its flame out",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
    "id": "model_vigil_keeper_b_ready",
    "kind": "model",
    "group": "vigil_keeper_b",
