@@ -51,3 +51,11 @@ the last part of the prosperity rule's string (`:4:1:6:4:4:2`), so a game begun 
 - **The two transformations.** Alex: "the green one would be more towards defense, and then the red ones would be offense." [typed] The Thorn Wild's dens hold six,
   with 4 more defense at home. The Blood Pact's raiders have 4 more attack and eat two points a raid (40 gold).
 - **The computer's** Clans raid the richest land next door that is open or that they win 7 in 10 of; its rivals weigh a den by who is home, so an empty one draws them.
+
+### First look: 12 games by the computer
+
+- Raids: 98 (8 a game). 79 ate, 19 were beaten. 7% of the Clans' gold, about 4 a turn. An army sitting in the den when they came home happened once.
+- In two games looked at closely (386 turns of a den with people in it), the den was far from any border 45% of the time, had only stripped land next door 15%,
+  only walls 13%, only defended land 20%, and an open target 6%. So the computer isn't holding back: raids belong to the border, and most dens are behind it.
+- The Clans' gold per turn is about what it was before dens (47, 47 and 84 in turns 1-10, 11-20 and later, against 43, 54 and 82), so raids alone don't cure the
+  stall in the middle of the game. Whether free defenders do is for the 90 games.
