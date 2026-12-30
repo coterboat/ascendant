@@ -38,7 +38,36 @@ Three ways to give the lead somewhere to go [idea]:
 
 Claude's pick is 1 with 3: it keeps the home ground frightening, and gives the rich something to buy and the bold something to hit.
 
+## The loop: slain enemies become wax, wax becomes pillars, pillars spread the Wake
+What a Candlewake player *does* to win the race. Added the same evening.
+
+- They go out and raid an opponent's land, and bring back materials from the enemies they slay. [Alex]
+- That material is fed into wax, and wax builds ritual pillars (name open), which spread the Wake further. [Alex]
+- The tone: something like Dead Space's necromorphs, not at that level of body gore. [Alex] The game's own look already fits: wax, candles, calm
+  faces, "nobody is hurt". A pillar of wax with shapes in it is unsettling without gore. [idea]
+
+**Half of it exists.** The Harvest designs on trial since 22 December, the Unburied and the Procession (`data/dead.gd`), leave the fallen lying where they
+fell for 3 turns; the Candlewake raise them by ending a quiet turn there, and a rival can bury them first. [repo] What is new is a second use for
+a body: carry it home as wax instead of raising it on the spot. [idea]
+
+**How it differs from the Clans,** who are also paid for winning fights [idea]:
+
+| | Clans | Candlewake |
+|---|---|---|
+| paid | at once, in gold | only when the bodies get home |
+| paid for | land taken and battles won | the dead, whoever killed them |
+| spent on | the next army | pillars, which are ground that stays |
+| how a rival hurts it | take land back quickly | catch the army on its way home, or bury the dead first |
+
+**The choice every battle gives them** [idea]: raise the dead now (soldiers today) or carry them home (a pillar, and more Wake, later). That is the
+decision nobody else in the game has.
+
+**The trap to design around** [idea]: win a battle, get stronger, win the next more easily. Carrying the dead slows the army, and pillars can be seen and
+broken, so the snowball has two places where a rival can cut it.
+
 ## Open questions for Alex
+- Does an army carrying the dead march slower, or can it only carry so many? One of the two is needed, or carrying costs nothing.
+- Do they harvest only what they kill, or any battlefield they reach first? (The second lets them feed on a war between the other two.)
 - What does wax buy that gold bought: soldiers, forts, commanders, hires? All of it, or some?
 - What does a ritual cost: wax, a caster tied up for some turns, or soldiers?
 - Do the defenders that rise stay afterwards, or sink back when the invader leaves? (If they stay, being invaded makes them stronger.)
