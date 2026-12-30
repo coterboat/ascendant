@@ -66,6 +66,17 @@ decision nobody else in the game has.
 **The trap to design around** [idea]: win a battle, get stronger, win the next more easily. Carrying the dead slows the army, and pillars can be seen and
 broken, so the snowball has two places where a rival can cut it.
 
+## Which harvest it stands on [Claude's proposal, 30 December; Alex: "use your own judgment from the data"]
+
+No harvest design was ever chosen. Five are in the New game screen, all off; the shipped rule is Half-Death's 1 or 2 a won battle, about 2% of the army.
+
+- **The Procession** is the base: the line can't be bought and only rises, from the dead of anybody's battle, by standing there a quiet turn. It was the
+  only final design that made the dead matter (19% of the army on 22 December).
+- **It should not go on alone.** On the 22 December game it took the Candlewake from 37 to 28% of three-seat games, and they are at 15 of 90 tonight.
+- **Wax is what it was missing.** All three fresh players said its choice fades after about turn 6, because 4 gold a body becomes small change. "Raise it
+  now or carry it home as wax" is a choice that doesn't fade.
+- Tonight's rules are being played with the Procession and with the Unburied, 90 games each, to check that before anything is built.
+
 ## Open questions for Alex
 - Does an army carrying the dead march slower, or can it only carry so many? One of the two is needed, or carrying costs nothing.
 - What does wax buy that gold bought: soldiers, forts, commanders, hires? All of it, or some?

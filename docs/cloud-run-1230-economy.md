@@ -63,6 +63,7 @@ The Clans meet rivals in battle on 32% of their turns (27% before).
 |---|---|---|---|
 | without it | 36 | 23 | 20.5 turns |
 | economy by people | 28 | 32 | 21.5 turns |
+| prosperity | 27 | 32 | 19 turns |
 
 One game without it had no winner. As with three seats the Clans win more of the short games (21 of 35 by turn 25; 16 of 39 before) and the Crown
 more of those of 26 to 40 turns (12 of 19). At turn 20 the Clans hold more land and gold than the Crown, which was the other way round.
