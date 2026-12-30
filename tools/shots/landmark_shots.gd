@@ -1,9 +1,9 @@
 extends SceneTree
 ## 12-30: the landmarks as a new game has them, on the real game screen: the whole land with their pictures on the plates, the Counting Stones close to
-## with their card, a Barrowfield's card, and the seven hired commanders with figures of their own, a people at a time. Staged. Windowed only.
+## with their card, a Barrowfield's card, and the hired commanders with figures of their own that need no transformation, and two Candlewake armies. Staged. Windowed only.
 ##   $GODOT --path . --resolution 1600x900 -s res://tools/shots/landmark_shots.gd -- --out=DIR [--only=land,stones,barrow,hires]
 const THREE := ["kingdom", "beasts", "candlewake"]
-const HIRES := {"kingdom": ["banneret", "lord_marshal", "sunstone_magister"], "beasts": ["packmother", "briar_seer"], "candlewake": ["pallbearer", "vigil_keeper"]}
+const HIRES := {"kingdom": ["banneret", "lord_marshal"], "beasts": ["packmother", "briar_seer"], "candlewake": ["pallbearer", "vigil_keeper"]}
 
 var out := ""
 var only := ["land", "stones", "barrow", "hires"]
@@ -31,8 +31,9 @@ func _shot(name: String) -> void:
 	await create_timer(2.5).timeout
 	for i in 60:
 		await process_frame
+	print("settled ", Time.get_ticks_msec())
 	RenderingServer.render_loop_enabled = true
-	for i in 8:
+	for i in 5:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("shot ", name)
@@ -40,16 +41,18 @@ func _shot(name: String) -> void:
 
 func _run() -> void:
 	await process_frame
+	RenderingServer.render_loop_enabled = false  # until the first picture
 	ChronicleSettings.default_auto_open = "never"
 	game = load("res://ui/game_screen.tscn").instantiate()
 	root.add_child(game)
 	game.start_game({"players": THREE, "seed": 7, "map": "highnoon", "ai": {"beasts": "normal", "candlewake": "normal"}, "rulers": true, "paths": true,
-		"magic": true, "sieges": true, "independents": true, "neutrals": NewGameScreen.NEUTRALS_DEFAULT, "fog": false, "land_win": true, "officers": true,
+		"magic": true, "sieges": true, "independents": true, "neutrals": NewGameScreen.NEUTRALS_DEFAULT, "fog": not OS.get_cmdline_user_args().has("--nofog") and not only.has("hires"), "land_win": true, "officers": true,
 		"led_march": true, "livelihoods": "on", "builds": {}})
 	while not BattleStage3D.land_ready():
 		await process_frame
 	Board3D.terrain_now()
 	await create_timer(1.0).timeout
+	print("land ready ", Time.get_ticks_msec())
 	var s: GameState = game.session._state
 	var board = game.map.board
 	if only.has("land"):
@@ -63,14 +66,20 @@ func _run() -> void:
 			await _shot(pair[0])
 	if only.has("hires"):
 		var lands := s.provinces.filter(func(q): return q.terrain == "plains" and not q.is_capital)
+		lands.append_array(s.provinces.filter(func(q): return q.terrain == "hills" and not q.is_capital and not q.has_fort))
 		var at := {}  # hire id -> where it stands: all of them are set down at once, then the camera goes round
 		for fid in THREE:
 			var types := OfficerRules.make_types(fid, true)
 			var army: Army = s.armies.filter(func(a): return a.owner == fid)[0]
+			var can: Array = s.find_faction(fid).officer_types.map(func(k): return String(k.id))
 			for id in HIRES[fid]:
+				if not can.has(id):
+					print("needs its transformation: ", id)
+					continue
 				var a := Army.new()
 				a.id = "%s-shot-%s" % [fid, id]
 				a.owner = fid
+				a.flame = 2 if fid == "candlewake" else a.flame
 				a.location = lands[at.size()].id
 				a.commander = Unit.new(types.filter(func(t): return String(t.id) == id)[0], fid)
 				for k in 3:
@@ -82,7 +91,7 @@ func _run() -> void:
 		# the Candlewake's own fighters, two armies of them with their rulers
 		var wake := s.find_faction("candlewake")
 		var hosts := {"host_a": ["wickwardens", "wickwardens", "wickwardens", "gleaners", "gleaners", "hundred_wick", "chandlers_apprentices"],
-			"host_b": ["amber_saints", "pyre_walkers", "snuffed", "wax_hounds", "wax_hounds", "tallow_stag", "guttering_bear"]}
+			"host_b": ["wax_hounds", "wax_hounds", "tallow_stag", "guttering_bear"]}
 		for key in hosts:
 			var h := Army.new()
 			h.id = "candlewake-" + key
@@ -98,14 +107,14 @@ func _run() -> void:
 			h.flame = 3
 			s.armies = s.armies.filter(func(b): return b.location != h.location)
 			s.armies.append(h)
-			lands[at.size()].owner = "candlewake"
+			lands[at.size()].owner = "beasts"  # on the Clans' green, where pale wax shows
 			at[key] = h.location
 		game.session._fog_cache.clear()
 		game.map.set_state(game.session.state_for("kingdom"), "kingdom")
 		var order: Array = at.keys()
 		order.reverse()
 		for id in order:
-			board.zoom = 0.9
+			board.zoom = 0.9 if String(id).begins_with("host") == false else 0.45
 			board.focus_on(at[id], true)
 			await _shot("hire_%s" % id)
 	quit()
