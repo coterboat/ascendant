@@ -43,6 +43,7 @@ What a Candlewake player *does* to win the race. Added the same evening.
 
 - They go out and raid an opponent's land, and bring back materials from the enemies they slay. [Alex]
 - That material is fed into wax, and wax builds ritual pillars (name open), which spread the Wake further. [Alex]
+- **Any battlefield, not only their own kills**: "that lets them be little opportunistic schemers". They feed on a war between the other two. [Alex, typed]
 - The tone: something like Dead Space's necromorphs, not at that level of body gore. [Alex] The game's own look already fits: wax, candles, calm
   faces, "nobody is hurt". A pillar of wax with shapes in it is unsettling without gore. [idea]
 
@@ -67,7 +68,6 @@ broken, so the snowball has two places where a rival can cut it.
 
 ## Open questions for Alex
 - Does an army carrying the dead march slower, or can it only carry so many? One of the two is needed, or carrying costs nothing.
-- Do they harvest only what they kill, or any battlefield they reach first? (The second lets them feed on a war between the other two.)
 - What does wax buy that gold bought: soldiers, forts, commanders, hires? All of it, or some?
 - What does a ritual cost: wax, a caster tied up for some turns, or soldiers?
 - Do the defenders that rise stay afterwards, or sink back when the invader leaves? (If they stay, being invaded makes them stronger.)
