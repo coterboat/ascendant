@@ -182,7 +182,13 @@ func test_saves_copies_and_views_keep_it() -> void:
 func test_the_card_and_the_income_lens_show_it() -> void:
 	var s := _game()
 	var p := _give(s, CROWN, 4)
-	assert_eq(ProsperityRules.card_text(s, p), "Prosperity: 4 of 5")
+	assert_eq(ProsperityRules.card_text(s, p), "Prosperity: 4 of 5, grows in 5 turns")
+	p.owner = CLANS
+	assert_eq(ProsperityRules.card_text(s, p), "Prosperity: 4 of 5, being eaten")
+	p.prosperity = 1
+	assert_eq(ProsperityRules.card_text(s, p), "Prosperity: 1 of 5, stripped")
+	p.owner = CROWN
+	p.prosperity = 4
 	assert_true(ProsperityRules.card_tip(s, p).contains("worth 36 gold"), ProsperityRules.card_tip(s, p))
 	var e: Dictionary = MapLens.build("income", s, CROWN).entries[p.id]
 	assert_eq([e.pips, e.pips_most], [4, 5])

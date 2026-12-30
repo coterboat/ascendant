@@ -17,7 +17,7 @@ class_name ProsperityRules
 ##   "prosper:START:REST:YEARS:KNOCK:FLOOR:MEAL:HOLD:SPOILS:P0,P1,...,Pmax"
 
 const PREFIX := "prosper:"
-const RULES := "prosper:2:3:5:2:1:12:50:25:-3,-2,-1,1,2,3"
+const RULES := "prosper:2:3:5:2:1:20:40:35:-3,-2,-1,1,2,3"  # the second numbers: docs/cloud-run-1230-economy.md
 const NONE := -1  # Province.prosperity in a game without the rule
 const FIELDS := ["start", "rest", "years", "knock", "floor", "meal", "hold", "spoils"]
 const KEY_BUILD := "prosperity"  # the Crown's income line
@@ -239,7 +239,16 @@ static func taken_text(state: GameState, faction_id: String, p: Province, got: D
 
 ## What a province card says of `p`: its number, and what that means for its owner.
 static func card_text(state: GameState, p: Province) -> String:
-	return "Prosperity: %d of %d" % [p.prosperity, most(state)]
+	var now := ""
+	if is_home(state, p):
+		pass
+	elif eats(state, p.owner):
+		now = ", being eaten" if left_to_eat(state, p) > 0 else ", stripped"
+	elif SiegeRules.is_besieged(state, p.id):
+		now = ", besieged"
+	elif p.prosperity < top(state, p):
+		now = ", grows in %s" % TooltipText.count(int(_r(state).years) - p.tilled, "turn")
+	return "Prosperity: %d of %d%s" % [p.prosperity, most(state), now]
 
 
 static func card_tip(state: GameState, p: Province) -> String:
