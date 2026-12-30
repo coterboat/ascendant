@@ -5,6 +5,8 @@
     python3 tools/ludo/asc_commanders.py portraits [ids]   two takes of a portrait each -> review/commanders_1230/
     python3 tools/ludo/asc_commanders.py ready [ids]       two takes of the whole figure, made from portrait take PICK
     python3 tools/ludo/asc_commanders.py music [ids]       two takes a theme -> review/faction_music_1230/
+    python3 tools/ludo/asc_commanders.py redo [ids]        the changes he asked for on figures he kept (REDO)
+    python3 tools/ludo/asc_commanders.py eleven [ids]      one ElevenLabs take a theme beside them, to compare
     python3 tools/ludo/asc_commanders.py batch             (re)write both batch.json files from what is on disk
     python3 tools/ludo/asc_commanders.py plan              what each step costs
 
@@ -23,6 +25,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -246,6 +249,38 @@ def ready(cid):
     print(cid, "ready", len(got), im.size, flush=True)
 
 
+## Changes he asked for on figures he kept: an edit of that take, judged as an item of its own.
+REDO = {
+    "wick_trimmer_shoulder_a": dict(cid="wick_trimmer", of=1, name="Wick-Trimmer: shears on the shoulder, from take 1"),
+    "wick_trimmer_shoulder_b": dict(cid="wick_trimmer", of=2, name="Wick-Trimmer: shears on the shoulder, from take 2"),
+    "fang_sworn_clean": dict(cid="fang_sworn", of=2, name="Fang-Sworn: without the axe behind the head", change="Remove the extra axe that floats behind and beside "
+        "the head, so that only the mane and the ear are there. The two axes in the hands stay exactly as they are"),
+}
+SHOULDER = ("The figure now carries the same huge brass wick shears resting over one shoulder, as a woodsman carries an axe: one hand closed around both ring "
+            "handles in front of the chest, the closed blades lying back over the shoulder and pointing up and behind. The other arm hangs relaxed, a little "
+            "away from the body, its hand empty. There is only one pair of shears")
+
+
+def redo(rid):
+    r = REDO[rid]
+    outs = [os.path.join(ROOT, ART, COMMANDERS[r["cid"]]["faction"], "%s_t%d.webp" % (rid, k)) for k in range(1, TAKES + 1)]
+    if all(map(os.path.exists, outs)):
+        return
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.open(os.path.join(ROOT, take(r["cid"], "ready", r["of"]))).convert("RGB").save(buf, "PNG")
+    prompt = ("The same figure exactly as drawn. %s. Everything else is unchanged: same face, same clothes, same colours, same outline style, three-quarter view "
+              "from slightly above, the whole figure with wide empty margin on every side, plain flat light grey background." % r.get("change", SHOULDER))
+    F.check_prompt(prompt)
+    got = call(ART, rid + "_edit", "/assets/image/edit", {"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), "prompt": prompt,
+        "image_type": "asset", "n": TAKES, "augment_prompt": False})
+    for path, data in zip(outs, got):
+        im = _img(data, grey=True)
+        im.thumbnail((1024, 1024))
+        im.save(path, quality=90)
+    print(rid, len(got), flush=True)
+
+
 def theme(tid_k):
     tid, k = tid_k
     out = os.path.join(ROOT, MUSIC, "%s_t%d.mp3" % (tid, k))
@@ -260,6 +295,27 @@ def theme(tid_k):
         # levelled as audio.json asks: music at -16 LUFS, peaks at -1 dB
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw.name, "-af", "loudnorm=I=-16:TP=-1:LRA=11", "-ar", "44100", "-b:a", "192k", out], check=True)
     print(tid, k, len(data), flush=True)
+
+
+def eleven(tid):
+    """One take of a theme from ElevenLabs Music, the same words and length, to compare (Alex, 12-30): <theme>_eleven.mp3."""
+    out = os.path.join(ROOT, MUSIC, "%s_eleven.mp3" % tid)
+    if os.path.exists(out):
+        return
+    t = THEMES[tid]
+    req = urllib.request.Request("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192", method="POST",
+        data=json.dumps({"prompt": t["prompt"], "music_length_ms": t["secs"] * 1000, 
+            "force_instrumental": not any(w in t["prompt"] for w in ("choir", "chants"))}).encode(),
+        headers={"Content-Type": "application/json", "xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "proxied")})
+    try:
+        data = urllib.request.urlopen(req, timeout=420).read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("%s: %s %s" % (tid, e.code, e.read()[:400]))
+    with tempfile.NamedTemporaryFile(suffix=".mp3") as raw:
+        raw.write(data)
+        raw.flush()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw.name, "-af", "loudnorm=I=-16:TP=-1:LRA=11", "-ar", "44100", "-b:a", "192k", out], check=True)
+    print(tid, "eleven", len(data), flush=True)
 
 
 def batch():
@@ -279,13 +335,24 @@ def batch():
             items.append({"id": "%s_%s" % (cid, kind), "kind": "image", "label": "%s: %s" % (c["name"], label), "file": rel[0],
                 "group": c["faction"], "text": c["look"], "takes": [{"file": r, "label": "take %d" % (i + 2)} for i, r in enumerate(rel[1:])],
                 "target": target, "meta": {"context": why, "status": "candidate"}})
+    for rid, r in REDO.items():
+        f = COMMANDERS[r["cid"]]["faction"]
+        rel = ["%s/%s_t%d.webp" % (f, rid, k) for k in range(1, TAKES + 1) if os.path.exists(os.path.join(ROOT, ART, f, "%s_t%d.webp" % (rid, k)))]
+        if rel:
+            items.append({"id": rid, "kind": "image", "label": r["name"], "file": rel[0], "group": f, "text": r.get("change", SHOULDER),
+                "takes": [{"file": x, "label": "take %d" % (i + 2)} for i, x in enumerate(rel[1:])], "target": "assets/_concept/%s/%s_ready%s.webp" % (f, r["cid"], "_b" if rid.endswith("_b") else ""),
+                "meta": {"context": "The change you asked for on the figure you kept.", "status": "candidate"}})
     write(ART, "The hired commanders: portraits and whole figures", items)
     items = []
     for tid, t in THEMES.items():
         files = ["%s_t%d.mp3" % (tid, k) for k in range(1, TAKES + 1) if os.path.exists(os.path.join(ROOT, MUSIC, "%s_t%d.mp3" % (tid, k)))]
+        labels = {f: "take %d (Ludo)" % (i + 1) for i, f in enumerate(files)}
+        if os.path.exists(os.path.join(ROOT, MUSIC, "%s_eleven.mp3" % tid)):
+            files.append("%s_eleven.mp3" % tid)
+            labels[files[-1]] = "ElevenLabs"
         if files:
             items.append({"id": "music_" + tid, "kind": "music", "label": t["name"], "file": files[0], "group": t["faction"], "text": t["prompt"],
-                "takes": [{"file": f, "label": "take %d" % (i + 2)} for i, f in enumerate(files[1:])], "target": "assets/audio/music/%s.mp3" % tid,
+                "takes": [{"file": f, "label": labels[f]} for f in files[1:]], "target": "assets/audio/music/%s.mp3" % tid,
                 "meta": {"context": "The game plays it once the file is in place (audio.json); until then its shared theme.", "status": "candidate"}})
     if items:
         write(MUSIC, "Each people's own music: planning and battle", items)
@@ -300,9 +367,10 @@ if __name__ == "__main__":
     if step != "batch":
         ludo.KEY = ludo.api_key()
         work = {"portraits": (portrait, ids or list(COMMANDERS)), "ready": (ready, ids or list(COMMANDERS)),
+                "redo": (redo, ids or list(REDO)), "eleven": (eleven, ids or list(THEMES)),
                 "music": (theme, [(t, k) for t in (ids or THEMES) for k in range(1, TAKES + 1)])}[step]
         bad = 0
-        with cf.ThreadPoolExecutor(3) as ex:
+        with cf.ThreadPoolExecutor(2 if step == "eleven" else 3) as ex:  # ElevenLabs allows two at a time on this plan
             for fut in [ex.submit(work[0], x) for x in work[1]]:
                 try:
                     fut.result()

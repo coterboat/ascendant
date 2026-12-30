@@ -1,0 +1,126 @@
+{
+  "items": {
+    "briar_seer_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606882.0197067,
+      "pick": "beasts/briar_seer_portrait_t2.webp",
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "pallbearer_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606883.2877069,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "banneret_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798607149.9237225,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "lord_marshal_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606877.6757064,
+      "pick": "kingdom/lord_marshal_portrait_t2.webp",
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "vigil_keeper_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606885.131707,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "fang_sworn_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606880.0517066,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "packmother_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606880.9637065,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "wick_trimmer_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606884.1397069,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "sunstone_magister_portrait": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606878.0677063,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "briar_seer_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606951.2157109,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "pallbearer_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606964.9397116,
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "banneret_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798607179.6117244,
+      "pick": "kingdom/banneret_ready_t2.webp",
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "fang_sworn_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606933.2397096,
+      "pick": "beasts/fang_sworn_ready_t2.webp",
+      "note": "Alex, in chat 2026-12-30; the axe floating by its head must go before a model is made"
+    },
+    "lord_marshal_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606909.2877083,
+      "pick": "kingdom/lord_marshal_ready_t2.webp",
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "sunstone_magister_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606929.9317095,
+      "pick": "kingdom/sunstone_magister_ready_t2.webp",
+      "note": "Alex, in chat 2026-12-30"
+    },
+    "wick_trimmer_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:45",
+      "file_mtime": 1798606971.879712,
+      "note": "Alex, in chat 2026-12-30: both, \"I like the scissors, maybe he can hold them a little better, like maybe draped over his shoulder.\" Redrawn as wick_trimmer_shoulder.",
+      "picks": [
+        "candlewake/wick_trimmer_ready_t1.webp",
+        "candlewake/wick_trimmer_ready_t2.webp"
+      ]
+    },
+    "vigil_keeper_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:28:24",
+      "file_mtime": 1798606981.2837126,
+      "picks": [
+        "candlewake/vigil_keeper_ready_t1.webp",
+        "candlewake/vigil_keeper_ready_t2.webp"
+      ],
+      "note": "Alex, in chat 2026-12-30: \"One and two are good. Variations are good. Keep both.\""
+    },
+    "packmother_ready": {
+      "verdict": "accept",
+      "at": "2026-12-30T05:29:34",
+      "file_mtime": 1798606946.6157105,
+      "note": "Alex, in chat 2026-12-30"
+    }
+  }
+}

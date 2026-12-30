@@ -12,7 +12,11 @@
    "takes": [
     {
      "file": "map_kingdom_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "map_kingdom_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/map_kingdom.mp3",
@@ -31,7 +35,11 @@
    "takes": [
     {
      "file": "map_beasts_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "map_beasts_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/map_beasts.mp3",
@@ -50,7 +58,11 @@
    "takes": [
     {
      "file": "map_candlewake_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "map_candlewake_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/map_candlewake.mp3",
@@ -69,7 +81,11 @@
    "takes": [
     {
      "file": "battle_kingdom_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "battle_kingdom_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/battle_kingdom.mp3",
@@ -88,7 +104,11 @@
    "takes": [
     {
      "file": "battle_beasts_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "battle_beasts_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/battle_beasts.mp3",
@@ -107,7 +127,11 @@
    "takes": [
     {
      "file": "battle_candlewake_t2.mp3",
-     "label": "take 2"
+     "label": "take 2 (Ludo)"
+    },
+    {
+     "file": "battle_candlewake_eleven.mp3",
+     "label": "ElevenLabs"
     }
    ],
    "target": "assets/audio/music/battle_candlewake.mp3",

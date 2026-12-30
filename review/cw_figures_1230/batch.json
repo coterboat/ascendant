@@ -1,0 +1,253 @@
+{
+ "batch": "cw_figures_1230",
+ "title": "The Candlewake's host: figures for its models",
+ "items": [
+  {
+   "id": "half_death_ready",
+   "kind": "image",
+   "label": "Half-Death: whole figure",
+   "file": "half_death_t1.webp",
+   "group": "rulers",
+   "text": "the same long bald head, half smooth pale alabaster with a closed eye and half dark with a lilac edge, high soot-black collar, tattered ivory robes over black, lilac sash, brass belt, soot-black hands, a crooked dark staff with a small brass lantern",
+   "takes": [
+    {
+     "file": "half_death_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/half_death_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "mother_tallow_ready",
+   "kind": "image",
+   "label": "Mother Tallow: whole figure",
+   "file": "mother_tallow_t1.webp",
+   "group": "rulers",
+   "text": "the same warm brown skin, grey-streaked dark hair in a bun, white shirt with rolled sleeves, long soot-black apron over an ivory skirt stiff with wax at the hem, lilac ribbon, brass shears and a leather pouch at her belt, a white candle in her hand",
+   "takes": [
+    {
+     "file": "mother_tallow_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/mother_tallow_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "lamplighter_ready",
+   "kind": "image",
+   "label": "the Lamplighter: whole figure",
+   "file": "lamplighter_t1.webp",
+   "group": "host",
+   "text": "a pale wax hood around a pitch-black hollow where the face would be with one small lilac light deep inside, the short black wick on top bare and unlit, a high-collared black cloak edged in lilac, a lilac bow at the throat, brass belts, a very tall brass pole with a lantern at its head",
+   "takes": [
+    {
+     "file": "lamplighter_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/lamplighter_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "wickwardens_ready",
+   "kind": "image",
+   "label": "Wickwardens: whole figure",
+   "file": "wickwardens_t1.webp",
+   "group": "host",
+   "text": "a thick dripping ivory wax hood around a pitch-black hollow where the face would be with one small lilac light deep inside, the short black wick on top bare and unlit, a tall dripping wax shield, a long spear with a steel head, soot-black wrappings, a brass-buckled belt, lilac cloth",
+   "takes": [
+    {
+     "file": "wickwardens_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/wickwardens_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "gleaners_ready",
+   "kind": "image",
+   "label": "Gleaners: whole figure",
+   "file": "gleaners_t1.webp",
+   "group": "host",
+   "text": "a swept ragged ivory wax hood around a pitch-black hollow where the face would be with one small lilac light deep inside, the short black wick on top bare and unlit, dripping wax over soot-black wrappings, a long pole with a great brass crescent hook",
+   "takes": [
+    {
+     "file": "gleaners_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/gleaners_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "hundred_wick_ready",
+   "kind": "image",
+   "label": "the Hundred-Wick: whole figure",
+   "file": "hundred_wick_t1.webp",
+   "group": "host",
+   "text": "one fused mass of many hooded ivory wax shells over soot, a dozen dark hood openings each with a small lilac light inside, a crest of short bare unlit black wicks, two heavy legs and two massive dripping arms",
+   "takes": [
+    {
+     "file": "hundred_wick_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/hundred_wick_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "amber_saints_ready",
+   "kind": "image",
+   "label": "Amber Saints: whole figure",
+   "file": "amber_saints_t1.webp",
+   "group": "host",
+   "text": "wax the clear golden amber of the portrait everywhere, a crown-shaped amber wax helm around a pitch-black hollow where the face would be with one small lilac light deep inside, the short black wick on top bare and unlit, heavy amber wax shoulders and forearms over soot-black, a brass-buckled belt, a big mace whose head is a lump of amber wax with brass spikes",
+   "takes": [
+    {
+     "file": "amber_saints_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/amber_saints_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "pyre_walkers_ready",
+   "kind": "image",
+   "label": "Pyre-Walkers: whole figure",
+   "file": "pyre_walkers_t1.webp",
+   "group": "host",
+   "text": "wax the deep blood red of the portrait everywhere, a red wax hood streaming backwards around a pitch-black hollow where the face would be with one small lilac light deep inside, the short black wick on top bare and unlit, thin soot-black limbs with red wax drips, a brass-buckled belt, lilac rags, one curved brass sickle in each hand",
+   "takes": [
+    {
+     "file": "pyre_walkers_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/pyre_walkers_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "snuffed_ready",
+   "kind": "image",
+   "label": "the Snuffed: whole figure",
+   "file": "snuffed_t1.webp",
+   "group": "host",
+   "text": "a cracked dripping ivory wax hood around an empty pitch-black hollow, dark inside, a short burnt black wick on top, unlit, dull greyish wax sagging over soot-black wrappings, both hands empty",
+   "takes": [
+    {
+     "file": "snuffed_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/snuffed_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "chandlers_apprentices_ready",
+   "kind": "image",
+   "label": "the Chandler's Apprentices: whole figure",
+   "file": "chandlers_apprentices_t1.webp",
+   "group": "host",
+   "text": "a smooth white wax cowl around an empty pitch-black hollow, a wax mantle dripping over a long soot-black robe, a brass-buckled leather belt, a thin white candle in one hand",
+   "takes": [
+    {
+     "file": "chandlers_apprentices_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/chandlers_apprentices_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "wax_hounds_ready",
+   "kind": "image",
+   "label": "Wax Hounds: whole figure",
+   "file": "wax_hounds_t1.webp",
+   "group": "candlebeasts",
+   "text": "a lean soot-black hound under dripping ivory wax, dark hollow eyes with a small lilac light, a ragged wax muzzle, one short bare black wick on its shoulders, unlit",
+   "takes": [
+    {
+     "file": "wax_hounds_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/wax_hounds_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "tallow_stag_ready",
+   "kind": "image",
+   "label": "the Tallow Stag: whole figure",
+   "file": "tallow_stag_t1.webp",
+   "group": "candlebeasts",
+   "text": "a soot-black stag under dripping ivory wax, dark hollow eyes with a small lilac light, huge branching wax antlers ending in short bare black wicks, unlit",
+   "takes": [
+    {
+     "file": "tallow_stag_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/tallow_stag_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  },
+  {
+   "id": "guttering_bear_ready",
+   "kind": "image",
+   "label": "the Guttering Bear: whole figure",
+   "file": "guttering_bear_t1.webp",
+   "group": "candlebeasts",
+   "text": "a hulking soot-black bear under thick dripping ivory wax, dark hollow eyes with a small lilac light, one short bare black wick on its back, unlit",
+   "takes": [
+    {
+     "file": "guttering_bear_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/guttering_bear_ready.webp",
+   "meta": {
+    "status": "candidate",
+    "context": "What the 3D model and its poses are made from. The wicks are unlit on purpose: the game lights them. No model is made until this is accepted."
+   }
+  }
+ ]
+}

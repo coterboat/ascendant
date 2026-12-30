@@ -22,3 +22,6 @@
 | vigil_keeper_ready | /assets/image/edit | 1.00 | 1872.5 | 2026-12-30 05:02 UTC |
 | banneret_portrait (v2) | /assets/image/style | 1.00 | 1871.5 | 2026-12-30 05:05 UTC |
 | banneret_ready (v2) | /assets/image/edit | 1.00 | 1870.5 | 2026-12-30 05:06 UTC |
+| wick_trimmer_shoulder_a_edit | /assets/image/edit | 1.00 | 1864.5 | 2026-12-30 05:30 UTC |
+| wick_trimmer_shoulder_b_edit | /assets/image/edit | 1.00 | 1864.5 | 2026-12-30 05:30 UTC |
+| fang_sworn_clean_edit | /assets/image/edit | 1.00 | 1864.5 | 2026-12-30 05:31 UTC |

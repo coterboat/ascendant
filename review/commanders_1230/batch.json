@@ -343,6 +343,63 @@
     "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
     "status": "candidate"
    }
+  },
+  {
+   "id": "wick_trimmer_shoulder_a",
+   "kind": "image",
+   "label": "Wick-Trimmer: shears on the shoulder, from take 1",
+   "file": "candlewake/wick_trimmer_shoulder_a_t1.webp",
+   "group": "candlewake",
+   "text": "The figure now carries the same huge brass wick shears resting over one shoulder, as a woodsman carries an axe: one hand closed around both ring handles in front of the chest, the closed blades lying back over the shoulder and pointing up and behind. The other arm hangs relaxed, a little away from the body, its hand empty. There is only one pair of shears",
+   "takes": [
+    {
+     "file": "candlewake/wick_trimmer_shoulder_a_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/wick_trimmer_ready.webp",
+   "meta": {
+    "context": "The change you asked for on the figure you kept.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "wick_trimmer_shoulder_b",
+   "kind": "image",
+   "label": "Wick-Trimmer: shears on the shoulder, from take 2",
+   "file": "candlewake/wick_trimmer_shoulder_b_t1.webp",
+   "group": "candlewake",
+   "text": "The figure now carries the same huge brass wick shears resting over one shoulder, as a woodsman carries an axe: one hand closed around both ring handles in front of the chest, the closed blades lying back over the shoulder and pointing up and behind. The other arm hangs relaxed, a little away from the body, its hand empty. There is only one pair of shears",
+   "takes": [
+    {
+     "file": "candlewake/wick_trimmer_shoulder_b_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/wick_trimmer_ready_b.webp",
+   "meta": {
+    "context": "The change you asked for on the figure you kept.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "fang_sworn_clean",
+   "kind": "image",
+   "label": "Fang-Sworn: without the axe behind the head",
+   "file": "beasts/fang_sworn_clean_t1.webp",
+   "group": "beasts",
+   "text": "Remove the extra axe that floats behind and beside the head, so that only the mane and the ear are there. The two axes in the hands stay exactly as they are",
+   "takes": [
+    {
+     "file": "beasts/fang_sworn_clean_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/beasts/fang_sworn_ready.webp",
+   "meta": {
+    "context": "The change you asked for on the figure you kept.",
+    "status": "candidate"
+   }
   }
  ]
 }

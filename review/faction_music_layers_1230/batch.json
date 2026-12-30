@@ -1,0 +1,45 @@
+{
+ "batch": "faction_music_layers_1230",
+ "title": "One theme, map and battle: a trial of the layers",
+ "items": [
+  {
+   "id": "layers_kingdom",
+   "kind": "music",
+   "label": "Aurel Crown: map to battle and back",
+   "file": "map_kingdom_eleven_battle_demo.mp3",
+   "group": "kingdom",
+   "text": "Battle layers written over the ElevenLabs planning theme on its own beat and chords. 0:00 the map; 0:15 a skirmish (drums); 0:33 the map; 0:45 a battle (low strings and brass join); 1:08 the map; 1:20 a great battle (horns, brass and choir join); 1:46 the map.",
+   "takes": [],
+   "meta": {
+    "context": "A trial of the method, not a file for the game: once a planning theme is picked, tools/music/battle_layers.py makes its layers and installs them.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "layers_beasts",
+   "kind": "music",
+   "label": "Thornmane Clans: map to battle and back",
+   "file": "map_beasts_eleven_battle_demo.mp3",
+   "group": "beasts",
+   "text": "Battle layers written over the ElevenLabs planning theme on its own beat and chords. 0:00 the map; 0:15 a skirmish (drums); 0:33 the map; 0:45 a battle (low strings and brass join); 1:08 the map; 1:20 a great battle (horns, brass and choir join); 1:46 the map.",
+   "takes": [],
+   "meta": {
+    "context": "A trial of the method, not a file for the game: once a planning theme is picked, tools/music/battle_layers.py makes its layers and installs them.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "layers_candlewake",
+   "kind": "music",
+   "label": "Candlewake: map to battle and back",
+   "file": "map_candlewake_eleven_battle_demo.mp3",
+   "group": "candlewake",
+   "text": "Battle layers written over the ElevenLabs planning theme on its own beat and chords. 0:00 the map; 0:15 a skirmish (drums); 0:33 the map; 0:45 a battle (low strings and brass join); 1:08 the map; 1:20 a great battle (horns, brass and choir join); 1:46 the map.",
+   "takes": [],
+   "meta": {
+    "context": "A trial of the method, not a file for the game: once a planning theme is picked, tools/music/battle_layers.py makes its layers and installs them.",
+    "status": "candidate"
+   }
+  }
+ ]
+}
