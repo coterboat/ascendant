@@ -32,7 +32,7 @@ name.
 
 Also in: the two long research tracks, the spellbook, the tighter army card with "Rough strength", the Candlewake's dripping menu.
 
-**Balance, computer against itself:** BALANCE_LINE
+**Balance, computer against itself:** 90 games of this exact build are being played on 30 December; the result goes here when they finish.
 
 **CONCURRENT** has a branch of the same name, and its "finished" list is now all ticked: the last two fresh players would both release it. Since
 you last played: when a rival storms the same land as you, your odds are of ending up holding it; "Decided" waits while anyone can still
