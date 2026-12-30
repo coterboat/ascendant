@@ -1608,7 +1608,7 @@ func _orders_sig(map: Control) -> String:
 	for a in map.state.armies:
 		if a.owner == String(map.viewing_faction_id) and ArmyRoster.has_orders(map.orders, a.id):
 			out.append(a.id)
-	return ",".join(out) + "|" + str(map.orders.orders().size())  # any change of orders may change who mends (note 7)
+	return ",".join(out) + "|" + str(map.orders.orders().size()) + "|" + map.orders.company()  # any change of orders may change who mends (note 7)
 
 
 ## Ticket 16 (12-17): "Fighters: 37 · rough strength 598" on the hover of every army plate, the same two numbers as the army card, so your army
@@ -1651,6 +1651,9 @@ func odds_party(mine_id: String, to: String) -> Array:
 		for o in (orders as OrdersController).orders():
 			if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 				ids.append(o.army_id)
+		var with: String = (orders as OrdersController).companion(mine_id)  # 12-30, the led march: the ruler and the army they lead go together
+		if not with.is_empty() and not ids.has(with) and (orders as OrdersController).march_target(with).is_empty():
+			ids.append(with)
 	ids.sort()
 	return ids
 

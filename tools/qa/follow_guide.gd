@@ -120,7 +120,10 @@ func _end_turn() -> void:
 		if a.owner != "independents":
 			says.append("%s@%s:%d%s" % [a.id, a.location, a.units.size(), "+" if a.commander != null else ("R" if a.ruler != null else "")])
 	print("        %d ms ends turn %d: %s | %s" % [Time.get_ticks_msec(), game.session.turn_number(), " ".join(says), " ".join(game.session.current_orders().map(func(o): return o.describe() if o.has_method("describe") else str(o.to_dict())))])
+	var t := game.session.turn_number()
 	game.seal()
+	if game.session.turn_number() == t and not game.session.is_over():
+		game.end_turn()  # 12-30: a turn with no orders asks first (GameScreen.ask_empty_turn); the hand says yes, or it asked for ever
 
 
 ## Does the first thing the guide points at that is there and was not just done. False when there is nothing.

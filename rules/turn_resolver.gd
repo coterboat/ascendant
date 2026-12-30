@@ -208,7 +208,9 @@ static func seed_for_turn(state: GameState) -> int:
 ## Checks a move order for `faction_id`. Returns {} when valid, otherwise {"code", "reason"} with a
 ## plain-language reason. `already_ordered` holds army ids that already have a move this turn. The reasons
 ## name armies as the map and the turn report do (TurnReportText.army_name: "the Crown's 3rd").
-static func check_move(state: GameState, faction_id: String, order: MoveOrder, already_ordered: Dictionary = {}) -> Dictionary:
+## 12-30, the led march (OfficerRules.march_refusal): `marches` are the faction's other MoveOrders when the caller knows them, and then the
+## ruler who leads this army must be among them, going to the same place; null asks only whether the army could march at all.
+static func check_move(state: GameState, faction_id: String, order: MoveOrder, already_ordered: Dictionary = {}, marches = null) -> Dictionary:
 	var faction := state.find_faction(faction_id)
 	if faction == null:
 		return _reject("unknown_faction", "Those orders are for a faction that is not in this game.")
@@ -237,7 +239,7 @@ static func check_move(state: GameState, faction_id: String, order: MoveOrder, a
 		return _reject("not_adjacent", why)
 	if already_ordered.has(army.id):
 		return _reject("duplicate_move", "%s already has a move order this turn. Each army moves once per turn." % _army_name(state, army, true))
-	return {}
+	return OfficerRules.march_refusal(state, army, dest.id, marches if marches is Array else [], marches is Array)
 
 
 ## King's Roads (§2.3): a road move from A (the army's province) through B (`via`) to C (`dest`) is
@@ -805,6 +807,20 @@ static func _muster_phase(s: GameState, orders_by_faction: Dictionary, events: A
 	return tainted
 
 
+## 12-30 (the led march): the march of `fid`'s ruler among its orders, as [order], when it will be carried out: the first given that passes
+## on its own. [] otherwise, and in every game without the rule. An army it leads is checked against it wherever it stands in the list.
+static func _ruler_march(s: GameState, fid: String, list: Array, pins: Dictionary, lost: Dictionary) -> Array:
+	if not OfficerRules.led_march_on(s):
+		return []
+	var ruler := RulerRules.ruler_army(s, fid)
+	if ruler == null or pins.has(ruler.id):
+		return []
+	for o in list:
+		if o is MoveOrder and o.army_id == ruler.id and _tainted_army(o, lost).is_empty() and check_move(s, fid, o).is_empty():
+			return [o]
+	return []
+
+
 ## The army a non-muster order names that a refused muster left unreal, or "" (a recruit names none).
 static func _tainted_army(order, lost: Dictionary) -> String:
 	var ids := []
@@ -900,7 +916,7 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					s, order.army_id, String(pins[order.army_id]))), "orders"))
 				continue
 			if order is MoveOrder:
-				var check := check_move(s, fid, order, ordered)
+				var check := check_move(s, fid, order, ordered, valid_moves + _ruler_march(s, fid, list, pins, lost))
 				if not check.is_empty():
 					events.append(_rejected_event(s, fid, order, check, "orders"))
 					continue
@@ -2014,14 +2030,14 @@ static func _add_recruit(s: GameState, faction: Faction, ut: UnitType, location:
 	elif not into.is_empty():
 		var named := s.find_army(into)  # CW-2: the army it names, if it is still there
 		if named != null and named.owner == faction.id and named.location == where and named.ruler == null \
-				and (not ut.is_commander or (named.commander == null and OfficerRules.leading_ruler(s, named) == null)):
+				and (not ut.is_commander or (named.commander == null and not OfficerRules.ruler_keeps_out(s, named))):
 			army = named
 		else:
 			fell_back = into
 	else:
 		for a in _sorted_armies(s):
 			if a.owner == faction.id and a.location == where and a.ruler == null and (not ut.is_commander or a.commander == null):
-				if ut.is_commander and OfficerRules.leading_ruler(s, a) != null:
+				if ut.is_commander and OfficerRules.ruler_keeps_out(s, a):
 					continue  # 12-22: the ruler leads that one
 				army = a
 				break

@@ -531,22 +531,25 @@ func _add_bring_button(a: Army) -> void:
 	var names: Array = others.map(func(id): return TurnReportText.army_name(state, id))
 	var here := state.find_province(a.location)
 	var tip := "March %s to %s as well. Armies that arrive together fight as one side. %s, and each army gets its own order, to take back alone." % [
-		RulerRules._and_list(names), state.find_province(to).name, _bring_ruler_words(others, to)]
+		RulerRules._and_list(names), state.find_province(to).name, _bring_ruler_words(a.id, others, to)]
 	var joint := orders.joint_odds(a.id, to)
 	if (joint.get("odds", {}) as Dictionary).has("label"):
 		tip += " All together: %s." % Forecast.odds_text(joint.odds)
 	if here.is_capital and here.owner == a.owner:
-		tip += " No army that can march stays to hold %s, your capital." % here.name
+		var kept: Array = state.armies.filter(func(x): return x.owner == a.owner and x.location == a.location and x.ruler == null and x.id != a.id and not others.has(x.id) and OfficerRules.needs_leader(state, x))
+		tip += " No army that can march stays to hold %s, your capital." % here.name if kept.is_empty() else " Those nobody leads stay and hold %s, your capital." % here.name
 	bring_button = action_button("BringButton", "Bring the other army" if others.size() == 1 else "Bring the other %d" % others.size(), "march", TooltipText.plain("Bring the others", tip), "move")
 	bring_button.pressed.connect(func(): map.march_stack.call_deferred(a.id))  # this card is rebuilt by it
 	_to_right_slot(bring_button)
 
 
 ## What "Bring the others" does with the ruler. It said "never goes along", and he did: he led one of them (players, round 5, Clans t13).
-func _bring_ruler_words(others: Array, to: String) -> String:
+func _bring_ruler_words(a_id: String, others: Array, to: String) -> String:
 	for id in others:
 		if not orders.rider(id, to).is_empty():
 			return "%s leads %s, so your ruler goes too" % [RulerRules._cap(RulerRules.current_name(state, viewing_faction_id)), TurnReportText.army_name(state, id)]
+	if OfficerRules.led_march_on(state) and orders.march_target(a_id) == to and not orders.marching_with(a_id).is_empty():
+		return "Your ruler goes with the first"
 	return "Your ruler does not go along"
 
 
@@ -728,7 +731,17 @@ func _march_refusal(a: Army, list: Array) -> String:
 			return "%s casts a ritual this turn, so it holds where it is. Cancel the ritual first." % name
 		if o is SiegeOrder:
 			return "%s sallies this turn. Cancel the sally first." % name
-	return ""
+	return nobody_leads(a)
+
+
+## 12-30, the led march: why no march of this army can be ordered as things stand, or "": nobody leads it here, or the ruler, who could, marches
+## elsewhere or leads another army this turn.
+func nobody_leads(a: Army) -> String:
+	if orders == null or not OfficerRules.led_march_on(state):
+		return ""
+	var ruler := RulerRules.ruler_army(state, a.owner)
+	var to := orders.march_target(ruler.id) if ruler != null else ""
+	return String(OfficerRules.march_refusal(state, a, to, orders.orders()).get("reason", ""))
 
 
 ## M5-6: "Cast a ritual…" for an army of yours that holds a caster and knows a ritual (the cast dialog); null otherwise.
@@ -954,6 +967,42 @@ func _build_stand_in(a: Army) -> void:
 		link(how, "vision")
 
 
+## 12-30, the led march: on the ruler's card, who marches along when the ruler does: one button for each army standing there and one for
+## none, the current choice pressed. Nothing where no army stands with the ruler, or once the ruler has a march (take it back to choose again).
+func _add_company(a: Army, box: Control) -> void:
+	if orders == null or a.owner != viewing_faction_id or not orders.march_target(a.id).is_empty():
+		return
+	var choices: Array = orders.company_choices()
+	if choices.is_empty():
+		return
+	var row := HFlowContainer.new()
+	row.name = "CompanyRow"
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
+	box.add_child(row)
+	var who := RulerRules._cap(RulerRules.current_name(state, a.owner))
+	var head := add_text("Marches with", TooltipText.plain("Marches with", OfficerRules.ruler_rule(state)), UiPalette.TEXT_SECONDARY, row)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	link(head, OfficerRules.MARCH_CODEX)
+	var now: String = orders.company()
+	for x: Army in choices:
+		var name := TurnReportText.army_name(state, x.id, a.owner)
+		var tip := "%s leads %s: one march order takes both. %s" % [who, name, OfficerRules.command_rule()] if x.commander == null \
+			else "%s leads %s, and %s rides beside: one march order takes both." % [RulerRules._cap(OfficerRules.short_name(x.commander)), name, RulerRules.current_name(state, a.owner)]
+		_company_button(row, ArmyPanel.short_name(name), x.id, now == x.id, tip)
+	_company_button(row, "March alone", OrdersController.ALONE, now.is_empty(), "%s marches alone, and the armies here stay. One without a commander can't march while no one leads it." % who)
+
+
+func _company_button(row: Control, words: String, id: String, on: bool, tip: String) -> void:
+	var b := action_button("Company_%s" % id.replace("-", "_"), words, "", TooltipText.plain(words, tip), OfficerRules.MARCH_CODEX)
+	b.toggle_mode = true
+	b.set_pressed_no_signal(on)
+	b.pressed.connect(func():
+		orders.pick_company(id)
+		map.cards.refresh_selection.call_deferred())
+	row.add_child(b)
+
+
 ## 12-22 (docs/cloud-run-1222-commanders.md): who leads this army, on its own line under its members, in a game with hired commanders
 ## (nothing in any other game): "Led by Ser Aldric Vane, Knight Captain" in gilt, "Led by King Corvane I" for a ruler's army, or "No
 ## commander: hire one where you recruit" for an army without. The hover says what the leader gives.
@@ -964,20 +1013,47 @@ func _add_leader(a: Army, box: Control) -> void:
 	var tip := ""
 	var colour := UiPalette.GILT
 	var ruler_army := OfficerRules.leading_ruler(state, a)
+	var led_only := OfficerRules.led_march_on(state)  # 12-30: units march only when led
+	var with_ruler := ""
+	if led_only and orders != null and a.owner == viewing_faction_id:
+		ruler_army = null
+		var king := RulerRules.ruler_army(state, a.owner)
+		if king != null and king.location == a.location:
+			var going := orders.marching_with(king.id)
+			with_ruler = going if not going.is_empty() else ("" if orders.pick_is_alone() and not orders.march_target(king.id).is_empty() else orders.company())
+			if a.id == with_ruler and a.commander == null:
+				ruler_army = king
 	if a.ruler != null:
 		var led := OfficerRules.ruler_led(state, a.owner)
+		if led_only and orders != null and a.owner == viewing_faction_id:
+			led = state.find_army(with_ruler)
 		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
-		tip = OfficerRules.ruler_rule()
+		if led_only and led != null:
+			text = "%s %s · %d/%d units" % ["Leads" if led.commander == null else "Rides with", TurnReportText.army_name(state, led.id, a.owner), led.units.size(),
+				OfficerData.COMMAND_RULER + (OfficerRules.command_of(led.commander) if led.commander != null else 0)]
+		tip = OfficerRules.ruler_rule(state)
 	elif ruler_army != null:
 		text = "Led by %s" % RulerRules.current_name(state, a.owner)
-		tip = OfficerRules.ruler_rule()
+		tip = OfficerRules.ruler_rule(state)
 	elif a.commander != null:
 		tip = "%s. %s %s" % [RecruitSection.hire_line(a.commander.type), OfficerRules.trait_text(a.commander.type.trait_id), OfficerRules.line(a.commander.type.id)]
 	else:
 		text = "No commander"
 		colour = UiPalette.TEXT_SECONDARY
 		tip = "This army has no leader. It moves and fights as any army does, without the +%d morale a commander gives. Hire one where you recruit, or move one over from another army here (Armies here)." % AutoBattleResolver.COMMANDER_MORALE
+		if OfficerRules.needs_leader(state, a):
+			var why := nobody_leads(a) if a.owner == viewing_faction_id else ""
+			var king := RulerRules.ruler_army(state, a.owner)
+			if why.is_empty() and king != null and king.location == a.location:
+				text = "No commander: %s can lead them" % RulerRules.current_name(state, a.owner)
+				tip = "March this army and %s marches at its head. %s" % [RulerRules.current_name(state, a.owner), OfficerRules.ruler_rule(state)]
+			else:
+				text = "Nobody leads them: they hold"
+				colour = UiPalette.NEGATIVE.lightened(0.25)
+				tip = "%s %s" % [why, OfficerRules.march_rule()] if not why.is_empty() else OfficerRules.march_rule()
 	var leads := OfficerRules.leads_text(state, a, ruler_army) if a.ruler == null else ""  # the command rule: "Leads 4/6"
+	if ruler_army == null and OfficerRules.needs_leader(state, a) and not leads.contains(" over,"):
+		leads = ""  # 12-30: that nobody leads them is the whole line
 	if not leads.is_empty():
 		text += " · " + leads
 		tip = "%s %s" % [OfficerRules.command_rule(), tip]
@@ -986,7 +1062,9 @@ func _add_leader(a: Army, box: Control) -> void:
 	var l := add_text(text, TooltipText.plain(text, tip), colour, box)
 	l.name = "ArmyLeader"
 	l.add_theme_font_size_override("font_size", 15)
-	link(l, OfficerRules.CODEX)
+	link(l, OfficerRules.MARCH_CODEX if led_only and a.commander == null else OfficerRules.CODEX)
+	if a.ruler != null:
+		_add_company(a, box)
 	var casts := OfficerRules.casts_text(state, a)  # 12-23: a caster commander: "Casts Sunlance · Mastery 1"
 	if not casts.is_empty():
 		var c := add_text(casts, TooltipText.plain(casts, "%s Mastery makes the same spells stronger: your research raises it, to +3 at most." % a.commander.type.trait_description), UiPalette.GILT, box)

@@ -127,16 +127,22 @@ func test_each_step_of_the_first_game_completes_on_its_action() -> void:
 	assert_eq(at.call(), "split")
 	assert_true(g.done.has("gather"), "the armies stand side by side")
 	assert_eq(s.queue_order(MusterOrder.transfer("kingdom-3", "", [4, 5, 6])), "")
+	# 12-30, the led march: the half nobody leads can't march, so the guide has it join the other leader before the fort
+	assert_eq(at.call(), "merge")
+	var f := _facts(s)
+	assert_eq(GuideScript.joiner(f).id, "kingdom-5")
+	assert_true(g.words(g.step("merge"), f).contains("The Crown's 5th has no leader, so it can't march."), g.words(g.step("merge"), f))
+	assert_eq(s.queue_order(MusterOrder.merge("kingdom-5", "kingdom-1")), "")
 	assert_eq(at.call(), "fort")
 	for a in GuideScript._armies(_facts(s)):
 		if a.location == "millbrook":
+			assert_true(a.commander != null, "both are led")
 			assert_eq(s.queue_move(a.id, "oldwatch"), "")
+	assert_ne(at.call(), "fort", "everyone is on the way")
 	_end_turn(s, computer)
 	at.call()
 	assert_true(g.done.has("fort"), "holding the fort ticks it")
-	assert_eq(at.call(), "merge")
-	var pair := GuideScript._armies(_facts(s)).filter(func(a): return a.location == "oldwatch")
-	assert_eq(s.queue_order(MusterOrder.merge(pair[1].id, pair[0].id)), "")
+	assert_true(g.done.has("merge"))
 	assert_ne(at.call(), "merge")
 
 

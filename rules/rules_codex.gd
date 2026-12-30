@@ -294,6 +294,14 @@ const ENTRIES := {
 			+ "Moving them: on an army's card, under Armies here, drag the commander to an army of yours in the same province, or press Swap commanders. An army that has a leader refuses a second: swap them instead. When two led armies merge, the army being joined keeps its leader, and the other stays behind in the province as an army of its own; the card says so before you order it.\n"
 			+ "When one falls in battle it is gone, the turn report names it, and your next hire is cheaper again. Commanders gain nothing with experience.",
 	},
+	"led_march": {
+		"title": "Units march only when led",
+		"text": "In a game with Hired commanders, units march only when somebody leads them: a commander, or your ruler, who then marches with them. A commander alone, a ruler alone and summoned creatures on their own march freely.\n"
+			+ "Units nobody leads hold where they stand. They fight there, defend, join and leave armies in their province, and new recruits wait at your capital until a leader comes. The army's card says so, and March stays closed until somebody can lead them.\n"
+			+ "Finding a leader: hire a commander where they stand, if you recruit there; or march a commander or your ruler to them, and give them the commander on the card under Armies here. Orders inside a province come before marches, so an army given a commander this turn marches this turn. If a leader falls away from home, the units hold there until another comes: a commander alone marches one province a turn, and a keep or citadel you own hires one on the spot.\n"
+			+ "Your ruler leads troops: one march order takes the ruler and the army they lead, from either card. When several armies stand with your ruler, the ruler's card asks which one marches along, or none. The ruler leads one army without a commander a turn; armies with a commander of their own can go to the same place as well. A ruler commands %d units.\n" % OfficerData.COMMAND_RULER
+			+ "The other peoples play by the same rule, so a rival army with no leader can't march at you this turn, and the forecasts don't count it as coming. Under fog, an army you don't see clearly counts as led.",
+	},
 	"caster_commanders": {
 		"title": "Caster commanders",
 		"text": "In a game with Casters ticked (it needs Hired commanders and Magic) each people can hire one more kind of commander: a caster. The Aurel Crown's is the Sunstone Magister, the Thornmane Clans' the Briar-Seer; a third people's is on its own page. A caster commander costs %d gold" % OfficerData.CASTERS.kingdom.cost + " and commands only %d units." % OfficerData.COMMAND.sunstone_magister + " " + OfficerData.CASTER_TEXT
@@ -1787,6 +1795,16 @@ const FORTS_PHRASE := "Crownkeep, Stonegate, Blackwood and Fangridge"
 ## The text of entry `id` as the shown game reads it: text_for with shown_factions.
 ## 12-22: whether the game the screens show plays with hired commanders (GameScreen sets it with shown_factions). Display only.
 static var shown_officers: bool = false
+## 12-30: whether that game plays the led march too (GameState.led_march). Display only.
+static var shown_led_march: bool = false
+## What a few entries say otherwise in such a game: [id, the sentence, what it reads instead].
+const LED_MARCH_TEXT := [
+	["move", "An army moves one province per turn, to a neighbor of the province it is in.", "An army moves one province per turn, to a neighbor of the province it is in, when a commander or your ruler leads it: units nobody leads hold where they stand (see Units march only when led)."],
+	["move", "sends every other army standing with it (not your ruler).", "sends every other army standing with it that somebody leads."],
+	["army", "each can move once per turn to a neighboring province, or hold where it is.", "each can move once per turn to a neighboring province when a commander or your ruler leads it, or hold where it is."],
+	["hired_commanders", "An army without a commander moves and fights like any other; it only lacks what a leader gives.", "An army without a commander fights where it stands but can't march, unless your ruler stands with it and leads it (see Units march only when led)."],
+	["ruler_army", "A ruler travels alone, as its own army: no units and no commander.", "A ruler is its own army, with no units and no commander in it, and leads one army standing with it: one march order takes both, unless you pick March alone on the ruler's card (see Units march only when led)."],
+]
 
 
 static func text(id: String) -> String:
@@ -1873,6 +1891,10 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])
+	if shown_led_march:
+		for change in LED_MARCH_TEXT:
+			if change[0] == id:
+				t = t.replace(change[1], change[2])
 	if shown_officers:  # 12-22: in a game with hired commanders the old commanders' prices are the tuned ones
 		for kind in OfficerData.OLD_COSTS:
 			for row in FactionData.rows():

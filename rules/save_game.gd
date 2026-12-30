@@ -234,6 +234,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["casters"] = true  # 12-23
 	if state.officers:
 		config["officers"] = true  # 12-22: a rematch keeps hired commanders
+	if state.led_march:
+		config["led_march"] = true  # 12-30: and the led march
 	if not state.pace.is_empty():
 		config["pace"] = state.pace  # 12-22: a rematch plays the same pace (no key: Quick)
 	if state.defense:

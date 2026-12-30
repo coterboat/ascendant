@@ -315,6 +315,7 @@ func config() -> Dictionary:
 		out["casters"] = true  # 12-23
 	if officers_on():
 		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
+		out["led_march"] = true  # 12-30 (Alex): with hired commanders, units march only when led
 	if pace() != PaceData.QUICK and pace_matters():
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if defense_on():
@@ -937,6 +938,7 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
 	if OFFICERS_DEFAULT:
 		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
+		out["led_march"] = true  # 12-30: as the screen gives it
 	if DefenseRules.DEFAULT:
 		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
 	if not UpkeepRules.DEFAULT.is_empty():
@@ -1564,7 +1566,7 @@ func _build() -> void:
 	research_picker.add_theme_font_size_override("font_size", 14)
 	research_picker.add_item("Research: Short")  # the row has no room for more at 1280x720 (tests/test_screens_fit.gd)
 	research_picker.add_item("Research: Deep")
-	research_picker.add_item("Research: Two tracks")
+	research_picker.add_item("Research: Tracks")
 	research_picker.fit_to_longest_item = false  # the row has no room for the longest item at 1280x720; the button is as wide as its pick
 	research_picker.select(2)  # 12-30 (Alex, after his first evening with it): the new trees are the game; Short is the tree before them
 	research_picker.tooltip_text = CodexLink.with_link("Two tracks: 28 steps a faction, four roads and one Oath. Spells come with the roads. The Oath, the Becoming and the Height are paid by deeds, the rest by research.\nDeep: the same trees, with everything paid by research.\nShort: the small tree from before, with its own Magic tab.\nOn a land of more than 18 provinces, the first two cost more in proportion: half again on 27.", "oath_track")

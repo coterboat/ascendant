@@ -106,6 +106,9 @@ static func leader_of(board: GameState, a: Army) -> String:
 		if not a.commander.given_name.is_empty():
 			return "%s · %s" % [OfficerRules.full_name(a.commander), OfficerRules.leads_text(board, a)]  # 12-22 (commanders lane): by name, in a game with hired commanders
 		return a.commander.type.name
+	if board != null and OfficerRules.needs_leader(board, a):
+		var king := RulerRules.ruler_army(board, a.owner)  # 12-30: units nobody leads hold
+		return "nobody leads them" if king == null or king.location != a.location else "%s can lead them" % RulerRules.current_name(board, a.owner)
 	return NO_COMMANDER
 
 
