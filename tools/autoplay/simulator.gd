@@ -74,7 +74,7 @@ const RULER_EVENT_TYPES := ["ruler_died", "mending", "ruler_healed", "ruler_arri
 	"sacrificed"]
 ## Event types a game with paths adds (M4): the research phase's events (M4-1, #66), and the transformations'
 ## on the map (M4-2, #67): Raiding Parties in capture, the transformed event, the Wild Spreads and the heals.
-const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "plundered", "prosperity", "trophies", "deeds"]
+const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "plundered", "den_raid", "prosperity", "trophies", "deeds"]
 ## Event types a game with forts and sieges adds (M3c S-1a, #98): the sieges phase's events, construction, and (S-1b)
 ## the storms and sallies called off in the battles phase.
 const SIEGE_EVENT_TYPES := ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "walls_repaired",
@@ -877,7 +877,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif type == "income" and not fids.is_empty():
 			income[fids[0]] = int(income.get(fids[0], 0)) + int(numbers.get("income", 0))
-		elif type in ["raided", "plundered"] and not fids.is_empty():  # 12-30: and the Clans' plunder; M4-2: Raiding Parties' gold, taken in the capture phase
+		elif type in ["raided", "plundered", "den_raid"] and not fids.is_empty():  # 12-30: and the Clans' plunder; M4-2: Raiding Parties' gold, taken in the capture phase
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif (type == "ritual_cast" or type == "ritual_turned_aside") and not fids.is_empty():  # M5-6: rituals paid in gold
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))

@@ -405,6 +405,10 @@ func describe_order(faction_id: String, order) -> String:
 		return "Recruit %s at %s for %d gold." % [ut.name, TurnResolver._province_name(board, faction.capital if where.is_empty() else where), price]
 	if order is RiteOrder:  # 12-23: the Ascension
 		return "Begin %s: if your ruler still stands there when the turn ends, everyone is told and the count starts." % RiteRules.rite_name(faction_id)
+	if order is RaidOrder:  # 12-30: a den's raid
+		var den := board.find_province(order.from)
+		var target := board.find_province(order.to)
+		return DenRules.raid_text(board, den, target) if den != null and target != null else "Raid a province that is not on the map."
 	if order is DefendOrder:  # 12-22: province defense
 		var dp := board.find_province(order.province)
 		return "Raise the defense of %s by 1 for %d gold (to %d next turn)." % [TurnResolver._province_name(board, order.province),
@@ -628,6 +632,11 @@ func queue_fortify(province_id: String) -> String:
 ## 12-23 (games with the Ascension): queue the order to begin it where your ruler stands. "" when accepted.
 func queue_rite() -> String:
 	return queue_order(RiteOrder.new())
+
+
+## 12-30 (games with dens): queue a raid from the den at `from` on `to`. "" when accepted.
+func queue_raid(from: String, to: String) -> String:
+	return queue_order(RaidOrder.new(from, to))
 
 
 ## 12-22 (games with province defense): queue a Defend order for `province_id`. "" when accepted.

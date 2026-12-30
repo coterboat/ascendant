@@ -841,7 +841,7 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not DeadRules.validate(self, errors):
 		ok = false
-	for msg in DefenseRules.problems(self):  # 12-22: province defense
+	for msg in DefenseRules.problems(self) + DenRules.problems(self):  # 12-22: province defense; 12-30: dens
 		_report(errors, msg)
 		ok = false
 	if not _validate_views(errors):

@@ -391,6 +391,32 @@ static func battle_odds(state: GameState, faction_id: String, army_ids: Array, p
 	return odds
 
 
+## A raid from the den at `from` on `to` (12-30, DenRules): {"ok", "text", "odds"}, odds {} where nobody you can see would fight it. `with` are armies of the same
+## people that march there this turn: they fight beside the raiders, and then take the land and do the eating.
+static func raid(state: GameState, faction_id: String, from: String, to: String, with: Array = [], samples: int = AutoBattleResolver.ODDS_SAMPLES) -> Dictionary:
+	var why := DenRules.check_raid(state, faction_id, from, to)
+	if not why.is_empty():
+		return {"ok": false, "code": why.code, "text": why.reason, "odds": {}}
+	var target := state.find_province(to)
+	var band := DenRules.band(state, state.find_province(from), to)
+	state.armies.append(band)  # for the odds alone, and taken out again
+	var odds := battle_odds(state, faction_id, [band.id] + with, to, samples)
+	state.armies.erase(band)
+	var text := DenRules.raid_text(state, state.find_province(from), target)
+	if not with.is_empty():
+		text = "%s from %s strike %s beside your army, which takes the land if you win. They come home this turn, and the den is empty while they are out." % [
+			DenRules.people(band.units.size()), state.find_province(from).name, target.name]
+	if bool(odds.get("ok", false)):
+		text += " Somebody is there to stop them: %s." % odds_words(odds)
+	elif is_fog_view(state) and FogView.vision_level(state, faction_id, to, {}) == FogRules.VEILED:
+		odds = {}
+		text += " You can't see who is there."
+	else:
+		odds = {}
+		text += " Nobody is there now to stop them."
+	return {"ok": true, "text": text, "odds": odds}
+
+
 ## Newcomer round 3 (t13, t14): "Blackwood: besiege, no battle this turn", and the army inside marched out toward the player and
 ## the two met on the border. The rivals' armies standing in `to_id` that could march the other way, as `army_ids` (`faction_id`'s
 ## one-step marches from `from_id` into `to_id`) march in: every army there you can see (a remembered ghost is not there as far as
@@ -2533,7 +2559,7 @@ static func _danger_text(state: GameState, viewer: String, p: Province, d: Dicti
 			return "Danger: %s could relieve %s this turn, its garrison coming out with them, and fight your besiegers in the open. If you wait, your odds: %s." % [
 				who, p.name, odds]
 	# Newcomer round 7 (t29: this card's "likely loss" read as contradicting the march forecast's "likely win" beside it): the scenario first
-	if DefenseRules.in_play(state) and not state.armies.any(func(a): return a.owner == viewer and a.location == p.id):
+	if DefenseRules.any_levies(state) and not state.armies.any(func(a): return a.owner == viewer and a.location == p.id):
 		# 12-22: only the levy stands there
 		return "Danger, %s %s. %s could attack %s, held only by its %s.%s" % [IF_ATTACKED, odds, RulerRules._cap(who), where,
 			DefenseData.levy_name(viewer), stake]

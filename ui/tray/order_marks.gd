@@ -8,7 +8,7 @@ extends RefCounted
 ##   index     the order's index in orders()
 ##   number    its number: given when the order was, kept for the turn (ticket 01); 0 for a realm order (research, spellbook, mandate)
 ##   class     "march", "recruit", "fortify", "siege" (a storm or a sally), "ritual", "muster" (a split, transfer, merge or swap),
-##             "research", "spellbook" or "mandate"
+##             "research", "spellbook" or "mandate", or "raid" (12-30: a den's raid)
 ##   realm     true for the three that have no number
 ##   icon      the UiIcons name the token wears
 ##   label     the tray token's short words ("Westwatch", "Spearmen", "Merge")
@@ -29,12 +29,12 @@ extends RefCounted
 
 const CLASS_ICON := {
 	"march": "march", "recruit": "recruit", "fortify": "walls", "siege": "siege", "ritual": "magic", "muster": "muster",
-	"research": "research", "spellbook": "codex", "mandate": "ruler",
+	"research": "research", "spellbook": "codex", "mandate": "ruler", "raid": "march",
 }
 ## The plain name of each class, for a token's tooltip title and its card's header.
 const CLASS_NAME := {
 	"march": "March", "recruit": "Recruit", "fortify": "Fortify", "siege": "Storm or sally", "ritual": "Ritual", "muster": "Muster",
-	"research": "Research", "spellbook": "Battle spellbook", "mandate": "Mandate",
+	"research": "Research", "spellbook": "Battle spellbook", "mandate": "Mandate", "raid": "Raid",
 }
 ## What a tooltip ends with: why the numbers move, and what a token without one is.
 const RENUMBER_NOTE := "An order keeps its number all turn: cancel one and the others keep theirs, on the board and here (the tray shows the cancelled number as an empty slot). Right-click a token, or press its cross, to cancel it."
@@ -58,6 +58,8 @@ static func class_of(order) -> String:
 		return "fortify"
 	if order is SiegeOrder:
 		return "siege"
+	if order is RaidOrder:  # 12-30: a den's raid
+		return "raid"
 	if order is CastOrder:
 		return "ritual"
 	if order is MusterOrder:
@@ -228,6 +230,10 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 		m.place = o.province
 		m.label = _pname(st, o.province)
 		m.board = SiegeRules.level_name(mini((p.fort_level if p != null else 0) + 1, FortData.MAX_BUILT))
+	elif o is RaidOrder:  # 12-30: its mark stands where it strikes
+		m.place = o.to
+		m.label = "Raid %s" % _pname(st, o.to)
+		m.board = "Raid"
 	elif o is DefendOrder:  # 12-22
 		m.place = o.province
 		m.label = _pname(st, o.province)

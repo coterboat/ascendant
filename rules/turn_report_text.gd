@@ -226,6 +226,8 @@ static func army_name(state: GameState, army_id: String, owner: String = "", rul
 	var a: Army = state.find_army(army_id) if state != null else null
 	if a != null and a.ruler != null:
 		return a.ruler.type.name
+	if DenRules.is_band(army_id):  # 12-30: "the raiders from Deepwood"
+		return "the raiders from %s" % TurnResolver._province_name(state, army_id.trim_prefix(DenRules.RAID_PREFIX)) if state != null else "the raiders"
 	if DefenseData.is_levy(army_id):  # 12-22: "the Stonegate Watch", a province's levy, named for its province
 		var lp: Province = state.find_province(army_id.trim_prefix(DefenseData.ARMY_PREFIX)) if state != null else null
 		return DefenseRules.levy_title(state, lp, owner) if lp != null else "the levy"
@@ -252,6 +254,8 @@ static func army_number(army_id: String) -> int:
 
 ## The faction id at the front of an army id ("kingdom-12" -> "kingdom"), or "".
 static func faction_of(army_id: String) -> String:
+	if DenRules.is_band(army_id):
+		return LivelihoodRules.RAIDERS  # 12-30: its id names the den it came from
 	if army_id.begins_with(IndependentData.ARMY_PREFIX):
 		return IndependentData.FACTION_ID  # IND-1: a garrison's id names its province, not its faction
 	var dash := army_id.rfind("-")

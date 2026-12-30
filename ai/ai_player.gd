@@ -472,6 +472,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	else:
 		out.append_array(_checked_recruits())
 	_sweep_bands(out)  # 12-23, off since 12-30 (sweep_bands): a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
+	out.append_array(_plan_raids())  # 12-30: every den with somebody to strike goes out
 	out.append_array(_rite.orders(out))  # 12-23: the order to begin the Ascension
 	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
@@ -719,7 +720,7 @@ func _collect_armies() -> void:
 			_foes.append(a)
 	_mine.sort_custom(func(x, y): return x.id < y.id)
 	_foes.sort_custom(func(x, y): return x.id < y.id)
-	if DefenseRules.in_play(_state):
+	if DefenseRules.any_levies(_state):
 		# 12-22 (province defense): a rival province no army stands in is held by its levy, a price on it as a garrison is.
 		# (Where a rival army stands too, Forecast.battle_odds counts the levy beside it.)
 		for p in _state.provinces:
@@ -2875,6 +2876,49 @@ func _plan_defense() -> void:
 	_note("Raising the %s at %s: an enemy army is near and no army of ours holds it." % [DefenseData.levy_name(_fid), " and ".join(names)])
 	if _level == "easy":
 		_recruit_plan = _plan_recruits([])
+
+
+# --- 12-30: dens (DenRules) ------------------------------------------------------------------------
+
+const RAID_SURE := 0.7  # the share of test battles a raid has to win where somebody stands in its way
+
+## Raids for our dens: each goes where there is the most to eat, a rival's land before nobody's, never where a den or an army of ours goes already. Where somebody
+## is seen the raid must be likely to win. A den stays home only when an enemy next door is one its people could beat back.
+func _plan_raids() -> Array:
+	var out := []
+	if not DenRules.on(_state) or not ProsperityRules.eats(_state, _fid):
+		return out
+	var going := {}
+	for den in _state.provinces:
+		if den.owner != _fid or DenRules.count(_state, den) <= 0:
+			continue
+		var near := _foes_next_to(den.id)
+		if not near.is_empty() and _ratio([DefenseRules.levy(_state, den.id)], near, HOLD_BONUS, 1.0) >= SAFE_RATIO:
+			continue
+		var best := ""
+		var best_key := 0.0
+		for p: Province in DenRules.targets(_state, den):
+			if going.has(p.id) or not _armies_ending_at(p.id).is_empty():
+				continue
+			var key: float = float(DenRules.bite(_state, _fid, p).gold) + (10.0 if not p.owner.is_empty() else 0.0) + p.prosperity
+			if key <= best_key:
+				continue
+			var odds: Dictionary = Forecast.raid(_state, _fid, den.id, p.id, [], _raid_samples()).odds
+			if not odds.is_empty() and float(odds.wins) < RAID_SURE * float(odds.samples):
+				continue
+			best = p.id
+			best_key = key
+		if best.is_empty():
+			continue
+		going[best] = true
+		out.append(RaidOrder.new(den.id, best))
+		_note("Raiding %s from the den at %s." % [_province_name(best), den.name])
+	_stats["raids"] = out.size()
+	return out
+
+
+func _raid_samples() -> int:
+	return 6
 
 
 # --- IND-1: Free Holds garrisons (#142) ------------------------------------------------------------

@@ -36,6 +36,7 @@ var grown: int = 0  # 12-23: fighters a restless guardian host has gained since 
 ## 12-30 (ProsperityRules): 0 to the rule's most, and the quiet turns counted toward the next point. -1 in every other game, which saves neither.
 var prosperity: int = -1
 var tilled: int = 0
+var den: int = 0  # 12-30 (DenRules): the Hearthkin who live in this stripped land; saved only when there are any
 var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:
@@ -84,6 +85,8 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 	if prosperity >= 0:
 		d["prosperity"] = prosperity
 		d["tilled"] = tilled
+	if den > 0:
+		d["den"] = den
 	if with_defense:
 		d["defense"] = defense  # 12-22: only a game with province defense carries the keys
 		d["defense_wait"] = defense_wait
@@ -126,6 +129,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	p.grown = Serial.to_int(data.get("grown", 0))
 	p.prosperity = Serial.to_int(data.get("prosperity", -1))
 	p.tilled = maxi(0, Serial.to_int(data.get("tilled", 0)))
+	p.den = Serial.to_int(data.get("den", 0))
 	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))
 	return p

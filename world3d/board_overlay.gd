@@ -677,7 +677,7 @@ func _build_province_plates() -> void:
 		elif chip != null:
 			chip.free() ## a quiet fort's level is its model's, and its walls are the detail's: no chip until it warns
 		## 12-22 (province defense): the levy's level, always shown; a raise the viewer queued shows as "2 > 3"
-		var raised := 1 if ms == st and map.orders != null and map.orders.defend_index(p.id) >= 0 else 0
+		var raised := 1 if ms == st and map.orders != null and maxi(map.orders.defend_index(p.id), map.orders.raid_index(p.id)) >= 0 else 0
 		var levy: DefenseChip = DefenseChip.make(ms, p.id, map.viewing_faction_id, raised, map.request_codex)
 		if levy != null:
 			_marks_row(pl).add_child(levy)
@@ -803,7 +803,7 @@ func set_defense_raised(state: GameState, orders) -> void:
 	for pid in _plates:
 		var chip = _plates[pid].get("defense")
 		if chip != null and is_instance_valid(chip):
-			(chip as DefenseChip).set_raised(state, 1 if orders.defend_index(pid) >= 0 else 0)
+			(chip as DefenseChip).set_raised(state, 1 if maxi(orders.defend_index(pid), orders.raid_index(pid)) >= 0 else 0)
 
 
 func _marks_row(pl: Dictionary) -> HBoxContainer:

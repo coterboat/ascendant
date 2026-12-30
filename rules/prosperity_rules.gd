@@ -14,10 +14,11 @@ class_name ProsperityRules
 ## A faction's own capital is outside all of it. A besieged province neither grows nor is eaten. Points eaten in the income phase are an income line (KEY_FEED),
 ## so forecasts, hovers and the treasury agree; the number moves right after the income is paid (turn_end).
 ##
-##   "prosper:START:REST:YEARS:KNOCK:FLOOR:MEAL:HOLD:SPOILS:P0,P1,...,Pmax"
+##   "prosper:START:REST:YEARS:KNOCK:FLOOR:MEAL:HOLD:SPOILS:P0,P1,...,Pmax", and with dens in the stripped land (DenRules) that rule's numbers after it
 
 const PREFIX := "prosper:"
-const RULES := "prosper:2:3:5:2:1:20:40:35:-3,-2,-1,1,2,3"  # the second numbers: docs/cloud-run-1230-economy.md
+const NO_DENS := "prosper:2:3:5:2:1:20:40:35:-3,-2,-1,1,2,3"  # what a game began with earlier on 12-30, and plays on with
+const RULES := NO_DENS + DenRules.RULES  # the second numbers: docs/cloud-run-1230-economy.md
 const NONE := -1  # Province.prosperity in a game without the rule
 const FIELDS := ["start", "rest", "years", "knock", "floor", "meal", "hold", "spoils"]
 const KEY_BUILD := "prosperity"  # the Crown's income line
@@ -31,12 +32,26 @@ static func on(state: GameState) -> bool:
 
 ## The rule as {field: int} plus "pays" [int] and "most", or {} when it is not a prosperity rule.
 static func read(rules: String) -> Dictionary:
+	if not _read.has(rules):
+		_read[rules] = _parse(rules)
+		(_read[rules] as Dictionary).make_read_only()
+	return _read[rules]
+
+
+static var _read := {}  # rule string -> what it says; asked for every province many times a turn
+
+
+static func _parse(rules: String) -> Dictionary:
 	if not rules.begins_with(PREFIX):
 		return {}
 	var p := rules.trim_prefix(PREFIX).split(":")
-	if p.size() != FIELDS.size() + 1:
+	if p.size() != FIELDS.size() + 1 and p.size() != FIELDS.size() + 1 + DenRules.FIELDS.size():
 		return {}
 	var out := {}
+	if p.size() > FIELDS.size() + 1:
+		out["dens"] = DenRules.read(Array(p.slice(FIELDS.size() + 1)))
+		if out.dens.is_empty():
+			return {}
 	for i in FIELDS.size():
 		if not p[i].is_valid_int() or int(p[i]) < (1 if FIELDS[i] == "years" else 0):
 			return {}
@@ -59,6 +74,11 @@ static func _r(state: GameState) -> Dictionary:
 
 static func most(state: GameState) -> int:
 	return int(_r(state).most)
+
+
+## The gold one point eaten is worth to a horde.
+static func point_gold(state: GameState) -> int:
+	return int(_r(state).meal)
 
 
 ## Gives every province that has none its first number: a capital the most, any other land `start`.
@@ -290,4 +310,5 @@ static func rule_text(rules: String) -> String:
 	return ("Every province has a prosperity from 0 to %d. Land starts at %d and grows a point every %d turns nobody takes it, up to %d. " % [r.most, r.start, r.years, r.rest]
 		+ "The Aurel Crown builds: its land grows on to %d, and each province away from its capital pays %s gold a turn at prosperity 0 to %d. " % [r.most, ", ".join(pays), r.most]
 		+ "The Thornmane Clans eat: a province they take loses %s at once and one more each turn they hold it, down to %d, and every point is %d gold. " % [points(int(r.knock)), r.floor, r.meal]
-		+ "Held land pays them only %d%% of its base income, and every battle they win pays %d%% of what the beaten cost to hire." % [r.hold, r.spoils])
+		+ "Held land pays them only %d%% of its base income, and every battle they win pays %d%% of what the beaten cost to hire." % [r.hold, r.spoils]
+		+ DenRules.rule_text(r.get("dens", {}), int(r.meal)))

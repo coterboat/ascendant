@@ -47,7 +47,7 @@ func _samples(s: GameState) -> Array:
 			"sally_called_off", "sally_found_nothing", "a_future_event",
 			"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded"]:  # ARM-1 musters: the owner's alone
 		with.call(t, ["fangridge"], [CLANS], ["beasts-1"], {})
-	for t in ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "construction_razed"]:
+	for t in ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "construction_razed", "den_raid"]:
 		with.call(t, ["blackwood"], [CLANS], ["beasts-1"], {})  # the Crown is not in it here
 	with.call("game_over", ["crownkeep"], [CLANS], [], {"winner": CLANS})
 	# M5-6, the rituals: a Bastion fort is public; a global ritual is heralded, any other cast is the caster's; a curse's

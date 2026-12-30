@@ -115,7 +115,7 @@ func test_the_placed_orders_are_numbered_and_the_realm_orders_are_not() -> void:
 	assert_eq(OrdersController.realm_in(list), [0, 2, 4], "and the realm orders")
 	assert_eq(OrderMarks.class_of(placed[3]), "siege", "a storm and a sally are the siege class")
 	assert_eq(OrderMarks.class_of(placed[4]), "siege")
-	assert_eq(OrderMarks.CLASS_ICON.keys().size(), 9, "nine classes, each with its icon")
+	assert_eq(OrderMarks.CLASS_ICON.keys().size(), 10, "ten classes, each with its icon")
 	for cls in OrderMarks.CLASS_ICON:
 		assert_true(UiIcons.NAMES.has(OrderMarks.CLASS_ICON[cls]), "%s's icon %s exists in UiIcons" % [cls, OrderMarks.CLASS_ICON[cls]])
 	assert_eq(OrderMarks.CLASS_ICON["muster"], "muster", "a muster has its own icon")

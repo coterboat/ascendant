@@ -252,6 +252,7 @@ func _add_facts(p: Province) -> void:
 		var ripe := add_text(ProsperityRules.card_text(state, p), TooltipText.plain(ProsperityRules.card_text(state, p), ProsperityRules.card_tip(state, p)), MapLens.PROSPERITY)
 		ripe.name = "ProsperityLabel"
 		link(ripe, LivelihoodRules.CODEX)
+	_add_den_row(p)  # 12-30: who lives in stripped land, and where they can raid
 	var capital_text := "No"
 	var capital_tip := TooltipText.codex_text("capital")
 	if p.is_capital:
@@ -332,6 +333,45 @@ func _add_rite_button(p: Province) -> void:
 	rite_button.disabled = not why.is_empty()
 	rite_button.pressed.connect(func(): map.toggle_rite())
 	actions.add_child(rite_button)
+
+
+## 12-30 (dens, DenRules): on stripped land of the Clans, "Den: 3 of 4 Hearthkin, 4 next turn"; and on your own, a button for each province next to it they
+## could raid, with what they would eat there. One click sends them, another click on the same one (or the tray) takes it back.
+func _add_den_row(p: Province) -> void:
+	if not DenRules.is_den(state, p):
+		return
+	var line := add_text(DenRules.card_text(state, p), TooltipText.plain("The den", DenRules.card_tip(state, p)), UiPalette.TEXT_PRIMARY)
+	line.name = "DenLabel"
+	link_key(line, DenRules.CODEX)
+	if p.owner != viewing_faction_id or orders == null:
+		return
+	var at := orders.raid_index(p.id)
+	var row := HFlowContainer.new()
+	row.name = "RaidRow"
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
+	for t: Province in DenRules.targets(state, p):
+		var ordered: bool = at >= 0 and orders.orders()[at].to == t.id
+		var plan := orders.raid_forecast(p.id, t.id)
+		var b := Button.new()
+		b.name = "Raid_%s" % t.id
+		b.toggle_mode = true
+		b.button_pressed = ordered
+		b.text = "%s %s +%d" % ["Raiding" if ordered else "Raid", t.name, int(DenRules.bite(state, p.owner, t).gold)]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", UiPalette.TYPE_BODY)
+		if ordered:
+			b.add_theme_color_override("font_pressed_color", UiPalette.GILT)
+		b.tooltip_text = TooltipText.plain("Raid %s" % t.name, "%s%s" % ["Ordered: click to take it back. " if ordered else "", plan.text])
+		link_key(b, DenRules.CODEX)
+		var from := p.id
+		var to: String = t.id
+		b.pressed.connect(func(): map.toggle_raid(from, to))
+		row.add_child(b)
+	if row.get_child_count() > 0:
+		add_child(row)
+	else:
+		row.free()
 
 
 ## 12-22 (province defense, DefenseRules): one row on an owned province's card. The line "Defense: Watch 2 of 4 · 3 next turn" (the

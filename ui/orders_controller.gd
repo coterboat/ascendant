@@ -1175,6 +1175,8 @@ func order_text(index: int) -> String:
 		return RiteRules.preview_text(state, faction_id)
 	if o is DefendOrder:  # 12-22
 		return defend_text(index)
+	if o is RaidOrder:  # 12-30
+		return String(raid_forecast(o.from, o.to).text)
 	if o is SiegeOrder:  # M3c
 		return siege_order_text(o)
 	if o is ResearchOrder:  # M4-4: the research target, with its forecast (only its own player sees it)
@@ -1261,6 +1263,11 @@ func order_breakdown(index: int) -> Dictionary:
 		return _bd("Begin %s" % RiteRules.rite_name(faction_id), RiteRules.preview_text(state, faction_id), [], "Turns it takes", RiteRules.turns_needed(state))
 	if o is DefendOrder:  # 12-22
 		return defend_breakdown(index)
+	if o is RaidOrder:  # 12-30
+		var b := _bd("Raid on %s" % _province_name(o.to), String(raid_forecast(o.from, o.to).text), [], "Gold if they win",
+			0 if not _marching_to(o.to).is_empty() else int(DenRules.bite(state, faction_id, state.find_province(o.to)).gold))
+		b["codex"] = DenRules.CODEX
+		return b
 	if o is SiegeOrder:  # M3c
 		return siege_order_breakdown(o)
 	if o is SpellbookOrder:  # M5-5: one line per spell switched on, in order
@@ -1307,6 +1314,8 @@ func order_codex_kind(index: int) -> String:
 		return RiteRules.CODEX
 	if o is DefendOrder:  # 12-22
 		return "province_defense"
+	if o is RaidOrder:  # 12-30
+		return DenRules.CODEX
 	if o is SiegeOrder:  # M3c
 		return "storm_order" if o.is_storm() else "sally_order"
 	if o is MoveOrder:
@@ -1598,6 +1607,29 @@ func queue_fortify(province_id: String) -> String:
 ## 12-22 (province defense): queues a Defend order for `province_id`. "" or the rules' reason.
 func queue_defend(province_id: String) -> String:
 	return _queue(DefendOrder.new(province_id))
+
+
+## 12-30 (dens): queues a raid from the den at `from` on `to`. "" or the rules' reason.
+func queue_raid(from: String, to: String) -> String:
+	return _queue(RaidOrder.new(from, to))
+
+
+## The index of the queued raid from the den at `from`, or -1.
+func raid_index(from: String) -> int:
+	var list := orders()
+	for i in list.size():
+		if list[i] is RaidOrder and list[i].from == from:
+			return i
+	return -1
+
+
+## What a raid from the den at `from` on `to` would do, with your armies already ordered there (Forecast.raid).
+func raid_forecast(from: String, to: String) -> Dictionary:
+	return Forecast.raid(view_state(), faction_id, from, to, _marching_to(to))
+
+
+func _marching_to(to: String) -> Array:
+	return orders().filter(func(o): return o is MoveOrder and o.to == to).map(func(o): return o.army_id)
 
 
 ## 12-23 (the Ascension): queues the order to begin it. "" or the rules' reason.

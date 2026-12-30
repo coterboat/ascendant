@@ -1791,9 +1791,9 @@ static func province_rule_sentence(state: GameState, faction_id: String, own: bo
 		WILD_SPREADS:
 			var n := wild_spread_count(state, faction_id)
 			return "Each turn %s next to %s forests turns to forest for good (the Wild Spreads)." % [
-				"one province %s own" % you if n == 1 else "%d provinces %s own" % [n, you], their.to_lower()]
+				"one province %s own" % you if n == 1 else "%d provinces %s own" % [n, you], their.to_lower()] + DenRules.path_text(state, faction_id, own)
 		DREAD_LANDS:
-			return "Invaders have %d less morale in province battles on %s land (Dread Lands), not on top of a ruler's Dread." % [int(rule.value), their.to_lower()]
+			return "Invaders have %d less morale in province battles on %s land (Dread Lands), not on top of a ruler's Dread." % [int(rule.value), their.to_lower()] + DenRules.path_text(state, faction_id, own)
 	return ""
 
 

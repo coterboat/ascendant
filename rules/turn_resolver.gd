@@ -159,7 +159,8 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var siege_orders := {"storms": {}, "sallies": {}}  # M3c: the storms and sallies that passed their checks
 	var casts := {}  # M5-6: faction id -> its cast orders that passed their checks, in the order given
 	var rite_calls := []  # 12-23: the factions whose order to begin the Ascension passed
-	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted, rite_calls)
+	var raids := []  # 12-30 (DenRules): the raids that passed their checks, {"faction", "from", "to"}
+	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted, rite_calls, raids)
 	_rituals_phase(s, casts, events)  # M5-6: games with magic only, before anyone moves
 
 	var moved := {}  # army ids that left their province this turn (they are not holding)
@@ -171,8 +172,12 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var led := OfficerRules.roll(s)  # 12-22: who leads what as the battles begin ({} without hired commanders)
 	for clash in clashes:
 		_border_battle(s, resolver, rng, clash, events)
+	var bands := DenRules.leave(s, raids)  # 12-30: out with the marches, so whoever arrived at a den finds it empty
+	for band in bands:
+		moved[band.army] = true
 	RiteRules.march_battles(s, resolver, rng, battle_sites, events)  # 12-23: the Free Holds reach an ascending ruler before any rival does
 	_province_battles(s, resolver, rng, moved, battle_sites, events, siege_orders)
+	_raids_home(s, resolver, rng, bands, battle_sites, events)  # 12-30: they eat, go home, and fight whoever stands in their den
 	OfficerRules.fallen(s, led, events)  # 12-22: the named commanders the battles took
 	_sieges_phase(s, battle_sites, events)  # M3c: games with sieges only
 	_capture(s, battle_sites, events, state)
@@ -191,6 +196,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	EliminationRules.step(s, events)  # three-seat games only, last: a faction whose capital another holds now is out
 	LandWin.step(s, events)  # games with the land win only: who holds two thirds of the land, for how long
 	RiteRules.step(s, rite_calls, events)  # 12-23: games with the Ascension only
+	DenRules.grow_step(s)  # 12-30: one more moves into every quiet den
 	DefenseRules.grow_step(s, battle_sites)  # 12-22: games with province defense only: the levies of quiet provinces grow
 
 	s.current_turn += 1
@@ -869,7 +875,7 @@ static func _muster_events(s: GameState, fid: String, info: Dictionary, events: 
 ## and the ones that pass are recorded in `siege_orders` ({"storms": {province id: {faction id: true}},
 ## "sallies": {army id: {"faction", "with"}}}) for the battles phase.
 static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: Array, recruits: Dictionary, events: Array,
-		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}, rite_calls: Array = []) -> void:
+		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}, rite_calls: Array = [], raids: Array = []) -> void:
 	var known := _faction_ids(s)
 	var unknown: Array = []
 	for key in orders_by_faction.keys():
@@ -945,6 +951,15 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					continue
 				defend_given[order.province] = int(defend_given.get(order.province, 0)) + 1
 				recruits[fid].append(order)
+			elif order is RaidOrder:
+				var sent := {}  # 12-30: the dens already raiding
+				for r in raids:
+					sent[r.from] = true
+				var check := DenRules.check_raid(s, fid, order.from, order.to, sent)
+				if not check.is_empty():
+					events.append(_rejected_event(s, fid, order, check, "orders"))
+				else:
+					raids.append({"faction": fid, "from": order.from, "to": order.to})
 			elif order is RiteOrder:
 				var check := RiteRules.check_begin(s, fid)  # 12-23
 				if not check.is_empty():
@@ -1123,6 +1138,56 @@ static func _levy_battle(s: GameState, resolver: BattleResolver, rng: SeededRNG,
 				events[i].text = "%s %s" % [String(events[i].text), String(block.text)]
 				break
 	DefenseRules._alone_now = false
+
+
+## The raiding bands' way home (12-30, DenRules), after the battles where they went: each one leaves the board, the land it won is eaten once however many
+## struck it, and it goes back to its den. Another people's army standing in the den by now is fought for it, holding the ground; that army falls or the raiders
+## do, before anybody captures anything. Event, for the raiders and whoever's land it was:
+##   den_raid  battles  one raid from leaving to coming home; cause "ate", "joined" (their own army took the land with them), "nothing", "beaten". Codex "dens".
+static func _raids_home(s: GameState, resolver: BattleResolver, rng: SeededRNG, bands: Array, battle_sites: Dictionary, events: Array) -> void:
+	var eaten := {}
+	for r in bands:
+		var army := s.find_army(r.army)
+		var target := s.find_province(r.to)
+		var den := s.find_province(r.from)
+		var row: Dictionary = r.merged({"left": 0, "back": 0, "points": 0, "gold": 0, "ate_from": 0, "ate_to": 0, "taken": false, "squatter": ""})
+		var victim := target.owner
+		var cause := "beaten"
+		if army != null:
+			row.left = army.units.size()
+			row.taken = s.armies.any(func(a): return a.owner == r.faction and a.location == r.to and not DenRules.is_band(a.id))
+			cause = "joined" if row.taken else "nothing"
+			if not row.taken and not eaten.has(r.to):
+				eaten[r.to] = true
+				var b := DenRules.bite(s, r.faction, target)
+				if int(b.points) > 0:
+					cause = "ate"
+					target.prosperity = int(b.to)
+					target.tilled = 0
+					var f := s.find_faction(r.faction)
+					row["gold_before"] = f.gold
+					f.gold += int(b.gold)
+					row["gold_after"] = f.gold
+					row.merge({"points": b.points, "gold": b.gold, "ate_from": b.from, "ate_to": b.to}, true)
+			army.location = den.id
+			var there := _sorted_armies(s).filter(func(a): return a.location == den.id and a.owner != r.faction)
+			if not there.is_empty():
+				row.squatter = there[0].owner
+				var sides := {r.faction: [army]}
+				for a in there:
+					if not sides.has(a.owner):
+						sides[a.owner] = []
+					sides[a.owner].append(a)
+				_fight(s, resolver, rng, "province", [den.id], sides, String(row.squatter), events)
+				battle_sites[den.id] = true
+			army = s.find_army(r.army)
+			if army != null:
+				row.back = army.units.size()
+				den.den = army.units.size()
+				s.armies.erase(army)
+		row.erase("army")
+		events.append(_event("den_raid", "battles", [r.to, r.from], [r.faction] if victim.is_empty() else [r.faction, victim], [], cause, row,
+			DenRules.report_text(s, row), DenRules.CODEX))
 
 
 ## The battles at a fort in a game with sieges (M3c, §3.9): SiegeRules.next_battle, asked again after each battle
@@ -2452,6 +2517,11 @@ static func _rejected_event(s: GameState, fid: String, order, check: Dictionary,
 		desc = "begin the Ascension"  # 12-23
 		order_dict = order.to_dict()
 		codex = RiteRules.CODEX
+	elif order is RaidOrder:
+		desc = "raid %s from the den at %s" % [_province_name(s, order.to), _province_name(s, order.from)]  # 12-30
+		provinces = [order.to, order.from].filter(func(id): return s.find_province(id) != null)
+		order_dict = order.to_dict()
+		codex = DenRules.CODEX
 	elif order is DefendOrder:
 		desc = "raise the defense of %s" % _province_name(s, order.province)  # 12-22
 		provinces = [order.province] if s.find_province(order.province) != null else []

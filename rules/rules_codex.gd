@@ -710,6 +710,14 @@ const ENTRIES := {
 			+ "A province's card and its income hover say how it stands and when the next step comes; the Income lens (key 2) shows every province at once. A province never earns less than nothing.\n"
 			+ "The computer plays to it: its Clans always fight aggressively in such a game. A third people earns as it always does.",
 	},
+	# 12-30: rules/den_rules.gd
+	"dens": {
+		"title": "Dens and raids",
+		"text": "The Thornmane Clans live where they have eaten the land bare.{den_rule}\n"
+			+ "The den's own number stands on the map beside the province's name, for everyone to see, and its card lists every province it could raid and what is there to eat. The Hearthkin of a den never join an army, and they are not counted as one.\n"
+			+ "A raid leaves with the marches. If an army of the Clans arrives at the same province, the raiders fight beside it, and the capture takes the land's prosperity in the raid's place. Several dens can strike one province together: it is eaten once a turn.\n"
+			+ "Against them: walls (a fort of any size keeps raiders out), an army standing where they mean to strike, or an army that walks into the den while they are away.",
+	},
 	"upkeep": {
 		"title": "Upkeep",
 		"text": "Big armies cost gold every turn. {upkeep_rule} A soldier's worth is what its type costs to recruit, so a few knights weigh as much as many spearmen."
@@ -1897,6 +1905,12 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 		if shown_upkeep.is_empty():
 			return "Armies cost nothing to keep in this game. Upkeep is a rule on trial: with \"Upkeep: on\" picked on the New game screen, big armies cost gold every turn."
 		t = t.replace("{upkeep_rule}", UpkeepRules.rule_text(shown_upkeep))
+	if id == "dens":
+		var dens: Dictionary = ProsperityRules.read(shown_livelihoods).get("dens", {})
+		if dens.is_empty() and not shown_livelihoods.is_empty():
+			return "Nobody lives in dens in this game: it was begun before they were a rule."
+		var r := ProsperityRules.read(ProsperityRules.RULES if dens.is_empty() else shown_livelihoods)
+		t = t.replace("{den_rule}", DenRules.rule_text(r.dens, int(r.meal)))
 	if id == "livelihoods":  # 12-30: this game's numbers, or the trial's where the game has none
 		t = t.replace("{livelihood_rule}", LivelihoodRules.rule_text(LivelihoodRules.TRIAL if shown_livelihoods.is_empty() else shown_livelihoods))
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are

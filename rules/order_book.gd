@@ -141,7 +141,7 @@ func clear() -> void:
 ## Whether `order` is a placed order: it has a place on the board and a number (a march, recruit, fortify, storm or sally, ritual,
 ## muster). The realm orders (research, spellbook, mandate: one a turn, no place) have none.
 static func is_placed(order) -> bool:
-	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is DefendOrder or order is SiegeOrder \
+	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is DefendOrder or order is RaidOrder or order is SiegeOrder \
 		or order is CastOrder or order is MusterOrder
 
 
@@ -236,6 +236,12 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		return MagicRules.check_cast(board, faction_id, order, existing)  # M5-5
 	if order is SpellbookOrder:
 		return MagicRules.check_spellbook(board, faction_id, order)  # M5-5: one per turn, but a new one replaces it
+	if order is RaidOrder:  # 12-30
+		var sent := {}
+		for o in existing:
+			if o is RaidOrder:
+				sent[o.from] = true
+		return DenRules.check_raid(board, faction_id, order.from, order.to, sent)
 	if order is RiteOrder:  # 12-23
 		if existing.any(func(o): return o is RiteOrder):
 			return {"code": "second_rite", "reason": "You have already given the order to begin it this turn."}
@@ -415,6 +421,8 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 		return "Fortify %s" % TurnResolver._province_name(state, order.province)
 	if order is RiteOrder:  # 12-23
 		return "Begin %s" % RiteRules.rite_name(faction_id)
+	if order is RaidOrder:  # 12-30
+		return "Raid on %s from %s" % [TurnResolver._province_name(state, order.to), TurnResolver._province_name(state, order.from)]
 	if order is DefendOrder:  # 12-22
 		return "Raise defense at %s" % TurnResolver._province_name(state, order.province)
 	if order is SiegeOrder:  # M3c
@@ -503,6 +511,8 @@ static func order_from_dict(data: Dictionary, errors = null):
 			return research
 		"fortify":  # M3c
 			return FortifyOrder.new(str(data.get("province", "")))
+		"raid":  # 12-30: a den's raid
+			return RaidOrder.new(str(data.get("from", "")), str(data.get("to", "")))
 		"defend":  # 12-22: province defense
 			return DefendOrder.new(str(data.get("province", "")))
 		"rite":  # 12-23: the Ascension

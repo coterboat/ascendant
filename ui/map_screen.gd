@@ -1390,6 +1390,23 @@ func toggle_rite() -> String:
 	return reason
 
 
+## 12-30 (dens): sends the den at `from` to raid `to`, or takes it back when that is what it is doing already. "" or the reason.
+func toggle_raid(from: String, to: String) -> String:
+	var at := orders.raid_index(from)
+	if at >= 0:
+		var same: bool = orders.orders()[at].to == to
+		cancel_order(at)
+		if same:
+			return ""
+	var before := _orders_about()
+	var reason := orders.queue_raid(from, to)
+	status_text = String(orders.raid_forecast(from, to).text) if reason.is_empty() else reason
+	_status_about(before, [about_province(from), about_province(to)])
+	_order_sound(reason, "march")
+	_orders_changed()
+	return reason
+
+
 func queue_defend(province_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_defend(province_id)
@@ -1632,12 +1649,12 @@ func _update_map_marks() -> void:
 
 ## 12-22 (province defense): the shield on each of the viewer's provinces follows a queued raise ("2 > 3"), on both boards.
 func _update_defense_chips() -> void:
-	if state == null or orders == null or not DefenseRules.in_play(state):
+	if state == null or orders == null or not DefenseRules.any_levies(state):
 		return
 	for id in regions:
 		var chip: DefenseChip = regions[id].defense_chip
 		if chip != null and is_instance_valid(chip):
-			chip.set_raised(state, 1 if orders.defend_index(id) >= 0 else 0)
+			chip.set_raised(state, 1 if maxi(orders.defend_index(id), orders.raid_index(id)) >= 0 else 0)
 	if board != null and board.overlay != null and board.overlay.has_method("set_defense_raised"):
 		board.overlay.set_defense_raised(state, orders)
 

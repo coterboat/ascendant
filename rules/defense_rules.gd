@@ -34,6 +34,12 @@ static func in_play(state: GameState) -> bool:
 	return state != null and state.defense
 
 
+## Whether any province can be held by fighters who never leave it: by this rule, or because the Clans live in dens (12-30, DenRules). A den's
+## people fight through levy() like any levy, in a game with province defense or without.
+static func any_levies(state: GameState) -> bool:
+	return in_play(state) or DenRules.on(state)
+
+
 ## Design B (12-22, off; the director's ask after the bench: a levy that buys the defender time). In a game with it:
 ##   - an army that beats a province's levy does not take the province that turn. The province is contested: it changes hands at
 ##     the end of the NEXT turn if an army of that faction still stands there alone (TurnResolver._capture). The owner keeps it,
@@ -133,7 +139,8 @@ static func type_by_id(type_id: String) -> UnitType:
 static func levy(state: GameState, province_id: String) -> Army:
 	var p: Province = state.find_province(province_id) if state != null else null
 	var n := level(state, p)
-	if n <= 0:
+	var living := DenRules.count(state, p)
+	if n + living <= 0:
 		return null
 	var army := Army.new()
 	army.id = DefenseData.ARMY_PREFIX + province_id
@@ -142,6 +149,8 @@ static func levy(state: GameState, province_id: String) -> Army:
 	var ut := unit_type(p.owner, strong(state))
 	for i in n:
 		army.units.append(Unit.new(ut, p.owner))
+	for i in living:
+		army.units.append(Unit.new(DenRules.fighter(state, p.owner, false), p.owner))
 	return army
 
 
@@ -169,6 +178,8 @@ static func levy_against(state: GameState, province_id: String, attacker: String
 static func levy_title(state: GameState, p: Province, owner: String = "") -> String:
 	if p == null:
 		return "the levy"
+	if p.den > 0 and not in_play(state):
+		return DenRules.title(p)
 	return "the %s %s" % [p.name, DefenseData.levy_name(owner if not owner.is_empty() else p.owner)]
 
 
@@ -200,15 +211,20 @@ static func check_raise(state: GameState, faction_id: String, province_id: Strin
 ## owner lost) and returns the block for the battle event: {"faction", "name", "before", "after", "text"}.
 static func after_battle(state: GameState, p: Province, owner: String, levy_army: Army, before: int, winner: String) -> Dictionary:
 	var left := levy_army.units.size() if winner == owner else 0
-	p.defense = mini(p.defense, left) if p.defense >= 0 else left
-	p.defense_wait = 0
 	var title := RulerRules._cap(levy_title(state, p, owner))
 	var fell := before - left
+	var den := p.den  # 12-30: the levy proper falls first
+	p.den = mini(p.den, left)
+	if in_play(state):
+		p.defense = mini(p.defense, left - p.den) if p.defense >= 0 else left - p.den
+		p.defense_wait = 0
 	var text: String
 	if left <= 0:
 		text = "%s fought too (%d) and was wiped out." % [title, before]
 	elif fell <= 0:
 		text = "%s fought too (%d) and lost nobody." % [title, before]
+	elif den > 0 and not in_play(state):
+		text = "%s fought too (%d): %d fell, so %d are left." % [title, before, fell, left]
 	else:
 		text = "%s fought too (%d): %d fell, so its defense is %d." % [title, before, fell, left]
 	return {"faction": owner, "name": DefenseData.levy_name(owner), "before": before, "after": left, "text": text, "alone": _alone_now}
@@ -216,6 +232,8 @@ static func after_battle(state: GameState, p: Province, owner: String, levy_army
 
 ## A province changed hands (or lost its owner): the levy is gone and the wait starts again.
 static func on_owner_change(state: GameState, p: Province) -> void:
+	if p != null:
+		p.den = 0
 	if in_play(state) and p != null:
 		p.defense = DeepResearch.levy_capture_start(state, p.owner) if not p.owner.is_empty() else 0  # 12-22: March Law; else 0
 		p.defense_wait = 0
@@ -324,6 +342,8 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 	var n := army.units.size()
 	if is_unknown(state, p):
 		return "%s defends it: you can't see how many, probably %d." % [RulerRules._cap(levy_title(state, p)), n]
+	if p.den > 0 and not in_play(state):
+		return "%s (%s) defends it, unless they are out raiding this turn." % [RulerRules._cap(levy_title(state, p)), DenRules.people(n)]
 	return "%s (%d %s) defends it." % [RulerRules._cap(levy_title(state, p)), n, "levy" if n == 1 else "levies"]
 
 
