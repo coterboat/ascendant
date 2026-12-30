@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## The computer and the land win (AILand, LandWin; docs/cloud-run-1222-landwin.md): it breaks a rival's hold on the last turn, with
 ## the capital's garrison only when nothing else will do and with nothing calling the march off; it marches on a rival that is
-## close; near the share itself it goes for land, and holding it, it stands on what it needs. In a game without the rule nothing
+## close; near the share itself it goes for land, finishes the win when it is within reach, and holding it, it stands on what it needs. In a game without the rule nothing
 ## of it runs.
 
 const F := preload("res://tests/siege_fixtures.gd")
@@ -12,11 +12,13 @@ const NOON := "noonfork"
 
 
 static var _shipped := AIPlayer.land_play  # what the game ships with, read once; _state() turns this play on for the test
+static var _closes := AIPlayer.closes_land
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		AIPlayer.land_play = _shipped
+		AIPlayer.closes_land = _closes
 
 
 ## A bare board of three on Noonfork: no armies, each faction on its capital only, no gold.
@@ -138,6 +140,79 @@ func test_near_the_share_it_walks_to_land_instead_of_massing() -> void:
 	ai._begin(s, CROWN, SeededRNG.new(1), "normal")
 	assert_false(ai._race.racing, "7: not yet")
 	assert_eq(ai._race.land_step("highgate", ai._mine, {}), "")
+
+
+## 12-30: the Crown one short of 12, with a small army on Midfold and an open province next door to it. The test puts the Clans host
+## it cannot stand up to beside it.
+func _one_short() -> GameState:
+	var s := _state()
+	_own(s, CROWN, ["larkhill", "goldmead", "highgate", "oakenshaw", "hollowcross", "gloamwood", "midfold", "ashgate", "paleford", "ravenhold"])
+	assert_eq(LandWin.need(s) - LandWin.land(s, CROWN), 1)
+	_army(s, "kingdom-1", CROWN, "midfold", "spearmen", 2)
+	_army(s, "beasts-1", CLANS, "grimtor", "tuskers", 1)
+	return s
+
+
+func test_the_share_within_reach_is_taken_before_pulling_back() -> void:
+	var s := _one_short()
+	var open: Array = s.find_province("midfold").neighbors.filter(func(n): return s.find_province(n).owner != CROWN)
+	assert_false(open.is_empty(), "an open province next door")
+	for n in s.find_province("midfold").neighbors:
+		if s.find_province(n).owner == CROWN:
+			_army(s, "beasts-2", CLANS, n, "tuskers", 8)  # a host next door it can't stand up to
+			break
+	AIPlayer.closes_land = true
+	var p := _plan(s, CROWN)
+	assert_true(open.has(p.to.get("kingdom-1", "")), "it takes the last one: %s" % [p])
+	assert_true(String(p.notes[0]).begins_with("Finishing the win by land"), str(p.notes))
+
+
+func test_it_finishes_only_what_it_can_finish() -> void:
+	AIPlayer.closes_land = true
+	var s := _one_short()
+	s.find_province("larkhill").owner = ""
+	s.find_province("goldmead").owner = ""
+	assert_eq(LandWin.need(s) - LandWin.land(s, CROWN), 3)
+	var p := _plan(s, CROWN)
+	assert_false(p.notes.any(func(n): return String(n).begins_with("Finishing the win")), "one army, three short: %s" % [p.notes])
+	s = _one_short()
+	s.land_held = {CROWN: 1}
+	_own(s, CROWN, ["threeways"])
+	p = _plan(s, CROWN)
+	assert_false(p.notes.any(func(n): return String(n).begins_with("Finishing the win")), "counting already: hold_claim's business: %s" % [p.notes])
+	AIPlayer.closes_land = false
+	p = _plan(_one_short(), CROWN)
+	assert_false(p.notes.any(func(n): return String(n).begins_with("Finishing the win")), "the switch: %s" % [p.notes])
+
+
+## Two armies and two open provinces, one of which only the first army reaches: each army gets its own.
+func test_each_army_takes_a_province_of_its_own() -> void:
+	var s := _state()
+	var ai := AIPlayer.new()
+	_own(s, CROWN, ["highgate"])
+	_army(s, "kingdom-1", CROWN, "highgate", "spearmen", 4)
+	_army(s, "kingdom-2", CROWN, "highgate", "spearmen", 4)
+	ai._begin(s, CROWN, SeededRNG.new(1), "normal")
+	var pairs := ai._race._pair_off(ai._mine, {}, {})
+	assert_eq(pairs.size(), 2, str(pairs.keys()))
+	assert_true(pairs.values()[0].army != pairs.values()[1].army)
+	assert_true(ai._race._pair_off(ai._mine, {"kingdom-1": "crownkeep", "kingdom-2": "crownkeep"}, pairs).keys().all(func(pid): return s.find_province("crownkeep").neighbors.has(pid)), "next turn's are next to where they will stand")
+
+
+## The capital comes first: a garrison under threat is not sent off to finish the count.
+func test_a_threatened_capital_keeps_its_garrison() -> void:
+	AIPlayer.closes_land = true
+	var s := _one_short()
+	s.armies.clear()
+	var home := s.find_province("crownkeep")
+	for n in home.neighbors:
+		s.find_province(n).owner = CROWN
+	var near: String = home.neighbors[0]
+	s.find_province(near).owner = ""
+	_army(s, "kingdom-1", CROWN, "crownkeep", "spearmen", 6)
+	_army(s, "beasts-1", CLANS, home.neighbors[1], "tuskers", 5)
+	var p := _plan(s, CROWN)
+	assert_false(p.to.has("kingdom-1") and p.to["kingdom-1"] == near, "it stays: %s" % [p])
 
 
 func test_holding_the_share_it_stands_on_what_it_needs() -> void:

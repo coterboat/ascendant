@@ -372,6 +372,9 @@ var _hunt := {}  # the enemy army a stand-off hunts (_choose_hunt): {"pid", "rat
 ## rival's count with every army it takes (the capital's garrison last) and stands on the land its own count needs. "": the play from
 ## 12-21 (_read_land, _land_bonus, _land_step). The bench sets it (ASCENDANT_LANDPLAY=off|hold) to play both.
 static var land_play := "hold"
+## Whether the computer finishes a win by land that is within reach (AILand.close_out), before any army asks about pulling back.
+## ASCENDANT_CLOSE=0 or 1 sets it for a bench.
+static var closes_land := true
 var _race := AILand.new()  # "hold": ai/ai_land.gd; nothing of it runs otherwise
 var _rite := AIRite.new()  # 12-23: the Ascension (ai/ai_rite.gd); nothing of it runs in a game with another ending
 var _land: Dictionary = {}  # the land win as this plan reads it (_read_land), {} in every game without it
@@ -431,6 +434,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_strike_capitals()
 	_race.march_on()  # the capital's defence may have held an army that breaks the count
 	_rite.march_on()
+	_race.close_out()  # 12-30: the share is within reach this turn or next: take it
 	_attack_armies()
 	if _state.sieges:
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army

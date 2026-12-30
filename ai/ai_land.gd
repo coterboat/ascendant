@@ -14,6 +14,8 @@ extends RefCounted
 ## Playing for it:
 ##   * racing        from RACE_FROM provinces short of the share, every province is worth more, the main army may turn aside for one,
 ##                   and an army with nothing to take next door walks to the nearest one it can take (land_step) before it masses.
+##   * close_out     when the provinces our free armies can walk into this turn, or this turn and next, make up the share, they go: before
+##                   any of them asks whether to pull back, rest or mass. The capital's defence and its cover still come first.
 ##   * hold_claim    holding the share, our free armies stand on the threatened provinces we need before they go anywhere else.
 
 ## How far short of the share a computer starts taking land for its own sake (8 of 18 on Noonfork).
@@ -33,6 +35,10 @@ const FAINT := 0.1
 ## hold_claim: an army stands on a threatened province when it is at least this strong against what can reach it there.
 const STAND_RATIO := 0.8
 const STEP_REACH := 3
+## close_out: this turn's captures must be expected to come within this much of the share when they alone finish it...
+const CLOSE_SLACK := 0.5
+## ...and a province left for next turn counts for this much of one, since the rivals move in between.
+const NEXT_TURN := 0.5
 const HOLDING := "holding"
 const CLOSE := "close"
 
@@ -43,6 +49,7 @@ var rival_stage := ""
 var racing := false  # we are within RACE_FROM of the share, or hold it
 var holding := false  # we hold the share now
 var breaking := false  # break_claim sent armies this turn
+var closing := false  # close_out sent armies this turn
 var standing := {}  # army id -> true: hold_claim's armies, which the capital's cover leaves where they stand
 var _sent := {}  # army id -> [the army, the province it breaks]
 
@@ -61,6 +68,7 @@ func read() -> void:
 	racing = false
 	holding = false
 	breaking = false
+	closing = false
 	_sent = {}
 	standing = {}
 	if not on:
@@ -226,6 +234,99 @@ func land_step(here: String, armies: Array, claimed: Dictionary) -> String:
 	ai._note("Taking land for the win: heading for %s (we hold %d of the %d provinces it takes)." % [ai._province_name(best),
 		LandWin.land(ai._state, ai._fid), LandWin.need(ai._state)])
 	return best_step
+
+
+## The land win within reach: when the open provinces our free armies can take this turn make up the share, or this turn's and next
+## turn's together do, each of those armies marches on one. Only then: a computer that takes land instead of every retreat wins too
+## much with whoever leads most (docs/cloud-run-1223-ai.md, ASCENDANT_RETREAT). An army the capital's defence has given a job is not
+## asked, and _cover_capital may still call one back: a capital that falls before the count is done loses the game.
+func close_out() -> void:
+	if not on or not AIPlayer.closes_land or holding or last_turn():
+		return
+	var s := ai._state
+	var short := LandWin.need(s) - LandWin.land(s, ai._fid)
+	if short <= 0 or short > RACE_FROM:
+		return
+	var free := ai._mine.filter(func(a): return not ai._busy.has(a.id))
+	var now := _pair_off(free, {}, {})
+	if now.is_empty():
+		return
+	var expected := 0.0
+	var ends := {}
+	for pid in now:
+		expected += float(now[pid].rate)
+		ends[now[pid].army.id] = pid
+	if now.size() < short or expected < float(short) - CLOSE_SLACK:
+		var next := _pair_off(free, ends, now)
+		if now.size() + next.size() < short:
+			return
+		for pid in next:
+			expected += float(next[pid].rate) * NEXT_TURN
+		if expected < float(short) - CLOSE_SLACK:
+			return
+	closing = true
+	var sent := []
+	var names := []
+	for pid in now:
+		ai._move(now[pid].army, pid)
+		sent.append(now[pid].army)
+		names.append(ai._province_name(pid))
+	ai._stats["land_closes"] = names.size()
+	ai._stats.captures += names.size()
+	ai._note_top("Finishing the win by land: %s %s on %s (we hold %d of the %d provinces it takes)." % [ai._army_names(sent),
+		"marches" if sent.size() == 1 else "march", RulerRules._and_list(names), LandWin.land(s, ai._fid), LandWin.need(s)])
+
+
+## One army for each open province next to where it stands (`ends`: army id -> where it stands instead, for next turn), as many
+## provinces as can be paired: {province id: {"army", "rate"}}. `taken` holds the provinces already spoken for.
+func _pair_off(armies: Array, ends: Dictionary, taken: Dictionary) -> Dictionary:
+	var ways := {}  # province id -> [{"army", "rate", "power"}], the surest first
+	for p in ai._sorted_provinces():
+		if p.owner == ai._fid or taken.has(p.id) or not ai._foes_at(p.id).is_empty():
+			continue
+		var list := []
+		for a in armies:
+			if not ai._nbrs.get(p.id, []).has(String(ends.get(a.id, a.location))):
+				continue
+			var hold: float = ai._hold_rate([a], p.id)
+			if hold < ai._risk(float(AIPlayer.HOLD_ATTACK_RATE[ai._level])):
+				continue
+			var way := _way_in(p.id, [a])
+			list.append({"army": a, "rate": float(way.rate) * hold, "power": float(way.power)})
+		if list.is_empty():
+			continue
+		list.sort_custom(func(x, y):
+			if absf(x.rate - y.rate) > 0.0001:
+				return x.rate > y.rate
+			return x.power < y.power or (x.power == y.power and x.army.id < y.army.id))
+		ways[p.id] = list
+	var order: Array = ways.keys()
+	order.sort_custom(func(x, y):
+		var rx := float(ways[x][0].rate)
+		var ry := float(ways[y][0].rate)
+		return rx > ry if absf(rx - ry) > 0.0001 else x < y)
+	var by_army := {}  # army id -> [province id, its way in]
+	for pid in order:
+		_pair(pid, ways, by_army, {})
+	var out := {}
+	for pid in order:
+		for id in by_army:
+			if by_army[id][0] == pid:
+				out[pid] = by_army[id][1]
+	return out
+
+
+## Finds `pid` an army, moving the armies already paired to other provinces where that frees one.
+func _pair(pid: String, ways: Dictionary, by_army: Dictionary, seen: Dictionary) -> bool:
+	for way in ways[pid]:
+		var id: String = way.army.id
+		if seen.has(id):
+			continue
+		seen[id] = true
+		if not by_army.has(id) or _pair(String(by_army[id][0]), ways, by_army, seen):
+			by_army[id] = [pid, way]
+			return true
+	return false
 
 
 ## Holding the share: free armies stand on the threatened provinces, until enough land is safe to keep it.
