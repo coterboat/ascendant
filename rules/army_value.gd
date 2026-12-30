@@ -81,7 +81,7 @@ static func leads(ut: UnitType) -> float:
 
 ## The army's value. A commander with nobody to lead is worth what its own numbers say.
 static func of_army(army: Army, state: GameState = null) -> int:
-	return roundi(_exact([army], state)) if army != null else 0
+	return PortableMath.round_i(_exact([army], state)) if army != null else 0
 
 
 ## What the army would be worth with nobody wounded.
@@ -105,7 +105,7 @@ static func _healed(u: Unit, state: GameState) -> Unit:
 
 ## Several armies fighting as one side: their best leader leads them all.
 static func of_side(armies: Array, state: GameState = null) -> int:
-	return roundi(_exact(armies, state))
+	return PortableMath.round_i(_exact(armies, state))
 
 
 ## What of_army adds up, for a tooltip: [{"name", "value", "note"}], a line a kind, then the leaders. The values sum to of_army.
@@ -123,11 +123,11 @@ static func parts(army: Army, state: GameState = null) -> Array:
 	var said := 0
 	for id in kinds:
 		var k: Dictionary = kinds[id]
-		var note := "%d at %d each" % [k.n, roundi(k.each)] if k.n > 1 else "%d when whole" % roundi(k.each)
+		var note := "%d at %d each" % [k.n, PortableMath.round_i(k.each)] if k.n > 1 else "%d when whole" % PortableMath.round_i(k.each)
 		if k.hurt > 0:
 			note += ", less for %d wounded" % k.hurt
-		out.append({"name": k.name, "value": roundi(k.value), "note": note})
-		said += roundi(k.value)
+		out.append({"name": k.name, "value": PortableMath.round_i(k.value), "note": note})
+		said += PortableMath.round_i(k.value)
 	if kinds.is_empty() and army.commander != null:
 		return [{"name": army.commander.type.name, "value": total, "note": "alone, with nobody to lead"}]
 	var leaders := []

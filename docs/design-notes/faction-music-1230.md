@@ -17,6 +17,8 @@ moves into the battle version at exactly the same moment of the tune; when it en
   harmony (0.52 is the best of the eleven wrong keys). Three demos are in `review/faction_music_layers_1230/`. No person has heard them.
 - **In the game.** `ui/audio.gd`: a theme with `"battle_layers"` in audio.json is one `AudioStreamSynchronized`; a battle moves only the
   layers' volumes (in over 0.35 s, out over 1.6 s). A people without layers keeps a battle theme of its own, or the shared one.
+  Checked on a recording of the engine's own output (`tools/music/sync_check.gd`): through two battles the theme never skipped, and the
+  layers were within one sample of it.
 - The instruments are a free sound bank, so they sound plainer than the recordings under them. If the parts are right and the sound isn't,
   the same notes can go through better instruments, or a music editor.
 
