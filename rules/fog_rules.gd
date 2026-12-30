@@ -271,6 +271,22 @@ static func shown_for(n: int) -> int:
 	return n
 
 
+## What `viewer`'s view carries of the den in `p` (DenRules) at `level` of sight: {"den", "den_seen"}, {} for nobody and nothing to hide. The view holds
+## the words its reader sees ("3-4", "?"), so the den rules themselves never ask about fog.
+static func den_as_seen(state: GameState, p: Province, viewer: String, level: String) -> Dictionary:
+	if not DenRules.is_den(state, p):
+		return {}
+	if p.owner == viewer or level == CLEAR:
+		return {"den": p.den}
+	if level == VEILED:
+		return {"den_seen": DenRules.HIDDEN}
+	if p.den == 0:
+		return {}
+	var rough := round_count(p.den)
+	var most := mini(int(rough.high), DenRules.cap(state, p.owner))
+	return {"den": most, "den_seen": "%d-%d" % [int(rough.low), most]}
+
+
 ## A glimpsed total (§2.4): {"shown", "low", "high", "text"}. "low" and "high" are the smallest and largest true
 ## totals that show the same number, computed, never tabled: "about 5" is 3-7, "about 50" is 48-54, "about 60" is
 ## 55-64. 1-2 shows as "1-2" and counts as 2; none shows as "none".
@@ -755,7 +771,7 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			c["siege_since"] = 0  # set below, once the view's armies are known
 			c["owned_since"] = p.owned_since
 			c["lost"] = p.lost.duplicate()
-		c.merge(DenRules.seen_as(state, state.find_province(p.id), viewer, level))  # 12-30: how full a den is, as an army is seen
+		c.merge(den_as_seen(state, state.find_province(p.id), viewer, level))  # 12-30: how full a den is, as an army is seen
 		if state.defense:
 			# 12-22 (province defense): your own levies, and a rival's where you see the province; elsewhere unknown.
 			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED

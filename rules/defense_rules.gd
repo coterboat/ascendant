@@ -343,7 +343,7 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 	if is_unknown(state, p):
 		return "%s defends it: you can't see how many, probably %d." % [RulerRules._cap(levy_title(state, p)), n]
 	if DenRules.count(state, p) > 0 and not in_play(state):
-		if p.den_seen == FogRules.VEILED:
+		if p.den_seen == DenRules.HIDDEN:
 			return "%s defends it, unless they are out raiding this turn: you can't see how many, %d at most." % [RulerRules._cap(levy_title(state, p)), n]
 		return "%s (%s Hearthkin) defends it, unless they are out raiding this turn." % [RulerRules._cap(levy_title(state, p)), DenRules.count_text(state, p)]
 	return "%s (%d %s) defends it." % [RulerRules._cap(levy_title(state, p)), n, "levy" if n == 1 else "levies"]

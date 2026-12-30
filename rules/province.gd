@@ -37,7 +37,7 @@ var grown: int = 0  # 12-23: fighters a restless guardian host has gained since 
 var prosperity: int = -1
 var tilled: int = 0
 var den: int = 0  # 12-30 (DenRules): the Hearthkin who live in this stripped land; saved only when there are any
-var den_seen: String = ""  # in a rival's view (FogRules): "glimpse" when `den` is the most there could be, "veiled" when nobody can tell; "" exact
+var den_seen: String = ""  # in a rival's view (FogRules): "3-4" at a glimpse, where `den` is the most there could be, DenRules.HIDDEN out of sight; "" exact
 var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:

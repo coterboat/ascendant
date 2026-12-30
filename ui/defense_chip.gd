@@ -32,7 +32,7 @@ static func make(state: GameState, province_id_: String, viewer: String, raised:
 func _setup(state: GameState, p: Province, viewer: String, raised: int, open: Callable) -> void:
 	province_id = p.id
 	name = "DefenseChip"
-	unknown = DefenseRules.is_unknown(state, p) or p.den_seen == FogRules.VEILED
+	unknown = DefenseRules.is_unknown(state, p) or p.den_seen == DenRules.HIDDEN
 	den = not DefenseRules.in_play(state)
 	level = DenRules.count(state, p) if den else DefenseRules.level(state, p)
 	mouse_filter = Control.MOUSE_FILTER_PASS

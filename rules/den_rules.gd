@@ -22,6 +22,7 @@ const RULES := ":4:1:6:4:4:2:1"
 const FIELDS := ["cap", "meal", "wild_cap", "wild_defense", "blood_attack", "blood_meal", "send"]
 const RAID_PREFIX := "raid-"  # a raiding band's army id while the turn resolves: "raid-<den province id>"
 const CODEX := "dens"
+const HIDDEN := "?"  # Province.den_seen in the view of somebody who can't see the land at all
 
 static var _types := {}
 
@@ -67,27 +68,12 @@ static func is_den(state: GameState, p: Province) -> bool:
 static func count(state: GameState, p: Province) -> int:
 	if p == null or not on(state):
 		return 0
-	return cap(state, p.owner) if p.den_seen == FogRules.VEILED and is_den(state, p) else p.den
-
-
-## What `viewer`'s view carries of `p` at `level` of sight: {"den", "den_seen"}, {} for nobody and nothing to hide.
-static func seen_as(state: GameState, p: Province, viewer: String, level: String) -> Dictionary:
-	if not is_den(state, p):
-		return {}
-	if p.owner == viewer or level == FogRules.CLEAR:
-		return {"den": p.den}
-	if level == FogRules.VEILED:
-		return {"den_seen": level}
-	return {"den": mini(int(FogRules.round_count(p.den).high), cap(state, p.owner)), "den_seen": level} if p.den > 0 else {}
+	return cap(state, p.owner) if p.den_seen == HIDDEN and is_den(state, p) else p.den
 
 
 ## The number as its viewer knows it: "3", "3-4" at a glimpse, "?" out of sight.
 static func count_text(state: GameState, p: Province) -> String:
-	if p.den_seen == FogRules.VEILED:
-		return "?"
-	if p.den_seen == FogRules.GLIMPSE and p.den > 0:
-		return "%d-%d" % [int(FogRules.round_count(p.den).low), p.den]
-	return str(count(state, p))
+	return str(count(state, p)) if p.den_seen.is_empty() else p.den_seen
 
 
 ## Whether whoever looks at `state` knows what `p`'s people are about to do: its own player, or anyone in a game without fog.
@@ -289,7 +275,7 @@ static func grow_step(state: GameState) -> void:
 static func problems(state: GameState) -> Array:
 	var out := []
 	for p in state.provinces:
-		if not p.den_seen.is_empty() and not (state.is_view and p.den_seen in [FogRules.GLIMPSE, FogRules.VEILED]):
+		if not p.den_seen.is_empty() and not state.is_view:
 			out.append("Province '%s' has a den seen as '%s', which only a player's view can." % [p.id, p.den_seen])
 		if p.den == 0:
 			continue
@@ -328,9 +314,9 @@ static func title(p: Province) -> String:
 ## The card's line: "Den: 1 of 4 Hearthkin, 4 next (2 sent)", "Den: full (4), 1 more goes to Redfallow", "Den: 3-4 of 4 Hearthkin, at a glimpse".
 static func card_text(state: GameState, p: Province) -> String:
 	var most := people(cap(state, p.owner))
-	if p.den_seen == FogRules.VEILED:
+	if p.den_seen == HIDDEN:
 		return "Den: up to %s, out of sight" % most
-	if p.den_seen == FogRules.GLIMPSE:
+	if not p.den_seen.is_empty():
 		return "Den: %s of %s, at a glimpse" % [count_text(state, p), most]
 	var now := count(state, p)
 	if not _own(state, p):

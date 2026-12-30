@@ -375,7 +375,7 @@ func test_a_rival_sees_a_den_as_it_sees_an_army() -> void:
 		view.view_of = CROWN
 		var p := view.find_province(den.id)
 		p.den = 0
-		var seen := DenRules.seen_as(s, den, CROWN, row[0])
+		var seen := FogRules.den_as_seen(s, den, CROWN, row[0])
 		p.den = int(seen.get("den", 0))
 		p.den_seen = String(seen.get("den_seen", ""))
 		assert_eq([DenRules.count_text(view, p), DenRules.count(view, p)], [row[2], row[3]], str(row))
@@ -384,7 +384,7 @@ func test_a_rival_sees_a_den_as_it_sees_an_army() -> void:
 		assert_true(chip != null and chip.label.text == row[2], str(row))
 		if chip != null:
 			chip.free()
-	assert_eq(DenRules.seen_as(s, den, CLANS, FogRules.VEILED), {"den": 1}, "your own is always yours to count")
+	assert_eq(FogRules.den_as_seen(s, den, CLANS, FogRules.VEILED), {"den": 1}, "your own is always yours to count")
 
 
 func test_the_view_hides_what_is_out_of_sight() -> void:
@@ -393,7 +393,7 @@ func test_the_view_hides_what_is_out_of_sight() -> void:
 	var view := FogRules.view_state(s, CROWN)
 	var errors := []
 	assert_true(view.validate(errors), str(errors))
-	assert_eq(view.find_province(den.id).den_seen, "" if sight[den.id] == FogRules.CLEAR else sight[den.id])
+	assert_eq(view.find_province(den.id).den_seen, String(FogRules.den_as_seen(s, s.find_province(den.id), CROWN, sight[den.id]).get("den_seen", "")))
 	var far: Province = null
 	for p in s.provinces:
 		if sight[p.id] == FogRules.VEILED and not p.is_capital and p.fort_level == 0:
@@ -406,5 +406,5 @@ func test_the_view_hides_what_is_out_of_sight() -> void:
 	far.prosperity = 1
 	far.den = 1
 	var hidden := FogRules.view_state(s, CROWN).find_province(far.id)
-	assert_eq([hidden.den, hidden.den_seen], [0, FogRules.VEILED], "the true number isn't in it")
+	assert_eq([hidden.den, hidden.den_seen], [0, DenRules.HIDDEN], "the true number isn't in it")
 	assert_false(JSON.stringify(FogRules.view_state(s, CLANS).to_dict()).contains("den_seen"))
