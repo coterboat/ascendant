@@ -14,7 +14,7 @@ class_name LivelihoodRules
 ## that a save plays on with its own numbers: "FREE:RIVAL:SPOILS:YEARS:A,B,C,..." (the last: the gold of each step of holding, the last step for good).
 
 const NONE := ""
-const TRIAL := "1:3:20:5:-3,-1,1,2,3"
+const TRIAL := "1:2:10:4:-2,0,1,2,3"  # the second numbers; the first ("1:3:20:5:-3,-1,1,2,3") gave the Clans 17 of 30 (docs/cloud-run-1230-economy.md)
 const RAIDERS := "beasts"
 const SETTLERS := "kingdom"
 const HELD := 3

@@ -1,0 +1,65 @@
+# 30 December: why the Clans fell behind, and an economy for each people
+
+Alex asked for "something clear", not fine balance: what makes the Clans fall behind, and what makes the others win. Then: the Clans "should
+be encouraged to raid and fight as much as possible to earn money", and the Crown is "a traditional 4x late game faction who's going to get
+strong by holding land for a long time and slowly building up their economy".
+
+Four runs, computer against computer, three seats, the same 30 seeds on each of Noonfork, Highnoon and Long March. With 90 games a win count
+can be off by about 9 either way from luck alone; with 30, by about 5. Ledger labels are in `balance-ledger/ledger.jsonl`.
+
+| wins of 90 | Crown | Clans | Candlewake | nobody |
+|---|---|---|---|---|
+| short trees | 33 | 26 | 19 | 12 |
+| two-track trees (what a new game plays) | 38 | 17 | 24 | 11 |
+| two-track trees, economy by people | 31 | 34 | 16 | 9 |
+
+By map, Crown / Clans / Candlewake:
+
+| | Noonfork | Highnoon | Long March |
+|---|---|---|---|
+| short trees | 9 / 11 / 5 | 12 / 8 / 7 | 12 / 7 / 7 |
+| two-track trees | 12 / 7 / 7 | 12 / 6 / 9 | 14 / 4 / 8 |
+| economy by people | 5 / 15 / 7 | 11 / 12 / 3 | 15 / 7 / 6 |
+
+## What held the Clans back
+
+- **Gold.** They take land fastest (4.0 provinces on turn 3 against the Crown's 3.2), then stall when the free land runs out, about turn 10 to 12.
+  By turn 20 they earned 49 a turn against the Crown's 82, with either set of trees.
+- **Nothing paid them to fight.** They fought rivals no more often than anyone else. Raid pay was on one of their four roads.
+- **The two-track trees suit them less.** 26 wins became 17, on every map; most of it is Beast-God Unbound (11 of 30 to 4). It is not gold and not
+  research speed, both of which hardly moved. The cause is not found.
+
+## What carried the Crown
+
+- Heavy Tithes (2 more gold a province): 49% with it, 30% without. The Clans have no ruler with it.
+- It was also the *fast* winner, the reverse of what Alex wants: see the next table.
+
+## The new economy (New game, "Economy: by people", off by default)
+
+- **Clans, Plunder:** a province captured pays one turn's income from neutral land and two from a rival who held it at least 3 turns; a battle won
+  pays 10% of what the beaten cost to hire.
+- **Crown, Settled Land:** a province pays 2 less when new, nothing extra after 4 turns, then 1, 2 and 3 more after 8, 12 and 16. Losing it starts the
+  count again, unless it is retaken within 2 turns. The capital never changes.
+- **Candlewake:** unchanged. Their economy is a note for later (`design-notes/candlewake-economy-1230.md`).
+
+The first numbers (3 turns' income, 20%, 3 less, steps of 5 turns) gave the Clans 17 of 30 on Noonfork and the Crown 6. They were changed once, to these.
+
+Who wins, by how long the game ran:
+
+| wins | by turn 25 | turns 26 to 40 | after turn 40 |
+|---|---|---|---|
+| before: Crown / Clans / Candlewake | 11 / 3 / 4 | 23 / 10 / 11 | 4 / 4 / 9 |
+| after: Crown / Clans / Candlewake | 2 / 12 / 4 | 17 / 8 / 7 | 12 / 14 / 5 |
+
+So the Clans are now the early threat and the Crown wins later. The Crown's income on turn 40 is 113 (101 before); the Clans' is 80 (69 before).
+The Clans meet rivals in battle on 32% of their turns (27% before).
+
+## Not settled
+
+- **Small maps favour the Clans, big ones the Crown.** 15 of 30 on Noonfork, 15 of 30 for the Crown on Long March.
+- **The Candlewake pay for it:** 24 wins to 16, 3 of 30 on Highnoon. They are the one people without a living of their own.
+- **The Warrior King is a poor Crown ruler** in every run (6, 10 and 4 of 33).
+- The Clans are knocked out about as often as before (35 of 90, was 39): they win more, they don't die less.
+
+Reruns: `python3 tools/balance/check.py check --rules "ASCENDANT_LEDMARCH=1 ASCENDANT_OFFICERS=1 ASCENDANT_PACE=standard ASCENDANT_RESEARCH=tracks
+ASCENDANT_LIVELIHOODS=on" --maps noonfork,highnoon,longmarch --no-stop`.

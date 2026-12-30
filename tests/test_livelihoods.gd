@@ -6,7 +6,11 @@ const CLANS := "beasts"
 const WAKE := "candlewake"
 
 
-func _game(rules: String = "on", seats: Array = [CROWN, CLANS]) -> GameState:
+## Its own numbers, so that tuning LivelihoodRules.TRIAL doesn't change what these tests check.
+const NUMBERS := "1:3:20:5:-3,-1,1,2,3"
+
+
+func _game(rules: String = NUMBERS, seats: Array = [CROWN, CLANS]) -> GameState:
 	var errors := []
 	var s := GameState.create(23, seats, {"sieges": true, "rulers": true, "livelihoods": rules}, {}, errors)
 	assert_eq(errors, [])
@@ -30,7 +34,7 @@ func test_a_rule_reads_or_is_refused() -> void:
 	assert_eq(LivelihoodRules.parse("on"), LivelihoodRules.TRIAL)
 	for bad in ["1:3:20", "a:3:20:5:1", "1:3:20:0:1", "1:3:20:5:x", "-1:3:20:5:1"]:
 		assert_eq(LivelihoodRules.parse(bad), null, bad)
-	assert_true(LivelihoodRules.rule_text("on").contains("3 turns' income from a rival"), LivelihoodRules.rule_text("on"))
+	assert_true(LivelihoodRules.rule_text(NUMBERS).contains("3 turns' income from a rival"), LivelihoodRules.rule_text("on"))
 
 
 func test_off_nothing_is_paid_or_saved() -> void:
@@ -131,7 +135,7 @@ func test_the_crowns_land_pays_more_the_longer_it_is_held() -> void:
 	var with := int(RulerRules.province_income_parts(s, p.id).total)
 	s.livelihoods = ""
 	assert_eq(with - int(RulerRules.province_income_parts(s, p.id).total), 3, "the province's own total has it")
-	s.livelihoods = LivelihoodRules.TRIAL
+	s.livelihoods = NUMBERS
 	p.owned_since = 50
 	assert_eq(_settled(s, p), -3, "lost and retaken, it begins again")
 	p.owner = CLANS
