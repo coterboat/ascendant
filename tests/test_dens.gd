@@ -14,7 +14,7 @@ var third: Province  # next to the den as well
 ## A board with a den of `n` on it, land of the Crown's next to it at prosperity `rich`, and nobody standing in either.
 func _game(n: int = 3, rich: int = 4, flags: Dictionary = {}) -> GameState:
 	var errors := []
-	var s := GameState.create(23, [CROWN, CLANS], {"sieges": true, "rulers": true, "livelihoods": NUMBERS}.merged(flags), {}, errors)
+	var s := GameState.create(23, [CROWN, CLANS], {"sieges": true, "rulers": true, "livelihoods": NUMBERS}.merged(flags, true), {}, errors)
 	assert_eq(errors, [])
 	den = null
 	for p in s.provinces:
@@ -69,7 +69,7 @@ func test_only_a_game_with_dens_has_them() -> void:
 	assert_false(DenRules.on(plain), "a game begun before dens plays on without them")
 	assert_true(DenRules.on(_game()))
 	assert_true(LivelihoodRules.parse("on") == ProsperityRules.RULES and ProsperityRules.RULES.ends_with(DenRules.RULES), "new games have them")
-	for bad in [":4", ":4:1:6:4:4:x", ":4:1:6:4:4:2:9"]:
+	for bad in [":4", ":4:1:6:4:4:x", ":4:1:6:4:4:2:1:9", ":4:1:6:4:4"]:
 		assert_eq(LivelihoodRules.parse(ProsperityRules.NO_DENS + bad), null, bad)
 
 
@@ -228,7 +228,7 @@ func test_saves_orders_and_views_keep_it() -> void:
 	var o = OrderBook.order_from_dict(RaidOrder.new(den.id, target.id).to_dict())
 	assert_true(o is RaidOrder and o.from == den.id and o.to == target.id)
 	var fog := _game(3, 4, {"fog": true})
-	assert_eq(FogRules.view_state(fog, CROWN).find_province(den.id).den, 3, "public, like the land's prosperity")
+	assert_eq(FogRules.view_state(fog, CLANS).find_province(den.id).den, 3, "their own")
 
 
 func test_the_words_say_what_happens() -> void:
@@ -304,3 +304,107 @@ func test_the_map_shows_who_is_home() -> void:
 			assert_eq(chip.label.text, "3 out")
 			chip.free()
 	assert_eq(DefenseChip.make(s, target.id, CROWN), null)
+
+
+# --- refills: nobody orders them ---
+
+const SENDING := NUMBERS + ":1"
+
+
+## A full den behind the border: `den`'s neighbour `third`, whose every neighbour is the Clans', and `den` itself on the border with `n` home.
+func _behind(n: int, back: int = 4, numbers: String = SENDING) -> GameState:
+	var s := _game(n, 4, {"livelihoods": numbers})
+	third.owner = CLANS
+	third.prosperity = 1
+	third.den = back
+	for id in third.neighbors:
+		var q := s.find_province(id)
+		if q.id != den.id and q.id != target.id:
+			q.owner = CLANS
+			q.owned_since = 1
+			q.prosperity = 5  # still being eaten: no den for a few turns
+	s.armies = s.armies.filter(func(a): return a.owner == s.find_province(a.location).owner)
+	return s
+
+
+func test_a_full_den_fills_the_border_by_itself() -> void:
+	var s := _behind(0)
+	assert_eq(DenRules.refills(s), {den.id: [third.id]})
+	assert_eq(DenRules.next_count(s, den), 2, "its own next one, and the one that walks here")
+	assert_true(DenRules.card_text(s, den).contains("0 of 4 Hearthkin, 2 next turn (1 sent here)"), DenRules.card_text(s, den))
+	assert_true(DenRules.card_text(s, third).contains("full (4), 1 more to %s" % den.name), DenRules.card_text(s, third))
+	assert_true(DenRules.card_tip(s, den).contains("This turn they come from %s." % third.name), DenRules.card_tip(s, den))
+	for want in [2, 4, 4]:
+		s = _play(s, {})
+		assert_eq([s.find_province(den.id).den, s.find_province(third.id).den], [want, 4], "and the sender stays full")
+
+
+func test_no_refill_from_a_den_with_room_or_past_an_enemy_or_in_an_older_game() -> void:
+	assert_eq(DenRules.refills(_behind(0, 3)), {}, "three at home: the next one stays")
+	assert_eq(DenRules.refills(_behind(3)), {}, "its own next one fills it")
+	assert_eq(DenRules.refills(_behind(0, 4, NUMBERS)), {}, "a game begun before refills")
+	var s := _behind(0)
+	_army(s, CROWN, den.id, 3)
+	assert_eq(DenRules.refills(s), {}, "nobody walks into a den an enemy stands in")
+	s = _behind(0)
+	_army(s, CROWN, third.id, 3)
+	assert_eq(DenRules.refills(s), {}, "or out of one")
+
+
+func test_a_den_never_overflows() -> void:
+	var s := _behind(2)
+	var full := 0
+	for p in s.provinces:
+		if p.owner == CLANS and p.id != den.id and not ProsperityRules.is_home(s, p):
+			p.prosperity = 1
+			p.den = 4
+			full += 1
+	assert_true(full >= 1)
+	assert_eq(DenRules.refills(s)[den.id].size(), 1, "room for one more after its own, however many are full")
+	assert_eq(_play(s, {}).find_province(den.id).den, 4)
+
+
+# --- sight: a den is seen as an army is ---
+
+func test_a_rival_sees_a_den_as_it_sees_an_army() -> void:
+	var s := _game(4, 4, {"fog": true})
+	for row in [[FogRules.CLEAR, 4, "4", 4], [FogRules.GLIMPSE, 4, "3-4", 4], [FogRules.GLIMPSE, 1, "1-2", 2], [FogRules.VEILED, 1, "?", 4]]:
+		den.den = row[1]
+		var view := GameState.from_dict(s.to_dict())
+		view.is_view = true
+		view.view_of = CROWN
+		var p := view.find_province(den.id)
+		p.den = 0
+		var seen := DenRules.seen_as(s, den, CROWN, row[0])
+		p.den = int(seen.get("den", 0))
+		p.den_seen = String(seen.get("den_seen", ""))
+		assert_eq([DenRules.count_text(view, p), DenRules.count(view, p)], [row[2], row[3]], str(row))
+		assert_false(DenRules.card_text(view, p).contains("next turn"), DenRules.card_text(view, p))
+		var chip := DefenseChip.make(view, p.id, CROWN)
+		assert_true(chip != null and chip.label.text == row[2], str(row))
+		if chip != null:
+			chip.free()
+	assert_eq(DenRules.seen_as(s, den, CLANS, FogRules.VEILED), {"den": 1}, "your own is always yours to count")
+
+
+func test_the_view_hides_what_is_out_of_sight() -> void:
+	var s := _game(1, 4, {"fog": true})
+	var sight := FogRules.sight(s, CROWN)
+	var view := FogRules.view_state(s, CROWN)
+	var errors := []
+	assert_true(view.validate(errors), str(errors))
+	assert_eq(view.find_province(den.id).den_seen, "" if sight[den.id] == FogRules.CLEAR else sight[den.id])
+	var far: Province = null
+	for p in s.provinces:
+		if sight[p.id] == FogRules.VEILED and not p.is_capital and p.fort_level == 0:
+			far = p
+	assert_true(far != null, "somewhere is out of the Crown's sight")
+	if far == null:
+		return
+	far.owner = CLANS
+	far.owned_since = 1
+	far.prosperity = 1
+	far.den = 1
+	var hidden := FogRules.view_state(s, CROWN).find_province(far.id)
+	assert_eq([hidden.den, hidden.den_seen], [0, FogRules.VEILED], "the true number isn't in it")
+	assert_false(JSON.stringify(FogRules.view_state(s, CLANS).to_dict()).contains("den_seen"))

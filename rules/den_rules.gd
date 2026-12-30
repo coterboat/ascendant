@@ -11,11 +11,15 @@ class_name DenRules
 ##   HOME        left them, before the land changes hands. Win, and the den is still theirs.
 ##   THE PATHS   the Thorn Wild grows the dens (`wild_cap` fighters, `wild_defense` more defense at home), the Blood Pact the raids (`blood_attack` more attack out
 ##               there, `blood_meal` points eaten). The owner: "the green one would be more towards defense, and then the red ones would be offense".
+##   REFILLS     nobody orders them. A full den has no room for its next Hearthkin, so `send` of them walk on to the nearest den on the border that isn't full,
+##               over the Clans' own land, and are there at the end of the turn (refills()). The owner: "not such a manual slog to move everything yourself".
+##   SIGHT       a rival sees how full a den is as it sees an army: the number in clear sight, a rough one at a glimpse, nothing out of sight
+##               (FogRules.build_view, Province.den_seen); count() is then the most it could be.
 ##
-##   ":CAP:MEAL:WILD_CAP:WILD_DEFENSE:BLOOD_ATTACK:BLOOD_MEAL"
+##   ":CAP:MEAL:WILD_CAP:WILD_DEFENSE:BLOOD_ATTACK:BLOOD_MEAL:SEND"; a game begun without the last number has no refills
 
-const RULES := ":4:1:6:4:4:2"
-const FIELDS := ["cap", "meal", "wild_cap", "wild_defense", "blood_attack", "blood_meal"]
+const RULES := ":4:1:6:4:4:2:1"
+const FIELDS := ["cap", "meal", "wild_cap", "wild_defense", "blood_attack", "blood_meal", "send"]
 const RAID_PREFIX := "raid-"  # a raiding band's army id while the turn resolves: "raid-<den province id>"
 const CODEX := "dens"
 
@@ -32,10 +36,10 @@ static func _r(state: GameState) -> Dictionary:
 
 ## The rule as {field: int}, or {} when `parts` is not one.
 static func read(parts: Array) -> Dictionary:
-	if parts.size() != FIELDS.size():
+	if parts.size() != FIELDS.size() and parts.size() != FIELDS.size() - 1:
 		return {}
-	var out := {}
-	for i in FIELDS.size():
+	var out := {"send": 0}
+	for i in parts.size():
 		if not String(parts[i]).is_valid_int() or int(parts[i]) < 0:
 			return {}
 		out[FIELDS[i]] = int(parts[i])
@@ -59,9 +63,36 @@ static func is_den(state: GameState, p: Province) -> bool:
 	return p != null and on(state) and ProsperityRules.is_stripped(state, p)
 
 
-## The fighters at home in `p`.
+## The fighters at home in `p`. In a view that can't see it clearly, the most there could be.
 static func count(state: GameState, p: Province) -> int:
-	return p.den if p != null and on(state) else 0
+	if p == null or not on(state):
+		return 0
+	return cap(state, p.owner) if p.den_seen == FogRules.VEILED and is_den(state, p) else p.den
+
+
+## What `viewer`'s view carries of `p` at `level` of sight: {"den", "den_seen"}, {} for nobody and nothing to hide.
+static func seen_as(state: GameState, p: Province, viewer: String, level: String) -> Dictionary:
+	if not is_den(state, p):
+		return {}
+	if p.owner == viewer or level == FogRules.CLEAR:
+		return {"den": p.den}
+	if level == FogRules.VEILED:
+		return {"den_seen": level}
+	return {"den": mini(int(FogRules.round_count(p.den).high), cap(state, p.owner)), "den_seen": level} if p.den > 0 else {}
+
+
+## The number as its viewer knows it: "3", "3-4" at a glimpse, "?" out of sight.
+static func count_text(state: GameState, p: Province) -> String:
+	if p.den_seen == FogRules.VEILED:
+		return "?"
+	if p.den_seen == FogRules.GLIMPSE and p.den > 0:
+		return "%d-%d" % [int(FogRules.round_count(p.den).low), p.den]
+	return str(count(state, p))
+
+
+## Whether whoever looks at `state` knows what `p`'s people are about to do: its own player, or anyone in a game without fog.
+static func _own(state: GameState, p: Province) -> bool:
+	return not state.is_view or state.view_of == p.owner
 
 
 static func cap(state: GameState, faction_id: String) -> int:
@@ -73,9 +104,74 @@ static func meal(state: GameState, faction_id: String) -> int:
 	return int(_r(state).blood_meal if blood(state, faction_id) else _r(state).meal)
 
 
-## The fighters at the end of this turn if nothing happens there.
-static func next_count(state: GameState, p: Province) -> int:
-	return mini(cap(state, p.owner), count(state, p) + 1) if is_den(state, p) and not _enemy_there(state, p) else count(state, p)
+## The fighters at the end of this turn if nothing happens there. `sent` is refills(), when the caller has it already.
+static func next_count(state: GameState, p: Province, sent: Variant = null) -> int:
+	if not is_den(state, p) or _enemy_there(state, p):
+		return count(state, p)
+	var more: Dictionary = refills(state) if sent == null else sent
+	return mini(cap(state, p.owner), count(state, p) + 1 + (more.get(p.id, []) as Array).size())
+
+
+## Who walks where at the end of this turn: {border den id: [the full dens that send it one]}. A full den sends its next Hearthkin to the nearest den on the
+## border with room, over land of its own people's with no enemy army on it; the emptiest first where two are as near, then map order.
+static func refills(state: GameState) -> Dictionary:
+	var out := {}
+	if not on(state) or int(_r(state).send) <= 0:
+		return out
+	var full := []
+	var room := {}  # border den id -> how many more it can take after its own next one
+	for p in state.provinces:
+		if not is_den(state, p) or _enemy_there(state, p):
+			continue
+		var most := cap(state, p.owner)
+		if count(state, p) >= most:
+			full.append(p)
+		elif count(state, p) + 1 < most and p.neighbors.any(func(n): return state.find_province(n).owner != p.owner):
+			room[p.id] = most - count(state, p) - 1
+	if full.is_empty() or room.is_empty():
+		return out
+	var ways := {}
+	for id in room:
+		ways[id] = _steps_from(state, id)
+	for p in full:
+		for _i in int(_r(state).send):
+			var best := ""
+			for id in room:
+				if int(room[id]) <= 0 or not ways[id].has(p.id):
+					continue
+				if best.is_empty() or [ways[id][p.id], -int(room[id])] < [ways[best][p.id], -int(room[best])]:
+					best = id
+			if best.is_empty():
+				break
+			room[best] -= 1
+			if not out.has(best):
+				out[best] = []
+			out[best].append(p.id)
+	return out
+
+
+## The den `p` sends its next Hearthkin to, or null.
+static func sends_to(state: GameState, p: Province) -> Province:
+	var sent := refills(state)
+	for id in sent:
+		if sent[id].has(p.id):
+			return state.find_province(id)
+	return null
+
+
+## {province id: steps from `from`} over its owner's land, round any enemy army.
+static func _steps_from(state: GameState, from: String) -> Dictionary:
+	var owner := state.find_province(from).owner
+	var out := {from: 0}
+	var next := [from]
+	while not next.is_empty():
+		var at: String = next.pop_front()
+		for id in state.find_province(at).neighbors:
+			var q := state.find_province(id)
+			if not out.has(id) and q.owner == owner and not _enemy_there(state, q):
+				out[id] = int(out[at]) + 1
+				next.append(id)
+	return out
 
 
 static func _enemy_there(state: GameState, p: Province) -> bool:
@@ -178,20 +274,23 @@ static func leave(state: GameState, raids: Array) -> Array:
 	return out
 
 
-## The end of a turn: a den nobody disturbs takes in one more; land that is no den any longer has nobody.
+## The end of a turn: a den nobody disturbs takes in one more, and whoever the full ones send it; land that is no den any longer has nobody.
 static func grow_step(state: GameState) -> void:
 	if not on(state):
 		return
+	var sent := refills(state)
+	var after := {}
 	for p in state.provinces:
-		if not is_den(state, p):
-			p.den = 0
-		else:
-			p.den = mini(cap(state, p.owner), next_count(state, p))
+		after[p] = mini(cap(state, p.owner), next_count(state, p, sent)) if is_den(state, p) else 0
+	for p in after:
+		p.den = after[p]
 
 
 static func problems(state: GameState) -> Array:
 	var out := []
 	for p in state.provinces:
+		if not p.den_seen.is_empty() and not (state.is_view and p.den_seen in [FogRules.GLIMPSE, FogRules.VEILED]):
+			out.append("Province '%s' has a den seen as '%s', which only a player's view can." % [p.id, p.den_seen])
 		if p.den == 0:
 			continue
 		if not on(state):
@@ -218,7 +317,6 @@ static func path_text(state: GameState, faction_id: String, own: bool = true) ->
 	return ""
 
 
-
 static func people(n: int) -> String:
 	return "%d Hearthkin" % n
 
@@ -227,11 +325,23 @@ static func title(p: Province) -> String:
 	return "the den at %s" % p.name
 
 
-## The card's line: "Den: 3 of 4 Hearthkin, 4 next turn".
+## The card's line: "Den: 1 of 4 Hearthkin, 4 next turn (2 sent here)", "Den: full (4), 1 more goes to Redfallow", "Den: 3-4 of 4 Hearthkin, at a glimpse".
 static func card_text(state: GameState, p: Province) -> String:
+	var most := people(cap(state, p.owner))
+	if p.den_seen == FogRules.VEILED:
+		return "Den: up to %s, out of sight" % most
+	if p.den_seen == FogRules.GLIMPSE:
+		return "Den: %s of %s, at a glimpse" % [count_text(state, p), most]
 	var now := count(state, p)
-	var next := next_count(state, p)
-	return "Den: %d of %s%s" % [now, people(cap(state, p.owner)), ", %d next turn" % next if next != now else ""]
+	if not _own(state, p):
+		return "Den: %d of %s" % [now, most]
+	var to := sends_to(state, p)
+	if to != null:
+		return "Den: full (%d), %d more to %s" % [now, int(_r(state).send), to.name]
+	var sent := refills(state)
+	var next := next_count(state, p, sent)
+	var here: int = (sent.get(p.id, []) as Array).size()
+	return "Den: %d of %s%s%s" % [now, most, ", %d next turn" % next if next != now else "", " (%d sent here)" % here if here > 0 else ""]
 
 
 static func card_tip(state: GameState, p: Province) -> String:
@@ -241,6 +351,13 @@ static func card_tip(state: GameState, p: Province) -> String:
 	var points := meal(state, p.owner)
 	said += " They can raid a province next door that has no walls: win there and they eat %s for %d gold, then come home the same turn. While they are out the den is empty; if somebody has walked in, they fight for it on the way home." % [
 		ProsperityRules.points(points), points * ProsperityRules.point_gold(state)]
+	if int(_r(state).send) > 0:
+		said += " A full den sends its next one to the nearest den on the border that has room, by itself."
+		var from: Array = refills(state).get(p.id, []) if _own(state, p) else []
+		if not from.is_empty():
+			said += " This turn they come from %s." % ", ".join(from.map(func(id): return state.find_province(id).name))
+	if not p.den_seen.is_empty():
+		said += " You see how full a den is as you see an army: the number in clear sight, a rough one at a glimpse, nothing out of sight."
 	if wild(state, p.owner):
 		said += " The Thorn Wild has grown over it: more live here, and they are harder to drive out."
 	elif blood(state, p.owner):
@@ -288,6 +405,7 @@ static func rule_text(r: Dictionary, meal_gold: int) -> String:
 	return (" Land they have stripped becomes a den: one Hearthkin moves in each quiet turn, up to %d, free, and they hold it. A den can raid a province beside it that has no walls: if they win there they eat %s (%d gold) and are home the same turn. "
 		% [r.cap, ProsperityRules.points(int(r.meal)), int(r.meal) * meal_gold]
 		+ "The den is empty while they are out, and if somebody has walked in they fight for it on the way home. "
+		+ ("A full den sends its next one, by itself, to the nearest den on the border that has room. " if int(r.send) > 0 else "")
 		+ "The Thorn Wild makes dens of %d with %d more defense; the Blood Pact gives raiders %d more attack and %s a raid." % [
 			r.wild_cap, r.wild_defense, r.blood_attack, ProsperityRules.points(int(r.blood_meal))])
 

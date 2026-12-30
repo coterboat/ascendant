@@ -45,7 +45,7 @@ static func _parse(rules: String) -> Dictionary:
 	if not rules.begins_with(PREFIX):
 		return {}
 	var p := rules.trim_prefix(PREFIX).split(":")
-	if p.size() != FIELDS.size() + 1 and p.size() != FIELDS.size() + 1 + DenRules.FIELDS.size():
+	if p.size() < FIELDS.size() + 1:
 		return {}
 	var out := {}
 	if p.size() > FIELDS.size() + 1:

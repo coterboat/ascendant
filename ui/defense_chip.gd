@@ -32,7 +32,7 @@ static func make(state: GameState, province_id_: String, viewer: String, raised:
 func _setup(state: GameState, p: Province, viewer: String, raised: int, open: Callable) -> void:
 	province_id = p.id
 	name = "DefenseChip"
-	unknown = DefenseRules.is_unknown(state, p)
+	unknown = DefenseRules.is_unknown(state, p) or p.den_seen == FogRules.VEILED
 	den = not DefenseRules.in_play(state)
 	level = DenRules.count(state, p) if den else DefenseRules.level(state, p)
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -92,7 +92,7 @@ func set_raised(state: GameState, raised: int) -> void:
 ## A den's number is who is home; "3 out" on a gilt edge while they are ordered to raid.
 func _set_raiding(state: GameState, p: Province, out: bool) -> void:
 	next = level
-	label.text = "%d out" % level if out else str(level)
+	label.text = "%d out" % level if out else DenRules.count_text(state, p)  # "3", "3-4" at a glimpse, "?" out of sight
 	label.add_theme_color_override("font_color", UiPalette.GILT if out else UiPalette.TEXT_PRIMARY)
 	var style := get_theme_stylebox("panel") as StyleBoxFlat
 	if style != null:

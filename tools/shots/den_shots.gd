@@ -66,7 +66,12 @@ func _run() -> void:
 		if p.owner == "beasts" and not p.is_capital and (den == null or _open(s, p).size() > _open(s, den).size()):
 			den = p
 	den.prosperity = 1
-	den.den = 3
+	den.den = 1
+	for id in den.neighbors:  # a full den behind it, and one the Crown only glimpses or can't see
+		var q := s.find_province(id)
+		if q.owner == "beasts" and not q.is_capital:
+			q.prosperity = 1
+			q.den = 4
 	_open(s, den)[0].owner = "kingdom"
 	s.armies = s.armies.filter(func(a): return a.location != den.id and a.location != _open(s, den)[0].id)
 	s.current_turn = 12

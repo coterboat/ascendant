@@ -60,11 +60,16 @@ the last part of the prosperity rule's string (`:4:1:6:4:4:2`), so a game begun 
 - The Clans' gold per turn is about what it was before dens (47, 47 and 84 in turns 1-10, 11-20 and later, against 43, 54 and 82), so raids alone don't cure the
   stall in the middle of the game. Whether free defenders do is for the 90 games.
 
-### Next: a den is seen like an army (not built)
+### Sight and refills (built the same evening)
 
-- How full a den is should come from the same line of sight that shows what's in an adjacent province, not a special rule. [call; Alex then typed yes to adding it here]
-- Today the number is public: every player and the computer always see it, however far away.
-- How it would work [proposal]: the exact number in clear sight, a rounded one when glimpsed, nothing out of sight. The map, the card, the forecast and the computer's rivals
-  all go by what that player sees. A rival with good sight can tell when a den has gone out raiding; one without has to guess.
-- Inland dens can wait. A full den behind the border is ready the moment somebody's conquest opens fresh land beside it, and that is the advantage. [call]
-- To build after the 90 games, so the games measure one thing at a time. It changes how rivals price a den, so check a few games again afterwards.
+Alex, asked whether to build den sight: "Refilling the border dens is interesting, though. Um, yeah, that that sounds good. But perhaps we don't make it such a
+manual slog to move everything yourself. If that was automated somehow, that would be cool." [typed]
+
+- **Sight.** How full a den is comes from the same line of sight that shows what's in an adjacent province. [call, then typed yes] A rival sees the exact number in clear
+  sight, a rough one at a glimpse ("3-4"), and "?" out of sight, where forecasts and the computer assume it is full. The Clans always see their own.
+- **Refills.** Nobody orders them. A full den has no room for its next Hearthkin, so that one walks to the nearest border den with room, over the Clans' own land and
+  round any enemy army, and is there at the end of the turn. The full den stays full, so nothing behind the border is weakened, and the more land the horde has
+  stripped the faster its edge heals. [Claude's shape; the owner asked for automatic]
+- A border den beaten on a raid, or fresh stripped land on the border, can be full again in a turn or two when three or more full dens stand behind it. Whether that is
+  too much is for the games.
+- Games begun before refills play on without them (the rule string's last number, `:1`).

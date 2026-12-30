@@ -39,6 +39,7 @@ class_name FogRules
 ##   siege_since                                      seen: kept where the view holds both the owner's armies and
 ##                                                    another faction's (with two factions, every siege is in clear
 ##                                                    sight of both sides)
+##   Province.den (12-30, DenRules)                   seen as an army is: exact in clear sight, rough at a glimpse, unknown out of sight (den_seen)
 ##   Province.defense (12-22, DefenseRules)           seen: your own, and a rival's where the province is in clear sight or
 ##                                                    glimpsed; DefenseData.UNKNOWN elsewhere. defense_wait: the owner's alone.
 ##   Army.engines                                     seen in clear sight only: the rival's engines in a province are
@@ -744,7 +745,7 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		var c := {}
 		for key in ["id", "name", "terrain", "income", "neighbors", "owner", "is_capital", "has_fort"]:
 			c[key] = p[key] if not (p[key] is Array) else p[key].duplicate()
-		for key in ["hold", "prize", "guard", "grown", "landmark", "prosperity", "tilled", "den"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
+		for key in ["hold", "prize", "guard", "grown", "landmark", "prosperity", "tilled"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
 			if p.has(key):
 				c[key] = p[key]
 		if state.sieges:
@@ -754,6 +755,7 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			c["siege_since"] = 0  # set below, once the view's armies are known
 			c["owned_since"] = p.owned_since
 			c["lost"] = p.lost.duplicate()
+		c.merge(DenRules.seen_as(state, state.find_province(p.id), viewer, level))  # 12-30: how full a den is, as an army is seen
 		if state.defense:
 			# 12-22 (province defense): your own levies, and a rival's where you see the province; elsewhere unknown.
 			var known := String(p.owner) == viewer or String(p.owner).is_empty() or level != VEILED

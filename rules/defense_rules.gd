@@ -178,7 +178,7 @@ static func levy_against(state: GameState, province_id: String, attacker: String
 static func levy_title(state: GameState, p: Province, owner: String = "") -> String:
 	if p == null:
 		return "the levy"
-	if p.den > 0 and not in_play(state):
+	if DenRules.count(state, p) > 0 and not in_play(state):
 		return DenRules.title(p)
 	return "the %s %s" % [p.name, DefenseData.levy_name(owner if not owner.is_empty() else p.owner)]
 
@@ -342,8 +342,10 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 	var n := army.units.size()
 	if is_unknown(state, p):
 		return "%s defends it: you can't see how many, probably %d." % [RulerRules._cap(levy_title(state, p)), n]
-	if p.den > 0 and not in_play(state):
-		return "%s (%s) defends it, unless they are out raiding this turn." % [RulerRules._cap(levy_title(state, p)), DenRules.people(n)]
+	if DenRules.count(state, p) > 0 and not in_play(state):
+		if p.den_seen == FogRules.VEILED:
+			return "%s defends it, unless they are out raiding this turn: you can't see how many, %d at most." % [RulerRules._cap(levy_title(state, p)), n]
+		return "%s (%s Hearthkin) defends it, unless they are out raiding this turn." % [RulerRules._cap(levy_title(state, p)), DenRules.count_text(state, p)]
 	return "%s (%d %s) defends it." % [RulerRules._cap(levy_title(state, p)), n, "levy" if n == 1 else "levies"]
 
 

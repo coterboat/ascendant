@@ -714,7 +714,7 @@ const ENTRIES := {
 	"dens": {
 		"title": "Dens and raids",
 		"text": "The Thornmane Clans live where they have eaten the land bare.{den_rule}\n"
-			+ "The den's own number stands on the map beside the province's name, for everyone to see, and its card lists every province it could raid and what is there to eat. The Hearthkin of a den never join an army, and they are not counted as one.\n"
+			+ "The den's own number stands on the map beside the province's name, for anyone who can see it: a rival counts a den as it counts an army, exactly in clear sight, roughly at a glimpse and not at all out of sight. Its card lists every province it could raid and what is there to eat. The Hearthkin of a den never join an army, and they are not counted as one.\n"
 			+ "A raid leaves with the marches. If an army of the Clans arrives at the same province, the raiders fight beside it, and the capture takes the land's prosperity in the raid's place. Several dens can strike one province together: it is eaten once a turn.\n"
 			+ "Against them: walls (a fort of any size keeps raiders out), an army standing where they mean to strike, or an army that walks into the den while they are away.",
 	},
