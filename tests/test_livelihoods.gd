@@ -163,13 +163,24 @@ func test_the_same_seed_plays_the_same_turn() -> void:
 	assert_eq(JSON.stringify(a.to_dict()), JSON.stringify(b.to_dict()))
 
 
-func test_the_new_game_screen_offers_it_only_with_sieges() -> void:
+func test_every_new_game_has_it_unless_turned_off() -> void:
 	var screen: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
-	assert_false(screen.config().has("livelihoods"), "off unless picked")
+	assert_eq(String(screen.config().get("livelihoods", "")), LivelihoodRules.TRIAL, "on from the start (Alex, 12-30)")
+	screen.set_economy(false)
+	assert_false(screen.config().has("livelihoods"), "same for all")
 	screen.set_economy(true)
-	assert_eq(String(screen.config().get("livelihoods", "")), LivelihoodRules.TRIAL)
 	screen.set_sieges(false)
 	assert_false(screen.config().has("livelihoods"))
 	assert_true(screen.economy_picker.disabled)
+	screen.set_all_systems(false)
+	assert_false(screen.config().has("livelihoods"), "the basic game has none")
+	screen.prefill({"players": [CROWN, CLANS], "seed": 5, "sieges": true})
+	assert_false(screen.config().has("livelihoods"), "a rematch of a game without it plays without it")
 	screen.free()
+	var quick := NewGameScreen.quick_start_config()
+	assert_eq(String(quick.get("livelihoods", "")), LivelihoodRules.TRIAL, "Quick start too")
+	assert_true(quick.get("deep_research", false) and quick.get("oath_track", false), "and on the trees the screen starts with")
+	for scenario in FirstGameData.SCENARIOS:
+		var lesson := FirstGameSetup.config(scenario)
+		assert_eq(lesson.has("livelihoods"), lesson.get("sieges", false) == true, scenario)

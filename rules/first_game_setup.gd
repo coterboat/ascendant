@@ -35,6 +35,8 @@ static func config(scenario: String) -> Dictionary:
 		out[key] = true
 	out["deep_research"] = true  # 12-30 (Alex: "the older magic trees" in the tutorial): the guided games teach the trees a new game plays
 	out["oath_track"] = true
+	if out.get("sieges", false) and not LivelihoodRules.DEFAULT.is_empty():
+		out["livelihoods"] = LivelihoodRules.DEFAULT  # 12-30: and the economy a new game plays
 	out["led_march"] = true  # 12-30 (Alex): units march only when led, here as in a new game
 	return out
 

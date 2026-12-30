@@ -10,11 +10,13 @@ class_name LivelihoodRules
 ##                             turns each. The capital is settled from the start and never changes. Lose a province and the count begins again.
 ##   The Candlewake            as before: its living is the dead it raises.
 ##
-## OFF by default (GameState.livelihoods is ""), and only in a game with sieges, which is what keeps Province.owned_since. The rule is kept as a string so
+## ON in every new game (DEFAULT; Alex, 12-30: "Turn it on for all"), "Economy: same for all" is the game before it. A game made without the key, and
+## every older save, has none (GameState.livelihoods is ""). Only in a game with sieges, which is what keeps Province.owned_since. The rule is kept as a string so
 ## that a save plays on with its own numbers: "FREE:RIVAL:SPOILS:YEARS:A,B,C,..." (the last: the gold of each step of holding, the last step for good).
 
 const NONE := ""
 const TRIAL := "1:2:10:4:-2,0,1,2,3"  # the second numbers; the first ("1:3:20:5:-3,-1,1,2,3") gave the Clans 17 of 30 (docs/cloud-run-1230-economy.md)
+const DEFAULT := TRIAL  # what a new game starts with; "" would be off
 const RAIDERS := "beasts"
 const SETTLERS := "kingdom"
 const HELD := 3

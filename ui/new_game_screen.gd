@@ -315,7 +315,7 @@ func config() -> Dictionary:
 	if casters_on():
 		out["casters"] = true  # 12-23
 	if economy_on():
-		out["livelihoods"] = LivelihoodRules.TRIAL  # 12-30: only when picked, so a config without it is what it was
+		out["livelihoods"] = LivelihoodRules.TRIAL  # 12-30: only when on, so a config without it is what it was
 	if officers_on():
 		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
 		out["led_march"] = true  # 12-30 (Alex): with hired commanders, units march only when led
@@ -813,7 +813,7 @@ func economy_on() -> bool:
 
 
 static func economy_tooltip() -> String:
-	return TooltipText.plain("Economy (on trial)", "Same for all: every people earns by the province. By people: %s It needs Sieges." % LivelihoodRules.rule_text(LivelihoodRules.TRIAL))
+	return TooltipText.plain("Economy", "By people: %s Same for all: every people earns by the province. It needs Forts & sieges." % LivelihoodRules.rule_text(LivelihoodRules.TRIAL))
 
 
 ## The upkeep picker's tooltip: the rule, in the numbers it plays.
@@ -891,7 +891,7 @@ func set_all_systems(on: bool) -> void:
 	set_defense(on and DefenseRules.DEFAULT)  # 12-22: off with the rest is the basic game as it always was
 	casters_toggle.set_pressed_no_signal(on and CASTERS_DEFAULT)
 	upkeep_picker.select(1 if on and not UpkeepRules.DEFAULT.is_empty() else 0)  # 12-23: the basic game has none
-	economy_picker.select(0)  # 12-30
+	economy_picker.select(1 if on and not LivelihoodRules.DEFAULT.is_empty() else 0)  # 12-30: the basic game has none
 	_refresh()
 
 
@@ -955,6 +955,10 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out.merge(default_systems())
 	out["healing"] = MendData.default_rules()
 	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
+	out["deep_research"] = true  # 12-30: the trees the screen starts on (Research: Two tracks); Quick start and the farewell card still had the short ones
+	out["oath_track"] = true
+	if not LivelihoodRules.DEFAULT.is_empty():
+		out["livelihoods"] = LivelihoodRules.DEFAULT
 	if OFFICERS_DEFAULT:
 		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
 		out["led_march"] = true  # 12-30: as the screen gives it
@@ -1831,6 +1835,7 @@ func _build_sieges_row(box: Container) -> void:
 	economy_picker.add_theme_font_size_override("font_size", 14)
 	economy_picker.add_item("Economy: same for all")
 	economy_picker.add_item("Economy: by people")
+	economy_picker.select(0 if LivelihoodRules.DEFAULT.is_empty() else 1)  # 12-30 (Alex): on in every new game
 	economy_picker.tooltip_text = CodexLink.with_link(economy_tooltip(), LivelihoodRules.CODEX)
 	economy_picker.item_selected.connect(func(_i): _refresh())
 	sieges_toggle.add_child(economy_picker)
