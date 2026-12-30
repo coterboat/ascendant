@@ -255,6 +255,11 @@ func test_quick_start_picks_two_and_keeps_todays_dice() -> void:
 		now.erase("healing")
 		assert_true(bool(now.get("led_march", false)), "12-30: units march only when somebody leads them, in a new game")
 		now.erase("led_march")
+		assert_true(now.get("deep_research", false) and now.get("oath_track", false), "12-30: the trees a new game starts on")
+		now.erase("deep_research")
+		now.erase("oath_track")
+		assert_eq(String(now.get("livelihoods", "")), LivelihoodRules.DEFAULT, "12-30: and its economy")
+		now.erase("livelihoods")
 		assert_eq(now, _old_quick_start(b), "seed %d: the preview off, as before" % n)
 	# CW-5: the Candlewake play every default system now, so with the preview on Quick start may seat them; the same dice, the
 	# same config, and every config it gives can be seated.
