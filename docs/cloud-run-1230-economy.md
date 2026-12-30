@@ -34,7 +34,10 @@ By map, Crown / Clans / Candlewake:
 - Heavy Tithes (2 more gold a province): 49% with it, 30% without. The Clans have no ruler with it.
 - It was also the *fast* winner, the reverse of what Alex wants: see the next table.
 
-## The new economy (New game, "Economy: by people", off by default)
+## The new economy (New game, "Economy: by people")
+
+On in every new game since the evening of 30 December (Alex: "Turn it on for all"): the New game screen, Quick start and the guided first games.
+"Same for all" is still a pick; older saves and their rematches keep what they had.
 
 - **Clans, Plunder:** a province captured pays one turn's income from neutral land and two from a rival who held it at least 3 turns; a battle won
   pays 10% of what the beaten cost to hire.
@@ -53,6 +56,16 @@ Who wins, by how long the game ran:
 
 So the Clans are now the early threat and the Crown wins later. The Crown's income on turn 40 is 113 (101 before); the Clans' is 80 (69 before).
 The Clans meet rivals in battle on 32% of their turns (27% before).
+
+## Duels, Crown against Clans (60 each way on The Twin Isle, the same seeds)
+
+| | Crown | Clans | median length |
+|---|---|---|---|
+| without it | 36 | 23 | 20.5 turns |
+| economy by people | 28 | 32 | 21.5 turns |
+
+One game without it had no winner. As with three seats the Clans win more of the short games (21 of 35 by turn 25; 16 of 39 before) and the Crown
+more of those of 26 to 40 turns (12 of 19). At turn 20 the Clans hold more land and gold than the Crown, which was the other way round.
 
 ## Not settled
 
