@@ -33,6 +33,8 @@ static func config(scenario: String) -> Dictionary:
 		"healing": MendData.default_rules()}
 	for key in row.systems:
 		out[key] = true
+	out["deep_research"] = true  # 12-30 (Alex: "the older magic trees" in the tutorial): the guided games teach the trees a new game plays
+	out["oath_track"] = true
 	return out
 
 

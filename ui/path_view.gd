@@ -104,6 +104,10 @@ static func card(state: GameState, fid: String, nid: String, orders: Array = [],
 				"note": "in %s, which your deeds earn; you have %d" % [String(out.currency), DeepResearch.level(state, fid) if own else 0]}],
 			"total_label": "%s it costs" % String(out.currency), "total": int(out.cost), "codex": "oath_track"}
 	out.detail = String(n.text) if own else their(String(n.text))
+	if DeepResearch.only_spells(nid) and not MagicRules.has_magic(state):  # 12-30: the first games: a spell nobody can cast is not sold as one
+		out.short = "Opens the road" if String(n.step) == DeepPathData.OPENING else "Counts for the road"
+		out.detail = "It teaches spells, and this game is played without magic: here it only %s." % ("opens %s" % String(n.road_name) if String(n.step) == DeepPathData.OPENING
+			else "counts toward %s" % String(n.road_name))
 	if out.is_deep_oath:
 		out.detail += " " + DeepResearch.closes_text(fid, nid)
 	var opens := DeepResearch.breadth_if_opened(state, fid, nid) if own and String(n.step) == DeepPathData.OPENING else 0

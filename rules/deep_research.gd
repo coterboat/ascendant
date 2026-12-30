@@ -143,6 +143,12 @@ static func granted_by(faction_id: String, legacy_id: String) -> String:
 
 # --- reading a game -------------------------------------------------------------------------------
 
+## Whether all a node brings is magic (spells, mastery): in a game without magic it only opens or carries on its road.
+static func only_spells(node_id: String) -> bool:
+	var n := node(node_id)
+	return not n.is_empty() and not Array(n.grants).is_empty() and Dictionary(n.effects).is_empty() and Array(n.grants).all(func(g): return AscensionRules.is_arcana(String(g)))
+
+
 static func _done(state: GameState, faction_id: String) -> Array:
 	return AscensionRules.researched(state, faction_id) if is_deep(state, faction_id) else []
 

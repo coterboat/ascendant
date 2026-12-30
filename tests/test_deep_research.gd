@@ -417,7 +417,8 @@ func test_the_panel_shows_roads() -> void:
 
 func test_the_new_game_screen_picks_it() -> void:
 	var screen := NewGameScreen.new()
-	assert_false(screen.config().has("deep_research"), "off unless picked")
+	if screen.paths_on():  # 12-30 (Alex): a new game plays the new trees, Two tracks, unless another is picked
+		assert_true(screen.deep_research() and screen.oath_track(), "Two tracks is what a new game starts on")
 	screen.set_deep_research(true)
 	if screen.paths_on():
 		assert_eq(screen.config().get("deep_research", false), true)
@@ -829,3 +830,22 @@ func test_the_magic_tab_is_a_spellbook_on_a_deep_tree() -> void:
 	assert_eq(panel.title_label.text, "Research: Magic (the arcana)", "today's tree keeps its own")
 	assert_true(panel.buttons.size() > 0)
 	panel.free()
+
+
+## 12-30: the first games play the new trees without magic, and a step that only teaches a spell must not be sold as one there.
+func test_a_spell_step_says_so_in_a_game_without_magic() -> void:
+	var nid := _id("Dawn Chapels")
+	assert_true(DeepResearch.only_spells(nid))
+	assert_false(DeepResearch.only_spells(_id("Remount Stables")))
+	assert_eq(String(PathView.card(_state(), CROWN, nid).short), "Teaches Sunlance")
+	var bare := _state()
+	bare.magic = false
+	var plain := PathView.card(bare, CROWN, nid)
+	assert_eq(String(plain.short), "Opens the road")
+	assert_true(String(plain.detail).contains("without magic"), String(plain.detail))
+
+
+func test_the_first_games_play_the_new_trees() -> void:
+	for scenario in FirstGameData.SCENARIOS:
+		var c := FirstGameSetup.config(scenario)
+		assert_true(bool(c.get("deep_research", false)) and bool(c.get("oath_track", false)), "%s plays Two tracks" % scenario)
