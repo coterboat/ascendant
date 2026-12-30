@@ -325,7 +325,7 @@ static func title(p: Province) -> String:
 	return "the den at %s" % p.name
 
 
-## The card's line: "Den: 1 of 4 Hearthkin, 4 next turn (2 sent here)", "Den: full (4), 1 more goes to Redfallow", "Den: 3-4 of 4 Hearthkin, at a glimpse".
+## The card's line: "Den: 1 of 4 Hearthkin, 4 next (2 sent)", "Den: full (4), 1 more goes to Redfallow", "Den: 3-4 of 4 Hearthkin, at a glimpse".
 static func card_text(state: GameState, p: Province) -> String:
 	var most := people(cap(state, p.owner))
 	if p.den_seen == FogRules.VEILED:
@@ -341,7 +341,9 @@ static func card_text(state: GameState, p: Province) -> String:
 	var sent := refills(state)
 	var next := next_count(state, p, sent)
 	var here: int = (sent.get(p.id, []) as Array).size()
-	return "Den: %d of %s%s%s" % [now, most, ", %d next turn" % next if next != now else "", " (%d sent here)" % here if here > 0 else ""]
+	if here > 0:
+		return "Den: %d of %s, %d next (%d sent)" % [now, most, next, here]  # one line on the card
+	return "Den: %d of %s%s" % [now, most, ", %d next turn" % next if next != now else ""]
 
 
 static func card_tip(state: GameState, p: Province) -> String:

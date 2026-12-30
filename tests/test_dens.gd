@@ -331,7 +331,7 @@ func test_a_full_den_fills_the_border_by_itself() -> void:
 	var s := _behind(0)
 	assert_eq(DenRules.refills(s), {den.id: [third.id]})
 	assert_eq(DenRules.next_count(s, den), 2, "its own next one, and the one that walks here")
-	assert_true(DenRules.card_text(s, den).contains("0 of 4 Hearthkin, 2 next turn (1 sent here)"), DenRules.card_text(s, den))
+	assert_true(DenRules.card_text(s, den).contains("0 of 4 Hearthkin, 2 next (1 sent)"), DenRules.card_text(s, den))
 	assert_true(DenRules.card_text(s, third).contains("full (4), 1 more to %s" % den.name), DenRules.card_text(s, third))
 	assert_true(DenRules.card_tip(s, den).contains("This turn they come from %s." % third.name), DenRules.card_tip(s, den))
 	for want in [2, 4, 4]:
