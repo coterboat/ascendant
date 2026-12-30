@@ -216,7 +216,7 @@ func _send(row: Dictionary, from: Dictionary, leader_of: String) -> String:
 			return reason
 		if into.is_empty():
 			into = String(map.orders.muster_forms(map.orders.orders().size() - 1))
-	_say(String(map.status_text))
+	_say(String(map.status_text).replace("Cancel muster undoes it.", "Undo takes it back."))  # the button is called Undo here
 	refresh()
 	return ""
 
@@ -426,6 +426,10 @@ func _show_picks() -> void:
 func _to_map(army_id: String) -> void:
 	close()
 	map.select_army(army_id)
+	# Played from a clean copy, 12-30: a click on Highcrag's defenders opened their card. An army's plate is a place to march to only while
+	# the pick is on, so this begins it, as the army card's own March does.
+	if map.cards != null:
+		map.cards.begin_march()
 
 
 # --- one row ---------------------------------------------------------------------------------------------------------------
@@ -581,7 +585,7 @@ class RowBox extends PanelContainer:
 		both.add_child(all_button)
 		var goes := String(row.ruler_army) if String(row.army_id).is_empty() else String(row.army_id)
 		if not goes.is_empty():
-			map_button = ArmySetup._button("ToMap", "March…", "Back to the map with this army selected: the next province you click is its march.", func(): setup_screen._to_map(goes))
+			map_button = ArmySetup._button("ToMap", "March…", "Back to the map to pick where this army marches: click a province, or the army that stands in it. Esc stops choosing.", func(): setup_screen._to_map(goes))
 			map_button.visible = not bool(row.garrison)
 			map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			both.add_child(map_button)

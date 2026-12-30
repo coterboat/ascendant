@@ -50,6 +50,7 @@ func test_the_ruler_leads_the_first_without_a_commander() -> void:
 	RulerRules.ruler_army(s, CROWN).location = home
 	var rows := ArmySetupRows.rows(s, CROWN, home)
 	assert_true(bool(rows[0].ruler) and rows[0].units.is_empty(), "the ruler first, alone")
+	assert_true(String(rows[0].empty).contains("garrison"), "and the row says when one can be left: %s" % rows[0].empty)
 	assert_true(_row(rows, "Garrison").is_empty(), "whoever is left without a leader is the ruler's, so no garrison is offered: %s" % [rows.map(func(r): return r.title)])
 	var plan := ArmySetupRows.orders_for(s, rows[0], {Kit.crown(s).id: {0: true, 1: true}})
 	assert_eq(plan.reason, "")
@@ -90,6 +91,7 @@ func test_picking_and_moving_on_the_screen() -> void:
 	assert_false(screen.row_nodes[0].move_button.visible, "not on the row they stand in")
 	garrison.move_button.pressed.emit()
 	assert_eq(map.orders.orders().size(), 1, "one order")
+	assert_true(screen.message.text.contains("Undo takes it back") and not screen.message.text.contains("Cancel muster"), "the foot names this screen's own button: %s" % screen.message.text)
 	assert_eq(screen.picked_count(), 0)
 	screen.refresh_now()
 	assert_eq(screen.row_nodes[1].row.units.size(), spears, "they are the garrison at once")
@@ -156,3 +158,21 @@ func test_the_way_in() -> void:
 	t.pressed = true
 	assert_true(map.army_setup.handle_key(t) and map.army_setup.is_open(), "T opens it")
 	map.free()
+
+
+func test_march_begins_the_pick_on_the_map() -> void:
+	var s := _state()
+	var map := _map(s)
+	var a: Army = s.armies.filter(func(x): return x.owner == map.viewing_faction_id and x.commander != null)[0]
+	map.army_setup.open(a.location)
+	map.army_setup._to_map(a.id)
+	assert_false(map.army_setup.is_open(), "back on the map")
+	assert_true(map.selected_army_id == a.id and map.cards.marching, "and the pick is on")
+	var there: Province = null
+	for id in s.find_province(a.location).neighbors:
+		if s.find_province(String(id)).owner != map.viewing_faction_id:
+			there = s.find_province(String(id))
+	var foe: Army = s.armies.filter(func(x): return x.owner != map.viewing_faction_id)[0]
+	foe.location = there.id
+	map.click_army_plate(foe.id)
+	assert_eq(map.orders.march_target(a.id), there.id, "a click on whoever stands there marches on them")

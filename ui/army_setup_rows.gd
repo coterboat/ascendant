@@ -41,7 +41,7 @@ static func rows(board: GameState, viewer: String, place: String) -> Array:
 		row.title = RulerRules._cap(RulerRules.current_name(board, viewer))
 		row.subtitle = "Your ruler"
 		row.command = OfficerRules.command_of(null, true) if OfficerRules.in_play(board) else -1
-		row.empty = "Your ruler stands alone. Move fighters here and your ruler leads them." if OfficerRules.in_play(board) \
+		row.empty = "Your ruler stands alone. Move fighters here and your ruler leads them. After that, others can stay behind as a garrison." if OfficerRules.in_play(board) \
 			else "A ruler travels alone."
 		if led != null:
 			ruled[led.id] = true
