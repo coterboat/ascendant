@@ -308,3 +308,16 @@ func test_whole_games_of_the_computer_never_order_a_march_the_rule_refuses() -> 
 				break
 		assert_true(moved > 20, "seed %d: it marches (%d)" % [seed_, moved])
 		assert_true(led * 2 > all, "seed %d: most of its units are led (%d of %d)" % [seed_, led, all])
+
+
+func test_a_muster_says_whether_the_army_it_made_can_march() -> void:
+	var s := _game()
+	var home := Kit.army(s, CROWN, HOME, ["spearmen", "spearmen", "spearmen"])
+	var band := _band(s, _next(s, HOME), 3)
+	var map: MapScreen = load(MAP_SCENE).instantiate()
+	map.set_state(s, CROWN)
+	assert_eq(map.queue_muster(MusterOrder.transfer(band.id, "", [0])), "")
+	assert_true(map.status_text.contains("Nobody leads the new army, so it holds"), map.status_text)
+	assert_eq(map.queue_muster(MusterOrder.transfer(home.id, "", [0])), "")
+	assert_true(map.status_text.contains("The new army can march now."), "a leader stands beside them: %s" % map.status_text)
+	map.free()

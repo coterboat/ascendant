@@ -1195,8 +1195,8 @@ func queue_muster(order: MusterOrder) -> String:
 		var said := "press March and everyone goes" if stays == null or stays.commander == null else "%s stays: that army has a leader" % stays.commander.type.name
 		status_text = "Merged into %s: %s.%s" % [into, said, _removed_text(orders.last_removed())]  # short: it must fit the status slot's two lines
 	elif reason.is_empty():
-		status_text = "%s The new army can march now. Cancel muster undoes it.%s" % [
-			orders.order_text(orders.orders().size() - 1), _removed_text(orders.last_removed())]
+		status_text = "%s %s Cancel muster undoes it.%s" % [
+			orders.order_text(orders.orders().size() - 1), _after_muster(order), _removed_text(orders.last_removed())]
 	else:
 		status_text = reason
 	var armies := [order.from_army, order.to_army]
@@ -1206,6 +1206,18 @@ func queue_muster(order: MusterOrder) -> String:
 	_order_sound(reason, "")
 	_orders_changed()
 	return reason
+
+
+## What the army that gained by a split, a transfer or a swap can do now. 12-30: "The new army can march now" was said of five Spearmen
+## sent to a garrison nobody leads, which can't.
+func _after_muster(order: MusterOrder) -> String:
+	var formed: String = orders.muster_forms(orders.orders().find(order))
+	var view := orders.view_state()
+	var army := view.find_army(formed if not formed.is_empty() else order.to_army)
+	var who := "The new army" if not formed.is_empty() else "That army"
+	if army != null and not Forecast.may_march(view, army):
+		return "Nobody leads %s, so it holds until somebody does." % who.to_lower()
+	return "%s can march now." % who
 
 
 ## Queues one recruit at the capital. Returns "" or the rules' reason (also shown in the panel).
