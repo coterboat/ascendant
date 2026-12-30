@@ -111,7 +111,7 @@ func test_select_province_fills_the_side_panel() -> void:
 	var strength := ArmyValue.of_army(screen.state.armies[0], screen.state)
 	var strength_label := _find(screen, "StrengthLabel")
 	assert_eq(strength_label.text, "Rough strength: %d" % strength, "labelled as a rough guide")
-	assert_true(strength_label.tooltip_text.contains("move forecast"), "the tooltip points to the forecast odds")
+	assert_true(strength_label.tooltip_text.replace("\n", " ").contains("move forecast"), "the tooltip points to the forecast odds")
 	assert_eq(String(strength_label.get_meta(CodexLink.META)), "army_strength", "and links the codex entry that says it is a guide")
 
 	screen.select_province("crownkeep")

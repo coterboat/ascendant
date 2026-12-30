@@ -253,6 +253,8 @@ func test_quick_start_picks_two_and_keeps_todays_dice() -> void:
 		var now := _without_temperaments(NewGameScreen.quick_start_config(a))
 		assert_eq(String(now.get("healing", "")), MendData.default_rules(), "12-23: a new game's wounded mend")
 		now.erase("healing")
+		assert_true(bool(now.get("led_march", false)), "12-30: units march only when somebody leads them, in a new game")
+		now.erase("led_march")
 		assert_eq(now, _old_quick_start(b), "seed %d: the preview off, as before" % n)
 	# CW-5: the Candlewake play every default system now, so with the preview on Quick start may seat them; the same dice, the
 	# same config, and every config it gives can be seated.
