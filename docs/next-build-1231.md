@@ -31,8 +31,9 @@ name.
 **Balance, computer against itself (90 games, three maps):** Crown 38 wins, Clans 17, Candlewake 24. The Crown is probably too strong and
 the Clans too weak. It was already so before the leader rule, and nothing has been retuned. More games now run to the turn cap (10, from 1).
 
-**CONCURRENT** has a branch of the same name. When a rival storms the same land as you, the odds on your call are now the odds of ending up
-holding it, not of the defenders falling.
+**CONCURRENT** has a branch of the same name, and its "finished" list is now all ticked: the last two fresh players would both release it. Since
+you last played: when a rival storms the same land as you, your odds are of ending up holding it; "Decided" waits while anyone can still
+call on Fortune; and two columns marching at each other are drawn as two arrows.
 
 ## Waiting for your pick
 
