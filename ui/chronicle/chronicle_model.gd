@@ -155,8 +155,8 @@ const TABLE := {
 	"raided": {"raider": ["realm", "raided", "realm", "Raided {place}", "You took {gold} gold from {place}.", "o"]},
 	"plundered": {"raider": ["realm", "raided", "realm", "Plundered {place}", "You took {gold} gold in plunder from {place}.", "o"]},
 	"prosperity": {
-		"feeding": ["realm", "raided", "realm", "Your horde fed", "{text}", "o"],
-		"growing": ["realm", "raided", "realm", "Your land prospers", "{text}", ""],
+		"feeding": ["realm", "raided", "realm", "Your horde fed", "{row}", "o"],
+		"growing": ["realm", "raided", "realm", "Your land prospers", "{row}", ""],
 	},
 	"siege_started": {
 		"besieged": ["battles", "siege_begun", "fought", "{place} is besieged", "{Besieger} laid siege: the walls dropped to {walls} of {walls_max}.", "o"],

@@ -89,7 +89,17 @@ Where the Clans' gold comes from, over the same 12 games:
 | their capital | 16% | 21% | 19% |
 | gold a turn: turns 1–10 / 11–20 / 21 on | 42 / 73 / 97 | 40 / 50 / 70 | 43 / 54 / 82 |
 
-Who wins with it: 90 games and 60 duels are being played now.
+Who wins, 90 games of three:
+
+| | Crown | Clans | Candlewake | nobody |
+|---|---|---|---|---|
+| Plunder and Settled Land | 31 | 34 | 16 | 9 |
+| **Prosperity** | **38** | **26** | **15** | **11** |
+| Noonfork / Highnoon / Long March | 6 / 14 / 18 | 11 / 8 / 7 | 9 / 2 / 4 | 4 / 6 / 1 |
+
+Ninety games are good to about 10 either way, so the swing from Clans to Crown is a lean and not a proof. Where it comes from is plain, though: the Clans'
+steady income stands still (29 gold on turn 10, 31 on turn 20, 40 on turn 30) while the Crown's goes 61, 95, 106. They eat what is near and then
+there is nothing to eat. `design-notes/clan-dens-1230.md` is the idea for it. No rule was broken in any game.
 
 ## Not settled
 
