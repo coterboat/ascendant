@@ -67,9 +67,8 @@ func _run() -> void:
 			den = p
 	den.prosperity = 1
 	den.den = 1
-	for id in den.neighbors:  # a full den behind it, and one the Crown only glimpses or can't see
-		var q := s.find_province(id)
-		if q.owner == "beasts" and not q.is_capital:
+	for q in s.provinces:  # full dens elsewhere, which send it one
+		if q.owner == "beasts" and not q.is_capital and q != den:
 			q.prosperity = 1
 			q.den = 4
 	_open(s, den)[0].owner = "kingdom"
