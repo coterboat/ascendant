@@ -1,4 +1,4 @@
-# Dens: what stripped land gives the Clans (30 December, an idea, not built)
+# Dens: what stripped land gives the Clans (30 December, built)
 
 Marks: **[Alex, typed]** is his own message. **[call]** was heard on a voice call and nobody has checked it. **[proposal]** is Claude's.
 
@@ -38,3 +38,16 @@ behind its walls next to dens watches its best land go down a point at a time un
 - An earlier trial gave every faction garrisons and the Clans came off worst (17 to 26% of three-seat games, 22 December). Here only the Clans have them.
 - Every raid is another order. One click on the den and one on the target, or a den that raids by itself until told not to.
 - Order inside a turn: raids go out with the marches, so an army arriving at the den that turn finds it empty.
+
+## Built (30 December)
+
+Alex: "Yes, that actually sounds really fun." [typed] Rules in `rules/den_rules.gd`, order in `rules/raid_order.gd`, tests in `tests/test_dens.gd`. The numbers are
+the last part of the prosperity rule's string (`:4:1:6:4:4:2`), so a game begun before dens plays on without them.
+
+- **The den** is the Clans' own stripped land, never the capital. The number on the map is who is home, and everybody can see it. An enemy army standing there stops it filling.
+- **Raids** leave with the marches and fight at the target like any army, beside an army of the Clans if one arrives there too (then the capture does the eating). A
+  province is eaten once a turn however many dens strike it. **Walls keep raiders out** [Claude's], so a fort is the Crown's peaceful answer.
+- **The way home** is settled before anybody captures anything: the raiders fight whoever stands in the den, and that army holds the ground.
+- **The two transformations.** Alex: "the green one would be more towards defense, and then the red ones would be offense." [typed] The Thorn Wild's dens hold six,
+  with 4 more defense at home. The Blood Pact's raiders have 4 more attack and eat two points a raid (40 gold).
+- **The computer's** Clans raid the richest land next door that is open or that they win 7 in 10 of; its rivals weigh a den by who is home, so an empty one draws them.

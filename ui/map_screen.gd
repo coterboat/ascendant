@@ -1400,7 +1400,7 @@ func toggle_raid(from: String, to: String) -> String:
 			return ""
 	var before := _orders_about()
 	var reason := orders.queue_raid(from, to)
-	status_text = String(orders.raid_forecast(from, to).text) if reason.is_empty() else reason
+	status_text = "Ordered: the den at %s raids %s and is home the same turn." % [state.find_province(from).name, state.find_province(to).name] if reason.is_empty() else reason
 	_status_about(before, [about_province(from), about_province(to)])
 	_order_sound(reason, "march")
 	_orders_changed()
