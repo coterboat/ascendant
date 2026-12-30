@@ -163,6 +163,14 @@ func test_the_same_seed_plays_the_same_turn() -> void:
 	assert_eq(JSON.stringify(a.to_dict()), JSON.stringify(b.to_dict()))
 
 
+func test_the_computers_raiders_are_recorded_as_aggressive() -> void:
+	for row in [[NUMBERS, "aggressive"], ["", "normal"]]:
+		var session := GameSession.new(_game(row[0]), [CROWN, CLANS], 23, null, {CROWN: "normal", CLANS: "normal"}, {CLANS: "normal"})
+		assert_eq(session.setup_errors(), [])
+		assert_eq(session.computer_temperament(CLANS), row[1], "the style its tag and its saves name")
+		assert_eq(session.computer_temperament(CROWN), "normal")
+
+
 func test_every_new_game_has_it_unless_turned_off() -> void:
 	var screen: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)

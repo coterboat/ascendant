@@ -18,8 +18,8 @@ Marks: **[Alex, typed]** is his own message. **[call]** was heard on a voice cal
 - Settled Land is already a hidden prosperity: the Crown's provinces go from 2 less to 3 more gold over 16 turns (`rules/livelihood_rules.gd`).
   Losing one sets it back to the start, unless it is retaken within 2 turns.
 - The Clans are paid for held land like everyone, and on top of it for captures (Plunder) and won battles (Spoils). Nothing drains.
-- **Fighting is not their main living yet.** Measured with `gold_split` over a few games: about a fifth of their gold comes from fighting (plunder,
-  spoils and the raid pay of their roads), four fifths from land they hold. To be what Alex describes, that has to turn round.
+- **Fighting is not their main living yet.** Over 12 games, 16% of the Clans' gold came from fighting (plunder 8, won battles 3, the raid pay of their
+  roads 5) and 84% from land they hold, their capital included. To be what Alex describes, that has to turn round.
 - Two older sketches point the same way: "raze and move on" (`docs/cloud-run-1223-ai.md`, question 5) and the Raid Road, "you take, move on, and do
   not garrison" (`tech-trees-1222.md`).
 

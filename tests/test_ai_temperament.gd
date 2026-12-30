@@ -528,6 +528,7 @@ func test_the_new_game_screen_shows_each_computers_style_and_starts_with_it() ->
 	screen.set_seats([CROWN, CLANS])
 	screen.set_seat_kind(1, "human")
 	screen.set_seat_kind(2, "computer")
+	screen.set_economy(false)  # 12-30: raiders are always aggressive, checked below
 	var seen := {}
 	for game_seed in [11, 12, 13, 14, 15, 16, 17, 18]:
 		screen.set_seed(game_seed)
@@ -539,6 +540,9 @@ func test_the_new_game_screen_shows_each_computers_style_and_starts_with_it() ->
 		assert_false(screen.faction_labels[0].text.contains("style"), "the person's seat has no style")
 		assert_eq(screen.config().get("temperaments"), {CLANS: want}, "seed %d: the game starts with the style shown" % game_seed)
 	assert_eq(seen.size(), AIPlayer.TEMPERAMENTS.size(), "both styles come up")
+	screen.set_economy(true)
+	assert_true(screen.faction_labels[1].text.contains("Its style: %s, as raiders are." % AIPlayer.temperament_name("aggressive")), screen.faction_labels[1].text)
+	screen.set_economy(false)
 	screen.set_seat_kind(1, "computer")
 	assert_eq(screen.config().temperaments, AISeat.temperaments_for([CROWN, CLANS], {CROWN: "normal", CLANS: "normal"}, screen.config().seed),
 		"watching: each computer has its own")

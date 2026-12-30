@@ -142,6 +142,9 @@ func _init(state: GameState = null, players: Array = [], game_seed: int = 0, bat
 	for fid in computer_temperaments:
 		if String(computer_temperaments[fid]) != COMPUTER_TEMPERAMENTS[0]:
 			_temperaments[String(fid)] = String(computer_temperaments[fid])
+	for fid in _computer:
+		if LivelihoodRules.raids(_state, fid):
+			_temperaments[fid] = "aggressive"  # 12-30: a people that lives by plunder plays so whatever its seat rolled (AIPlayer.plan_orders); its tag and its saves say so
 	_start_dict = _state.to_dict()
 	for f in _state.factions:
 		if f.has_ruler():
