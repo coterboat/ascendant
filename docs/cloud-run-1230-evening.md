@@ -26,6 +26,23 @@ won 10 / 8 / 12 on Noonfork, 14 / 7 / 9 on High Noon and 17 / 1 / 11 on the Long
 **Balance on record for the new default** (60 games of three each, before today): Short 38 / 37 / 23 % for Crown / Clans / Candlewake,
 Two tracks 32 / 32 / 35 %, the same length. Two tracks on Noonfork had fewer fights between rivals: watch that.
 
+**Balance with everything of today in it** (leaders, two tracks, the closing rule; 30 games of three a map; ledger code `39cf61666808`):
+
+| map | Crown | Clans | Candlewake | middle length | hit the turn cap |
+|---|---|---|---|---|---|
+| Noonfork | 40 % | 23 % | 23 % | 30.5 turns | 4 |
+| High Noon | 40 % | 20 % | 30 % | 36.5 | 3 |
+| Long March (one draw) | 47 % | 13 % | 27 % | 34 | 3 |
+
+No game broke. Of 90 games, 79 had a winner, one was drawn and ten hit the cap: Crown 38, Clans 17, Candlewake 24. The Crown leads on all
+three maps and the Clans are behind on all three. If the three were even, a Clans total that low would come up about 1 time in 65, and a
+Crown total that high about 1 in 200, so it is probably real. It doesn't look new: the same three maps before hired commanders and the
+leader rule gave Crown 41, Clans 16, Candlewake 32 of 89. What changed is the Candlewake, down by eight, and ten games at the cap where there was one.
+Nothing was retuned: it is the next thing to look at, with him.
+
+**The full suite** (48 groups, on the merge 9fa12caf) found six files with failures. One was a real crash: hovering a province while the army
+card was short of room could close the game. All six are mended and pass, and all 807 scripts compile.
+
 **Not checked:** the Windows build has not run on Windows from here, nor the Mac one on a Mac. Nobody has listened to the music. The wax was
 looked at in a small scene of its own, not in a played game.
 

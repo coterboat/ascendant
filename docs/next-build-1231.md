@@ -25,6 +25,14 @@ name.
 4. **Research** starts on the two long tracks, the Magic tab is a spellbook, and the first games teach that tree.
 5. **The Candlewake's menu** still drips, and its candles now light the wax.
 
+**Fixed since the build you played:** hovering a province while the army card was short of room could crash the game.
+
+**Balance, computer against itself (90 games, three maps):** Crown 38 wins, Clans 17, Candlewake 24. The Crown is probably too strong and
+the Clans too weak. It was already so before the leader rule, and nothing has been retuned. More games now run to the turn cap (10, from 1).
+
+**CONCURRENT** has a branch of the same name. When a rival storms the same land as you, the odds on your call are now the odds of ending up
+holding it, not of the defenders falling.
+
 ## Waiting for your pick
 
 Each is a batch in the Review Table (`tools/review/README.md`).
