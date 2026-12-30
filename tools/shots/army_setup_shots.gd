@@ -55,7 +55,7 @@ func _run() -> void:
 		if fid != me:
 			ai[fid] = "normal"
 	game.start_game({"players": THREE, "seed": 7, "map": "noonfork", "ai": ai, "rulers": true, "paths": true, "magic": true, "sieges": true,
-		"independents": true, "fog": true, "land_win": true, "officers": true, "builds": {}})
+		"independents": true, "fog": true, "land_win": true, "officers": true, "led_march": true, "builds": {}})
 	while not BattleStage3D.land_ready():
 		await process_frame
 	Board3D.terrain_now()
@@ -91,6 +91,12 @@ func _run() -> void:
 			game.map.army_setup.move_to(box.row)
 			break
 	await _shot("%s_5_moved" % me)
+	game.map.army_setup.close()
+	var loose: Array = game.session.state_for(me).armies.filter(func(a): return a.owner == me and a.commander == null and a.ruler == null \
+		and OfficerRules.needs_leader(s, s.find_army(a.id)))
+	if not loose.is_empty():
+		game.map.select_army(loose[-1].id)
+		await _shot("%s_6_nobody_leads" % me)
 	quit()
 
 

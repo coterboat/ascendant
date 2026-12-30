@@ -49,9 +49,9 @@ func waiting(armies: Array) -> Array:
 	return armies.filter(func(a): return not can_go(a)) if on else []
 
 
-## Whether a rival's army can march this turn, as far as we see (OfficerRules.may_march).
+## Whether a rival's army can march this turn, as far as we see (Forecast.may_march).
 func may_come(a: Army) -> bool:
-	return not on or OfficerRules.may_march(ai._state, a)
+	return not on or Forecast.may_march(ai._state, a)
 
 
 func _is_fort(p: Province) -> bool:

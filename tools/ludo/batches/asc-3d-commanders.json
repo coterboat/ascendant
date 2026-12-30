@@ -15,8 +15,15 @@
  },
  "state": {
   "balance_before": 1854.5,
-  "v": {},
-  "picks": {}
+  "v": {
+   "model_vigil_keeper_b_ready": 2
+  },
+  "picks": {},
+  "rerolls": {
+   "model_vigil_keeper_b_ready": [
+    "v1: purple blotches on the back of the cope"
+   ]
+  }
  },
  "assets": [
   {
@@ -335,6 +342,51 @@
    "out": "review/commander_models_1230/pictures/vigil_keeper_fallen"
   },
   {
+   "id": "pic_vigil_keeper_b_march",
+   "stage": "poses",
+   "kind": "edit",
+   "n": 2,
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_ready.webp",
+   "prompt": "The same figure, now walking forward in procession with his left leg ahead, the great candle held upright before him in both hands. Same outfit, same colours, same outline style, three-quarter view from slightly above, the whole figure with wide empty margin on every side, plain flat light grey background.",
+   "pick_to": "assets/_concept/candlewake/vigil_keeper_b_march.webp",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "march",
+   "v": 1,
+   "augment": false,
+   "out": "review/commander_models_1230/pictures/vigil_keeper_b_march"
+  },
+  {
+   "id": "pic_vigil_keeper_b_strike",
+   "stage": "poses",
+   "kind": "edit",
+   "n": 2,
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_ready.webp",
+   "prompt": "The same figure, now raising the great candle high in his right hand to cast a spell, his left hand thrust forward with the fingers spread, his robe flaring. Same outfit, same colours, same outline style, three-quarter view from slightly above, the whole figure with wide empty margin on every side, plain flat light grey background.",
+   "pick_to": "assets/_concept/candlewake/vigil_keeper_b_strike.webp",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "strike",
+   "v": 1,
+   "augment": false,
+   "out": "review/commander_models_1230/pictures/vigil_keeper_b_strike"
+  },
+  {
+   "id": "pic_vigil_keeper_b_fallen",
+   "stage": "poses",
+   "kind": "edit",
+   "n": 2,
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_ready.webp",
+   "prompt": "The same figure, now fallen in battle, lying flat on his back on the floor with his arms out to the sides, the great candle lying on the floor beside him, its flame out. Same outfit, same colours, same outline style, seen from the side and a little above, the whole figure lying full length, the whole figure with wide empty margin on every side, plain flat light grey background.",
+   "pick_to": "assets/_concept/candlewake/vigil_keeper_b_fallen.webp",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "fallen",
+   "v": 1,
+   "augment": false,
+   "out": "review/commander_models_1230/pictures/vigil_keeper_b_fallen"
+  },
+  {
    "id": "model_briar_seer_ready",
    "stage": "models",
    "kind": "model3d",
@@ -452,6 +504,23 @@
    "variant": null,
    "v": 1,
    "out": "review/commander_models_1230/models/vigil_keeper_ready"
+  },
+  {
+   "id": "model_vigil_keeper_b_ready",
+   "stage": "models",
+   "kind": "model3d",
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_ready.webp",
+   "faces": 6000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "slim_max": 1024,
+   "target": "assets/models/units/candlewake/vigil_keeper_b_ready.glb",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "ready",
+   "variant": null,
+   "v": 2,
+   "out": "review/commander_models_1230/models/vigil_keeper_b_ready"
   },
   {
    "id": "model_briar_seer_march",
@@ -573,6 +642,23 @@
    "out": "review/commander_models_1230/models/vigil_keeper_march"
   },
   {
+   "id": "model_vigil_keeper_b_march",
+   "stage": "models",
+   "kind": "model3d",
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_march.webp",
+   "faces": 6000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "slim_max": 1024,
+   "target": "assets/models/units/candlewake/vigil_keeper_b_march.glb",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "march",
+   "variant": null,
+   "v": 1,
+   "out": "review/commander_models_1230/models/vigil_keeper_b_march"
+  },
+  {
    "id": "model_briar_seer_strike",
    "stage": "models",
    "kind": "model3d",
@@ -692,6 +778,23 @@
    "out": "review/commander_models_1230/models/vigil_keeper_strike"
   },
   {
+   "id": "model_vigil_keeper_b_strike",
+   "stage": "models",
+   "kind": "model3d",
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_strike.webp",
+   "faces": 6000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "slim_max": 1024,
+   "target": "assets/models/units/candlewake/vigil_keeper_b_strike.glb",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "strike",
+   "variant": null,
+   "v": 1,
+   "out": "review/commander_models_1230/models/vigil_keeper_b_strike"
+  },
+  {
    "id": "model_briar_seer_fallen",
    "stage": "models",
    "kind": "model3d",
@@ -809,6 +912,23 @@
    "variant": null,
    "v": 1,
    "out": "review/commander_models_1230/models/vigil_keeper_fallen"
+  },
+  {
+   "id": "model_vigil_keeper_b_fallen",
+   "stage": "models",
+   "kind": "model3d",
+   "from_file": "assets/_concept/candlewake/vigil_keeper_b_fallen.webp",
+   "faces": 6000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "slim_max": 1024,
+   "target": "assets/models/units/candlewake/vigil_keeper_b_fallen.glb",
+   "group": "units",
+   "unit": "vigil_keeper_b",
+   "pose": "fallen",
+   "variant": null,
+   "v": 1,
+   "out": "review/commander_models_1230/models/vigil_keeper_b_fallen"
   }
  ]
 }

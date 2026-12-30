@@ -221,7 +221,7 @@ func test_forecasts_do_not_count_rivals_nobody_leads() -> void:
 	foes.commander = Unit.new(s.find_faction(CLANS).commander_type, CLANS)
 	assert_true(Forecast.arrivals(s, CROWN, HOME).has(foes), "led, they can come")
 	var off := _game(false)
-	assert_true(Forecast.arrivals(off, CROWN, HOME).size() == Forecast.arrivals(off, CROWN, HOME).filter(func(x): return OfficerRules.may_march(off, x)).size())
+	assert_true(Forecast.arrivals(off, CROWN, HOME).size() == Forecast.arrivals(off, CROWN, HOME).filter(func(x): return Forecast.may_march(off, x)).size())
 
 
 func test_the_codex_has_the_rule() -> void:

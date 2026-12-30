@@ -8,14 +8,15 @@ Branch `claude/determined-einstein-6f5sop`. What Alex said while playing the fir
 | the same | The Magic tab on a new tree was today's tree greyed out, with its prices and lines. It is now a book: what each spell does, and "Known" or the step that teaches it. | `ui/magic_view.gd` `_as_page` |
 | found on the way | The first games have no magic, so a step that only teaches a spell said "Teaches Sunlance" and gave nothing. There it says "Opens the road" and why. | `ui/path_view.gd`, `DeepResearch.only_spells` |
 | the wax "looks kind of static and out of place" | The candles light it: bright beside a flame, dim away from it, a shadow on the map, a slow waver (still under reduced motion). The drip on opening is as it was: he likes it. | `ui/skin/skin_box.gd`, `_piece` and the `WAX_` constants |
-| "themed music for each faction" | Six themes, two takes each, in `review/faction_music_1230`. The game plays `music/{map,battle}_<faction>.mp3` once a file is there, the shared theme until then. | nothing is installed |
+| "themed music for each faction" | Six themes, two takes each, in `review/faction_music_1230`, and one more of each from ElevenLabs. The game plays `music/{map,battle}_<faction>.mp3` once a file is there, the shared theme until then. | nothing is installed |
 | more to mandates and leaders, "do some research on it" | `docs/design-notes/leaders-1230.md`: a report and three designs. Nothing built. | |
 | "there's no easy way" to move units to the garrison or another army; "like Dominions", "a little cleaner" | **Army setup** (T, or the button on an army's card or a province's): every group in the province as a row, big portraits by kind. Click or drag fighters, Move here; drag a leader to swap. Undo, and March from the row. | `ui/army_setup.gd`; the buttons in `ui/cards/` |
 | "wasted space at the top of the army panel" | The card no longer keeps a gap for what a hover says. | `ui/cards/card_base.gd` |
 | "we should probably be calculating army value" | One measured value behind every strength shown: `docs/design-notes/army-value-1230.md`. | `rules/army_value.gd` |
 | main and battle theme "on top of each other", "a sliding scale" | The game can do it, and three demos are ready to hear: `docs/design-notes/faction-music-1230.md`. | nothing is installed |
 | the commander art he picked | Nine portraits and the figures are in the game. The Wick-Trimmer with his shears over the shoulder waits for a pick. | `assets/portraits`, `assets/_concept` |
-| units need a commander to move; faction leaders lead troops | On its own branch, see `docs/cloud-run-1230-ledmarch.md` once it is merged. | |
+| units need a commander to move; faction leaders lead troops | Units march only under a commander or your ruler, and the ruler can lead an army that has no commander. On for new games with hired commanders and the guided games. The computer plays by it. How, why and what it measured: `docs/cloud-run-1230-ledmarch.md`. | `out["led_march"] = true` in `ui/new_game_screen.gd` (twice) and `rules/first_game_setup.gd` |
+| 3D models of the commanders | The standing models are made from the figures he picked, with two pictures of each other pose to pick from: `review/commander_models_1230`. | nothing is installed |
 
 Earlier the same day (f63fc718, 37ee26e3): `band_waits` and `sweep_bands` are off, and the computer finishes a win by land that is
 within reach. The balance check of that second rule (120 games) was **stopped unfinished**: the rules it measured changed the same

@@ -329,7 +329,7 @@ static func _threat(out: Dictionary, state: GameState, viewer: String) -> void:
 			var turn := int(a.seen.get("turn", now)) if level == FogData.MEMORY else now
 			var reach := [a.location]
 			var p := state.find_province(a.location)
-			if p != null and OfficerRules.may_march(state, a):  # 12-30: units nobody leads threaten only where they stand
+			if p != null and Forecast.may_march(state, a):  # 12-30: units nobody leads threaten only where they stand
 				reach.append_array(p.neighbors)
 			for pid in reach:
 				sums[pid] = int(sums.get(pid, 0)) + s

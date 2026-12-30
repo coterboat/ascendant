@@ -1,0 +1,470 @@
+{
+ "batch": "commander_models_1230",
+ "title": "The hired commanders in 3D",
+ "items": [
+  {
+   "id": "model_briar_seer_ready",
+   "kind": "model",
+   "group": "briar_seer",
+   "label": "Briar Seer: model, ready",
+   "file": "models/briar_seer_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/beasts/briar_seer_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_briar_seer_march",
+   "kind": "image",
+   "group": "briar_seer",
+   "label": "Briar Seer: march pose",
+   "file": "pictures/briar_seer_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/briar_seer_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "walking forward with his left leg ahead, leaning on the briar staff in his right hand, his left hand held out open before him",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_briar_seer_strike",
+   "kind": "image",
+   "group": "briar_seer",
+   "label": "Briar Seer: strike pose",
+   "file": "pictures/briar_seer_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/briar_seer_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "raising the briar staff high in both hands and calling a curse down, leaning forward, his mouth open in a chant",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_briar_seer_fallen",
+   "kind": "image",
+   "group": "briar_seer",
+   "label": "Briar Seer: fallen pose",
+   "file": "pictures/briar_seer_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/briar_seer_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "fallen in battle, lying flat on his back on the floor with his arms out to the sides, the briar staff lying on the floor beside him, eyes closed",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_packmother_ready",
+   "kind": "model",
+   "group": "packmother",
+   "label": "Packmother: model, ready",
+   "file": "models/packmother_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/beasts/packmother_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_packmother_march",
+   "kind": "image",
+   "group": "packmother",
+   "label": "Packmother: march pose",
+   "file": "pictures/packmother_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/packmother_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 1 grew the cleaver's blade on both sides of the shoulder; take 2 has an extra bone behind the head and a smaller blade. Asked for: striding forward with her left leg ahead, the great bone cleaver resting on her right shoulder, her left arm raised forward as if calling her pack on",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_packmother_strike",
+   "kind": "image",
+   "group": "packmother",
+   "label": "Packmother: strike pose",
+   "file": "pictures/packmother_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/packmother_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 1 holds a second, metal blade she never had. Take 2 is the clean one. Asked for: swinging the great bone cleaver in a wide slash across her body, lunging forward on her bent left leg, her jaws open in a snarl",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_packmother_fallen",
+   "kind": "image",
+   "group": "packmother",
+   "label": "Packmother: fallen pose",
+   "file": "pictures/packmother_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/packmother_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "fallen in battle, lying flat on her back on the floor with her arms out to the sides, the bone cleaver lying on the floor beside her, eyes closed",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_banneret_ready",
+   "kind": "model",
+   "group": "banneret",
+   "label": "Banneret: model, ready",
+   "file": "models/banneret_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/kingdom/banneret_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_banneret_march",
+   "kind": "image",
+   "group": "banneret",
+   "label": "Banneret: march pose",
+   "file": "pictures/banneret_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/banneret_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 1 walks but has lost the shield. Take 2 keeps it and nearly stands still. Asked for: marching forward with his left leg ahead, the banner pole held upright before him in both hands, eyes ahead",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_banneret_strike",
+   "kind": "image",
+   "group": "banneret",
+   "label": "Banneret: strike pose",
+   "file": "pictures/banneret_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/banneret_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 1 puts the banner in the wrong direction for a thrust to the left; take 2 leads with it. Asked for: lunging forward on his bent left leg, thrusting the banner pole ahead like a lance in his right hand, the shield raised on his left arm, a shout",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_banneret_fallen",
+   "kind": "image",
+   "group": "banneret",
+   "label": "Banneret: fallen pose",
+   "file": "pictures/banneret_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/banneret_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "fallen in battle, lying flat on his back on the floor with his arms out to the sides, the banner and the shield lying on the floor beside him, eyes closed",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_lord_marshal_ready",
+   "kind": "model",
+   "group": "lord_marshal",
+   "label": "Lord Marshal: model, ready",
+   "file": "models/lord_marshal_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/kingdom/lord_marshal_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_lord_marshal_march",
+   "kind": "image",
+   "group": "lord_marshal",
+   "label": "Lord Marshal: march pose",
+   "file": "pictures/lord_marshal_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/lord_marshal_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "striding forward with his left leg ahead, pointing the way with the brass baton in his outstretched right hand, the rolled map under his left arm",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_lord_marshal_strike",
+   "kind": "image",
+   "group": "lord_marshal",
+   "label": "Lord Marshal: strike pose",
+   "file": "pictures/lord_marshal_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/lord_marshal_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 1 points the baton at the enemy; take 2 holds it to his chest. Asked for: sweeping the brass baton down before him to order the attack, leaning forward on his bent left leg, shouting a command",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_lord_marshal_fallen",
+   "kind": "image",
+   "group": "lord_marshal",
+   "label": "Lord Marshal: fallen pose",
+   "file": "pictures/lord_marshal_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/lord_marshal_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 2 is propped up rather than lying. Asked for: fallen in battle, lying flat on his back on the floor with his arms out to the sides, his coat spread under him, the baton and the rolled map lying on the floor beside him, eyes closed",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_sunstone_magister_ready",
+   "kind": "model",
+   "group": "sunstone_magister",
+   "label": "Sunstone Magister: model, ready",
+   "file": "models/sunstone_magister_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/kingdom/sunstone_magister_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_sunstone_magister_march",
+   "kind": "image",
+   "group": "sunstone_magister",
+   "label": "Sunstone Magister: march pose",
+   "file": "pictures/sunstone_magister_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/sunstone_magister_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "walking forward with his left leg ahead, the sunstone staff upright in his right hand, his robe swinging",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_sunstone_magister_strike",
+   "kind": "image",
+   "group": "sunstone_magister",
+   "label": "Sunstone Magister: strike pose",
+   "file": "pictures/sunstone_magister_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/sunstone_magister_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "thrusting the sunstone staff forward in both hands to cast a spell, leaning forward on his bent left leg, a stern shout",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_sunstone_magister_fallen",
+   "kind": "image",
+   "group": "sunstone_magister",
+   "label": "Sunstone Magister: fallen pose",
+   "file": "pictures/sunstone_magister_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/sunstone_magister_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "Take 2 still looks as if he were standing, tilted. Asked for: fallen in battle, lying flat on his back on the floor with his arms out to the sides, the sunstone staff lying on the floor beside him, eyes closed",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_pallbearer_ready",
+   "kind": "model",
+   "group": "pallbearer",
+   "label": "Pallbearer: model, ready",
+   "file": "models/pallbearer_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/candlewake/pallbearer_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_pallbearer_march",
+   "kind": "image",
+   "group": "pallbearer",
+   "label": "Pallbearer: march pose",
+   "file": "pictures/pallbearer_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/pallbearer_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "trudging forward with his left leg ahead, bent under the coffin on his back, the brass-headed club low in his right hand",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_pallbearer_strike",
+   "kind": "image",
+   "group": "pallbearer",
+   "label": "Pallbearer: strike pose",
+   "file": "pictures/pallbearer_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/pallbearer_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "swinging the brass-headed club down in an overhead blow, leaning forward, the coffin still on his back",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_pallbearer_fallen",
+   "kind": "image",
+   "group": "pallbearer",
+   "label": "Pallbearer: fallen pose",
+   "file": "pictures/pallbearer_fallen_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/pallbearer_fallen_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "fallen in battle, lying on his side on the floor, the coffin fallen open-side down behind him, the club lying on the floor beside him, his candle out",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_vigil_keeper_ready",
+   "kind": "model",
+   "group": "vigil_keeper",
+   "label": "Vigil Keeper: model, ready",
+   "file": "models/vigil_keeper_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/candlewake/vigil_keeper_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_vigil_keeper_march",
+   "kind": "image",
+   "group": "vigil_keeper",
+   "label": "Vigil Keeper: march pose",
+   "file": "pictures/vigil_keeper_march_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/vigil_keeper_march_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "walking forward in procession with his left leg ahead, the great candle held upright before him in both hands",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pic_vigil_keeper_strike",
+   "kind": "image",
+   "group": "vigil_keeper",
+   "label": "Vigil Keeper: strike pose",
+   "file": "pictures/vigil_keeper_strike_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/vigil_keeper_strike_c2.webp",
+     "label": "take 2"
+    }
+   ],
+   "text": "raising the great candle high in his right hand to cast a spell, his left hand thrust forward with the fingers spread, his robe flaring",
+   "meta": {
+    "context": "The model of this pose is made from the one you pick.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "model_vigil_keeper_b_ready",
+   "kind": "model",
+   "group": "vigil_keeper_b",
+   "label": "Vigil Keeper, second figure: model, ready",
+   "file": "models/vigil_keeper_b_ready.glb",
+   "takes": [],
+   "text": "Made from the figure you picked.",
+   "target": "assets/models/units/candlewake/vigil_keeper_b_ready.glb",
+   "meta": {
+    "status": "candidate"
+   }
+  }
+ ]
+}

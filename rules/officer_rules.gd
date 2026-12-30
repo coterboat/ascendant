@@ -445,16 +445,6 @@ static func hires_at(state: GameState, faction_id: String, pid: String) -> bool:
 	return pid == f.capital
 
 
-## Whether `army` could march this turn as far as you can see: it needs no leader, or somebody of its own stands with it who could lead it
-## (its ruler, or a commander: musters come before marches). A stand-in under fog that doesn't show who leads it counts as led.
-static func may_march(state: GameState, army: Army) -> bool:
-	if not needs_leader(state, army):
-		return true
-	if not army.seen.is_empty() and String(army.seen.get("level", "")) != FogRules.CLEAR:
-		return true
-	return state.armies.any(func(a): return a.owner == army.owner and a.location == army.location and (a.ruler != null or a.commander != null))
-
-
 ## The rule in words, for hovers and the Codex.
 static func march_rule() -> String:
 	return "Units march only when somebody leads them: a commander, or your ruler, who then marches with them. An army with no leader holds, and fights where it stands."

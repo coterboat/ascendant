@@ -391,7 +391,7 @@ static func border_rivals(state: GameState, faction_id: String, to_id: String) -
 	var out := []
 	for a in state.armies:
 		if a.location == to_id and a.owner != faction_id and a.owner != IndependentData.FACTION_ID \
-				and String(a.seen.get("level", "")) != FogData.MEMORY and OfficerRules.may_march(state, a):  # 12-30: units nobody leads don't come
+				and String(a.seen.get("level", "")) != FogData.MEMORY and may_march(state, a):  # 12-30: units nobody leads don't come
 			out.append(a)
 	return out
 
@@ -466,7 +466,7 @@ static func arrivals(state: GameState, faction_id: String, to_id: String) -> Arr
 	for a in state.armies:
 		if a.owner == faction_id or a.owner == IndependentData.FACTION_ID or a.location == to_id:
 			continue
-		if p.neighbors.has(a.location) and OfficerRules.may_march(state, a):  # 12-30: units nobody leads don't come
+		if p.neighbors.has(a.location) and may_march(state, a):  # 12-30: units nobody leads don't come
 			out.append(a)
 	out.sort_custom(func(x, y): return x.id < y.id)
 	return out
@@ -2351,7 +2351,7 @@ static func _danger_rivals(state: GameState, viewer: String, p: Province) -> Dic
 			continue
 		var next_door := p.neighbors.has(a.location)
 		var besieging := a.location == p.id and state.sieges and p.owner == viewer and SiegeRules.besiegers(state, p.id).has(a)
-		if not besieging and not (next_door and OfficerRules.may_march(state, a)):  # 12-30: units nobody leads don't come
+		if not besieging and not (next_door and may_march(state, a)):  # 12-30: units nobody leads don't come
 			continue
 		if not by_faction.has(a.owner):
 			by_faction[a.owner] = []
@@ -3580,3 +3580,14 @@ static func _singular(name: String) -> String:
 ## "the Crown's", "the Clans'": a faction's possessive, for running text.
 static func _possessive_name(name: String) -> String:
 	return "%s%s" % [name, "'" if name.ends_with("s") else "'s"]
+
+
+## Whether `army` could march this turn as far as you can see: it needs no leader, or somebody of its own stands with it who could lead it
+## (its ruler, or a commander: musters come before marches). A stand-in under fog that doesn't show who leads it counts as led.
+## (12-30; it stands here and not in OfficerRules because it reads sightings, which no rule may.)
+static func may_march(state: GameState, army: Army) -> bool:
+	if not OfficerRules.needs_leader(state, army):
+		return true
+	if not army.seen.is_empty() and String(army.seen.get("level", "")) != FogRules.CLEAR:
+		return true
+	return state.armies.any(func(a): return a.owner == army.owner and a.location == army.location and (a.ruler != null or a.commander != null))

@@ -972,9 +972,10 @@ func _build_stand_in(a: Army) -> void:
 func _add_company(a: Army, box: Control) -> void:
 	if orders == null or a.owner != viewing_faction_id or not orders.march_target(a.id).is_empty():
 		return
-	var choices: Array = orders.company_choices()
+	var choices: Array = orders.company_choices().duplicate()
 	if choices.is_empty():
 		return
+	choices.sort_custom(func(x, y): return TurnReportText.army_name(state, x.id, a.owner).naturalnocasecmp_to(TurnReportText.army_name(state, y.id, a.owner)) < 0)
 	var row := HFlowContainer.new()
 	row.name = "CompanyRow"
 	row.add_theme_constant_override("h_separation", 6)

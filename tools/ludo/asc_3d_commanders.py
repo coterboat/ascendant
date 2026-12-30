@@ -60,6 +60,8 @@ f.UNITS = {
                         "fallen in battle, lying flat on his back on the floor with his arms out to the sides, the great candle lying on the floor beside him, its flame out"),
 }
 
+f.UNITS["vigil_keeper_b"] = dict(f.UNITS["vigil_keeper"])  # he kept both figures: the second one, a variation
+
 if __name__ == "__main__":
     os.makedirs(os.path.join(f.ROOT, "review", BATCH), exist_ok=True)
     f.main(sys.argv[1:])
