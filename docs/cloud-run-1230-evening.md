@@ -38,6 +38,9 @@ No game broke. Of 90 games, 79 had a winner, one was drawn and ten hit the cap: 
 three maps and the Clans are behind on all three. If the three were even, a Clans total that low would come up about 1 time in 65, and a
 Crown total that high about 1 in 200, so it is probably real. It doesn't look new: the same three maps before hired commanders and the
 leader rule gave Crown 41, Clans 16, Candlewake 32 of 89. What changed is the Candlewake, down by eight, and ten games at the cap where there was one.
+That earlier run was on the short trees (its ledger rows carry no `oath_track`), so three things changed between the two at once: the trees, the
+hired commanders and the leader rule. It can't say which of them moved the Candlewake, or the cap. In the 90 games on the new trees the
+three computers climb at the same speed: 8 to 9 steps each by turn 20, 12 to 14 by turn 30, of 28.
 Nothing was retuned: it is the next thing to look at, with him.
 
 **The full suite** (48 groups, on the merge 9fa12caf) found six files with failures. One was a real crash: hovering a province while the army
