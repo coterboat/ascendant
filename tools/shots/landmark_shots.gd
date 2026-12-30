@@ -114,7 +114,7 @@ func _run() -> void:
 		var order: Array = at.keys()
 		order.reverse()
 		for id in order:
-			board.zoom = 0.9 if String(id).begins_with("host") == false else 0.45
+			board.zoom = 0.9 if String(id).begins_with("host") == false else 1.08
 			board.focus_on(at[id], true)
 			await _shot("hire_%s" % id)
 	quit()
