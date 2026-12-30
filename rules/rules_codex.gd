@@ -703,6 +703,13 @@ const ENTRIES := {
 		"text": "One rule of resting that is theirs alone: " + _LEVERS.warm_wax.text + " The share is %d%% of each wounded fighter's full health, rounded up. See Rest." % _LEVERS.warm_wax.pct,
 	},
 	# 12-23: rules/upkeep_rules.gd
+	"livelihoods": {
+		"title": "Raiders and settlers",
+		"text": "In a game with \"Economy: by people\" picked, two peoples earn their gold in their own way.\n{livelihood_rule}\n"
+			+ "Plunder is paid the moment a province falls and spoils the moment a battle is won, on top of anything Raiding Parties or Red Harvest pay. A march's forecast says what a capture would plunder, and the turn report says what each battle and capture paid. Land that swears fealty is not plundered.\n"
+			+ "A province's income hover lists its \"New land\" or \"Settled land\" line, how long it has been held and when the next step comes. A province never earns less than nothing.\n"
+			+ "The computer plays to it: its Clans always fight aggressively in such a game. A third people earns as it always does.",
+	},
 	"upkeep": {
 		"title": "Upkeep",
 		"text": "Big armies cost gold every turn. {upkeep_rule} A soldier's worth is what its type costs to recruit, so a few knights weigh as much as many spearmen."
@@ -1786,6 +1793,8 @@ static var shown_map: String = ""
 static var shown_harvest: String = ""
 ## The upkeep rule of the game the screens show (UpkeepRules), a new game's outside one. Display only.
 static var shown_upkeep: String = UpkeepRules.DEFAULT
+## 12-30: how each people earns its living in the game on screen (GameState.livelihoods, "" the same for all). Display only.
+static var shown_livelihoods: String = ""
 
 ## The entries' fixed list of the map's forts, as the Crown and the Clans name them. text_for names each capital as the game seated
 ## by `factions` calls it (the Long Vigil for the Candlewake's); tests/test_cw_gaps.gd checks it against MapData's forts.
@@ -1888,6 +1897,8 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 		if shown_upkeep.is_empty():
 			return "Armies cost nothing to keep in this game. Upkeep is a rule on trial: with \"Upkeep: on\" picked on the New game screen, big armies cost gold every turn."
 		t = t.replace("{upkeep_rule}", UpkeepRules.rule_text(shown_upkeep))
+	if id == "livelihoods":  # 12-30: this game's numbers, or the trial's where the game has none
+		t = t.replace("{livelihood_rule}", LivelihoodRules.rule_text(LivelihoodRules.TRIAL if shown_livelihoods.is_empty() else shown_livelihoods))
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are
 		for change in TITHED_CLANS_TEXT:
 			t = t.replace(change[0], change[1])

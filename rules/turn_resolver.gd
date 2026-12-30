@@ -1171,6 +1171,10 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	if not siege.is_empty():
 		battle["siege"] = siege  # M3c: the walls and cover parts (AutoBattleResolver._defense)
 	var alive := DeadRules.living(s, side_list.reduce(func(all, sd): return all + sd.armies, [])) if DeadRules.on(s) else 0  # 12-22
+	var beaten := {}  # 12-30: what each side's soldiers cost to hire, for the Clans' spoils; read before the battle takes any
+	if LivelihoodRules.on(s):
+		for fid in fids:
+			beaten[fid] = LivelihoodRules.worth_of(sides[fid])
 	var result := resolver.resolve_battle(battle, rng)
 	if not fids.has(result.get("winner", "")):
 		# A resolver that names no valid winner falls back to the real battle rules.
@@ -1219,6 +1223,13 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 		var wf := s.find_faction(winner)
 		if wf != null:
 			wf.gold += int(harvest.get("gold", 0))
+	var lost_worth := 0
+	for fid in beaten:
+		if fid != winner:
+			lost_worth += int(beaten[fid])
+	var spoils := LivelihoodRules.spoils(s, winner, lost_worth)  # 12-30: the Clans live by what they win (0 for everybody else)
+	if spoils > 0:
+		s.find_faction(winner).gold += spoils
 	var parts := []
 	for fid in fids:
 		if report.is_empty():
@@ -1281,6 +1292,10 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 		numbers["rulers_lost"] = rulers_lost.size() + fallen.size()  # M2-2: only in games with rulers
 	if not harvest.is_empty():
 		numbers["red_harvest"] = int(harvest.get("gold", 0))  # M4-3: gold paid to the winner
+	if spoils > 0:
+		numbers["spoils"] = spoils  # 12-30
+		numbers["spoils_worth"] = lost_worth
+		text += " " + LivelihoodRules.spoils_text(s, winner, spoils, lost_worth)
 	if not siege.is_empty():
 		numbers["siege"] = siege.duplicate(true)  # M3c: what kind of battle at a fort, and what the walls did
 	var battle_log = result.get("log")
@@ -1795,6 +1810,7 @@ static func _capture(s: GameState, battle_sites: Dictionary, events: Array, star
 		if NeutralRules.has_site(p):  # 12-22: a prize province (12-23: or a landmark) changed hands, its own public event
 			events.append(NeutralRules.prize_event(s, p, fid, previous, army_ids, guard_fell))
 		_raid(s, fid, p, army_ids, events)  # M4-2: Raiding Parties, for captures by armies only
+		_plunder(s, fid, p, previous, army_ids, events)  # 12-30: the Clans live by it, in a game with livelihoods
 	_sworn_vassals(s, events)
 
 
@@ -1853,6 +1869,20 @@ static func _raid(s: GameState, fid: String, p: Province, army_ids: Array, event
 	events.append(_event("raided", "capture", [p.id], [fid], army_ids.duplicate(), "raiding_parties",
 		{"gold": raid.gold, "income": p.income, "times": raid.times, "gold_before": before, "gold_after": f.gold},
 		AscensionRules.raided_text(s, fid, p, raid, before, f.gold), "raiding_parties"))
+
+
+## Plunder (12-30, LivelihoodRules): the Clans take gold at once for a province their armies capture. Event:
+##   plundered  capture  the gold taken. Codex "livelihoods".
+static func _plunder(s: GameState, fid: String, p: Province, previous: String, army_ids: Array, events: Array) -> void:
+	var got := LivelihoodRules.plunder_taken(s, fid, p, previous)
+	if int(got.gold) <= 0:
+		return
+	var f := s.find_faction(fid)
+	var before := f.gold
+	f.gold += int(got.gold)
+	events.append(_event("plundered", "capture", [p.id], [fid], army_ids.duplicate(), "plunder",
+		{"gold": got.gold, "income": p.income, "times": got.times, "gold_before": before, "gold_after": f.gold},
+		LivelihoodRules.taken_text(s, fid, p, got, before, f.gold), LivelihoodRules.CODEX))
 
 
 ## Sworn Vassals (§2.3), after the army captures: each faction with the mandate gains its best neutral

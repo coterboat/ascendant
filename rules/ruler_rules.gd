@@ -1343,6 +1343,9 @@ static func province_income_parts(state: GameState, province_id: String, ruler_a
 	for m in NeutralRules.income_parts(state, p):  # 12-22: a Noonmark's gold, a Toll Company next door (none in a game as it ships)
 		mods.append(m)
 		total += int(m.value)
+	for m in LivelihoodRules.income_parts(state, p):  # 12-30: the Crown's land pays more the longer it is held (none in a game without the rule)
+		mods.append(m)
+		total += int(m.value)
 	# CW-3: the Wake (§3.2): a marking faction's own mark at the Wake-Line or Deep Wake pays it less (none without marks).
 	for m in MarkRules.income_parts(state, p):
 		mods.append(m)

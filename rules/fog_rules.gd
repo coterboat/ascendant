@@ -851,6 +851,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["healing"] = state.healing  # 12-23: a rule of the game, known to all
 	if not state.upkeep.is_empty():
 		d["upkeep"] = state.upkeep
+	if not state.livelihoods.is_empty():
+		d["livelihoods"] = state.livelihoods  # 12-30: a public rule
 	if state.defense:
 		d["defense"] = true  # 12-22: a rule of the game
 	if state.defense_delay:

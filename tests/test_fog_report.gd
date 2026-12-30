@@ -43,7 +43,7 @@ func _samples(s: GameState) -> Array:
 	with.call("wild_spread", ["deepwood"], [CLANS], [], {"province": "deepwood", "from_terrain": "plains", "terrain": "forest", "grown_from": ["wildmoor"]})
 	with.call("fort_built", ["ebonpeak"], [CLANS], [], {"level": 1, "walls": 3, "recruits": 2, "recruit_from": 6, "province": "ebonpeak"})
 	for t in ["order_rejected", "sacrificed", "recruited", "income", "research_gained", "research_done", "mending", "mended", "ruler_healed",
-			"path_healed", "raided", "walls_repaired", "construction_started", "construction_halted", "storm_called_off",
+			"path_healed", "raided", "plundered", "walls_repaired", "construction_started", "construction_halted", "storm_called_off",
 			"sally_called_off", "sally_found_nothing", "a_future_event",
 			"army_split", "units_transferred", "armies_merged", "commanders_swapped", "army_disbanded"]:  # ARM-1 musters: the owner's alone
 		with.call(t, ["fangridge"], [CLANS], ["beasts-1"], {})

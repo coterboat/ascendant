@@ -88,6 +88,7 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		if int(raid.gold) > 0:
 			text = text.trim_suffix(".") + ", and %d gold at once (%s: %s)." % [int(raid.gold),
 				AscensionRules.node_name(String(raid.node)), AscensionRules.times_text(int(raid.times))]
+		text = _plunder_said(state, faction_id, dest, text)  # 12-30
 	if not levy_line.is_empty() and not levy_said:
 		text += " " + levy_line.replace("defends it", "fights beside them")  # 12-22: beside the armies there
 	return _with_sight(state, faction_id, order, army, {"ok": true, "code": "", "reason": "", "from": here.id, "to": dest.id,
@@ -168,7 +169,14 @@ static func _fort_move(state: GameState, fid: String, order: MoveOrder, others: 
 	var raid := AscensionRules.capture_gold(state, fid, dest)  # M4-2: Raiding Parties
 	if int(raid.gold) > 0:
 		out.text += " Raiding Parties take %d gold at once." % int(raid.gold)
+	out.text = _plunder_said(state, fid, dest, out.text)  # 12-30
 	return out
+
+
+## `text` with what the Clans would plunder at `dest` (LivelihoodRules), unchanged for everybody else.
+static func _plunder_said(state: GameState, fid: String, dest: Province, text: String) -> String:
+	var line := LivelihoodRules.forecast_text(state, fid, dest)
+	return text if line.is_empty() else "%s %s" % [text, line]
 
 
 ## Sworn Vassals (§2.3): the neutral province that joins `faction_id` at the end of this turn, from the

@@ -478,6 +478,7 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["defense_delay"] = (true if game_config.get("defense_delay", false) else false) or args.has("--defense_delay")  # design B, off
 	flags["harvest"] = str(game_config.get("harvest", ""))  # 12-22: a harvest design (DeadData), or `-- --harvest=<id>`; "" as the game ships
 	flags["healing"] = str(game_config.get("healing", ""))  # 12-23: resting and mending (MendData); the new game screen asks for it, `-- --healing=off` turns it off
+	flags["livelihoods"] = str(game_config.get("livelihoods", ""))  # 12-30: LivelihoodRules, or `-- --livelihoods=on`
 	flags["upkeep"] = str(game_config.get("upkeep", ""))  # 12-23: UpkeepRules, or `-- --upkeep=<rule>`, `-- --upkeep=off`
 	flags["deep_research"] = (true if game_config.get("deep_research", false) else false) or args.has("--deep-research")  # 12-22: Research: Deep
 	flags["oath_track"] = (true if game_config.get("oath_track", false) else false) or args.has("--oath-track")  # 12-23: Research: Two tracks
@@ -485,6 +486,8 @@ static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	flags["ending"] = str(game_config.get("ending", ""))  # 12-23: how it ends (RiteData), or `-- --ending=ascension`
 	flags["neutrals"] = str(game_config.get("neutrals", ""))  # 12-22: the set of neutral holders (NeutralData), or `-- --neutrals=<id>`
 	for arg in args:
+		if arg.begins_with("--livelihoods="):
+			flags["livelihoods"] = arg.trim_prefix("--livelihoods=")
 		if arg.begins_with("--upkeep="):
 			flags["upkeep"] = arg.trim_prefix("--upkeep=")
 		if arg.begins_with("--healing="):
@@ -688,6 +691,7 @@ func _set_map_for(faction_id: String) -> void:
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
 		RulesCodex.shown_upkeep = st.upkeep  # 12-23
+		RulesCodex.shown_livelihoods = st.livelihoods  # 12-30
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)

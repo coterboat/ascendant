@@ -401,6 +401,8 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_begin(state, faction_id, rng, difficulty)
 	if _me == null:
 		return []
+	if LivelihoodRules.raids(_state, _fid):
+		set_temperament("aggressive")  # 12-30: a people that lives by plunder goes looking for it, whatever its seat rolled
 	var out := []
 	_note_build()
 	_note_temperament()
@@ -3398,7 +3400,7 @@ func _income_if_ours(p: Province) -> int:
 
 ## Raiding Parties' one-off gold if our armies capture `p` (AscensionRules.capture_gold), else 0.
 func _raid_gold(p: Province) -> float:
-	return float(AscensionRules.capture_gold(_state, _fid, p).get("gold", 0))
+	return float(AscensionRules.capture_gold(_state, _fid, p).get("gold", 0)) + float(LivelihoodRules.plunder(_state, _fid, p).gold)  # 12-30: and Plunder
 
 
 ## What capturing `p` is worth a turn (paths): our income from it, what its owner loses, and RAID_WEIGHT of
@@ -3421,6 +3423,9 @@ func _capture_note(p: Province) -> String:
 	if int(raid.get("gold", 0)) > 0:
 		windfall = " and %d gold at once (%s: %s)" % [int(raid.gold), AscensionRules.node_name(String(raid.node)),
 			AscensionRules.times_text(int(raid.times))]
+	var loot := int(LivelihoodRules.plunder(_state, _fid, p).gold)
+	if loot > 0:
+		windfall += " and %d gold in plunder" % loot
 	return "Taking %s for %d gold per turn%s%s%s." % [p.name, gold, lines, windfall,
 		"" if p.owner.is_empty() else " (and %s lose it)" % _faction_name(p.owner)]
 

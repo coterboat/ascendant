@@ -98,6 +98,8 @@ var led_march: bool = false
 var healing: String = ""
 ## 12-23: what armies cost each turn (UpkeepRules), "" for nothing. Saved only when set.
 var upkeep: String = ""
+## 12-30: how each people earns its living (LivelihoodRules), "" for everybody by the province. Saved only when set.
+var livelihoods: String = ""
 ## 12-22 (docs/cloud-run-1222-commanders.md): hired commanders (OfficerRules): three kinds a faction, named, with a rising price.
 ## Saved only when true, so every other game saves as before.
 var officers: bool = false
@@ -198,6 +200,8 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		state = with_rulers(map_seed, builds, errors)
 	else:
 		state = GameState.new(map_seed)
+	if state != null and not state.set_livelihoods(String(flags.get("livelihoods", "")), errors):
+		return null
 	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")), String(flags.get("ending", "")))
 
 
@@ -236,6 +240,8 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 			if not build_problems.is_empty() or not state.validate(errors):
 				return null
 	if on.sieges and not state.setup_sieges(errors):
+		return null
+	if state != null and not state.set_livelihoods(String(flags.get("livelihoods", "")), errors):
 		return null
 	return _finish(state, on, errors, String(flags.get("harvest", "")), String(flags.get("healing", "")), String(flags.get("upkeep", "")), true if flags.get("officers", false) else false, String(flags.get("pace", "")), String(flags.get("neutrals", "")), String(flags.get("ending", "")))
 
@@ -301,6 +307,16 @@ func set_upkeep(rules: String, errors = null) -> bool:
 		_report(errors, "There is no upkeep rule called '%s' in this version of the game." % rules)
 		return false
 	upkeep = parsed
+	return true
+
+
+## 12-30: how each people earns its living in this game (LivelihoodRules.parse). False, with why in `errors`, for a rule this game doesn't have.
+func set_livelihoods(rules: String, errors = null) -> bool:
+	var parsed = LivelihoodRules.parse(rules)
+	if parsed == null:
+		_report(errors, "There is no livelihood rule called '%s' in this version of the game." % rules)
+		return false
+	livelihoods = parsed
 	return true
 
 
@@ -937,6 +953,8 @@ func to_dict() -> Dictionary:
 		d["healing"] = healing  # 12-23: only a game with resting carries the key
 	if not upkeep.is_empty():
 		d["upkeep"] = upkeep
+	if not livelihoods.is_empty():
+		d["livelihoods"] = livelihoods  # 12-30
 	if not pace.is_empty():
 		d["pace"] = pace  # 12-22: only a game at another pace than Quick carries the key
 	if defense:
@@ -986,6 +1004,9 @@ static func from_dict(data, errors = null) -> GameState:
 		return null
 	var army_costs = Serial.expect(data, "upkeep", TYPE_STRING, errors, WHO, "")
 	if army_costs == null or not state.set_upkeep(String(army_costs), errors):
+		return null
+	var livings = Serial.expect(data, "livelihoods", TYPE_STRING, errors, WHO, "")
+	if livings == null or not state.set_livelihoods(String(livings), errors):
 		return null
 	var land_counts = Serial.expect(data, "land_held", TYPE_DICTIONARY, errors, WHO, {})
 	if land_counts == null:

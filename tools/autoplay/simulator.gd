@@ -74,7 +74,7 @@ const RULER_EVENT_TYPES := ["ruler_died", "mending", "ruler_healed", "ruler_arri
 	"sacrificed"]
 ## Event types a game with paths adds (M4): the research phase's events (M4-1, #66), and the transformations'
 ## on the map (M4-2, #67): Raiding Parties in capture, the transformed event, the Wild Spreads and the heals.
-const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "trophies", "deeds"]
+const PATH_EVENT_TYPES := ["research_gained", "research_done", "oath_sworn", "transformed", "wild_spread", "path_healed", "raided", "plundered", "trophies", "deeds"]
 ## Event types a game with forts and sieges adds (M3c S-1a, #98): the sieges phase's events, construction, and (S-1b)
 ## the storms and sallies called off in the battles phase.
 const SIEGE_EVENT_TYPES := ["siege_started", "walls_damaged", "walls_breached", "siege_lifted", "siege_ended", "walls_repaired",
@@ -380,6 +380,9 @@ static func _play_from(start: GameState, game_seed: int, seat_factions: Array, p
 	var army_costs := str(options.get("upkeep", OS.get_environment("ASCENDANT_UPKEEP")))  # as "healing": UpkeepRules.DEFAULT with every system on, or a rule, or "off"
 	if not start.set_upkeep(UpkeepRules.DEFAULT if army_costs.is_empty() and options.get("independents", false) and options.get("magic", false) else army_costs):
 		_error(result, 0, "setup: no upkeep rule '%s'." % army_costs)
+		return result
+	if not start.set_livelihoods(str(options.get("livelihoods", OS.get_environment("ASCENDANT_LIVELIHOODS")))):  # 12-30: "on", a rule, or none
+		_error(result, 0, "setup: no livelihood rule.")
 		return result
 	var ahead := str(options.get("head_start", ""))  # 12-23, the snowball: this faction begins with "head_gold" more, standing in for a better player
 	if not ahead.is_empty():
@@ -865,13 +868,16 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			if numbers.has("red_harvest"):
 				var winner := str(numbers.get("winner", ""))
 				harvested[winner] = int(harvested.get(winner, 0)) + int(numbers.red_harvest)
+			if numbers.has("spoils"):  # 12-30 (LivelihoodRules)
+				var taker := str(numbers.get("winner", ""))
+				harvested[taker] = int(harvested.get(taker, 0)) + int(numbers.spoils)
 		elif (type == "recruited" or type == "construction_started" or type == "defense_raised") and not fids.is_empty():
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("cost", 0))  # M3c: Fortify orders are paid too
 		elif type == "harvest" and not fids.is_empty():  # 12-22: the dead raised for gold (DeadRules)
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif type == "income" and not fids.is_empty():
 			income[fids[0]] = int(income.get(fids[0], 0)) + int(numbers.get("income", 0))
-		elif type == "raided" and not fids.is_empty():  # M4-2: Raiding Parties' gold, taken in the capture phase
+		elif type in ["raided", "plundered"] and not fids.is_empty():  # 12-30: and the Clans' plunder; M4-2: Raiding Parties' gold, taken in the capture phase
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif (type == "ritual_cast" or type == "ritual_turned_aside") and not fids.is_empty():  # M5-6: rituals paid in gold
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))

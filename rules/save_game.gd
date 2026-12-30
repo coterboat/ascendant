@@ -226,6 +226,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["healing"] = state.healing  # 12-23: resting and mending
 	if not state.upkeep.is_empty():
 		config["upkeep"] = state.upkeep
+	if not state.livelihoods.is_empty():
+		config["livelihoods"] = state.livelihoods  # 12-30: a rematch pays the same way
 	if state.land_win:
 		config["land_win"] = true
 	if not state.ending.is_empty():
