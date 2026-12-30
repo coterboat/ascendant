@@ -48,6 +48,12 @@ func _run() -> void:
 	AscensionRules.set_target(opened, CROWN, _id("Oath of the Forge"))
 	panel.show_for(opened, CROWN, [], true)
 	await _shot("1_deep_unsworn")
+	panel.show_magic()  # 12-30: the Magic tab of the same game
+	await _shot("1b_deep_magic")
+	if OS.get_cmdline_user_args().has("--magic"):
+		quit()
+		return
+	panel.show_for(opened, CROWN, [], true)
 	var sworn := AscensionRules.with_nodes(opened, CROWN, [_id("Oath of the Forge"), _id("Living Iron"), _id("Market Charters")])
 	AscensionRules.set_target(sworn, CROWN, _id("Siege Foundry"))
 	panel.show_for(sworn, CROWN, [], true)

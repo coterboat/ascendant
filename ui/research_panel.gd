@@ -252,7 +252,8 @@ func _set_status(text: String) -> void:
 ## M5-5: the Magic tab: the two school columns, and the sidebar's research lines and battle spellbook.
 func _refresh_magic() -> void:
 	var f := state.find_faction(viewer_fid)
-	title_label.text = "Research: Magic (the arcana)"
+	var book := DeepResearch.is_deep(state, viewer_fid)  # 12-30: on a deep tree the spells come with the roads: this is the book of them
+	title_label.text = "Magic: your spells" if book else "Research: Magic (the arcana)"
 	banner_slot.visible = false
 	title_label.tooltip_text = TooltipText.plain(title_label.text, RulesCodex.text("arcana"))
 	CodexLink.attach(title_label, "arcana", codex_requested.emit)
@@ -281,7 +282,7 @@ func _refresh_magic() -> void:
 		tree_box.add_child(_magic_column(col))
 	_set_status(status_text)
 	_fill_magic_sidebar()
-	footer_label.text = "Spells use the same research pool as your path, one target at a time; only your Oath opens a greater working. Hover a card for its numbers; F1 for its codex entry."
+	footer_label.text = "Spells come with the roads: choose those under Your path. Hover a spell for its numbers; F1 for its codex entry." if book else "Spells use the same research pool as your path, one target at a time; only your Oath opens a greater working. Hover a card for its numbers; F1 for its codex entry."
 	_sync_help()
 	links.queue_redraw()
 
@@ -681,7 +682,8 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	var compact := bool(c.get("compact", false))  # M5-5: an arcana card puts its kind on the name's line
 	style.set_content_margin_all(8 if compact else 10)  # M5-8: the Magic tab's cards are a line taller (the delay), so they are tighter
 	panel.add_theme_stylebox_override("panel", style)
-	if st == AscensionRules.CLOSED:
+	var page := bool(c.get("page", false))  # 12-30: a spell on a deep tree: read here, taught by a road
+	if st == AscensionRules.CLOSED and not page:
 		panel.modulate = Color(1, 1, 1, 0.6)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1 if compact else 3)
@@ -709,7 +711,7 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 		if pic != null and not wide:
 			top.add_child(pic)
 		pictures[nid] = pic
-	var name_label := _label(top, String(c.name), 18, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED else UiPalette.TEXT_DISABLED)
+	var name_label := _label(top, String(c.name), 18, UiPalette.TEXT_PRIMARY if st != AscensionRules.CLOSED or page else UiPalette.TEXT_DISABLED)
 	name_label.name = "Name"
 	name_label.tooltip_text = TooltipText.plain(String(c.name), "%s%s" % [String(c.detail), ("\n\n" + String(c.reason)) if not String(c.reason).is_empty() else ""])
 	CodexLink.attach(name_label, String(c.codex), codex_requested.emit)
@@ -727,7 +729,8 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 		kind_label.name = "Kind"
 		kind_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		kind_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(_cost_chip(nid, int(c.cost)))  # 12-22: an arcana card says its cost once too, here, and has no line for it
+		if not page:
+			top.add_child(_cost_chip(nid, int(c.cost)))  # 12-22: an arcana card says its cost once too, here, and has no line for it
 	var effect := _label(box, String(c.get("short", c.effect)) if glance else String(c.effect), 14, UiPalette.TEXT_SECONDARY)
 	effect.name = "Effect"
 	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -747,7 +750,7 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	effect.tooltip_text = TooltipText.plain(String(c.name), String(c.detail))
 	effect.set_meta("rule_text", true)  # the node's rule, as in the codex; its numbers now are in the tooltip
 	CodexLink.attach(effect, String(c.codex), codex_requested.emit)
-	var state_label := _label(box, String(c.get("glance", c.state_line)) if glance else String(c.state_line), 15, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY))
+	var state_label := _label(box, String(c.get("glance", c.state_line)) if glance else String(c.state_line), 15, STATE_COLOURS.get(st, UiPalette.TEXT_PRIMARY) if not page or String(c.state_line) == "Known" else UiPalette.GILT)
 	state_label.name = "State"
 	state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var reason := String(c.reason)
@@ -756,7 +759,7 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 	state_label.set_meta("breakdown", c.breakdown)
 	state_label.tooltip_text = TooltipText.from_breakdown(c.breakdown)
 	CodexLink.attach(state_label, "fork" if st == AscensionRules.CLOSED else "research_order", codex_requested.emit)
-	if st == AscensionRules.CLOSED and own and not glance:
+	if st == AscensionRules.CLOSED and own and not glance and not page:
 		var why := _label(box, reason, 15, UiPalette.TEXT_DISABLED)
 		why.name = "Reason"
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -771,7 +774,7 @@ func _card(c: Dictionary, own: bool) -> PanelContainer:
 		d.set_meta("breakdown", delay.breakdown)
 		d.tooltip_text = TooltipText.from_breakdown(delay.breakdown)
 		CodexLink.attach(d, "arcana", codex_requested.emit)
-	if own:
+	if own and not page:
 		var b := _card_button(c)
 		if b != null:
 			if compact:  # M5-8: the button sits on the name's line, so the card is a line shorter
@@ -1209,6 +1212,8 @@ class Links extends Control:
 		if panel == null or panel.state == null:
 			return
 		var fid := panel.showing_fid
+		if panel.showing_magic and DeepResearch.is_deep(panel.state, panel.viewer_fid):
+			return  # 12-30: today's tree is not the one being researched, so no lines between its spells
 		for nid in panel.cards:  # M5-5: the arcana's cards too, on the Magic tab
 			var n := AscensionRules.node_data(nid)
 			for r in n.get("requires", []):

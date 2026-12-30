@@ -805,3 +805,27 @@ func test_the_panel_shows_the_oath_track_what_is_held_the_three_steps_and_the_ne
 	panel.show_for(_state(), CROWN, [], true)
 	assert_true(panel.find_child("OathTrack", true, false) == null, "and none in a single-currency game")
 	panel.free()
+
+
+## 12-30 (Alex, playing: "I am still seeing the older Magic trees"): on a deep tree the Magic tab is a book, not today's tree greyed out.
+func test_the_magic_tab_is_a_spellbook_on_a_deep_tree() -> void:
+	var s := _with(_state(), [_id("Dawn Chapels")])
+	var seen := {}
+	for col in MagicView.columns(s, CROWN):
+		for c in col.cards:
+			seen[String(c.node)] = String(c.state_line)
+			assert_true(bool(c.get("page", false)), "%s is a page" % c.node)
+	assert_eq(seen.sunlance, "Known")
+	assert_true(String(seen.dawn_blessing).begins_with("Taught by The Dawn Office, on the Dawn Road"), String(seen.dawn_blessing))
+	var panel := ResearchPanel.new()
+	panel.show_for(s, CROWN, [], true)
+	panel.show_magic()
+	assert_eq(panel.title_label.text, "Magic: your spells")
+	assert_eq(panel.buttons.size(), 0, "nothing is researched here")
+	for nid in panel.cards:
+		assert_true((panel.cards[nid] as Control).find_child("Cost", true, false) == null, "%s shows no price of today's tree" % nid)
+	panel.show_for(_state(false), CROWN, [], true)
+	panel.show_magic()
+	assert_eq(panel.title_label.text, "Research: Magic (the arcana)", "today's tree keeps its own")
+	assert_true(panel.buttons.size() > 0)
+	panel.free()

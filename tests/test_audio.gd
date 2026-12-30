@@ -47,7 +47,11 @@ func test_the_manifest_loads_and_every_file_exists() -> void:
 	var data := _manifest()
 	var a := _audio()
 	assert_true(a.load_manifest(), "audio.json loads")
-	assert_eq(a.events.size(), (data.events as Dictionary).size(), "every event in audio.json is known")
+	var waiting := 0  # a people's own theme whose file is not in the game yet
+	for event_name in data.events:
+		if bool(data.events[event_name].get("optional", false)) and not a.events.has(event_name):
+			waiting += 1
+	assert_eq(a.events.size() + waiting, (data.events as Dictionary).size(), "every event in audio.json is known")
 	assert_true(a.events.size() > 0)
 	for bus in a.bus_names:
 		assert_true(GameAudio.BUS_NAMES.has(bus), "bus %s is one GameAudio knows" % bus)
@@ -95,6 +99,37 @@ func test_an_unknown_event_warns_once_and_plays_nothing() -> void:
 	GameAudio.music("music_map")
 	GameAudio.battle(true)
 	GameAudio.report([{"type": "recruited"}])
+
+
+## 12-30: each people's own map and battle theme, where there is one, and the shared one where there is not.
+func test_a_people_hears_its_own_theme_and_falls_back_to_the_shared_one() -> void:
+	var path := _path("json")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	var row := {"file": "music/map.mp3", "bus": "Music", "loop": true}
+	f.store_string(JSON.stringify({"version": 1, "base": "res://assets/audio/", "buses": {"Music": ""}, "events": {
+		"music_map": row, "music_battle": row, "music_map_candlewake": row, "music_battle_candlewake": row,
+		"music_map_beasts": {"file": "music/not_made_yet.mp3", "bus": "Music", "optional": true}}}))
+	f.close()
+	var a := _audio(true)
+	a.manifest_path = path
+	var before := GameAudio.current
+	GameAudio.current = a
+	GameAudio.set_people("candlewake")
+	GameAudio.music("music_map")
+	assert_eq(a.music_name, "music_map_candlewake")
+	a.push_mood(a.own_theme("music_battle"), "")
+	assert_eq(a.music_name, "music_battle_candlewake")
+	a.pop_mood()
+	GameAudio.set_people("beasts")
+	assert_eq(a.music_name, "music_map", "the seat changed hands: no file of their own yet, so the shared theme")
+	GameAudio.set_people("candlewake")
+	assert_eq(a.music_name, "music_map_candlewake", "and back")
+	GameAudio.set_people("")
+	assert_eq(a.music_name, "music_map")
+	assert_eq(a.warnings, PackedStringArray(), "a theme still to come is no fault")
+	GameAudio.current = before
+	a.free()
+	DirAccess.remove_absolute(path)
 
 
 func test_a_missing_file_warns_once() -> void:

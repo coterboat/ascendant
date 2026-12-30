@@ -40,8 +40,27 @@ static func columns(state: GameState, fid: String, orders: Array = []) -> Array:
 			"mastery": mastery_lines(state, fid, school, orders), "cards": []}
 		for nid in sd.nodes:
 			col.cards.append(card(state, fid, String(nid), orders))
+			if DeepResearch.is_deep(state, fid):
+				_as_page(col.cards[-1], state, fid, String(nid))
 		out.append(col)
 	return out
+
+
+## 12-30 (Alex, playing: "I am still seeing the older Magic trees"): on a deep tree nothing is researched here, so a spell's card is a
+## page of a book: what it does, and "Known" or the step of a road that teaches it. No price and no button: the tree has those.
+static func _as_page(c: Dictionary, state: GameState, fid: String, nid: String) -> void:
+	c["page"] = true
+	c["delay_line"] = ""
+	c["reason_line"] = ""
+	if AscensionRules.has_node(state, fid, nid) or MagicRules.knows(state, fid, nid):
+		c.state_line = "Known"
+		return
+	var by := DeepResearch.granted_by(fid, nid)
+	if by.is_empty():
+		c.state_line = "Not in this game"
+		return
+	var road := String(DeepResearch.node(by).road_name)
+	c.state_line = "Taught by %s, %s" % [String(DeepResearch.node(by).name), "on " + road.left(1).to_lower() + road.substr(1) if not road.is_empty() else "in the Common Lore"]
 
 
 ## One arcana card: PathView.card (state, reason, cost, ETA, the button), with `detail` (the hover) rewritten for magic, and

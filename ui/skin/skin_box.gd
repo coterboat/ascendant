@@ -20,6 +20,14 @@ static var melt_ms := 650  # how long a new panel takes to melt into place (a pi
 static var released := {}  # a flat's instance id -> ms when its button was let go: it is squashed and recovers
 static var clock_override := -1  # a picture tool may hold the clock (ms); -1: the real one
 static var still := false  # the reduced-motion setting: no look draws anything that moves
+## 12-30 (Alex, playing the Candlewake: the wax looked "static and out of place against the backdrop"): the wax is lit. Every piece
+## is brightest and warmest beside the candle that lights its box, falls to a dim tallow away from it, is dark where it tucks under
+## the panel, and casts a shadow on what is behind it. The candle's light wavers slowly.
+const WAX_LIT := Color(1.0, 0.97, 0.80)  # beside the flame
+const WAX_DIM := Color(0.73, 0.72, 0.75)  # out of its reach: the same tallow in the room's dusk, a little cool
+const WAX_TUCK := 0.76  # how much of its light the wax keeps where it leaves the panel's edge
+const WAX_SHADOW := [[Vector2(2, 4), 0.30], [Vector2(4, 10), 0.16]]  # [offset, darkness], drawn under the wax
+static var _halo: GradientTexture2D = null
 static var live := {}  # a flat's instance id -> {"x": 0 to 1 along its foot, "start": ms}: a drop forming there and falling
 var _paint: StyleBoxFlat
 var _quiet: StyleBoxFlat
@@ -216,6 +224,8 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 		var glow := SkinData.texture(faction, "glow")
 		if glow != null and rect.size.x >= SkinData.GLOW_MIN.x and rect.size.y >= SkinData.GLOW_MIN.y:
 			_nine(item, rect, glow, SkinData.GLOW_MARGIN, 1.0, true, RenderingServer.NINE_PATCH_STRETCH)
+	if big and has_crest(rect):  # the crest's candles light the air (and the map) round them
+		_glow_at(item, Vector2(rect.get_center().x, rect.position.y - 14.0), 74.0, Color(1.0, 0.72, 0.36, 0.42 * _waver(float(flat.get_instance_id() % 97))))
 	_wax(item, rect, big)
 	if role == "seal":
 		var emblem := SkinData.texture(faction, "seal")
@@ -243,7 +253,7 @@ func _draw_melting(item: RID, rect: Rect2, solid: bool) -> void:
 			var seed_no := float(flat.get_instance_id() % 97)
 			size.y *= 1.0 + 0.16 * sin(float(clock_ms) * 0.021 + seed_no) + 0.07 * sin(float(clock_ms) * 0.047 + seed_no * 2.0)
 			var lean := 1.6 * sin(float(clock_ms) * 0.013 + seed_no)
-			RenderingServer.canvas_item_add_circle(item, Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y - size.y * 0.35), size.x * 0.95, Color(warm, 0.16))
+			_glow_at(item, Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y - size.y * 0.35), size.x * 1.9, Color(warm, 0.36))
 			RenderingServer.canvas_item_add_texture_rect(item, Rect2(Vector2(rect.position.x + rect.size.x * 0.5 - size.x * 0.5 + lean, rect.position.y - size.y + 3.0), size), flame.get_rid(), false, Color(1.0, 0.8, 0.45))
 
 
@@ -279,10 +289,11 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 	var lean_right := rng.randf() < 0.5
 	var x0 := rect.position.x
 	var x1 := rect.end.x
+	var candle := _candle(rect, big)
 	var lip := SkinData.texture(faction, "wax_lip")
 	var lh := 6.0 if big else rng.randf_range(3.0, 4.2)
 	if lip != null:
-		RenderingServer.canvas_item_add_texture_rect(item, Rect2(x0 - 3.0, rect.position.y - lh * (0.6 if big else 0.45), rect.size.x + 6.0, lh), lip.get_rid(), false, tint)
+		_piece(item, Rect2(x0 - 3.0, rect.position.y - lh * (0.6 if big else 0.45), rect.size.x + 6.0, lh), lip, tint.a, candle, false, false, big)
 	var spill := SkinData.texture(faction, "wax_spill")
 	if spill != null and big and rect.size.y >= 120.0:
 		# one side's spill is short and the other's long (which is which goes with the lean); neither reaches the foot
@@ -292,17 +303,14 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 			var w := rng.randf_range(15.0, 19.0) if long_side else rng.randf_range(11.0, 14.0)
 			var length := room * (rng.randf_range(0.42, 0.62) if long_side else rng.randf_range(0.14, 0.26)) * (0.4 + 0.6 * grown)
 			# its fat head sits on the lip, over the corner; the taper hugs the panel's edge
-			RenderingServer.canvas_item_add_texture_rect(item, Rect2((x0 - w * 0.6) if left else (x1 - w * 0.4), rect.position.y - lh * 0.8, w, length), spill.get_rid(), false, tint)
+			_piece(item, Rect2((x0 - w * 0.6) if left else (x1 - w * 0.4), rect.position.y - lh * 0.8, w, length), spill, tint.a, candle)
 	var foot := SkinData.texture(faction, "wax_foot")
 	var drip := SkinData.texture(faction, "wax_drip")
 	var fh := 0.0
 	if big and not ["bare", "button"].has(role):
 		fh = rng.randf_range(30.0, 44.0) * (1.0 if rect.size.y >= SkinData.FRAME_MIN.y else 0.55) * (0.3 + 0.7 * grown)
 		var across := Rect2(x0 - 5.0, rect.end.y - 3.0, rect.size.x + 10.0, fh)
-		if lean_right:  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
-			RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(across.position.x * 2.0 + across.size.x, 0)))
-		RenderingServer.canvas_item_add_texture_rect(item, across, foot.get_rid(), false, tint)
-		RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+		_piece(item, across, foot, tint.a, candle, lean_right, true)  # the curtain hangs lower on its left as painted: mirrored for a box that leans right
 		# the curtain has its own runs: a tall panel adds one or two long ones. Each starts well up inside the curtain, where the
 		# piece's top has faded to nothing, so no join shows; it ends 60 px under the panel at most.
 		var count: int = rng.randi_range(1, 2) if rect.size.y >= SkinData.FRAME_MIN.y else 0
@@ -313,14 +321,14 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 			var w := rng.randf_range(13.0, 19.0) * (0.75 + 0.25 * share)
 			var below := (0.3 + 0.7 * share) * rng.randf_range(10.0, 18.0) * grown
 			if below > 2.0:
-				RenderingServer.canvas_item_add_texture_rect(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.1, w, fh * 0.9 + below), drip.get_rid(), false, tint)
+				_piece(item, Rect2(lerpf(x0, x1, u) - w * 0.5, rect.end.y + fh * 0.1, w, fh * 0.9 + below), drip, tint.a, candle)
 				if rect.end.y + fh + below > lands.y:
 					lands = Vector2(lerpf(x0, x1, u), rect.end.y + fh + below)
 		# a pool only where a run lands: under the longest one, once the wax has run down
 		var pool := SkinData.texture(faction, "wax_pool")
 		if pool != null and lands.y > 0.0 and grown > 0.6:
 			var pw := rng.randf_range(40.0, 58.0) * (grown - 0.6) / 0.4
-			RenderingServer.canvas_item_add_texture_rect(item, Rect2(lands.x - pw * 0.5, lands.y - 3.0, pw, pw * 0.3), pool.get_rid(), false, tint)
+			_piece(item, Rect2(lands.x - pw * 0.5, lands.y - 3.0, pw, pw * 0.3), pool, tint.a, candle)
 	elif not big:
 		var sags := rng.randf() < 0.26 and fresh > 0.0  # only as it is let go: a standing sag lay over the words below (players, rounds 1 and 2)
 		var where: float = [0.0, 0.5, 1.0][rng.randi_range(0, 2)]
@@ -331,23 +339,108 @@ func _wax_painted(item: RID, rect: Rect2, big: bool) -> void:
 			fh = sh
 			var sag := Rect2(lerpf(x0 - 2.0, x1 + 2.0 - sw, where), rect.end.y - 2.0, sw, sh)
 			# the piece's fat end is on its left and it thins to the right: at the button's right end it is turned round
-			if where > 0.75 or (where > 0.25 and lean_right):
-				RenderingServer.canvas_item_add_set_transform(item, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(sag.position.x * 2.0 + sag.size.x, 0)))
-			RenderingServer.canvas_item_add_texture_rect(item, sag, piece.get_rid(), false, tint)
-			RenderingServer.canvas_item_add_set_transform(item, Transform2D.IDENTITY)
+			_piece(item, sag, piece, tint.a, candle, where > 0.75 or (where > 0.25 and lean_right), true)
 	var drop: Dictionary = live.get(flat.get_instance_id(), {})
 	if not drop.is_empty():  # a drop swells on the foot, hangs, lets go and falls
 		var t := clampf(float(clock_ms - int(drop.start)) / 1500.0, 0.0, 1.0)
 		var dx := lerpf(x0 + 10.0, x1 - 10.0, float(drop.x))
 		var hang := minf(t / 0.55, 1.0)
 		var fall := maxf(t - 0.55, 0.0) / 0.45
-		RenderingServer.canvas_item_add_texture_rect(item, Rect2(dx - 4.0, rect.end.y + fh * 0.3, 8.0, 4.0 + 14.0 * hang * (1.0 - fall)), drip.get_rid(), false, tint)
+		if hang * (1.0 - fall) > 0.3:  # shorter than this the piece is squashed flat and reads as a speck
+			_piece(item, Rect2(dx - 4.0, rect.end.y + fh * 0.3, 8.0, 4.0 + 14.0 * hang * (1.0 - fall)), drip, tint.a, candle, false, false, false)
 		var l := SkinData.look(faction)
-		var bead: Color = l.wax
+		var bead: Color = l.wax * _light(Vector2(dx, rect.end.y), candle)
 		bead.a = flat.bg_color.a * (1.0 - fall * fall)
 		if fall > 0.0:
-			RenderingServer.canvas_item_add_circle(item, Vector2(dx, rect.end.y + fh * 0.3 + 16.0 + 80.0 * fall * fall), 3.6, Color(l.wax_shade, bead.a))
+			RenderingServer.canvas_item_add_circle(item, Vector2(dx, rect.end.y + fh * 0.3 + 16.0 + 80.0 * fall * fall), 3.6, Color(l.wax_shade * _light(Vector2(dx, rect.end.y), candle), bead.a))
 			RenderingServer.canvas_item_add_circle(item, Vector2(dx - 0.6, rect.end.y + fh * 0.3 + 15.4 + 80.0 * fall * fall), 2.6, bead)
+
+
+## Whether a box is lit by a flame of its own: the game's gilt border (what is chosen), or the button under the pointer.
+func _has_flame() -> bool:
+	return SkinData.is_gilt(flat.border_color) or (kind == "raised" and edged and absf(_shade - 1.0) > 0.05)
+
+
+## Whether a big panel carries the crest, which in a melting look is a cluster of lit candles.
+func has_crest(rect: Rect2) -> bool:
+	return role != "seal" and not ["plain", "bare"].has(role) and rect.size.x >= SkinData.CREST_MIN.x and rect.size.y >= SkinData.CREST_MIN.y
+
+
+## The candle that lights a box's wax: {"at", "reach", "power"}. A panel with the crest is lit by its candles; one with a flame of
+## its own by that; any other has only what light there is in the room.
+func _candle(rect: Rect2, big: bool) -> Dictionary:
+	var top := Vector2(rect.get_center().x, rect.position.y - 8.0)
+	var power := 0.34
+	if (big and has_crest(rect)) or role == "seal":
+		power = 1.0
+	elif _has_flame():
+		power = 1.0
+	return {"at": top, "reach": maxf(rect.size.length() * 0.45, 60.0) if big else maxf(rect.size.x * 0.34, 40.0), "power": power * _waver(float(flat.get_instance_id() % 97))}
+
+
+## A candle's slow unsteadiness, about 1: two waves that never line up. Still under the reduced-motion setting.
+static func _waver(seed_no: float) -> float:
+	if still:
+		return 1.0
+	return 0.93 + 0.05 * sin(float(clock_ms) * 0.0061 + seed_no) + 0.04 * sin(float(clock_ms) * 0.0147 + seed_no * 2.3)
+
+
+## The colour the wax's own picture is multiplied by at a point.
+static func _light(at: Vector2, candle: Dictionary) -> Color:
+	var d := at.distance_to(candle.at) / float(candle.reach)
+	return WAX_DIM.lerp(WAX_LIT, clampf(float(candle.power) / (1.0 + d * d), 0.0, 1.0))
+
+
+## One painted piece of wax, lit point by point (a grid of the piece, each corner with its own light), over its shadow. `mirrored`
+## turns it left to right; `tucked` darkens its top, where it comes out from under the panel's edge.
+static func _piece(item: RID, at: Rect2, tex: Texture2D, alpha: float, candle: Dictionary, mirrored: bool = false, tucked: bool = false, shadow: bool = true) -> void:
+	var across := clampi(int(at.size.x / 36.0), 1, 16)
+	var down := clampi(int(at.size.y / 36.0), 2, 10)
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colours := PackedColorArray()
+	var corners := PackedInt32Array()
+	for y in down + 1:
+		for x in across + 1:
+			var f := Vector2(float(x) / across, float(y) / down)
+			var p := at.position + at.size * f
+			var c := _light(p, candle)
+			if tucked:
+				var keep := lerpf(WAX_TUCK, 1.0, minf(f.y * 1.8, 1.0))
+				c = Color(c.r * keep, c.g * keep, c.b * keep)
+			c.a = alpha
+			points.append(p)
+			uvs.append(Vector2(1.0 - f.x, f.y) if mirrored else f)
+			colours.append(c)
+			if x < across and y < down:
+				var i := y * (across + 1) + x
+				corners.append_array([i, i + 1, i + across + 1, i + 1, i + across + 2, i + across + 1])
+	if shadow:
+		for row in WAX_SHADOW:
+			var under := PackedVector2Array()
+			for p in points:
+				under.append(p + row[0])
+			var dark := PackedColorArray()
+			dark.resize(points.size())
+			dark.fill(Color(0.03, 0.02, 0.05, float(row[1]) * alpha))
+			RenderingServer.canvas_item_add_triangle_array(item, corners, under, dark, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(item, corners, points, colours, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+
+
+## A soft round light, for a flame's glow on what is around it.
+static func _glow_at(item: RID, at: Vector2, radius: float, colour: Color) -> void:
+	if _halo == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.0)])
+		_halo = GradientTexture2D.new()
+		_halo.gradient = g
+		_halo.fill = GradientTexture2D.FILL_RADIAL
+		_halo.fill_from = Vector2(0.5, 0.5)
+		_halo.fill_to = Vector2(1.0, 0.5)
+		_halo.width = 128
+		_halo.height = 128
+	RenderingServer.canvas_item_add_texture_rect(item, Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), _halo.get_rid(), false, colour)
 
 
 ## The wax drawn as plain shapes, for a look whose painted pieces are missing.

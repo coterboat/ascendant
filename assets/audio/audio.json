@@ -37,6 +37,66 @@
    "fade_in_s": 0.5,
    "fade_out_s": 1.0
   },
+  "music_map_kingdom": {
+   "file": "music/map_kingdom.mp3",
+   "bus": "Music",
+   "volume_db": -8,
+   "when": "the map while this people plans; loops; the shared music_map until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 2.0,
+   "fade_out_s": 1.5
+  },
+  "music_map_beasts": {
+   "file": "music/map_beasts.mp3",
+   "bus": "Music",
+   "volume_db": -8,
+   "when": "the map while this people plans; loops; the shared music_map until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 2.0,
+   "fade_out_s": 1.5
+  },
+  "music_map_candlewake": {
+   "file": "music/map_candlewake.mp3",
+   "bus": "Music",
+   "volume_db": -8,
+   "when": "the map while this people plans; loops; the shared music_map until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 2.0,
+   "fade_out_s": 1.5
+  },
+  "music_battle_kingdom": {
+   "file": "music/battle_kingdom.mp3",
+   "bus": "Music",
+   "volume_db": -7,
+   "when": "a battle while this people is at the controls; loops; the shared music_battle until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 0.5,
+   "fade_out_s": 1.0
+  },
+  "music_battle_beasts": {
+   "file": "music/battle_beasts.mp3",
+   "bus": "Music",
+   "volume_db": -7,
+   "when": "a battle while this people is at the controls; loops; the shared music_battle until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 0.5,
+   "fade_out_s": 1.0
+  },
+  "music_battle_candlewake": {
+   "file": "music/battle_candlewake.mp3",
+   "bus": "Music",
+   "volume_db": -7,
+   "when": "a battle while this people is at the controls; loops; the shared music_battle until the file is here",
+   "loop": true,
+   "optional": true,
+   "fade_in_s": 0.5,
+   "fade_out_s": 1.0
+  },
   "sting_victory": {
    "file": "music/victory.mp3",
    "bus": "Music",

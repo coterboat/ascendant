@@ -52,6 +52,7 @@ const REPORT_CUES := [
 	["army_moved", "march"],
 ]
 const BATTLE_MUSIC := "music_battle"
+const MAP_MUSIC := "music_map"
 const BATTLE_AMBIANCE := "amb_battle"
 const SILENT_META := &"silent"
 
@@ -65,6 +66,7 @@ var quiet := false  # true: warnings are only kept in `warnings`, not printed (t
 var warnings: PackedStringArray = []
 var history: Array[String] = []  # the last HISTORY_SIZE cues that played, oldest first
 var last_pitch := {}  # event name -> the pitch_scale of its last play
+var people := ""  # whose themes play (set_people)
 var music_name := ""  # the music track or sting playing (or fading in) now
 ## M5-2 (§2.9): while true, one-shot effects are dropped (and kept in `hushed_cues`): a hotseat fog game's turn playback
 ## is silent but for the music and the ambient bed, because the other player is in the room. GameAudio.hush sets it.
@@ -124,9 +126,20 @@ static func sfx(event: String, delay_s: float = 0.0) -> void:
 		current.play(event, delay_s)
 
 
+## 12-30 (Alex: "themed music for each faction"): whose music plays: the faction at the controls, "" for nobody's. A people with a
+## theme of its own for an event (audio.json: "music_map_<faction>", "music_battle_<faction>") hears that; any other the shared one.
+static func set_people(faction_id: String) -> void:
+	if current == null or current.people == faction_id:
+		return
+	var was: String = current.own_theme(MAP_MUSIC)
+	current.people = faction_id
+	if current.music_name == was and current.own_theme(MAP_MUSIC) != was:  # the seat changed hands on the map
+		current.play_music(current.own_theme(MAP_MUSIC))
+
+
 static func music(event: String) -> void:
 	if current != null:
-		current.play_music(event)
+		current.play_music(current.own_theme(event))
 
 
 static func ambiance(event: String) -> void:
@@ -146,7 +159,7 @@ static func battle(on: bool) -> void:
 	if current == null:
 		return
 	if on:
-		current.push_mood(BATTLE_MUSIC, BATTLE_AMBIANCE)
+		current.push_mood(current.own_theme(BATTLE_MUSIC), BATTLE_AMBIANCE)
 	else:
 		current.pop_mood()
 
@@ -237,10 +250,18 @@ func load_manifest() -> bool:
 			continue
 		var entry: Dictionary = e.duplicate()
 		entry["path"] = base.path_join(String(e.file))
+		if bool(e.get("optional", false)) and not ResourceLoader.exists(entry.path):
+			continue  # a people's own theme that is not in the game yet: the shared one plays
 		events[String(event_name)] = entry
 	if data.get("buses") is Dictionary:
 		bus_names = data.buses.keys()
 	return true
+
+
+## `event`, or the theme of its own that the people at the controls has for it.
+func own_theme(event: String) -> String:
+	var own := "%s_%s" % [event, people]
+	return own if not people.is_empty() and has_event(own) else event
 
 
 func has_event(event: String) -> bool:

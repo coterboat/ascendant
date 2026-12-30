@@ -431,6 +431,7 @@ func _sync_chronicle() -> void:
 ## A game starts or loads: the map theme and the map bed (crossfading from whatever played before).
 func _start_audio() -> void:
 	_audio_turn = 0
+	GameAudio.set_people(skin_faction())
 	GameAudio.music("music_map")
 	GameAudio.ambiance("amb_map")
 
@@ -438,6 +439,7 @@ func _start_audio() -> void:
 ## turn_start, once per turn for the player at the controls (the handoff cover sounds it in a hotseat
 ## game). True when it sounded.
 func _cue_turn_start() -> bool:
+	GameAudio.set_people(skin_faction())  # in a hotseat game the music goes with the seat
 	if session.turn_number() == _audio_turn:
 		return false
 	_audio_turn = session.turn_number()

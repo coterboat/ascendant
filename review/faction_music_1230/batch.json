@@ -1,0 +1,120 @@
+{
+ "batch": "faction_music_1230",
+ "title": "Each people's own music: planning and battle",
+ "items": [
+  {
+   "id": "music_map_kingdom",
+   "kind": "music",
+   "label": "Aurel Crown: planning",
+   "file": "map_kingdom_t1.mp3",
+   "group": "kingdom",
+   "text": "Noble, warm orchestral fantasy score for a sunlit kingdom of knights: a dignified French horn melody answered by strings, rolling harp, soft snare and timpani like a distant parade, the feel of a hymn and of banners in morning light, major key, about 88 bpm. It plays on the strategy map while a player plans a turn, gentle enough to sit under long thinking. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "map_kingdom_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/map_kingdom.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "music_map_beasts",
+   "kind": "music",
+   "label": "Thornmane Clans: planning",
+   "file": "map_beasts_t1.mp3",
+   "group": "beasts",
+   "text": "Earthy tribal fantasy score for clans of beast-folk in deep forest: a breathy bone flute melody over slow frame drums and wooden clappers, a low throat-singing drone, jaw harp and plucked gut strings, wild, watchful and proud, minor pentatonic, about 84 bpm. It plays on the strategy map while a player plans a turn, gentle enough to sit under long thinking. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "map_beasts_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/map_beasts.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "music_map_candlewake",
+   "kind": "music",
+   "label": "Candlewake: planning",
+   "file": "map_candlewake_t1.mp3",
+   "group": "candlewake",
+   "text": "Hushed, eerie and tender chamber score for a procession of wax-covered dead who carry candles: a music-box celesta and glass harmonica melody in slow waltz time, a small wheezing chapel organ, one sorrowful viola, distant hand bells and a soft wordless choir, more mournful than frightening, minor key, about 76 bpm. It plays on the strategy map while a player plans a turn, gentle enough to sit under long thinking. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "map_candlewake_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/map_candlewake.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "music_battle_kingdom",
+   "kind": "music",
+   "label": "Aurel Crown: battle",
+   "file": "battle_kingdom_t1.mp3",
+   "group": "kingdom",
+   "text": "Heroic orchestral battle score for a charge of knights: bold trumpet and French horn calls, galloping strings, marching snare drums and timpani, disciplined and gleaming, major key turning bravely through minor, about 126 bpm. It plays while two armies clash, high energy from the first bar to the last. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "battle_kingdom_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/battle_kingdom.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "music_battle_beasts",
+   "kind": "music",
+   "label": "Thornmane Clans: battle",
+   "file": "battle_beasts_t1.mp3",
+   "group": "beasts",
+   "text": "Savage tribal battle score for a warband of beast-folk: huge log drums and skin drums in a driving uneven beat, growling low horns, throat singing and shouted chants, a shrieking bone flute, scraped bone rattles, minor pentatonic, about 132 bpm. It plays while two armies clash, high energy from the first bar to the last. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "battle_beasts_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/battle_beasts.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "music_battle_candlewake",
+   "kind": "music",
+   "label": "Candlewake: battle",
+   "file": "battle_candlewake_t1.mp3",
+   "group": "candlewake",
+   "text": "Relentless gothic battle score for a tide of candle-bearing dead: pounding chapel organ, tolling church bells on the beat, a wordless choir rising like a tide, frantic low strings in a fast dark waltz, music-box celesta running above it, minor key, about 138 bpm. It plays while two armies clash, high energy from the first bar to the last. Steady level from the first bar to the last so that it can loop, instrumental.",
+   "takes": [
+    {
+     "file": "battle_candlewake_t2.mp3",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/audio/music/battle_candlewake.mp3",
+   "meta": {
+    "context": "The game plays it once the file is in place (audio.json); until then its shared theme.",
+    "status": "candidate"
+   }
+  }
+ ]
+}

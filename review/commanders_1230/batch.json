@@ -1,0 +1,348 @@
+{
+ "batch": "commanders_1230",
+ "title": "The hired commanders: portraits and whole figures",
+ "items": [
+  {
+   "id": "banneret_portrait",
+   "kind": "image",
+   "label": "Banneret: portrait",
+   "file": "kingdom/banneret_portrait_t1.webp",
+   "group": "kingdom",
+   "text": "a young landed knight of the Aurel Crown, a confident freckled man of twenty-five with a strong jaw, short tousled sandy hair, sharp blue eyes under thick brows and a proud half smile, bareheaded, a plain steel breastplate and small shoulder plates over a quartered blue and white surcoat with thin gold trim, holding a lance upright with a small square white and blue banner on it beside his head",
+   "takes": [
+    {
+     "file": "kingdom/banneret_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/kingdom/banneret.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "banneret_ready",
+   "kind": "image",
+   "label": "Banneret: whole figure",
+   "file": "kingdom/banneret_ready_t1.webp",
+   "group": "kingdom",
+   "text": "a young landed knight of the Aurel Crown, a confident freckled man of twenty-five with a strong jaw, short tousled sandy hair, sharp blue eyes under thick brows and a proud half smile, bareheaded, a plain steel breastplate and small shoulder plates over a quartered blue and white surcoat with thin gold trim, holding a lance upright with a small square white and blue banner on it beside his head",
+   "takes": [
+    {
+     "file": "kingdom/banneret_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/kingdom/banneret_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "lord_marshal_portrait",
+   "kind": "image",
+   "label": "Lord Marshal: portrait",
+   "file": "kingdom/lord_marshal_portrait_t1.webp",
+   "group": "kingdom",
+   "text": "the Lord Marshal of the Aurel Crown, a broad heavy old man with a great white moustache, bushy brows and a weathered ruddy face, a wide blue officer's hat with a gold band and one white plume, a long royal blue greatcoat with a white fur collar and gold braid over a steel breastplate, a gold-capped marshal's baton in his raised hand, a leather map case on a strap across his chest",
+   "takes": [
+    {
+     "file": "kingdom/lord_marshal_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/kingdom/lord_marshal.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "lord_marshal_ready",
+   "kind": "image",
+   "label": "Lord Marshal: whole figure",
+   "file": "kingdom/lord_marshal_ready_t1.webp",
+   "group": "kingdom",
+   "text": "the Lord Marshal of the Aurel Crown, a broad heavy old man with a great white moustache, bushy brows and a weathered ruddy face, a wide blue officer's hat with a gold band and one white plume, a long royal blue greatcoat with a white fur collar and gold braid over a steel breastplate, a gold-capped marshal's baton in his raised hand, a leather map case on a strap across his chest",
+   "takes": [
+    {
+     "file": "kingdom/lord_marshal_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/kingdom/lord_marshal_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "sunstone_magister_portrait",
+   "kind": "image",
+   "label": "Sunstone Magister: portrait",
+   "file": "kingdom/sunstone_magister_portrait_t1.webp",
+   "group": "kingdom",
+   "text": "a Sunstone Magister of the Aurel Crown, a stern dark-skinned man of fifty with a shaved head and a short silver beard, white and royal blue war robes with gold trim and one polished steel shoulder plate, a tall gold staff beside him topped with a large faceted golden sunstone that glows warmly on his face",
+   "takes": [
+    {
+     "file": "kingdom/sunstone_magister_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/kingdom/sunstone_magister.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "sunstone_magister_ready",
+   "kind": "image",
+   "label": "Sunstone Magister: whole figure",
+   "file": "kingdom/sunstone_magister_ready_t1.webp",
+   "group": "kingdom",
+   "text": "a Sunstone Magister of the Aurel Crown, a stern dark-skinned man of fifty with a shaved head and a short silver beard, white and royal blue war robes with gold trim and one polished steel shoulder plate, a tall gold staff beside him topped with a large faceted golden sunstone that glows warmly on his face",
+   "takes": [
+    {
+     "file": "kingdom/sunstone_magister_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/kingdom/sunstone_magister_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "fang_sworn_portrait",
+   "kind": "image",
+   "label": "Fang-Sworn: portrait",
+   "file": "beasts/fang_sworn_portrait_t1.webp",
+   "group": "beasts",
+   "text": "a Fang-Sworn champion of the Thornmane Clans, a young lean hyena-headed beastwoman with spotted tawny fur, a ragged dark mane, one torn ear and a wild toothy grin, a crimson war-paint handprint across her muzzle, a necklace of big fangs, a moss green scarf, a bone-toothed axe raised beside her head",
+   "takes": [
+    {
+     "file": "beasts/fang_sworn_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/beasts/fang_sworn.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "fang_sworn_ready",
+   "kind": "image",
+   "label": "Fang-Sworn: whole figure",
+   "file": "beasts/fang_sworn_ready_t1.webp",
+   "group": "beasts",
+   "text": "a Fang-Sworn champion of the Thornmane Clans, a young lean hyena-headed beastwoman with spotted tawny fur, a ragged dark mane, one torn ear and a wild toothy grin, a crimson war-paint handprint across her muzzle, a necklace of big fangs, a moss green scarf, a bone-toothed axe raised beside her head",
+   "takes": [
+    {
+     "file": "beasts/fang_sworn_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/beasts/fang_sworn_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "packmother_portrait",
+   "kind": "image",
+   "label": "Packmother: portrait",
+   "file": "beasts/packmother_portrait_t1.webp",
+   "group": "beasts",
+   "text": "the Packmother of the Thornmane Clans, a huge old she-wolf beastwoman with thick silver-grey fur gone white at the muzzle, calm amber eyes, an old scar through one brow, a heavy mantle of brown fur and moss with small carved bone charms braided into her mane, crimson paint in two lines under her eyes, a great notched bone cleaver on her shoulder",
+   "takes": [
+    {
+     "file": "beasts/packmother_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/beasts/packmother.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "packmother_ready",
+   "kind": "image",
+   "label": "Packmother: whole figure",
+   "file": "beasts/packmother_ready_t1.webp",
+   "group": "beasts",
+   "text": "the Packmother of the Thornmane Clans, a huge old she-wolf beastwoman with thick silver-grey fur gone white at the muzzle, calm amber eyes, an old scar through one brow, a heavy mantle of brown fur and moss with small carved bone charms braided into her mane, crimson paint in two lines under her eyes, a great notched bone cleaver on her shoulder",
+   "takes": [
+    {
+     "file": "beasts/packmother_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/beasts/packmother_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "briar_seer_portrait",
+   "kind": "image",
+   "label": "Briar-Seer: portrait",
+   "file": "beasts/briar_seer_portrait_t1.webp",
+   "group": "beasts",
+   "text": "a Briar-Seer of the Thornmane Clans, a thin old goat-headed beastwoman with long curled horns wrapped in thorny briar and small white flowers, a long wispy cream beard, pale glowing green eyes, a shawl of moss and leaves, crimson paint dotted down her long nose, a crooked thornwood staff beside her holding a glowing red seed",
+   "takes": [
+    {
+     "file": "beasts/briar_seer_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/beasts/briar_seer.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "briar_seer_ready",
+   "kind": "image",
+   "label": "Briar-Seer: whole figure",
+   "file": "beasts/briar_seer_ready_t1.webp",
+   "group": "beasts",
+   "text": "a Briar-Seer of the Thornmane Clans, a thin old goat-headed beastwoman with long curled horns wrapped in thorny briar and small white flowers, a long wispy cream beard, pale glowing green eyes, a shawl of moss and leaves, crimson paint dotted down her long nose, a crooked thornwood staff beside her holding a glowing red seed",
+   "takes": [
+    {
+     "file": "beasts/briar_seer_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/beasts/briar_seer_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pallbearer_portrait",
+   "kind": "image",
+   "label": "Pallbearer: portrait",
+   "file": "candlewake/pallbearer_portrait_t1.webp",
+   "group": "candlewake",
+   "text": "a Pallbearer of the Candlewake, a stooped broad figure under a heavy ivory wax-stiff funeral cloth that drips from head and shoulders, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, a dark narrow wooden coffin lid with brass corners strapped upright on its back so it rises behind the head, a brass buckle at the chest",
+   "takes": [
+    {
+     "file": "candlewake/pallbearer_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/candlewake/pallbearer.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "pallbearer_ready",
+   "kind": "image",
+   "label": "Pallbearer: whole figure",
+   "file": "candlewake/pallbearer_ready_t1.webp",
+   "group": "candlewake",
+   "text": "a Pallbearer of the Candlewake, a stooped broad figure under a heavy ivory wax-stiff funeral cloth that drips from head and shoulders, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, a dark narrow wooden coffin lid with brass corners strapped upright on its back so it rises behind the head, a brass buckle at the chest",
+   "takes": [
+    {
+     "file": "candlewake/pallbearer_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/pallbearer_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "wick_trimmer_portrait",
+   "kind": "image",
+   "label": "Wick-Trimmer: portrait",
+   "file": "candlewake/wick_trimmer_portrait_t1.webp",
+   "group": "candlewake",
+   "text": "a Wick-Trimmer of the Candlewake, a very tall thin figure in a high-collared black coat lined with plum, its head and shoulders covered in dripping ivory wax with a row of five small lit candles along the shoulders burning lilac, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, an enormous pair of brass wick shears held open beside its face",
+   "takes": [
+    {
+     "file": "candlewake/wick_trimmer_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/candlewake/wick_trimmer.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "wick_trimmer_ready",
+   "kind": "image",
+   "label": "Wick-Trimmer: whole figure",
+   "file": "candlewake/wick_trimmer_ready_t1.webp",
+   "group": "candlewake",
+   "text": "a Wick-Trimmer of the Candlewake, a very tall thin figure in a high-collared black coat lined with plum, its head and shoulders covered in dripping ivory wax with a row of five small lit candles along the shoulders burning lilac, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, an enormous pair of brass wick shears held open beside its face",
+   "takes": [
+    {
+     "file": "candlewake/wick_trimmer_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/wick_trimmer_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "vigil_keeper_portrait",
+   "kind": "image",
+   "label": "Vigil-Keeper: portrait",
+   "file": "candlewake/vigil_keeper_portrait_t1.webp",
+   "group": "candlewake",
+   "text": "a Vigil-Keeper of the Candlewake, a solemn figure in ivory wax vestments that hang in long smooth folds like a priest's cope with a lilac stole and a brass clasp, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, holding up a single huge pillar candle as thick as an arm in a brass holder, its tall lilac flame lighting the folds",
+   "takes": [
+    {
+     "file": "candlewake/vigil_keeper_portrait_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/portraits/candlewake/vigil_keeper.webp",
+   "meta": {
+    "context": "The hire list, the army card and the Codex wear it. Now: its people's usual commander or mage.",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "vigil_keeper_ready",
+   "kind": "image",
+   "label": "Vigil-Keeper: whole figure",
+   "file": "candlewake/vigil_keeper_ready_t1.webp",
+   "group": "candlewake",
+   "text": "a Vigil-Keeper of the Candlewake, a solemn figure in ivory wax vestments that hang in long smooth folds like a priest's cope with a lilac stole and a brass clasp, a pitch-black hollow face with one small lilac light deep inside, a short black wick on top of the hood burning with a small lilac flame, soot-black wrappings under the wax, holding up a single huge pillar candle as thick as an arm in a brass holder, its tall lilac flame lighting the folds",
+   "takes": [
+    {
+     "file": "candlewake/vigil_keeper_ready_t2.webp",
+     "label": "take 2"
+    }
+   ],
+   "target": "assets/_concept/candlewake/vigil_keeper_ready.webp",
+   "meta": {
+    "context": "What the 3D model and its four poses are made from. No model is made until this is accepted.",
+    "status": "candidate"
+   }
+  }
+ ]
+}

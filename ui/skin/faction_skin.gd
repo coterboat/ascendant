@@ -42,6 +42,9 @@ var _plain: Theme = null  # the project theme's own boxes, kept while a look wea
 var _busy := false  # dress() is at work: the theme changes it makes are its own
 var _walking := false  # the whole tree is being dressed, parents before children
 var still := false  # the reduced-motion setting: nothing of a look moves
+const FLICKER_MS := 90  # how often an open panel's candlelight is drawn afresh
+var _candlelit: Array = []  # the panels that carry lit candles (a melting look's crest)
+var _next_flicker_ms := 0
 var _moving: Array = []  # [control, until ms]: redrawn every frame until then (a panel melting into place, a falling drop)
 var _next_drop_ms := 0
 var _drop_on := 0  # the flat a drop is falling from
@@ -90,6 +93,13 @@ func _move() -> void:
 	if _drop_on != 0 and _moving.is_empty():
 		SkinBox.live.erase(_drop_on)
 		_drop_on = 0
+	if not still and not faction.is_empty() and bool(SkinData.look(faction).get("melt", false)) and now >= _next_flicker_ms:
+		_next_flicker_ms = now + FLICKER_MS  # 12-30: the candles over the open panels waver, and their light on the wax with them
+		for i in range(_candlelit.size() - 1, -1, -1):
+			if not is_instance_valid(_candlelit[i]):
+				_candlelit.remove_at(i)
+			elif (_candlelit[i] as Control).is_visible_in_tree():
+				(_candlelit[i] as Control).queue_redraw()
 	if still or faction.is_empty() or not bool(SkinData.look(faction).get("melt", false)) or now < _next_drop_ms:
 		return
 	_next_drop_ms = now + 2600 + randi() % 2600  # the look's own idle motion: not a game event, not a game's dice
@@ -484,6 +494,8 @@ func _on_panel_shown(c: Control) -> void:
 	if box is SkinBox and (box as SkinBox).kind == "tile":
 		(box as SkinBox).born_ms = Time.get_ticks_msec() if SkinBox.clock_override < 0 else SkinBox.clock_override
 		_moving.append([c, (box as SkinBox).born_ms + SkinBox.melt_ms + 100])
+		if not _candlelit.has(c) and (box as SkinBox).has_crest(Rect2(Vector2.ZERO, c.size)):
+			_candlelit.append(c)
 
 
 ## The face `n` itself draws: "tile" or "raised" for a look's face, "other" for an opaque box that is nobody's (a seat-coloured
