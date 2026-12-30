@@ -193,3 +193,21 @@ func test_the_card_and_the_income_lens_show_it() -> void:
 	var e: Dictionary = MapLens.build("income", s, CROWN).entries[p.id]
 	assert_eq([e.pips, e.pips_most], [4, 5])
 	assert_eq(int(MapLens.build("income", _game(""), CROWN).entries[p.id].pips), -1)
+
+
+## The computer: rich land draws the Clans, stripped land doesn't, and nobody else's plans know about it.
+func test_the_computer_hunts_rich_land_and_leaves_stripped_land() -> void:
+	var s := GameState.create(23, [CROWN, CLANS], {"sieges": true, "rulers": true, "paths": true, "livelihoods": NUMBERS}, {}, [])
+	var p := _give(s, CROWN, 5)
+	var ai := AIPlayer.new()
+	ai._fid = CLANS
+	ai._me = s.find_faction(CLANS)
+	ai._state = s
+	var rich := ai._capture_worth(p)
+	p.prosperity = 1
+	assert_true(rich >= ai._capture_worth(p) + 24.0, "half of the 48 gold there is to eat, at least")
+	assert_false(ProsperityRules.is_stripped(s, p), "not theirs")
+	p.owner = CLANS
+	assert_true(ProsperityRules.is_stripped(s, p))
+	p.prosperity = 2
+	assert_false(ProsperityRules.is_stripped(s, p))

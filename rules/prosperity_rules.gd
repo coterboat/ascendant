@@ -92,6 +92,11 @@ static func left_to_eat(state: GameState, p: Province) -> int:
 	return maxi(0, p.prosperity - int(_r(state).floor))
 
 
+## Whether `p` is a horde's own land with nothing left to eat.
+static func is_stripped(state: GameState, p: Province) -> bool:
+	return eats(state, p.owner) and not is_home(state, p) and left_to_eat(state, p) == 0
+
+
 ## What taking `p` takes from it: {"points", "gold", "from", "to"}.
 static func bite(state: GameState, p: Province) -> Dictionary:
 	var r := _r(state)

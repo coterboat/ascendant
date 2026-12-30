@@ -2839,6 +2839,8 @@ func _plan_defense() -> void:
 	for p in _state.provinces:
 		if p.owner != _fid or DefenseRules.level(_state, p) >= DefenseRules.cap(_state, p) or not _armies_ending_at(p.id).is_empty():
 			continue
+		if ProsperityRules.is_stripped(_state, p):
+			continue  # 12-30: a horde spends nothing on land it has eaten bare
 		var near := 999
 		for f in _foes:
 			near = mini(near, _d(f.location, p.id))
