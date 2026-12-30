@@ -162,5 +162,13 @@ class LedgerTest(unittest.TestCase):
         self.assertAlmostEqual(hi, 0.512, 2)
 
 
+class FolderNames(unittest.TestCase):
+    def test_a_cache_folder_has_a_name_windows_can_hold(self):
+        import check
+        slug = check.rules_slug("ASCENDANT_LIVELIHOODS=1:2:10:4:-2,0,1,2,3 ASCENDANT_PACE=standard")
+        self.assertEqual(slug, "livelihoods-1.2.10.4.-2,0,1,2,3_pace-standard")
+        self.assertEqual(check.rules_slug("ASCENDANT_PACE=standard"), "pace-standard")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -15,7 +15,7 @@ over split seed ranges; rows are merged in seed order, so a run is the same what
 balance-cache/<code>/<rules>/<map>.jsonl.gz, where <code> is a hash of the committed rules, AI, data and autoplay tools: a game
 already there is looked up, not played. Uncommitted changes in those folders turn the cache off for the run (it says so).
 A map of the set that this tree does not have is skipped and named."""
-import gzip, hashlib, json, math, os, subprocess, sys, tempfile, time
+import gzip, hashlib, json, math, os, re, subprocess, sys, tempfile, time
 from statistics import median
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -61,7 +61,8 @@ def code_key():
 
 def rules_slug(rules):
     parts = sorted(p for p in rules.split() if p)
-    return "_".join(p.replace("ASCENDANT_", "").replace("=", "-").lower() for p in parts) or "as-shipped"
+    # a folder's name on every machine: Windows can't check out a name with a colon in it (ASCENDANT_LIVELIHOODS=1:2:10...)
+    return re.sub(r'[:*?"<>|/\\]', ".", "_".join(p.replace("ASCENDANT_", "").replace("=", "-").lower() for p in parts)) or "as-shipped"
 
 
 def have_map(map_id):
