@@ -261,7 +261,7 @@ func test_landmarks_found_and_great_hosts_broken() -> void:
 	assert_eq(String(theirs.title), "The Aurel Crown found a hold's ledger")
 	assert_eq(theirs.lines, ["Found at Rivermarch, after the battle there."], "what it paid them is not a second line")
 	assert_eq(String(theirs.tier), "minor")
-	assert_eq(String(mine.picture), "", "no painting is installed yet: the medallion stands in")
+	assert_eq(String(mine.picture), "res://assets/ui/landmarks/ledger.webp", "12-30: the landmark's own picture")
 	assert_eq(Herald.LANDMARK_ART % "ledger", "res://assets/ui/landmarks/ledger.webp", "where an accepted one goes")
 	var great := _event("host_broken", ["rivermarch"], [CLANS], {"host": "barrow_watch", "name": "the Barrow Watch", "tier": 4, "strongbox": 30, "spoils": true})
 	assert_eq(String(_one(s, CLANS, great).title), "You broke the Barrow Watch")
