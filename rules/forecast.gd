@@ -17,6 +17,8 @@ static func move(state: GameState, faction_id: String, order: MoveOrder, other_o
 		if o is MoveOrder:
 			ordered[o.army_id] = true
 	var check := TurnResolver.check_move(state, faction_id, order, ordered)
+	if check.is_empty():  # 12-30, the led march: beside the marches already ordered (a ruler with none yet goes along, OrdersController.rider)
+		check = OfficerRules.march_refusal(state, state.find_army(order.army_id), order.to, other_orders)
 	if not check.is_empty():
 		return {"ok": false, "code": check.code, "reason": check.reason, "text": check.reason}
 	var army := state.find_army(order.army_id)
@@ -389,7 +391,7 @@ static func border_rivals(state: GameState, faction_id: String, to_id: String) -
 	var out := []
 	for a in state.armies:
 		if a.location == to_id and a.owner != faction_id and a.owner != IndependentData.FACTION_ID \
-				and String(a.seen.get("level", "")) != FogData.MEMORY:
+				and String(a.seen.get("level", "")) != FogData.MEMORY and OfficerRules.may_march(state, a):  # 12-30: units nobody leads don't come
 			out.append(a)
 	return out
 
@@ -464,7 +466,7 @@ static func arrivals(state: GameState, faction_id: String, to_id: String) -> Arr
 	for a in state.armies:
 		if a.owner == faction_id or a.owner == IndependentData.FACTION_ID or a.location == to_id:
 			continue
-		if p.neighbors.has(a.location):
+		if p.neighbors.has(a.location) and OfficerRules.may_march(state, a):  # 12-30: units nobody leads don't come
 			out.append(a)
 	out.sort_custom(func(x, y): return x.id < y.id)
 	return out
@@ -2349,7 +2351,7 @@ static func _danger_rivals(state: GameState, viewer: String, p: Province) -> Dic
 			continue
 		var next_door := p.neighbors.has(a.location)
 		var besieging := a.location == p.id and state.sieges and p.owner == viewer and SiegeRules.besiegers(state, p.id).has(a)
-		if not next_door and not besieging:
+		if not besieging and not (next_door and OfficerRules.may_march(state, a)):  # 12-30: units nobody leads don't come
 			continue
 		if not by_faction.has(a.owner):
 			by_faction[a.owner] = []
@@ -2394,7 +2396,7 @@ static func _danger_key(state: GameState, viewer: String, p: Province) -> String
 			var hp := 0
 			for u in a.units:
 				hp += u.current_hp
-			parts.append("%s@%s:%d/%d/%d/%s" % [a.id, a.location, a.units.size(), hp, 1 if a.ruler != null else 0, JSON.stringify(a.seen)])
+			parts.append("%s@%s:%d/%d/%d/%s" % [a.id, a.location, a.units.size(), hp, 1 if a.ruler != null else 0, JSON.stringify(a.seen)] + ("" if not state.led_march else "/led%d" % (1 if a.commander != null else 0)))
 	return "|".join(parts)
 
 

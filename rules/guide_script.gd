@@ -130,6 +130,8 @@ func idle(facts: Dictionary) -> String:
 		var crowd := unled_army(facts)
 		if crowd != null and not _orders(facts).any(func(o): return o is RecruitOrder and _is_commander(facts, o.unit_type_id)) and _gold(facts) >= 45 and [muster_place(facts), capital(facts)].has(crowd.location) and _owns(facts, crowd.location):
 			return "lead"
+		if crowd == null and _front_wants_leader(facts):
+			return "lead_front"
 		if _gold(facts) >= 30:
 			return "spend" if _nearest(facts) > 0 else "spend_siege"
 	if _nearest(facts) == 0 and _spare_army(facts) == null and _ruler_could_come(facts):
@@ -141,6 +143,14 @@ func idle(facts: Dictionary) -> String:
 	return "ordered" if not _orders(facts).is_empty() else "land"
 
 
+## 12-30, the led march: whether soldiers bought at the captured fort would find nobody there to lead them out, with the gold for a leader.
+static func _front_wants_leader(facts: Dictionary) -> bool:
+	var at := muster_place(facts)
+	return OfficerRules.led_march_on(_board(facts)) and at != capital(facts) and _gold(facts) >= 45 \
+		and not _orders(facts).any(func(o): return o is RecruitOrder and _is_commander(facts, o.unit_type_id)) \
+		and not Array(_board(facts).armies).any(func(a): return a.owner == String(facts.fid) and a.location == at and (a.commander != null or a.ruler != null) and not _marching_out(facts, a.id))
+
+
 ## An army that could march on the enemy now: fit, not there yet, no march given, and not the last one in the capital.
 static func _ruler_could_come(facts: Dictionary) -> bool:
 	var lord := _ruler(facts)
@@ -149,7 +159,7 @@ static func _ruler_could_come(facts: Dictionary) -> bool:
 
 static func _spare_army(facts: Dictionary) -> Army:
 	var hurt := hurt_army(facts)
-	for a in _armies(facts):
+	for a in _able(facts, _armies(facts)):
 		if a.location != enemy_capital(facts) and a.location != capital(facts) and not _marching_out(facts, a.id) and a != hurt and not a.units.is_empty():
 			return a
 	return null
@@ -180,7 +190,7 @@ func names(facts: Dictionary) -> Dictionary:
 	for key in ["unled", "over", "hurt"]:
 		out[key] = Serial.cap(String(out[key]))
 	var crowded := unled_army(facts)  # the hire step is about it; the split step waits until it is led
-	if crowded == null:
+	if crowded == null or (OfficerRules.led_march_on(state) and settled("hire") and over_army(facts) != null):
 		crowded = over_army(facts)
 	if crowded != null:
 		var c := OfficerRules.armies_command(state, [crowded])
@@ -218,6 +228,13 @@ func names(facts: Dictionary) -> Dictionary:
 	var both := pair_place(facts)
 	if not both.is_empty():
 		out.together = state.find_province(both).name
+	var join := joiner(facts)
+	out["join_why"] = "Two of your armies stand at %s." % out.together
+	if join != null and not _can_go(facts, join):
+		out["join_why"] = "%s has no leader, so it can't march." % Serial.cap(TurnReportText.army_name(state, join.id))
+	out["join"] = "one"
+	if join != null:
+		out["join"] = TurnReportText.army_name(state, join.id)
 	return out
 
 
@@ -272,7 +289,7 @@ func points(id: String, facts: Dictionary) -> Array:
 		"rest":
 			return [["seal", "", "seal"]] if not _orders(facts).is_empty() else []
 		"fort":
-			var ready := at_front(facts).filter(func(a): return not _marching_out(facts, a.id) and a.location != fort_id(facts))
+			var ready := _able(facts, at_front(facts)).filter(func(a): return not _marching_out(facts, a.id) and a.location != fort_id(facts))
 			if ready.is_empty():  # everyone who can reach it this turn is on the way
 				return [["seal", "", "seal"]] if not _orders(facts).is_empty() else _march_points(facts, fort_id(facts), "fort")
 			if mine and at_front(facts).has(picked):
@@ -324,9 +341,9 @@ func idle_points(facts: Dictionary) -> Array:
 	match idle(facts):
 		"empty":
 			return points("guard", facts)
-		"spend", "spend_siege", "lead":
-			var lead := idle(facts) == "lead"
-			var at := unled_army(facts).location if lead else muster_place(facts)
+		"spend", "spend_siege", "lead", "lead_front":
+			var lead := idle(facts).begins_with("lead")
+			var at := unled_army(facts).location if idle(facts) == "lead" else muster_place(facts)
 			if String(facts.get("province", "")) == at:
 				return [["card", "Hire_%s" % leader(facts), "hire"] if lead else ["card", "Recruit_%s" % soldier(facts), "unit"], ["card", "RecruitButton", "recruit"]]
 			return [["plate", at, "muster"]]
@@ -348,7 +365,7 @@ func _march_points(facts: Dictionary, to: String, what: String) -> Array:
 	if to.is_empty():
 		return []
 	var picked := _board(facts).find_army(String(facts.get("army", "")))
-	if picked != null and _armies(facts).has(picked) and picked.location != to:
+	if picked != null and _armies(facts).has(picked) and picked.location != to and _can_go(facts, picked):
 		var hop := next_hop(facts, picked.location, to)
 		var spot := ["province", hop, what if hop == to else ("target" if hop == next_place(facts) else "way")]
 		if bool(facts.get("marching", false)):
@@ -356,7 +373,7 @@ func _march_points(facts: Dictionary, to: String, what: String) -> Array:
 		if not _marching_out(facts, picked.id):
 			return [["card", "MarchButton", "march"], spot]
 	var best: Army = null  # the strongest first: a handful sent ahead alone is lost
-	for a in _armies(facts):
+	for a in _able(facts, _armies(facts)):
 		if not _marching_out(facts, a.id) and a.location != to and not _last_guard(facts, a) and (best == null or _weight([a]) > _weight([best])):
 			best = a
 	return _army_point(best)
@@ -408,6 +425,18 @@ static func fort_id(facts: Dictionary) -> String:
 static func _owns(facts: Dictionary, pid: String) -> bool:
 	var p := _board(facts).find_province(pid)
 	return p != null and p.owner == String(facts.get("fid", ""))
+
+
+## Whether `a` can march this turn: always, but under the led march (12-30) not an army nobody leads. The guide never asks for its march.
+static func _can_go(facts: Dictionary, a: Army) -> bool:
+	if not OfficerRules.needs_leader(_board(facts), a) or _marching_out(facts, a.id):
+		return true
+	var lord := _ruler(facts)
+	return lord != null and lord.location == a.location and not _marching_out(facts, lord.id)
+
+
+static func _able(facts: Dictionary, armies: Array) -> Array:
+	return armies.filter(func(a): return _can_go(facts, a))
 
 
 ## A rough count of how big armies are, to send the biggest first: a unit 1, a leader 2.
@@ -532,7 +561,13 @@ static func first_target(facts: Dictionary) -> String:
 
 
 ## An army with more units than a side without a leader can hold, and nobody leading it.
+## Under the led march (12-30) any army of two or more nobody leads, since it can't march: first those where a leader can be hired.
 static func unled_army(facts: Dictionary) -> Army:
+	if OfficerRules.led_march_on(_board(facts)):
+		var stuck := _armies(facts).filter(func(a): return a.units.size() > 1 and not _can_go(facts, a) \
+			and not (a.units.size() <= OfficerData.COMMAND_NONE and _last_guard(facts, a)))  # a small garrison at home needs no leader
+		var here := stuck.filter(func(a): return OfficerRules.hires_at(_board(facts), a.owner, a.location))
+		return (here + stuck)[0] if not stuck.is_empty() else null
 	for a in _armies(facts):
 		if a.commander == null and a.units.size() > OfficerData.COMMAND_NONE and OfficerRules.leading_ruler(_board(facts), a) == null:
 			return a
@@ -566,6 +601,9 @@ static func hurt_army(facts: Dictionary) -> Army:
 
 ## Where two of the player's armies stand together ("" nowhere).
 static func pair_place(facts: Dictionary) -> String:
+	for a in _armies(facts):  # 12-30: first where an army nobody leads could join a led one
+		if not _can_go(facts, a) and _armies(facts).any(func(b): return b.id != a.id and b.location == a.location and b.commander != null and not _marching_out(facts, b.id)):
+			return a.location
 	var seen := {}
 	for a in _armies(facts):
 		if seen.has(a.location):
@@ -596,7 +634,7 @@ static func _coming_up(facts: Dictionary) -> int:
 static func far_army(facts: Dictionary, beside: String = "") -> Army:
 	var front := at_front(facts) if beside.is_empty() else _armies(facts).filter(func(a): return not _board(facts).find_province(beside).neighbors.has(a.location))
 	var best: Army = null
-	for a in _armies(facts):
+	for a in _able(facts, _armies(facts)):
 		if not front.has(a) and not _marching_out(facts, a.id) and (best == null or a.units.size() > best.units.size()):
 			best = a
 	return best
@@ -617,7 +655,7 @@ static func _vigil_left_behind(facts: Dictionary) -> bool:
 ## Whether the main army and all that stood with it have their march.
 static func _host_left(facts: Dictionary) -> bool:
 	var main := main_army(facts)
-	return main != null and _armies(facts).all(func(a): return a.location != main.location or _marching_out(facts, a.id))
+	return main != null and _able(facts, _armies(facts)).all(func(a): return a.location != main.location or _marching_out(facts, a.id))
 
 
 ## Where the player's marching army goes this turn: the ruler goes with it ("" when none marches).
@@ -724,7 +762,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 			var king := _ruler(facts)
 			return king != null and not _marching_out(facts, king.id) and steps_to(facts, king.location, enemy_capital(facts)) > maxi(1, _nearest(facts))
 		"advance":
-			return _armies(facts).any(func(a): return not _marching_out(facts, a.id) and not _last_guard(facts, a) and steps_to(facts, a.location, enemy_capital(facts)) == _nearest(facts))
+			return _able(facts, _armies(facts)).any(func(a): return not _marching_out(facts, a.id) and not _last_guard(facts, a) and steps_to(facts, a.location, enemy_capital(facts)) == _nearest(facts))
 		"feed":
 			return _nearest(facts) >= 1 and String(own_battle(facts).get("numbers", {}).get("winner", "")) == String(facts.fid)
 		"burn":
@@ -742,7 +780,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"guard":
 			return _owns(facts, capital(facts)) and not guarded(facts)
 		"siege":
-			return _nearest(facts) == 1 and _vigil_left_behind(facts) or _nearest(facts) == 1 and not _all_sent(facts, _armies(facts).filter(func(a): return steps_to(facts, a.location, enemy_capital(facts)) == 1), enemy_capital(facts))
+			return _nearest(facts) == 1 and _vigil_left_behind(facts) or _nearest(facts) == 1 and not _all_sent(facts, _able(facts, _armies(facts)).filter(func(a): return steps_to(facts, a.location, enemy_capital(facts)) == 1), enemy_capital(facts))
 		"win":
 			return not _storm_ordered(facts) and ready_to_storm(facts)
 		"split":
@@ -752,7 +790,7 @@ func _relevant(id: String, facts: Dictionary) -> bool:
 		"gather":
 			return far_army(facts) != null and _coming_up(facts) < 2
 		"fort":
-			return not fort_id(facts).is_empty() and not _all_sent(facts, at_front(facts), fort_id(facts)) and (at_front(facts).size() > 1 or _coming_up(facts) + (1 if far_army(facts) != null else 0) < 2)
+			return not fort_id(facts).is_empty() and not _all_sent(facts, _able(facts, at_front(facts)), fort_id(facts)) and (at_front(facts).size() > 1 or _coming_up(facts) + (1 if far_army(facts) != null else 0) < 2)
 	return true
 
 

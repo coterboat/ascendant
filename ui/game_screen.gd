@@ -471,7 +471,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters"]:  # 12-22: "officers", hired commanders
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters", "led_march"]:  # 12-22: "officers", hired commanders; 12-30: "led_march", units march only when led
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
 	flags["defense_strong"] = (true if game_config.get("defense_strong", false) else false) or args.has("--defense_strong")  # stronger levies, off
@@ -684,6 +684,7 @@ func _set_map_for(faction_id: String) -> void:
 	RulesCodex.shown_factions = session.players()  # CW gaps: tooltips name this game's capitals (the Long Vigil)
 	if st != null:
 		RulesCodex.shown_officers = st.officers  # 12-22: the Codex quotes the tuned commander prices in such a game
+		RulesCodex.shown_led_march = st.led_march  # 12-30: and says that units march only when led
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
 		RulesCodex.shown_upkeep = st.upkeep  # 12-23

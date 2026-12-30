@@ -230,6 +230,35 @@ func _split(army_id: String, unit_indices: Array) -> void:
 		choose(formed)
 
 
+## The same row under the led march (12-30): the ruler and the army they lead share one march, from either; the ruler's card picks which
+## army that is. Units nobody leads are told so, and where a leader could join them.
+func _ruler_actions_led(board: GameState, army: Army, ruler: Army, who: String, me: String) -> Dictionary:
+	var with: String = map.orders.company() if map.orders != null else ""
+	var buttons := []
+	if army.id == ruler.id:
+		var here := board.find_province(ruler.location)
+		for other: Army in board.armies:
+			if other.owner == me and OfficerRules.needs_leader(board, other) and here != null and here.neighbors.has(other.location):
+				var name := TurnReportText.army_name(board, other.id, me)
+				var place: String = board.find_province(other.location).name
+				buttons.append({"label": "Join %s at %s" % [ArmyPanel.short_name(name), place],
+					"tip": "%s marches to %s and leads %s from next turn: nobody leads it now, so it can't march." % [who, place, name], "army": ruler.id, "to": other.location})
+		return {"text": "%s leads %s: one march takes both. Pick another army, or none, on the ruler's card." % [who, TurnReportText.army_name(board, with, me)] if not with.is_empty() \
+			else "%s marches alone." % who, "buttons": buttons}
+	if army.id == with:
+		return {"text": "%s, who marches with this army." % ("Led by %s" % who if army.commander == null else "%s rides beside" % who), "buttons": [{"label": "Select %s" % who,
+			"tip": "Selects %s, whose card picks who marches along: another army, or nobody." % who, "army": ruler.id, "to": ""}]}
+	if not OfficerRules.needs_leader(board, army):
+		return {}
+	if army.location == ruler.location:
+		return {"text": "No commander. %s is here and leads whichever such army you march." % who, "buttons": []}
+	var mine := board.find_province(army.location)
+	if mine != null and mine.neighbors.has(ruler.location):
+		buttons.append({"label": "Bring %s here" % who, "tip": "%s marches to %s and leads this army from next turn." % [who, mine.name], "army": ruler.id, "to": army.location})
+		return {"text": "Nobody leads them, so they hold. %s is next door." % who, "buttons": buttons}
+	return {"text": "Nobody leads them, so they hold. %s" % OfficerRules.leader_help(board, army), "buttons": []}
+
+
 ## Playtest note 4 (12-22: "how to merge units into my ruler's army and vice versa"), in a game with hired commanders (the commanders
 ## lane's OfficerRules): nothing is ordered to join or leave a ruler. The ruler leads the first army without a commander it stands
 ## with, and rides alone by marching off. So Join and Leave are marches, and the row says them in words: {"text", "buttons":
@@ -242,6 +271,8 @@ func _ruler_actions(board: GameState, army: Army) -> Dictionary:
 	if ruler == null:
 		return {}
 	var who := RulerRules._cap(RulerRules.current_name(board, me))
+	if OfficerRules.led_march_on(board):
+		return _ruler_actions_led(board, army, ruler, who, me)
 	var led: Army = OfficerRules.ruler_led(board, me)
 	var buttons := []
 	if army.id == ruler.id:

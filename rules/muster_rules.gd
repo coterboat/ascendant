@@ -261,7 +261,7 @@ static func _plan_transfer(state: GameState, order: MusterOrder, from: Army, to:
 
 
 static func _plan_merge(state: GameState, from: Army, to: Army) -> Dictionary:
-	var ruler_leads := OfficerRules.leading_ruler(state, to) != null  # 12-22: the ruler leads the army joined, so the commander stays behind
+	var ruler_leads := OfficerRules.ruler_keeps_out(state, to)  # 12-22: the ruler leads the army joined, so the commander stays behind
 	var commander_moves := from.commander != null and to.commander == null and not ruler_leads
 	var commander_left := from.commander != null and (to.commander != null or ruler_leads)
 	if from.units.is_empty() and not commander_moves and from.engines <= 0:

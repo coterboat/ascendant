@@ -91,6 +91,9 @@ var sites: Dictionary = {}
 var dead: Dictionary = {}
 ## 12-23: caster commanders (OfficerData.CASTERS), in a game with hired commanders and magic. Saved only when true.
 var casters: bool = false
+## 12-30 (Alex: "units can't move without a commander"): units march only with a commander, or with their ruler leading them and riding along
+## (OfficerRules.march_refusal). Only in a game with hired commanders, saved only when true: every older save plays as it did.
+var led_march: bool = false
 ## 12-23: resting and mending (MendData: "" none, "rest", or "rest" and its levers). Saved only when set; a new game sets it.
 var healing: String = ""
 ## 12-23: what armies cost each turn (UpkeepRules), "" for nothing. Saved only when set.
@@ -245,6 +248,7 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 	if with_officers:
 		state.casters = bool(on.get("casters", false)) and state.magic  # 12-23: before setup, which reads it
 		OfficerRules.setup(state)  # 12-22: hired commanders, before the Free Holds are seated (they hire nobody)
+		state.led_march = bool(on.get("led_march", false))  # 12-30: only with hired commanders
 	if not harvest_rule.is_empty() and not DeadRules.raiser(state).is_empty():
 		if DeadData.row(harvest_rule).is_empty():
 			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
@@ -307,7 +311,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong", "casters", "deep_research", "oath_track"]:  # 12-23: "casters", caster commanders
+	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong", "casters", "deep_research", "oath_track", "led_march"]:  # 12-23: "casters", caster commanders
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -919,6 +923,8 @@ func to_dict() -> Dictionary:
 		d["casters"] = true  # 12-23
 	if officers:
 		d["officers"] = true  # 12-22: only a game with hired commanders carries the key
+	if led_march:
+		d["led_march"] = true  # 12-30
 	if not neutrals.is_empty():
 		d["neutrals"] = neutrals  # 12-22: only a game made with another set of neutrals carries the key
 	if not sites.is_empty():
@@ -1091,6 +1097,7 @@ static func from_dict(data, errors = null) -> GameState:
 	state.harvest = String(harvest_rule)
 	state.casters = data.get("casters", false) == true  # 12-23
 	state.officers = data.get("officers", false) == true  # 12-22: games with hired commanders
+	state.led_march = state.officers and data.get("led_march", false) == true  # 12-30
 	var pace_id = Serial.expect(data, "pace", TYPE_STRING, errors, WHO, "")  # 12-22: games at another pace than Quick
 	if pace_id == null:
 		return null

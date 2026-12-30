@@ -6,7 +6,7 @@ extends RefCounted
 ## off (GameSettings.hints_on). Which hint is due is pure (due); the words are FirstGameData.HINTS'.
 
 const PREFIX := "first_"
-const ORDER := ["over_unled", "over_command", "wounded", "queue_empty"]
+const ORDER := ["unled_march", "over_unled", "over_command", "wounded", "queue_empty"]
 
 
 ## The first hint of ORDER that matters now and was not told yet: {"id", "title", "text"}, or {}.
@@ -26,11 +26,20 @@ static func _names(id: String, facts: Dictionary) -> Dictionary:
 	var state: GameState = facts.get("state")
 	var fid := String(facts.get("fid", ""))
 	match id:
+		"unled_march":  # 12-30: units nobody leads can't march
+			if not OfficerRules.led_march_on(state):
+				return {}
+			for a in GuideScript._armies(facts):
+				var king := RulerRules.ruler_army(state, fid)
+				if OfficerRules.needs_leader(state, a) and (king == null or king.location != a.location):
+					return {"army": TurnReportText.army_name(state, a.id), "help": OfficerRules.leader_help(state, a)}
 		"over_unled", "over_command":
 			if not OfficerRules.in_play(state):
 				return {}
 			for a in GuideScript._armies(facts):
 				var lord := OfficerRules.leading_ruler(state, a)  # a ruler standing with an unled army leads it
+				if lord == null and OfficerRules.needs_leader(state, a):
+					continue  # 12-30: the hint above says it
 				var led: bool = a.commander != null or lord != null
 				var c := OfficerRules.armies_command(state, [a, lord] if lord != null else [a])
 				if int(c.morale) < 0 and led == (id == "over_command"):

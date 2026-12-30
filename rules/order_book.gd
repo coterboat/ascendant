@@ -86,8 +86,8 @@ func remove(faction_id: String, index: int, state: GameState = null) -> void:
 	var board: GameState = state if state != null else _state
 	if removed is MusterOrder and board != null:
 		_last_dropped = _recheck(board, faction_id)  # ARM-1: what relied on the muster is checked again
-	elif removed is MoveOrder and board != null and _has_siege_orders(faction_id):
-		_last_dropped = _recheck_sieges(board, faction_id)
+	elif removed is MoveOrder and board != null and (_has_siege_orders(faction_id) or board.led_march):
+		_last_dropped = _recheck(board, faction_id) if board.led_march else _recheck_sieges(board, faction_id)  # 12-30: the army the ruler led stays too
 
 
 ## Withdraws the order at `index` and checks the faction's other orders again against `state`, in the
@@ -218,7 +218,7 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 		for o in existing:
 			if o is MoveOrder:
 				ordered[o.army_id] = true
-		return TurnResolver.check_move(board, faction_id, order, ordered)
+		return TurnResolver.check_move(board, faction_id, order, ordered, existing.filter(func(o): return o is MoveOrder))  # 12-30: a ruler who leads it must march there too
 	if order is RecruitOrder or order is FortifyOrder or order is DefendOrder:
 		# Recruits and Fortify orders (M3c) share one gold pool, paid in the order given; gold-paid casts (M5-5)
 		# reserve theirs first (the running budget).
@@ -296,7 +296,10 @@ static func recheck(state: GameState, faction_id: String, orders: Array) -> Dict
 		if order is MusterOrder:
 			kept.append(order)  # already checked above
 			continue
-		var check := _army_gone(state, view, faction_id, order, check_order(state, faction_id, order, kept, view))
+		var beside := kept
+		if order is MoveOrder and OfficerRules.led_march_on(view):
+			beside = kept + _ruler_march(view, faction_id, surviving, order)  # 12-30: the ruler who leads it may stand later in the list
+		var check := _army_gone(state, view, faction_id, order, check_order(state, faction_id, order, beside, view))
 		if check.is_empty():
 			kept.append(order)
 		else:
@@ -313,6 +316,10 @@ static func recheck(state: GameState, faction_id: String, orders: Array) -> Dict
 			else:
 				unpinned.append(order)
 		kept = unpinned
+	for order in unled_marches(view, faction_id, kept):  # 12-30: whose ruler no longer marches with them
+		var check := OfficerRules.march_refusal(view, view.find_army(order.army_id), order.to, kept.filter(func(o): return o is MoveOrder), true)
+		kept.erase(order)
+		dropped.append({"order": order, "code": check.code, "reason": check.reason, "text": dropped_text(state, faction_id, order, check)})
 	var passed := {}
 	for order in surviving:
 		if not (order is SiegeOrder):
@@ -326,6 +333,25 @@ static func recheck(state: GameState, faction_id: String, orders: Array) -> Dict
 	if not passed.is_empty():
 		kept = surviving.filter(func(o): return kept.has(o) or passed.has(o))
 	return {"kept": kept, "dropped": dropped}
+
+
+## 12-30 (the led march): the marches in `orders` nobody leads any more: an army without a commander whose ruler's own march is gone or goes
+## elsewhere. [] in every game without the rule.
+static func unled_marches(board: GameState, faction_id: String, orders: Array) -> Array:
+	if not OfficerRules.led_march_on(board):
+		return []
+	var ride := _ruler_march(board, faction_id, orders, null)
+	return orders.filter(func(o):
+		if not (o is MoveOrder):
+			return false
+		var a := board.find_army(o.army_id)
+		return a != null and a.owner == faction_id and OfficerRules.needs_leader(board, a) and not ride.any(func(r): return r.to == o.to))
+
+
+## The march of `faction_id`'s ruler in `orders` as [order], unless it is `but`; [] when there is none.
+static func _ruler_march(board: GameState, faction_id: String, orders: Array, but) -> Array:
+	var ruler := RulerRules.ruler_army(board, faction_id)
+	return [] if ruler == null else orders.filter(func(o): return o is MoveOrder and o.army_id == ruler.id and o != but).slice(0, 1)
 
 
 ## ARM-1: when `check` refused `order` because an army it names isn't on the board (code "unknown_army"), says why in

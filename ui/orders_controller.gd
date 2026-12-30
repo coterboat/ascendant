@@ -68,9 +68,13 @@ func queue_move(army_id: String, to_province: String) -> String:
 	if not merged.is_empty():
 		return merged
 	var garrison := relief_garrison(army_id, to_province)
-	var why := _queue(move_order_for(army_id, to_province))
-	if why.is_empty():
-		_ruler_rides_with(army_id, to_province)  # 12-22: the ruler marches with the army it leads
+	var why := ""
+	if OfficerRules.led_march_on(view_state()):
+		why = _queue_led(army_id, to_province)  # 12-30: the ruler and the army they lead march on one click, from either card
+	else:
+		why = _queue(move_order_for(army_id, to_province))
+		if why.is_empty():
+			_ruler_rides_with(army_id, to_province)  # 12-22: the ruler marches with the army it leads
 	if not why.is_empty() or garrison.is_empty():
 		return why
 	var removed := _removed.duplicate()
@@ -94,12 +98,121 @@ func queue_move(army_id: String, to_province: String) -> String:
 var ruler_rode := ""
 
 
+## 12-30, the led march (docs/cloud-run-1230-ledmarch.md): which army marches with the ruler, as picked on the ruler's card: an army's id,
+## ALONE, or "" for the usual one, the first there without a commander. Only for the turn it was picked in; it orders nothing by itself.
+const ALONE := "alone"
+var ruler_pick := ""
+var _pick_turn := -1
+
+
+func pick_company(id: String) -> void:
+	ruler_pick = id
+	_pick_turn = state.current_turn if state != null else -1
+
+
+## Whether the player picked that the ruler marches alone this turn.
+func pick_is_alone() -> bool:
+	return state != null and _pick_turn == state.current_turn and ruler_pick == ALONE
+
+
+## The armies of yours standing with your ruler that could march with them, those without a commander first: [Army], [] in a game without
+## the led march.
+func company_choices() -> Array:
+	var view := view_state()
+	if not OfficerRules.led_march_on(view):
+		return []
+	var ruler := RulerRules.ruler_army(view, faction_id)
+	if ruler == null:
+		return []
+	var here: Array = TurnResolver._sorted_armies(view).filter(func(a): return a.owner == faction_id and a.ruler == null and a.location == ruler.location \
+		and not a.units.is_empty())
+	return here.filter(func(a): return a.commander == null) + here.filter(func(a): return a.commander != null)
+
+
+## The id of the army that marches when your ruler does, or "": the picked one while it stands with them, else the first without a commander.
+func company() -> String:
+	var here := company_choices()
+	if here.is_empty():
+		return ""
+	if _pick_turn == state.current_turn:
+		if ruler_pick == ALONE:
+			return ""
+		if here.any(func(a): return a.id == ruler_pick):
+			return ruler_pick
+	return here[0].id if here[0].commander == null else ""
+
+
+## Who marches with `army_id` on one click, or "": the ruler's company for the ruler; the ruler for an army only they can lead, and for the
+## army picked as their company.
+func companion(army_id: String) -> String:
+	var view := view_state()
+	var army := view.find_army(army_id) if view != null else null
+	var ruler := RulerRules.ruler_army(view, faction_id) if army != null else null
+	if ruler == null or army.owner != faction_id or not OfficerRules.led_march_on(view):
+		return ""
+	if ruler.id == army_id:
+		return company()
+	if ruler.location != army.location:
+		return ""
+	return ruler.id if OfficerRules.needs_leader(view, army) or company() == army_id else ""
+
+
+## The army whose queued march goes with that of `army_id` (one of the two is the ruler's), or "": what a cancel takes back together.
+func marching_with(army_id: String) -> String:
+	var view := view_state()
+	var to := march_target(army_id)
+	if to.is_empty() or not OfficerRules.led_march_on(view):
+		return ""
+	var ruler := RulerRules.ruler_army(view, faction_id)
+	if ruler == null or march_target(ruler.id) != to:
+		return ""
+	var led := ""
+	for a in company_choices():
+		if march_target(a.id) == to and (OfficerRules.needs_leader(view, a) or a.id == company()):
+			led = a.id
+			break
+	if army_id == ruler.id:
+		return led
+	return ruler.id if army_id == led else ""
+
+
+## queue_move under the led march: the ruler's order goes first, as the army's is checked beside it, and the two go or stay together.
+func _queue_led(army_id: String, to: String) -> String:
+	ruler_rode = ""
+	var with := companion(army_id)
+	if not with.is_empty() and not march_target(with).is_empty():
+		with = ""  # it has its order: the rules say whether the two go together
+	var ruler := RulerRules.ruler_army(view_state(), faction_id)
+	if with.is_empty() or ruler == null:
+		return _queue(move_order_for(army_id, to))
+	var led := with if ruler.id == army_id else army_id
+	var why := _queue(move_order_for(ruler.id, to))
+	if not why.is_empty():
+		return why if ruler.id == army_id or OfficerRules.needs_leader(view_state(), view_state().find_army(led)) else _queue(move_order_for(led, to))
+	var removed := _removed.duplicate()
+	why = _queue(move_order_for(led, to))
+	removed.append_array(_removed)
+	if not why.is_empty():
+		for i in orders().size():
+			if orders()[i] is MoveOrder and orders()[i].army_id == ruler.id:
+				_cancel(i)
+				break
+		_removed = removed
+		return why
+	ruler_rode = ruler.id
+	_removed = removed
+	return ""
+
+
 ## The id of the ruler's army that a click on `to` would send along with `army_id` (_ruler_rides_with), "" when none would: every forecast
 ## made before the click counts it. A fresh player of the first-game lane (12-24): "close 15/24" on hover and "likely win" once clicked.
 func rider(army_id: String, to: String) -> String:
 	if not march_target(army_id).is_empty():
 		return ""  # ordered already: whoever rides has an order of its own
 	var view := view_state()
+	if OfficerRules.led_march_on(view):  # 12-30: from the ruler's card this is the army they lead
+		var with := companion(army_id)
+		return with if not with.is_empty() and march_target(with).is_empty() and bool(move_forecast(with, to).get("ok", false)) else ""
 	var army := view.find_army(army_id) if view != null else null
 	var ruler := OfficerRules.leading_ruler(view, army) if army != null else null
 	if ruler == null or ruler.id == army_id or not march_target(ruler.id).is_empty() or not bool(move_forecast(ruler.id, to).get("ok", false)):
@@ -334,22 +447,54 @@ func change_via(index: int) -> String:
 	var o: MoveOrder = orders()[index]
 	var next: String = vias[(vias.find(o.via) + 1) % vias.size()]
 	var number := number_of(index)
-	var why := cancel(index)
+	var ruler := RulerRules.ruler_army(view_state(), faction_id)
+	var beside: MoveOrder = null  # 12-30: the march of the army the ruler leads, which goes when the ruler's does
+	if ruler != null and ruler.id == o.army_id:
+		for x in orders():
+			if x is MoveOrder and x.army_id == marching_with(ruler.id):
+				beside = x
+	var beside_number := number_of(orders().find(beside)) if beside != null else 0
+	var why := _cancel(index)
 	if not why.is_empty():
 		return why
 	why = _queue(MoveOrder.new(o.army_id, o.to, next))
-	if why.is_empty():  # ticket 01: the same order to the player, so it keeps its number
-		var last := orders().size() - 1
-		if session != null:
-			session.keep_order_number(last, number)
-		else:
-			book.keep_number(faction_id, last, number)
+	if why.is_empty() and beside != null and march_target(beside.army_id).is_empty() and _queue(beside).is_empty():
+		_keep_number(orders().size() - 2, number)
+		_keep_number(orders().size() - 1, beside_number)
+	elif why.is_empty():  # ticket 01: the same order to the player, so it keeps its number
+		_keep_number(orders().size() - 1, number)
 	return why
+
+
+func _keep_number(index: int, number: int) -> void:
+	if session != null:
+		session.keep_order_number(index, number)
+	else:
+		book.keep_number(faction_id, index, number)
 
 
 ## Withdraws the order at `index` (as listed by orders()). Returns "" or why it could not. The other
 ## orders are checked again: cancelling a sacrifice removes the orders that relied on it (last_removed()).
+## 12-30, the led march: the marches of the ruler and the army they lead are taken back together.
 func cancel(index: int) -> String:
+	var list := orders()
+	var o = list[index] if index >= 0 and index < list.size() else null
+	var with := marching_with(o.army_id) if o is MoveOrder else ""
+	var why := _cancel(index)
+	if with.is_empty() or not why.is_empty() or march_target(with).is_empty():
+		return why
+	var removed := _removed.duplicate()
+	list = orders()
+	for i in list.size():
+		if list[i] is MoveOrder and list[i].army_id == with:
+			if _cancel(i).is_empty():
+				removed.append("%s's march to %s: they were going together." % [RulerRules._cap(TurnReportText.army_name(view_state(), with, faction_id)), _province_name(list[i].to)])
+			break
+	_removed = removed + _removed
+	return why
+
+
+func _cancel(index: int) -> String:
 	_removed = []
 	if session != null:
 		var why := _not_my_turn()
@@ -510,6 +655,9 @@ func cancel_warning(index: int, done: bool = false) -> String:
 	var rest := list.duplicate()
 	rest.remove_at(index)
 	var dropped: Array = OrderBook.recheck(state, faction_id, rest).dropped
+	var with := marching_with(o.army_id) if o is MoveOrder and not done else ""
+	if not with.is_empty():  # 12-30: the ruler and the army they lead go together, and are taken back together
+		return "%s march together: this takes back both." % RulerRules._cap(RulerRules._and_list([TurnReportText.army_name(state, o.army_id, faction_id), TurnReportText.army_name(state, with, faction_id)]))
 	if not dropped.is_empty() and not done:  # after the cancel, the status line names them already (_removed_text)
 		parts.append("It would also take back: %s" % " ".join(dropped.map(func(d): return String(d.text))))
 	return " ".join(parts)
@@ -546,9 +694,10 @@ func move_odds(army_id: String, to: String) -> Dictionary:
 
 func _odds_for(first: Array, to: String) -> Dictionary:
 	var ids := first.duplicate()
-	var with := rider(String(first[0]), to)
-	if not with.is_empty() and not ids.has(with):
-		ids.append(with)
+	for id in first:  # each of them brings whoever rides with it (12-30: and not only the first)
+		var with := rider(String(id), to) if id == first[0] or OfficerRules.led_march_on(view_state()) else ""
+		if not with.is_empty() and not ids.has(with):
+			ids.append(with)
 	for o in orders():
 		if o is MoveOrder and o.to == to and not ids.has(o.army_id):
 			ids.append(o.army_id)
@@ -595,8 +744,17 @@ func stack_beside(army_id: String, to: String) -> Array:
 	for o in orders():
 		if "army_id" in o:
 			busy[o.army_id] = true
-	return view.armies.filter(func(a): return a.owner == faction_id and a.location == me.location and a.id != army_id and not busy.has(a.id) \
+	var out: Array = view.armies.filter(func(a): return a.owner == faction_id and a.location == me.location and a.id != army_id and not busy.has(a.id) \
 		and a.ruler == null and bool(move_forecast(a.id, to).get("ok", false))).map(func(a): return a.id)
+	if OfficerRules.led_march_on(view):  # 12-30: the ruler leads one army without a commander: the one that goes with this march, or the first
+		var taken := army_id == company() or me.ruler != null or OfficerRules.needs_leader(view, me)
+		var one := company() if out.has(company()) else ""
+		for id in out.duplicate():
+			if OfficerRules.needs_leader(view, view.find_army(id)):
+				if taken or (not one.is_empty() and id != one):
+					out.erase(id)
+				one = id if one.is_empty() and not taken else one
+	return out
 
 
 ## The odds at `to` if they all came with `army_id`: {"count" (those others), "odds"}, or {} when there is none or nobody to fight. Newcomer

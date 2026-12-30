@@ -266,6 +266,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	if options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"):
 		start.casters = start.magic and bool(options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"))  # 12-23
 		OfficerRules.setup(start)  # 12-22: hired commanders, by the option or the bench's environment
+		start.led_march = bool(options.get("led_march", OS.get_environment("ASCENDANT_LEDMARCH") == "1"))  # 12-30: units march only when led
 	if options.get("independents", false):
 		var ind_errors := []
 		if not start.setup_independents(ind_errors, str(options.get("neutrals", OS.get_environment("ASCENDANT_NEUTRALS")))):  # IND-1 (#142): Free Holds garrisons in every neutral province; 12-22: the set of neutrals
@@ -337,6 +338,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		"harvest": str(options.get("harvest", OS.get_environment("ASCENDANT_HARVEST"))),  # 12-22: the bench plays a harvest design by the environment
 		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),  # 12-22: and hired commanders (OfficerRules)
 		"casters": options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"),  # 12-23: caster commanders
+		"led_march": options.get("led_march", OS.get_environment("ASCENDANT_LEDMARCH") == "1"),  # 12-30: units march only when led (counts only with hired commanders)
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")

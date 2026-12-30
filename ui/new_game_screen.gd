@@ -315,6 +315,7 @@ func config() -> Dictionary:
 		out["casters"] = true  # 12-23
 	if officers_on():
 		out["officers"] = true  # 12-22: only when ticked, so an unticked config is what it always was
+		out["led_march"] = true  # 12-30 (Alex): with hired commanders, units march only when led
 	if pace() != PaceData.QUICK and pace_matters():
 		out["pace"] = pace()  # 12-22: only off Quick, so a config without the key is the game as it was before paces
 	if defense_on():
@@ -937,6 +938,7 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 	out["pace"] = PaceData.DEFAULT  # 12-22: as Start with this screen's defaults
 	if OFFICERS_DEFAULT:
 		out["officers"] = true  # the play branch (12-23): hired commanders, as the new game screen's box starts
+		out["led_march"] = true  # 12-30: as the screen gives it
 	if DefenseRules.DEFAULT:
 		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
 	if not UpkeepRules.DEFAULT.is_empty():

@@ -620,16 +620,16 @@ func _add_commander_rows(f: Faction, at: String, place_ok: bool, notes: Array) -
 	var unled: Army = null
 	for a in TurnResolver._sorted_armies(view):
 		if place != null and a.owner == f.id and a.location == place.id and a.ruler == null and a.commander == null \
-				and OfficerRules.leading_ruler(view, a) == null and orders.march_target(a.id) in ["", place.id]:  # players, round 2 (Crown, t9): not one marching out
+				and not OfficerRules.ruler_keeps_out(view, a) and orders.march_target(a.id) in ["", place.id]:  # players, round 2 (Crown, t9): not one marching out
 			unled = a
 			break
 	# Players, round 2: "A hire will lead the Crown's 3rd", and the ruler, marching in that turn, led it instead.
 	var ruler_in: Army = RulerRules.ruler_army(view, f.id)
-	var coming: bool = unled != null and ruler_in != null and ruler_in.location != place.id and orders.march_target(ruler_in.id) == place.id
+	var coming: bool = not OfficerRules.led_march_on(view) and unled != null and ruler_in != null and ruler_in.location != place.id and orders.march_target(ruler_in.id) == place.id
 	var goes := add_text("%s arrives and leads %s: a hire waits here as an army of his own." % [RulerRules._cap(RulerRules.current_name(view, f.id)),
 		TurnReportText.army_name(view, unled.id, f.id)] if coming else "A hire will lead %s." % TurnReportText.army_name(view, unled.id, f.id) if unled != null \
 		else "Every army staying here has a leader: a hire waits here as an army of his own.",
-		TooltipText.plain("Where a hire goes", "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
+		TooltipText.plain("Where a hire goes", ("Units march only when led, so a hire is what an army here with no leader waits for; it can march next turn. " if OfficerRules.led_march_on(view) else "") + "A new commander leads the first army here that has no leader. When every army here has one (your ruler leads the army it stands with), he waits as an army of his own: open an army's card and use Give commander or Swap commanders under Armies here to place him, or recruit units, which join the first army that takes them."),
 		UiPalette.TEXT_SECONDARY)
 	goes.name = "HireGoes"
 	goes.add_theme_font_size_override("font_size", 14)

@@ -390,6 +390,7 @@ var _magic := AIMagic.new()  # M5-10: the research plan's mages, rituals and Tit
 var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the troops (0 without magic)
 var _temperament := "normal"  # #184: set_temperament(); kept for the whole game
 var _capture_score := 0.0  # 12-22: what _best_capture's last answer scored (AIWick.dead_step weighs the dead against it)
+var _leaders := AILeaders.new()  # 12-30, the led march (ai/ai_leaders.gd); nothing of it runs in a game without that rule
 var _wick := AIWick.new()  # CW-6: Wick and the Wake, ours and a rival's (ai/ai_wick.gd); nothing runs where no seated faction keeps a flame
 
 
@@ -410,6 +411,10 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_rebase(RulerRules.with_sacrifice(state, faction_id, _sacrifice))
 		out.append(SacrificeOrder.new(_sacrifice))
 		_stats.sacrifices = 1
+	var gathered := _leaders.muster()  # 12-30 (the led march): units and leaders of one province come together first; [] in every other game
+	if not gathered.is_empty():
+		_rebase(MusterRules.project(_state, faction_id, gathered))
+		out.append_array(gathered)
 	if _wick.on:
 		# cwhost: our bands in one province become one host first (the musters resolve before every other order), so the rest
 		# is planned on the board with the merges done, the one OrderBook checks it against. Nothing for a faction without a flame.
@@ -417,6 +422,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		if not musters.is_empty():
 			_rebase(MusterRules.project(_state, faction_id, musters))
 			out.append_array(musters)
+	_leaders.begin()  # 12-30: who can march this turn; the rest hold
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
 		out.append(ResearchOrder.new(research))
@@ -440,6 +446,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
 	_race.hold_claim()  # counting ourselves, stand on the land it needs
 	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
+	_leaders.send()  # 12-30: a commander with nobody to lead goes to the units that wait for one
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_field_moves()
 	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
@@ -486,6 +493,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_fog.end()
 	_magic.end()
 	_wick.end()
+	_leaders.end()
 	_race.end()
 	_rite.end()
 	return out
@@ -667,6 +675,7 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 		_sieges.attach(self)  # M3c: forts and sieges (ai/ai_sieges.gd) for this plan
 	_fog.attach(self)  # M5-4: fog of war (ai/ai_fog.gd) for this plan; _collect_armies finds the top of the view
 	_magic.attach(self)  # M5-10: magic (ai/ai_magic.gd) for this plan; it reads what last turn's Far Sight came to
+	_leaders.attach(self)  # 12-30: before _collect_armies
 	_wick.attach(self)  # CW-6: Wick (ai/ai_wick.gd) for this plan; _collect_armies reads the flames and the harbours
 	_nbrs = {}
 	for p in state.provinces:
@@ -774,13 +783,15 @@ func _defend_capital() -> void:
 	var recallable := []
 	for n in _nbrs[cap.id]:
 		for a in _mine_at(n):
-			recallable.append(a)
+			if _leaders.can_go(a):
+				recallable.append(a)
 	# King's Roads: armies two provinces away through our own land can be back this turn too.
 	var road := _road_recalls(cap.id)
 	var road_ids: Array = road.keys()
 	road_ids.sort()
 	for id in road_ids:
-		recallable.append(_state.find_army(str(id)))
+		if _leaders.can_go(_state.find_army(str(id))):
+			recallable.append(_state.find_army(str(id)))
 	recallable.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
 
 	if home.is_empty():
@@ -849,6 +860,9 @@ func _sally(cap: Province, home: Array, threats: Array) -> bool:
 			return false
 	if not _nbrs[cap.id].has(at):
 		return false  # M4: an army two provinces off (a road move) can't be met on the border
+	home = _leaders.marchers(home)  # 12-30: only those somebody leads
+	if home.is_empty():
+		return false
 	# Judged with the garrison alone: on the border it meets that army without the armies joining
 	# from elsewhere (and without terrain, which only makes this estimate safer).
 	var odds := _attack_rate(home, at)
@@ -879,7 +893,10 @@ func _keepers(pid: String, home: Array, threats: Array) -> Array:
 		return home.duplicate()
 	var by_power := home.duplicate()
 	by_power.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
-	var keep := []
+	var keep := _leaders.waiting(home)  # 12-30: who can't march stays anyway ([] in every game without the led march)
+	by_power = by_power.filter(func(a): return not keep.has(a))
+	if not keep.is_empty() and _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
+		by_power = []
 	for a in by_power:
 		keep.append(a)
 		if _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
@@ -956,7 +973,8 @@ func _size_garrison(cap: Province, home: Array) -> void:
 			_army_names(home), _units_text(home), "marches" if home.size() == 1 else "march", cap.name,
 			_army_names(_foes_at(_hunt.pid)), _province_name(_hunt.pid), _odds_words(float(_hunt.rate))])
 		return
-	var recruits := _recruit_units()
+	var recruits := _recruit_units() + _units(_leaders.waiting(home))  # 12-30: and the units nobody leads, who stay whatever happens
+	home = _leaders.marchers(home)
 	var need := GARRISON_RATIO if not near.is_empty() else GARRISON_RATIO * 0.6
 	var bonus := _ground_bonus(cap.id)
 	if _ratio_units(recruits, _units(threat), bonus, 1.0) >= need:
@@ -1095,7 +1113,7 @@ func _cover_within(cap: Province, k: int) -> void:
 	# computer's capital while its host was away): an army of ours besieging an enemy fort, or about to storm one, comes back too.
 	# Two-seat games keep the old rule (byte gate).
 	var over_sieges := EliminationRules.in_play(_state) or int(_guard_now().reach) > 2  # ticket 13: with the guard on, in two-seat games too
-	var cands := _mine.filter(func(a): return not (_race.standing.has(a.id) or _rite.standing.has(a.id)) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
+	var cands := _mine.filter(func(a): return _leaders.can_go(a) and not (_race.standing.has(a.id) or _rite.standing.has(a.id)) and _d(_end_of(a), cap.id) >= k and _d(a.location, cap.id) <= k \
 		and (_foes_at(a.location).is_empty() or (over_sieges and _state.find_province(a.location).owner != _fid)))
 	cands.sort_custom(func(x, y):
 		var dx := _d(x.location, cap.id)
@@ -2146,7 +2164,11 @@ func _plan_recruits(base: Array) -> Array:
 	if _level == "easy":
 		# Cruder: random affordable picks until the gold runs out.
 		var pool: Array = roster.duplicate()
-		if cmd != null:
+		var first := _leaders.hire(base if not base.is_empty() else _mine_at(cap.id), gold)  # 12-30: null but in a game with the led march
+		if first != null:
+			out.append(first)
+			gold -= _price(first)
+		elif cmd != null:
 			pool.append(cmd)
 		var garrison: Array = _units(_mine_at(cap.id)) if _state.magic else []  # M5-10: the mage ratio counts who stands here already
 		for _i in 16:
@@ -2173,6 +2195,12 @@ func _plan_recruits(base: Array) -> Array:
 		var our_ruler := RulerRules.ruler_army(_state, _fid)
 		has_cmd = our_ruler != null and our_ruler.location == _me.capital  # 12-22: the ruler leads the unled army it stands with
 	var threatened := _capital_threatened()
+	var led_hire := _leaders.hire(base, gold)  # 12-30: a leader for units that wait for one, before the troops
+	if led_hire != null:
+		out.append(led_hire)
+		units.append(_recruit_unit(led_hire))
+		gold -= _price(led_hire)
+		has_cmd = true
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)
@@ -2187,7 +2215,7 @@ func _plan_recruits(base: Array) -> Array:
 	# of 28 without, and only 2 of its 11 armies had one): a people that keeps a flame hires a plain commander whenever more of its
 	# armies march unled than led, whatever the garrison's sum says. One a turn, the cheapest first; the leader finds its host
 	# (_sweep_bands).
-	var wick_hired := false
+	var wick_hired := led_hire != null  # one hire a turn
 	if hire_commanders and wick_hires and _wick.on and OfficerRules.in_play(_state) and not out.any(func(k): return k.is_commander):
 		var led_n := 0
 		var unled_n := 0
@@ -2616,12 +2644,13 @@ func _recruit_units() -> Array:
 func _checked_moves() -> Array:
 	var ids: Array = _moves.keys()
 	ids.sort()
+	_leaders.settle(ids)  # 12-30: the ruler's march stands before the army it leads
 	var ordered := {}
 	var out := []
 	var roads := []
 	for id in ids:
 		var order := MoveOrder.new(str(id), str(_moves[id]), str(_vias.get(id, "")))
-		if TurnResolver.check_move(_state, _fid, order, ordered).is_empty():
+		if TurnResolver.check_move(_state, _fid, order, ordered, out if _state.led_march else null).is_empty():
 			ordered[order.army_id] = true
 			out.append(order)
 			if order.is_road_move():
@@ -2755,7 +2784,7 @@ func _foe_within(pid: String, steps: int) -> bool:
 
 
 func _move(a: Army, dest: String, via: String = "") -> void:
-	if dest == a.location:
+	if dest == a.location or not _leaders.can_go(a):  # 12-30: nobody leads it
 		_hold(a)
 		return
 	_moves[a.id] = dest
@@ -3076,6 +3105,8 @@ func _ruler_moves() -> void:
 		return  # 12-23: the Ascension decides where it stands
 	if _state.sieges and _sieges.keeps_ruler():
 		return  # M3c: inside a besieged fort the ruler stays (or leaves with its garrison)
+	if _leaders.ruler_leads():
+		return  # 12-30: at the head of the army it leads
 	var here: String = _ruler.location
 	var cap: String = _me.capital
 	var who := RulerRules._cap(RulerRules.current_name(_state, _fid))
@@ -3336,7 +3367,7 @@ func _threats_to(pid: String) -> Array:
 		return _threat_cache[pid].duplicate()
 	var by_road := {}
 	for e in _foes:
-		if near.has(e) or _d(e.location, pid) != 2:
+		if near.has(e) or _d(e.location, pid) != 2 or not _leaders.may_come(e):
 			continue
 		if not by_road.has(e.owner):
 			by_road[e.owner] = RulerRules.has_road_moves(_state, e.owner)
@@ -3963,7 +3994,7 @@ func _foes_at(pid: String) -> Array:
 ## Enemy armies that could move into `pid` this turn (they stand next to it).
 func _foes_next_to(pid: String) -> Array:
 	var near: Array = _nbrs.get(pid, [])
-	return _foes.filter(func(a): return near.has(a.location))
+	return _foes.filter(func(a): return near.has(a.location) and _leaders.may_come(a))  # 12-30: not units nobody leads
 
 
 ## Our armies without a job yet that stand next to `pid`, sorted by id.

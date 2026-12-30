@@ -33,6 +33,7 @@ static func config(scenario: String) -> Dictionary:
 		"healing": MendData.default_rules()}
 	for key in row.systems:
 		out[key] = true
+	out["led_march"] = true  # 12-30 (Alex): units march only when led, here as in a new game
 	return out
 
 
@@ -100,6 +101,10 @@ static func _seat_armies(state: GameState, f: Faction, rows: Array) -> void:
 			u.current_hp = maxi(1, PortableMath.round_i(u.type.hp * (1.0 - float(r.get("hurt", 0.0)))))
 		if not r.get("led", false):
 			a.commander = null
+		var kind := OfficerRules.kind(f, String(r.get("leader", "")))
+		if kind != null and OfficerRules.led_march_on(state):  # 12-30: a second army the guide marches needs somebody to lead it
+			a.commander = Unit.new(kind, f.id)
+			a.commander.given_name = OfficerRules.next_name(state, f, kind)
 		if a != first:
 			a.flame = first.flame if first != null else -1  # a faction that keeps a flame: every host starts alike, so a merge costs none
 

@@ -359,7 +359,7 @@ static func leading_ruler(state: GameState, army: Army) -> Army:
 
 ## Why `army` takes no commander ("" when it may): its ruler leads it.
 static func commander_refusal(state: GameState, army: Army) -> String:
-	if leading_ruler(state, army) == null:
+	if not ruler_keeps_out(state, army):
 		return ""
 	var who := RulerRules.current_name(state, army.owner)
 	return "%s leads %s, and one leads each army. March %s off on its own first, or give the commander to another army." % [
@@ -367,8 +367,103 @@ static func commander_refusal(state: GameState, army: Army) -> String:
 
 
 ## The rule in a sentence, for hovers and the Codex.
-static func ruler_rule() -> String:
+static func ruler_rule(state = null) -> String:
+	if led_march_on(state):
+		return "Your ruler leads troops: one march order takes the ruler and the army they lead. When several armies stand with your ruler, choose which on the ruler's card, or march alone. A ruler commands %d units. Give that army a commander, who then leads it, and your ruler is free to lead another." % OfficerData.COMMAND_RULER
 	return "Your ruler leads the first army without a commander that it stands with: march that army and the ruler rides with it, march the ruler alone and they part. A ruler commands %d units. An army the ruler leads takes no commander; an army with a commander is led by the commander, with the ruler fighting beside it as always." % OfficerData.COMMAND_RULER
+
+
+# --- units march only when led (12-30, the owner: "units can't move without a commander") ----------------------
+
+const MARCH_CODEX := "led_march"
+
+
+## Whether this game plays the led march: GameState.led_march, which only a game with hired commanders can have.
+static func led_march_on(state) -> bool:
+	return in_play(state) and state.led_march
+
+
+## Whether `army` is one the rule is about: it has regular units, no commander, and is not a ruler's own army. A ruler alone, a commander
+## (with or without units) and summoned creatures on their own march as they always did.
+static func needs_leader(state: GameState, army: Army) -> bool:
+	return led_march_on(state) and army != null and army.ruler == null and army.commander == null \
+		and army.owner != IndependentData.FACTION_ID and army.units.any(func(u): return not u.type.summoned)
+
+
+## Why `army` can't march to `to` for want of a leader, or {}: {"code", "reason"}. An army that needs a leader marches only with the ruler
+## of its faction, who stands with it, leads one such army a turn and goes to the same place. `marches` are the faction's MoveOrders it is
+## judged beside (its own is skipped). `strict`: the ruler must already have his march there among them (the order book and the
+## resolver); otherwise a ruler with no march yet will do, because the march that is offered takes him along (OrdersController.queue_move).
+static func march_refusal(state: GameState, army: Army, to: String, marches: Array = [], strict: bool = false) -> Dictionary:
+	if not needs_leader(state, army):
+		return {}
+	var who := RulerRules._cap(TurnReportText.army_name(state, army.id, army.owner))
+	var ruler := RulerRules.ruler_army(state, army.owner)
+	if ruler == null or ruler.location != army.location:
+		return {"code": "no_leader", "reason": "Nobody leads %s, so they can't march. %s Until then they hold, and fight where they stand." % [
+			TurnReportText.army_name(state, army.id, army.owner), leader_help(state, army)]}
+	var king := RulerRules._cap(RulerRules.current_name(state, army.owner))
+	var ride: MoveOrder = null
+	for o in marches:
+		if o is MoveOrder and o.army_id == ruler.id:
+			ride = o
+	if ride == null:
+		return {} if not strict else {"code": "ruler_stays", "reason": "%s has no commander, and %s has no march there to lead them. March them together, or give them a commander." % [
+			who, RulerRules.current_name(state, army.owner)]}
+	if ride.to != to:
+		return {"code": "ruler_elsewhere", "reason": "%s marches to %s this turn and nobody else leads %s, so they can only go there too. %s" % [
+			king, TurnResolver._province_name(state, ride.to), TurnReportText.army_name(state, army.id, army.owner), leader_help(state, army)]}
+	for o in marches:
+		if o is MoveOrder and o.army_id != army.id and o.to == to:
+			var other := state.find_army(o.army_id)
+			if other != null and other.owner == army.owner and other.location == army.location and needs_leader(state, other):
+				return {"code": "ruler_leads_another", "reason": "%s leads %s this turn, and one leads each army. Merge %s into it, or give it a commander of its own." % [
+					king, TurnReportText.army_name(state, other.id, other.owner), TurnReportText.army_name(state, army.id, army.owner)]}
+	return {}
+
+
+## What to do for an army nobody leads, in one sentence.
+static func leader_help(state: GameState, army: Army) -> String:
+	for a in TurnResolver._sorted_armies(state):
+		if a.owner == army.owner and a.location == army.location and a.commander != null:
+			return "%s stands here too: give them that commander, or merge the armies." % RulerRules._cap(short_name(a.commander))
+	if hires_at(state, army.owner, army.location):
+		return "Hire a commander here, or bring one to them."
+	var f := state.find_faction(army.owner)
+	var home := state.find_province(f.capital) if f != null else null
+	return "Bring a commander to them%s." % (", one you have or one hired at %s" % home.name if home != null and home.owner == army.owner else ", or your ruler")
+
+
+## Whether `faction_id` can hire a commander at `pid` by the place alone (its capital, or a fort that recruits; not its gold).
+static func hires_at(state: GameState, faction_id: String, pid: String) -> bool:
+	var f := state.find_faction(faction_id)
+	var p := state.find_province(pid)
+	if f == null or p == null or p.owner != faction_id or kinds(f).is_empty():
+		return false
+	if state.sieges:
+		return SiegeRules.check_recruit_at(state, faction_id, pid, kinds(f)[0], 0).is_empty()
+	return pid == f.capital
+
+
+## Whether `army` could march this turn as far as you can see: it needs no leader, or somebody of its own stands with it who could lead it
+## (its ruler, or a commander: musters come before marches). A stand-in under fog that doesn't show who leads it counts as led.
+static func may_march(state: GameState, army: Army) -> bool:
+	if not needs_leader(state, army):
+		return true
+	if not army.seen.is_empty() and String(army.seen.get("level", "")) != FogRules.CLEAR:
+		return true
+	return state.armies.any(func(a): return a.owner == army.owner and a.location == army.location and (a.ruler != null or a.commander != null))
+
+
+## The rule in words, for hovers and the Codex.
+static func march_rule() -> String:
+	return "Units march only when somebody leads them: a commander, or your ruler, who then marches with them. An army with no leader holds, and fights where it stands."
+
+
+## Whether an army its ruler leads takes no commander: not under the led march, where a commander given to it leads it from then on and
+## the ruler is free to lead another.
+static func ruler_keeps_out(state: GameState, army: Army) -> bool:
+	return not led_march_on(state) and leading_ruler(state, army) != null
 
 
 # --- command -----------------------------------------------------------------------------------------
@@ -460,6 +555,10 @@ static func validate(state: GameState, errors = null) -> bool:
 	if state.casters and not (state.officers and state.magic):
 		if errors is Array:
 			errors.append("This game has caster commanders, which need hired commanders and magic.")
+		ok = false
+	if state.led_march and not state.officers:
+		if errors is Array:
+			errors.append("In this game units march only when led, which needs hired commanders.")
 		ok = false
 	if not state.officers:
 		for f in state.factions:

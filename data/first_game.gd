@@ -46,7 +46,7 @@ const SCENARIOS := {
 		"sides": {
 			"beasts": {"gold": 40, "lands": ["ashmoor", "briarfold"], "ruler_at": "fangridge", "armies": [
 				{"at": "ashmoor", "led": true, "units": ["tuskers", "tuskers", "fangthrowers", "war_bear"], "hurt": 0.4},
-				{"at": "briarfold", "led": false, "units": ["tuskers", "fangthrowers", "fangthrowers"]}]},
+				{"at": "briarfold", "led": false, "leader": "fang_sworn", "units": ["tuskers", "fangthrowers", "fangthrowers"]}]},
 			"kingdom": {"gold": 0, "armies": [{"led": true, "units": ["spearmen", "spearmen", "spearmen", "crossbowmen", "crossbowmen"]}]},
 		},
 		"forts": {"crownkeep": 2},
@@ -85,8 +85,8 @@ const STEPS := {
 			"more": "Nobody sees the other's orders first. All of them are carried out together, in one fixed order.", "codex": "orders", "after": ["march"]},
 		{"id": "result", "from": 2, "say": "{fought} Press Watch on the map to see the fight, or Skip to go on.",
 			"more": "Every battle you fight can be watched this turn. The Chronicle, at the top, keeps what happened and why.", "codex": "battle_rounds"},
-		{"id": "hire", "from": 2, "say": "Your army at {unled_place} has {units} units and no leader: past {alone}, they lose morale in battle. Click {capital}, press Recruit and hire a commander who can lead them.",
-			"more": "{command_rule}", "codex": "hired_commanders"},
+		{"id": "hire", "from": 2, "say": "Your army at {unled_place} has {units} units and no leader, so it can't march. Click {capital}, press Recruit and hire a commander who can lead them.",
+			"more": "Units march only when a commander or your ruler leads them. {command_rule}", "codex": "led_march"},
 		{"id": "recruit", "from": 2, "say": "You have {gold} gold left. Buy one Spearmen unit here too: it joins the army when the turn ends.",
 			"more": "Every province you hold pays gold each turn. Gold lying idle wins nothing, but a leader can only hold so many units.", "codex": "recruit", "after": ["hire"]},
 		{"id": "research", "from": 3, "say": "Press Research, top left, and choose one thing to learn. It costs no gold.",
@@ -96,9 +96,9 @@ const STEPS := {
 		{"id": "rest", "from": 2, "say": "{hurt} is wounded. Left without a march it mends: every turn in a fort like {capital}, every second turn out on your land.",
 			"more": "An army that stays put heals every turn in your own fort, and every second turn on your open land. On foreign ground it does not heal.", "codex": "rest"},
 		{"id": "split", "from": 4, "say": "{over} has {units} units and its leader can lead {command}. Click it, scroll down and press Split to make two armies of it.",
-			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Two armies can hold two places, or march together and fight as one side.", "codex": "muster"},
-		{"id": "merge", "from": 5, "say": "Two of your armies stand at {together}. Click one and press Merge into, or keep both.",
-			"more": "Merging is as free as splitting. Watch the count its leader can hold.", "codex": "muster", "after": ["split"]},
+			"more": "Tick units on the card first to choose who goes; with none ticked, half goes. A split happens at once and costs no turn. Units march only when led, so the new army holds the land you took until a leader comes.", "codex": "muster"},
+		{"id": "merge", "from": 4, "say": "{join_why} At {together}, click {join} and press Merge into, or keep both.",
+			"more": "Merging is as free as splitting. Watch the count its leader can hold. Units march only when a commander or your ruler leads them.", "codex": "muster", "after": ["split"]},
 		{"id": "guard", "from": 2, "say": "Good. Now {capital} needs a new garrison: recruit a unit there. If it falls, you lose.",
 			"more": "An empty capital falls to the first army that walks in. One with anyone inside has walls to hide behind.", "codex": "capital"},
 		{"id": "gather", "from": 3, "say": "{fort} has a stronger garrison. Bring {far} up to {near}, beside your other army.",
@@ -163,6 +163,7 @@ const IDLE := {
 	"camp": "The walls of {enemy} stand at {walls} and fall each turn you camp. Bring more men, then End turn.",
 	"ruler_too": "The walls of {enemy} stand at {walls}. Your ruler fights too: march him to the camp and look at the odds again.",
 	"lead": "{unled} has {units} units and no leader. Hire one where it stands.",
+	"lead_front": "Nobody at {muster} could lead new soldiers out. Hire a commander there first.",
 	"push": "Move everyone you can spare toward {enemy}, by way of {next}. Take it and you win.",
 }
 
@@ -218,6 +219,7 @@ const MENU := {"button": "First game", "tip": "A small map, one weak rival and a
 ## The first-time hints of a normal game (GuideHints): each once, at the moment it first matters.
 const HINTS := {
 	"over_command": {"title": "Too many for one leader", "text": "{army} has {units} units and its leader holds {command}. It fights with less heart until you split it or hire a better leader."},
+	"unled_march": {"title": "Nobody leads them", "text": "{army} has no commander, so it can't march. {help} Your ruler can lead one army too."},
 	"over_unled": {"title": "Nobody leads them", "text": "{army} has {units} units and no commander. Hire one at {place}, or it fights with less heart."},
 	"wounded": {"title": "Wounded", "text": "{army} at {place} is hurt. The fallen are gone, but the wounded mend while it does not march: every turn in your fort, every second turn on your open land."},
 	"queue_empty": {"title": "Nobody chose what comes next", "text": "{node} is done and nothing was queued, so your scholars carry on by themselves. Open Research, press Research on one, then Queue on what should follow."},
