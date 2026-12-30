@@ -157,3 +157,15 @@ func test_the_same_seed_plays_the_same_turn() -> void:
 		a = TurnResolver.resolve(a, {}, 9 + i).new_state
 		b = TurnResolver.resolve(b, {}, 9 + i).new_state
 	assert_eq(JSON.stringify(a.to_dict()), JSON.stringify(b.to_dict()))
+
+
+func test_the_new_game_screen_offers_it_only_with_sieges() -> void:
+	var screen: NewGameScreen = load("res://ui/new_game_screen.tscn").instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	assert_false(screen.config().has("livelihoods"), "off unless picked")
+	screen.set_economy(true)
+	assert_eq(String(screen.config().get("livelihoods", "")), LivelihoodRules.TRIAL)
+	screen.set_sieges(false)
+	assert_false(screen.config().has("livelihoods"))
+	assert_true(screen.economy_picker.disabled)
+	screen.free()

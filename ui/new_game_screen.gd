@@ -1066,6 +1066,8 @@ func _refresh() -> void:
 		paths_toggle.set_pressed_no_signal(false)  # M4-1: paths need rulers
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
+	if economy_picker != null:
+		economy_picker.disabled = not sieges_on()  # 12-30: held land is counted only in a game with sieges
 	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
 	if pace_picker != null:
 		pace_picker.disabled = not pace_matters()
@@ -1746,16 +1748,6 @@ func _build() -> void:
 	upkeep_picker.item_selected.connect(func(_i): _refresh())
 	CodexLink.attach(upkeep_picker, UpkeepRules.CODEX, codex_requested.emit)
 	rules_box.add_child(upkeep_picker)  # the play branch: with the other rules
-	economy_picker = OptionButton.new()  # 12-30
-	economy_picker.name = "EconomyPicker"
-	economy_picker.add_theme_font_size_override("font_size", 16)
-	economy_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	economy_picker.add_item("Economy: same for all")
-	economy_picker.add_item("Economy: by people")
-	economy_picker.tooltip_text = CodexLink.with_link(economy_tooltip(), LivelihoodRules.CODEX)
-	economy_picker.item_selected.connect(func(_i): _refresh())
-	CodexLink.attach(economy_picker, LivelihoodRules.CODEX, codex_requested.emit)
-	rules_box.add_child(economy_picker)
 	ending_picker = OptionButton.new()  # 12-23 (docs/cloud-run-1223-ending.md)
 	ending_picker.name = "EndingPicker"
 	ending_picker.add_theme_font_size_override("font_size", 16)
@@ -1834,6 +1826,18 @@ func _build_sieges_row(box: Container) -> void:
 	sieges_toggle.set_pressed_no_signal(true)
 	sieges_toggle.toggled.connect(func(on: bool): set_sieges(on))
 	_add_system(box, sieges_toggle, "sieges")
+	economy_picker = OptionButton.new()  # 12-30: at the right end of the box it needs, as the neutrals' picker is (the Rules row is full at 1280x720)
+	economy_picker.name = "EconomyPicker"
+	economy_picker.add_theme_font_size_override("font_size", 14)
+	economy_picker.add_item("Economy: same for all")
+	economy_picker.add_item("Economy: by people")
+	economy_picker.tooltip_text = CodexLink.with_link(economy_tooltip(), LivelihoodRules.CODEX)
+	economy_picker.item_selected.connect(func(_i): _refresh())
+	sieges_toggle.add_child(economy_picker)
+	economy_picker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	economy_picker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	economy_picker.grow_vertical = Control.GROW_DIRECTION_BOTH
+	CodexLink.attach(economy_picker, LivelihoodRules.CODEX, codex_requested.emit)
 
 
 ## M5-5: the "Magic" box under the sieges box. Ticking it ticks Paths and Rulers (magic needs them).
