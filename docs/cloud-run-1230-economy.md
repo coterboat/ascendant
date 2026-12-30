@@ -34,7 +34,7 @@ By map, Crown / Clans / Candlewake:
 - Heavy Tithes (2 more gold a province): 49% with it, 30% without. The Clans have no ruler with it.
 - It was also the *fast* winner, the reverse of what Alex wants: see the next table.
 
-## The new economy (New game, "Economy: by people")
+## The new economy (New game, "Economy: by people"; its two rules gave way to Prosperity, below)
 
 On in every new game since the evening of 30 December (Alex: "Turn it on for all"): the New game screen, Quick start and the guided first games.
 "Same for all" is still a pick; older saves and their rematches keep what they had.
@@ -66,6 +66,30 @@ The Clans meet rivals in battle on 32% of their turns (27% before).
 
 One game without it had no winner. As with three seats the Clans win more of the short games (21 of 35 by turn 25; 16 of 39 before) and the Crown
 more of those of 26 to 40 turns (12 of 19). At turn 20 the Clans hold more land and gold than the Crown, which was the other way round.
+
+## Prosperity (later the same evening)
+
+Alex: a raid should "knock it back a few steps"; the Clans "basically be like a devouring horde almost"; "it should probably go down to a set limit";
+fighting should be "their primary source". `rules/prosperity_rules.gd` takes the place of Plunder and Settled Land in "Economy: by people". Games saved
+with those two play on with them.
+
+- **Every province** has a prosperity from 0 to 5: 2 to begin with, a point more every 5 turns nobody takes it, up to 3. It is on the province card, on
+  the map in the Income view (key 2, green dots) and in the march forecast.
+- **The Crown** grows its land on to 5. Each province away from the capital pays 3, 2 or 1 less at 0, 1 and 2, and 1, 2 or 3 more at 3, 4 and 5.
+- **The Clans** take 2 points at once when they capture a province and one each turn they hold it, down to 1. Every point is 20 gold. Held land pays them
+  40% of its base income, and a battle won pays 35% of what the beaten cost to hire.
+- **Retaken land** keeps what is left and grows again. **Candlewake:** paid as before.
+
+Where the Clans' gold comes from, over the same 12 games:
+
+| | before | first numbers (12 gold a point, land 50%, battles 25%) | now |
+|---|---|---|---|
+| fighting and eating | 16% | 38% | **48%** |
+| land they hold, capital apart | 69% | 41% | 33% |
+| their capital | 16% | 21% | 19% |
+| gold a turn: turns 1–10 / 11–20 / 21 on | 42 / 73 / 97 | 40 / 50 / 70 | 43 / 54 / 82 |
+
+Who wins with it: 90 games and 60 duels are being played now.
 
 ## Not settled
 

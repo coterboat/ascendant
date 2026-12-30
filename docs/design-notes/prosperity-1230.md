@@ -1,4 +1,7 @@
-# Prosperity: one number the Crown builds and the Clans eat (30 December, an idea, not built)
+# Prosperity: one number the Crown builds and the Clans eat (30 December)
+
+**The first version is built** (Alex, 30 December: "Build prosperity"): `rules/prosperity_rules.gd`, part of "Economy: by people". What it does and what
+the games said is in `docs/cloud-run-1230-economy.md`, "Prosperity". This note keeps the idea and what is left for later.
 
 Marks: **[Alex, typed]** is his own message. **[call]** was heard on a voice call and nobody has checked it. **[proposal]** is Claude's.
 
@@ -13,7 +16,7 @@ Marks: **[Alex, typed]** is his own message. **[call]** was heard on a voice cal
 - Gold should buy more than units: spend now for a richer later and trust the troops you have. Granaries (prosperity grows faster), in time roads
   between provinces. No copy of Dominions' population. [call]
 
-## What the game does today
+## What the game did before it
 
 - Settled Land is already a hidden prosperity: the Crown's provinces go from 2 less to 3 more gold over 16 turns (`rules/livelihood_rules.gd`).
   Losing one sets it back to the start, unless it is retaken within 2 turns.
@@ -23,7 +26,7 @@ Marks: **[Alex, typed]** is his own message. **[call]** was heard on a voice cal
 - Two older sketches point the same way: "raze and move on" (`docs/cloud-run-1223-ai.md`, question 5) and the Raid Road, "you take, move on, and do
   not garrison" (`tech-trees-1222.md`).
 
-## The smallest version worth playing [proposal]
+## The smallest version worth playing [proposal, built]
 
 One number, 0 to 5, on every province, shown on the map and the province card. It replaces Settled Land rather than joining it.
 
@@ -38,8 +41,15 @@ One number, 0 to 5, on every province, shown on the map and the province card. I
 - Rich land is then worth raiding and poor land isn't: the Clans want what the Crown has spent twenty turns building.
 - Left for a second step: granaries, roads, and anything else gold can buy.
 
-## Open
+## Settled in building it [Claude's calls, all numbers in one line of the rule]
 
-- What free land starts at. (Low, and the Clans have to go after rivals early.)
-- Whether the computer's Clans can learn to leave stripped land and hunt the richest. It is the riskiest part: an empty-handed Clans that sits still
-  would be worse than today's.
+- Free land starts at 2 and creeps to 3 by itself, whoever holds it. Capitals start at 5. Only the Crown takes land past 3.
+- Your own capital is outside it. A Clans capture of a rival's capital eats it like any land.
+- A besieged province neither grows nor is eaten.
+- The number is public, like a province's base income: raiders have to be able to see where the food is, and the Crown to see what it stands to lose.
+- The computer's Clans count every point they could eat when they choose where to march, and raise no levies on land they have stripped. They do not give
+  stripped land up on purpose: it still counts toward the land win.
+
+## Later
+
+- Granaries (prosperity grows faster), roads between provinces, and anything else gold can buy.
