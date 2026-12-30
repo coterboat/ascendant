@@ -458,7 +458,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		out.append_array(_sieges.checked_recruits())  # M3c: recruits across our forts, Fortify and engines
 	else:
 		out.append_array(_checked_recruits())
-	_sweep_bands(out)  # 12-23: a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
+	_sweep_bands(out)  # 12-23, off since 12-30 (sweep_bands): a people that keeps a flame, in a game with hired commanders: its leaderless bands gather to a led host
 	out.append_array(_rite.orders(out))  # 12-23: the order to begin the Ascension
 	out.append_array(_split_to_command(out))  # 12-23: games with the command rule only
 	_stats["usec"] = Time.get_ticks_usec() - started  # reporting only; never feeds a decision
@@ -1931,7 +1931,10 @@ const SPLIT_OVER := 2
 const BAND_MAX := 6
 ## The fewest units an unled army has to be for a commander to be sent to it.
 const HOST_MIN := 6
-static var sweep_bands := true
+## OFF since 12-30, on the owner's word: measured by itself it earned nothing (480 games of three on the same seeds: the Candlewake win 24%
+## without it and 25% with it, and quiet late turns 47.6% against 49.2%; docs/cloud-run-1223-ai.md, "Band gathering by itself").
+## ASCENDANT_SWEEP=1 turns it on for a bench.
+static var sweep_bands := false
 ## Whether a people that keeps a flame hires a leader whenever more of its armies are unled than led. OFF: measured on 24 duels it
 ## raised their hires from 2.8 to 6.6 a game (23% of recruit gold) and won them nothing. ASCENDANT_WICKHIRE=1 turns it on for a bench.
 static var wick_hires := false

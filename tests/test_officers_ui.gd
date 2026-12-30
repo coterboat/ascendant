@@ -10,6 +10,13 @@ const NEW_GAME := "res://ui/new_game_screen.tscn"
 const CROWN := "kingdom"
 const CLANS := "beasts"
 
+static var _gathers := AIPlayer.sweep_bands  # what the game ships with, read once
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		AIPlayer.sweep_bands = _gathers
+
 
 func _game(on: bool, sieges: bool = false) -> GameState:
 	var s := GameState.create(7, [CROWN, CLANS], {"rulers": true, "sieges": sieges, "officers": on})
@@ -342,6 +349,11 @@ func test_the_computer_splits_a_stack_to_a_waiting_commander() -> void:
 	AIPlayer.split_stacks = false
 	assert_true(AIPlayer.new().plan_orders(s, CROWN, SeededRNG.new(5)).filter(func(o): return o is MusterOrder).is_empty())
 	AIPlayer.split_stacks = true
+
+
+## 12-30: the gathering of bands ships off (it won the Candlewake nothing); the tests below turn it on for themselves.
+func test_the_gathering_of_bands_ships_off() -> void:
+	assert_false(_gathers)
 
 
 ## 12-23: the Candlewake's computer gathers its leaderless bands (AIPlayer._sweep_bands): a small army with no leader, idle in
