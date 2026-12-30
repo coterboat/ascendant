@@ -1,0 +1,82 @@
+{
+  "items": {
+    "host_archive_keepers": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1272774,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "host_barrow_watch": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1281323,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "host_last_marshal": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1281323,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "host_old_antler": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1281323,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "host_stonewardens": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1281323,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_barrowfield": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1281323,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_counting_stones": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1315339,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_elk_run": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1355188,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_halfway": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.138217,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_ledger": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1411088,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_moot_ground": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1451132,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_noonmark": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1475189,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    },
+    "landmark_noonstone": {
+      "verdict": "accept",
+      "at": "2026-12-30T21:02:01",
+      "file_mtime": 1798603721.1515188,
+      "note": "Alex, in chat 12-30: 'go ahead and turn those on and use the pictures'"
+    }
+  }
+}

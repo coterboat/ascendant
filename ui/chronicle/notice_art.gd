@@ -99,15 +99,16 @@ static func own_path(art: String, faction: String = "") -> String:
 
 
 static func own_texture(art: String, px: int, faction: String = "") -> Texture2D:
-	return _disc_of(own_path(art, faction), px)
+	return disc_of(own_path(art, faction), px)
 
 
 ## The painted art for the medallion as a round `px`-square texture, or null when UX-ART has not painted it yet.
 static func texture(image: String, kind: String, px: int, faction: String = "") -> Texture2D:
-	return _disc_of(path_for(image, kind, faction), px)
+	return disc_of(path_for(image, kind, faction), px)
 
 
-static func _disc_of(p: String, px: int) -> Texture2D:
+## The picture at `p` as a round `px`-square texture (cached), or null.
+static func disc_of(p: String, px: int) -> Texture2D:
 	if p.is_empty():
 		return null
 	var key := "%s@%d" % [p, px]

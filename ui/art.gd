@@ -43,6 +43,8 @@ enum Crop { FULL, FACE }
 const PORTRAIT_PATH := "res://assets/portraits/%s/%s.webp"
 const VARIANT_PORTRAIT_PATH := "res://assets/portraits/%s/%s__%s.webp"
 const RULER_PORTRAIT_PATH := "res://assets/portraits/rulers/%s.webp"
+const HOST_PATH := "res://assets/ui/hosts/%s.webp"  # 12-30: a landmark's guards (HostData), the pictures Alex accepted
+const LANDMARK_PATH := "res://assets/ui/landmarks/%s.webp"  # and the landmarks themselves (LandmarkData)
 const BANNER_PATH := "res://assets/banners/%s.webp"
 const TERRAIN_PATH := "res://assets/terrain/%s.webp"
 const TITLE_BACKDROP_PATH := "res://assets/ui/title_backdrop.webp"
@@ -117,6 +119,9 @@ static func portrait(unit_type_id: String, faction_id: String = "") -> Texture2D
 	var fid := faction_id if not faction_id.is_empty() else unit_faction(unit_type_id)
 	if fid.is_empty() or unit_type_id.is_empty():
 		return null
+	var own := texture(HOST_PATH % unit_type_id) if IndependentData.is_independent(fid) else null  # 12-30: a landmark's guard with a face of its own
+	if own != null:
+		return own
 	var tex := texture(PORTRAIT_PATH % [fid, NeutralData.look(unit_type_id)])  # 12-22: a neutral fighter without art of its own wears a Free Holds portrait
 	if tex == null and OfficerData.CASTERS.has(fid) and String(OfficerData.CASTERS[fid].id) == unit_type_id:
 		# 12-23: a caster commander without art of its own wears its people's mage's face (an adept who took a field command), so the
@@ -167,6 +172,16 @@ static func unit_portrait(state: GameState, faction_id: String, unit_type_id: St
 
 static func ruler_portrait(ruler_id: String) -> Texture2D:
 	return null if ruler_id.is_empty() else texture(RULER_PORTRAIT_PATH % ruler_id)
+
+
+## 12-30: landmark `id`'s painting (a LandmarkData row), or null.
+static func landmark(id: String) -> Texture2D:
+	return null if id.is_empty() else texture(LANDMARK_PATH % id)
+
+
+## The same painting as a round medallion `px` pixels wide: the province's mark on the map.
+static func landmark_disc(id: String, px: int) -> Texture2D:
+	return null if id.is_empty() else NoticeArt.disc_of(LANDMARK_PATH % id, px)
 
 
 static func banner(faction_id: String) -> Texture2D:

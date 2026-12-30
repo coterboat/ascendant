@@ -1275,7 +1275,7 @@ func _place_villages() -> void:
 			## M3c S-4: kept per province, so a fort built over it can clear it away (_clear_villages)
 			if not _village_at.has(v["province"]):
 				_village_at[v["province"]] = []
-			_village_at[v["province"]].append({"mm": mm, "k": k, "xf": xf, "pos": v["pos"], "r": v["r"]})
+			_village_at[v["province"]].append({"mm": mm, "k": k, "xf": xf, "pos": v["pos"], "r": v["r"], "kind": v["kind"]})
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Village_" + path.get_file().get_basename()
 		mi.multimesh = mm
@@ -1285,6 +1285,74 @@ func _place_villages() -> void:
 		if not prop_outlines:
 			(mi.material_override as ShaderMaterial).next_pass = null
 		buildings.add_child(mi)
+
+
+## 12-30: the landmarks (LandmarkData) with a model of their own on the land. The rest wear only their picture on the province's plate.
+const LANDMARK_MODELS := {"counting_stones": "standing_stones"}
+var landmark_nodes := {} ## province id -> its landmark's node
+
+
+## Stands each landmark's model in its province as `st` has them. In a game of landmarks the woods' standing stones, which are only
+## scenery, are put away: there, a ring of stones means the Counting Stones.
+func set_landmarks(st: GameState) -> void:
+	var want := {}
+	if NeutralRules.hosts(st):
+		for p in st.provinces:
+			var kind := String(LANDMARK_MODELS.get(p.landmark, ""))
+			if not kind.is_empty() and not Models.building_variants(kind).is_empty():
+				want[p.id] = kind
+	for pid in landmark_nodes.keys():
+		if not want.has(pid):
+			(landmark_nodes[pid] as Node).queue_free()
+			landmark_nodes.erase(pid)
+	for pid in _village_at:
+		for v in _village_at[pid]:
+			if LANDMARK_MODELS.values().has(String(v.get("kind", ""))):
+				var xf: Transform3D = v["xf"]
+				(v["mm"] as MultiMesh).set_instance_transform(int(v["k"]), Transform3D(Basis().scaled(Vector3.ONE * 0.001), xf.origin) if NeutralRules.hosts(st) else xf)
+	for pid in want:
+		if landmark_nodes.has(pid):
+			continue
+		var row: Dictionary = Models.building_row(want[pid])
+		var spot := landmark_spot(terrain, pid, float(row.get("side", 24.0)) * 0.5)
+		var glb: Dictionary = Models.model_at(Models.building_variants(want[pid])[0])
+		if spot.is_empty() or glb.is_empty():
+			continue
+		var aabb: AABB = glb["aabb"]
+		var s: float = float(row.get("side", 24.0)) / maxf(aabb.size.x, aabb.size.z)
+		var c: Vector3 = aabb.get_center()
+		var mi := MeshInstance3D.new()
+		mi.name = "Landmark_" + String(pid)
+		mi.mesh = glb["mesh"]
+		mi.material_override = model_mat(Color.WHITE, glb["tex"], -1.0, true, float(row.get("tint", 0.92)), Color.WHITE, float(row.get("grade", BUILDING_GRADE)))
+		mi.transform = Transform3D(Basis(Vector3.UP, float(spot.yaw)).scaled(Vector3.ONE * s), terrain.ground_at(spot.pos) - Vector3(0, 0.25, 0)) \
+			* Transform3D(Basis(), Vector3(-c.x, -aabb.position.y, -c.z))
+		buildings.add_child(mi)
+		landmark_nodes[pid] = mi
+
+
+## Where a landmark of radius `r` stands in province `id`: {"pos", "yaw"}, beside the stage, clear of the roads, the shore, the village
+## and the place a fort would take; {} when the land has no such spot. Pure: the same land, the same spot.
+static func landmark_spot(t, id: String, r: float) -> Dictionary:
+	var i: int = t.index_of(id)
+	if i < 0:
+		return {}
+	var taken: Array = [fort_spot(t, i)]
+	for v in plan_of(t)["villages"]:
+		if String(v["province"]) == id and not LANDMARK_MODELS.values().has(String(v["kind"])):
+			taken.append([v["pos"], v["r"]])
+	var c: Vector2 = t.centres[i]
+	for reach in [2.0, 10.0, 18.0, 28.0]: ## as near the stage as it can stand
+		for k in 36:
+			var a := TAU * k / 36.0 + 0.6
+			var p: Vector2 = c + Vector2(cos(a), sin(a)) * (t.stage_r[i] + r + reach)
+			if t.province_at(p) != id or t.road_at(p) < r * 0.75 or t.border_at(p) < r + 3.0 or t.coast_at(p) < r or t.woods_at(p) > 0.2 \
+					or (1.0 - t.normal_at(p).y) > 0.2:
+				continue
+			if taken.all(func(tk): return p.distance_to(tk[0]) >= float(tk[1]) + r + 2.0):
+				var to_c: Vector2 = (c - p).normalized()
+				return {"pos": p, "yaw": atan2(to_c.x, to_c.y)}
+	return {}
 
 
 ## A hamlet of cottages round every stage, off the roads (pure): three lists of transforms, one per

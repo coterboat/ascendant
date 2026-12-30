@@ -38,34 +38,76 @@
    "fade_out_s": 1.0
   },
   "music_map_kingdom": {
-   "file": "music/map_kingdom.mp3",
+   "file": "music/map_kingdom.ogg",
    "bus": "Music",
    "volume_db": -8,
    "when": "the map while this people plans; loops; the shared music_map until the file is here",
    "loop": true,
    "optional": true,
    "fade_in_s": 2.0,
-   "fade_out_s": 1.5
+   "fade_out_s": 1.5,
+   "battle_layers": [
+    {
+     "file": "music/map_kingdom_drums.ogg",
+     "from": 0
+    },
+    {
+     "file": "music/map_kingdom_low.ogg",
+     "from": 80
+    },
+    {
+     "file": "music/map_kingdom_high.ogg",
+     "from": 200
+    }
+   ]
   },
   "music_map_beasts": {
-   "file": "music/map_beasts.mp3",
+   "file": "music/map_beasts.ogg",
    "bus": "Music",
    "volume_db": -8,
    "when": "the map while this people plans; loops; the shared music_map until the file is here",
    "loop": true,
    "optional": true,
    "fade_in_s": 2.0,
-   "fade_out_s": 1.5
+   "fade_out_s": 1.5,
+   "battle_layers": [
+    {
+     "file": "music/map_beasts_drums.ogg",
+     "from": 0
+    },
+    {
+     "file": "music/map_beasts_low.ogg",
+     "from": 80
+    },
+    {
+     "file": "music/map_beasts_high.ogg",
+     "from": 200
+    }
+   ]
   },
   "music_map_candlewake": {
-   "file": "music/map_candlewake.mp3",
+   "file": "music/map_candlewake.ogg",
    "bus": "Music",
    "volume_db": -8,
    "when": "the map while this people plans; loops; the shared music_map until the file is here",
    "loop": true,
    "optional": true,
    "fade_in_s": 2.0,
-   "fade_out_s": 1.5
+   "fade_out_s": 1.5,
+   "battle_layers": [
+    {
+     "file": "music/map_candlewake_drums.ogg",
+     "from": 0
+    },
+    {
+     "file": "music/map_candlewake_low.ogg",
+     "from": 80
+    },
+    {
+     "file": "music/map_candlewake_high.ogg",
+     "from": 200
+    }
+   ]
   },
   "music_battle_kingdom": {
    "file": "music/battle_kingdom.mp3",

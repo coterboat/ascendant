@@ -689,7 +689,8 @@ func _build_province_plates() -> void:
 			hold.name = "HoldMark"
 			hold.tier = NeutralRules.tier(ms, p)
 			hold.prize = NeutralRules.has_site(p)
-			hold.custom_minimum_size = Vector2((17 if hold.prize else 0) + hold.tier * 10 + 2, 15)
+			hold.picture = Art.landmark_disc(p.landmark, _HoldMark.PICTURE_PX * 2)  # 12-30: a landmark wears its own picture, so it is known by sight
+			hold.custom_minimum_size = Vector2((hold.site_width() if hold.prize else 0.0) + hold.tier * 10 + 2, 15 if hold.picture == null else _HoldMark.PICTURE_PX + 2)
 			hold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hold.mouse_filter = Control.MOUSE_FILTER_PASS
 			hold.tooltip_text = TooltipText.plain(NeutralRules.garrison_name(p) if hold.tier > 0 else RulerRules._cap(String(NeutralRules.pays(ms, p).get("name", ""))), NeutralRules.line(ms, p, true))
@@ -3534,13 +3535,26 @@ class _CutMark extends Control:
 
 ## 12-22 (NeutralRules): a neutral holder's strength, one slate pip per tier (1-4), after a gilt sun when the province is a Noonmark.
 class _HoldMark extends Control:
+	const PICTURE_PX := 30
+
 	var tier := 0
 	var prize := false
+	var picture: Texture2D  # 12-30: the landmark's own picture, in a gilt ring; the sun is a Noonmark's without one
+
+	func site_width() -> float:
+		return 17.0 if picture == null else PICTURE_PX + 5.0
 
 	func _draw() -> void:
 		var x := 1.0
 		var cy := size.y * 0.5
-		if prize:
+		if prize and picture != null:
+			var r := PICTURE_PX * 0.5
+			var c := Vector2(x + r, cy)
+			draw_circle(c, r + 1.0, UiPalette.KEYLINE_INK)
+			draw_circle(c, r, UiPalette.GILT)
+			draw_texture_rect(picture, Rect2(c - Vector2(r - 1.5, r - 1.5), Vector2(PICTURE_PX - 3, PICTURE_PX - 3)), false)
+			x += site_width()
+		elif prize:
 			var c := Vector2(x + 7, cy)
 			for i in 8:
 				var d := Vector2.RIGHT.rotated(TAU * i / 8.0)

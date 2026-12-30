@@ -1,6 +1,27 @@
 {
  "format": 1,
  "units": {
+  "briar_seer": {
+   "ready": {"body_men": 1.1, "body_share": 0.82, "bytes": 558016, "class": "commander", "extent": [0.7754, 0.9946, 0.8658], "faces": 5940, "faction": "beasts", "hue_keys": [], "id": "briar_seer", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/beasts/briar_seer_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.341}, "texture": 1024, "yaw": 0.0}
+  },
+  "packmother": {
+   "ready": {"body_men": 1.35, "body_share": 1.0, "bytes": 575196, "class": "commander", "extent": [0.7549, 0.9881, 0.7696], "faces": 6303, "faction": "beasts", "hue_keys": [], "id": "packmother", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/beasts/packmother_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.35}, "texture": 1024, "yaw": 0.0}
+  },
+  "banneret": {
+   "ready": {"body_men": 1.0, "body_share": 0.8, "bytes": 586620, "class": "commander", "extent": [0.3988, 0.9958, 0.3153], "faces": 6320, "faction": "kingdom", "hue_keys": [], "id": "banneret", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/kingdom/banneret_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.25}, "texture": 1024, "yaw": 0.0}
+  },
+  "lord_marshal": {
+   "ready": {"body_men": 1.15, "body_share": 0.96, "bytes": 590376, "class": "commander", "extent": [0.6751, 0.9966, 0.4749], "faces": 6133, "faction": "kingdom", "hue_keys": [], "id": "lord_marshal", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/kingdom/lord_marshal_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.198}, "texture": 1024, "yaw": 0.0}
+  },
+  "sunstone_magister": {
+   "ready": {"body_men": 1.05, "body_share": 0.95, "bytes": 520016, "class": "commander", "extent": [0.5933, 0.9965, 0.3213], "faces": 5725, "faction": "kingdom", "hue_keys": [], "id": "sunstone_magister", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/kingdom/sunstone_magister_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.105}, "texture": 1024, "yaw": 0.0}
+  },
+  "pallbearer": {
+   "ready": {"body_men": 1.15, "body_share": 0.95, "bytes": 441136, "class": "commander", "extent": [0.6751, 0.9891, 0.7269], "faces": 6000, "faction": "candlewake", "hue_keys": [], "id": "pallbearer", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/candlewake/pallbearer_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.211}, "texture": 1024, "yaw": 0.0}
+  },
+  "vigil_keeper": {
+   "ready": {"body_men": 1.05, "body_share": 0.97, "bytes": 443364, "class": "commander", "extent": [0.5204, 0.9775, 0.3522], "faces": 5839, "faction": "candlewake", "hue_keys": [], "id": "vigil_keeper", "kind": "unit", "notes": "standing model only, a stand-in until the owner has judged it (review/commander_models_1230)", "path": "res://assets/models/units/candlewake/vigil_keeper_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.082}, "texture": 1024, "yaw": 0.0}
+  },
   "spearmen": {
    "ready": {"body_men": 1.0, "body_share": 0.88, "bytes": 372784, "class": "infantry", "extent": [0.4476, 0.9622, 0.3414], "faces": 4764, "faction": "kingdom", "hue_keys": [], "id": "spearmen", "kind": "unit", "path": "res://assets/models/units/kingdom/spearmen_ready.glb", "pose": "ready", "size": {"axis": "height", "men": 1.136}, "texture": 512, "yaw": 0.0},
    "march": {"body_men": 1.0, "body_share": 0.86, "bytes": 371156, "class": "infantry", "extent": [0.6443, 0.998, 0.5958], "faces": 4822, "faction": "kingdom", "hue_keys": [], "id": "spearmen", "kind": "unit", "path": "res://assets/models/units/kingdom/spearmen_march.glb", "pose": "march", "size": {"axis": "height", "men": 1.163}, "texture": 512, "yaw": 0.0},

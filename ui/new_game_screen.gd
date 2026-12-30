@@ -124,8 +124,11 @@ const LAND_WIN_DEFAULT := true
 const OFFICERS_DEFAULT := true
 const OFFICERS_LINE := "Hired commanders"
 ## 12-22 (docs/cloud-run-1222-neutrals.md): the set of neutral holders a new game starts on (a NeutralData.SETS id). "" is the game
-## as it ships; the owner switches to "varied" in the picker under Independents until he has decided.
-const NEUTRALS_DEFAULT := ""
+## before 12-22. 12-30 (Alex: "go ahead and turn those on"): Landmarks, the guarded and the hidden places, in every new game.
+const NEUTRALS_DEFAULT := NeutralData.LANDMARKS
+## 12-30 (Alex: everything worked on in the next build "in some capacity"): the harvest the Candlewake play in a new game, the Procession: the dead of
+## any battle, raised by standing there a quiet turn. "" is Half-Death's as it was. Why this one: docs/design-notes/candlewake-economy-1230.md.
+const HARVEST_DEFAULT := "procession"
 ## 12-23: caster commanders, unticked until they are benched.
 const CASTERS_DEFAULT := false
 const ASCENSION_LINE := "The Ascension: hold half the land, or finish your path, and from turn 14 your ruler may begin it at a Noonmark. Stand 6 turns there and you win. On a map of more than 20 provinces: turn 20, 8 turns."
@@ -559,7 +562,7 @@ func prefill(last_game: Dictionary) -> void:
 	if last_game.has("players"):
 		set_economy(not String(last_game.get("livelihoods", "")).is_empty())  # 12-30
 		set_upkeep(not String(last_game.get("upkeep", "")).is_empty())  # 12-23: a rematch keeps the game's choice
-	set_harvest(str(last_game.get("harvest", "")))  # 12-22: a rematch plays the same harvest design
+	set_harvest(str(last_game.get("harvest", "" if last_game.get("players", []).has("candlewake") else HARVEST_DEFAULT)))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
 		set_deep_research(true if last_game.get("deep_research", false) else false, true if last_game.get("oath_track", false) else false)  # 12-22: a rematch plays the same research
 		set_pace(str(last_game.get("pace", "")))  # 12-22: a rematch plays the same pace (a game from before paces: Quick)
@@ -964,6 +967,10 @@ static func quick_start_config(rng: RandomNumberGenerator = null, preview: bool 
 		out["led_march"] = true  # 12-30: as the screen gives it
 	if DefenseRules.DEFAULT:
 		out["defense"] = true  # 12-22: province defense, as the new game screen's box starts
+	if not HARVEST_DEFAULT.is_empty() and out.players.has("candlewake"):
+		out["harvest"] = HARVEST_DEFAULT
+	if not NEUTRALS_DEFAULT.is_empty() and out.get("independents", false) == true:
+		out["neutrals"] = NEUTRALS_DEFAULT  # 12-30: the landmarks, as the screen's picker starts
 	if not UpkeepRules.DEFAULT.is_empty():
 		out["upkeep"] = UpkeepRules.DEFAULT
 	return out
@@ -1502,6 +1509,7 @@ func _build() -> void:
 	harvest_picker.add_item("Harvest: as it is")
 	for id in DeadData.RULES:
 		harvest_picker.add_item("Harvest: %s" % String(DeadData.RULES[id].name))
+	harvest_picker.select(DeadData.RULES.keys().find(HARVEST_DEFAULT) + 1)
 	harvest_picker.item_selected.connect(func(_i): _refresh())
 	harvest_picker.visible = false
 	seats_head.add_child(harvest_picker)

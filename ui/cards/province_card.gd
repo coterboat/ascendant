@@ -27,6 +27,7 @@ var armies_box: VBoxContainer = null
 
 ## UI-FIT (#237): the header strip's height and its banner's: a squeezed card at 125% keeps its facts down to the fort in view.
 const HEADER_H := 64.0
+const LANDMARK_PX := 52  # 12-30: a landmark's picture beside the province's name
 const BANNER_H := 46.0
 
 
@@ -94,6 +95,17 @@ func _add_header(p: Province) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	header.add_child(row)
+	var painting := Art.landmark_disc(p.landmark, LANDMARK_PX * 2)  # 12-30: the landmark's own picture, the one its mark on the map wears
+	if painting != null:
+		var face := TextureRect.new()
+		face.name = "LandmarkPicture"
+		face.texture = painting
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.custom_minimum_size = Vector2(LANDMARK_PX, LANDMARK_PX)
+		face.tooltip_text = TooltipText.plain(RulerRules._cap(String(NeutralRules.pays(state, p).get("name", ""))), NeutralRules.prize_line(state, p))
+		CodexLink.attach(face, NeutralRules.LANDMARK_CODEX, map.request_codex)
+		row.add_child(face)
 	var title := Label.new()
 	title.name = "ProvinceName"
 	title.text = p.name
