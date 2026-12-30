@@ -75,7 +75,9 @@ No harvest design was ever chosen. Five are in the New game screen, all off; the
 - **It should not go on alone.** On the 22 December game it took the Candlewake from 37 to 28% of three-seat games, and they are at 15 of 90 tonight.
 - **Wax is what it was missing.** All three fresh players said its choice fades after about turn 6, because 4 gold a body becomes small change. "Raise it
   now or carry it home as wax" is a choice that doesn't fade.
-- Tonight's rules are being played with the Procession and with the Unburied, 90 games each, to check that before anything is built.
+- **Checked on 30 December**, with prosperity on and before dens. The Procession, 90 games: Candlewake 14% (15 without it), Crown 51, Clans 24, so on
+  today's rules it no longer costs them anything. The Unburied, 30 games on Noonfork only (stopped there): 13%, and slower, 8 of 30 at the turn cap.
+- **The Procession is what the Candlewake play in a new game since 30 December.** Wax is not built.
 
 ## Open questions for Alex
 - Does an army carrying the dead march slower, or can it only carry so many? One of the two is needed, or carrying costs nothing.

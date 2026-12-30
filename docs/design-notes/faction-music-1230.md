@@ -37,3 +37,8 @@ other faction leaders" always bring the full set.
 That needed one army value: `rules/army_value.gd` (docs/design-notes/army-value-1230.md). `ArmyValue.battle_size` is the lesser side's
 value, half again when two rulers meet or a capital is at stake. Drums always, low strings and brass from 80, everything from 200: a first
 setting, to be moved by ear.
+
+## In the game since 30 December, as stand-ins
+
+The three ElevenLabs planning themes and their layers are installed (`map_<people>.ogg` with `_drums`, `_low`, `_high`), so the next build plays them. The
+pick between ElevenLabs and Ludo (`review/faction_music_1230`) is still Alex's, and nothing is recorded in the batch.

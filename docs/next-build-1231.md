@@ -17,34 +17,43 @@ name.
 
 ## Try these first
 
-1. **Army setup.** Put two armies in your capital and press **T**. Click fighters, then "Move here" on another army or the garrison. Drag a
-   leader onto another army to swap. While your ruler stands alone, the first fighters you take off a leader go to the ruler; after that a
-   Garrison row appears. "March…" on a row takes you to the map to pick where it goes.
-2. **Nobody marches without a leader.** Click your ruler: "Marches with" chooses the army they lead. Then lose a commander far from home.
-   Is getting those fighters moving again fair, or a chore?
-3. **The army card.** The gap at the top is gone. Strength is now one measured number, "Rough strength", and the danger marks use it.
-4. **Research** starts on the two long tracks, the Magic tab is a spellbook, and the first games teach that tree.
-5. **The Candlewake's menu** still drips, and its candles now light the wax.
+1. **Landmarks are on.** A province with a round picture on its plate holds one of eight kinds, guarded by a host of its own. Click the
+   province: its card says what the place gives whoever holds it. Highnoon and Long March have Counting Stones, which stand on the land.
+2. **Play the Clans.** Raiding pays at once, but land they hold is eaten down and stops paying. Land eaten bare becomes a **den**: it fills with Hearthkin
+   for free, up to four, and once full its extras walk to your border dens by themselves. A den can raid the province next door and come home.
+   Thorn Wild makes dens hold; Blood Pact makes them hit.
+3. **Then the Crown.** The same land grows richer the longer they hold it in peace, and a raid knocks it back.
+4. **Then the Candlewake** (tick their preview box). All thirteen of their figures are now 3D models, and the army's flame burns on their wicks. They play
+   the **Procession**: they can't buy Wickwardens or Gleaners, and raise them from the dead of any battle, anybody's, by standing there a quiet turn.
+5. **Nobody marches without a leader.** Click your ruler: "Marches with" chooses the army they lead. Lose a commander far from home: is getting those
+   fighters moving again fair, or a chore?
+6. **Army setup** is **T** in your capital. Drag a leader onto another army to swap.
+7. **Listen.** Each people has its own music, and a battle adds drums, low brass and then everything over it, by how much the armies are worth.
 
-**Fixed since the build you played:** hovering a province while the army card was short of room could crash the game. A clean copy of this branch was pulled, opened and played into its first orders on 30 December.
+Also in: the two long research tracks, the spellbook, the tighter army card with "Rough strength", the Candlewake's dripping menu.
 
-**Balance, computer against itself (90 games, three maps):** Crown 38 wins, Clans 17, Candlewake 24. The Crown is probably too strong and
-the Clans too weak. It was already so before the leader rule, and nothing has been retuned. More games now run to the turn cap (10, from 1).
+**Balance, computer against itself:** BALANCE_LINE
 
 **CONCURRENT** has a branch of the same name, and its "finished" list is now all ticked: the last two fresh players would both release it. Since
 you last played: when a rival storms the same land as you, your odds are of ending up holding it; "Decided" waits while anyone can still
 call on Fortune; and two columns marching at each other are drawn as two arrows.
 
-## Waiting for your pick
+## In the game as stand-ins, still waiting for your pick
 
-Each is a batch in the Review Table (`tools/review/README.md`).
+They are in so you can see and hear them while you play. None is recorded as your choice; each is a batch in the Review Table
+(`tools/review/README.md`).
 
-| batch | what to choose |
-|---|---|
-| `commander_models_1230` | The hired commanders in 3D: yes or no to each standing model, and take 1 or 2 of the marching, striking and fallen pictures. The other models are made from those. |
-| `commanders_1230` | The Wick-Trimmer with his shears over the shoulder; the Fang-Sworn cleaned up, 1 or 2. |
-| `cw_figures_1230` | The Candlewake's own fighters, 1 or 2 of each. |
-| `faction_music_1230` | A main theme for each people, from Ludo or ElevenLabs. |
-| `faction_music_layers_1230` | Not a pick, a listen: does the battle layered over the theme do what you meant? |
+| batch | in the game now | what to choose |
+|---|---|---|
+| `cw_models_1230` | thirteen standing Candlewake models, made from take 1 of `cw_figures_1230` | keep, or redo from take 2. March, strike and fallen poses are made only for the ones you keep |
+| `commander_models_1230` | seven hired commanders, standing | the same, and take 1 or 2 of the marching, striking and fallen pictures |
+| `faction_music_1230` | the ElevenLabs themes, with battle layers | ElevenLabs or Ludo, for each people |
+| `commanders_1230` | nothing: the Wick-Trimmer borrows the Lamplighter's model, the Fang-Sworn the Warchief's | the Wick-Trimmer with his shears; the Fang-Sworn cleaned up, 1 or 2 |
 
-Nothing in these is in the game until you say so.
+A stand-in stands still where the finished units march, strike and fall.
+
+## Not in it
+
+- **The Candlewake's wax economy** (bodies into wax, wax into ritual pillars). It is designed in `docs/design-notes/candlewake-economy-1230.md`, with
+  five questions for you, and nothing of it is built.
+- **A landmark for the Crown**, and 3D models for the landmarks other than the Counting Stones: they are pictures.

@@ -1,5 +1,8 @@
 # Cloud run 2026-12-22: varied neutrals, Noonmarks and a bigger map (lane NEUTRALS)
 
+> **30 December: Landmarks are on in every new game.** Alex: "go ahead and turn those on and use the pictures." All 13 pictures of `review/landmarks` are
+> in the game (`assets/ui/landmarks`, `assets/ui/hosts`), and the Counting Stones stand on their land. Where this note says "off by default", that was 22 December.
+
 Branch `claude/ascendant-neutrals-1222`, from `claude/ascendant-harvest-1222` a52f85e (suite 2,650 green there).
 The ask, Alex's words after a game he called a stomp: "Perhaps garrisons would go a little bit of ways to do that. Also, larger maps
 with more varied neutral defenders, like having, instead of just being a simple speed bump, having some neutral threats over really
