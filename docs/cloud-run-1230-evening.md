@@ -19,8 +19,9 @@ Branch `claude/determined-einstein-6f5sop`. What Alex said while playing the fir
 | 3D models of the commanders | The standing models are made from the figures he picked, with two pictures of each other pose to pick from: `review/commander_models_1230`. | nothing is installed |
 
 Earlier the same day (f63fc718, 37ee26e3): `band_waits` and `sweep_bands` are off, and the computer finishes a win by land that is
-within reach. The balance check of that second rule (120 games) was **stopped unfinished**: the rules it measured changed the same
-evening. One check of the whole comes after the commander rule is in.
+within reach. The balance check of that second rule finished three maps of four
+before the rules it measured changed the same evening (30 games each, without hired commanders; in the ledger): Crown / Clans / Candlewake
+won 10 / 8 / 12 on Noonfork, 14 / 7 / 9 on High Noon and 17 / 1 / 11 on the Long March. The Clans' one win in 30 there is the thing to watch.
 
 **Balance on record for the new default** (60 games of three each, before today): Short 38 / 37 / 23 % for Crown / Clans / Candlewake,
 Two tracks 32 / 32 / 35 %, the same length. Two tracks on Noonfork had fewer fights between rivals: watch that.
