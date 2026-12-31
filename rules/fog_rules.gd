@@ -594,7 +594,8 @@ static func stand_ins(state: GameState, viewer: String, view_sight: Dictionary, 
 					continue
 				for group in flame_groups(by_place[pid], level):  # CW-1: one pool, or a Wick faction's in clear sight by flame
 					var pool := pool_now(state, f.id, group.armies, level, state.current_turn)
-					_add_stand_ins(out, f.id, pid, pool, _note(pool, level, state.current_turn), true, String(group.slot), int(group.flame))
+					_add_stand_ins(out, f.id, pid, pool, _note(pool, level, state.current_turn), true, String(group.slot), int(group.flame),
+						group.armies.reduce(func(n, a): return n + a.bodies, 0) if level == CLEAR else 0)
 					if not pool.ruler.is_empty():
 						out.append(_ruler_stand_in(f.id, pid, int(pool.ruler.hp), level, state.current_turn, pool.ruler.from))
 				continue
@@ -658,13 +659,16 @@ static func flame_groups(armies: Array, level: String) -> Array:
 
 
 static func _add_stand_ins(out: Array, fid: String, pid: String, pool: Dictionary, note: Dictionary, now: bool, prefix: String = "",
-		flame: int = -1) -> void:
+		flame: int = -1, bodies: int = 0) -> void:
 	for s in pool.stand_ins:
 		var stand_in := {"id": view_id(fid, pid, prefix + String(s.slot)), "owner": fid, "location": pid, "units": s.units.duplicate(true),
 			"commander": s.commander.duplicate(), "ruler": null, "engines": int(s.get("engines", 0)), "note": note.duplicate(true),
 			"from": s.get("from", []).duplicate() if now else []}
 		if flame >= 0:
 			stand_in["flame"] = flame  # CW-1: clear sight only (flame_groups)
+		if bodies > 0:
+			stand_in["bodies"] = bodies  # 12-31: the whole group's load, on the first of them
+			bodies = 0
 		out.append(stand_in)
 
 
@@ -761,7 +765,7 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		var c := {}
 		for key in ["id", "name", "terrain", "income", "neighbors", "owner", "is_capital", "has_fort"]:
 			c[key] = p[key] if not (p[key] is Array) else p[key].duplicate()
-		for key in ["hold", "prize", "guard", "grown", "landmark", "prosperity", "tilled"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
+		for key in ["hold", "prize", "guard", "grown", "landmark", "prosperity", "tilled", "pillar"]:  # 12-22: what holds a neutral province, and its prize, are public like its garrison
 			if p.has(key):
 				c[key] = p[key]
 		if state.sieges:
@@ -815,6 +819,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 			ad["engines"] = int(s.engines)
 		if int(s.get("flame", -1)) >= 0:
 			ad["flame"] = int(s.flame)  # CW-1: a Wick faction's stand-in in clear sight shows its exact flame
+		if int(s.get("bodies", 0)) > 0:
+			ad["bodies"] = int(s.bodies)  # 12-31: the dead it carries home, in clear sight only
 		ad["seen"] = s.note.duplicate(true)
 		armies.append(ad)
 	if state.sieges:
@@ -863,6 +869,8 @@ static func build_view(state: GameState, viewer: String, memory: Dictionary = {}
 		d["pace"] = state.pace  # 12-22: the pace is a rule of the game, the same for everyone
 	if not state.harvest.is_empty():
 		d["harvest"] = state.harvest  # 12-22: a rule of the game, and the dead on the land are public like the marks
+		if state.candle != 0:
+			d["candle"] = state.candle  # 12-31: everyone sees how bright the Great Candle burns; the wax itself is theirs alone
 		if not state.dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(state.dead)
 	if not state.healing.is_empty():

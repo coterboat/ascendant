@@ -68,6 +68,8 @@ static func class_of(order) -> String:
 		return "research"
 	if order is SpellbookOrder:
 		return "spellbook"
+	if order is WaxOrder:  # 12-31: a pillar and the snuffers are rites on the land; carrying is the army's own business
+		return "ritual" if order.action in [WaxOrder.PILLAR, WaxOrder.SNUFF] else "muster"
 	if order is SacrificeOrder or order is RiteOrder:  # 12-23: the ruler's own orders
 		return "mandate"
 	return ""
@@ -230,6 +232,12 @@ static func _describe(c: OrdersController, i: int, o, m: Dictionary) -> void:
 		m.place = o.province
 		m.label = _pname(st, o.province)
 		m.board = SiegeRules.level_name(mini((p.fort_level if p != null else 0) + 1, FortData.MAX_BUILT))
+	elif o is WaxOrder:  # 12-31
+		var bearer: Army = board.find_army(o.army_id)
+		m.army = o.army_id
+		m.place = o.province if o.action == WaxOrder.SNUFF else (bearer.location if bearer != null else "")
+		m.label = _pname(st, m.place)
+		m.board = {WaxOrder.CARRY: "Carry the dead", WaxOrder.RAISE: "Raise the dead", WaxOrder.PILLAR: "Raise a pillar", WaxOrder.SNUFF: "Snuff the Wake"}.get(o.action, "")
 	elif o is RaidOrder:  # 12-30: its mark stands where it strikes
 		m.place = o.to
 		m.label = "Raid %s" % _pname(st, o.to)

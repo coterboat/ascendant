@@ -989,6 +989,13 @@ const ENTRIES := {
 		"title": "The unburied",
 		"text": "In a game that plays one of the harvest designs, the fallen are the Candlewake's to raise. The new game screen says which design is on.",
 	},
+	# 12-31 (WaxRules.codex_text): only in a game whose harvest design plays the wax economy
+	"wax": {
+		"faction": "candlewake",
+		"harvest": true,
+		"title": "Wax",
+		"text": "In a game with the wax economy, the Candlewake pay for everything in wax: the dead they carry home. The new game screen says whether it is on.",
+	},
 	"ability_vigil": {
 		"faction": "candlewake",
 		"title": "Vigil",
@@ -1781,6 +1788,8 @@ static func entry_faction(id: String) -> String:
 static func shown_for(id: String, factions: Array) -> bool:
 	if bool(ENTRIES.get(id, {}).get("harvest", false)) and shown_harvest.is_empty():
 		return false  # 12-22: a harvest design's page, only where one is played
+	if id == WaxRules.CODEX and WaxRules.codex_text(shown_harvest).is_empty():
+		return false  # 12-31
 	var fid := entry_faction(id)
 	return fid.is_empty() or factions.has(fid)
 
@@ -1895,7 +1904,7 @@ static func paced(t: String, pace: String) -> String:
 ## Blackwood and the Long Vigil" in a Crown–Candlewake game). Any other text is the entry's own.
 ## Maps: on any map but the default (`map_id`), the forts list is that map's own forts and capitals (MapRegistry.forts).
 static func text_for(id: String, factions: Array, map_id: String = "") -> String:
-	var t := DeadRules.codex_text(shown_harvest, id)
+	var t := DeadRules.codex_text(shown_harvest, id) if id != WaxRules.CODEX else WaxRules.codex_text(shown_harvest)  # 12-31
 	if t.is_empty():
 		t = String(entry(id).get("text", ""))
 	t = paced(t, PaceData.shown)  # 12-22: research costs and recruit limits as the shown game's pace has them

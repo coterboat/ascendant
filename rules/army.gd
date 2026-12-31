@@ -22,6 +22,9 @@ var seen: Dictionary = {}
 ## CW-1 (#252, design/CANDLEWAKE.md §2.1): the army's flame, from 0 to its faction's cap, on every army of a faction that keeps a
 ## flame except a ruler's (WickRules); -1 for none. Saved only when it has one, so every other army saves exactly as before.
 var flame: int = -1
+## 12-31, the wax economy (WaxRules): the dead this army carries home, and whether it was told to gather them up. Saved only when set.
+var bodies: int = 0
+var hauling: bool = false
 
 ## The view note's keys, in the order they are saved.
 const SEEN_KEYS := ["level", "turn", "counts", "total", "blessed"]
@@ -57,6 +60,10 @@ func to_dict() -> Dictionary:
 		d["seen"] = seen_copy(seen)  # M5: only stand-ins in a view carry a note
 	if flame >= 0:
 		d["flame"] = flame  # CW-1: only the armies of a faction that keeps a flame carry the key
+	if bodies != 0:
+		d["bodies"] = bodies  # 12-31
+	if hauling:
+		d["hauling"] = true
 	return d
 
 ## Returns null when the army is in an unknown province, holds an unknown unit type, or a field has the
@@ -104,6 +111,8 @@ static func from_dict(data: Dictionary, all_unit_types: Dictionary, province_ids
 
 	a.engines = Serial.to_int(data.get("engines", 0))  # M3c; GameState.validate checks the count
 	a.flame = Serial.to_int(data.get("flame", -1), -1)  # CW-1; WickRules.validate checks it
+	a.bodies = Serial.to_int(data.get("bodies", 0))  # 12-31; WaxRules.problems checks both
+	a.hauling = data.get("hauling", false) == true
 	var note = Serial.expect(data, "seen", TYPE_DICTIONARY, errors, who, {})  # M5: views only; GameState.validate checks it
 	if note == null:
 		return null

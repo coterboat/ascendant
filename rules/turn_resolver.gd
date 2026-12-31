@@ -160,8 +160,10 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	var casts := {}  # M5-6: faction id -> its cast orders that passed their checks, in the order given
 	var rite_calls := []  # 12-23: the factions whose order to begin the Ascension passed
 	var raids := []  # 12-30 (DenRules): the raids that passed their checks, {"faction", "from", "to"}
-	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted, rite_calls, raids)
+	var wax_calls := []  # 12-31 (WaxRules): the wax orders that passed their checks, {"faction", "order"}
+	_collect_orders(s, orders_by_faction, moves, recruits, events, siege_orders, casts, tainted, rite_calls, raids, wax_calls)
 	_rituals_phase(s, casts, events)  # M5-6: games with magic only, before anyone moves
+	WaxRules.orders_phase(s, wax_calls, events)  # 12-31: pillars begun, the Wake snuffed, who carries the dead home
 
 	var moved := {}  # army ids that left their province this turn (they are not holding)
 	for m in moves:
@@ -186,6 +188,7 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	_recruitment(s, recruits, events, state)  # Warband Muster gathers where the ruler started the turn
 	MarkRules.wake_step(s, events, state)  # CW-1, CW-3: games where a faction marks its land only
 	DeadRules.dead_step(s, events, DeadRules.body_cost(state) if DeadRules.lies(state) else 0)  # 12-22: games that play a harvest design only: the dead raised, buried or rotted
+	WaxRules.wake_step(s, events, state, moved)  # 12-31: the dead brought home melted down, pillars risen or broken
 	WickRules.wick_step(s, events, state)  # CW-1, CW-2: games where a faction keeps a flame only
 	OfficerRules.tend(s, events)  # 12-22: games with hired commanders only: Baggage Train and Lick Wounds heal
 	_income(s, events)
@@ -198,6 +201,8 @@ static func resolve(state: GameState, orders_by_faction: Dictionary, turn_seed: 
 	RiteRules.step(s, rite_calls, events)  # 12-23: games with the Ascension only
 	DenRules.grow_step(s)  # 12-30: one more moves into every quiet den
 	DefenseRules.grow_step(s, battle_sites)  # 12-22: games with province defense only: the levies of quiet provinces grow
+
+	WaxRules.candle_step(s, events)  # 12-31: last, the Great Candle is what is left unspent
 
 	s.current_turn += 1
 	return {"new_state": s, "events": events}
@@ -875,7 +880,7 @@ static func _muster_events(s: GameState, fid: String, info: Dictionary, events: 
 ## and the ones that pass are recorded in `siege_orders` ({"storms": {province id: {faction id: true}},
 ## "sallies": {army id: {"faction", "with"}}}) for the battles phase.
 static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: Array, recruits: Dictionary, events: Array,
-		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}, rite_calls: Array = [], raids: Array = []) -> void:
+		siege_orders: Dictionary = {}, casts: Dictionary = {}, tainted: Dictionary = {}, rite_calls: Array = [], raids: Array = [], wax_calls: Array = []) -> void:
 	var known := _faction_ids(s)
 	var unknown: Array = []
 	for key in orders_by_faction.keys():
@@ -960,6 +965,12 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 					events.append(_rejected_event(s, fid, order, check, "orders"))
 				else:
 					raids.append({"faction": fid, "from": order.from, "to": order.to})
+			elif order is WaxOrder:
+				var check := WaxRules.check(s, fid, order, before.slice(0, before.find(order)))  # 12-31
+				if not check.is_empty():
+					events.append(_rejected_event(s, fid, order, check, "orders"))
+				else:
+					wax_calls.append({"faction": fid, "order": order})
 			elif order is RiteOrder:
 				var check := RiteRules.check_begin(s, fid)  # 12-23
 				if not check.is_empty():
@@ -983,7 +994,9 @@ static func _collect_orders(s: GameState, orders_by_faction: Dictionary, moves: 
 			elif order is CastOrder:
 				# M5-5: a cast is checked here, against every order before it (the running budget), and pins its army
 				# (above); M5-6: the rituals phase casts it.
-				var check := MagicRules.check_cast(s, fid, order, before)
+				var check := WaxRules.cast_refusal(order.army_id, before)  # 12-31
+				if check.is_empty():
+					check = MagicRules.check_cast(s, fid, order, before)
 				if not check.is_empty():
 					events.append(_rejected_event(s, fid, order, check, "orders"))
 					continue
@@ -2513,6 +2526,17 @@ static func _rejected_event(s: GameState, fid: String, order, check: Dictionary,
 		desc = "research %s" % node
 		order_dict = order.to_dict()
 		codex = "research_order"
+	elif order is WaxOrder:
+		desc = order.describe()  # 12-31
+		var at: String = order.province
+		if order.action == WaxOrder.SNUFF:
+			desc = "snuff the Wake at %s" % _province_name(s, at)
+		elif s.find_army(order.army_id) != null:
+			at = s.find_army(order.army_id).location
+			desc += " at %s" % _province_name(s, at)
+		provinces = [at] if s.find_province(at) != null else []
+		order_dict = order.to_dict()
+		codex = WaxRules.CODEX
 	elif order is RiteOrder:
 		desc = "begin the Ascension"  # 12-23
 		order_dict = order.to_dict()

@@ -805,10 +805,55 @@ static func _build_sides(sides_in: Array, defender_fid: String, state, kind: Str
 		for f in fighters:
 			if not f.trait.is_empty():
 				sides[i].trait_units[f.trait] = f.name
+		_set_lift(sides[i], state)
 		if fighters.any(func(f): return f.has("flame") or WICK_TRAITS.has(f.trait)):
 			# CW-2: what Wick and the Candlewake's traits did, kept only on a side that has them.
 			sides[i].merge({"wick": true, "siphoned": 0, "flares": 0, "flared": 0, "toll": 0})
 	return sides
+
+
+## 12-31 (WaxRules, only in a game with the wax economy): marks the horde and its elites on `side`: "lift_kinds" {unit type id: what one of that kind
+## standing gives the whole horde}, "unlit" (the morale lost once none of them stands). A side with no horde or no elites gets neither.
+static func _set_lift(side: Dictionary, state) -> void:
+	if not (state is GameState) or not WaxRules.is_waxen(state, side.faction):
+		return
+	var kinds := {}
+	var horde := false
+	for f in side.fighters:
+		if f.cmd or f.get("ruler", false):
+			continue
+		if WaxRules.is_horde(state, f.type.id):
+			f["horde"] = true
+			horde = true
+		elif not WaxRules.lift_of(state, f.type.id).is_empty():
+			kinds[f.type.id] = WaxRules.lift_of(state, f.type.id)
+	if horde and not kinds.is_empty():
+		side.merge({"lift_kinds": kinds, "unlit": int(WaxRules.rule(state).unlit)})
+	if horde:
+		side["lift"] = {"attack": {}, "defense": {}, "morale": {}}
+		_lift(side)
+
+
+## Works out what `side`'s standing elites give its horde now: {"attack", "defense", "morale"}, each {part key: value}.
+static func _lift(side: Dictionary) -> void:
+	if not side.has("lift_kinds"):
+		return
+	var out := {"attack": {}, "defense": {}, "morale": {}}
+	var stand := {}
+	var horde := false
+	for f in side.fighters:
+		if f.alive:
+			stand[f.type.id] = true
+			horde = horde or f.get("horde", false)
+	var lit := false
+	for id in side.lift_kinds:
+		if stand.has(id):
+			lit = true
+			for stat in side.lift_kinds[id]:
+				out[stat][WaxRules.LIFT_PREFIX + String(id)] = int(side.lift_kinds[id][stat])
+	if not lit and horde:
+		out.morale[WaxRules.UNLIT] = -int(side.unlit)
+	side.lift = out
 
 
 ## The people `fid` has become in `state` (M4-3, §9.6): {"id" (the side of the fork), "name"} once its
@@ -972,6 +1017,7 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 	var charge := {}
 	var berserk := {}
 	for si in standing:
+		_lift(sides[si])  # 12-31: what the Candlewake's elites still standing do for their horde
 		dealt[si] = 0
 		hits[si] = 0
 		attacks[si] = 0
@@ -1165,6 +1211,8 @@ static func _fight_round(sides: Array, round_no: int, env: Dictionary, rng: Seed
 	_siphon(sides, standing, round_no, highlights, rec)
 	_toll(sides, fell)
 
+	for si in standing:
+		_lift(sides[si])  # 12-31: whoever fell this round lifts nobody any more
 	# Morale is checked for every side before any of them leaves, so the order of sides never matters.
 	var checks := {}
 	for si in standing:
@@ -1359,6 +1407,9 @@ static func _attack(f: Dictionary, side: Dictionary, env: Dictionary) -> Diction
 				parts[PACK_LEADER] = PACK_LEADER_ATTACK
 	if f.has("flame") and int(f.flame) != 1:
 		parts[FLAME] = int(f.flame) - 1  # CW-2 (§2.1): a regular fights at its army's flame - 1
+	if f.get("horde", false):
+		for k in side.lift.attack:
+			parts[k] = int(side.lift.attack[k])  # 12-31 (WaxRules)
 	for m in f.get("mods", {}).get("attack", []):
 		parts[m.key] = int(parts.get(m.key, 0)) + int(m.value)  # Royal Armories
 	var value: int = f.type.attack
@@ -1394,6 +1445,9 @@ static func _defense(t: Dictionary, tside: Dictionary, _attacker: Dictionary, en
 				break
 	if t.trait == ROOTED and env.get("kind", "province") == "province" and env.terrain == "forest":
 		parts[ROOTED] = ROOTED_DEFENSE  # M4-3: whoever holds the forest, never on a border
+	if t.get("horde", false):
+		for k in tside.lift.defense:
+			parts[k] = int(tside.lift.defense[k])  # 12-31 (WaxRules)
 	for m in t.get("mods", {}).get("defense", []):
 		parts[m.key] = int(parts.get(m.key, 0)) + int(m.value)  # Royal Armories
 	var value: int = t.type.defense
@@ -1446,6 +1500,9 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 		parts[_blessing_part(side)] = int(side.blessed)  # M5-7: Dawn Blessing (CW-5: or Candlemass), counted at the battle's start
 	if int(side.get("toll", 0)) > 0 and side.fighters.any(func(f): return f.alive and f.trait == TOLL):
 		parts[TOLL] = int(side.toll)  # CW-2: the enemies fallen so far, while a Lamplighter stands
+	if side.has("lift"):
+		for k in side.lift.morale:
+			parts[k] = int(side.lift.morale[k])  # 12-31 (WaxRules): the hounds' cry, or the last of the elites gone
 	if bool(side.get("command_rule", false)):
 		# 12-22 (OfficerRules, games with hired commanders): more units than the side's standing leaders command cost it morale
 		var over := OfficerRules.overstretch(side.fighters)
@@ -2916,6 +2973,12 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 					elif k.begins_with(SPELL_PREFIX):
 						words = _spell_words(s, k, dmg, sides, si)  # M5-7: a battle spell, or the Blood Moon
 						codex = k
+					elif k.begins_with(WaxRules.LIFT_PREFIX):
+						var gives: Dictionary = s.get("lift_kinds", {}).get(k.trim_prefix(WaxRules.LIFT_PREFIX), {})  # 12-31
+						var what := "attack" if gives.has("attack") else "defense"
+						words = {"done": "%s lifted the whole horde (+%d %s)" % [WaxRules.lift_name(k), int(gives.get(what, 0)), what],
+							"tail": ", worth about %d damage" % dmg, "brief": "%s (+%d %s to the horde)" % [Serial.cap(WaxRules.lift_name(k)), int(gives.get(what, 0)), what]}
+						codex = WaxRules.CODEX
 					if words.is_empty():
 						continue
 					c = String(words.done) + String(words.tail) if won else "even though %s" % words.done
@@ -2948,6 +3011,12 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 							else "%s %s roared (%d morale) and shook %s") % [_poss(bs.name), bs.trait_units[FURY], fury, s.name] if bear_side == wi
 							else "even though %s %s roared (%d morale)" % [_poss(bs.name), bs.trait_units[FURY], fury],
 						"brief": "%s %s (%s)" % [_poss(bs.name), bs.trait_units[FURY], TRAIT_SHORT[FURY]]})
+			var unlit: int = ri.parts.get(WaxRules.UNLIT, 0)
+			if unlit < 0:  # 12-31: the last of the horde's elites fell, and it lost heart
+				out.append({"id": "morale_unlit", "side": wi, "faction": winner.faction,
+					"impact": float(ri.hp) if ri.lost_pct < break_pct(ri.morale - unlit) else float(-unlit) * 0.5,
+					"clause": "the last of %s elites fell, and the horde lost heart (%d morale)" % [_poss(s.name), unlit],
+					"brief": "%s horde has no elites left (%d morale)" % [_poss(s.name), unlit], "codex": WaxRules.CODEX})
 			# M2-2: the Great Thornmane's Dread, measured like Fury (§7.4).
 			var dread: int = ri.parts.get(DREAD, 0)
 			if dread < 0:

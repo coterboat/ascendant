@@ -72,6 +72,7 @@ const FACTOR_ENTRIES := {
 	"ability_dread": "ability_dread",
 	"flame": "wick",  # CW-2
 	"morale_Toll": "trait_toll",
+	"morale_unlit": "wax",  # 12-31
 }
 ## Player-facing names for the morale effects in a morale check.
 const MORALE_PART_NAMES := {
@@ -82,6 +83,8 @@ const MORALE_PART_NAMES := {
 	"Dread": "Dread (the enemy's Great Thornmane)",
 	"Dread Lands": "Dread Lands (fighting on the Blood Pact's own land)",  # M4-4, for M4-3's morale part
 	"Toll": "Toll (its Lamplighter, for the enemies fallen)",  # CW-2
+	"lift_wax_hounds": "The Wax Hounds' cry (it lifts the horde)",  # 12-31 (WaxRules)
+	"unlit": "No light left (the last of its elites has fallen)",
 }
 
 var title_label: Label

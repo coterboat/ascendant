@@ -1175,6 +1175,8 @@ func order_text(index: int) -> String:
 		return RiteRules.preview_text(state, faction_id)
 	if o is DefendOrder:  # 12-22
 		return defend_text(index)
+	if o is WaxOrder:  # 12-31
+		return WaxRules.order_text(view_state(), o)
 	if o is RaidOrder:  # 12-30
 		return String(raid_forecast(o.from, o.to).text)
 	if o is SiegeOrder:  # M3c
@@ -1263,6 +1265,10 @@ func order_breakdown(index: int) -> Dictionary:
 		return _bd("Begin %s" % RiteRules.rite_name(faction_id), RiteRules.preview_text(state, faction_id), [], "Turns it takes", RiteRules.turns_needed(state))
 	if o is DefendOrder:  # 12-22
 		return defend_breakdown(index)
+	if o is WaxOrder:  # 12-31
+		var w := _bd(OrderBook.short_text(view_state(), faction_id, o), WaxRules.order_text(view_state(), o), [], "%s it costs" % WaxRules.money(state, faction_id).capitalize(), WaxRules.cost_of(state, o))
+		w["codex"] = WaxRules.CODEX
+		return w
 	if o is RaidOrder:  # 12-30
 		var b := _bd("Raid on %s" % _province_name(o.to), String(raid_forecast(o.from, o.to).text), [], "Gold if they win",
 			0 if not _marching_to(o.to).is_empty() else int(DenRules.bite(state, faction_id, state.find_province(o.to)).gold))
@@ -1314,6 +1320,8 @@ func order_codex_kind(index: int) -> String:
 		return RiteRules.CODEX
 	if o is DefendOrder:  # 12-22
 		return "province_defense"
+	if o is WaxOrder:  # 12-31
+		return WaxRules.CODEX
 	if o is RaidOrder:  # 12-30
 		return DenRules.CODEX
 	if o is SiegeOrder:  # M3c
@@ -1612,6 +1620,25 @@ func queue_defend(province_id: String) -> String:
 ## 12-30 (dens): queues a raid from the den at `from` on `to`. "" or the rules' reason.
 func queue_raid(from: String, to: String) -> String:
 	return _queue(RaidOrder.new(from, to))
+
+
+## 12-31 (the wax economy): queues a WaxOrder. "" or the rules' reason.
+func queue_wax(action: String, army_id: String, province_id: String = "") -> String:
+	return _queue(WaxOrder.new(action, army_id, province_id))
+
+
+## Why that order can't be given now, or "" when it can.
+func wax_reason(action: String, army_id: String, province_id: String = "") -> String:
+	return String(WaxRules.check(view_state(), faction_id, WaxOrder.new(action, army_id, province_id), orders()).get("reason", ""))
+
+
+## The index of the queued WaxOrder of `action` for that army or province, or -1.
+func wax_index(action: String, army_id: String, province_id: String = "") -> int:
+	var list := orders()
+	for i in list.size():
+		if list[i] is WaxOrder and list[i].action == action and list[i].army_id == army_id and list[i].province == province_id:
+			return i
+	return -1
 
 
 ## The index of the queued raid from the den at `from`, or -1.

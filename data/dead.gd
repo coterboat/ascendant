@@ -27,6 +27,7 @@ class_name DeadData
 ##                     the upgrades that name them still have someone to be about
 ##   "no_buy"          the roster ids that can't be recruited for gold under this rule: they only rise
 ##   "levy"            how many more rise a turn with Tallow Levy, whose cheaper Wickwardens mean nothing where none can be bought
+##   "wax"             the wax economy played with it (a WaxData row, WaxRules): their income, their roster, the Great Candle, pillars
 ##   "risen"           changes to MarkData's "risen" row (the dead of the Wake's own land), or absent for none
 const RULES := {
 	# (a) "if it's too low, just give them more after a battle"
@@ -92,6 +93,22 @@ const RULES := {
 		"second": {"unit": "gleaners", "every": 3},
 		"no_buy": ["wickwardens", "gleaners"],
 		"levy": 1,
+	},
+	# 12-31, the wax economy (WaxData): "basic troops should be like really trash, but they should be free". Weak, free, and more of them.
+	"procession_wax": {
+		"name": "the Procession, for wax",
+		"short": "The Candlewake's line rises free from the dead of every battle, and is worth little without something great beside it.",
+		"unit": "wickwardens",
+		"lie": 3,
+		"quiet": true,
+		"hands": true,
+		"raise": 6,
+		"ruler_raise": [2, 2, 3, 3],
+		"second": {"unit": "gleaners", "every": 3},
+		"no_buy": ["wickwardens", "gleaners"],
+		"levy": 2,
+		"risen": {"every": 4, "count": 2},
+		"wax": "wax",
 	},
 }
 

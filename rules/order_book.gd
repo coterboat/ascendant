@@ -64,7 +64,7 @@ func submit(state: GameState, faction_id: String, order) -> String:
 	_orders[faction_id].append(order)
 	if is_placed(order):
 		_numbers[order] = _highest_number(faction_id) + 1
-	if order is SacrificeOrder or order is CastOrder or order is MusterOrder:
+	if order is SacrificeOrder or order is CastOrder or order is MusterOrder or order is WaxOrder:
 		_last_dropped = _recheck(state, faction_id)  # M5-5: a cast drops its army's move, given before it; ARM-1: a muster re-checks the rest
 	elif order is MoveOrder and _has_siege_orders(faction_id):
 		_last_dropped = _recheck_sieges(state, faction_id)  # M3c: a sally by an army that now moves is dropped
@@ -141,7 +141,7 @@ func clear() -> void:
 ## Whether `order` is a placed order: it has a place on the board and a number (a march, recruit, fortify, storm or sally, ritual,
 ## muster). The realm orders (research, spellbook, mandate: one a turn, no place) have none.
 static func is_placed(order) -> bool:
-	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is DefendOrder or order is RaidOrder or order is SiegeOrder \
+	return order is MoveOrder or order is RecruitOrder or order is FortifyOrder or order is DefendOrder or order is RaidOrder or order is SiegeOrder or order is WaxOrder \
 		or order is CastOrder or order is MusterOrder
 
 
@@ -233,7 +233,8 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 			return TurnResolver.check_into(board, faction_id, order, String(last.province))  # CW-2: the army it names
 		return {} if last.ok else {"code": last.code, "reason": last.reason}
 	if order is CastOrder:
-		return MagicRules.check_cast(board, faction_id, order, existing)  # M5-5
+		var raising := WaxRules.cast_refusal(order.army_id, existing)  # 12-31
+		return raising if not raising.is_empty() else MagicRules.check_cast(board, faction_id, order, existing)  # M5-5
 	if order is SpellbookOrder:
 		return MagicRules.check_spellbook(board, faction_id, order)  # M5-5: one per turn, but a new one replaces it
 	if order is RaidOrder:  # 12-30
@@ -242,6 +243,8 @@ static func check_order(state: GameState, faction_id: String, order, existing: A
 			if o is RaidOrder:
 				sent[o.from] = true
 		return DenRules.check_raid(board, faction_id, order.from, order.to, sent)
+	if order is WaxOrder:  # 12-31
+		return WaxRules.check(board, faction_id, order, existing)
 	if order is RiteOrder:  # 12-23
 		if existing.any(func(o): return o is RiteOrder):
 			return {"code": "second_rite", "reason": "You have already given the order to begin it this turn."}
@@ -311,7 +314,7 @@ static func recheck(state: GameState, faction_id: String, orders: Array) -> Dict
 		else:
 			dropped.append({"order": order, "code": check.code, "reason": check.reason,
 				"text": dropped_text(state, faction_id, order, check)})
-	if kept.any(func(o): return o is CastOrder):
+	if kept.any(func(o): return o is CastOrder or o is WaxOrder):
 		# M5-5: a move given before its army's cast was kept above; the cast pins the army, so the move goes now.
 		var pins := MagicRules.pinned_armies(view, faction_id, kept)
 		var unpinned := []
@@ -419,6 +422,11 @@ static func short_text(state: GameState, faction_id: String, order) -> String:
 		return "Recruit %s at %s" % [unit, TurnResolver._province_name(state, f.capital) if f else "your capital"]
 	if order is FortifyOrder:  # M3c
 		return "Fortify %s" % TurnResolver._province_name(state, order.province)
+	if order is WaxOrder:  # 12-31
+		var army := state.find_army(order.army_id)
+		var at := TurnResolver._province_name(state, order.province if order.action == WaxOrder.SNUFF else (army.location if army != null else ""))
+		return {WaxOrder.CARRY: "Carry the dead home from %s", WaxOrder.RAISE: "Raise the dead at %s", WaxOrder.PILLAR: "Raise a pillar at %s",
+			WaxOrder.SNUFF: "Snuff the Wake at %s"}.get(order.action, "An unknown order at %s") % at
 	if order is RiteOrder:  # 12-23
 		return "Begin %s" % RiteRules.rite_name(faction_id)
 	if order is RaidOrder:  # 12-30
@@ -515,6 +523,8 @@ static func order_from_dict(data: Dictionary, errors = null):
 			return RaidOrder.new(str(data.get("from", "")), str(data.get("to", "")))
 		"defend":  # 12-22: province defense
 			return DefendOrder.new(str(data.get("province", "")))
+		"wax":  # 12-31: the wax economy
+			return WaxOrder.new(str(data.get("action", "")), str(data.get("army", "")), str(data.get("province", "")))
 		"rite":  # 12-23: the Ascension
 			return RiteOrder.new()
 		"siege":  # M3c

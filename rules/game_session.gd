@@ -405,6 +405,8 @@ func describe_order(faction_id: String, order) -> String:
 		return "Recruit %s at %s for %d gold." % [ut.name, TurnResolver._province_name(board, faction.capital if where.is_empty() else where), price]
 	if order is RiteOrder:  # 12-23: the Ascension
 		return "Begin %s: if your ruler still stands there when the turn ends, everyone is told and the count starts." % RiteRules.rite_name(faction_id)
+	if order is WaxOrder:  # 12-31: the wax economy
+		return WaxRules.order_text(board, order)
 	if order is RaidOrder:  # 12-30: a den's raid
 		var den := board.find_province(order.from)
 		var target := board.find_province(order.to)
@@ -632,6 +634,11 @@ func queue_fortify(province_id: String) -> String:
 ## 12-23 (games with the Ascension): queue the order to begin it where your ruler stands. "" when accepted.
 func queue_rite() -> String:
 	return queue_order(RiteOrder.new())
+
+
+## 12-31 (games with the wax economy): queue a WaxOrder. "" when accepted.
+func queue_wax(action: String, army_id: String, province_id: String = "") -> String:
+	return queue_order(WaxOrder.new(action, army_id, province_id))
 
 
 ## 12-30 (games with dens): queue a raid from the den at `from` on `to`. "" when accepted.

@@ -74,6 +74,11 @@ func _samples(s: GameState) -> Array:
 	# 12-22 (DeadRules): the news of the dead a battle left is the Candlewake's alone; a burial is public, rebuilt from its numbers.
 	with.call("dead_lie", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 4, "total": 6})
 	with.call("dead_buried", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 6})
+	# 12-31 (WaxRules): the dead carried and melted down are their owner's news; pillars, snuffers and the Candle's light are everyone's.
+	with.call("wax_loaded", ["deepwood"], [CLANS], ["beasts-1"], {"army": "beasts-1", "province": "deepwood", "count": 4, "load": 6})
+	with.call("wax_melted", ["deepwood"], [CLANS], [], {"province": "deepwood", "count": 6, "wax": 30})
+	for t in ["pillar_began", "pillar_stands", "pillar_broken", "wake_snuffed", "candle_stage", "candle_out"]:
+		with.call(t, ["deepwood"], [CLANS], [], {"province": "deepwood", "faction": CLANS, "stage": 1})
 	# 12-22 (NeutralRules): a neutral garrison mending and a prize province changing hands are told to everyone, whole
 	with.call("hold_mended", ["thornvale"], [], ["free-thornvale"], {"kind": "noonwatch", "healed": 2, "returned": 3, "fighters": 14}, "neutrals")
 	with.call("prize_taken", ["thornvale"], [CLANS, CROWN], ["beasts-1"], {"prize": "noonmark", "name": "the Sun-Nail", "first": false, "guard": false,

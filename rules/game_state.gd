@@ -80,6 +80,8 @@ var marks: Dictionary = {}
 ## dead that lie on the land under a rule that leaves them there, {province id: {"count", "until"}} (DeadRules). Both are saved only
 ## when there is something to save, so every other game saves as before.
 var harvest: String = ""
+## 12-31 (WaxRules): the Great Candle's stage, 0 (unlit) up: what the Candlewake had left unspent when the last turn ended. Public; saved only when lit.
+var candle: int = 0
 ## 12-22 (docs/cloud-run-1222-neutrals.md): the set of neutral holders this game was made with (a NeutralData.SETS id): "" the
 ## game as it ships (every neutral province a Free Hold), "varied" or "shuffled" the kinds and the Noonmarks. Saved only when set.
 ## What each province got is on the province (Province.hold, Province.prize), so nothing is dealt again on load.
@@ -260,6 +262,7 @@ static func _finish(state: GameState, on: Dictionary, errors, harvest_rule: Stri
 			_report(errors, "There is no harvest rule called '%s' in this version of the game." % harvest_rule)
 			return null
 		state.harvest = harvest_rule
+		WaxRules.setup(state)  # 12-31: a harvest design played with the wax economy brings its roster
 	if not pace_id.is_empty():
 		if not PaceData.exists(pace_id):
 			_report(errors, "There is no pace called '%s' in this version of the game." % pace_id)
@@ -841,7 +844,7 @@ func validate(errors = null) -> bool:
 		ok = false
 	if not DeadRules.validate(self, errors):
 		ok = false
-	for msg in DefenseRules.problems(self) + DenRules.problems(self):  # 12-22: province defense; 12-30: dens
+	for msg in DefenseRules.problems(self) + DenRules.problems(self) + WaxRules.problems(self):  # 12-22: province defense; 12-30: dens
 		_report(errors, msg)
 		ok = false
 	if not _validate_views(errors):
@@ -948,6 +951,8 @@ func to_dict() -> Dictionary:
 		d["sites"] = sites.duplicate(true)  # 12-23: only a game with landmarks still to find carries the key
 	if not harvest.is_empty():
 		d["harvest"] = harvest  # 12-22: only a game that plays a harvest design carries the key
+		if candle != 0:
+			d["candle"] = candle  # 12-31
 		if not dead.is_empty():
 			d["dead"] = DeadRules.dead_copy(dead)
 	if not healing.is_empty():
@@ -1118,6 +1123,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if harvest_rule == null:
 		return null
 	state.harvest = String(harvest_rule)
+	state.candle = Serial.to_int(data.get("candle", 0))  # 12-31
 	state.casters = data.get("casters", false) == true  # 12-23
 	state.officers = data.get("officers", false) == true  # 12-22: games with hired commanders
 	state.led_march = state.officers and data.get("led_march", false) == true  # 12-30

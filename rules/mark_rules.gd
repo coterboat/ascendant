@@ -76,6 +76,8 @@ static func threshold(state: GameState, faction_id: String, stage_number: int) -
 static func stage_gold(state: GameState, faction_id: String, stage_number: int) -> int:
 	var gold := int(MarkData.stage(faction_id, stage_number).get("gold", 0))
 	var meadow := AscensionRules.effect_int(state, faction_id, "wake_gold")
+	if gold < 0 and meadow == 0 and WaxRules.is_waxen(state, faction_id):
+		return 0  # 12-31: nobody sits up all night for wax
 	return meadow if gold != 0 and meadow != 0 else gold
 
 
@@ -171,7 +173,7 @@ static func wake_step(state: GameState, events: Array, start: GameState = null) 
 					entry["mark"] = {"faction": p.owner, "since_turn": e - threshold(state, p.owner, int(scar.stage))}
 					events.append(relit_event(state, p.owner, p.id, int(scar.stage)))
 				else:
-					entry["mark"] = {"faction": p.owner, "since_turn": e}
+					entry["mark"] = {"faction": p.owner, "since_turn": e - WaxRules.head_start(state, p.owner, p.id)}  # 12-31: 0 without a bright candle or a pillar beside it
 				fresh[p.id] = true
 			_store(state, p.id, entry)
 	for pid in _sorted_ids(state.marks):

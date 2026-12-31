@@ -81,7 +81,7 @@ static func after_battle(state: GameState, kind: String, province_ids: Array, si
 		for a in sides[fid]:
 			if not destroyed.has(a.id):
 				standing.append(a)
-	var fell := before - living(state, standing)
+	var fell := before - living(state, standing) + WaxRules.dropped(state, sides, destroyed)  # 12-31: and whatever dead the beaten carried
 	if fell <= 0:
 		return
 	var pid := String(province_ids[0])
@@ -139,13 +139,19 @@ static func dead_step(state: GameState, events: Array, price: int = -1) -> void:
 		var pile: Dictionary = state.dead[pid]
 		var here := state.armies.filter(func(a): return a.location == pid)
 		var ours := here.filter(func(a): return a.owner == fid)
-		if not ours.is_empty() and (not fought.has(pid) or not bool(rule(state).get("quiet", false))):
-			var count := mini(int(pile.count), raise_limit(state, String(pid), "", fighters_in(ours)))
+		var quiet: bool = not fought.has(pid) or not bool(rule(state).get("quiet", false))
+		var carrying := WaxRules.haulers(state, ours)  # 12-31: those told to carry them home take theirs first, and raise none
+		if not carrying.is_empty() and quiet:
+			carrying.sort_custom(func(a, b): return a.id < b.id)
+			pile.count = int(pile.count) - WaxRules.load_up(state, String(pid), int(pile.count), carrying, events)
+		var raising := ours.filter(func(a): return not carrying.has(a))
+		if not raising.is_empty() and quiet:
+			var count := mini(int(pile.count), raise_limit(state, String(pid), "", fighters_in(raising)))
 			if each > 0:  # paid as they rise, after the turn's recruits
 				count = mini(count, state.find_faction(fid).gold / each)
 				state.find_faction(fid).gold -= count * each
 			pile.count = int(pile.count) - count
-			_raise(state, fid, String(pid), count, ours.filter(func(a): return WickRules.carries_flame(a)), MarkRules.PHASE, events, each)
+			_raise(state, fid, String(pid), count, raising.filter(func(a): return WickRules.carries_flame(a)), MarkRules.PHASE, events, each)
 		elif ours.is_empty() and not here.is_empty() and not fought.has(pid):
 			var who := String(here[0].owner)
 			events.append(_dead_event(state, "dead_buried", MarkRules.PHASE, who, String(pid), {"province": pid, "count": int(pile.count)}))
@@ -356,6 +362,9 @@ static func forecast_words(state: GameState, faction_id: String, province_id: St
 	var n := count_at(state, province_id)
 	if n <= 0 or faction_id != raiser(state):
 		return ""
+	if army != null and army.hauling:  # 12-31
+		return " %d dead lie at %s: it takes up %d of them at the end of the turn if no battle is fought there." % [n, TurnResolver._province_name(state, province_id),
+			clampi(WaxRules.load_cap(state, army) - army.bodies, 0, n)]
 	var with_army := [] if army == null else state.armies.filter(func(a): return a == army or (a.owner == faction_id and a.location == province_id))
 	var rise := mini(n, raise_limit(state, province_id, "", fighters_in(with_army) if army != null else -1))
 	return " %d dead lie at %s: %d of them rise into your army there at the end of the turn%s%s%s." % [n, TurnResolver._province_name(state, province_id),
@@ -369,6 +378,8 @@ static func stay_words(state: GameState, army: Army) -> String:
 	var n := count_at(state, army.location)
 	if n <= 0 or army.owner != raiser(state):
 		return ""
+	if army.hauling:  # 12-31
+		return " If it stays here with no battle: it takes up %d of the %d dead." % [clampi(WaxRules.load_cap(state, army) - army.bodies, 0, n), n]
 	var rise := mini(n, raise_limit(state, army.location, "", fighters_in(state.armies.filter(func(a): return a.owner == army.owner and a.location == army.location))))
 	return " If it stays here with no battle: %d of the %d dead rise%s." % [rise, n, ", for %d gold" % (rise * body_cost(state)) if body_cost(state) > 0 else ""]
 

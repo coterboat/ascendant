@@ -38,6 +38,7 @@ var prosperity: int = -1
 var tilled: int = 0
 var den: int = 0  # 12-30 (DenRules): the Hearthkin who live in this stripped land; saved only when there are any
 var den_seen: String = ""  # in a rival's view (FogRules): "3-4" at a glimpse, where `den` is the most there could be, DenRules.HIDDEN out of sight; "" exact
+var pillar: Dictionary = {}  # 12-31 (WaxRules): {} or a pillar of wax, {"by" (faction), "left" (turns until it stands, 0 once it does)}; public, saved only when set
 var guard: int = 0  # how many fighters its guard starts with when the placement rule sized it by distance (0: the kind's own size)
 
 func get_description() -> String:
@@ -88,6 +89,8 @@ func to_dict(sieges: bool = false, with_defense: bool = false) -> Dictionary:
 		d["tilled"] = tilled
 	if den > 0:
 		d["den"] = den
+	if not pillar.is_empty():
+		d["pillar"] = WaxRules.pillar_copy(pillar)
 	if not den_seen.is_empty():
 		d["den_seen"] = den_seen
 	if with_defense:
@@ -133,6 +136,7 @@ static func from_dict(data: Dictionary, errors = null, who: String = "") -> Prov
 	p.prosperity = Serial.to_int(data.get("prosperity", -1))
 	p.tilled = maxi(0, Serial.to_int(data.get("tilled", 0)))
 	p.den = Serial.to_int(data.get("den", 0))
+	p.pillar = WaxRules.pillar_copy(data.get("pillar", {}) if data.get("pillar", {}) is Dictionary else {})
 	p.den_seen = String(data.get("den_seen", ""))
 	for key in ["fort_level", "walls", "siege_since", "owned_since", "defense", "defense_wait"]:
 		p.set(key, Serial.to_int(data.get(key, 0)))

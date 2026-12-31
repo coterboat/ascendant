@@ -265,6 +265,7 @@ func _add_facts(p: Province) -> void:
 		ripe.name = "ProsperityLabel"
 		link(ripe, LivelihoodRules.CODEX)
 	_add_den_row(p)  # 12-30: who lives in stripped land, and where they can raid
+	_add_wax_row(p)  # 12-31: the Great Candle, a pillar, and the snuffers
 	var capital_text := "No"
 	var capital_tip := TooltipText.codex_text("capital")
 	if p.is_capital:
@@ -345,6 +346,34 @@ func _add_rite_button(p: Province) -> void:
 	rite_button.disabled = not why.is_empty()
 	rite_button.pressed.connect(func(): map.toggle_rite())
 	actions.add_child(rite_button)
+
+
+## 12-31 (WaxRules): the Great Candle on the Candlewake's capital, a pillar where one is, and for a rival beside it the button that snuffs the Wake.
+func _add_wax_row(p: Province) -> void:
+	if not WaxRules.on(state):
+		return
+	var candle := WaxRules.candle_text(state, p, viewing_faction_id)
+	if not candle.is_empty():
+		var line := add_text(candle, TooltipText.plain("The Great Candle", WaxRules.candle_tip(state)), UiPalette.GILT)
+		line.name = "CandleLabel"
+		link_key(line, WaxRules.CODEX)
+	var pillar := WaxRules.pillar_text(state, p)
+	if not pillar.is_empty():
+		var line := add_text(pillar, TooltipText.plain("A pillar of wax", RulesCodex.text(WaxRules.CODEX)), UiPalette.GILT)
+		line.name = "PillarLabel"
+		link_key(line, WaxRules.CODEX)
+	if orders == null or p.owner != WaxRules.waxen(state) or viewing_faction_id == p.owner:
+		return
+	var ordered := orders.wax_index(WaxOrder.SNUFF, "", p.id) >= 0
+	var why := "" if ordered else orders.wax_reason(WaxOrder.SNUFF, "", p.id)
+	if not ordered and not why.is_empty() and not p.neighbors.any(func(n): return state.find_province(String(n)).owner == viewing_faction_id):
+		return  # far from any land of yours: nothing to say
+	var b := action_button("SnuffButton", "Snuffing the Wake" if ordered else "Snuff the Wake (%d gold)" % int(WaxRules.rule(state).snuff.cost), "magic",
+		TooltipText.plain("Snuff the Wake", "%s%s" % ["Ordered. Press again to take it back. " if ordered else ("" if why.is_empty() else why + " "),
+			WaxRules.order_text(state, WaxOrder.new(WaxOrder.SNUFF, "", p.id))]), WaxRules.CODEX)
+	b.disabled = not why.is_empty()
+	b.pressed.connect(func(): map.toggle_wax(WaxOrder.SNUFF, "", p.id))
+	actions.add_child(b)
 
 
 ## 12-30 (dens, DenRules): on stripped land of the Clans, "Den: 3 of 4 Hearthkin, 4 next turn"; and on your own, a button for each province next to it they

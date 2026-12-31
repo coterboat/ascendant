@@ -287,6 +287,33 @@ const TABLE := {
 		"you": ["land", "terrain_changed", "your_land_minor", "The dead of {place} are buried", "{row}", "o"],
 		"rival": ["abroad", "terrain_changed", "abroad", "The dead of {place} are buried", "{row}", ""],
 	},
+	# 12-31 (WaxRules): the wax economy. What they carry and melt is theirs alone, the rest everyone's news.
+	"wax_loaded": {"default": ["realm", "recruits_raised", "realm_minor", "The dead taken up at {place}", "{row}", "o"]},
+	"wax_melted": {"default": ["realm", "recruits_raised", "realm", "The dead of {place} melted down", "{row}", "o"]},
+	"pillar_began": {
+		"you": ["magic", "ritual_cast", "magic", "A pillar rises at {place}", "{row}", "o"],
+		"rival": ["abroad", "ritual_cast", "needs_you", "{Who} raise a pillar at {place}", "{row}", "i"],
+	},
+	"pillar_stands": {
+		"you": ["land", "terrain_changed", "realm", "Your pillar stands at {place}", "{row}", "o"],
+		"rival": ["abroad", "terrain_changed", "fought", "A pillar stands at {place}", "{row}", "i"],
+	},
+	"pillar_broken": {
+		"you": ["land", "province_lost", "fought", "The pillar at {place} is gone", "{row}", "io"],
+		"rival": ["abroad", "province_taken", "fought", "The pillar at {place} is gone", "{row}", "i"],
+	},
+	"wake_snuffed": {
+		"you": ["land", "terrain_changed", "your_land_minor", "The Wake is snuffed at {place}", "{row}", "o"],
+		"rival": ["land", "terrain_changed", "your_land_minor", "The Wake is snuffed at {place}", "{row}", "o"],
+	},
+	"candle_stage": {
+		"you": ["realm", "oath_sworn", "realm", "The Great Candle has changed", "{row}", "o"],
+		"rival": ["abroad", "oath_sworn", "fought", "The Great Candle has changed", "{row}", "i"],
+	},
+	"candle_out": {
+		"you": ["realm", "province_lost", "needs_you", "The Great Candle is out", "{row}", "io"],
+		"rival": ["abroad", "province_taken", "fought", "The Great Candle is out", "{row}", "i"],
+	},
 	# Newcomer round 7 (FogData.SEEN_IN_SIGHT): a flame-keeper's ritual cast, or its dead rising, where you could see it
 	"ritual_seen": {"default": ["magic", "ritual_cast", "magic", "{Who} cast {ritual} at {place}", "{row}", ""]},
 	"risen_seen": {"default": ["abroad", "recruits_raised", "abroad", "The dead rose for {who} at {place}", "{row}", ""]},
@@ -375,6 +402,7 @@ const EVENT_TYPES := ["army_moved", "order_rejected", "battle", "border_battle",
 	"flame_changed", "guttered", "harvest", "mark_stage", "scar_formed", "scar_consumed", "risen", "faction_out", "land_lead", "land_broken",
 	"rite_earned", "rite_woke", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done", "rite_called_off",  # 12-23 (RiteRules)
 	"dead_lie", "dead_buried",  # 12-22 (DeadRules)
+	"wax_loaded", "wax_melted", "pillar_began", "pillar_stands", "pillar_broken", "wake_snuffed", "candle_stage", "candle_out",  # 12-31 (WaxRules)
 	"commander_tended", "commander_fell",  # 12-22 (OfficerRules)
 	"defense_raised", "province_contested",  # 12-22 (DefenseRules)
 	"hold_mended", "prize_taken", "host_broken", "host_grew", "landmark_found", "landmark_rested",  # 12-22, 12-23 (NeutralRules)
@@ -583,6 +611,8 @@ static func variant(e: Dictionary, ctx: Dictionary) -> String:
 		"construction_razed":
 			return "owner" if factions.size() > 1 and String(factions[1]) == viewer else "razer"
 		"rite_earned", "rite_began", "rite_count", "rite_march", "rite_sworn", "rite_broken", "rite_done":
+			return "you" if mine else "rival"
+		"pillar_began", "pillar_stands", "pillar_broken", "wake_snuffed", "candle_stage", "candle_out":  # 12-31
 			return "you" if mine else "rival"
 		"land_lead", "land_broken":
 			return "you" if factions.has(viewer) else "rival"

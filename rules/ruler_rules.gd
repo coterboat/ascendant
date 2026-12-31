@@ -1350,6 +1350,9 @@ static func province_income_parts(state: GameState, province_id: String, ruler_a
 	for m in MarkRules.income_parts(state, p):
 		mods.append(m)
 		total += int(m.value)
+	for m in WaxRules.income_parts(state, p, total):  # 12-31: the Candlewake's land pays them a share (none in a game without the wax economy)
+		mods.append(m)
+		total += int(m.value)
 	if total < 0:
 		mods.append({"key": "income_floor", "name": "Never below 0", "value": -total,
 			"note": "a province never earns less than nothing"})

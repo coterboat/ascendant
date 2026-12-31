@@ -844,7 +844,7 @@ static func check_cast(state: GameState, faction_id: String, order, existing: Ar
 ## {army id: ritual id} for every legal cast in `orders`, each checked against the orders before it (as OrderBook
 ## takes them): those armies hold this turn (§6.1). {} when there is no cast.
 static func pinned_armies(state: GameState, faction_id: String, orders: Array) -> Dictionary:
-	var out := {}
+	var out := WaxRules.pinned(state, faction_id, orders)  # 12-31: an army whose caster raises a pillar ({} without the wax economy)
 	if not orders.any(func(o): return o is CastOrder):
 		return out
 	var before := []
@@ -860,7 +860,7 @@ static func pinned_armies(state: GameState, faction_id: String, orders: Array) -
 
 ## The gold the legal gold-paid casts in `orders` reserve (the running budget: recruits are priced from what's left).
 static func queued_gold(state: GameState, faction_id: String, orders: Array) -> int:
-	var total := 0
+	var total := WaxRules.queued(state, faction_id, orders)  # 12-31: a pillar, or the snuffers
 	if not orders.any(func(o): return o is CastOrder):
 		return total
 	var before := []
@@ -880,6 +880,9 @@ static func queued_gold(state: GameState, faction_id: String, orders: Array) -> 
 static func pinned_reason(state: GameState, army_id: String, ritual: String, lower: bool = false) -> String:
 	var army := state.find_army(army_id)
 	var where := _province_name(state, army.location) if army else "its province"
+	if ritual == WaxRules.PINNED:
+		var raising := "the caster at %s is raising a pillar, so that army holds." % where
+		return raising if lower else Serial.cap(raising)
 	var text := "your army at %s is casting %s this turn, so it holds." % [where, spell_name(ritual)]
 	return text if lower else Serial.cap(text)
 

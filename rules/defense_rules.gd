@@ -37,7 +37,7 @@ static func in_play(state: GameState) -> bool:
 ## Whether any province can be held by fighters who never leave it: by this rule, or because the Clans live in dens (12-30, DenRules). A den's
 ## people fight through levy() like any levy, in a game with province defense or without.
 static func any_levies(state: GameState) -> bool:
-	return in_play(state) or DenRules.on(state)
+	return in_play(state) or DenRules.on(state) or WaxRules.on(state)
 
 
 ## Design B (12-22, off; the director's ask after the bench: a levy that buys the defender time). In a game with it:
@@ -140,7 +140,8 @@ static func levy(state: GameState, province_id: String) -> Army:
 	var p: Province = state.find_province(province_id) if state != null else null
 	var n := level(state, p)
 	var living := DenRules.count(state, p)
-	if n + living <= 0:
+	var asleep := WaxRules.sleepers(state, p)  # 12-31: the dead who rise against an invader of Deep Wake
+	if n + living + asleep <= 0:
 		return null
 	var army := Army.new()
 	army.id = DefenseData.ARMY_PREFIX + province_id
@@ -151,6 +152,10 @@ static func levy(state: GameState, province_id: String) -> Army:
 		army.units.append(Unit.new(ut, p.owner))
 	for i in living:
 		army.units.append(Unit.new(DenRules.fighter(state, p.owner, false), p.owner))
+	if asleep > 0:
+		var dead := TurnResolver.recruitable_type(state.find_faction(p.owner), "wickwardens")
+		for i in asleep:
+			army.units.append(Unit.new(dead, p.owner))
 	return army
 
 
@@ -180,6 +185,8 @@ static func levy_title(state: GameState, p: Province, owner: String = "") -> Str
 		return "the levy"
 	if DenRules.count(state, p) > 0 and not in_play(state):
 		return DenRules.title(p)
+	if WaxRules.sleepers(state, p) > 0 and not in_play(state):
+		return "the sleepers of %s" % p.name  # 12-31
 	return "the %s %s" % [p.name, DefenseData.levy_name(owner if not owner.is_empty() else p.owner)]
 
 
@@ -219,7 +226,9 @@ static func after_battle(state: GameState, p: Province, owner: String, levy_army
 		p.defense = mini(p.defense, left - p.den) if p.defense >= 0 else left - p.den
 		p.defense_wait = 0
 	var text: String
-	if left <= 0:
+	if WaxRules.is_waxen(state, owner) and den <= 0 and not in_play(state):
+		text = "%s rose to fight too (%d). %s" % [title, before, "None of them is left." if left <= 0 else "The %d still standing sank back into the wax." % left]
+	elif left <= 0:
 		text = "%s fought too (%d) and was wiped out." % [title, before]
 	elif fell <= 0:
 		text = "%s fought too (%d) and lost nobody." % [title, before]
@@ -346,6 +355,8 @@ static func forecast_line(state: GameState, p: Province, attacker: String, ghost
 		if p.den_seen == DenRules.HIDDEN:
 			return "%s defends it, unless they are out raiding this turn: you can't see how many, %d at most." % [RulerRules._cap(levy_title(state, p)), n]
 		return "%s (%s Hearthkin) defends it, unless they are out raiding this turn." % [RulerRules._cap(levy_title(state, p)), DenRules.count_text(state, p)]
+	if WaxRules.sleepers(state, p) > 0 and not in_play(state):
+		return "Deep Wake: %d of the dead rise there to fight whoever comes, and sink back when it is over." % n  # 12-31
 	return "%s (%d %s) defends it." % [RulerRules._cap(levy_title(state, p)), n, "levy" if n == 1 else "levies"]
 
 

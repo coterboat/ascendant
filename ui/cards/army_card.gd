@@ -201,6 +201,7 @@ func _build_panel(a: Army, mine: bool) -> void:
 		_add_stats(a, box)
 		_add_rest_line(a, box)  # 12-23: what it mends this turn, or why it doesn't
 		_add_flame_line(a, box)  # newcomer round 6: the flame on the card, not only in a march forecast
+		_add_load_line(a, box)  # 12-31: the dead it carries home
 		if mine:
 			_add_other_armies(a, box)  # ARM-1: Armies here, right under the portraits, so a drag never has to scroll
 	elif FogView.active(state):
@@ -297,6 +298,40 @@ func _add_flame_line(a: Army, box: Control) -> void:
 	line.add_theme_font_size_override("font_size", 15)
 	line.tooltip_text = "Flame\n\n" + "\n".join(Array(tip.split("\n")).map(func(l): return TooltipText.wrap_text(String(l))))
 	CodexLink.attach(line, TooltipText.codex_for(key), map.request_codex)
+
+
+## 12-31 (WaxRules): what the army carries, for whoever can see it.
+func _add_load_line(a: Army, box: Control) -> void:
+	var text := WaxRules.army_text(state, a) if a.owner == viewing_faction_id else ("Carries %d of the dead home. Beat it and they lie here." % a.bodies if a.bodies > 0 else "")
+	if text.is_empty():
+		return
+	var line := add_text(text, TooltipText.plain("Carrying the dead", RulesCodex.text(WaxRules.CODEX)), UiPalette.GILT, box)
+	line.name = "LoadLabel"
+	line.add_theme_font_size_override("font_size", 15)
+	CodexLink.attach(line, WaxRules.CODEX, map.request_codex)
+
+
+## 12-31 (WaxRules): the Candlewake's two orders to an army: carry the dead home (or raise them again), and raise a pillar.
+func _add_wax_actions(a: Army) -> void:
+	if orders == null or not WaxRules.is_waxen(state, viewing_faction_id):
+		return
+	var kind: String = WaxOrder.RAISE if a.hauling else WaxOrder.CARRY
+	var told := orders.wax_index(kind, a.id) >= 0
+	var carry := action_button("CarryButton", {WaxOrder.CARRY: "Carry the dead", WaxOrder.RAISE: "Raise the dead"}[kind] + (": ordered" if told else ""), "march",
+		TooltipText.plain({WaxOrder.CARRY: "Carry the dead home", WaxOrder.RAISE: "Raise the dead"}[kind], "%s%s" % ["Ordered. Press again to take it back. " if told else "",
+			WaxRules.order_text(state, WaxOrder.new(kind, a.id))]), WaxRules.CODEX)
+	carry.pressed.connect(func(): map.toggle_wax(kind, a.id))
+	actions.add_child(carry)
+	if not WaxRules.can_raise(state, a):
+		return
+	var ordered := orders.wax_index(WaxOrder.PILLAR, a.id) >= 0
+	var why := "" if ordered else orders.wax_reason(WaxOrder.PILLAR, a.id)
+	var pillar := action_button("PillarButton", "Raising a pillar" if ordered else "Raise a pillar (%d wax)" % int(WaxRules.rule(state).pillar.cost), "magic",
+		TooltipText.plain("Raise a pillar", "%s%s" % ["Ordered. Press again to take it back. " if ordered else ("" if why.is_empty() else why + " "),
+			WaxRules.order_text(state, WaxOrder.new(WaxOrder.PILLAR, a.id))]), WaxRules.CODEX)
+	pillar.disabled = not why.is_empty()
+	pillar.pressed.connect(func(): map.toggle_wax(WaxOrder.PILLAR, a.id))
+	actions.add_child(pillar)
 
 
 ## 12-23 (MendRules): on a card of ours with wounded in it, what they regain by the end of this turn with the orders as they stand, from every
@@ -499,6 +534,7 @@ func _add_actions(a: Army, box: Control) -> void:
 	cast_button = _cast_button(a)
 	if cast_button != null:
 		actions.add_child(cast_button)
+	_add_wax_actions(a)  # 12-31
 	# Cancel its order.
 	for i in list:
 		var cancel := action_button("CancelButton", "Cancel order", "dismiss", "Cancel this order. Nothing happens until the turn ends, so you can change your mind.")

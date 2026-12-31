@@ -207,7 +207,8 @@ static func earned(state: GameState, faction_id: String) -> Dictionary:
 	var land := LandWin.land(state, faction_id)
 	var need := land_needed(state)
 	var path := AscensionRules.path_complete(state, faction_id)
-	return {"earned": land >= need or path, "by": "land" if land >= need else ("path" if path else ""), "land": land, "need": need, "path": path}
+	var candle := WaxRules.earns_rite(state, faction_id)  # 12-31: the Great Candle, in a game with the wax economy
+	return {"earned": land >= need or path or candle, "by": "land" if land >= need else ("path" if path else ("candle" if candle else "")), "land": land, "need": need, "path": path}
 
 
 ## ", or finish your path: still to research are Remount Stables and The Long Dusk": what is missing, by name when it is few steps.
@@ -225,7 +226,7 @@ static func progress_text(view: GameState, fid: String) -> String:
 		return ""
 	var e := earned(view, fid)
 	if bool(e.earned):
-		return "You have earned it: you hold %d provinces." % int(e.land) if String(e.by) == "land" else "You have earned it: your path is finished."
+		return "You have earned it: you hold %d provinces." % int(e.land) if String(e.by) == "land" else ("You have earned it: the Great Candle burns like a sun." if String(e.by) == "candle" else "You have earned it: your path is finished.")
 	var left := AscensionRules.steps_left(view, fid)
 	return "You hold %d of the %d provinces it takes%s." % [int(e.land), int(e.need), "" if left.is_empty() else
 		("; or %s, the last of your path" % ", ".join(left) if left.size() <= 4 else "; or the %d steps left of your path" % left.size())]
@@ -449,7 +450,7 @@ static func step(s: GameState, callers: Array, events: Array) -> void:
 		if f.out_turn > 0 or s.rites.told.has(f.id) or not bool(e.earned):
 			continue
 		s.rites.told[f.id] = String(e.by)
-		var how := "hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if int(e.land) >= int(e.need) else "have finished their path"
+		var how := "hold %d of the %d provinces" % [int(e.land), s.provinces.size()] if int(e.land) >= int(e.need) else ("have saved wax enough for the Great Candle to burn like a sun" if String(e.by) == "candle" else "have finished their path")
 		events.append(_event(EARNED, PHASE, [], [f.id], {"by": e.by, "land": int(e.land), "need": int(e.need), "places": places_text(s), "wake": from},
 			"%s have earned the Ascension: they %s. Their ruler may begin it at %s, if they hold it%s." % [Serial.cap(EliminationRules.the_name(s, f.id)),
 				how, places_text(s), ", from turn %d on" % from if from > 0 else ""]))
@@ -714,7 +715,7 @@ static func status_line(view: GameState, viewer: String) -> Dictionary:
 		return {"text": "You have earned the Ascension", "alarm": false, "mine": true, "province": ""}
 	for f in view.factions:
 		if f.id != viewer and f.out_turn == 0 and rests_until(view, f.id) == 0 \
-				and (LandWin.land(view, f.id) >= land_needed(view) or String(view.rites.told.get(f.id, "")) == "path"):  # a path, once told, stays finished
+				and (LandWin.land(view, f.id) >= land_needed(view) or String(view.rites.told.get(f.id, "")) == "path" or WaxRules.earns_rite(view, f.id)):  # a path, once told, stays finished
 			return {"text": "%s have earned the Ascension" % TurnResolver._faction_name(view, f.id), "alarm": true, "mine": false, "province": ""}
 	return {}
 

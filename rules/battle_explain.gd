@@ -35,6 +35,8 @@ const MORALE_PART_NAMES := {
 	"spell_dawn_blessing": "Dawn Blessing (blessed armies)",
 	"spell_candlemass": "Candlemass (its blessed army)",  # CW-5
 	"Toll": "Toll (its Lamplighter, for the enemies fallen)",  # CW-2
+	"lift_wax_hounds": "The Wax Hounds' cry (it lifts the horde)",  # 12-31 (WaxRules)
+	"unlit": "No light left (the last of its elites has fallen)",
 }
 ## The RulesCodex entry behind each report factor id that isn't a trait or a mandate (the battle report
 ## viewer's FACTOR_ENTRIES; tests/test_battle_moments.gd checks the two agree).
@@ -53,6 +55,7 @@ const FACTOR_ENTRIES := {
 	"ability_dread": "ability_dread",
 	"flame": "wick",  # CW-2
 	"morale_Toll": "trait_toll",
+	"morale_unlit": "wax",  # 12-31
 }
 const RANK_WORDS := ["front rank", "second rank", "back line"]
 
@@ -597,6 +600,8 @@ static func part_name(battle_log: Dictionary, key: String) -> String:
 		return MagicRules.spell_name(key.trim_prefix(AutoBattleResolver.SPELL_PREFIX))  # M5-7: "Briar Snare"
 	if key == AutoBattleResolver.FLAME:
 		return "Wick (its army's flame)"  # CW-2: flame - 1
+	if key.begins_with(WaxRules.LIFT_PREFIX):
+		return WaxRules.lift_name(key)  # 12-31: "the Hundred-Wick's light"
 	return key
 
 
@@ -614,6 +619,8 @@ static func _part_note(battle_log: Dictionary, key: String) -> String:
 		return "path"
 	if key.begins_with(AutoBattleResolver.SPELL_PREFIX):
 		return "a spell, this round only"
+	if key.begins_with(WaxRules.LIFT_PREFIX):
+		return "for the whole horde, while one stands"
 	return "trait"
 
 

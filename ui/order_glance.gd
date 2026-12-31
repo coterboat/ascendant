@@ -70,6 +70,8 @@ static func line(c: OrdersController, index: int) -> String:
 	if o is SacrificeOrder:
 		var cost := RulerRules.sacrifice_cost(o.mandate_id)
 		return "Sacrifice for %s · %d power, keeping %d" % [label, cost, RulerRules.kept_power(c.state, c.faction_id) - cost]
+	if o is WaxOrder:  # 12-31
+		return OrderBook.short_text(c.view_state(), c.faction_id, o)
 	if o is RaidOrder:  # 12-30
 		var plan := c.raid_forecast(o.from, o.to)
 		var odds: Dictionary = plan.get("odds", {})

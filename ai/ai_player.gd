@@ -391,6 +391,7 @@ var _ritual_gold := 0  # M5-10: gold the rituals of this turn hold back from the
 var _temperament := "normal"  # #184: set_temperament(); kept for the whole game
 var _capture_score := 0.0  # 12-22: what _best_capture's last answer scored (AIWick.dead_step weighs the dead against it)
 var _leaders := AILeaders.new()  # 12-30, the led march (ai/ai_leaders.gd); nothing of it runs in a game without that rule
+var _wax := AIWax.new()  # 12-31: the wax economy (ai/ai_wax.gd); nothing runs without it
 var _wick := AIWick.new()  # CW-6: Wick and the Wake, ours and a rival's (ai/ai_wick.gd); nothing runs where no seated faction keeps a flame
 
 
@@ -457,6 +458,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	if _state.sieges:
 		_sieges.plan_builds()  # M3c: Fortify, with its gold set aside before the troops are planned
 	_magic.plan()  # M5-10: rituals from the armies that hold anyway, their gold set aside before the troops are planned (nothing without magic)
+	_ritual_gold += _wax.plan()  # 12-31: a pillar, its wax set aside as a ritual's is
 	_plan_defense()  # 12-22: levies raised on a threatened border, their gold set aside before the troops are planned (nothing without province defense)
 	if _level != "easy":
 		_recruit_plan = _plan_recruits(_armies_ending_at(_me.capital))
@@ -465,6 +467,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_guard_holds()  # IND-1: no march into a garrison the armies going there together can't beat
 	out.append_array(_checked_moves())
 	out.append_array(_magic.checked(out))  # M5-10: the casts, after the moves they were planned around and before the recruits they were priced for
+	out.append_array(_wax.orders(out))  # 12-31: before the recruits, so its wax is theirs
 	out.append_array(_defend.map(func(pid): return DefendOrder.new(String(pid))))  # 12-22: before the recruits, so their gold is theirs
 	if _state.sieges:
 		out.append_array(_sieges.siege_orders(out))
@@ -496,6 +499,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_fog.end()
 	_magic.end()
 	_wick.end()
+	_wax.end()
 	_leaders.end()
 	_race.end()
 	_rite.end()
@@ -679,6 +683,7 @@ func _begin(state: GameState, faction_id: String, rng: SeededRNG, difficulty: St
 	_fog.attach(self)  # M5-4: fog of war (ai/ai_fog.gd) for this plan; _collect_armies finds the top of the view
 	_magic.attach(self)  # M5-10: magic (ai/ai_magic.gd) for this plan; it reads what last turn's Far Sight came to
 	_leaders.attach(self)  # 12-30: before _collect_armies
+	_wax.attach(self)  # 12-31
 	_wick.attach(self)  # CW-6: Wick (ai/ai_wick.gd) for this plan; _collect_armies reads the flames and the harbours
 	_nbrs = {}
 	for p in state.provinces:
@@ -1299,7 +1304,7 @@ func _attack_armies() -> void:
 		var ratio := _ratio(att, held, 1.0, _ground_bonus(p.id))
 		var worth := _power_units(_units(held), _units(att)) * _rate_from_ratio(ratio) * (1.5 if near_home.has(p.id) else 1.0)
 		if _wick.against:
-			worth *= _wick.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight
+			worth *= _wick.target_weight(held) * _wax.target_weight(held)  # CW-6 (§8.8): a guttering or cold Candlewake army is the better fight; 12-31: or one that carries the dead
 		cands.append({"pid": p.id, "urgent": urgent, "worth": worth})
 	cands.sort_custom(func(x, y):
 		if x.urgent != y.urgent:
@@ -1447,6 +1452,10 @@ func _field_move(g: Dictionary, is_main: bool, objective: String, main_dest: Str
 		var press := _wick.press_step(g, _objective_for(here), is_main)  # cwhost: pressing the win, the march on the rival capital
 		if not press.is_empty():
 			return press
+	if _wax.on:
+		var wax := _wax.step(g, is_main)  # 12-31: a pillar rising, or a load to take home
+		if not wax.is_empty():
+			return wax
 	# A clearly stronger enemy next door: pull back.
 	var danger := _foes_next_to(here)
 	if not danger.is_empty() and _ratio(armies, danger, _ground_bonus(here), 1.0) < RETREAT_RATIO:
@@ -1616,6 +1625,7 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
 		if _wick.on:
+			score += _wax.capture_bonus(p)
 			score += _wick.capture_bonus(p)  # CW-6 (§8.1, §8.6): a fight feeds the flame; our cold wake relights at once
 		score *= hold_rate  # IND-1: a garrison's fight discounts the prize
 		if score > best_score:
@@ -2162,7 +2172,7 @@ func _plan_recruits(base: Array) -> Array:
 				continue  # 12-22: under a harvest design some units only rise
 			roster.append(ut)
 	var cmd: UnitType = _me.commander_type if _me.commander_type != null and _me.commander_type.cost > 0 else null
-	var gold := _me.gold - _gold_reserved - _ritual_gold - _wick.dead_gold()  # 12-22: and what the dead will cost; M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
+	var gold := _me.gold - _gold_reserved - _ritual_gold - _wick.dead_gold() - _wax.saving()  # 12-22: and what the dead will cost; M3c: less what Fortify and engines take (0 without sieges); M5-10: and the rituals (0 without magic)
 	var out := []
 	if _level == "easy":
 		# Cruder: random affordable picks until the gold runs out.
@@ -2362,6 +2372,8 @@ func _recruit_value(units: Array, foe_units: Array) -> float:
 	if units.is_empty():
 		return 0.0
 	var foes: Array = foe_units if not foe_units.is_empty() else _roster_units()
+	if _wax.on:
+		return _wax.recruit_factor(units) * _value_of(_side_summary(units, _ctx), _foe_summary(foes, "ctx", _ctx))  # 12-31: and what it lifts
 	var share := float(_ctx.get("forest_share", 0.0))
 	if share <= 0.0 or share >= 1.0 or not (_foe_side(foes).rooted or units.any(func(u): return u.type.trait_id == AutoBattleResolver.ROOTED)):
 		return _value_of(_side_summary(units, _ctx), _foe_summary(foes, "ctx", _ctx))
@@ -3913,10 +3925,12 @@ func _power_units(units: Array, foe_units: Array) -> float:
 	var led := false
 	var inspire := false
 	var ruler := false
+	var up := _wax.lift(units)  # 12-31: zeros but for a horde with its elites
 	for u in units:
 		var st := _eff(u)
-		hp += u.current_hp
-		dmg += _pressure(int(st.attack) + _wounded_attack(u) + _wick.attack_part(u), foe_def, base_hit)  # CW-6: a known flame's flame - 1
+		var raised: bool = (up.attack != 0 or up.defense != 0) and _wax.is_horde(u)
+		hp += u.current_hp * (1.0 + 0.08 * int(up.defense) if raised else 1.0)
+		dmg += _pressure(int(st.attack) + (int(up.attack) if raised else 0) + _wounded_attack(u) + _wick.attack_part(u), foe_def, base_hit)  # CW-6: a known flame's flame - 1
 		if u.type.is_ruler:
 			ruler = true
 			best = maxi(best, int(st.morale))
@@ -3936,6 +3950,7 @@ func _power_units(units: Array, foe_units: Array) -> float:
 		m += AutoBattleResolver.INSPIRE_MORALE
 	if ruler:
 		m += RulerData.RULER_MORALE
+	m += int(up.morale)
 	if OfficerRules.in_play(_state):  # 12-22: the command rule, roughly
 		var can := (OfficerData.COMMAND_OTHER if led else 0) + (OfficerData.COMMAND_RULER if ruler else 0)
 		m += OfficerRules.overstretch_of(int(regulars), can if can > 0 else OfficerData.COMMAND_NONE)

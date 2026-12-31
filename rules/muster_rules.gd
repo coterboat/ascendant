@@ -151,6 +151,7 @@ static func apply(state: GameState, faction_id: String, order: MusterOrder) -> D
 				info["flame"] = {"from": to.flame, "to": from.flame}
 				to.flame = from.flame
 			if from.units.is_empty() and from.commander == null and from.ruler == null:
+				to.bodies += from.bodies  # 12-31: the dead it was carrying go with whoever took its place
 				state.armies.erase(from)
 				info["disbanded"].append(from.id)
 				MagicRules.forget_army(state, from.id)

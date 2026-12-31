@@ -117,6 +117,15 @@ const AUDIENCE := {
 	# 12-22 (DeadRules): the dead on the land are public (the map shows them); the news of a new field is the Candlewake's, a burial everyone's
 	"dead_lie": {"whole": "actor", "others": "none"},
 	"dead_buried": {"whole": "actor", "others": "rebuilt"},
+	# 12-31 (WaxRules): what the Candlewake carry and melt is theirs alone; pillars, snuffers and how bright the Candle burns are everyone's news
+	"wax_loaded": {"whole": "actor", "others": "none"},
+	"wax_melted": {"whole": "actor", "others": "none"},
+	"pillar_began": {"whole": "all", "others": "none"},
+	"pillar_stands": {"whole": "all", "others": "none"},
+	"pillar_broken": {"whole": "all", "others": "none"},
+	"wake_snuffed": {"whole": "all", "others": "none"},
+	"candle_stage": {"whole": "all", "others": "none"},
+	"candle_out": {"whole": "all", "others": "none"},
 	# a faction going out of a three-seat game is told to everyone (EliminationRules): its capital, its captor, how much left
 	"faction_out": {"whole": "all", "others": "none"},
 	# the land win (LandWin): who owns a province is public, so its count is told to everyone

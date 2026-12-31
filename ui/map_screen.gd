@@ -1407,6 +1407,23 @@ func toggle_raid(from: String, to: String) -> String:
 	return reason
 
 
+## 12-31 (the wax economy): gives the order, or takes it back when it is given already. "" or the reason.
+func toggle_wax(action: String, army_id: String, province_id: String = "") -> String:
+	var at := orders.wax_index(action, army_id, province_id)
+	if at >= 0:
+		cancel_order(at)
+		return ""
+	var before := _orders_about()
+	var reason := orders.queue_wax(action, army_id, province_id)
+	var army := orders.view_state().find_army(army_id)
+	var place: String = province_id if not province_id.is_empty() else (army.location if army != null else "")
+	status_text = "Ordered: %s." % OrderBook.short_text(orders.view_state(), viewing_faction_id, WaxOrder.new(action, army_id, province_id)) if reason.is_empty() else reason
+	_status_about(before, [] if place.is_empty() else [about_province(place)])
+	_order_sound(reason, "")
+	_orders_changed()
+	return reason
+
+
 func queue_defend(province_id: String) -> String:
 	var before := _orders_about()
 	var reason := orders.queue_defend(province_id)

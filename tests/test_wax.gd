@@ -1,0 +1,333 @@
+extends "res://tests/test_case.gd"
+## 12-31 (docs/design-notes/candlewake-economy-1230.md): the wax economy (WaxData, WaxRules, WaxOrder), a harvest design off unless picked. The
+## Candlewake live by wax: half pay from the land, the rest the dead they carry home; pillars, snuffers, the Great Candle, the sleepers of Deep Wake
+## and the elites that lift the horde. Without it nothing is saved and nothing changes.
+
+const CROWN := "kingdom"
+const CLANS := "beasts"
+const WAKE := "candlewake"
+const WAX := "procession_wax"
+
+
+func _game(harvest: String = WAX, flags: Dictionary = {"rulers": true, "magic": true}) -> GameState:
+	var errors := []
+	var f := flags.duplicate()
+	f["harvest"] = harvest
+	var s := GameState.create(23, [CROWN, WAKE], f, {WAKE: "ninth_chandlers_vigil"}, errors)
+	assert_eq(errors, [], "the game builds")
+	return s
+
+
+func _row() -> Dictionary:
+	return WaxData.row("wax")
+
+
+func _army(s: GameState, owner: String, at: String, types: Array) -> Army:
+	var f := s.find_faction(owner)
+	var a := Army.new()
+	a.id = s.new_army_id(owner)
+	a.owner = owner
+	a.location = at
+	for type_id in types:
+		var ut := TurnResolver.recruitable_type(f, String(type_id))
+		if ut.is_commander:
+			a.commander = Unit.new(ut, owner)
+		else:
+			a.units.append(Unit.new(ut, owner))
+	if WickRules.carries_flame(a):
+		a.flame = 2
+	s.armies.append(a)
+	return a
+
+
+func _turn(s: GameState, orders: Dictionary = {}) -> Dictionary:
+	var r := TurnResolver.resolve(s, orders, 5, StubBattleResolver.new())
+	assert_true(r.new_state != null, "the turn resolves: %s" % [r.get("errors", [])])
+	var errors := []
+	assert_true(r.new_state.validate(errors), "the state after the turn validates: %s" % [errors])
+	return r
+
+
+func _of(r: Dictionary, type: String) -> Array:
+	return r.events.filter(func(e): return String(e.type) == type)
+
+
+## A neutral open field next to nobody's capital.
+func _field(s: GameState) -> String:
+	for p in s.provinces:
+		if p.owner.is_empty() and not p.has_fort and not p.neighbors.any(func(n): return s.find_province(n).is_capital):
+			return p.id
+	return ""
+
+
+func _pile(s: GameState, pid: String, n: int) -> void:
+	s.dead[pid] = {"count": n, "until": MarkRules.end_clock(s) + 4}
+
+
+func _own(s: GameState, pid: String, fid: String, wake_turns: int = -1) -> Province:
+	var p := s.find_province(pid)
+	p.owner = fid
+	s.armies = s.armies.filter(func(a): return a.location != pid or a.owner == fid)
+	if wake_turns >= 0:
+		s.marks[pid] = {"mark": {"faction": fid, "since_turn": MarkRules.end_clock(s) - wake_turns}}
+	return p
+
+
+func _caster_army(s: GameState) -> Army:
+	for a in s.armies:
+		if a.owner == WAKE and WaxRules.can_raise(s, a):
+			return a
+	return null
+
+
+func test_without_the_design_nothing_changes_and_nothing_is_saved() -> void:
+	for design in ["", "procession"]:
+		var s := _game(design)
+		assert_false(WaxRules.on(s))
+		var text := JSON.stringify(_turn(s).new_state.to_dict())
+		for key in ["\"candle\"", "\"bodies\"", "\"hauling\"", "\"pillar\""]:
+			assert_false(text.contains(key), "%s is not saved under '%s'" % [key, design])
+		assert_eq(WaxRules.income_parts(s, s.provinces[0], 10), [])
+		assert_eq(String(WaxRules.check(s, WAKE, WaxOrder.new(WaxOrder.CARRY, "x")).code), "no_wax")
+
+
+func test_the_roster_is_this_rules_and_the_horde_is_trash() -> void:
+	var s := _game()
+	var f := s.find_faction(WAKE)
+	for id in _row().units:
+		var ut := TurnResolver.recruitable_type(f, id)
+		for stat in _row().units[id]:
+			assert_eq(int(ut.get(stat)), int(_row().units[id][stat]), "%s %s" % [id, stat])
+	for a in s.armies:
+		for u in a.units:
+			if u.owner == WAKE:
+				assert_true(u.current_hp <= RulerRules.unit_max_hp(s, u))
+	assert_eq(String(TurnResolver.check_recruit(s, WAKE, RecruitOrder.new("wickwardens"), 500).get("reason", "")).is_empty(), false, "the horde is never bought")
+
+
+func test_land_pays_half_and_the_capital_in_full() -> void:
+	var s := _game()
+	var plain := _game("procession")
+	var home := s.find_faction(WAKE).capital
+	assert_eq(int(Breakdown.province_income(s, home).total), int(Breakdown.province_income(plain, home).total) - MarkRules.stage_gold(plain, WAKE, MarkRules.stage_now(plain, home)),
+		"the capital pays in full, and the Wake there costs nothing")
+	var pid := _field(s)
+	for g in [s, plain]:
+		_own(g, pid, WAKE)
+	var whole := int(Breakdown.province_income(plain, pid).total)
+	assert_eq(int(Breakdown.province_income(s, pid).total), ceili(whole * int(_row().land) / 100.0))
+	_own(s, pid, CROWN)
+	_own(plain, pid, CROWN)
+	assert_eq(int(Breakdown.province_income(s, pid).total), int(Breakdown.province_income(plain, pid).total), "nobody else is touched")
+
+
+func test_an_army_told_to_carry_loads_and_melts_them_down_at_home() -> void:
+	var s := _game()
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, ["wickwardens", "wickwardens", "gleaners"])
+	_pile(s, pid, 10)
+	var r := _turn(s, {WAKE: [WaxOrder.new(WaxOrder.CARRY, a.id)]})
+	var b: Army = r.new_state.find_army(a.id)
+	assert_true(b.hauling)
+	assert_eq(b.bodies, 3 * int(_row().load), "so many for each fighter")
+	assert_eq(DeadRules.count_at(r.new_state, pid), 10 - b.bodies)
+	assert_true(_of(r, "harvest").is_empty(), "it raises none")
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(r.new_state.to_dict())))
+	assert_eq(back.find_army(a.id).bodies, b.bodies)
+	assert_true(back.find_army(a.id).hauling)
+	var s2: GameState = r.new_state
+	var carried := b.bodies
+	b.location = s2.find_faction(WAKE).capital
+	var r2 := _turn(s2)
+	assert_eq(int(_of(r2, "wax_melted")[0].numbers.wax), carried * int(_row().body))
+	assert_eq(r2.new_state.find_army(a.id).bodies, 0)
+	var r3 := _turn(r2.new_state, {WAKE: [WaxOrder.new(WaxOrder.RAISE, a.id)]})
+	assert_false(r3.new_state.find_army(a.id).hauling, "and it can be told to raise again")
+
+
+func test_a_beaten_army_drops_its_load() -> void:
+	var s := _game()
+	var a := _army(s, WAKE, _field(s), ["wickwardens"])
+	a.bodies = 2
+	assert_eq(WaxRules.dropped(s, {WAKE: [a]}, [a.id]), 2)
+	assert_eq(WaxRules.dropped(s, {WAKE: [a]}, []), 0)
+	var pid := a.location
+	_army(s, CROWN, pid, ["knights", "knights", "knights", "knights"])
+	var r := _turn(s)
+	assert_true(r.new_state.find_army(a.id) == null, "beaten")
+	assert_true(int(_of(r, "dead_lie")[0].numbers.total) >= 2, "its load lies there: %s" % [_of(r, "dead_lie")])
+
+
+func test_a_pillar_takes_wax_and_a_caster_who_stays() -> void:
+	var s := _game()
+	var a := _caster_army(s)
+	assert_true(a != null, "they begin with a caster")
+	var pid := _field(s)
+	_own(s, pid, WAKE, 0)
+	a.location = pid
+	var f := s.find_faction(WAKE)
+	f.gold = int(_row().pillar.cost) - 1
+	assert_eq(String(WaxRules.check(s, WAKE, WaxOrder.new(WaxOrder.PILLAR, a.id)).code), "not_enough_gold")
+	f.gold = 100
+	var order := WaxOrder.new(WaxOrder.PILLAR, a.id)
+	assert_eq(WaxRules.check(s, WAKE, order), {})
+	assert_true(MagicRules.pinned_armies(s, WAKE, [order]).has(a.id), "the caster stays")
+	var r := _turn(s, {WAKE: [order]})
+	assert_eq(int(r.new_state.find_province(pid).pillar.left), int(_row().pillar.turns) - 1)
+	assert_false(WaxRules.melts_at(r.new_state, WAKE, pid))
+	var before := int(r.new_state.marks[pid].mark.since_turn)
+	var r2 := _turn(r.new_state)
+	assert_eq(_of(r2, "pillar_stands").size(), 1)
+	assert_true(WaxRules.standing(r2.new_state.find_province(pid)) and WaxRules.melts_at(r2.new_state, WAKE, pid))
+	assert_eq(int(r2.new_state.marks[pid].mark.since_turn), before - int(_row().pillar.deepens), "the Wake runs deeper")
+	var n: String = s.find_province(pid).neighbors[0]
+	assert_true(WaxRules.head_start(r2.new_state, WAKE, n) >= 1, "land taken beside it starts on the Wake-Line")
+	assert_eq(String(WaxRules.pillar_site_refusal(_owned_copy(r2.new_state, n), WAKE, n).code), "too_close")
+
+
+func _owned_copy(s: GameState, pid: String) -> GameState:
+	var c := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	c.find_province(pid).owner = WAKE
+	return c
+
+
+func test_a_pillar_sinks_when_the_caster_leaves_and_is_sold_when_the_land_is_taken() -> void:
+	var s := _game()
+	var a := _caster_army(s)
+	var pid := _field(s)
+	_own(s, pid, WAKE, 0)
+	a.location = pid
+	s.find_faction(WAKE).gold = 100
+	var s2: GameState = _turn(s, {WAKE: [WaxOrder.new(WaxOrder.PILLAR, a.id)]}).new_state
+	s2.find_army(a.id).location = s2.find_faction(WAKE).capital
+	var r := _turn(s2)
+	assert_eq(String(_of(r, "pillar_broken")[0].numbers.why), "left")
+	assert_eq(r.new_state.find_province(pid).pillar, {})
+	var s3 := _game()
+	_own(s3, pid, WAKE, 9).pillar = {"by": WAKE, "left": 0}
+	_army(s3, CROWN, pid, ["spearmen", "spearmen"])
+	var r3 := _turn(s3)
+	assert_eq(r3.new_state.find_province(pid).owner, CROWN, "taken")
+	assert_eq(int(_of(r3, "pillar_broken")[0].numbers.loot), int(_row().pillar.loot))
+
+
+func test_a_rival_snuffs_the_wake_beside_its_land() -> void:
+	var s := _game()
+	var pid := _field(s)
+	_own(s, pid, WAKE, 9)
+	var near: String = s.find_province(pid).neighbors[0]
+	var order := WaxOrder.new(WaxOrder.SNUFF, "", pid)
+	s.find_faction(CROWN).gold = 100
+	assert_eq(String(WaxRules.check(s, CROWN, order).code), "not_beside")
+	_own(s, near, CROWN)
+	assert_eq(WaxRules.check(s, CROWN, order), {})
+	assert_eq(String(WaxRules.check(s, CROWN, WaxOrder.new(WaxOrder.SNUFF, "", pid), [order]).code), "one_a_turn")
+	var since := int(s.marks[pid].mark.since_turn)
+	var r := _turn(s, {CROWN: [order]})
+	assert_eq(int(r.new_state.marks[pid].mark.since_turn), since + int(_row().snuff.back))
+	assert_eq(_of(r, "wake_snuffed").size(), 1)
+
+
+func test_the_candle_is_what_is_left_unspent_and_goes_out_with_the_capital() -> void:
+	var s := _game()
+	for i in 4:
+		var want := 0 if i == 0 else int(_row().candle[i - 1])
+		assert_eq(WaxRules.stage_of(s, want), i)
+	s.find_faction(WAKE).gold = int(_row().candle[2])
+	var r := _turn(s)
+	assert_eq(r.new_state.candle, 3)
+	assert_eq(_of(r, "candle_stage").size(), 1)
+	assert_true(WaxRules.earns_rite(r.new_state, WAKE))
+	var lit: GameState = r.new_state
+	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(lit.to_dict()))).candle, 3)
+	var home := lit.find_faction(WAKE).capital
+	var after := GameState.from_dict(JSON.parse_string(JSON.stringify(lit.to_dict())))
+	after.find_province(home).owner = CROWN
+	var events := []
+	WaxRules.wake_step(after, events, lit, {})
+	assert_eq(after.find_faction(WAKE).gold, 0)
+	WaxRules.candle_step(after, events)
+	assert_eq(after.candle, 0)
+
+
+func test_the_dead_of_deep_wake_rise_and_sink_back() -> void:
+	var s := _game()
+	var pid := _field(s)
+	var p := _own(s, pid, WAKE, 9)
+	assert_eq(WaxRules.sleepers(s, p), int(_row().risen))
+	s.candle = 2
+	assert_eq(WaxRules.sleepers(s, p), int(_row().risen) + 1)
+	s.candle = 0
+	_army(s, CROWN, pid, ["spearmen"])
+	var r := _turn(s)
+	assert_eq(_of(r, "battle").size() + _of(r, "border_battle").size(), 1, "the sleepers fight")
+	assert_true(r.new_state.armies.all(func(a): return a.owner != WAKE or a.location != pid), "and nothing of them stays on the map")
+
+
+func _fight(s: GameState, wake: Array, crown: Array, seed_: int) -> Dictionary:
+	var pid := _field(s)
+	var a := _army(s, WAKE, pid, wake)
+	var b := _army(s, CROWN, pid, crown)
+	return AutoBattleResolver.resolve([a], [b], s.find_province(pid), SeededRNG.new(seed_), s)
+
+
+func test_the_elites_lift_the_horde_and_it_breaks_without_them() -> void:
+	var horde := []
+	for i in 8:
+		horde.append("wickwardens")
+	var s := _game()
+	var side := {"faction": WAKE, "fighters": []}
+	for id in ["hundred_wick", "guttering_bear", "wickwardens"]:
+		var ut := TurnResolver.recruitable_type(s.find_faction(WAKE), id)
+		side.fighters.append({"type": ut, "alive": true, "cmd": false})
+	AutoBattleResolver._set_lift(side, s)
+	assert_eq(side.lift, {"attack": {"lift_hundred_wick": 3}, "defense": {"lift_guttering_bear": 3}, "morale": {}})
+	assert_true(side.fighters[2].horde and not side.fighters[0].get("horde", false), "only the horde is lifted")
+	side.fighters[0].alive = false
+	AutoBattleResolver._lift(side)
+	assert_eq(side.lift.attack, {}, "a fallen elite lifts nobody")
+	side.fighters[1].alive = false
+	AutoBattleResolver._lift(side)
+	assert_eq(side.lift.morale, {"unlit": -int(_row().unlit)}, "and when the last is gone the horde loses heart")
+	var foes := ["spearmen", "spearmen", "spearmen", "spearmen", "spearmen", "spearmen"]
+	var alone := 0
+	var led := 0
+	for i in 12:
+		if String(_fight(_game(), horde, foes, 100 + i).report.winner) == WAKE:
+			alone += 1
+		if String(_fight(_game(), horde + ["hundred_wick", "guttering_bear"], foes, 100 + i).report.winner) == WAKE:
+			led += 1
+	assert_true(led >= alone + 4, "worthless alone, terrifying led: %d and %d of 12" % [alone, led])
+
+
+func test_fog_hides_the_wax_and_shows_the_candle_and_the_pillars() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "fog": true})
+	var pid := _field(s)
+	_own(s, pid, WAKE, 9).pillar = {"by": WAKE, "left": 0}
+	var a := _army(s, WAKE, pid, ["wickwardens"])
+	a.bodies = 2
+	a.hauling = true
+	s.candle = 2
+	s.find_faction(WAKE).gold = 160
+	var view := FogRules.view_state(s, CROWN)
+	assert_eq(view.candle, 2)
+	assert_true(WaxRules.standing(view.find_province(pid)))
+	assert_true(view.find_faction(WAKE).gold != 160, "how much wax is theirs alone")
+	assert_false(view.armies.any(func(b): return b.owner == WAKE and b.hauling))
+
+
+func test_orders_are_saved_and_read_back_and_every_word_is_there() -> void:
+	var s := _game()
+	var a := _caster_army(s)
+	for o in [WaxOrder.new(WaxOrder.CARRY, a.id), WaxOrder.new(WaxOrder.PILLAR, a.id), WaxOrder.new(WaxOrder.SNUFF, "", s.find_faction(WAKE).capital)]:
+		var back = OrderBook.order_from_dict(JSON.parse_string(JSON.stringify(o.to_dict())))
+		assert_eq(back.to_dict(), o.to_dict())
+		assert_true(WaxRules.order_text(s, o).length() > 40 and not OrderBook.short_text(s, WAKE, o).is_empty())
+	var page := WaxRules.codex_text(WAX)
+	assert_true(page.contains("Hundred-Wick +3 attack") and not page.contains("%"+"d"), page)
+	assert_eq(WaxRules.codex_text("procession"), "")
+	RulesCodex.shown_harvest = "procession"
+	assert_false(RulesCodex.shown_for(WaxRules.CODEX, [WAKE]))
+	RulesCodex.shown_harvest = WAX
+	assert_true(RulesCodex.shown_for(WaxRules.CODEX, [WAKE]))
+	RulesCodex.shown_harvest = ""
