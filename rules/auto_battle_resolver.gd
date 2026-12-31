@@ -823,7 +823,7 @@ static func _set_lift(side: Dictionary, state) -> void:
 		if f.cmd or f.get("ruler", false):
 			continue
 		if WaxRules.is_horde(state, f.type.id):
-			f["horde"] = true
+			f["horde"] = int(WaxRules.rule(state).command)
 			horde = true
 		elif not WaxRules.lift_of(state, f.type.id).is_empty():
 			kinds[f.type.id] = WaxRules.lift_of(state, f.type.id)
@@ -844,7 +844,7 @@ static func _lift(side: Dictionary) -> void:
 	for f in side.fighters:
 		if f.alive:
 			stand[f.type.id] = true
-			horde = horde or f.get("horde", false)
+			horde = horde or int(f.get("horde", 0)) > 0
 	var lit := false
 	for id in side.lift_kinds:
 		if stand.has(id):
@@ -1407,7 +1407,7 @@ static func _attack(f: Dictionary, side: Dictionary, env: Dictionary) -> Diction
 				parts[PACK_LEADER] = PACK_LEADER_ATTACK
 	if f.has("flame") and int(f.flame) != 1:
 		parts[FLAME] = int(f.flame) - 1  # CW-2 (§2.1): a regular fights at its army's flame - 1
-	if f.get("horde", false):
+	if int(f.get("horde", 0)) > 0:
 		for k in side.lift.attack:
 			parts[k] = int(side.lift.attack[k])  # 12-31 (WaxRules)
 	for m in f.get("mods", {}).get("attack", []):
@@ -1445,7 +1445,7 @@ static func _defense(t: Dictionary, tside: Dictionary, _attacker: Dictionary, en
 				break
 	if t.trait == ROOTED and env.get("kind", "province") == "province" and env.terrain == "forest":
 		parts[ROOTED] = ROOTED_DEFENSE  # M4-3: whoever holds the forest, never on a border
-	if t.get("horde", false):
+	if int(t.get("horde", 0)) > 0:
 		for k in tside.lift.defense:
 			parts[k] = int(tside.lift.defense[k])  # 12-31 (WaxRules)
 	for m in t.get("mods", {}).get("defense", []):

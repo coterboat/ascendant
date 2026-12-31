@@ -282,7 +282,7 @@ func test_the_elites_lift_the_horde_and_it_breaks_without_them() -> void:
 		side.fighters.append({"type": ut, "alive": true, "cmd": false})
 	AutoBattleResolver._set_lift(side, s)
 	assert_eq(side.lift, {"attack": {"lift_hundred_wick": 3}, "defense": {"lift_guttering_bear": 3}, "morale": {}})
-	assert_true(side.fighters[2].horde and not side.fighters[0].get("horde", false), "only the horde is lifted")
+	assert_true(int(side.fighters[2].horde) == int(_row().command) and not side.fighters[0].has("horde"), "only the horde is lifted")
 	side.fighters[0].alive = false
 	AutoBattleResolver._lift(side)
 	assert_eq(side.lift.attack, {}, "a fallen elite lifts nobody")

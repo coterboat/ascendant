@@ -3953,7 +3953,7 @@ func _power_units(units: Array, foe_units: Array) -> float:
 	m += int(up.morale)
 	if OfficerRules.in_play(_state):  # 12-22: the command rule, roughly
 		var can := (OfficerData.COMMAND_OTHER if led else 0) + (OfficerData.COMMAND_RULER if ruler else 0)
-		m += OfficerRules.overstretch_of(int(regulars), can if can > 0 else OfficerData.COMMAND_NONE)
+		m += OfficerRules.overstretch_of(int(regulars) if not _wax.on else WaxRules.command_units(_state, units.filter(_wax.is_horde).size(), int(regulars) - units.filter(_wax.is_horde).size()), can if can > 0 else OfficerData.COMMAND_NONE)
 	m -= mini(AutoBattleResolver.FURY_MAX, AutoBattleResolver.FURY_MORALE * foe_bears) + foe_dread
 	var hold := clampf(AutoBattleResolver.BREAK_BASE_PCT + AutoBattleResolver.MORALE_PCT_PER_POINT * m,
 		AutoBattleResolver.MIN_BREAK_PCT, AutoBattleResolver.MAX_BREAK_PCT) / 100.0

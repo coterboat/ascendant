@@ -357,7 +357,7 @@ func _add_wax_row(p: Province) -> void:
 		var line := add_text(candle, TooltipText.plain("The Great Candle", WaxRules.candle_tip(state)), UiPalette.GILT)
 		line.name = "CandleLabel"
 		link_key(line, WaxRules.CODEX)
-	var pillar := WaxRules.pillar_text(state, p)
+	var pillar := WaxRules.pillar_text(state, p, viewing_faction_id)
 	if not pillar.is_empty():
 		var line := add_text(pillar, TooltipText.plain("A pillar of wax", RulesCodex.text(WaxRules.CODEX)), UiPalette.GILT)
 		line.name = "PillarLabel"

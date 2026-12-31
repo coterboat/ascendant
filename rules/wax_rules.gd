@@ -31,6 +31,7 @@ const INCOME_KEY := "wax_land"
 const PINNED := "pillar"  # what MagicRules.pinned_armies says such an army is casting
 const LIFT_PREFIX := "lift_"  # a battle part's key: "lift_hundred_wick"
 const UNLIT := "unlit"
+const ONLY_WAX := "The Candlewake pay for everything in wax, and only wax."
 const STAGE_NAMES := ["unlit", "burning low", "burning bright", "burning like a sun"]
 
 
@@ -447,6 +448,11 @@ static func lift_name(key: String) -> String:
 		"amber_saints": "Amber Saints'", "pyre_walkers": "Pyre-Walkers'"}.get(key.trim_prefix(LIFT_PREFIX), "elites'")
 
 
+## What `horde` of the horde and `others` count for against a leader's command.
+static func command_units(state, horde: int, others: int) -> int:
+	return others + (ceili(float(horde) / maxi(1, int(rule(state).get("command", 1)))) if state is GameState and horde > 0 else horde)
+
+
 static func is_horde(state, type_id: String) -> bool:
 	return state is GameState and Array(rule(state).get("horde", [])).has(type_id)
 
@@ -523,10 +529,12 @@ static func army_text(state: GameState, army: Army) -> String:
 
 
 ## The province card's line on a pillar in `p`, "" where there is none.
-static func pillar_text(state: GameState, p: Province) -> String:
+static func pillar_text(state: GameState, p: Province, viewer: String = "") -> String:
 	if not on(state) or p == null or p.pillar.is_empty():
 		return ""
 	if standing(p):
+		if viewer == p.owner:
+			return "Your pillar stands here: the dead are melted down in its fires, and land you take next to it starts on the Wake-Line."
 		return "A pillar of wax stands here. Whoever takes this land breaks it, and sells its wax for %d gold." % int(rule(state).pillar.loot)
 	return "A pillar of wax is rising here: %s more. It sinks back if its caster is driven off or the land is taken." % MarkRules._turns(int(p.pillar.left))
 
@@ -557,9 +565,9 @@ static func codex_text(rule_id: String) -> String:
 	var r := WaxData.row(String(DeadData.row(rule_id).get("wax", "")))
 	if r.is_empty():
 		return ""
-	return "The Candlewake pay for everything in wax, and only wax.\n" \
+	return ONLY_WAX + "\n" \
 		+ "Income: their capital pays in full, other land %d%%. The rest is the dead. Tell an army to carry, and where it ends a turn among the unburied with no battle it takes up %d for each fighter instead of raising them. At the capital or a pillar each is melted down for %d wax. A beaten army drops its load where it fell.\n" % [int(r.land), int(r.load), int(r.body)] \
-		+ "The horde: Wickwardens and Gleaners rise free and are weak. The elites cost wax, and while one of a kind stands, the whole horde beside it is lifted: %s. Two of a kind lift no more than one; different kinds add up. When the last of them falls, the horde loses %d morale.\n" % [_lift_list(r), int(r.unlit)] \
+		+ "The horde: Wickwardens and Gleaners rise free and are weak. The elites cost wax, and while one of a kind stands, the whole horde beside it is lifted: %s. Two of a kind lift no more than one; different kinds add up. When the last of them falls, the horde loses %d morale. %d of the horde count as one unit against what a leader commands.\n" % [_lift_list(r), int(r.unlit), int(r.command)] \
 		+ "The Great Candle is the wax they leave unspent at a turn's end, and everyone sees how bright it burns. From %d, land they take starts its Wake a turn deeper. From %d, one more of the dead rises in Deep Wake. From %d, land they take starts on the Wake-Line, and in a game with the Ascension their ruler has earned it.\n" % [int(r.candle[0]), int(r.candle[1]), int(r.candle[2])] \
 		+ "Pillars: %d wax, and a caster who stays %s in land of theirs. The Wake is then %s deeper there and in their land beside it, and the dead can be melted down there. Everyone is told when one is begun. Pillars never stand side by side.\n" % [int(r.pillar.cost), MarkRules._turns(int(r.pillar.turns)), MarkRules._turns(int(r.pillar.deepens))] \
 		+ "Deep Wake: %d of the dead rise there against whoever invades it, and sink back into the wax after.\n" % int(r.risen) \

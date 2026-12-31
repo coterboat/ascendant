@@ -1,10 +1,34 @@
 # The Candlewake's economy: a design note for later
 
-30 December 2026. **Nothing here is built.** Alex talked it through on a call and asked for it to be kept. The Clans' and the Crown's
+**Built on 31 December, off unless picked:** New game, Harvest: "the Procession, for wax" (`data/wax.gd`, `rules/wax_rules.gd`, `ai/ai_wax.gd`). "What is
+built" below says how it plays; the rest is how it was talked through.
+
+30 December 2026. Alex talked it through on a call and asked for it to be kept. The Clans' and the Crown's
 economies (raid; hold land and grow slowly) are a separate trial, `rules/livelihood_rules.gd`.
 
 [Alex] = said by Alex (heard by a speech recognizer, so check the wording with Alex before building on it). [repo] = in the game today.
 [idea] = Claude's, open to change.
+
+## What is built (31 December), and whose word it is
+
+| the rule | from |
+|---|---|
+| Wax is their only money, for everything | Alex, typed: "Wax should pay for literally everything... why would the dead care about gold?" |
+| The horde (Wickwardens, Gleaners) rises free and is weak; elites cost wax and lift the whole horde while one of a kind stands | Alex, typed: "really trash, but they should be free"; elites "should buff the hordes" into "a pretty terrifying force" |
+| When the last elite falls, the horde loses 5 morale and its lifts | Alex, typed: "their morale should go down pretty hard, their fighting capabilities" |
+| Nothing aims at the elites by itself | Alex, typed: "if you raise powerful elites that just get sniped every time automatically, that sucks" |
+| A body carried home is wax; one raised on the spot is a soldier | Alex, typed: "More wax for the candle, obviously" |
+| Wax is hoarded too: the Great Candle at 75, 150 and 300 | Alex, typed: "tension between hoarding versus spending"; the stages are Claude's |
+| A pillar costs wax and a caster who stays put 2 turns | Alex, typed: "a caster to stay put for 2 turns to really sell it... a risk reward type thing" |
+| The dead who rise in Deep Wake sink back after the fight | Alex, typed: "the dead will sink back into the wax" |
+| Strong late, never an automatic win | Alex, typed: "a wrecking ball once they get in. But they also shouldn't be invincible" |
+| An army carries 2 for each fighter and drops them if it is beaten (ASC-WAX-1) | **Claude's pick, waiting for Alex** |
+| The top of the Candle is another way to earn the Ascension (ASC-WAX-6) | **Claude's pick, waiting for Alex** |
+| Rivals pay to snuff the Wake, and sell the wax of a pillar they take | Claude's, from Alex's "get rich enough to where it doesn't matter" |
+
+Every number is one line in `data/wax.gd`. For now it is meant to run hot (Alex: "should feel overpowered without some ability to easily get at the elites").
+
+**Later, not started:** letting players shape a battle beforehand, as Dominions lets you script an army. Going for the elites would be its first use. [Alex]
 
 ## What Alex wants
 - They may not use gold at all. **Wax** instead, which their units or heroes make by doing certain things. [Alex]
@@ -99,11 +123,8 @@ No harvest design was ever chosen. Five are in the New game screen, all off; the
   now or carry it home as wax" is a choice that doesn't fade.
 - **Checked on 30 December**, with prosperity on and before dens. The Procession, 90 games: Candlewake 14% (15 without it), Crown 51, Clans 24, so on
   today's rules it no longer costs them anything. The Unburied, 30 games on Noonfork only (stopped there): 13%, and slower, 8 of 30 at the turn cap.
-- **The Procession is what the Candlewake play in a new game since 30 December.** Wax is not built.
+- **The Procession is what the Candlewake play in a new game since 30 December.** Wax is a pick beside it since the 31st.
 
 ## Open questions for Alex
-- Does an army carrying the dead march slower, or can it only carry so many? One of the two is needed, or carrying costs nothing.
-- What does wax buy that gold bought: soldiers, forts, commanders, hires? All of it, or some?
-- What does a ritual cost: wax, a caster tied up for some turns, or soldiers?
-- Do the defenders that rise stay afterwards, or sink back when the invader leaves? (If they stay, being invaded makes them stronger.)
-- Two peoples left, one the Candlewake: can the other still win late, or is the point that it must not get that far?
+- ASC-WAX-1: a load of 2 for each fighter, dropped if beaten (built), or a slower march?
+- ASC-WAX-6: does the Candle's top earn the Ascension (built), or only strengthen the Wake?

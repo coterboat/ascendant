@@ -15,6 +15,7 @@ class_name WaxData
 ##   "snuff"       a rival's answer: "cost" gold, "back" the turns of Wake it takes off, "melts" the wax off the candle
 ##   "units"       their roster in this game: the horde worse and free, the elites better and dearer
 ##   "horde"       who the horde is
+##   "command"     how many of the horde count as one unit against what a leader commands (OfficerRules): the dead need little telling
 ##   "lifts"       what each kind of elite does for the whole horde beside it while one of that kind stands: attack, defense, morale. Two of a
 ##                 kind lift no more than one; different kinds add up
 ##   "unlit"       the morale a side loses once the last of its elites has fallen with the horde still standing
@@ -36,6 +37,7 @@ const RULES := {
 			"hundred_wick": {"hp": 30, "attack": 15, "defense": 10, "morale": 11, "cost": 30},
 		},
 		"horde": ["wickwardens", "gleaners"],
+		"command": 3,
 		"lifts": {
 			"hundred_wick": {"attack": 3},
 			"guttering_bear": {"defense": 3},

@@ -483,6 +483,8 @@ static func overstretch(fighters: Array) -> int:
 ## {"units", "command", "leaders"} of a battle side's fighter records, counting only who stands.
 static func side_command(fighters: Array) -> Dictionary:
 	var units := 0
+	var horde := 0
+	var per := 1
 	var command := 0
 	var leaders := 0
 	for f in fighters:
@@ -491,8 +493,12 @@ static func side_command(fighters: Array) -> Dictionary:
 		if f.cmd or f.get("ruler", false):
 			command += command_of(f.unit, f.get("ruler", false))
 			leaders += 1
+		elif int(f.get("horde", 0)) > 0:
+			horde += 1  # 12-31 (WaxRules): so many of them count as one
+			per = int(f.horde)
 		elif not f.type.summoned:
 			units += 1
+	units += ceili(float(horde) / per)
 	return {"units": units, "command": command if leaders > 0 else OfficerData.COMMAND_NONE, "leaders": leaders}
 
 
@@ -502,11 +508,14 @@ static func armies_command(state: GameState, armies: Array) -> Dictionary:
 	if not in_play(state):
 		return {}
 	var units := 0
+	var horde := 0
 	var command := 0
 	var leaders := 0
 	for a in armies:
 		for u in a.units:
-			if not u.type.summoned:
+			if WaxRules.is_horde(state, u.type.id) and WaxRules.is_waxen(state, a.owner):
+				horde += 1  # 12-31
+			elif not u.type.summoned:
 				units += 1
 		for lead in [[a.commander, false], [a.ruler, true]]:
 			if lead[0] != null:
@@ -514,6 +523,7 @@ static func armies_command(state: GameState, armies: Array) -> Dictionary:
 				leaders += 1
 	if leaders == 0:
 		command = OfficerData.COMMAND_NONE
+	units = WaxRules.command_units(state, horde, units)
 	return {"units": units, "command": command, "leaders": leaders, "morale": overstretch_of(units, command)}
 
 

@@ -242,6 +242,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	FactionSkin.clear_source(self)
+	WaxWords.show_for(false)  # 12-31
 
 
 ## 12-22 faction looks: whose look the interface wears now. The faction of the person at the controls (viewer()); the one person's
@@ -689,6 +690,7 @@ func _set_map_for(faction_id: String) -> void:
 		RulesCodex.shown_officers = st.officers  # 12-22: the Codex quotes the tuned commander prices in such a game
 		RulesCodex.shown_led_march = st.led_march  # 12-30: and says that units march only when led
 		RulesCodex.shown_harvest = st.harvest  # 12-22: the harvest design's own words, "" as the game ships
+		WaxWords.show_for(WaxRules.is_waxen(st, eyes), get_tree().root if is_inside_tree() else null)  # 12-31: a player who lives by wax reads "wax"
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
 		RulesCodex.shown_upkeep = st.upkeep  # 12-23
 		RulesCodex.shown_livelihoods = st.livelihoods  # 12-30
