@@ -406,3 +406,21 @@ func test_a_pillar_shows_on_the_map() -> void:
 	assert_eq(chip.label.text, "Pillar in 2")
 	assert_true(chip.tooltip_text.contains("pillar"), chip.tooltip_text)
 	chip.free()
+
+
+func test_the_computer_buys_the_elite_it_lacks() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "land_win": true, "officers": true, "led_march": true})
+	s.current_turn = 9
+	s.armies = s.armies.filter(func(b): return b.owner != WAKE or b.ruler != null)
+	var types := []
+	for i in 12:
+		types.append("wickwardens")
+	_army(s, WAKE, s.find_faction(WAKE).capital, types + ["wax_hounds", "tallow_stag", "guttering_bear"]).commander = Unit.new(OfficerRules.kinds(s.find_faction(WAKE))[0], WAKE)
+	s.find_faction(WAKE).gold = 40
+	var ai := AIPlayer.new()
+	var plan := ai.plan_orders(s, WAKE, SeededRNG.new(3))
+	assert_true(plan.any(func(o): return o is RecruitOrder and o.unit_type_id == "hundred_wick"), "%s" % [ai.last_plan_notes()])
+	s.find_faction(WAKE).gold = 14
+	ai = AIPlayer.new()
+	plan = ai.plan_orders(s, WAKE, SeededRNG.new(3))
+	assert_false(plan.any(func(o): return o is RecruitOrder), "it waits for one: %s" % [ai.last_plan_notes()])

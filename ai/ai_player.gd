@@ -905,16 +905,17 @@ func _keepers(pid: String, home: Array, threats: Array) -> Array:
 	by_power.sort_custom(func(x, y): return _army_power(x) > _army_power(y) or (_army_power(x) == _army_power(y) and x.id < y.id))
 	var keep := _leaders.waiting(home)  # 12-30: who can't march stays anyway ([] in every game without the led march)
 	by_power = by_power.filter(func(a): return not keep.has(a))
-	if not keep.is_empty() and _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
+	var enough := AIWax.HOME_RATIO if _wax.on else SURPLUS_RATIO  # 12-31: the horde at home is there to be spent
+	if not keep.is_empty() and _ratio(keep, threats, _ground_bonus(pid), 1.0) >= enough:
 		by_power = []
 	for a in by_power:
 		keep.append(a)
-		if _ratio(keep, threats, _ground_bonus(pid), 1.0) >= SURPLUS_RATIO:
+		if _ratio(keep, threats, _ground_bonus(pid), 1.0) >= enough:
 			break
 	# Newcomer round 4: behind standing walls the rough guess counts the walls at up to 2.9 times the garrison, where a storm
 	# is a cliff (AISieges.defense_rate). At Normal the smaller garrison must hold the storm by its own forecast at SALLY_WIN.
 	if keep.size() < home.size() and _state.sieges and _level != "easy" and _sieges.walls_stand(pid) \
-			and _defense_rate(pid, keep + _home_guard(), threats) < SALLY_WIN:
+			and _defense_rate(pid, keep + _home_guard(), threats) < (AIWax.HOME_WIN if _wax.on else SALLY_WIN):
 		return home.duplicate()
 	return keep
 
@@ -2222,6 +2223,13 @@ func _plan_recruits(base: Array) -> Array:
 			out.append(keeper)
 			units.append(_recruit_unit(keeper))
 			gold -= _price(keeper)
+	var elite := _wax.elite(gold)  # 12-31: the kind that lifts the horde and that we have none of
+	if elite.buy != null:
+		out.append(elite.buy)
+		units.append(_recruit_unit(elite.buy))
+		gold -= _price(elite.buy)
+	elif elite.save:
+		return out
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)

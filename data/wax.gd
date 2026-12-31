@@ -27,7 +27,7 @@ const RULES := {
 		"candle": [75, 150, 300],
 		"pillar": {"cost": 40, "turns": 2, "deepens": 3, "loot": 15},
 		"risen": 2,
-		"snuff": {"cost": 30, "back": 5, "melts": 10},
+		"snuff": {"cost": 30, "back": 5, "melts": 5},
 		"units": {
 			"wickwardens": {"hp": 5, "attack": 7, "defense": 6, "morale": 7},
 			"gleaners": {"hp": 7, "attack": 8, "defense": 3, "morale": 5},

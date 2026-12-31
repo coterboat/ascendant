@@ -293,11 +293,11 @@ func hire(base: Array, gold: int) -> UnitType:
 	var home := 0
 	for a in base:
 		if OfficerRules.needs_leader(ai._state, a):
-			home += a.units.size()
+			home += ai._wax.command(a.units)  # 12-31: the horde needs little telling
 	var far := 0
 	for a in waiting(ai._mine):
 		if a.location != ai._me.capital:
-			far = maxi(far, a.units.size())
+			far = maxi(far, ai._wax.command(a.units))
 	var need := maxi(home, far)
 	if need < HIRE_MIN:
 		return null
@@ -308,6 +308,8 @@ func hire(base: Array, gold: int) -> UnitType:
 		if k.cost <= 0 or price > gold or OfficerRules.is_caster(k):
 			continue
 		var worth: int = mini(need, int(OfficerData.COMMAND.get(k.id, OfficerData.COMMAND_OTHER)) + OVER) * UNIT_GOLD - price
+		if ai._wax.on:
+			worth -= price / 2  # 12-31: the same wax would buy an elite
 		if worth > best_worth:
 			best = k
 			best_worth = worth

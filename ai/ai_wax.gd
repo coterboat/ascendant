@@ -13,8 +13,13 @@ const PILLAR_KEEP := 12  # the wax left in hand after paying for one
 const PILLAR_TURN := 6  # before it, every drop is an army
 const SAVE_TURN := 10  # before it, every drop is an army
 const SAVE_FROM := 0.6  # how near the next stage of the Candle the wax has to be before it is saved for
-const SNUFF_KEEP := 14  # the gold a rival keeps in hand after paying the snuffers
+const SNUFF_KEEP := 40  # the gold a rival keeps in hand after paying the snuffers: an army comes first
+const SNUFF_EVERY := 3  # turns between one snuffing and the next of the same rival
 const PILLAR_WORTH := 14.0  # what a rival's pillar is worth to whoever takes the land, in the field moves' units
+const HOME_RATIO := 1.4  # how much stronger than what could come the horde left at the capital has to be; behind walls it only has to last till the host is back
+const HOME_WIN := 0.65
+const ELITE_HORDE := 5  # with fewer of the horde there is nobody to lift
+const ELITE_WAIT := 2  # turns of income an elite is worth waiting for
 const DETAIL_FROM := 12  # an army at the capital this big leaves some of its horde to hold it
 const DETAIL_SHARE := 0.5
 const LOAD_WORTH := 1.3  # an army carrying the dead is the better fight
@@ -58,6 +63,14 @@ func lift(units: Array) -> Dictionary:
 	return out
 
 
+## How many `units` count for against a leader's command (WaxRules.command_units): their number, where nobody lives by wax.
+func command(units: Array) -> int:
+	if not on:
+		return units.size()
+	var horde := units.filter(is_horde).size()
+	return WaxRules.command_units(ai._state, horde, units.size() - horde)
+
+
 func is_horde(u: Unit) -> bool:
 	return Array(_rule.get("horde", [])).has(u.type.id)
 
@@ -77,6 +90,45 @@ func recruit_factor(units: Array) -> float:
 	var share := float(horde) / maxf(1.0, float(horde + others))
 	var l := lift(units)
 	return 1.0 + share * (float(l.attack) / 7.0 + float(l.defense) / 9.0 + float(l.morale) / 16.0)
+
+
+## Whether the capital is in real danger: a rival within a few moves is an ordinary turn on a map of three.
+func _pressed() -> bool:
+	return ai._capital_short or not ai._threats_to(String(ai._me.capital)).is_empty() and float(ai._home_rate) < HOME_WIN
+
+
+## The elite to buy before anything else: {"buy": UnitType or null, "save": true when it is worth waiting a turn or two for}. One of each kind lifts
+## the whole horde, so a kind we have none of comes before another of one we have, the strongest lift first.
+func elite(gold: int) -> Dictionary:
+	var out := {"buy": null, "save": false}
+	if not on or ai._level == "easy":
+		return out
+	var have := {}
+	var horde := 0
+	for a in ai._mine:
+		for u in a.units:
+			have[u.type.id] = true
+			horde += 1 if is_horde(u) else 0
+	if horde < ELITE_HORDE:
+		return out
+	var best: UnitType = null
+	var worth := 0.0
+	for ut in ai._me.unit_types:
+		var l: Dictionary = _rule.lifts.get(ut.id, {})
+		if l.is_empty() or have.has(ut.id) or ut.cost <= 0:
+			continue
+		var w: float = (float(l.get("attack", 0)) + float(l.get("defense", 0)) + 0.5 * float(l.get("morale", 0))) / maxf(1.0, float(ai._price(ut)))
+		if w > worth and ai._price(ut) <= gold + ELITE_WAIT * maxi(1, int(TurnResolver.income_of(ai._state, String(ai._fid)).total)):
+			best = ut
+			worth = w
+	if best != null:
+		if ai._price(best) <= gold:
+			out.buy = best
+		else:
+			out.save = not _pressed()
+			if out.save:
+				ai._note("Saving wax for %s, who will lift the horde." % best.name)
+	return out
 
 
 # --- who stays at home -------------------------------------------------------------------------------------
@@ -124,7 +176,7 @@ func _holds_alone(pid: String) -> bool:
 		return false
 	var next_door: Array = ai._threats_to(pid)
 	if not next_door.is_empty():
-		return ai._ratio(stay, next_door, ai._ground_bonus(pid), 1.0) >= AIPlayer.SURPLUS_RATIO and ai._defense_rate(pid, stay, next_door) >= AIPlayer.SALLY_WIN
+		return ai._ratio(stay, next_door, ai._ground_bonus(pid), 1.0) >= HOME_RATIO and ai._defense_rate(pid, stay, next_door) >= HOME_WIN
 	var near: Array = ai._foes.filter(func(e): return int(ai._d(e.location, pid)) == 2)
 	return near.is_empty() or ai._ratio(stay, ai._fog.top(near), ai._ground_bonus(pid), 1.0) >= AIPlayer.GARRISON_RATIO
 
@@ -231,7 +283,7 @@ func raisers() -> void:
 
 ## A Vigil-Keeper to raise pillars with, when we have a place for one and nobody who can walk there; null otherwise.
 func hire(gold: int) -> UnitType:
-	if not on or ai._level == "easy" or not OfficerRules.in_play(ai._state) or ai._state.current_turn < PILLAR_TURN or ai._capital_threatened() or _sites().is_empty():
+	if not on or ai._level == "easy" or not OfficerRules.in_play(ai._state) or ai._state.current_turn < PILLAR_TURN or _pressed() or _sites().is_empty():
 		return null
 	if ai._mine.any(func(a): return a.commander != null and OfficerRules.is_caster(a.commander.type)):
 		return null
@@ -247,7 +299,7 @@ func plan() -> int:
 		return 0
 	var cost := int(_rule.pillar.cost)
 	var purse: int = ai._me.gold - ai._gold_reserved - ai._ritual_gold
-	if purse < cost / 2 or ai._capital_threatened() or ai._capital_short or ai._state.current_turn < PILLAR_TURN:
+	if purse < cost / 2 or _pressed() or ai._state.current_turn < PILLAR_TURN:
 		return 0
 	var state: GameState = ai._state
 	var fid := String(ai._fid)
@@ -309,7 +361,7 @@ func _send(fid: String, sites: Array) -> void:
 
 ## The wax kept unspent for the Great Candle's next stage: only when nothing threatens us, the elites are bought, and the stage is near.
 func saving() -> int:
-	if not on or ai._state.current_turn < SAVE_TURN or ai._capital_threatened() or ai._capital_short or ai._level == "easy":
+	if not on or ai._state.current_turn < SAVE_TURN or _pressed() or ai._level == "easy":
 		return 0
 	var kinds := {}
 	for a in ai._mine:
@@ -345,7 +397,7 @@ func orders(out: Array) -> Array:
 				_give(add, out, WaxOrder.new(WaxOrder.CARRY if want else WaxOrder.RAISE, a.id))
 	elif against and ai._level != "easy":
 		var who := WaxRules.waxen(ai._state)
-		if ai._capital_threatened() or ai._me.gold < int(_rule.snuff.cost) + SNUFF_KEEP:
+		if ai._state.current_turn % SNUFF_EVERY != 0 or ai._me.gold < int(_rule.snuff.cost) + SNUFF_KEEP:
 			return add
 		var best := ""
 		var deepest := MarkRules.threshold(ai._state, who, MarkData.stage_index(who, "wake_line")) - 1
