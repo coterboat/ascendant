@@ -28,6 +28,10 @@ const FORTRESS_SIDE := 76.0
 const SWEEP_TIME := 1.2 ## a capture's colour sweep, seconds at 1x
 const SWEEP_REACH := 170.0 ## how far the sweep's front runs from the arriving column
 const BUILDING_GRADE := 1.0 ## pale stone pulled to a warm grey on every building (a row's "grade" overrides)
+## 12-31: how light the ground shader paints open plains in the cel look (ground_common.gdshaderinc, held_grass). Past it the sun's pass and
+## the ambient pass add up to more than the screen can show, green is cut off and the land turns yellow (sunlit, below).
+const GRASS_TOP := 0.625
+const HAZE := 0.07 ## the air's haze over the distance to the camera's aim: about the same share of the picture at every zoom
 const FOG_STILL_RUNG := 3 ## M5-3: from this quality rung the mist over glimpsed land stands still (UX-2)
 
 var terrain: RefCounted
@@ -258,6 +262,7 @@ func set_look(p_look: String) -> void:
 	gmat.shader = SH_GROUND_CEL if cel else SH_GROUND_LIT
 	gmat.set_shader_parameter("tile_k", 0.32 if cel else 0.6)
 	gmat.set_shader_parameter("wash", 0.36 if cel else 0.3)
+	gmat.set_shader_parameter("grass_top", GRASS_TOP if cel else 1.0) ## the painted look's filmic tonemap rolls its lights off itself
 	wmat.set_shader_parameter("toon", 1.0 if cel else 0.0)
 	for m in _model_mats:
 		(m as ShaderMaterial).shader = SH_MODEL_CEL if cel else SH_MODEL_LIT
@@ -2196,7 +2201,7 @@ func apply_rig() -> void:
 	if sun:
 		sun.directional_shadow_max_distance = clampf(d * (2.2 if quality < 2 else 1.4), 200.0, 2600.0)
 	if env:
-		env.fog_density = fog_k * 0.07 / maxf(d, 1.0)
+		env.fog_density = fog_k * HAZE / maxf(d, 1.0)
 
 
 ## The camera's projection, computed here rather than asked of the Camera3D node, so picking works the
@@ -2268,6 +2273,28 @@ class _Hash:
 static func _h01(n: int, salt: int) -> float:
 	var h := _Hash.new(n * 7919 + salt)
 	return h.next01()
+
+
+## 12-31: the ground shader's held_grass (ground_common.gdshaderinc), the same sum, for tests: `c` is a colour as paint_ground holds it (sRGB),
+## `waxed` how much wax lies on it.
+static func held_grass(c: Color, waxed := 0.0, top := GRASS_TOP, slope := 0.08) -> Color:
+	var m := maxf(c.r, c.g)
+	if m <= top:
+		return c
+	var k := lerpf(1.0, (top + (m - top) * slope) / m, maxf(smoothstep(0.0, 0.06, c.g - maxf(c.r, c.b)), smoothstep(0.0, 0.15, waxed)))
+	return Color(c.r * k, c.g * k, c.b * k)
+
+
+## 12-31: what level ground painted `c` comes to on screen in full sun in the cel look, before the screen cuts it off at 1.0. For tests.
+## The Compatibility renderer takes ALBEDO as sRGB, and the ground shaders hand it to_linear(col), so the paint is made linear twice; the
+## look's light is set for that. A sun that casts shadows is a pass of its own, added to the ambient light's and the haze's when both are
+## already in sRGB, so this is a sum of two curves. Checked against pictures of the Highnoon board, 12-31.
+func sunlit(c: Color) -> Color:
+	var paint := c.srgb_to_linear().srgb_to_linear()
+	var haze := 1.0 - exp(-HAZE)
+	var by_sky := (paint * env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy).lerp(env.fog_light_color.srgb_to_linear(), haze).linear_to_srgb()
+	var by_sun := (paint * sun.light_color.srgb_to_linear() * (sun.light_energy * PI * (1.0 - haze))).linear_to_srgb()
+	return Color(by_sky.r + by_sun.r, by_sky.g + by_sun.g, by_sky.b + by_sun.b)
 
 
 static func _mean_colour(tex: Texture2D) -> Vector3:

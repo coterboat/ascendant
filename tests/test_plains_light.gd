@@ -1,0 +1,37 @@
+extends "res://tests/test_case.gd"
+## 12-31 (world3d/world_view.gd GRASS_TOP, ground_common.gdshaderinc held_grass).
+## Plains in clear sight glared yellow, nobody's and the Candlewake's most of all: the sun's pass and the ambient pass added up to more
+## green than a screen has, and red went on up to meet it. This works the light out as WorldView.sunlit does. A headless run draws
+## nothing, so the picture itself is checked by eye (tools/shots/landmark_shots.gd --only=land --nofog).
+
+
+func test_open_plains_keep_their_hue_under_the_sun() -> void:
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	map.set_state(GameState.new(7), "kingdom")
+	var b := Board3D.new()
+	map.set_board(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.size = Vector2(1200, 836)
+	b.build_now()
+	var wv = b.wv
+	var bare: Color = wv.Terrain3D.GROUND[wv.Terrain3D.TERRAINS.find("plains")]
+	var wax := bare.lerp(Color(0.86, 0.80, 0.67), 0.56)  # Deep Wake, as the shader mixes it
+	assert_true(wv.sunlit(bare).g > 1.2 and wv.sunlit(wax).r > 1.2, "as painted, both come to more than the screen can show (%s, %s)" % [wv.sunlit(bare), wv.sunlit(wax)])
+	var top: float = wv.gmat.get_shader_parameter("grass_top") if wv.gmat.get_shader_parameter("grass_top") != null else 1.0
+	var owners := {"nobody": Color.WHITE, "the gold seat": UiPalette.PLAYER_COLORS[2], "the sky seat": UiPalette.PLAYER_COLORS[3]}
+	for who in owners:
+		var tint := Color.WHITE.lerp(((owners[who] as Color) * 1.25).clamp(), 0.3)  # the owner's tint, as the shader lays it on
+		var grass: Color = wv.sunlit(wv.held_grass(bare * tint, 0.0, top))
+		assert_true(grass.g <= 1.0 and grass.g > 0.8, "%s: green is bright and not cut off (%.2f)" % [who, grass.g])
+		assert_true(grass.g - grass.r > 0.12, "%s: grass is green, not yellow (red %.2f, green %.2f)" % [who, grass.r, grass.g])
+		var waxed: Color = wv.sunlit(wv.held_grass(wax * tint, 0.56, top))
+		assert_true(maxf(waxed.r, waxed.g) <= 1.02 and waxed.b > 0.4, "%s: wax is not cut off (%s)" % [who, waxed])
+	var src := FileAccess.get_file_as_string("res://world3d/shaders/ground_common.gdshaderinc")
+	var held := src.find("held_grass(col, waxed)")
+	assert_true(held > src.find("col *= tint;") and held < src.find("float band = 1.0 - smoothstep(px * 4.2"), "the shader holds the tinted land, under every band and mark")
+	assert_true(src.contains("grass = 0.0; // a veil"), "and leaves veiled land as it is")
+	var rock := Color(0.77, 0.73, 0.69)
+	assert_eq(wv.held_grass(rock, 0.0, top), rock, "rock keeps its look")
+	wv.set_look("painted")
+	assert_eq(wv.gmat.get_shader_parameter("grass_top"), 1.0, "the painted look has a tonemap of its own")
+	map.free()
