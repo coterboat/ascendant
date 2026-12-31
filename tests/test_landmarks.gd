@@ -51,7 +51,7 @@ func test_other_games_have_no_landmarks_and_no_hosts() -> void:
 func test_the_twin_isle_gets_its_landmarks_by_the_holder_the_rule_put_there() -> void:
 	var s := _game()
 	var want := {"thornvale": "noonmark", "wildmoor": "noonmark", "stonegate": "barrowfield", "blackwood": "barrowfield",
-		"greenglade": "moot_ground", "deepwood": "moot_ground"}
+		"greenglade": "moot_ground", "deepwood": "moot_ground", "rivermarch": "reliquary", "bloodfen": "reliquary"}
 	for p in s.provinces:
 		assert_eq(p.landmark, String(want.get(p.id, "")), "%s's landmark" % p.id)
 	assert_eq(s.find_province("stonegate").hold, "barrow", "the Barrowfield is under the Barrow Watch")
@@ -222,7 +222,7 @@ func test_hidden_landmarks_are_found_by_battle_or_by_holding_and_a_view_never_kn
 			gained = int(e.numbers.gained)
 	assert_eq(after.find_faction(CROWN).research_points, points + gained + int(LandmarkData.ROWS.ledger.find_research), "its research, once")
 	assert_false(after.sites.has("rivermarch"))
-	assert_eq(after.find_province("rivermarch").landmark, "", "a find that is spent leaves nothing on the map")
+	assert_eq(after.find_province("rivermarch").landmark, "reliquary", "a find that is spent leaves nothing on the map: the Reliquary it lay in still stands")
 	# the noonstone: Highcrag held four turn ends running
 	_give(after, "highcrag", CROWN)
 	var turns := 0
@@ -248,6 +248,9 @@ func test_the_codex_says_the_numbers_the_data_has() -> void:
 	assert_true(text.contains("the Halfway Mountain %d gold and %d research" % [int(rows.halfway.gold), int(rows.halfway.research)]))
 	assert_true(text.contains("the Counting Stones %d research" % int(rows.counting_stones.research)))
 	assert_true(text.contains("pay %d gold to anyone" % int(rows.moot_ground.gold)) and int(rows.barrowfield.gold) == int(rows.moot_ground.gold))
+	assert_true(text.contains("pays %d gold to anyone too" % int(rows.reliquary.gold)) and rows.reliquary.speaks_to == CROWN)
+	var years := int(ProsperityRules.read(ProsperityRules.RULES).years)
+	assert_true(text.contains("gains a point every %d turns, not %d" % [ceili(years / 2.0), years]), "the Reliquary's numbers are the shipped game's")
 	assert_true(text.contains("(%d research, once)" % int(rows.ledger.find_research)) and text.contains("(%d gold a turn)" % int(rows.elk_run.gold)))
 	assert_true(text.contains("(%d research a turn) by owning its province for %d turn ends" % [int(rows.noonstone.research), int(rows.noonstone.hold_turns)]))
 	assert_true(text.contains("pays its breaker %d gold, the Last Marshal's %d" % [int(HostData.HOSTS.toll.strongbox), int(HostData.HOSTS.marshal.strongbox)]))
@@ -301,3 +304,73 @@ func test_a_find_tells_its_finder_what_it_gives() -> void:
 		"numbers": {"landmark": "elk_run", "name": "the Elk-run", "how": "battle", "research": 0, "gives": "+3 gold a turn", "turn": 3}}
 	var f := Herald.fields(found, "you", {"state": s, "viewer": CLANS, "turn": 3, "events": [], "before": null})
 	assert_eq(String(f.once_line), "It gives you +3 gold a turn.")
+
+
+## 12-31, the Reliquary: the Crown's own site. Two gold to whoever owns it; and where land prospers, Crown land there in 3 turns, not 5.
+func _reliquary_game(owner: String, prospers := true) -> GameState:
+	var errors := []
+	var options := {"independents": true, "neutrals": L, "paths": true, "rulers": true, "sieges": true}
+	if prospers:
+		options["livelihoods"] = ProsperityRules.RULES
+	var s := GameState.create(11, [CROWN, CLANS, WAKE], options, {}, errors, "noonfork")
+	assert_true(s != null, "%s" % [errors])
+	_give(s, "goldmead", owner)
+	return s
+
+
+func test_the_reliquary_pays_anyone_and_ripens_the_crowns_land() -> void:
+	for fid in [CROWN, WAKE, CLANS]:
+		var s := _reliquary_game(fid)
+		var p := s.find_province("goldmead")
+		assert_eq(p.landmark, "reliquary")
+		assert_eq(int(NeutralRules.pays(s, p).gold), 2, fid)
+		assert_true(RulerRules.province_income_parts(s, p.id).mods.any(func(m): return m.key == NeutralRules.PRIZE_KEY and int(m.value) == 2), "%s is paid" % fid)
+		if fid == CLANS:
+			continue  # the Clans eat their land
+		assert_eq(ProsperityRules.years_of(s, p), 3 if fid == CROWN else 5, fid)
+		assert_true(ProsperityRules.card_text(s, p).ends_with("grows in %d turns" % (3 if fid == CROWN else 5)), ProsperityRules.card_text(s, p))
+		assert_eq(ProsperityRules.card_tip(s, p).contains("the Reliquary ripens it"), fid == CROWN, ProsperityRules.card_tip(s, p))
+		var was := p.prosperity
+		var took := 0
+		while s.find_province("goldmead").prosperity == was and took < 9:
+			TurnResolver._income(s, [])
+			s.current_turn += 1
+			took += 1
+		assert_eq(took, 3 if fid == CROWN else 5, "%s: the turns a point takes" % fid)
+	var other := _reliquary_game(CROWN)
+	_give(other, "redfallow", CROWN)
+	other.find_province("redfallow").landmark = ""
+	assert_eq(ProsperityRules.years_of(other, other.find_province("redfallow")), 5, "the Crown's other land takes as long as it did")
+
+
+func test_the_reliquary_says_only_what_it_gives_in_this_game() -> void:
+	var s := _reliquary_game(CROWN)
+	assert_true(NeutralRules.line(s, s.find_province("goldmead")).contains("Crown land here prospers sooner"), NeutralRules.line(s, s.find_province("goldmead")))
+	var plain := _reliquary_game(CROWN, false)
+	var said := NeutralRules.line(plain, plain.find_province("goldmead"))
+	assert_true(said.contains("The Reliquary: +2 gold a turn") and not said.contains("prosper"), said)
+
+
+func test_every_seat_has_as_much_from_the_reliquaries_on_every_map() -> void:
+	for map_id in MapRegistry.ORDER + [MapGen.id_for(2, 3), MapGen.id_for(3, 3), MapGen.id_for(3, 5)]:
+		var s := _game(5, map_id)
+		var beside := {}  # capital -> Reliquaries beside it
+		for cap in s.provinces.filter(func(p): return p.is_capital):
+			beside[cap.id] = cap.neighbors.filter(func(q): return s.find_province(q).landmark == "reliquary").size()
+		assert_eq(beside.values().min(), beside.values().max(), "%s: alike beside every capital: %s" % [map_id, beside])
+		for p in s.provinces.filter(func(q): return q.landmark == "reliquary"):
+			assert_true([p.hold, p.owner] == ["", ""] and s.garrison_at(p.id) != null, "%s, %s: a Free Hold as it always was" % [map_id, p.id])
+
+
+func test_a_save_from_before_the_reliquary_plays_on_without_one() -> void:
+	var s := _reliquary_game(CROWN)
+	var old := s.to_dict()
+	for p in old.provinces:
+		if p.get("landmark", "") == "reliquary":
+			p.erase("landmark")  # what a game made on 12-30 has here
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(old)), [])
+	assert_false(back.provinces.any(func(p): return p.landmark == "reliquary"), "it is not dealt again")
+	assert_eq(ProsperityRules.years_of(back, back.find_province("goldmead")), 5)
+	assert_eq(JSON.stringify(back.to_dict()), JSON.stringify(GameState.from_dict(back.to_dict(), []).to_dict()))
+	var next: GameState = TurnResolver.resolve(back, {}, 4, AutoBattleResolver.new()).new_state
+	assert_false(next.provinces.any(func(p): return p.landmark == "reliquary"))

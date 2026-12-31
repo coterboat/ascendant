@@ -32,6 +32,7 @@ const HOST_GREW := "host_grew"  # 12-23: a restless host gained a fighter: numbe
 const LANDMARK_FOUND := "landmark_found"  # 12-23: a hidden landmark was found: numbers {"landmark", "name", "how", "research", "turn"}
 const RESTED := "landmark_rested"  # 12-23: an army rested on a landmark that speaks to its people: numbers {"landmark", "army", "total" (hit points healed), "flame" (gained)}
 const EVENT_TYPES := [MENDED, PRIZE_TAKEN, HOST_BROKEN, HOST_GREW, LANDMARK_FOUND, RESTED]
+const RIPEN := "ripen"  # 12-31: the Reliquary's gift (LandmarkData "extra"): its people's land there prospers sooner (ProsperityRules.years_of)
 const LANDMARK_CODEX := "landmarks"
 const CODEX := "neutrals"
 const PRIZE_CODEX := "noonmarks"
@@ -166,6 +167,8 @@ static func pays(state: GameState, p: Province) -> Dictionary:
 		var noon := p.landmark == "noonmark"
 		var out := {"name": prize_name(state, p) if noon else String(lm.name), "sort": "Noonmark" if noon else "", "gold": int(lm.get("gold", 0)),
 			"research": int(lm.get("research", 0)), "deed": 0, "gives": String(lm.gives)}
+		if String(lm.get("extra", "")) == RIPEN and not ProsperityRules.on(state):  # 12-31: no prosperity in this game, so nothing to ripen
+			out.gives = String(lm.gives).get_slice("; ", 0)
 		var deed := int(lm.get("deed", 0))
 		if deed > 0 and state != null and state.oath_track:  # 12-23: Research: Two tracks: a deed site pays its deed, not its gold
 			var tracked := DeepResearch.is_tracks(state, p.owner)
@@ -193,6 +196,12 @@ static func deed_parts(state: GameState, faction_id: String) -> Array:
 			if int(row.deed) > 0:
 				out.append({"name": String(row.name), "value": int(row.deed)})
 	return out
+
+
+## 12-31: whether `p`'s landmark ripens the land for `faction_id` (the Reliquary, for the Crown).
+static func ripens(p: Province, faction_id: String) -> bool:
+	var row := LandmarkData.row(p.landmark)
+	return String(row.get("extra", "")) == RIPEN and String(row.get("speaks_to", "")) == faction_id
 
 
 ## Whether `p` has a prize or a landmark (found or on the map).
@@ -371,8 +380,8 @@ static func landmarks_step(s: GameState, battle_sites: Dictionary, events: Array
 		var found := int(row.get("find_research", 0)) if AscensionRules.has_paths(s) else 0
 		if found > 0:
 			f.research_points += found
-		else:
-			p.landmark = String(site.id)  # a find that is spent at once leaves nothing on the map
+		elif p.landmark.is_empty():
+			p.landmark = String(site.id)  # a find that is spent at once leaves nothing on the map, and none ever covers a landmark already there
 		var name := String(row.name)
 		var text := "%s found %s at %s%s: %s." % [TurnResolver._faction_name(s, p.owner), name, p.name,
 			" after the battle there" if how == "battle" else " after holding it %d turns" % int(row.get("hold_turns", 1)), String(row.gives)]
