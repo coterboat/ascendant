@@ -22,6 +22,8 @@ const ELITE_HORDE := 5  # with fewer of the horde there is nobody to lift
 const ELITE_WAIT := 2  # turns of income an elite is worth waiting for
 const DETAIL_FROM := 12  # an army at the capital this big leaves some of its horde to hold it
 const DETAIL_SHARE := 0.5
+const SPREAD_KEEP := 0.35  # the share of a stack's strength that stays together when its spare leaders go for land; strength grows faster than numbers (two bands of three are half of it)
+const SPREAD_REACH := 4  # how far off that land may be
 const LOAD_WORTH := 1.3  # an army carrying the dead is the better fight
 
 var ai = null  # the AIPlayer (untyped: the two refer to each other)
@@ -30,12 +32,14 @@ var against := false  # a rival does
 var _rule := {}
 var _pillar: WaxOrder = null
 var _sent := false
+var claimed := {}  # the provinces spread() sent somebody for: the field moves leave them to those
 
 
 func attach(p_ai) -> void:
 	ai = p_ai
 	_pillar = null
 	_sent = false
+	claimed = {}
 	_rule = WaxRules.rule(ai._state) if ai._state != null else {}
 	on = not _rule.is_empty() and WaxRules.is_waxen(ai._state, String(ai._fid))
 	against = not _rule.is_empty() and not on
@@ -230,6 +234,67 @@ func capture_bonus(p: Province) -> float:
 ## How much better a fight against `held` is for the dead they carry.
 func target_weight(held: Array) -> float:
 	return LOAD_WORTH if against and held.any(func(a): return a.bodies > 0) else 1.0
+
+
+## The horde grows by the dozen and every band of it gathers to the same place, and the field moves send all who stand in one place the same way:
+## a rival won by land while the biggest army on the map took one province a turn (12-31, the first 12 games of the look). So a stack with leaders to
+## spare tells the smaller ones off, each for a province it takes and holds by itself, near ones first and off the road the rest will take, and the rest go on as one.
+func spread() -> void:
+	if not on or ai._level == "easy":
+		return
+	var foes: Array = ai._units(ai._foes)
+	for g in ai._free_groups():
+		var here := String(g.loc)
+		if here == String(ai._me.capital) and _pressed():
+			continue
+		var led: Array = g.armies.filter(func(a): return a.commander != null and a.ruler == null and not a.units.is_empty() and a.bodies == 0)
+		if led.size() < 2:
+			continue
+		var power := {}
+		for a in led:
+			power[a.id] = ai._power_units(ai._units([a]), foes)
+		led.sort_custom(func(x, y): return power[x.id] < power[y.id] or (power[x.id] == power[y.id] and x.id < y.id))
+		led.pop_back()  # the strongest leads the rest
+		var goal: String = ai._objective_for(here)
+		var road := {}  # the way the rest will go: whoever is told off goes another
+		for n in ai._nbrs.get(here, []):
+			if not goal.is_empty() and int(ai._d(n, goal)) < int(ai._d(here, goal)):
+				road[n] = true
+		var stay: Array = g.armies.duplicate()
+		for a in led:
+			var rest := stay.filter(func(b): return b != a)
+			if ai._power_units(ai._units(rest), foes) < SPREAD_KEEP * float(g.power) or not ai._safe_at(rest, here):
+				break
+			var to: String = ai._best_capture({"loc": here, "armies": [a], "power": power[a.id]}, false, "", claimed.merged(road))
+			var step := to
+			if to.is_empty():
+				var far := _far_land(here, a, road)
+				to = String(far.get("pid", ""))
+				step = String(far.get("step", ""))
+			if step.is_empty() or ai._wick.on and not ai._wick.worth_ending([a], step):
+				continue
+			claimed[to] = true
+			stay = rest
+			ai._move(a, step, "")
+			ai._stats["wax_spread"] = int(ai._stats.get("wax_spread", 0)) + 1
+			ai._note("Sending %s from %s for %s: the rest are enough without it." % [ai._count_text([a]), ai._province_name(here), ai._province_name(to)])
+
+
+## The nearest province farther than next door that `a` alone would take and hold, and its first step there: {"pid", "step"}, or {}.
+func _far_land(here: String, a: Army, road: Dictionary) -> Dictionary:
+	var best := {}
+	var best_d := SPREAD_REACH + 1
+	for p in ai._sorted_provinces():
+		if p.owner == String(ai._fid) or claimed.has(p.id) or ai._is_enemy_capital(p.id) or not ai._foes_at(p.id).is_empty():
+			continue
+		var d: int = ai._d(here, p.id)
+		if d < 2 or d >= best_d or not ai._safe_at([a], p.id) or ai._hold_rate([a], p.id) < ai._risk(float(AIPlayer.HOLD_ATTACK_RATE[ai._level])):
+			continue
+		var step: String = ai._step_toward(here, p.id, [a])
+		if not step.is_empty() and not road.has(step):
+			best = {"pid": p.id, "step": step}
+			best_d = d
+	return best
 
 
 # --- what we spend and save --------------------------------------------------------------------------------

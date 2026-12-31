@@ -424,3 +424,45 @@ func test_the_computer_buys_the_elite_it_lacks() -> void:
 	ai = AIPlayer.new()
 	plan = ai.plan_orders(s, WAKE, SeededRNG.new(3))
 	assert_false(plan.any(func(o): return o is RecruitOrder), "it waits for one: %s" % [ai.last_plan_notes()])
+
+
+func test_the_computer_sends_its_spare_leaders_for_land() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "land_win": true, "officers": true, "led_march": true, "sieges": true})
+	s.current_turn = 12
+	s.armies = s.armies.filter(func(b): return b.owner == WAKE and b.ruler != null)
+	var pid := _field(s)
+	_own(s, pid, WAKE)
+	for i in 3:
+		var a := _army(s, WAKE, pid, ["wickwardens", "wickwardens", "wickwardens", "wickwardens", "hundred_wick", "guttering_bear"])
+		a.commander = Unit.new(OfficerRules.kinds(s.find_faction(WAKE))[0], WAKE)
+		a.flame = 5  # far from burning out
+	var ai := AIPlayer.new()
+	var plan := ai.plan_orders(s, WAKE, SeededRNG.new(3))
+	var gone := plan.filter(func(o): return o is MoveOrder and s.find_army(o.army_id).location == pid)
+	assert_true(gone.size() >= 1, "somebody goes for land: %s" % [ai.last_plan_notes()])
+	var ends := {}
+	for a in s.armies:
+		if a.location == pid:
+			ends[a.location] = true
+	for o in gone:
+		ends[o.to] = true
+	assert_true(gone.size() < 3 or ends.size() > 2, "and not all three the same way: %s %s" % [ends, ai.last_plan_notes()])
+	assert_true(ai.last_plan_notes().any(func(n): return String(n).contains("the rest are enough")), "it says so")
+
+
+func test_the_snuff_button_is_on_a_rivals_card() -> void:
+	var s := _game()
+	var home := s.find_faction(CROWN).capital
+	var pid: String = s.find_province(home).neighbors[0]
+	_own(s, pid, WAKE, 3)
+	s.find_faction(CROWN).gold = 90
+	var map: MapScreen = load("res://ui/map_screen.tscn").instantiate()
+	map.set_state(s, CROWN)
+	map.select_province(pid)
+	var found := map.find_children("SnuffButton", "", true, false)
+	assert_eq(found.size(), 1, "waxed land beside ours offers it")
+	if not found.is_empty():
+		assert_false(found[0].disabled, found[0].tooltip_text)
+		found[0].pressed.emit()
+		assert_true(map.orders.wax_index(WaxOrder.SNUFF, "", pid) >= 0, "and a press orders it")
+	map.free()

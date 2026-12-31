@@ -453,6 +453,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_wax.raisers()  # 12-31: whoever raises the pillars goes to raise one
 	_leaders.send()  # 12-30: a commander with nobody to lead goes to the units that wait for one
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
+	_wax.spread()  # 12-31: the spare leaders of a big stack go for land
 	_field_moves()
 	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
 	_cover_capital()  # newcomer round 3: an enemy army two moves off can't find the capital without a guard next turn
@@ -1403,7 +1404,7 @@ func _field_moves() -> void:
 		objective = String(_hunt.pid)  # #94: in a stand-off the main army marches on the army it hunts
 	elif _state.sieges:
 		objective = _sieges.target_from(main.loc, objective, main.armies)  # M3c: a fort on the road we could take first
-	var claimed := {}
+	var claimed: Dictionary = _wax.claimed.duplicate()
 	var main_dest: String = main.loc
 	# Mass before pushing: the main army waits while a big share of our strength is still on its way.
 	var nearby := 0.0
