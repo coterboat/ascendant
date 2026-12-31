@@ -1566,6 +1566,10 @@ func _update_gold_label() -> void:
 	else:
 		gold_label.text = "Gold %d   (+%d per turn)" % [f.gold, income]
 		gold_label.tooltip_text = TooltipText.from_breakdown(g)
+	var candle := WaxRules.candle_ahead(state, viewing_faction_id, (int(spend.left) if int(spend.queued) > 0 else f.gold) + income)  # 12-31
+	if not candle.is_empty():
+		gold_label.text = "%s   %s" % [gold_label.text.replace(" per turn", ""), candle.line]
+		gold_label.tooltip_text = "%s\n%s\n\n%s" % [candle.tip, WaxRules.candle_tip(state), gold_label.tooltip_text]
 	# the sum, and what keeping the armies costs; the rules behind it are the codex page's. It ran off the bottom of the screen (players, round 4)
 	gold_label.tooltip_text = TooltipText.capped(gold_label.tooltip_text, GOLD_LINES)
 	CodexLink.attach(gold_label, TooltipText.codex_for("gold", g), request_codex)  # the hover ends with its codex entry, whichever it is

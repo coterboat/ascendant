@@ -552,6 +552,27 @@ static func candle_text(state: GameState, p: Province, viewer: String) -> String
 	return line
 
 
+## For the top bar of whoever keeps the Candle: where `left`, the wax their orders and this turn's income leave them, puts it when the turn ends.
+## {"line": "Candle 57 of 75", "tip", "drops": true when it burns lower than it does now}; {} for anybody else.
+static func candle_ahead(state: GameState, faction_id: String, left: int) -> Dictionary:
+	if state == null or not on(state) or not is_waxen(state, faction_id):
+		return {}
+	var steps: Array = rule(state).candle
+	var next := stage_of(state, left)
+	var now := mini(state.candle, steps.size())
+	var out := {"drops": next < now}
+	var goes := "stays %s" % STAGE_NAMES[next] if next == now else "will be %s" % STAGE_NAMES[next]
+	if next < now:
+		out["line"] = "Candle dims: %d of %d" % [left, int(steps[now - 1])]
+		goes += ", and what it gave until now is gone"
+	elif next >= steps.size():
+		out["line"] = "Candle full"
+	else:
+		out["line"] = "Candle %s%d of %d" % ["rises, " if next > now else "", left, int(steps[next])]
+	out["tip"] = "Your orders and this turn's income leave %d wax unspent, before any dead you melt down. The Great Candle %s." % [left, goes]
+	return out
+
+
 static func candle_tip(state: GameState) -> String:
 	var lines := ["The Great Candle is the wax the Candlewake leave unspent at the end of a turn. Everyone sees how bright it burns."]
 	var steps: Array = rule(state).get("candle", [])

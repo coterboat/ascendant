@@ -466,3 +466,23 @@ func test_the_snuff_button_is_on_a_rivals_card() -> void:
 		found[0].pressed.emit()
 		assert_true(map.orders.wax_index(WaxOrder.SNUFF, "", pid) >= 0, "and a press orders it")
 	map.free()
+
+
+func test_the_top_bar_says_where_the_candle_is_going() -> void:
+	var s := _game()
+	assert_eq(WaxRules.candle_ahead(s, WAKE, 57).line, "Candle 57 of 75")
+	assert_eq(WaxRules.candle_ahead(s, WAKE, 80).line, "Candle rises, 80 of 150")
+	s.candle = 2
+	assert_eq(WaxRules.candle_ahead(s, WAKE, 170).line, "Candle 170 of 300")
+	var low := WaxRules.candle_ahead(s, WAKE, 140)
+	assert_true(low.drops, "spending below a stage says so")
+	assert_eq(low.line, "Candle dims: 140 of 150")
+	assert_eq(WaxRules.candle_ahead(s, WAKE, 400).line, "Candle full")
+	assert_eq(WaxRules.candle_ahead(s, CROWN, 400), {}, "their rival's bar says nothing of it")
+	assert_eq(WaxRules.candle_ahead(_game(""), WAKE, 400), {}, "nor any other game's")
+	s.find_faction(WAKE).gold = 160
+	var map: MapScreen = load("res://ui/map_screen.tscn").instantiate()
+	map.set_state(s, WAKE)
+	map._update_gold_label()
+	assert_true(map.gold_label.text.contains("Candle"), map.gold_label.text)
+	map.free()
