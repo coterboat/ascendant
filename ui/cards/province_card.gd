@@ -373,7 +373,11 @@ func _add_wax_row(p: Province) -> void:
 			WaxRules.order_text(state, WaxOrder.new(WaxOrder.SNUFF, "", p.id))]), WaxRules.CODEX)
 	b.disabled = not why.is_empty()
 	b.pressed.connect(func(): map.toggle_wax(WaxOrder.SNUFF, "", p.id))
-	actions.add_child(b)
+	if actions == null:  # a rival's land has no actions of its own
+		add_child(b)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	else:
+		actions.add_child(b)
 
 
 ## 12-30 (dens, DenRules): on stripped land of the Clans, "Den: 3 of 4 Hearthkin, 4 next turn"; and on your own, a button for each province next to it they
