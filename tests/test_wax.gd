@@ -377,3 +377,32 @@ func test_the_computer_carries_pays_for_a_pillar_and_its_rival_snuffs() -> void:
 	c.armies = c.armies.filter(func(b): return b.owner != WAKE or b.location != front)
 	var answer := AIPlayer.new().plan_orders(c, CROWN, SeededRNG.new(3)).filter(func(o): return o is WaxOrder)
 	assert_eq(answer.map(func(o): return o.province), [front], "it snuffs the Wake at its door")
+
+
+func test_the_computer_leaves_some_of_the_dead_at_home() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "land_win": true, "officers": true, "led_march": true, "sieges": true})
+	s.current_turn = 12
+	var home := s.find_faction(WAKE).capital
+	s.armies = s.armies.filter(func(b): return b.owner != WAKE or b.ruler != null)
+	var types := []
+	for i in 30:
+		types.append("wickwardens")
+	var host := _army(s, WAKE, home, types + ["hundred_wick", "hundred_wick", "guttering_bear"])
+	host.commander = Unit.new(OfficerRules.kinds(s.find_faction(WAKE))[0], WAKE)
+	_army(s, CROWN, s.find_province(home).neighbors[0], ["spearmen", "spearmen", "spearmen"])
+	var ai := AIPlayer.new()
+	var plan := ai.plan_orders(s, WAKE, SeededRNG.new(3))
+	var told := plan.filter(func(o): return o is MusterOrder and o.from_army == host.id)
+	assert_eq(told.size(), 1, "some stay: %s" % [ai.last_plan_notes()])
+	assert_true(plan.any(func(o): return o is MoveOrder and o.army_id == host.id), "and the host marches: %s" % [ai.last_plan_notes()])
+
+
+func test_a_pillar_shows_on_the_map() -> void:
+	var s := _game()
+	var pid := _field(s)
+	assert_true(PillarChip.make(s, pid, CROWN) == null)
+	s.find_province(pid).pillar = {"by": WAKE, "left": 2}
+	var chip := PillarChip.make(s, pid, CROWN)
+	assert_eq(chip.label.text, "Pillar in 2")
+	assert_true(chip.tooltip_text.contains("pillar"), chip.tooltip_text)
+	chip.free()

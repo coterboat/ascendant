@@ -219,6 +219,9 @@ func setup(state: GameState, p: Province, center: Vector2, seats: Array = [], vi
 	dead_chip = DeadChip.make(state, p.id, viewer, codex_requested.emit)  # 12-22: the dead that lie here, always shown
 	if dead_chip != null:
 		box.add_child(dead_chip)
+	var pillar_chip := PillarChip.make(state, p.id, viewer, codex_requested.emit)  # 12-31: a pillar of wax, always shown
+	if pillar_chip != null:
+		box.add_child(pillar_chip)
 
 	army_box = HFlowContainer.new()
 	army_box.name = "Armies"

@@ -425,6 +425,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		if not musters.is_empty():
 			_rebase(MusterRules.project(_state, faction_id, musters))
 			out.append_array(musters)
+	out.append_array(_wax.detail())  # 12-31: some of the horde stays to hold the capital, so that its leader can march
 	_leaders.begin()  # 12-30: who can march this turn; the rest hold
 	var research := _plan_research()  # M4: "" without paths, and on most turns with them
 	if not research.is_empty():
@@ -449,6 +450,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 		_sieges.keep_garrisons()  # M3c: a reachable keep keeps an army
 	_race.hold_claim()  # counting ourselves, stand on the land it needs
 	_wick.cold_moves()  # CW-6: our cold armies feed their flame or keep it (nothing for a faction that keeps no flame)
+	_wax.raisers()  # 12-31: whoever raises the pillars goes to raise one
 	_leaders.send()  # 12-30: a commander with nobody to lead goes to the units that wait for one
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_field_moves()
@@ -2214,6 +2216,12 @@ func _plan_recruits(base: Array) -> Array:
 		units.append(_recruit_unit(led_hire))
 		gold -= _price(led_hire)
 		has_cmd = true
+	else:
+		var keeper := _wax.hire(gold)  # 12-31: who raises the pillars
+		if keeper != null:
+			out.append(keeper)
+			units.append(_recruit_unit(keeper))
+			gold -= _price(keeper)
 	# A threatened capital with no commander gets one first: a commander steadies the whole army.
 	if cmd != null and threatened and not has_cmd and _price(cmd) <= gold:
 		out.append(cmd)

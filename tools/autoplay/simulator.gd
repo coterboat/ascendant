@@ -848,6 +848,7 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 				and not (LandWin.in_play(state) and LandWin.EVENT_TYPES.has(type)) \
 				and not (DefenseRules.in_play(state) and (type == "defense_raised" or type == "province_contested")) \
 				and not (NeutralRules.in_play(state) and NeutralRules.EVENT_TYPES.has(type)) \
+				and not (WaxRules.on(state) and WaxRules.EVENT_TYPES.has(type)) \
 				and not MusterRules.EVENT_TYPES.has(type):  # CW-6: the Candlewake's Wick and Wake; three seats; cwhost: its computer merges armies (ARM-1)
 			out.append({"check": "event_type_unknown", "detail": "The turn report has an event of unexpected type '%s'." % type})
 		var phases: Array = GameSession.report_phases(state)
@@ -883,6 +884,16 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("gold", 0))
 		elif type == NeutralRules.HOST_BROKEN and not fids.is_empty():  # 12-23: a guardian host's strongbox
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("strongbox", 0))
+		elif type == "wake_snuffed":  # 12-31 (WaxRules): the snuffers are paid, and some wax is lost with the Wake
+			var by := str(numbers.get("by", ""))
+			spent[by] = int(spent.get(by, 0)) + int(WaxRules.rule(state).snuff.cost)
+			spent[fids[1]] = int(spent.get(fids[1], 0)) + int(numbers.get("melted", 0))
+		elif type == "pillar_began":
+			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(WaxRules.rule(state).pillar.cost)
+		elif type == "pillar_broken" and int(numbers.get("loot", 0)) > 0:
+			raided[fids[1]] = int(raided.get(fids[1], 0)) + int(numbers.loot)
+		elif type == "wax_melted":
+			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("wax", 0))
 		elif type == "research_sold" and not fids.is_empty():  # M5-5: research sold for gold
 			raided[fids[0]] = int(raided.get(fids[0], 0)) + int(numbers.get("gold", 0))
 	if prev != null:

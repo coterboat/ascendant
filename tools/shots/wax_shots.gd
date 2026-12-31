@@ -7,6 +7,7 @@ const LAND := "wildmoor"
 const FIELD := "deepwood"
 
 var out := ""
+var me := WAKE  # --as=kingdom: what a rival sees and can do
 var game: GameScreen
 
 
@@ -14,6 +15,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		if a.begins_with("--as="):
+			me = a.trim_prefix("--as=")
 	DirAccess.make_dir_recursive_absolute(out)
 	GameSettings.default_path = out.path_join("settings.cfg")
 	for h in [WickPrimer.HINT, GameSettings.HINT_FIRST_GAME, "fog"]:
@@ -50,13 +53,13 @@ func _run() -> void:
 	ChronicleSettings.default_auto_open = "never"
 	game = load("res://ui/game_screen.tscn").instantiate()
 	root.add_child(game)
-	game.start_game({"players": [WAKE, CROWN], "seed": 7, "ai": {CROWN: "normal"}, "rulers": true, "sieges": true, "magic": true, "officers": true, "led_march": true, "harvest": "procession_wax",
+	game.start_game({"players": [WAKE, CROWN], "seed": 7, "ai": {(CROWN if me == WAKE else WAKE): "normal"}, "rulers": true, "sieges": true, "magic": true, "officers": true, "led_march": true, "harvest": "procession_wax",
 		"builds": {WAKE: "the_long_procession", CROWN: "warrior_king"}})
 	while not BattleStage3D.land_ready():
 		await process_frame
 	Board3D.terrain_now()
 	await create_timer(1.0).timeout
-	var s: GameState = game.session.state_for(WAKE).deep_copy()
+	var s: GameState = game.session._state
 	var home := s.find_faction(WAKE).capital
 	for pid in [LAND, FIELD]:
 		s.armies.assign(s.armies.filter(func(a): return a.location != pid))
@@ -72,8 +75,19 @@ func _run() -> void:
 	for a in s.armies:
 		if a.owner == WAKE and a.ruler != null:
 			a.location = home
-	WaxWords.show_for(true, root)
-	game.map.set_state(s, WAKE)
+	var near: String = s.find_province(FIELD).neighbors.filter(func(n): return s.find_province(n).owner != WAKE)[0]
+	s.find_province(near).owner = CROWN
+	s.find_faction(CROWN).gold = 80
+	game.session._fog_cache.clear()
+	WaxWords.show_for(me == WAKE, root)
+	game.map.set_state(game.session.state_for(me), me)
+	if me != WAKE:
+		game.map.select_province(FIELD)
+		await _snap("rival")
+		game.map.select_province(LAND)
+		await _snap("rival_pillar")
+		quit()
+		return
 	game.map.select_province(home)
 	await _snap("capital")
 	game.map.select_province(LAND)
@@ -82,12 +96,4 @@ func _run() -> void:
 	await _snap("field")
 	game.map.select_army(bearer.id)
 	await _snap("bearer")
-	var c := s.deep_copy()
-	var near: String = c.find_province(FIELD).neighbors.filter(func(n): return c.find_province(n).owner != WAKE)[0]
-	c.find_province(near).owner = CROWN
-	WaxWords.show_for(false, root)
-	c.find_faction(CROWN).gold = 80
-	game.map.set_state(c, CROWN)
-	game.map.select_province(FIELD)
-	await _snap("rival")
 	quit()

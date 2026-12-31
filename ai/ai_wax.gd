@@ -15,6 +15,8 @@ const SAVE_TURN := 10  # before it, every drop is an army
 const SAVE_FROM := 0.6  # how near the next stage of the Candle the wax has to be before it is saved for
 const SNUFF_KEEP := 14  # the gold a rival keeps in hand after paying the snuffers
 const PILLAR_WORTH := 14.0  # what a rival's pillar is worth to whoever takes the land, in the field moves' units
+const DETAIL_FROM := 12  # an army at the capital this big leaves some of its horde to hold it
+const DETAIL_SHARE := 0.5
 const LOAD_WORTH := 1.3  # an army carrying the dead is the better fight
 
 var ai = null  # the AIPlayer (untyped: the two refer to each other)
@@ -77,6 +79,56 @@ func recruit_factor(units: Array) -> float:
 	return 1.0 + share * (float(l.attack) / 7.0 + float(l.defense) / 9.0 + float(l.morale) / 16.0)
 
 
+# --- who stays at home -------------------------------------------------------------------------------------
+
+## The horde that will hold the capital by itself, told off from the army whose leader is wanted in the field: [MusterOrder], or []. The free dead
+## rise at the capital and join whoever leads there, so without this the whole horde stands behind its own walls (12-31, the first trace games).
+## The plan goes on from the board with it done. Fewest first, never more than DETAIL_SHARE of the army.
+func detail() -> Array:
+	if not on or not ai._leaders.on or ai._level == "easy":
+		return []
+	var state: GameState = ai._state
+	var cap := state.find_province(String(ai._me.capital))
+	if cap == null or cap.owner != String(ai._fid) or not ai._foes_at(cap.id).is_empty():
+		return []
+	var led: Army = null
+	var stay: Army = null
+	for a in ai._mine_at(cap.id):
+		if a.commander != null and a.units.size() >= DETAIL_FROM and (led == null or a.units.size() > led.units.size()):
+			led = a
+		elif OfficerRules.needs_leader(state, a) and (stay == null or a.units.size() > stay.units.size()):
+			stay = a
+	if led == null or stay != null and _holds_alone(cap.id):
+		return []
+	var horde := range(led.units.size()).filter(func(i): return is_horde(led.units[i]))
+	for share in [0.2, 0.35, DETAIL_SHARE]:
+		var n := mini(horde.size(), ceili(led.units.size() * float(share)))
+		if n <= 0:
+			break
+		var order := MusterOrder.transfer(led.id, stay.id if stay != null else "", horde.slice(0, n))
+		if not MusterForecast.refusal(state, String(ai._fid), order).is_empty():
+			break
+		ai._rebase(MusterRules.project(state, String(ai._fid), [order]))
+		if _holds_alone(cap.id):
+			ai._stats["wax_details"] = 1
+			ai._note("Leaving %d of the dead to hold %s, so that the rest can march." % [n, cap.name])
+			return [order]
+		ai._rebase(state)
+	return []
+
+
+## Whether those nobody leads hold `pid` against all that could come.
+func _holds_alone(pid: String) -> bool:
+	var stay: Array = ai._leaders.waiting(ai._mine_at(pid))
+	if stay.is_empty():
+		return false
+	var next_door: Array = ai._threats_to(pid)
+	if not next_door.is_empty():
+		return ai._ratio(stay, next_door, ai._ground_bonus(pid), 1.0) >= AIPlayer.SURPLUS_RATIO and ai._defense_rate(pid, stay, next_door) >= AIPlayer.SALLY_WIN
+	var near: Array = ai._foes.filter(func(e): return int(ai._d(e.location, pid)) == 2)
+	return near.is_empty() or ai._ratio(stay, ai._fog.top(near), ai._ground_bonus(pid), 1.0) >= AIPlayer.GARRISON_RATIO
+
+
 # --- where our armies go -----------------------------------------------------------------------------------
 
 ## The nearest place that melts the dead down from `pid`, and how far: {"pid", "d"}, or {}.
@@ -130,6 +182,65 @@ func target_weight(held: Array) -> float:
 
 # --- what we spend and save --------------------------------------------------------------------------------
 
+## Our provinces a pillar could go up in, less those it would stand next to; [] when we have as many as our land calls for.
+func _sites() -> Array:
+	var fid := String(ai._fid)
+	var land := 0
+	var have := 0
+	var out := []
+	for p in ai._sorted_provinces():
+		if p.owner != fid:
+			continue
+		land += 1
+		if not p.pillar.is_empty():
+			have += 1
+		elif WaxRules.pillar_site_refusal(ai._state, fid, p.id).is_empty() and ai._threats_to(p.id).is_empty() and ai._foes_at(p.id).is_empty():
+			out.append(p.id)
+	return out if have < land / PILLAR_EVERY else []
+
+
+func _site_worth(pid: String) -> int:
+	var fid := String(ai._fid)
+	return 1 + ai._state.find_province(pid).neighbors.filter(func(n): return ai._state.find_province(String(n)).owner == fid).size() + mini(3, int(ai._d(pid, ai._me.capital)))
+
+
+## The commander who raises our pillars (a Vigil-Keeper) goes to a place for one before anyone sends it to fight: before the field moves.
+func raisers() -> void:
+	if not on or ai._level == "easy" or ai._state.current_turn < PILLAR_TURN:
+		return
+	var sites := _sites()
+	for a in ai._mine:
+		if sites.is_empty() or ai._busy.has(a.id) or a.commander == null or not OfficerRules.is_caster(a.commander.type) or not WaxRules.can_raise(ai._state, a):
+			continue
+		if sites.has(a.location):
+			ai._hold(a)  # plan() pays for it, now or once the wax is there
+			return
+		var best := ""
+		var worth := -99
+		for pid in sites:
+			var w: int = _site_worth(pid) - 3 * int(ai._d(a.location, pid))
+			if w > worth:
+				best = pid
+				worth = w
+		var step: String = ai._leaders._step(a, best)
+		if not step.is_empty() and ai._state.find_province(step).owner == String(ai._fid) and TurnResolver.check_move(ai._state, String(ai._fid), MoveOrder.new(a.id, step), {}, null).is_empty():
+			ai._move(a, step, "")
+			ai._note("Sending %s to %s to raise a pillar." % [OfficerRules.short_name(a.commander), ai._province_name(best)])
+			return
+
+
+## A Vigil-Keeper to raise pillars with, when we have a place for one and nobody who can walk there; null otherwise.
+func hire(gold: int) -> UnitType:
+	if not on or ai._level == "easy" or not OfficerRules.in_play(ai._state) or ai._state.current_turn < PILLAR_TURN or ai._capital_threatened() or _sites().is_empty():
+		return null
+	if ai._mine.any(func(a): return a.commander != null and OfficerRules.is_caster(a.commander.type)):
+		return null
+	for k in OfficerRules.kinds(ai._me):
+		if OfficerRules.is_caster(k) and ai._price(k) <= gold:
+			return k
+	return null
+
+
 ## Chooses this turn's pillar, once the moves are known, and answers the wax it holds back from the troops.
 func plan() -> int:
 	if not on or ai._level == "easy" and ai._state.current_turn % 2 == 1:
@@ -140,32 +251,26 @@ func plan() -> int:
 		return 0
 	var state: GameState = ai._state
 	var fid := String(ai._fid)
-	var land := 0
-	var have := 0
-	for p in state.provinces:
-		if p.owner == fid:
-			land += 1
-			have += 0 if p.pillar.is_empty() else 1
-	if have >= land / PILLAR_EVERY:
+	var sites := _sites()
+	if sites.is_empty():
 		return 0
 	var paid := purse >= cost + PILLAR_KEEP
 	var best: Army = null
 	var best_worth := 0
 	for a in ai._mine:
-		var p := state.find_province(a.location)
-		if not ai._foes_at(a.location).is_empty() or not WaxRules.can_raise(state, a) or not WaxRules.pillar_site_refusal(state, fid, a.location).is_empty():
+		if not sites.has(a.location) or not WaxRules.can_raise(state, a):
 			continue
 		var to := String(ai._moves.get(a.id, a.location))
 		if to != a.location and (state.find_province(to).owner != fid or not ai._foes_at(to).is_empty()):
 			continue  # it marches on something
 		if not ai._safe_at([a] + ai._friends_ending_at(a.location, [a]), a.location):
 			continue
-		var worth := 1 + p.neighbors.filter(func(n): return state.find_province(String(n)).owner == fid).size() + mini(3, int(ai._d(a.location, ai._me.capital)))
+		var worth := _site_worth(a.location)
 		if worth > best_worth:
 			best = a
 			best_worth = worth
 	if best == null:
-		_send(fid)
+		_send(fid, sites)
 		return purse if _sent else 0
 	if not paid:
 		ai._hold(best)
@@ -181,7 +286,7 @@ func plan() -> int:
 
 
 ## Sends a caster with nothing to do to the nearest quiet place next door where a pillar could stand.
-func _send(fid: String) -> void:
+func _send(fid: String, sites: Array) -> void:
 	var state: GameState = ai._state
 	for a in ai._mine:
 		if ai._moves.has(a.id) or not WaxRules.can_raise(state, a) or not ai._foes_at(a.location).is_empty():
@@ -189,10 +294,9 @@ func _send(fid: String) -> void:
 		var best := ""
 		var worth := 0
 		for n in ai._nbrs.get(a.location, []):
-			var p := state.find_province(n)
-			if p.owner != fid or not WaxRules.pillar_site_refusal(state, fid, n).is_empty() or not ai._threats_to(n).is_empty() or not ai._foes_at(n).is_empty():
+			if not sites.has(n):
 				continue
-			var w := 1 + p.neighbors.filter(func(m): return state.find_province(String(m)).owner == fid).size()
+			var w := _site_worth(n)
 			if w > worth:
 				best = n
 				worth = w
