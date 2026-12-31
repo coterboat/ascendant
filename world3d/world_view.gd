@@ -31,6 +31,11 @@ const BUILDING_GRADE := 1.0 ## pale stone pulled to a warm grey on every buildin
 ## 12-31: how light the ground shader paints open plains in the cel look (ground_common.gdshaderinc, held_grass). Past it the sun's pass and
 ## the ambient pass add up to more than the screen can show, green is cut off and the land turns yellow (sunlit, below).
 const GRASS_TOP := 0.625
+const MEADOW_TONE := 0.80 ## what share of its colour open grass is painted in the cel look: just under that limit, so its grain and meadows show
+const HILL_TONE := 0.84 ## and the hills' dry grass, which went the same glaring yellow
+const ROAD_TONE := 0.68 ## and roads and sand
+const BAND_TONE := 0.74 ## and the gold seat's band at its borders
+const WAX_TONE := Vector3(0.84, 0.84, 0.93) ## and wax, a little cooler than it is painted: the sun is warm
 const HAZE := 0.07 ## the air's haze over the distance to the camera's aim: about the same share of the picture at every zoom
 const FOG_STILL_RUNG := 3 ## M5-3: from this quality rung the mist over glimpsed land stands still (UX-2)
 
@@ -262,6 +267,11 @@ func set_look(p_look: String) -> void:
 	gmat.shader = SH_GROUND_CEL if cel else SH_GROUND_LIT
 	gmat.set_shader_parameter("tile_k", 0.32 if cel else 0.6)
 	gmat.set_shader_parameter("wash", 0.36 if cel else 0.3)
+	gmat.set_shader_parameter("meadow_tone", MEADOW_TONE if cel else 1.0)
+	gmat.set_shader_parameter("hill_tone", HILL_TONE if cel else 1.0)
+	gmat.set_shader_parameter("road_tone", ROAD_TONE if cel else 1.0)
+	gmat.set_shader_parameter("band_tone", BAND_TONE if cel else 1.0)
+	gmat.set_shader_parameter("wax_tone", WAX_TONE if cel else Vector3.ONE)
 	gmat.set_shader_parameter("grass_top", GRASS_TOP if cel else 1.0) ## the painted look's filmic tonemap rolls its lights off itself
 	wmat.set_shader_parameter("toon", 1.0 if cel else 0.0)
 	for m in _model_mats:

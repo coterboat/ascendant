@@ -42,6 +42,14 @@ uniform float wash = 0.42;        // owner colour at a province's edge
 // (the Candlewake's wax too). Paint past the limit keeps its hue and grass_slope of its detail. WorldView.held_grass is the same sum.
 uniform float grass_top = 1.0;
 uniform float grass_slope = 0.08;
+// 12-31 (Alex: the plains were "too bright... one big sheet", like a paint bucket): open grass is painted meadow_tone of its colour, which leaves the
+// sun room and keeps the grain under held_grass, with broad meadows of deep and of dry grass over it and tufts drawn in the deep tone.
+uniform float meadow_tone = 1.0;
+uniform float hill_tone = 1.0; // the same for the hills' dry grass
+uniform float road_tone = 1.0; // and for roads and beaches, the palest paint of all
+uniform float band_tone = 1.0; // and for a yellow owner's band
+uniform vec3 wax_tone = vec3(1.0); // and for the Candlewake's wax, which must stay pale, not yellow
+uniform float meadow = 1.0; // how strongly the meadows and the tufts show
 uniform vec3 mean_plains = vec3(0.62, 0.72, 0.36); // the tiles' mean colours (world_view.gd measures them)
 uniform vec3 mean_hills = vec3(0.62, 0.55, 0.33);
 uniform int hover_id = -1;
@@ -67,6 +75,48 @@ uniform vec4 look_tex[4];
 
 varying vec2 mp;
 varying float wy;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 345.45));
+	p += dot(p, p + 34.345);
+	return fract(p.x * p.y);
+}
+
+// One layer of grass tufts: three short blades fanning up from a root on a jittered grid of `step_w` world units, about half the cells
+// empty. `px` a pixel's width in the world: blades keep a pixel's width, and are gone before they would be specks.
+float tufts(vec2 p, float step_w, float full, float px) {
+	vec2 c = floor(p / step_w);
+	float h = hash21(c);
+	vec2 q = p - (c + 0.5 + (vec2(hash21(c + 7.1), hash21(c + 3.7)) - 0.5) * 0.5) * step_w;
+	float tall = step_w * (0.20 + 0.10 * hash21(c + 1.3));
+	float up = clamp(-q.y / tall, 0.0, 1.0); // the camera looks from the south: up the screen is -z
+	float on = step(-q.y, tall) * step(0.0, -q.y) * step(h, full);
+	float w = max(px * 0.7, step_w * 0.028) * (1.0 - 0.6 * up);
+	float d = min(abs(q.x), min(abs(q.x - up * up * tall * 0.55), abs(q.x + up * up * tall * 0.55)));
+	return on * (1.0 - smoothstep(w, w + px, d)) * (1.0 - smoothstep(tall * 0.16, tall * 0.3, px));
+}
+
+// Open grass with its meadows: `k` how much of the ground here is open grass.
+vec3 meadows(vec3 c, float k) {
+	if (k <= 0.01) {
+		return c;
+	}
+	vec3 a = texture(grain_tex, mp / 330.0).rgb;
+	vec3 b = texture(grain_tex, mp / 121.0 + vec2(0.31, 0.17)).rgb;
+	float deep = a.r * 0.62 + b.g * 0.38;
+	float dry = a.b * 0.62 + b.r * 0.38;
+	float in_deep = smoothstep(0.515, 0.535, deep);
+	float in_deeper = smoothstep(0.575, 0.595, deep);
+	float in_dry = smoothstep(0.535, 0.555, dry) * (1.0 - in_deep);
+	vec3 m = vec3(meadow_tone);
+	m *= mix(vec3(1.0), vec3(0.86, 0.92, 0.86), in_deep * meadow);
+	m *= mix(vec3(1.0), vec3(0.88, 0.93, 0.92), in_deeper * meadow);
+	m *= mix(vec3(1.0), vec3(0.97, 0.95, 0.82), in_dry * meadow);
+	float px = max(length(fwidth(mp)) * 0.7, 0.05);
+	float t = max(tufts(mp, 15.0, 0.42 + 0.3 * in_deep, px), tufts(mp + vec2(5.3, 8.1), 8.5, 0.35 + 0.3 * in_deep, px));
+	m *= mix(vec3(1.0), vec3(0.70, 0.80, 0.70), t * meadow);
+	return c * mix(vec3(1.0), m, k);
+}
 
 vec3 to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -146,6 +196,10 @@ Ground paint_ground() {
 	ratio = clamp(ratio, vec3(0.55), vec3(1.5));
 	float flat_n = smoothstep(0.5, 0.2, g.slope);
 	col = mix(col, col * ratio, tile_k * flat_n);
+	float grassy = smoothstep(-0.05, 0.04, gt.g - max(gt.r, gt.b)); // not the roads and yards the bake painted over it
+	col = meadows(col, wts.r * flat_n * grassy * (1.0 - smoothstep(0.15, 0.55, woods)));
+	col *= mix(1.0, hill_tone, wts.b * flat_n * smoothstep(0.10, 0.2, min(gt.r, gt.g) - gt.b)); // dry hill grass, past the sun's limit as the plains were
+	col = mix(col, col * vec3(0.98, 1.0, 1.08) * road_tone, mix(smoothstep(-0.04, 0.05, gt.r - gt.g), smoothstep(0.03, 0.09, gt.r - gt.g), wts.b) * step(road_tone, 0.99)); // roads and yards: packed earth
 	// woods: the canopy tile under the 3D trees, so a wood reads as dense from far away
 	float canopy = smoothstep(0.15, 0.55, woods);
 	col = mix(col, tf * vec3(0.92, 1.0, 0.92), canopy * 0.85);
@@ -166,7 +220,7 @@ Ground paint_ground() {
 	col = mix(col, vec3(0.93, 0.93, 0.95), peak * (1.0 - smoothstep(0.55, 0.75, g.slope)));
 	// a beach where low land meets the sea; wet sand going dark under it
 	float beach = (1.0 - smoothstep(2.0, 7.0 + gn.r * 4.0, g.coast)) * (1.0 - smoothstep(5.0, 10.0, wy)) * step(0.0, g.coast);
-	col = mix(col, vec3(0.90, 0.82, 0.60), beach * (1.0 - rocky));
+	col = mix(col, vec3(0.90, 0.82, 0.60) * mix(1.0, road_tone, 0.75), beach * (1.0 - rocky));
 	// CW-8 (#259, design/CANDLEWAKE.md §3.5): the Wake, one pale-wax tint over a marked province at three strengths (its stage),
 	// spreading from its roads and buildings through the reach mask (wake_reach), further with each stage, with a ragged edge from the
 	// grain; a cold wake's is a little greyer and fades back toward the roads over its turns
@@ -176,7 +230,7 @@ Ground paint_ground() {
 		float reach = wk.a * wake_reach_max;
 		float d = texture(wake_reach, uv).r * wake_reach_max + (gn.r - 0.5) * 12.0 + (gn.g - 0.5) * 6.0;
 		float spread = (1.0 - smoothstep(reach * 0.55, reach + 3.0, d)) * smoothstep(0.0, 2.5, g.bdist);
-		vec3 wax = mix(vec3(0.86, 0.80, 0.67), vec3(0.74, 0.72, 0.68), step(wk.r, wk.g));
+		vec3 wax = mix(vec3(0.86, 0.80, 0.67), vec3(0.74, 0.72, 0.68), step(wk.r, wk.g)) * wax_tone * (0.93 + 0.07 * smoothstep(0.50, 0.52, texture(grain_tex, mp / 170.0).g) + 0.07 * smoothstep(0.55, 0.57, texture(grain_tex, mp / 95.0).r)); // poured in sheets, one over another
 		waxed = max(wk.r, wk.g) * spread * (1.0 - rocky * 0.6);
 		col = mix(col, wax, waxed);
 	}
@@ -292,13 +346,14 @@ Ground paint_ground() {
 			sweep_edge = max(sweep_edge, 1.0 - smoothstep(0.0, 5.0, abs(sd + 2.0)));
 		}
 	}
+	st.rgb *= mix(1.0, band_tone, smoothstep(0.55, 0.75, min(st.r, st.g))); // the gold seat's own colour is past the limit too, and came out lemon
 	g.owner = st.rgb;
 	g.owned = (g.id < 255) ? st.a : 0.0;
 	bool owner_shows = g.owned > 0.5 && rocky < 0.5 && lens_mode != 1 && lens_mode != 5;
 	if (lens_mode == 0) {
 		// the bible's owner tint (2.2: a 30% multiply toward the owner's colour) over the whole province
 		if (owner_shows) {
-			vec3 tint = mix(vec3(1.0), clamp(st.rgb * 1.25, 0.0, 1.0), 0.3 * sand * (1.0 - rocky * 2.0));
+			vec3 tint = mix(vec3(1.0), clamp(st.rgb * 1.25, 0.0, 1.0), 0.3 * sand * (1.0 - rocky * 2.0) * (1.0 - 0.85 * waxed)); // wax stays pale: the band at the border says whose it is
 			col *= tint;
 			grass *= smoothstep(0.9, 0.96, tint.g); // a red or blue owner's plains are under the sun's limit as they are
 		}
