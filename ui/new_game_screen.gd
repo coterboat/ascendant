@@ -228,6 +228,7 @@ var neutrals_picker: OptionButton  # 12-22: the set of neutral holders (NeutralD
 var preview_toggle: CheckBox  # CW-7: "Candlewake (preview)": off by default; offers the Candlewake to the pickers
 var pace_picker: OptionButton  # 12-22: the pace of play (PaceData), Standard by default
 var research_picker: OptionButton  # 12-22: "Research: Short" (today's tree) or "Research: Deep" (DeepResearch); Short unless picked
+var leaders_picker: OptionButton  # 12-31: "Leaders: as always" or "Leaders: named" (LeaderRules)
 var economy_picker: OptionButton  # 12-30: "Economy: same for all" or "Economy: by people" (LivelihoodRules.TRIAL)
 var upkeep_picker: OptionButton  # 12-23: "Upkeep: off" or "Upkeep: on" (UpkeepRules.TRIAL); off as UpkeepRules.DEFAULT says
 var harvest_picker: OptionButton  # 12-22: the harvest design to try (DeadData), "as it is" by default; shown with the preview box ticked
@@ -317,6 +318,8 @@ func config() -> Dictionary:
 		out["land_win"] = true
 	if casters_on():
 		out["casters"] = true  # 12-23
+	if leaders_on():
+		out["leaders"] = true  # 12-31: only when picked, so a config without it is what it was
 	if economy_on():
 		out["livelihoods"] = LivelihoodRules.TRIAL  # 12-30: only when on, so a config without it is what it was
 	if officers_on():
@@ -561,6 +564,7 @@ func prefill(last_game: Dictionary) -> void:
 		set_independents(last_game.get("independents", false) == true or _forced("independents"))
 	if last_game.has("players"):
 		set_economy(not String(last_game.get("livelihoods", "")).is_empty())  # 12-30
+		set_leaders(last_game.get("leaders", false) == true or _forced("leaders"))  # 12-31
 		set_upkeep(not String(last_game.get("upkeep", "")).is_empty())  # 12-23: a rematch keeps the game's choice
 	set_harvest(str(last_game.get("harvest", "" if last_game.get("players", []).has("candlewake") else HARVEST_DEFAULT)))  # 12-22: a rematch plays the same harvest design
 	if last_game.has("players"):
@@ -811,6 +815,16 @@ func set_economy(on: bool) -> void:
 
 
 ## 12-30: whether the game pays each people its own way. It needs sieges, which keep how long land has been held.
+## 12-31 (LeaderRules): named leaders, each with a signature and two mandates of their own. Needs Rulers.
+func set_leaders(on: bool) -> void:
+	leaders_picker.select(1 if on else 0)
+	_refresh()
+
+
+func leaders_on() -> bool:
+	return leaders_picker != null and leaders_picker.selected == 1 and rulers_on()
+
+
 func economy_on() -> bool:
 	return economy_picker != null and economy_picker.selected == 1 and sieges_on()
 
@@ -895,6 +909,7 @@ func set_all_systems(on: bool) -> void:
 	casters_toggle.set_pressed_no_signal(on and CASTERS_DEFAULT)
 	upkeep_picker.select(1 if on and not UpkeepRules.DEFAULT.is_empty() else 0)  # 12-23: the basic game has none
 	economy_picker.select(1 if on and not LivelihoodRules.DEFAULT.is_empty() else 0)  # 12-30: the basic game has none
+	leaders_picker.select(0)  # 12-31: off unless picked
 	_refresh()
 
 
@@ -987,6 +1002,7 @@ func _open_builds() -> void:
 	RulesCodex.shown_harvest = harvest_rule() if _seat_ids().has("candlewake") else ""  # 12-22: the builds in the design's own words
 	RulesCodex.shown_upkeep = UpkeepRules.TRIAL if upkeep_on() else ""
 	RulesCodex.shown_livelihoods = LivelihoodRules.TRIAL if economy_on() else ""
+	LeaderRules.shown = {}  # 12-31: no game on screen yet
 	if build_screen == null:
 		build_screen = load(BuildScreen.SCENE).instantiate() as BuildScreen
 		build_screen.finished.connect(_on_builds_finished)
@@ -1077,6 +1093,8 @@ func _refresh() -> void:
 		paths_toggle.set_pressed_no_signal(false)  # M4-1: paths need rulers
 	if magic_toggle != null and magic_on() and not paths_on():
 		magic_toggle.set_pressed_no_signal(false)  # M5-5: magic needs paths
+	if leaders_picker != null:
+		leaders_picker.disabled = not rulers_on()  # 12-31
 	if economy_picker != null:
 		economy_picker.disabled = not sieges_on()  # 12-30: held land is counted only in a game with sieges
 	PaceData.shown = pace()  # 12-22: the Codex opened from here quotes the picked pace's numbers
@@ -1695,6 +1713,19 @@ func _build() -> void:
 	rulers_toggle.set_pressed_no_signal(true)
 	rulers_toggle.toggled.connect(func(_on: bool): _refresh())
 	_add_system(grid, rulers_toggle, "rulers")
+	leaders_picker = OptionButton.new()  # 12-31: at the right end of the box it needs, as the economy's picker is
+	leaders_picker.name = "LeadersPicker"
+	leaders_picker.add_theme_font_size_override("font_size", 14)
+	leaders_picker.add_item("Leaders: as always")
+	leaders_picker.add_item("Leaders: named")
+	leaders_picker.select(0)
+	leaders_picker.tooltip_text = CodexLink.with_link(TooltipText.plain("Leaders", "Named: each of the six leaders plays differently. A leader has a signature, a rule that works only while that leader lives, and two mandates nobody else can take. The leader cards on the next screen say each one. As always: the leaders and mandates of every game before. It needs Rulers."), LeaderData.CODEX)
+	leaders_picker.item_selected.connect(func(_i): _refresh())
+	rulers_toggle.add_child(leaders_picker)
+	leaders_picker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	leaders_picker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	leaders_picker.grow_vertical = Control.GROW_DIRECTION_BOTH
+	CodexLink.attach(leaders_picker, LeaderData.CODEX, codex_requested.emit)
 	_build_paths_row(grid)
 	_build_sieges_row(grid)
 	_build_magic_row(grid)

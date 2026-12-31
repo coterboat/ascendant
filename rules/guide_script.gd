@@ -577,7 +577,7 @@ static func unled_army(facts: Dictionary) -> Army:
 ## An army led, but by someone who holds fewer units than it has.
 static func over_army(facts: Dictionary) -> Army:
 	for a in _armies(facts):
-		if a.commander != null and a.units.size() > OfficerRules.command_of(a.commander):
+		if a.commander != null and a.units.size() > LeaderRules.commands(_board(facts), a):
 			return a
 	return null
 

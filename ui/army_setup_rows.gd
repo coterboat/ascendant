@@ -56,7 +56,7 @@ static func rows(board: GameState, viewer: String, place: String) -> Array:
 		var row := _row(board, a, a.commander)
 		row.title = OfficerRules.short_name(a.commander)
 		row.subtitle = a.commander.type.name if not a.commander.given_name.is_empty() else RulerRules._cap(TurnReportText.army_name(board, a.id, viewer))
-		row.command = OfficerRules.command_of(a.commander) if OfficerRules.in_play(board) else -1
+		row.command = LeaderRules.commands(board, a) if OfficerRules.in_play(board) else -1
 		row.empty = "Nobody follows %s yet. Move fighters here." % OfficerRules.short_name(a.commander)
 		out.append(row)
 	for a: Army in loose:

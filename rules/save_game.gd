@@ -228,6 +228,8 @@ static func config_for(session: GameSession, game_seed: int) -> Dictionary:
 		config["upkeep"] = state.upkeep
 	if not state.livelihoods.is_empty():
 		config["livelihoods"] = state.livelihoods  # 12-30: a rematch pays the same way
+	if state.leaders:
+		config["leaders"] = true  # 12-31: named leaders
 	if state.land_win:
 		config["land_win"] = true
 	if not state.ending.is_empty():

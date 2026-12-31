@@ -109,6 +109,7 @@ var meter_sentence: Label
 var mandate_checks := {}  # mandate id -> CheckBox
 var mandate_reasons := {}  # mandate id -> Label ("Needs 4 power; 2 left.")
 var mandate_rows := {}  # mandate id -> Control
+var mandate_box: VBoxContainer  # the mandate rows (12-31: filled anew when another named leader is picked)
 var other_box: VBoxContainer
 var columns_more: ScrollMore  # UI-FIT (#237): the "More" cue over the columns' bottom edge
 var _card_labels := {}  # ruler id -> {"body": [Label x3], "ability": Label, "succession": Label}
@@ -155,7 +156,7 @@ func begin(config: Dictionary, last_builds: Dictionary = {}) -> void:
 	locked = {}
 	remembered = {}
 	for fid in last_builds:
-		var b := RulerRules.normalize_build(last_builds[fid])
+		var b := RulerRules.normalize_build(last_builds[fid], _leaders_on())
 		remembered[String(fid)] = {"ruler": b.ruler, "mandates": b.mandates}
 	visible = true
 	close_codex()
@@ -185,6 +186,7 @@ func select_ruler(rid: String) -> bool:
 	if step != Step.BUILDING or not RulerRules.rulers_for(faction_id).has(rid):
 		return false
 	ruler_id = rid
+	_leader_changed()
 	_refresh()
 	return true
 
@@ -202,7 +204,7 @@ func set_mandate(mandate_id: String, on: bool) -> bool:
 		next.append(mandate_id)
 	else:
 		next.erase(mandate_id)
-	if not RulerRules.build_errors(faction_id, {"ruler": ruler_id, "mandates": next}).is_empty():
+	if not RulerRules.build_errors(faction_id, {"ruler": ruler_id, "mandates": next}, _leaders_on()).is_empty():
 		_refresh()
 		return false
 	mandates = next
@@ -212,11 +214,12 @@ func set_mandate(mandate_id: String, on: bool) -> bool:
 
 ## The faction's preset `preset_id`: its ruler and mandates.
 func apply_preset(preset_id: String) -> bool:
-	var b := RulerRules.preset_build(preset_id)
+	var b := RulerRules.preset_build(preset_id, _leaders_on())
 	if step != Step.BUILDING or b.is_empty() or RulerRules.preset_data(preset_id).get("faction", "") != faction_id:
 		return false
 	ruler_id = b.ruler
 	mandates = b.mandates.duplicate()
+	_leader_changed()
 	_refresh()
 	return true
 
@@ -232,7 +235,7 @@ func clear_build() -> void:
 ## Locks in the build on screen for this seat and moves on: the next builder's cover, the cover before
 ## turn 1, or the game. Every build the screen allows is legal, so this only fails outside BUILDING.
 func lock_in() -> bool:
-	if step != Step.BUILDING or not RulerRules.build_errors(faction_id, current_build()).is_empty():
+	if step != Step.BUILDING or not RulerRules.build_errors(faction_id, current_build(), _leaders_on()).is_empty():
 		return false
 	locked[faction_id] = current_build()
 	var humans := human_seats()
@@ -288,8 +291,8 @@ static func computer_preset(fid: String, game_seed: int, seat_index: int) -> Str
 ## The build a computer seat plays (§6.1), {"preset", "ruler", "mandates"}: AIPlayer.choose_build, the
 ## single source of the computer's build, on the first draw of the seat's computer RNG (AISeat.seat_seed),
 ## the same draw AISeat makes when the game starts. The same seed and seat always give the same build.
-static func computer_build(fid: String, game_seed: int, seat_index: int, seats: int = 2) -> Dictionary:
-	return AIPlayer.choose_build(null, fid, SeededRNG.new(AISeat.seat_seed(game_seed, seat_index)), seats)
+static func computer_build(fid: String, game_seed: int, seat_index: int, seats: int = 2, leaders: bool = false) -> Dictionary:
+	return AIPlayer.choose_build(null, fid, SeededRNG.new(AISeat.seat_seed(game_seed, seat_index)), seats, leaders)
 
 
 ## Every visible label on the build page that shows a number (each carries the "breakdown" meta).
@@ -342,8 +345,8 @@ func _go_to(index: int) -> void:
 
 func _start_building() -> void:
 	step = Step.BUILDING
-	from_rematch = remembered.has(faction_id) and RulerRules.build_errors(faction_id, remembered[faction_id]).is_empty()
-	var start: Dictionary = remembered[faction_id] if from_rematch else RulerRules.preset_build(RulerRules.balanced_preset(faction_id))
+	from_rematch = remembered.has(faction_id) and RulerRules.build_errors(faction_id, remembered[faction_id], _leaders_on()).is_empty()
+	var start: Dictionary = remembered[faction_id] if from_rematch else RulerRules.preset_build(RulerRules.balanced_preset(faction_id), _leaders_on())
 	ruler_id = String(start.get("ruler", ""))
 	mandates = Array(start.get("mandates", [])).duplicate()
 	mandates = mandates.filter(func(m): return _mandate_ids().has(m))  # M5-5: no mandate of magic without magic
@@ -388,6 +391,7 @@ func _reset() -> void:
 	mandate_checks = {}
 	mandate_reasons = {}
 	mandate_rows = {}
+	mandate_box = null
 	meter_pips = []
 	_card_labels = {}
 	_grid_labels = {}
@@ -412,7 +416,7 @@ func _finish() -> void:
 	var players := _players()
 	for i in players.size():
 		var fid := String(players[i])
-		builds[fid] = locked[fid].duplicate(true) if locked.has(fid) else computer_build(fid, _seed(), i, players.size())
+		builds[fid] = locked[fid].duplicate(true) if locked.has(fid) else computer_build(fid, _seed(), i, players.size(), _leaders_on())
 	cfg["builds"] = builds
 	_reset()
 	step = Step.DONE
@@ -439,8 +443,8 @@ func _seed() -> int:
 ## seats anything but the Crown and the Clans is built as the game will be (GameState.create on the config's players), so
 ## the Candlewake's numbers, capital and starting army are their own; the Crown and the Clans keep the legacy path.
 func _state_for(build: Dictionary) -> GameState:
-	if not _legacy_seating():
-		var flags := {"rulers": true, "magic": _magic_on()}
+	if not _legacy_seating() or _leaders_on():
+		var flags := {"rulers": true, "magic": _magic_on(), "leaders": _leaders_on()}
 		return GameState.create(_seed(), _players(), flags, {faction_id: build}, [], GameScreen.map_of(game_config))
 	if _magic_on():
 		return GameState.with_magic(_seed(), {faction_id: build}, [])
@@ -482,7 +486,7 @@ func _first_use(mid: String) -> String:
 		return ""
 	var key := "%s|%d" % [faction_id, _seed()]
 	if _first_use_state == null or _first_use_key != key:  # the research rate is the land's, so any build will do
-		_first_use_state = _state_for(RulerRules.preset_build(RulerRules.balanced_preset(faction_id)))
+		_first_use_state = _state_for(RulerRules.preset_build(RulerRules.balanced_preset(faction_id), _leaders_on()))
 		_first_use_key = key
 	return MagicRules.tithe_first_use(_first_use_state, faction_id, game_config.get("fog", false) == true) if _first_use_state != null else ""
 
@@ -492,10 +496,26 @@ func _magic_on() -> bool:
 	return game_config.get("magic", false) == true
 
 
+## 12-31: the game being built for has named leaders (LeaderRules): the cards say each signature, and the mandates are the picked ruler's.
+func _leaders_on() -> bool:
+	return game_config.get("leaders", false) == true
+
+
+## Another ruler is picked: with named leaders the list of mandates is another one, and what this ruler can't take leaves the build.
+func _leader_changed() -> void:
+	if not _leaders_on() or mandate_box == null:
+		return
+	var ids := _mandate_ids()
+	mandates = mandates.filter(func(m): return ids.has(m))
+	if mandate_checks.keys() != ids:
+		_changes = {}
+		_fill_mandates()
+
+
 ## The mandates this seat can take before the game: RulerRules.available_mandates, and in a game with magic the
 ## faction's mandates of magic (MandateData.MAGIC_MANDATES: Tithe of Blood), last.
 func _mandate_ids() -> Array:
-	var out := RulerRules.available_mandates(faction_id)
+	var out := RulerRules.available_mandates(faction_id, null, ruler_id if _leaders_on() else "")
 	if _magic_on():
 		for m in MandateData.MAGIC_MANDATES:
 			if String(m.faction).is_empty() or m.faction == faction_id:
@@ -540,7 +560,7 @@ func _change_lines(mandate_id: String) -> Array:
 	if _changes.has(mandate_id):
 		return _changes[mandate_id]
 	var out := []
-	var rid := String(RulerRules.rulers_for(faction_id)[0])
+	var rid := ruler_id if _leaders_on() else String(RulerRules.rulers_for(faction_id)[0])
 	var plain := _state_for({"ruler": rid, "mandates": []})
 	var with_it := _state_for({"ruler": rid, "mandates": [mandate_id]})
 	if plain != null and with_it != null:
@@ -584,7 +604,7 @@ func _refresh() -> void:
 
 	# Presets: the one this build is shows pressed.
 	for pid in preset_buttons:
-		var p := RulerRules.preset_build(pid)
+		var p := RulerRules.preset_build(pid, _leaders_on())
 		(preset_buttons[pid] as Button).set_pressed_no_signal(p.ruler == ruler_id and p.mandates == mandates)
 	clear_button.set_pressed_no_signal(mandates.is_empty())
 
@@ -655,7 +675,7 @@ func _refresh() -> void:
 		var with_it := mandates.duplicate()
 		if not taken:
 			with_it.append(mid)
-		var errors := RulerRules.build_errors(faction_id, {"ruler": ruler_id, "mandates": with_it})
+		var errors := RulerRules.build_errors(faction_id, {"ruler": ruler_id, "mandates": with_it}, _leaders_on())
 		check.set_pressed_no_signal(taken)
 		check.disabled = not taken and not errors.is_empty()
 		var tip := _mandate_tooltip(mid, errors if check.disabled else [])
@@ -712,7 +732,7 @@ func _refresh() -> void:
 		others += 1
 		var l := _label("Other_%s" % mid, "", SMALL_SIZE, UiPalette.TEXT_PRIMARY, true)
 		other_box.add_child(l)
-		var vassal: Dictionary = Forecast.vassal(state, faction_id) if mid == RulerRules.SWORN_VASSALS and state else {}
+		var vassal: Dictionary = Forecast.vassal(state, faction_id) if mid in [RulerRules.SWORN_VASSALS, "fealty_by_law"] and state else {}
 		if not String(vassal.get("province", "")).is_empty():
 			# §4: the province Sworn Vassals would take on turn 1, from the capture phase's own pick.
 			var pid := String(vassal.province)
@@ -1014,7 +1034,7 @@ func _build_body() -> void:
 	plabel.mouse_filter = Control.MOUSE_FILTER_PASS
 	CodexLink.attach(plabel, "build_presets", open_codex)
 	presets.add_child(plabel)
-	for p in RulerRules.presets_for(faction_id):
+	for p in RulerRules.presets_for(faction_id, _leaders_on()):
 		var pid := String(p.id)
 		var b := _button("Preset_%s" % pid, "%s (%s)" % [p.name, p.style], 0, _preset_tooltip(p))
 		_style_chip(b)
@@ -1050,7 +1070,7 @@ func _build_body() -> void:
 
 
 func _preset_tooltip(p: Dictionary) -> String:
-	var b := RulerRules.preset_build(String(p.id))
+	var b := RulerRules.preset_build(String(p.id), _leaders_on())
 	var text := "%s with %s, keeping %d of %d power." % [RulerRules._cap(RulerRules.ruler_name(b.ruler, 1)), _mandate_list(b.mandates),
 		RulerRules.kept_after(b), RulerData.POWER_POOL]
 	if String(p.style) == BuildPresetData.BALANCED:
@@ -1164,6 +1184,11 @@ func _ruler_card(rid: String) -> Control:
 	ability_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ability_value.custom_minimum_size = Vector2(120, 0)
 	ability.add_child(ability_value)
+	if _leaders_on():  # 12-31: what makes this leader different, in one sentence
+		var signature := _label("Signature_%s" % rid, "", SMALL_SIZE + 1, UiPalette.POSITIVE, true)
+		_rule(signature, LeaderRules.card_line(rid), TooltipText.plain(LeaderRules.title(rid), "%s It works only while this leader lives. Own mandates: %s." % [
+			String(LeaderRules.data(rid).get("text", "")), RulerRules._and_list(Array(LeaderRules.data(rid).get("own", [])).map(func(m): return RulerRules.mandate_name(m)))]), LeaderData.CODEX)
+		box.add_child(signature)
 	var succession := _label("Succession_%s" % rid, "", SMALL_SIZE, UiPalette.TEXT_SECONDARY, true)
 	box.add_child(succession)
 	var magic := _label("Magic_%s" % rid, "", SMALL_SIZE, UiPalette.LINK, true)  # M5-5: shown in a game with magic
@@ -1227,10 +1252,23 @@ func _power_column() -> Control:
 	CodexLink.attach(meter_sentence, "ruler_power", open_codex)
 	col.add_child(meter_sentence)
 	col.add_child(_heading("MandatesHeading", "Mandates for your whole nation", "mandates"))
+	mandate_box = VBoxContainer.new()
+	mandate_box.name = "Mandates"
+	mandate_box.add_theme_constant_override("separation", col.get_theme_constant("separation"))
+	col.add_child(mandate_box)
+	_fill_mandates()
+	return panel
+
+
+## The rows of the mandates this ruler can take.
+func _fill_mandates() -> void:
+	_clear(mandate_box)
+	mandate_checks = {}
+	mandate_reasons = {}
+	mandate_rows = {}
 	var f := _model.find_faction(faction_id)
 	for mid in _mandate_ids():
-		col.add_child(_mandate_row(mid, f.faction_name if f else ""))
-	return panel
+		mandate_box.add_child(_mandate_row(mid, f.faction_name if f else ""))
 
 
 func _mandate_row(mid: String, fname: String) -> Control:
@@ -1271,7 +1309,13 @@ func _mandate_row(mid: String, fname: String) -> Control:
 		pip.tooltip_text = pips.tooltip_text
 		pips.add_child(pip)
 	top.add_child(pips)
-	if not String(md.faction).is_empty():
+	if _leaders_on() and LeaderRules.owner_of(mid) == ruler_id and not ruler_id.is_empty():
+		var whose := RulerRules._cap(RulerRules.ruler_name(ruler_id, 1))
+		var own := _label("Own_%s" % mid, "%s only" % whose, SMALL_SIZE - 1, UiPalette.POSITIVE)
+		own.tooltip_text = TooltipText.plain("%s only" % whose, "Only %s can take %s." % [RulerRules.ruler_name(ruler_id, 1), md.name])
+		own.mouse_filter = Control.MOUSE_FILTER_PASS
+		top.add_child(own)
+	elif not String(md.faction).is_empty():
 		var tag := _label("Only_%s" % mid, "%s only" % fname, SMALL_SIZE - 1, UiPalette.GILT.darkened(0.1))
 		tag.tooltip_text = TooltipText.plain("%s only" % fname, "Only the %s can take %s." % [fname, md.name])
 		tag.mouse_filter = Control.MOUSE_FILTER_PASS

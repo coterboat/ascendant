@@ -710,6 +710,47 @@ const ENTRIES := {
 			+ "A province's card and its income hover say how it stands and when the next step comes; the Income lens (key 2) shows every province at once. A province never earns less than nothing.\n"
 			+ "The computer plays to it: its Clans always fight aggressively in such a game. A third people earns as it always does.",
 	},
+	# 12-31: rules/leader_rules.gd
+	"leaders": {
+		"title": "Named leaders",
+		"text": "In a game started with Leaders: Named, each of the six leaders plays differently. Every leader has a signature, a rule that works only while that leader lives, and two mandates nobody else can take.\n"
+			+ "{leaders_rule}",
+	},
+	"mandate_kings_levy": {
+		"title": "King's Levy",
+		"text": "Aurel Crown mandate, 3 power. Only in a game with named leaders, and only for King Corvane. " + LeaderData.MANDATES[0].effect + " The price on screen already counts it, and Muster Grounds never adds to it, for that is the Ninth Fang's. See Named leaders.",
+	},
+	"mandate_open_court": {
+		"title": "Open Court",
+		"text": "Aurel Crown mandate, 2 power. Only in a game with named leaders, and only for the Ever-Regent. " + LeaderData.MANDATES[1].effect + " With Research: Deep or Two tracks this is the court research your capital always gave, in any fort you own; it is never paid twice. On the short research trees, which have no court, it adds 2 research. See Named leaders.",
+	},
+	"mandate_fealty_by_law": {
+		"title": "Fealty by Law",
+		"text": "Aurel Crown mandate, 3 power. Only in a game with named leaders, and only for the Ever-Regent. " + LeaderData.MANDATES[2].effect + " It works as Sworn Vassals does in other games, at half the pace: on turns 2, 4, 6 and so on, after armies have captured provinces, the richest neutral province next to your land joins you if no army stands in it. The map marks it with a pennant. See Named leaders.",
+	},
+	"mandate_old_fear": {
+		"title": "Old Fear",
+		"text": "Thornmane Clans mandate, 2 power. Only in a game with named leaders, and only for the Great Thornmane. " + LeaderData.MANDATES[3].effect + " Dread works in battles in a province, not in a clash on a border, and ends when the Great Thornmane falls. See Named leaders.",
+	},
+	"mandate_red_raid": {
+		"title": "Red Raid",
+		"text": "Thornmane Clans mandate, 3 power. Only in a game with named leaders, and only for the Ninth Fang. " + LeaderData.MANDATES[4].effect + " Every enemy lost counts, soldiers, commanders and rulers alike, and it adds to the Clans' spoils. A battle the Ninth Fang won but fell in pays nothing. See Named leaders.",
+	},
+	"mandate_the_dead_walk": {
+		"faction": "candlewake",
+		"title": "The Dead Walk",
+		"text": "Candlewake mandate, 3 power. Only in a game with named leaders, and only for Half-Death. " + LeaderData.MANDATES[5].effect + " In a game where armies march only when led, yours need nobody. The +2 morale counts in a battle where your side has no commander and no ruler, and again from the moment the last one falls. See Named leaders.",
+	},
+	"mandate_stopped_clocks": {
+		"faction": "candlewake",
+		"title": "Stopped Clocks",
+		"text": "Candlewake mandate, 3 power. Only in a game with named leaders, and only for Half-Death. " + LeaderData.MANDATES[6].effect + " He need not fight: standing next door is enough, and it is counted where he ends the turn. A province never earns less than nothing. It ends when Half-Death falls and starts again with his successor. See Named leaders.",
+	},
+	"mandate_lamps_behind": {
+		"faction": "candlewake",
+		"title": "Lamps Behind",
+		"text": "Candlewake mandate, 2 power. Only in a game with named leaders, and only for Mother Tallow. " + LeaderData.MANDATES[7].effect + " A harbour is a place an army can wait without its flame falling. Land taken on turn 4 shelters your armies on turns 4, 5 and 6. By then it is on the Wake-Line and shelters them anyway, unless you have lost it. See Named leaders.",
+	},
 	# 12-30: rules/den_rules.gd
 	"dens": {
 		"title": "Dens and raids",
@@ -1911,6 +1952,8 @@ static func text_for(id: String, factions: Array, map_id: String = "") -> String
 			return "Nobody lives in dens in this game: it was begun before they were a rule."
 		var r := ProsperityRules.read(ProsperityRules.RULES if dens.is_empty() else shown_livelihoods)
 		t = t.replace("{den_rule}", DenRules.rule_text(r.dens, int(r.meal)))
+	if id == LeaderData.CODEX:  # 12-31: the leaders this game can seat
+		t = t.replace("{leaders_rule}", LeaderRules.codex_rule(factions if not factions.is_empty() else FactionData.LEGACY_PAIR))
 	if id == "livelihoods":  # 12-30: this game's numbers, or the trial's where the game has none
 		t = t.replace("{livelihood_rule}", LivelihoodRules.rule_text(LivelihoodRules.TRIAL if shown_livelihoods.is_empty() else shown_livelihoods))
 	if id == "build_presets" and RulerRules.tithed_clans:  # the 12-22 proposal, off: the entry says what the presets then are

@@ -194,7 +194,7 @@ static func wick_step(state: GameState, events: Array, start: GameState = null) 
 		var raised := start != null and before == null
 		var won: bool = facts.won.has(a.id)
 		var pyre := won and start != null and Array(facts.won_at.get(a.id, [])).any(func(pid): return pyre_road(start, a.owner, String(pid)))
-		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location) or OfficerRules.keeps_vigil(a) or DeepResearch.army_sheltered(state, a)  # 12-23: the Vigil-Keeper
+		var sheltered: bool = facts.fought.has(a.id) or harbour(state, a.owner, a.location) or OfficerRules.keeps_vigil(a) or DeepResearch.army_sheltered(state, a) or LeaderRules.shelters(state, a)  # 12-23: the Vigil-Keeper; 12-31: Mother Tallow
 		var floor := maxi(maxi(int(floors.get("%s|%s" % [a.owner, a.location], 0)), OfficerRules.flame_floor(a)), RiteRules.flame_floor(state, a))  # 12-22: Trimmed Wick; 12-23: the Last Vigil
 		var step := flame_step(state, a.owner, a.flame, won, pyre, sheltered, raised, floor)
 		var why := String(step.why)
@@ -255,6 +255,8 @@ static func harbour(state: GameState, faction_id: String, province_id: String) -
 	if p.owner == faction_id and (p.has_fort or p.fort_level > 0):
 		return true
 	if DeepResearch.harbour(state, faction_id, province_id):  # 12-22 (Research: Deep): the Lamp Road's harbours
+		return true
+	if LeaderRules.lamp_harbour(state, faction_id, province_id):  # 12-31: Lamps Behind
 		return true
 	return MarkRules.harbour(state, faction_id, province_id)
 
@@ -380,11 +382,13 @@ static func forecast_line(state: GameState, army: Army, destination: String = ""
 	var pyre := pyre_road(state, army.owner, where)  # CW-4: the orders' state is the land as the battles begin
 	var won := next_flame(state, army.owner, flame, true, pyre, false, false)
 	var plain := next_flame(state, army.owner, flame, true, false, false, false)
-	var sheltered := harbour(state, army.owner, where) or DeepResearch.army_sheltered(state, army)
+	var kept := harbour(state, army.owner, where) or DeepResearch.army_sheltered(state, army)
+	var with_her := not kept and LeaderRules.shelters(state, army, where)  # 12-31: Mother Tallow stands there
+	var sheltered := kept or with_her
 	var idle := next_flame(state, army.owner, flame, false, false, sheltered, false, OfficerRules.flame_floor(army))  # 12-22: Trimmed Wick
 	var now := str(army.flame) if kindled < 0 else "%d, %d after Kindle" % [army.flame, kindled]
-	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s a harbour).%s" % [RulerRules._cap(name), now, won,
-		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "is" if sheltered else "is not",
+	return "%s: flame %s → %d if it wins%s; → %d if it fights no battle (%s %s).%s" % [RulerRules._cap(name), now, won,
+		" (Pyre Roads)" if won > plain else "", idle, TurnResolver._province_name(state, where), "has Mother Tallow, who shelters it" if with_her else ("is a harbour" if kept else "is not a harbour"),
 		DeadRules.forecast_words(state, army.owner, where, army)]
 
 

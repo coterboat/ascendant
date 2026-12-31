@@ -581,6 +581,8 @@ static func _part_cause(battle_log: Dictionary, p: String, si: int, i: int) -> S
 static func part_name(battle_log: Dictionary, key: String) -> String:
 	if key.begins_with(AutoBattleResolver.MANDATE_PREFIX):
 		return RulerRules.mandate_name(key.trim_prefix(AutoBattleResolver.MANDATE_PREFIX))
+	if key.begins_with(LeaderRules.PREFIX):
+		return LeaderRules.part_name(key)  # 12-31: a signature or a leader's own mandate
 	if key == "terrain":
 		return "%s (defending)" % String(battle_log.get("terrain", "terrain"))
 	if key == "fort":
@@ -608,6 +610,8 @@ static func _part_note(battle_log: Dictionary, key: String) -> String:
 			AutoBattleResolver.WALL_STEP]
 	if key == AutoBattleResolver.COVER:
 		return "fighting from inside the walls, in a sally or at the breach"
+	if key.begins_with(LeaderRules.PREFIX):
+		return LeaderRules.part_note(key)
 	if key.begins_with(AutoBattleResolver.MANDATE_PREFIX):
 		return "mandate"
 	if key.begins_with(AutoBattleResolver.PATH_PREFIX):
@@ -630,6 +634,8 @@ static func factor_entry(factor_id: String) -> String:
 	if factor_id == AutoBattleResolver.DREAD_LANDS_ID:
 		return AutoBattleResolver.DREAD_LANDS_ID
 	var bare := factor_id.trim_prefix("morale_")
+	if bare.begins_with(LeaderRules.PREFIX):
+		return LeaderRules.part_codex(bare)  # 12-31
 	if bare.begins_with(AutoBattleResolver.SPELL_PREFIX) and RulesCodex.ENTRIES.has(bare):
 		return bare  # M5-7: a spell's own entry ("spell_briar_snare"), Dawn Blessing's for its morale
 	if factor_id == AutoBattleResolver.WALLS:  # M3c

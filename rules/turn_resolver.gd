@@ -423,7 +423,7 @@ static func _check_recruit_with_ruler(state: GameState, faction: Faction, ut: Un
 	var army := RulerRules.ruler_army(state, fid)
 	if army == null or faction.ruler_status != RulerRules.ALIVE:
 		return _reject("ruler_not_on_map", "%s is not on the map (it has fallen), so nobody can recruit with it; no gold is spent." % name)
-	if ut.is_commander:
+	if ut.is_commander and not LeaderRules.hires_in_field(state, fid):  # 12-31: the Warband Answers
 		var names := []
 		for u in faction.unit_types:
 			names.append(u.name)
@@ -1295,6 +1295,10 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 	var spoils := LivelihoodRules.spoils(s, winner, lost_worth)  # 12-30: the Clans live by what they win (0 for everybody else)
 	if spoils > 0:
 		s.find_faction(winner).gold += spoils
+	var enemy_lost: int = lost_by_faction.values().reduce(func(sum, l): return sum + int(l.units), 0)
+	var raid := LeaderRules.raid_gold(s, winner, sides, destroyed, enemy_lost)  # 12-31: Red Raid
+	if raid > 0:
+		s.find_faction(winner).gold += raid
 	var parts := []
 	for fid in fids:
 		if report.is_empty():
@@ -1361,6 +1365,9 @@ static func _fight(s: GameState, resolver: BattleResolver, rng: SeededRNG, kind:
 		numbers["spoils"] = spoils  # 12-30
 		numbers["spoils_worth"] = lost_worth
 		text += " " + LivelihoodRules.spoils_text(s, winner, spoils, lost_worth)
+	if raid > 0:
+		numbers["red_raid"] = raid  # 12-31
+		text += " " + LeaderRules.raid_text(s, winner, raid, enemy_lost)
 	if not siege.is_empty():
 		numbers["siege"] = siege.duplicate(true)  # M3c: what kind of battle at a fort, and what the walls did
 	var battle_log = result.get("log")
@@ -1539,7 +1546,7 @@ static func _record_ruler_deaths(s: GameState, rulers_in: Array, winner: String,
 		numbers["army"] = r.army
 		events.append(_event("ruler_died", "battles", province_ids.duplicate(), [r.faction], [r.army],
 			"fell_while_winning" if fell else "lost_with_side", numbers,
-			RulerRules.death_text(s, r.faction, info, fell, place), "ruler_death"))
+			RulerRules.death_text(s, r.faction, info, fell, place) + LeaderRules.sleeps_text(s, r.faction), "ruler_death"))
 
 
 ## The rulers phase, last in the turn (§3 step 8): Mending Light heals, then every living ruler heals
@@ -1967,6 +1974,7 @@ static func _sworn_vassals(s: GameState, events: Array) -> void:
 			_take_fort(s, p, fid, "")  # M3c: Sworn Vassals sets owned_since too
 		var name := _faction_name(s, fid)
 		var numbers := {"income": p.income}
+		var law := LeaderRules.vassal_mandate(s, fid)  # 12-31: Sworn Vassals, or Fealty by Law
 		var home := ""
 		var garrison := s.garrison_at(p.id)  # IND-1: the garrison swears too, lays down its arms and goes home
 		if garrison != null:
@@ -1974,8 +1982,8 @@ static func _sworn_vassals(s: GameState, events: Array) -> void:
 			numbers["garrison"] = garrison.id
 			home = " Its %s laid down their arms and went home." % NeutralRules.garrison_name(p)  # 12-22: by its kind of holder
 		events.append(_event("vassal_joined", "capture", [p.id], [fid], [], "sworn_vassals", numbers,
-			"%s swore fealty to %s (Sworn Vassals) and joined it without a fight.%s It now pays %s %d gold per turn." % [
-				p.name, name, home, name, p.income], "mandate_sworn_vassals"))
+			"%s swore fealty to %s (%s) and joined it without a fight.%s It now pays %s %d gold per turn." % [
+				p.name, name, RulerRules.mandate_name(law), home, name, p.income], "mandate_" + law))
 	var contested: Array = picks.contested.keys()
 	contested.sort()
 	for pid in contested:

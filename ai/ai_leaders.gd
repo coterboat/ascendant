@@ -80,7 +80,7 @@ func muster() -> Array:
 			var host := _biggest_unled(board, pid)
 			if lone == null or host == null:
 				break
-			var can: int = OfficerRules.command_of(lone.commander) + OVER
+			var can: int = LeaderRules.commands(ai._state, lone) + OVER
 			if fort and host.units.size() > can:
 				_give(board, MusterOrder.transfer(host.id, lone.id, _pick(host, can)), out)
 			else:
@@ -93,7 +93,7 @@ func muster() -> Array:
 				break
 			if band.flame >= 0 and band.flame < lead.flame - (0 if fort else 1):
 				continue  # a colder band would dim the host's flame
-			var room: int = OfficerRules.command_of(lead.commander) + OVER - lead.units.size()
+			var room: int = LeaderRules.commands(ai._state, lead) + OVER - lead.units.size()
 			if not fort or band.units.size() <= room:
 				_give(board, MusterOrder.merge(band.id, lead.id), out)
 			elif room > 0:
@@ -139,7 +139,7 @@ func _most_room(board: GameState, pid) -> Army:
 	var most := -999
 	for id in _ids_at(board, pid, func(a): return a.commander != null and not a.units.is_empty()):
 		var a := board.find_army(id)
-		var room: int = OfficerRules.command_of(a.commander) - a.units.size()
+		var room: int = LeaderRules.commands(ai._state, a) - a.units.size()
 		if room > most:
 			best = a
 			most = room

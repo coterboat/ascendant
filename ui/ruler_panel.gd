@@ -248,6 +248,7 @@ func _rival_under_fog(col: VBoxContainer, f: Faction) -> void:
 			TooltipText.from_breakdown(rank), UiPalette.TEXT_SECONDARY)
 		ability.name = "AbilityLabel"
 		_codex_link(ability, String(rank.codex))
+		_signature(col, f)
 	col.add_child(HSeparator.new())
 	var heading := _heading(col, "Mandates you know of (%d)" % f.mandates.size(), 18)
 	heading.name = "MandatesHeading"
@@ -325,6 +326,7 @@ func _dead(col: VBoxContainer, f: Faction) -> void:
 		RulerRules.ability_short(f.ruler_type, int(rank.total))], TooltipText.from_breakdown(rank), UiPalette.TEXT_SECONDARY)
 	ability.name = "SuccessorAbilityLabel"
 	_codex_link(ability, String(rank.codex))
+	_signature(col, f)
 
 
 ## Kept power and the ability, rank and effect, for a living ruler.
@@ -343,8 +345,21 @@ func _power_and_ability(col: VBoxContainer, f: Faction) -> void:
 		TooltipText.plain(RulerRules.ability_name(f.ruler_type), RulesCodex.text("ability_" + RulerRules.ruler_data(f.ruler_type).ability)),
 		UiPalette.TEXT_SECONDARY)
 	effect.name = "AbilityEffectLabel"
+	_signature(col, f)
 	effect.add_theme_font_size_override("font_size", 15)
 	_codex_link(effect, "ability_" + String(RulerRules.ruler_data(f.ruler_type).ability))
+
+
+## 12-31: the leader's signature, or that it sleeps while the faction has no ruler. Nothing in a game without named leaders.
+func _signature(col: VBoxContainer, f: Faction) -> void:
+	var line := LeaderRules.panel_line(state, f.id)
+	if line.is_empty():
+		return
+	var alive := RulerRules.ruler_alive(state, f.id)
+	var l := _text(col, line if f.id == viewing_faction_id or not alive else _their(line), TooltipText.plain(LeaderRules.title(f.ruler_type), "A signature works only while this leader lives. When the leader falls it sleeps until the successor arrives."),
+		UiPalette.POSITIVE if alive else UiPalette.TEXT_SECONDARY)
+	l.name = "SignatureLabel"
+	_codex_link(l, LeaderData.CODEX)
 
 
 ## The faction's mandates, each with its cost, how it was bought, its effect and what it does now.

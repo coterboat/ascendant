@@ -402,6 +402,14 @@ static func research_rate(state: GameState, faction_id: String) -> Dictionary:
 		text += " and %d from %s" % [others * per, provinces]
 		short = gained_short
 	var noon := NeutralRules.research_part(state, faction_id)  # 12-22: the Noonmarks it holds (none in a game as it ships)
+	var court := LeaderRules.court_part(state, faction_id)  # 12-31: Open Court, on the short trees
+	if not court.is_empty():
+		parts.append(court)
+		if int(court.value) > 0:
+			rate += int(court.value)
+			text = "Research %d a turn%s and %d from Open Court" % [rate, text.substr(text.find(":")), int(court.value)]
+			gained_short += ", Open Court %d" % int(court.value)
+			short = gained_short
 	if not noon.is_empty():
 		parts.append(noon)
 		rate += int(noon.value)

@@ -386,7 +386,7 @@ static func led_march_on(state) -> bool:
 ## Whether `army` is one the rule is about: it has regular units, no commander, and is not a ruler's own army. A ruler alone, a commander
 ## (with or without units) and summoned creatures on their own march as they always did.
 static func needs_leader(state: GameState, army: Army) -> bool:
-	return led_march_on(state) and army != null and army.ruler == null and army.commander == null \
+	return led_march_on(state) and army != null and not LeaderRules.marches_unled(state, army.owner) and army.ruler == null and army.commander == null \
 		and army.owner != IndependentData.FACTION_ID and army.units.any(func(u): return not u.type.summoned)
 
 
@@ -459,12 +459,13 @@ static func ruler_keeps_out(state: GameState, army: Army) -> bool:
 # --- command -----------------------------------------------------------------------------------------
 
 ## How many units a leader commands: a commander by its kind, a ruler COMMAND_RULER.
-static func command_of(unit: Unit, is_ruler: bool = false) -> int:
+## 12-31: `more`, what a signature adds for a commander (LeaderRules.oath_units).
+static func command_of(unit: Unit, is_ruler: bool = false, more: int = 0) -> int:
 	if is_ruler:
 		return OfficerData.COMMAND_RULER
 	if unit == null or unit.type == null:
 		return 0
-	return int(OfficerData.COMMAND.get(unit.type.id, OfficerData.COMMAND_OTHER))
+	return int(OfficerData.COMMAND.get(unit.type.id, OfficerData.COMMAND_OTHER)) + more
 
 
 ## The morale `units` units lose under leaders who command `command` between them (0 or negative): 1 for every COMMAND_STEP
@@ -475,13 +476,13 @@ static func overstretch_of(units: int, command: int) -> int:
 
 ## A battle side's overstretch now, from its fighter records (AutoBattleResolver._fighter): its standing units against what its
 ## standing leaders command (COMMAND_NONE with none).
-static func overstretch(fighters: Array) -> int:
-	var c := side_command(fighters)
+static func overstretch(fighters: Array, more: int = 0) -> int:
+	var c := side_command(fighters, more)
 	return overstretch_of(int(c.units), int(c.command))
 
 
 ## {"units", "command", "leaders"} of a battle side's fighter records, counting only who stands.
-static func side_command(fighters: Array) -> Dictionary:
+static func side_command(fighters: Array, more: int = 0) -> Dictionary:
 	var units := 0
 	var command := 0
 	var leaders := 0
@@ -489,7 +490,7 @@ static func side_command(fighters: Array) -> Dictionary:
 		if not f.alive:
 			continue
 		if f.cmd or f.get("ruler", false):
-			command += command_of(f.unit, f.get("ruler", false))
+			command += command_of(f.unit, f.get("ruler", false), more)
 			leaders += 1
 		elif not f.type.summoned:
 			units += 1
@@ -510,7 +511,7 @@ static func armies_command(state: GameState, armies: Array) -> Dictionary:
 				units += 1
 		for lead in [[a.commander, false], [a.ruler, true]]:
 			if lead[0] != null:
-				command += command_of(lead[0], lead[1])
+				command += command_of(lead[0], lead[1], LeaderRules.oath_units(state, a.owner))
 				leaders += 1
 	if leaders == 0:
 		command = OfficerData.COMMAND_NONE

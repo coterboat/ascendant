@@ -565,19 +565,20 @@ static func choose_branch(game_seed: int, seat: int, preset_id: String, faction_
 ## Faction or null; the presets come from data/build_presets.gd. {} (and no draw) for a faction without presets.
 ## `seats` is how many factions the game has: in games of three a rolled preset is swapped by three_seat_builds, after the draw, so the
 ## seat's dice are the same either way.
-static func choose_build(state_or_faction, faction_id: String, rng: SeededRNG, seats: int = 2) -> Dictionary:
+static func choose_build(state_or_faction, faction_id: String, rng: SeededRNG, seats: int = 2, leaders: bool = false) -> Dictionary:
 	var fid := faction_id
 	if fid.is_empty() and state_or_faction is Faction:
 		fid = state_or_faction.id
 	if state_or_faction is GameState and state_or_faction.find_faction(fid) == null:
 		return {}
-	var presets := RulerRules.presets_for(fid)
+	leaders = leaders or LeaderRules.on(state_or_faction)  # 12-31: named leaders' own presets
+	var presets := RulerRules.presets_for(fid, leaders)
 	if presets.is_empty() or rng == null:
 		return {}
 	var rolled := String(presets[rng.randi_range(0, presets.size() - 1)].id)
 	if seats >= EliminationRules.MIN_SEATS:
 		rolled = String(three_seat_builds.get(rolled, rolled))
-	return RulerRules.preset_build(rolled)
+	return RulerRules.preset_build(rolled, leaders)
 
 
 ## A proposal for the owner, off (docs/cloud-run-1222-landwin.md, "Why the Clans fall behind"): which preset a computer plays in a game of
@@ -605,7 +606,7 @@ static func preset_for(state: GameState, faction_id: String) -> Dictionary:
 	var start_sorted := start.duplicate()
 	start_sorted.sort()
 	var picks := []
-	for p in RulerRules.presets_for(faction_id):
+	for p in RulerRules.presets_for(faction_id, state.leaders):
 		if p.ruler != f.ruler_type:
 			continue
 		var m: Array = p.mandates.duplicate()
@@ -2094,7 +2095,7 @@ func _split_to_command(planned: Array) -> Array:
 	for b in TurnResolver._sorted_armies(_state):
 		if b.owner != _fid or b.ruler != null or b.units.is_empty():
 			continue
-		var can: int = OfficerRules.command_of(b.commander) if b.commander != null \
+		var can: int = LeaderRules.commands(_state, b) if b.commander != null \
 			else (OfficerData.COMMAND_RULER if OfficerRules.leading_ruler(_state, b) != null else OfficerData.COMMAND_NONE)
 		var over: int = b.units.size() - can
 		if over <= SPLIT_OVER or _foes.any(func(e): return _d(e.location, b.location) <= 1):
@@ -2108,7 +2109,7 @@ func _split_to_command(planned: Array) -> Array:
 			continue
 		var idx := []
 		for i in range(b.units.size() - 1, -1, -1):
-			if idx.size() >= mini(OfficerRules.command_of(spare.commander), over):
+			if idx.size() >= mini(LeaderRules.commands(_state, spare), over):
 				break
 			if not b.units[i].type.summoned and not MagicRules.is_mage(b.units[i].type):
 				idx.append(i)
@@ -2691,7 +2692,7 @@ func _checked_recruits() -> Array:
 	var away := {"counts": {}, "names": [], "spent": 0}
 	for ut in _recruit_plan:
 		# Warband Muster: the first regular units of the plan go with the ruler, up to its limit.
-		var order := RecruitOrder.new(ut.id, RecruitOrder.AT_RULER if field > 0 and not ut.is_commander else RecruitOrder.AT_CAPITAL)
+		var order := RecruitOrder.new(ut.id, RecruitOrder.AT_RULER if field > 0 and (not ut.is_commander or _hires_with_ruler()) else RecruitOrder.AT_CAPITAL)
 		var trial := out.duplicate()
 		trial.append(order)
 		var r: Dictionary = TurnResolver.price_recruits(_state, _fid, trial, null, _ritual_gold).results.back()  # M5-10: less the rituals' gold
@@ -2744,6 +2745,13 @@ func _checked_recruits() -> Array:
 		_note_top("Recruiting with %s for %d gold: %s, joining our armies at %s at the end of the turn (Warband Muster)." % [
 			RulerRules.current_name(_state, _fid), away.spent, _tally_text(away), _province_name(dest)])
 	return out
+
+
+## 12-31 (LeaderRules, the Warband Answers): a commander is hired where the Ninth Fang stands when it stands away from the capital with
+## troops of ours that nobody leads.
+func _hires_with_ruler() -> bool:
+	return _ruler != null and _ruler.location != _me.capital and LeaderRules.hires_in_field(_state, _fid) \
+		and _state.armies.any(func(a): return a.owner == _fid and a.location == _ruler.location and a.commander == null and not a.units.is_empty())
 
 
 ## "Tuskers x2, War Bear x1" from a recruit tally.

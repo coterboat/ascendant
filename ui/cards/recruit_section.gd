@@ -175,7 +175,10 @@ func _add_ruler_recruit_section() -> void:
 	left.name = "RulerRecruitLeft"
 	link(left, "field_recruit")
 	var notes := []
-	for ut in OrdersController.recruit_row_order(orders.recruitable_types()):
+	var types := OrdersController.recruit_row_order(orders.recruitable_types())
+	if LeaderRules.hires_in_field(orders.view_state(), viewing_faction_id):  # 12-31: the Warband Answers
+		types += OfficerRules.kinds(state.find_faction(viewing_faction_id))
+	for ut in types:
 		var b := Button.new()
 		b.name = "RecruitWithRuler_%s" % ut.id.validate_node_name()
 		b.text = "Recruit %s with %s (%d gold)" % [ut.name, info.ruler, orders.recruit_cost(ut.id)]
