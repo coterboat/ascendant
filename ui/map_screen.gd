@@ -1712,7 +1712,7 @@ func _update_vassal_marks() -> void:
 		# Two factions after one province: it joins nobody, so the mark is the neutral one.
 		var seat := -1 if list.size() > 1 else UiPalette.seat_index(state, list[0].faction, seats)
 		regions[id].set_vassal_mark(seat, TooltipText.plain(RulerRules.mandate_name(LeaderRules.vassal_mandate(state, String(list[0].faction))),
-			" ".join(texts) + " " + RulesCodex.text("mandate_" + LeaderRules.vassal_mandate(state, String(list[0].faction)))))
+			" ".join(texts) + " " + RulesCodex.text(String(RulerRules.mandate_data(LeaderRules.vassal_mandate(state, String(list[0].faction))).codex))))
 
 
 ## The transformations' province rules (M4-2, §9.4): a sprout on each province the Wild Spreads grows at

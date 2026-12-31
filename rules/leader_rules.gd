@@ -330,6 +330,11 @@ static func income_parts(state: GameState, p: Province, ruler_at: Dictionary = {
 	return out
 
 
+## The leaders' own mandates an income's {"modifiers"} names, in the table's order. A player learns a rival's Stopped Clocks from it (FogRules.learn).
+static func named_in(income: Dictionary) -> Array:
+	return LeaderData.MANDATES.map(func(m): return m.id).filter(func(mid): return income.get("modifiers", {}).has(mid))
+
+
 ## What an own mandate does this turn, for the forecasts (Forecast.mandate_now, the sacrifice preview): "" for any other mandate.
 static func now_line(state: GameState, faction_id: String, mandate_id: String) -> String:
 	if not on(state) or mandate_row(mandate_id).is_empty():

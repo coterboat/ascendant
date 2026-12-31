@@ -1983,7 +1983,7 @@ static func _sworn_vassals(s: GameState, events: Array) -> void:
 			home = " Its %s laid down their arms and went home." % NeutralRules.garrison_name(p)  # 12-22: by its kind of holder
 		events.append(_event("vassal_joined", "capture", [p.id], [fid], [], "sworn_vassals", numbers,
 			"%s swore fealty to %s (%s) and joined it without a fight.%s It now pays %s %d gold per turn." % [
-				p.name, name, RulerRules.mandate_name(law), home, name, p.income], "mandate_" + law))
+				p.name, name, RulerRules.mandate_name(law), home, name, p.income], String(RulerRules.mandate_data(law).codex)))
 	var contested: Array = picks.contested.keys()
 	contested.sort()
 	for pid in contested:
@@ -2308,6 +2308,8 @@ static func income_modifiers_text(s: GameState, fid: String, inc: Dictionary, ru
 	for key in inc.modifiers:  # M4: the path's income lines (Market Charters, Tithe of Light, ...)
 		if String(key).begins_with(AscensionRules.PART_PREFIX):
 			parts.append("%s %+d" % [AscensionRules.part_name(String(key)), int(inc.modifiers[key])])
+	for mid in LeaderRules.named_in(inc):  # 12-31: Open Court, a rival's Stopped Clocks
+		parts.append("%s %+d" % [RulerRules.mandate_name(mid), int(inc.modifiers[mid])])
 	var upkeep := -int(inc.modifiers.get(UpkeepRules.KEY, 0))
 	var rite := -int(inc.modifiers.get(RiteRules.INCOME_KEY, 0))
 	if rite > 0:  # 12-23

@@ -1295,6 +1295,10 @@ static func learn(intel: Dictionary, viewer: String, shown: Array, after: GameSt
 			if r.has("kept_power"):
 				_learn_kept(k, int(r.kept_power), turn)
 			continue
+		if t == "income" and fid == viewer and after.leaders:  # 12-31: your own takings name what stopped them (Stopped Clocks)
+			for mid in LeaderRules.named_in(e.numbers):
+				if out.has(String(RulerRules.mandate_data(mid).faction)):
+					_learn_mandate(out[String(RulerRules.mandate_data(mid).faction)], mid)
 		if not out.has(fid) and t != "vassal_contested":
 			continue
 		match t:
@@ -1303,7 +1307,7 @@ static func learn(intel: Dictionary, viewer: String, shown: Array, after: GameSt
 			"vassal_contested":
 				for other in e.factions:
 					if out.has(String(other)):
-						_learn_mandate(out[String(other)], RulerRules.SWORN_VASSALS)
+						_learn_mandate(out[String(other)], "fealty_by_law" if after.leaders else RulerRules.SWORN_VASSALS)
 			"oath_sworn", "transformed":
 				_learn_node(out[fid], String(e.numbers.get("node", "")), int(e.numbers.get("turn", turn)))
 			"ruler_died", "ruler_arrived":

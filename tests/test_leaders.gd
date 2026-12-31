@@ -360,6 +360,10 @@ func test_stopped_clocks() -> void:
 	assert_eq(int(parts.total), 3, str(parts))
 	assert_true(LeaderRules.stopped_places(s, WAKE).has(p.id))
 	assert_true(Breakdown.province_income(s, p.id).lines.any(func(l): return String(l.label) == "Stopped Clocks"))
+	p.income = 10
+	var told: Array = TurnResolver.resolve(s, {}, 5).events.filter(func(e): return e.type == "income" and String(e.factions[0]) == CROWN)
+	assert_true(String(told[0].text).contains("Stopped Clocks -"), String(told[0].text))
+	assert_eq(FogRules.learn({}, CROWN, told, s)[WAKE].mandates, ["stopped_clocks"], "the one robbed learns what did it")
 	p.income = 1
 	assert_eq(int(RulerRules.province_income_parts(s, p.id).total), 0, "never below nothing")
 	p.income = 5
