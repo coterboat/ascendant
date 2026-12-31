@@ -1297,6 +1297,7 @@ const LANDMARK_FALLBACK := {"counting_stones": "standing_stones"}
 var landmarks_at := {} ## province id -> {"kind" (its row in the model table), "xf"}: the landmarks standing now
 var _prop_sets: Array = [] ## [a wood's or the rocks' MultiMesh, its transforms as planted]
 var _put_away: Array = [] ## [MultiMesh, index, transform]: the trees and rocks a landmark stands in place of now
+var _landmark_xfs := {} ## "province|kind" -> where it stands (landmark_xf, kept: a find must not hold the turn up)
 var _landmark_sets := {} ## kind -> its MultiMeshInstance3D: one mesh, one material and one draw however many stand
 
 
@@ -1333,7 +1334,10 @@ func set_landmarks(st: GameState) -> void:
 	var by_kind := {}
 	var rings: Array = []
 	for pid in want:
-		var xf = landmark_xf(terrain, String(pid), want[pid])
+		var key := "%s|%s" % [pid, want[pid]]
+		if not _landmark_xfs.has(key):
+			_landmark_xfs[key] = landmark_xf(terrain, String(pid), want[pid])
+		var xf = _landmark_xfs[key]
 		if xf != null:
 			landmarks_at[pid] = {"kind": want[pid], "xf": xf}
 			var b: AABB = xf * (Models.model_at(Models.building_variants(want[pid])[0]).aabb as AABB)
