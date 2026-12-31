@@ -36,6 +36,12 @@ uniform float cell = 2.5;
 uniform float tile_scale = 46.0;  // world units per terrain tile
 uniform float tile_k = 0.55;      // how strongly the tiles' grain shows
 uniform float wash = 0.42;        // owner colour at a province's edge
+// 12-31: how light open plains may be painted (WorldView.GRASS_TOP; 1.0: no limit). The Compatibility renderer draws a sun that casts
+// shadows in a pass of its own and adds that to the pass with the ambient light and the air's haze when both are already in sRGB. Bare
+// plains came to about 1.2 in green that way: green was cut off at 1.0, red went on up to meet it, and the land turned a glaring yellow
+// (the Candlewake's wax too). Paint past the limit keeps its hue and grass_slope of its detail. WorldView.held_grass is the same sum.
+uniform float grass_top = 1.0;
+uniform float grass_slope = 0.08;
 uniform vec3 mean_plains = vec3(0.62, 0.72, 0.36); // the tiles' mean colours (world_view.gd measures them)
 uniform vec3 mean_hills = vec3(0.62, 0.55, 0.33);
 uniform int hover_id = -1;
@@ -73,6 +79,17 @@ float prov_u(int id) {
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+// `c` with its lighter of red and green held near grass_top and the hue kept. Only where green leads (grass) or wax lies on it (`waxed`):
+// rock, sand and roads keep their look.
+vec3 held_grass(vec3 c, float waxed) {
+	float m = max(c.r, c.g);
+	if (m <= grass_top) {
+		return c;
+	}
+	float held = (grass_top + (m - grass_top) * grass_slope) / m;
+	return c * mix(1.0, held, max(smoothstep(0.0, 0.06, c.g - max(c.r, c.b)), smoothstep(0.0, 0.15, waxed)));
 }
 
 float hgt(vec2 p) {
@@ -130,11 +147,14 @@ Ground paint_ground() {
 	float flat_n = smoothstep(0.5, 0.2, g.slope);
 	col = mix(col, col * ratio, tile_k * flat_n);
 	// woods: the canopy tile under the 3D trees, so a wood reads as dense from far away
-	col = mix(col, tf * vec3(0.92, 1.0, 0.92), smoothstep(0.15, 0.55, woods) * 0.85);
+	float canopy = smoothstep(0.15, 0.55, woods);
+	col = mix(col, tf * vec3(0.92, 1.0, 0.92), canopy * 0.85);
+	float grass = wts.r * (1.0 - canopy); // open plains in clear sight: what held_grass is for
 	// a province the rules turned to forest since the land was baked (the Wild Spreads): the canopy over it
 	vec4 mk0 = texture(mark_tex, vec2(prov_u(g.id), 0.5));
 	if (g.id < 255 && mk0.a > 0.5) {
 		col = mix(col, tf * vec3(0.92, 1.0, 0.92), 0.78 * (1.0 - smoothstep(0.3, 0.5, g.slope)));
+		grass = 0.0;
 	}
 	// rock on the steep, the walls' crests a cool grey
 	vec3 gn = texture(grain_tex, mp / 21.0).rgb;
@@ -150,13 +170,15 @@ Ground paint_ground() {
 	// CW-8 (#259, design/CANDLEWAKE.md §3.5): the Wake, one pale-wax tint over a marked province at three strengths (its stage),
 	// spreading from its roads and buildings through the reach mask (wake_reach), further with each stage, with a ragged edge from the
 	// grain; a cold wake's is a little greyer and fades back toward the roads over its turns
+	float waxed = 0.0;
 	vec4 wk = wake_on > 0.5 ? texture(wake_tex, vec2(prov_u(g.id), 0.5)) : vec4(0.0);
 	if (g.id < 255 && wk.r + wk.g > 0.0) {
 		float reach = wk.a * wake_reach_max;
 		float d = texture(wake_reach, uv).r * wake_reach_max + (gn.r - 0.5) * 12.0 + (gn.g - 0.5) * 6.0;
 		float spread = (1.0 - smoothstep(reach * 0.55, reach + 3.0, d)) * smoothstep(0.0, 2.5, g.bdist);
 		vec3 wax = mix(vec3(0.86, 0.80, 0.67), vec3(0.74, 0.72, 0.68), step(wk.r, wk.g));
-		col = mix(col, wax, max(wk.r, wk.g) * spread * (1.0 - rocky * 0.6));
+		waxed = max(wk.r, wk.g) * spread * (1.0 - rocky * 0.6);
+		col = mix(col, wax, waxed);
 	}
 	float sand = smoothstep(-1.0, 1.0, g.coast);
 	col = mix(mix(vec3(0.72, 0.66, 0.48), vec3(0.20, 0.34, 0.38), smoothstep(0.0, 16.0, -g.coast)), col, sand);
@@ -174,6 +196,7 @@ Ground paint_ground() {
 		float v = texture(vision_tex, vec2(prov_u(g.id), 0.5)).r;
 		int li = int(floor(v * 3.0 + 0.5));
 		if (li < 3) {
+			grass = 0.0; // a veil darkens the land already
 			vec4 tone = look_tone[li];
 			vec4 lift = look_lift[li];
 			vec4 tx = look_tex[li];
@@ -271,16 +294,25 @@ Ground paint_ground() {
 	}
 	g.owner = st.rgb;
 	g.owned = (g.id < 255) ? st.a : 0.0;
+	bool owner_shows = g.owned > 0.5 && rocky < 0.5 && lens_mode != 1 && lens_mode != 5;
+	if (lens_mode == 0) {
+		// the bible's owner tint (2.2: a 30% multiply toward the owner's colour) over the whole province
+		if (owner_shows) {
+			vec3 tint = mix(vec3(1.0), clamp(st.rgb * 1.25, 0.0, 1.0), 0.3 * sand * (1.0 - rocky * 2.0));
+			col *= tint;
+			grass *= smoothstep(0.9, 0.96, tint.g); // a red or blue owner's plains are under the sun's limit as they are
+		}
+		// what the sun leaves room for, under every band and mark
+		col = mix(col, held_grass(col, waxed), grass * sand * (1.0 - rocky));
+	}
 	// UX-7: the Owner and Making lenses' own colour replaces the owner wash; under any other lens the owner keeps only its band and keyline
-	if (g.owned > 0.5 && rocky < 0.5 && lens_mode != 1 && lens_mode != 5) {
+	if (owner_shows) {
 		float px = max(length(fwidth(mp)), 0.05);
 		float ed = min(g.bdist, max(g.coast, 0.0));
 		float k = sand * (1.0 - rocky * 2.0);
-		// the bible's owner tint (2.2: a 30% multiply toward the owner's colour) over the whole province,
-		// a stronger wash toward its edges, and the owner's inner band at about 4 px at any zoom, with an
+		// over the tint, a stronger wash toward the province's edges, and the owner's inner band at about 4 px at any zoom, with an
 		// ink keyline on its inside (STYLE_BIBLE.md 8.1), so ownership reads from the whole-map zoom
 		if (lens_mode == 0) {
-			col *= mix(vec3(1.0), clamp(st.rgb * 1.25, 0.0, 1.0), 0.3 * k);
 			float edge = 1.0 - smoothstep(0.0, 16.0, ed);
 			col = mix(col, st.rgb, edge * edge * wash * k);
 		}
