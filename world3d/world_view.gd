@@ -36,6 +36,7 @@ const HILL_TONE := 0.84 ## and the hills' dry grass, which went the same glaring
 const ROAD_TONE := 0.68 ## and roads and sand
 const BAND_TONE := 0.74 ## and the gold seat's band at its borders
 const WAX_TONE := Vector3(0.84, 0.84, 0.93) ## and wax, a little cooler than it is painted: the sun is warm
+const GLARE_TOP := 0.32 ## and the buildings' and props' lightest paint (linear, model_cel.gdshader)
 const HAZE := 0.07 ## the air's haze over the distance to the camera's aim: about the same share of the picture at every zoom
 const FOG_STILL_RUNG := 3 ## M5-3: from this quality rung the mist over glimpsed land stands still (UX-2)
 
@@ -276,6 +277,7 @@ func set_look(p_look: String) -> void:
 	wmat.set_shader_parameter("toon", 1.0 if cel else 0.0)
 	for m in _model_mats:
 		(m as ShaderMaterial).shader = SH_MODEL_CEL if cel else SH_MODEL_LIT
+		(m as ShaderMaterial).set_shader_parameter("glare_top", GLARE_TOP)
 		(m as ShaderMaterial).next_pass = _own_outline.get(m, outline_mat) if cel and (prop_outlines or not _prop_mats.has(m)) else null
 	for m in _banner_mats:
 		(m as ShaderMaterial).set_shader_parameter("cel", 1.0 if cel else 0.0)
@@ -368,6 +370,7 @@ func model_mat(team: Color, tex: Texture2D = null, key_hue := -1.0, instanced :=
 		m.set_shader_parameter("use_tex", true)
 		m.set_shader_parameter("key_hue", key_hue)
 	_model_mats.append(m)
+	m.set_shader_parameter("glare_top", GLARE_TOP)
 	return m
 
 

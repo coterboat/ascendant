@@ -10,6 +10,9 @@ uniform vec3 shade_tint = vec3(0.86, 0.90, 1.08);
 // M3a.2, figures only: a higher floor for the shadow tone (a face under a hat brim stays readable) and a
 // soft rim at grazing angles that lifts a figure off the ground at small sizes. 0 for buildings and props.
 uniform float fig_lift = 0.0;
+// 12-31: buildings and props under the map's sun: paint lighter than this goes on lighter only slowly, or thatch, moss and pale stone burn out to flat
+// yellow and lime (ground_common.gdshaderinc's grass_top is the same fault on the land). 10: no limit (figures, and a battle's own light).
+uniform float glare_top = 10.0;
 
 void vertex() {
 	v_team = instanced_team ? INSTANCE_CUSTOM.rgb : team;
@@ -26,7 +29,12 @@ void fragment() {
 	if (cut_away() && (IN_SHADOW_PASS || ghost_drop(FRAGCOORD.xy))) {
 		discard;
 	}
-	ALBEDO = wax_albedo(model_albedo(COLOR, UV));
+	vec3 paint = wax_albedo(model_albedo(COLOR, UV));
+	float lightest = max(max(paint.r, paint.g), paint.b);
+	if (lightest > glare_top && fig_lift <= 0.0) {
+		paint *= (glare_top + (lightest - glare_top) * 0.22) / lightest;
+	}
+	ALBEDO = paint;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	if (fig_lift > 0.0) {
