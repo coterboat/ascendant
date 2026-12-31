@@ -323,11 +323,26 @@ func set_prop_outlines(on: bool) -> void:
 		(m as ShaderMaterial).next_pass = _own_outline.get(m, outline_mat) if on and look == "cel" else null ## CW-8: a melting village keeps its own ink
 
 
+## The environment's ambient light and distance fog, handed to Look A's ground, which adds them itself in the sun's pass
+## (ground_cel.gdshader says why). Call it after any change to either. The fog's aerial perspective leans its colour toward the sky
+## behind the land, which from the board's camera, looking down, is the sky's lower half.
+func sync_ground_light() -> void:
+	if gmat == null or env == null:
+		return
+	var amb := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+	gmat.set_shader_parameter("ambient", Vector3(amb.r, amb.g, amb.b))
+	var low := (env.sky.sky_material as ProceduralSkyMaterial).ground_bottom_color.srgb_to_linear()
+	var fogc := (env.fog_light_color.srgb_to_linear() * env.fog_light_energy).lerp(low, env.fog_aerial_perspective)
+	gmat.set_shader_parameter("haze_color", Vector3(fogc.r, fogc.g, fogc.b))
+	gmat.set_shader_parameter("haze_density", env.fog_density if env.fog_enabled else 0.0)
+
+
 ## Effects on/off for the performance probe: SSAO, glow, fog, shadows, MSAA/FXAA together.
 func set_effects(on: bool) -> void:
 	env.ssao_enabled = on and look == "painted" and quality < 1
 	env.glow_enabled = on
 	env.fog_enabled = on
+	sync_ground_light()
 	sun.shadow_enabled = on
 	var vp := get_viewport()
 	if vp:
@@ -957,6 +972,7 @@ func set_yard_light(on: bool) -> void:
 		env.ambient_light_energy = 0.24 + (0.2 if on else 0.0)
 	else:
 		env.ambient_light_energy = 0.7 + (0.25 if on else 0.0)
+	sync_ground_light()
 
 
 ## The land's pure placement (trees, rocks, cottages) and the ground's grain, computed once per land:
@@ -2197,6 +2213,7 @@ func apply_rig() -> void:
 		sun.directional_shadow_max_distance = clampf(d * (2.2 if quality < 2 else 1.4), 200.0, 2600.0)
 	if env:
 		env.fog_density = fog_k * 0.07 / maxf(d, 1.0)
+		sync_ground_light()
 
 
 ## The camera's projection, computed here rather than asked of the Camera3D node, so picking works the
