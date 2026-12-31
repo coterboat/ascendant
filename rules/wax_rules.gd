@@ -89,7 +89,7 @@ static func income_parts(state: GameState, p: Province, total: int) -> Array:
 
 
 static func income_rule() -> String:
-	return "The Candlewake live by wax: land outside their capital pays them half. The rest is what they carry home from battlefields."
+	return "The Candlewake live by wax: land outside their capital pays them only a share. The rest is what they carry home from battlefields."
 
 
 static func _is_home(state: GameState, p: Province) -> bool:

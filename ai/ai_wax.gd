@@ -10,7 +10,8 @@ const GO_HOME := 0.5  # the share of its load at which a band turns for home
 const HOST_REACH := 1  # the main host makes no longer detour than this
 const PILLAR_EVERY := 4  # one pillar for so many provinces
 const PILLAR_KEEP := 12  # the wax left in hand after paying for one
-const SAVE_TURN := 8  # before it, every drop is an army
+const PILLAR_TURN := 6  # before it, every drop is an army
+const SAVE_TURN := 10  # before it, every drop is an army
 const SAVE_FROM := 0.6  # how near the next stage of the Candle the wax has to be before it is saved for
 const SNUFF_KEEP := 14  # the gold a rival keeps in hand after paying the snuffers
 const PILLAR_WORTH := 14.0  # what a rival's pillar is worth to whoever takes the land, in the field moves' units
@@ -21,11 +22,13 @@ var on := false  # we live by wax
 var against := false  # a rival does
 var _rule := {}
 var _pillar: WaxOrder = null
+var _sent := false
 
 
 func attach(p_ai) -> void:
 	ai = p_ai
 	_pillar = null
+	_sent = false
 	_rule = WaxRules.rule(ai._state) if ai._state != null else {}
 	on = not _rule.is_empty() and WaxRules.is_waxen(ai._state, String(ai._fid))
 	against = not _rule.is_empty() and not on
@@ -132,7 +135,8 @@ func plan() -> int:
 	if not on or ai._level == "easy" and ai._state.current_turn % 2 == 1:
 		return 0
 	var cost := int(_rule.pillar.cost)
-	if ai._me.gold - ai._gold_reserved - ai._ritual_gold < cost + PILLAR_KEEP or ai._capital_threatened() or ai._capital_short:
+	var purse: int = ai._me.gold - ai._gold_reserved - ai._ritual_gold
+	if purse < cost / 2 or ai._capital_threatened() or ai._capital_short or ai._state.current_turn < PILLAR_TURN:
 		return 0
 	var state: GameState = ai._state
 	var fid := String(ai._fid)
@@ -144,6 +148,7 @@ func plan() -> int:
 			have += 0 if p.pillar.is_empty() else 1
 	if have >= land / PILLAR_EVERY:
 		return 0
+	var paid := purse >= cost + PILLAR_KEEP
 	var best: Army = null
 	var best_worth := 0
 	for a in ai._mine:
@@ -160,7 +165,12 @@ func plan() -> int:
 			best = a
 			best_worth = worth
 	if best == null:
-		return 0
+		_send(fid)
+		return purse if _sent else 0
+	if not paid:
+		ai._hold(best)
+		ai._note("Saving wax for a pillar at %s." % ai._province_name(best.location))
+		return purse  # next turn, or the one after
 	_pillar = WaxOrder.new(WaxOrder.PILLAR, best.id)
 	if not WaxRules.refusal(state, fid, _pillar, ai._magic.casts).is_empty():
 		_pillar = null
@@ -168,6 +178,29 @@ func plan() -> int:
 	ai._hold(best)
 	ai._note("Raising a pillar at %s." % ai._province_name(best.location))
 	return cost
+
+
+## Sends a caster with nothing to do to the nearest quiet place next door where a pillar could stand.
+func _send(fid: String) -> void:
+	var state: GameState = ai._state
+	for a in ai._mine:
+		if ai._moves.has(a.id) or not WaxRules.can_raise(state, a) or not ai._foes_at(a.location).is_empty():
+			continue
+		var best := ""
+		var worth := 0
+		for n in ai._nbrs.get(a.location, []):
+			var p := state.find_province(n)
+			if p.owner != fid or not WaxRules.pillar_site_refusal(state, fid, n).is_empty() or not ai._threats_to(n).is_empty() or not ai._foes_at(n).is_empty():
+				continue
+			var w := 1 + p.neighbors.filter(func(m): return state.find_province(String(m)).owner == fid).size()
+			if w > worth:
+				best = n
+				worth = w
+		if not best.is_empty() and TurnResolver.check_move(state, fid, MoveOrder.new(a.id, best), {}, null).is_empty():
+			ai._move(a, best, "")
+			ai._note("Sending a caster to %s to raise a pillar." % ai._province_name(best))
+			_sent = true
+			return
 
 
 ## The wax kept unspent for the Great Candle's next stage: only when nothing threatens us, the elites are bought, and the stage is near.

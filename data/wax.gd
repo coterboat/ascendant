@@ -20,8 +20,8 @@ class_name WaxData
 ##   "unlit"       the morale a side loses once the last of its elites has fallen with the horde still standing
 const RULES := {
 	"wax": {
-		"land": 50,
-		"body": 5,
+		"land": 65,
+		"body": 8,
 		"load": 2,
 		"candle": [75, 150, 300],
 		"pillar": {"cost": 40, "turns": 2, "deepens": 3, "loot": 15},
