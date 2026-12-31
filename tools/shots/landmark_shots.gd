@@ -2,6 +2,8 @@ extends SceneTree
 ## 12-30: the landmarks as a new game has them, on the real game screen: the whole land with their pictures on the plates, the Counting Stones close to
 ## with their card, a Barrowfield's card, and the hired commanders with figures of their own that need no transformation, and two Candlewake armies. Staged. Windowed only.
 ##   $GODOT --path . --resolution 1600x900 -s res://tools/shots/landmark_shots.gd -- --out=DIR [--only=land,stones,barrow,hires]
+##   12-31: --only=each: every landmark's model close to on its province (the Halfway Mountain on this map, the found ones put on the map), and
+##   --only=each --models=reliquary,elk_run for some.
 const THREE := ["kingdom", "beasts", "candlewake"]
 const HIRES := {"kingdom": ["banneret", "lord_marshal"], "beasts": ["packmother", "briar_seer"], "candlewake": ["pallbearer", "vigil_keeper"]}
 
@@ -33,10 +35,39 @@ func _shot(name: String) -> void:
 		await process_frame
 	print("settled ", Time.get_ticks_msec())
 	RenderingServer.render_loop_enabled = true
-	for i in 5:
+	for i in (3 if only.has("each") else 5):
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("shot ", name)
+
+
+## Each landmark close to as it stands ("each_"), nothing selected; with --far from the usual height too ("far_").
+func _each(s: GameState, board) -> void:
+	var ids := LandmarkData.ROWS.keys().filter(func(id): return not LandmarkData.row(id).has("find_research"))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--models="):
+			ids = Array(a.trim_prefix("--models=").split(","))
+	var at := {}
+	for id in ids:
+		var there := s.provinces.filter(func(q): return q.landmark == id)
+		if there.is_empty():  # one to be found: put it on the map, where the rule hides it (the Elk-run in a wood)
+			there = s.provinces.filter(func(q): return (String(s.sites.get(q.id, {}).get("id", "")) == id) or (id == "elk_run" and q.terrain == "forest" and q.landmark.is_empty()))
+			there[0].landmark = id
+		at[id] = there[0].id
+	game.session._fog_cache.clear()
+	game.map.set_state(game.session.state_for("kingdom"), "kingdom")
+	for id in ids:
+		board.zoom = 0.95
+		board.focus_on(at[id], true)
+		var o: Vector3 = board.wv.landmarks_at[at[id]].xf * (preload("res://world3d/models.gd").building_model(board.wv.landmarks_at[at[id]].kind).aabb as AABB).get_center()
+		var mid := Vector2(o.x, o.z).lerp(board.wv.terrain.centre_of(at[id]), 0.35)  # the landmark and the army it stands beside
+		board.goal = board._framed_in(mid, board.zoom, Rect2(500, 110, 1050, 640))
+		board._snap_rig()
+		await _shot("each_" + id)
+		if OS.get_cmdline_user_args().has("--far"):
+			board.zoom = 0.6
+			board.focus_on(at[id], true)
+			await _shot("far_" + id)
 
 
 func _run() -> void:
@@ -64,6 +95,8 @@ func _run() -> void:
 			board.zoom = 0.75
 			board.focus_on(p.id, true)
 			await _shot(pair[0])
+	if only.has("each"):
+		await _each(s, board)
 	if only.has("hires"):
 		var lands := s.provinces.filter(func(q): return q.terrain == "plains" and not q.is_capital)
 		lands.append_array(s.provinces.filter(func(q): return q.terrain == "hills" and not q.is_capital and not q.has_fort))

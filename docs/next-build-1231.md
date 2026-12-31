@@ -49,6 +49,7 @@ They are in so you can see and hear them while you play. None is recorded as you
 | `cw_models_1230` | thirteen standing Candlewake models, made from take 1 of `cw_figures_1230` | keep, or redo from take 2. March, strike and fallen poses are made only for the ones you keep |
 | `commander_models_1230` | seven hired commanders, standing | the same, and take 1 or 2 of the marching, striking and fallen pictures |
 | `faction_music_1230` | the ElevenLabs themes, with battle layers | ElevenLabs or Ludo, for each people |
+| `landmark_models_1231` | a 3D model for each landmark, and picture 2 of the Crown's new one | the Reliquary's picture (1, 2 or 3) first: its model follows it. Then each model, and which take of the Noonmark, the Old Moot Ground and the Elk-run |
 | `commanders_1230` | nothing: the Wick-Trimmer borrows the Lamplighter's model, the Fang-Sworn the Warchief's | the Wick-Trimmer with his shears; the Fang-Sworn cleaned up, 1 or 2 |
 
 A stand-in stands still where the finished units march, strike and fall.
@@ -57,4 +58,17 @@ A stand-in stands still where the finished units march, strike and fall.
 
 - **The Candlewake's wax economy** (bodies into wax, wax into ritual pillars). It is designed in `docs/design-notes/candlewake-economy-1230.md`, with
   five questions for you, and nothing of it is built.
-- **A landmark for the Crown**, and 3D models for the landmarks other than the Counting Stones: they are pictures.
+
+## Landmarks: the Crown's, and models (31 December)
+
+- **The Reliquary** is the Crown's own landmark, as the Old Moot Ground is the Clans' and the Barrowfield the Candlewake's. It pays 2 gold a turn to
+  anyone who owns it. Crown land there also gains a point of prosperity every 3 turns, not 5. That is its whole gift, for a people who win by holding and
+  building land. In a game without prosperity it is just the 2 gold, and its card says only that.
+- **Where:** in the rich Free Hold beside each capital, so every seat has the same number of them. Its garrison is what it was, and a hold's ledger is still
+  hidden there. Broadmead and the first game's map have no such hold, so they have none.
+- **No deed.** With two research tracks the other two pay a deed in place of gold. This one keeps its gold: beside every capital, it would hurry everyone's Oath
+  from the second turn.
+- **Saves** made before it have none and play on as they were: what a province holds is saved on the province.
+- **Every landmark stands on the land in 3D**, at the edge of the ground where armies stand; a hidden one only once it is found and only as your own view
+  knows it. All are stand-ins from `landmark_models_1231`, none a pick. Without its file a landmark is its round picture on the plate, as before.
+- **The Elk-run is on no map.** The notes put it in the Den's woods, but the deal never places it there, so its model is made and never seen. Unchanged here.

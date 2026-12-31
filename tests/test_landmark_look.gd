@@ -5,6 +5,8 @@ extends "res://tests/test_case.gd"
 
 const CROWN := "kingdom"
 const Models := preload("res://world3d/models.gd")
+const WorldView := preload("res://world3d/world_view.gd")
+const Terrain3D := preload("res://world3d/terrain3d.gd")
 
 
 func _state() -> GameState:
@@ -53,11 +55,99 @@ func test_the_map_and_the_card_show_a_landmarks_own_picture_and_never_a_hidden_o
 		shown += 1
 		map.select_province(p.id)
 		assert_eq(map.details.find_children("LandmarkPicture", "TextureRect", true, false).size(), 0 if p.landmark.is_empty() else 1, "%s: the card too" % p.id)
-	assert_eq(b.wv.landmark_nodes.keys(), ["stonegate"], "the stones stand where they are, and nowhere else")
+	var stand := {}
+	for p in st.provinces:
+		if not p.landmark.is_empty():
+			stand[p.id] = "landmark_" + p.landmark
+	var now := {}
+	for pid in b.wv.landmarks_at:
+		now[pid] = b.wv.landmarks_at[pid].kind
+	assert_eq(now, stand, "each landmark on the map stands on its land, and nowhere else")
+	for pid in st.sites:
+		assert_true(now.get(pid, "") in ["", "landmark_reliquary"], "%s: what is not found yet shows nothing" % pid)
+	assert_true(FogRules.view_state(st, CROWN).sites.is_empty(), "and the board's own state never holds it")
+	# one shared set of instances a kind, and it follows the state
+	var sets: Array = b.wv.buildings.get_children().filter(func(n): return n is MultiMeshInstance3D and String(n.name).begins_with("Landmark_"))
+	assert_eq(sets.size(), 5, "Noonmark, Barrowfield, Moot Ground, Reliquary, Counting Stones: %s" % [sets])
+	assert_eq(b.wv._landmark_sets["landmark_noonmark"].multimesh.instance_count, 2)
+	# no tree or rock stands in one: they make way, and come back when it goes
+	var away: int = b.wv._put_away.size()
+	assert_true(away > 0, "the wood round the Moot Ground makes way for it")
+	for was in b.wv._put_away:
+		var o: Vector3 = (was[2] as Transform3D).origin
+		assert_true(b.wv.landmarks_at.values().any(func(m): return Vector2(o.x - m.xf.origin.x, o.z - m.xf.origin.z).length() < 60.0), "only near a landmark")
+	st.find_province("highcrag").landmark = "noonstone"
+	b.wv.set_landmarks(st)
+	assert_eq(b.wv.landmarks_at["highcrag"].kind, "landmark_noonstone", "found, it stands there")
 	st.neutrals = NeutralData.VARIED
 	b.wv.set_landmarks(st)
-	assert_true(b.wv.landmark_nodes.is_empty(), "another game has none")
+	assert_true(b.wv.landmarks_at.is_empty() and b.wv._landmark_sets.values().all(func(n): return not n.visible), "another game has none")
+	assert_true(b.wv._put_away.is_empty(), "and its woods are whole")
 	map.free()
+
+
+## 12-31: every landmark that stands on the board has a model of its own: a file that loads, light enough for the board. The hold's
+## ledger is spent where it is found, so it has none.
+func test_every_landmark_on_the_board_has_a_model_that_loads() -> void:
+	for id in LandmarkData.ROWS:
+		var kind := "landmark_" + String(id)
+		var row := Models.building_row(kind)
+		if LandmarkData.ROWS[id].has("find_research"):
+			assert_true(row.is_empty() and WorldView.landmark_kind(id).is_empty(), "%s never stands on the map" % id)
+			continue
+		assert_eq(WorldView.landmark_kind(id), kind)
+		assert_true(ResourceLoader.exists(String(row.get("model", ""))), "%s: its file" % id)
+		var glb := Models.building_model(kind)
+		assert_false(glb.is_empty(), "%s: it loads" % id)
+		if glb.is_empty():
+			continue
+		assert_true(glb.tex != null, "%s is painted" % id)
+		var faces := (glb.mesh as Mesh).get_faces().size() / 3
+		assert_true(faces > 500 and faces < 16000, "%s: %d faces" % [id, faces])
+		var side := float(row.side)
+		assert_true(side >= 16.0 and side <= 48.0, "%s: beside an army, not over it" % id)
+
+
+func test_a_landmark_without_its_file_falls_back() -> void:
+	var rows: Dictionary = Models.table()["buildings"]
+	var was := {}
+	for id in ["counting_stones", "noonmark"]:
+		was[id] = rows["landmark_" + id].model
+		rows["landmark_" + id].model = "res://assets/models/landmarks/not_there.glb"
+	assert_eq(WorldView.landmark_kind("counting_stones"), "standing_stones", "the Counting Stones are the woods' standing stones, as before")
+	assert_eq(WorldView.landmark_kind("noonmark"), "", "and any other is only its picture on the plate")
+	assert_eq(WorldView.landmark_kind(""), "")
+	for id in was:
+		rows["landmark_" + id].model = was[id]
+
+
+func test_every_landmark_finds_a_place_on_every_map() -> void:
+	var clear := 0
+	var forts := 0
+	for map_id in MapRegistry.ORDER:
+		var t = Terrain3D.build(5.0, 7, map_id)
+		var rows := MapRegistry.provinces(map_id)
+		var plan := LandmarkData.overlay(rows, NeutralData.plan(map_id, rows, NeutralData.LANDMARKS, 5))
+		for pid in plan:
+			for id in [String(plan[pid].get("landmark", "")), String(plan[pid].get("hidden", ""))]:
+				var kind := WorldView.landmark_kind(id)
+				if kind.is_empty():
+					continue
+				var xf = WorldView.landmark_xf(t, pid, kind)
+				assert_true(xf != null, "%s: %s has a place in %s" % [map_id, id, pid])
+				if xf == null:
+					continue
+				assert_eq(xf, WorldView.landmark_xf(t, pid, kind), "the same land, the same spot")
+				var i: int = t.index_of(pid)
+				var c: Vector3 = xf * (Models.building_model(kind).aabb as AABB).get_center()
+				assert_true(Vector2(c.x, c.z).distance_to(t.centres[i]) > t.stage_r[i], "%s: %s stands off the ground where armies do" % [map_id, pid])
+				if t.has_fort[i]:  # and off the ground a fort and the camp at its gate take, wherever the land leaves room
+					var b: AABB = xf * (Models.building_model(kind).aabb as AABB)
+					var r := maxf(b.size.x, b.size.z) * 0.4
+					forts += 1
+					if WorldView.fort_grounds(t, i).all(func(w): return Vector2(c.x, c.z).distance_to(w[0]) >= float(w[1]) + r):
+						clear += 1
+	assert_eq([clear, forts > 4], [forts, true], "every landmark in a province with a fort is clear of the fort and its war camp")
 
 
 func test_the_hired_commanders_stand_as_themselves() -> void:
