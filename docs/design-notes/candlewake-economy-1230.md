@@ -125,6 +125,20 @@ No harvest design was ever chosen. Five are in the New game screen, all off; the
   today's rules it no longer costs them anything. The Unburied, 30 games on Noonfork only (stopped there): 13%, and slower, 8 of 30 at the turn cap.
 - **The Procession is what the Candlewake play in a new game since 30 December.** Wax is a pick beside it since the 31st.
 
+## How it plays, computer against itself [31 December]
+
+Alex's target, 31 December: "winning a third of the games at minimum on average".
+
+| 18 games, 6 a map | Noonfork | Highnoon | Long March | all |
+|---|---|---|---|---|
+| first look: Crown / Clans / Candlewake | 4 / 1 / 0 | 1 / 3 / 2 | 2 / 1 / 3 | 7 / 5 / 5 |
+| the horde spreads out | 1 / 1 / 4 | 1 / 1 / 1 | 2 / 1 / 3 | 4 / 3 / 8 |
+
+- The rest had no winner at turn 60: one in the first look, three (all on Highnoon) in the second.
+- Between the two only the computer changed: its whole horde marched as one stack, so a rival took the map around the biggest army on it. Now a stack
+  sends its spare leaders for land. No number was moved.
+- 44% is over the target, from 18 games only: six a map says little about any one map. Highnoon runs long.
+
 ## Open questions for Alex
 - ASC-WAX-1: a load of 2 for each fighter, dropped if beaten (built), or a slower march?
 - ASC-WAX-6: does the Candle's top earn the Ascension (built), or only strengthen the Wake?

@@ -28,3 +28,6 @@ New game, tick the Candlewake's preview box, then **Harvest: the Procession, for
 5. **Against them:** snuff the wax beside your land for gold (the button is on their province's card), take the pillars, catch the carriers.
 
 What to notice: is a big horde fun to move, or a chore? Is there ever a reason not to spend? As the Crown, did you see what was coming?
+
+Computer against itself with wax on, 18 games: the Candlewake 8, the Crown 4, the Clans 3, and 3 with no winner by turn 60. A small sample, over
+your floor of a third.
