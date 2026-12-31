@@ -184,6 +184,8 @@ const ECONOMY_RULES := {
 ##   pyre_roads       n: a win in a province of yours that stood at the Wake-Line or deeper when the battles began gives n flame
 ##                    instead of 1, never above the flame's cap (Pyre Roads)
 const PREVIEW_BRANCHES := {
+	"thunderborn": {"name": "Thunderborn", "ref": "the Thunderborn", "faction": "stormherd", "oath": "herd_sky", "transformation": "herd_thunder", "colour": "gold"},
+	"floodborn": {"name": "Floodborn", "ref": "the Floodborn", "faction": "stormherd", "oath": "herd_river", "transformation": "herd_flood", "colour": "moss"},
 	"golden_wake": {"name": "Golden Wake", "ref": "the Golden Wake", "faction": "candlewake", "oath": "wake_oath_kept",
 		"transformation": "wake_golden_wake", "colour": "honey"},
 	"red_wake": {"name": "Red Wake", "ref": "the Red Wake", "faction": "candlewake", "oath": "wake_oath_snuffed",
@@ -191,6 +193,35 @@ const PREVIEW_BRANCHES := {
 }
 
 const PREVIEW_PATHS := {
+	"stormherd": {
+		"id": "herd_path", "name": "the Rain Road", "codex": "path_stormherd",
+		"nodes": [
+			{"id": "herd_wool", "name": "Felt Coats", "kind": "tier1", "cost": 10, "requires": [], "requires_any": 0,
+				"branch": "", "effects": {"unit": {"crooks": {"hp": 3}}},
+				"codex": "node_herd_wool", "text": "Crooks gain 3 maximum hit points."},
+			{"id": "herd_grazing", "name": "High Pastures", "kind": "tier1", "cost": 10, "requires": [], "requires_any": 0,
+				"branch": "", "effects": {"income_terrain": {"hills": 2}},
+				"codex": "node_herd_grazing", "text": "Each hills province earns 2 more gold."},
+			{"id": "herd_horns", "name": "Brass Horns", "kind": "tier2", "cost": 15, "requires": ["herd_wool"], "requires_any": 0,
+				"branch": "", "effects": {"unit": {"thundersheep": {"attack": 2}}},
+				"codex": "node_herd_horns", "text": "Thundersheep gain 2 attack."},
+			{"id": "herd_lambing", "name": "Spring Lambing", "kind": "tier2", "cost": 15, "requires": ["herd_grazing"], "requires_any": 0,
+				"branch": "", "effects": {"unit": {"thunder_ram": {"cost": -4}}},
+				"codex": "node_herd_lambing", "text": "Thunder Rams cost 4 less gold."},
+			{"id": "herd_sky", "name": "Oath of Open Sky", "kind": "oath", "cost": 20, "requires": [], "requires_any": 2,
+				"branch": "thunderborn", "effects": {"unit": {"thunder_ram": {"morale": 3}}},
+				"codex": "node_herd_sky", "text": "Swear to the Thunderborn. Thunder Rams gain 3 morale."},
+			{"id": "herd_thunder", "name": "Thunderborn", "kind": "transformation", "cost": 30, "requires": ["herd_sky"], "requires_any": 0,
+				"branch": "thunderborn", "effects": {"unit": {"thundersheep": {"attack": 2, "hp": -2}}, "rename": {"thundersheep": "Hailbacks"}, "new_unit": "stormlings", "forswears": "veteran_levies"},
+				"codex": "node_herd_thunder", "text": "Thundersheep become Hailbacks (+2 attack, -2 maximum hit points). Recruit flying Stormlings."},
+			{"id": "herd_river", "name": "Oath of Still Water", "kind": "oath", "cost": 20, "requires": [], "requires_any": 2,
+				"branch": "floodborn", "effects": {"income_terrain": {"plains": 2}},
+				"codex": "node_herd_river", "text": "Swear to the Floodborn. Each plains province earns 2 more gold."},
+			{"id": "herd_flood", "name": "Floodborn", "kind": "transformation", "cost": 30, "requires": ["herd_river"], "requires_any": 0,
+				"branch": "floodborn", "effects": {"unit": {"crooks": {"defense": 4}}, "rename": {"crooks": "Bank Guards"}, "new_unit": "levee_ox", "province_rule": {"id": "hallowed_land", "value": 3}, "forswears": "heavy_tithes"},
+				"codex": "node_herd_flood", "text": "Breaking Weather now grants +2 attack only on defense. Crooks gain 4 defense as Bank Guards. Recruit Levee Oxen. Heal 3 hit points a turn on your land."},
+		],
+	},
 	"candlewake": {
 		"id": "the_pouring", "name": "the Pouring", "codex": "path_candlewake",
 		"nodes": [
@@ -232,6 +263,8 @@ const PREVIEW_PATHS := {
 
 ## The units the Candlewake's transformations add (§6.2, §6.3), with reused traits.
 const PREVIEW_NEW_UNITS := {
+	"stormlings": {"id": "stormlings", "name": "Stormlings", "hp": 13, "attack": 13, "defense": 5, "morale": 10, "cost": 19, "trait": "Wings"},
+	"levee_ox": {"id": "levee_ox", "name": "Levee Ox", "hp": 25, "attack": 13, "defense": 9, "morale": 10, "cost": 25, "trait": "Iron Hide"},
 	"amber_saints": {"id": "amber_saints", "name": "Amber Saints", "hp": 24, "attack": 11, "defense": 9, "morale": 11, "cost": 22, "trait": "Iron Hide"},
 	"pyre_walkers": {"id": "pyre_walkers", "name": "Pyre-Walkers", "hp": 16, "attack": 13, "defense": 5, "morale": 9, "cost": 18, "trait": "Berserk"},
 }

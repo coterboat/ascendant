@@ -110,6 +110,40 @@ const RULERS: Array[Dictionary] = [
 ## counts on from the Ninth Chandler: her successor is the Tenth Chandler.
 const PREVIEW_RULERS: Array[Dictionary] = [
 	{
+		"id": "bellmother",
+		"faction": "stormherd",
+		"name": "the Bellmother",
+		"naming": {"style": "regnal", "ruler": "the Bellmother %s", "heir": "Bellmother %s"},
+		"kind": "mortal",
+		"battle_rank": "front",
+		"morale": 10,
+		"stats": {
+			"hp": {"base": 18, "gain": 2, "per": 1},
+			"attack": {"base": 9, "gain": 1, "per": 2},
+			"defense": {"base": 8, "gain": 1, "per": 2},
+		},
+		"ability": "royal_court",
+		"succession": {"delay": 2, "power": "half"},
+		"flavour": "She can tell a lost lamb from a coming storm by the pitch of a bell. She taxes both.",
+	},
+	{
+		"id": "grandsire_thunder",
+		"faction": "stormherd",
+		"name": "Grandsire Thunder",
+		"naming": {"style": "fixed"},
+		"kind": "god",
+		"battle_rank": "front",
+		"morale": 14,
+		"stats": {
+			"hp": {"base": 24, "gain": 3, "per": 1},
+			"attack": {"base": 8, "gain": 1, "per": 1},
+			"defense": {"base": 7, "gain": 1, "per": 2},
+		},
+		"ability": "dread",
+		"succession": {"delay": 1, "power": "minus", "minus": 3},
+		"flavour": "The first ram out of the clouds. When the mountain answers, his children know the way home.",
+	},
+	{
 		"id": "half_death",
 		"faction": "candlewake",
 		"name": "Half-Death",

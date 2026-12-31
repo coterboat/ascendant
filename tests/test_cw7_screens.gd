@@ -45,7 +45,7 @@ func test_ticking_the_preview_offers_the_candlewake_to_either_seat_and_never_twi
 	screen.set_preview(true)
 	assert_eq(heard, [true], "the title hears it")
 	assert_true(screen.preview_label.visible, "its line shows")
-	assert_eq(screen.faction_ids(), [CROWN, CLANS, WAKE] as Array[String])
+	assert_eq(screen.faction_ids(), [CROWN, CLANS, WAKE, "stormherd"] as Array[String])
 	assert_eq(screen.config().players, [CROWN, CLANS], "ticking it keeps the seats")
 	for pairing in [[CROWN, WAKE], [WAKE, CROWN], [CLANS, WAKE], [WAKE, CLANS], [CROWN, CLANS], [CLANS, CROWN]]:
 		assert_true(screen.set_seats(pairing), "%s can be seated" % [pairing])
@@ -183,12 +183,12 @@ func test_the_title_flies_a_banner_for_each_faction_a_game_can_seat() -> void:
 		"no Candlewake banner")
 	title.open_new_game()
 	title.new_game_screen.set_preview(true)
-	assert_eq(title.banner_factions(), [CROWN, CLANS, WAKE], "ticked: the Candlewake too")
+	assert_eq(title.banner_factions(), [CROWN, CLANS, WAKE, "stormherd"], "ticked: the Candlewake too")
 	var banner := title.get_node(TitleScreen.PREVIEW_BANNER) as Control
 	assert_true(banner.visible, "their banner hangs")
 	assert_eq((banner.get_node("Caption") as Label).text, "Candlewake (preview)")
 	assert_true(banner.tooltip_text.contains("Candlewake"), banner.tooltip_text)
-	assert_eq(title.codex_factions(), [CROWN, CLANS, WAKE], "the title's codex lists their entries")
+	assert_eq(title.codex_factions(), [CROWN, CLANS, WAKE, "stormherd"], "the title's codex lists their entries")
 	title.new_game_screen.set_preview(false)
 	assert_false(banner.visible, "cleared: gone again")
 	assert_eq(title.codex_factions(), [CROWN, CLANS])

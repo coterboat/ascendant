@@ -28,6 +28,12 @@ const BRANCH_SALT := 7
 ## Per build preset (data/build_presets.gd ids): the ordinary nodes taken before the fork, in order, and
 ## the weights of the two sides of the fork, [[branch id, weight], ...] in PathData.BRANCHES order.
 const AI_PATHS := {
+	"first_thunder": {"faction": "stormherd", "before": ["herd_wool", "herd_grazing"],
+		"weights": [["thunderborn", 3], ["floodborn", 1]]},
+	"great_drive": {"faction": "stormherd", "before": ["herd_wool", "herd_grazing"],
+		"weights": [["thunderborn", 2], ["floodborn", 2]]},
+	"bell_watch": {"faction": "stormherd", "before": ["herd_wool", "herd_grazing"],
+		"weights": [["thunderborn", 1], ["floodborn", 3]]},
 	"warrior_king": {"faction": "kingdom", "before": ["crown_drillyard", "crown_charters"],
 		"weights": [["celestial_host", 1], ["living_iron", 1]]},
 	"iron_crown": {"faction": "kingdom", "before": ["crown_charters", "crown_drillyard", "crown_stables"],

@@ -636,6 +636,9 @@ static func fight(sides_in: Array, ctx: Dictionary, rng: SeededRNG, record := fa
 		for s in sides:
 			s.dread_lands = dread_lands_value(state, s.faction, province)  # M4-3: the Blood Pact's own land
 	var env := {"terrain": terrain, "fort": fort, "kind": kind}
+	if sides.any(func(s): return s.faction == "stormherd"):
+		var flood := state is GameState and AscensionRules.transformation(state, "stormherd") == "herd_flood"
+		env["breaking_weather"] = defender_fid == "stormherd" if flood else defender_fid.is_empty()
 	if ctx.has("siege"):
 		env["siege"] = ctx.siege  # M3c: walls and cover replace the flat fort bonus (_defense)
 		env["place_name"] = province.name if province != null else "the fort"  # for the walls and cover factors
@@ -1346,6 +1349,8 @@ static func _attack(f: Dictionary, side: Dictionary, env: Dictionary) -> Diction
 	if frenzy > 0 and f.hp < f.max:
 		parts[side.frenzy_key] = frenzy  # Blood Frenzy: every fighter, the ruler included
 	if not f.cmd and not f.get("ruler", false):
+		if side.faction == "stormherd" and env.get("breaking_weather", false):
+			parts["Breaking Weather"] = 2
 		for o in side.fighters:
 			if o.alive and o.cmd and o.trait == PACK_LEADER:
 				parts[PACK_LEADER] = PACK_LEADER_ATTACK
@@ -2787,6 +2792,9 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 			var who := _poss(s.name)
 			var dmg := PortableMath.round_i(v)
 			match k:
+				"Breaking Weather":
+					brief = "Breaking Weather gave Stormherd regulars +2 attack"
+					c = brief + ", worth about %d damage" % dmg if won else "even though " + brief
 				"terrain":
 					var td: int = TERRAIN[env.terrain].defense
 					var ta: int = TERRAIN[env.terrain].attack

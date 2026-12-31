@@ -1,0 +1,130 @@
+{
+  "batch": "stormherd",
+  "rid_prefix": "asc-stormherd-v1",
+  "style": {
+    "image": "",
+    "art_style": "Cel-Shaded"
+  },
+  "assets": [
+    {
+      "id": "stormherd_bellmother",
+      "out": "review/stormherd/bellmother.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. An elderly shepherd in a yellow souwester listening to a great bronze bell, clouds streaming from the open mouth of the bell. Her weathered face fills the upper third."
+    },
+    {
+      "id": "stormherd_grandsire_thunder",
+      "out": "review/stormherd/grandsire_thunder.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. An immense ancient black-faced ram, his spiral horns formed of stacked storm fronts. Lightning beneath the wool lights the hillside. A tiny brass bell for scale."
+    },
+    {
+      "id": "stormherd_crooks",
+      "out": "review/stormherd/crooks.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. A wiry hill farmer in yellow oilskins, ash crook braced across a drystone wall, square shield of compressed felt."
+    },
+    {
+      "id": "stormherd_thundersheep",
+      "out": "review/stormherd/thundersheep.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. A black-faced ewe of heavy slate cloud, skipping over a stone fence, static arcing between her hooves, brass ear tags."
+    },
+    {
+      "id": "stormherd_thunder_ram",
+      "out": "review/stormherd/thunder_ram.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. A charging low-slung ram with brass-capped horns, a crest of slate thundercloud and one cyan fork splitting the ground."
+    },
+    {
+      "id": "stormherd_weatherwife",
+      "out": "review/stormherd/weatherwife.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. A ruddy broad shepherd captain in oilskins blowing a curved brass horn as rain bends away from her."
+    },
+    {
+      "id": "stormherd_stormlings",
+      "out": "review/stormherd/stormlings.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. A little flock of black-faced lambs riding slate stormclouds, their hoofprints left behind in the sky."
+    },
+    {
+      "id": "stormherd_levee_ox",
+      "out": "review/stormherd/levee_ox.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "portrait",
+      "perspective": "Any perspective",
+      "aspect": "ar_3_4",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. An immense slate ox with a mantle of waterlogged turf and a yellow leather yoke, standing knee deep against breaking floodwater."
+    },
+    {
+      "id": "stormherd_banner",
+      "out": "review/stormherd/banner.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "art",
+      "perspective": "Any perspective",
+      "aspect": "ar_1_1",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. Flat heraldic banner. Central slate ram head drawn as one thundercloud with a cyan lightning fork. Yellow field, thick slate edge. Straight on, no folds."
+    },
+    {
+      "id": "stormherd_high_fold",
+      "out": "review/stormherd/high_fold.webp",
+      "kind": "image",
+      "style": false,
+      "art_style": "Cel-Shaded",
+      "type": "art",
+      "perspective": "Any perspective",
+      "aspect": "ar_1_1",
+      "augment": false,
+      "prompt": "Ascendant. Hard-edged cel shading, warm bright low sunlight against blue-grey storm sky, saturated oilskin yellow, slate wool, aged brass, a single thin cyan lightning accent. Bold silhouette at thumbnail scale. No text, no frame, no logos. The High Fold, concentric drystone sheep pens on a high fell. A single thundercloud chained to the summit by four brass chains. High three-quarter view."
+    }
+  ]
+}

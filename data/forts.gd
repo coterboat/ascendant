@@ -60,6 +60,8 @@ const ENGINE_RULE := "It doesn't fight: while its army besieges a fort it adds %
 ## the army it joins, they never fight, and they are lost with their army. They are not in any roster:
 ## TurnResolver.recruitable_type offers them only in a game with sieges.
 const ENGINES := {
+	"stormherd": {"id": "bellbreaker", "name": "Bellbreaker", "plural": "Bellbreakers", "faction": "stormherd", "cost": 18,
+		"text": "A bronze bell swung mouth-first into the gates. " + ENGINE_RULE},
 	"kingdom": {"id": "siege_ram", "name": "Siege Ram", "plural": "Siege Rams", "faction": "kingdom", "cost": 18,
 		"text": "A ram on wheels under a timber roof. " + ENGINE_RULE},
 	"beasts": {"id": "wallbreakers", "name": "Wallbreakers", "plural": "Wallbreakers", "faction": "beasts", "cost": 16,

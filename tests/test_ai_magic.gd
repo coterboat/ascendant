@@ -163,6 +163,9 @@ func test_the_research_plan_follows_the_spec_for_every_preset_and_side() -> void
 	for preset_id in AIPaths.AI_PATHS:
 		var plan: Dictionary = AIPaths.AI_PATHS[preset_id]
 		var fid := String(plan.faction)
+		if fid == "stormherd":
+			assert_false(GameState.system_problems(fid, {"magic": true}).is_empty())
+			continue
 		if plan.has("sides"):
 			continue  # CW-6: the Candlewake's side plans (tests/test_ai_candlewake.gd)
 		for weight in plan.weights:

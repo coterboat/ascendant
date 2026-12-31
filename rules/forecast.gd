@@ -2529,6 +2529,8 @@ static func _fog_enemies_text(state: GameState, faction_id: String, dest: Provin
 	var text := "At %s you see %s: if they stay, you fight a battle and they defend (%s)." % [dest.name, " and ".join(parts), defender_ground(dest)]
 	if not road:
 		text += " If they move toward you instead, you meet on the border, where nobody gets terrain."
+		if faction_id == "stormherd" and AscensionRules.transformation(state, faction_id) != "herd_flood":
+			text += " Breaking Weather gives your regulars +2 attack on the border, but no bonus if the enemy stays."
 	return text
 
 

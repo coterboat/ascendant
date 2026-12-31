@@ -62,10 +62,10 @@ func test_the_candlewake_row_sits_behind_the_preview() -> void:
 	assert_eq(String(row.capital_name), "the Long Vigil")
 	assert_eq(int(row.gold), int(FactionData.row(CROWN).gold), "the same starting gold as the others")
 	assert_eq(FactionData.FACTIONS.map(func(f): return String(f.id)), [CROWN, CLANS], "the shipped factions are unchanged")
-	assert_eq(FactionData.PREVIEW_FACTIONS.map(func(f): return String(f.id)), [WAKE], "the Candlewake are behind the preview")
-	assert_eq(FactionData.ids(), [CROWN, CLANS, WAKE], "every faction in data order")
+	assert_eq(FactionData.PREVIEW_FACTIONS.map(func(f): return String(f.id)), [WAKE, "stormherd"], "both previews")
+	assert_eq(FactionData.ids(), [CROWN, CLANS, WAKE, "stormherd"], "every faction in data order")
 	assert_eq(FactionData.playable(false), [CROWN, CLANS], "the preview off: the two shipped factions")
-	assert_eq(FactionData.playable(true), [CROWN, CLANS, WAKE], "the preview on: all three")
+	assert_eq(FactionData.playable(true), [CROWN, CLANS, WAKE, "stormherd"], "the preview on: all four")
 	assert_true(FactionData.is_preview(WAKE) and not FactionData.is_preview(CROWN))
 	# The id meets the engine's id rules (§1.3).
 	assert_false(WAKE.contains("-"), "army ids are <faction>-<n>")
@@ -270,7 +270,7 @@ func test_quick_start_factions_take_the_preview_and_the_systems_into_account() -
 	assert_eq(NewGameScreen.quick_start_factions(false, all_systems), [CROWN, CLANS])
 	assert_eq(NewGameScreen.quick_start_factions(true, all_systems), [CROWN, CLANS, WAKE], "CW-5: they play every system now")
 	var theirs := {"sieges": true, "independents": true, "fog": true}
-	assert_eq(NewGameScreen.quick_start_factions(true, theirs), [CROWN, CLANS, WAKE], "with only the systems they play")
+	assert_eq(NewGameScreen.quick_start_factions(true, theirs), [CROWN, CLANS, WAKE, "stormherd"], "with only the systems they play")
 	assert_eq(NewGameScreen.quick_start_factions(false, theirs), [CROWN, CLANS], "the preview off hides them")
 
 
@@ -377,3 +377,23 @@ func test_fog_views_of_a_candlewake_game_hold_their_own_side_whole() -> void:
 		assert_true(view.validate(errors), "%s's view validates: %s" % [fid, errors])
 		assert_eq(view.find_army("%s-1" % fid).units.size(), s.find_army("%s-1" % fid).units.size(), "%s sees its own army whole" % fid)
 		assert_eq(view.find_province(view.find_faction(WAKE).capital).name, "the Long Vigil", "a public name")
+
+
+func test_stormherd_games() -> void:
+	for seats in [["kingdom", "stormherd"], ["stormherd", "beasts"], ["candlewake", "stormherd"]]:
+		for flags in [{}, {"paths": true, "fog": true, "sieges": true, "independents": true}]:
+			var label := "%s %s" % [seats, flags.keys()]
+			var played := _play(_create(seats, flags, 715), seats, 715, PLAY_TURNS)
+			var session: GameSession = played.session
+			assert_eq(played.computer.rejections(), [], label)
+			# Save and load: the record round-trips through JSON into the same game.
+			var record := session.record()
+			var loaded := GameSession.from_record(JSON.parse_string(JSON.stringify(record)), AutoBattleResolver.new())
+			assert_eq(loaded.errors, [], "%s loads" % label)
+			if loaded.session != null:
+				assert_eq(JSON.stringify(loaded.session.record()), JSON.stringify(record), "%s: the same record after loading" % label)
+				assert_eq(_json(loaded.session.state()), _json(session.state()), "%s: the same state after loading" % label)
+			var replayed := GameSession.replay(JSON.parse_string(JSON.stringify(record)), AutoBattleResolver.new())
+			assert_eq(replayed.errors, [], "%s replays" % label)
+			if replayed.state != null:
+				assert_eq(_json(replayed.state), _json(session.state()), "%s: the replay ends where the game is" % label)

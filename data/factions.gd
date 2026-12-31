@@ -86,6 +86,16 @@ const PREVIEW_FACTIONS: Array[Dictionary] = [
 		# CW-1 (#252, §2.1): every army but a ruler's burns at a flame from 0 to "cap", starting at "start" (WickRules)
 		"wick": {"start": 1, "cap": 3},
 	},
+	{
+		"id": "stormherd", "name": "Stormherd", "gold": 45,
+		"capital": "", "capital_name": "the High Fold",
+		"unit_types": [
+			{"id": "crooks", "name": "Crooks", "hp": 9, "attack": 9, "defense": 5, "morale": 8, "cost": 8, "trait": "Shield Wall"},
+			{"id": "thundersheep", "name": "Thundersheep", "hp": 12, "attack": 11, "defense": 4, "morale": 7, "cost": 10, "trait": "Skirmish"},
+			{"id": "thunder_ram", "name": "Thunder Ram", "hp": 22, "attack": 13, "defense": 8, "morale": 9, "cost": 22, "trait": "Charge"},
+		],
+		"commander": {"id": "weatherwife", "name": "Weatherwife", "hp": 26, "attack": 13, "defense": 9, "morale": 11, "cost": 33, "trait": "Inspire"}
+	}
 ]
 
 ## The two factions the legacy constructors seat (GameState.new and the with_* factories), frozen byte for byte, and the
@@ -159,6 +169,10 @@ static func capitals_for(faction_ids: Array, map_id: String = "") -> Dictionary:
 		if not home.is_empty() and not taken.has(home):
 			out[String(fid)] = home
 			taken[home] = true
+	# Reserve every mapped home before allocating spare capitals. Use roster order so
+	# swapping player seats cannot swap the capitals on save/replay.
+	for fid in ids():
+		if not faction_ids.has(fid) or out.has(fid):
 			continue
 		for cap in on_map:
 			if not taken.has(cap):

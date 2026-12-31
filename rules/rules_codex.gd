@@ -11,6 +11,7 @@ class_name RulesCodex
 const _WAKE_ROW := MarkData.ROWS.candlewake
 ## CW-4: the Candlewake's host and path, whose numbers the path's entries read.
 const _WAKE_UNITS := FactionData.PREVIEW_FACTIONS[0].unit_types
+const _HERD := PathData.PREVIEW_PATHS.stormherd.nodes
 const _POURING := PathData.PREVIEW_PATHS.candlewake.nodes
 
 ## cwhost (ai/ai_wick.gd): how the Candlewake's computer gathers its host and presses the win, in "The computer and Wick".
@@ -220,6 +221,34 @@ const ENTRIES := {
 		"title": "Wallbreakers",
 		"text": "The Thornmane Clans' siege engine, %d gold. " % FortData.ENGINES.beasts.cost + FortData.ENGINES.beasts.text,
 	},
+	"unit_bellbreaker": {
+		"faction": "stormherd", "title": "Bellbreaker",
+		"text": "The Stormherd siege engine. Costs 18 gold. Swing a great bronze bell into the gates.",
+	},
+	"breaking_weather": {
+		"faction": "stormherd", "title": "Breaking Weather",
+		"text": "Stormherd regulars gain +2 attack if nobody defends, including on a border. Commanders and rulers never get the bonus. After becoming Floodborn, regulars get it only when defending.",
+	},
+	"path_stormherd": {
+		"faction": "stormherd", "title": "The Rain Road",
+		"text": "Two ordinary discoveries unlock the choice of an oath. Thunderborn trade health for attack and gain flying Stormlings. Floodborn turn the weather to their defense and heal on home ground.",
+	},
+	"ruler_bellmother": {
+		"faction": "stormherd", "title": "The Bellmother",
+		"text": "A mortal shepherd. Royal Court adds gold to her province if she owns it. Her heir returns after two turns with half her power.",
+	},
+	"ruler_grandsire_thunder": {
+		"faction": "stormherd", "title": "Grandsire Thunder",
+		"text": "A god in the shape of a ram. Dread weakens enemy morale. Each return costs three power.",
+	},
+	"node_herd_wool": {"faction": "stormherd", "title": _HERD[0].name, "text": _HERD[0].text},
+	"node_herd_grazing": {"faction": "stormherd", "title": _HERD[1].name, "text": _HERD[1].text},
+	"node_herd_horns": {"faction": "stormherd", "title": _HERD[2].name, "text": _HERD[2].text},
+	"node_herd_lambing": {"faction": "stormherd", "title": _HERD[3].name, "text": _HERD[3].text},
+	"node_herd_sky": {"faction": "stormherd", "title": _HERD[4].name, "text": _HERD[4].text},
+	"node_herd_thunder": {"faction": "stormherd", "title": _HERD[5].name, "text": _HERD[5].text},
+	"node_herd_river": {"faction": "stormherd", "title": _HERD[6].name, "text": _HERD[6].text},
+	"node_herd_flood": {"faction": "stormherd", "title": _HERD[7].name, "text": _HERD[7].text},
 	"unit_guttering_ram": {
 		"faction": "candlewake",
 		"title": "Guttering Ram",

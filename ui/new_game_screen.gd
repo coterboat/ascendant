@@ -83,7 +83,7 @@ extends Control
 ##   start() -> bool                 emits start_requested when valid (the Start button, Enter in the seed);
 ##                                   with rulers on, opens the build screen instead, which emits it later
 ##   back()                          emits back_requested (the Back button, Esc)
-##   set_preview(on), preview_on()   CW-7 (#258): the "Candlewake (preview)" box, off by default (design/CANDLEWAKE.md §12).
+##   set_preview(on), preview_on()   CW-7 (#258): the "Preview factions" box, off by default (design/CANDLEWAKE.md §12).
 ##                                   Ticked, the pickers offer the Candlewake too (FactionData.playable(true)); cleared, a
 ##                                   seat that played them goes back to the Crown or the Clans. Never saved, like the system
 ##                                   boxes; a rematch of a Candlewake game ticks it again. config() is unchanged: the
@@ -118,14 +118,16 @@ const DEFAULT_KINDS := ["human", "computer", "computer"]  # MVP: you against the
 const THREE_WAY_LINE := "A game of three: a faction whose capital falls is out of the game, its armies gone and its land left empty for anyone to take, and the others play on. The last one standing wins; if the last two fall in the same turn, it is a draw. No alliances: everyone is everyone's rival."
 ## CW-7 (#258): the preview box. Its line under the seats while ticked, and its tooltip (design/CANDLEWAKE.md §12, goal).
 const PREVIEW_NAME := "Candlewake (preview)"
-const PREVIEW_LINE := "The Candlewake are a preview: playable, but their numbers may still change before they ship."
-const PREVIEW_SEATS := "Preview: the Candlewake's numbers may still change. Any two of the three factions play, never the same one twice."
-const PREVIEW_THREE := "Preview: the Candlewake's numbers may still change. A game of three seats all three factions, each on its own capital."
+const PREVIEW_LINE := "This is a preview. Stats may change."
+const PREVIEW_SEATS := "Choose two different factions. Stormherd play without Magic."
+const PREVIEW_THREE := "Choose three different factions. Stormherd play without Magic."
 ## Each faction's own rule, for its tooltip, and in a few words for its seat line (only the Candlewake have one yet).
 const FACTION_RULE_LINES := {
+	"stormherd": "Breaking Weather: regulars gain +2 attack when neither side defends. Intercept a march. The Floodborn gain it on defense instead.",
 	"candlewake": "Their own rule, Wick: each army burns at a flame from 0 to 3; a win feeds it, a turn without a battle outside a harbour starves it, and the hotter it burns, the harder its regulars hit.",
 }
 const FACTION_RULE_SHORT := {
+	"stormherd": "Breaking Weather: +2 attack for regulars when nobody defends. Floodborn get it on defense instead.",
 	"candlewake": "Wick: a win feeds each army's flame, and waiting outside a harbour starves it.",
 }
 ## MVP-2 (#163): the six system boxes in screen order, with the config key each adds and its name on the screen. Every one
@@ -1385,8 +1387,8 @@ func _build_independents_row(box: Container) -> void:
 
 ## CW-7: the preview box's explanation (design/CANDLEWAKE.md, the goal and §12).
 static func preview_tooltip() -> String:
-	return "Adds a third faction to the pickers: the Candlewake, a tide that has to keep fighting. %s The land they hold slowly turns to wax (the Wake): a harbour for their armies, and in time the dead rise from it. %s A game is still two players, each a different faction, so either seat may play them against the Crown or the Clans. %s Untick it to play the Crown and the Clans only." % [
-		String(FACTION_RULE_LINES.candlewake), free_capital_text("candlewake"), PREVIEW_LINE]
+	return "Stormherd (turn off Magic): %s The Candlewake are a tide that has to keep fighting. %s The land they hold slowly turns to wax (the Wake): a harbour for their armies, and in time the dead rise from it. %s Each seat must choose a different faction. %s Untick it to play the Crown and the Clans only." % [
+		String(FACTION_RULE_LINES.stormherd), String(FACTION_RULE_LINES.candlewake), free_capital_text("candlewake"), PREVIEW_LINE]
 
 
 ## The independents box's explanation.

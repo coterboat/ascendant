@@ -24,6 +24,14 @@ const BALANCED := "balanced"
 ## PREVIEW_FACTIONS), kept apart from PRESETS so the shipped lists and everything that walks them stay as they are; RulerRules
 ## reads both. In the same order as the others: keep, spend, balanced. The computer's play of them is CW-6 (lane AI).
 const PREVIEW_PRESETS := {
+	"stormherd": [
+		{"id": "first_thunder", "name": "First Thunder", "style": "keep", "ruler": "grandsire_thunder",
+			"mandates": [], "ai_role": "field", "ai_sacrifices": ["drilled_ranks", "veteran_levies"]},
+		{"id": "great_drive", "name": "Great Drive", "style": "spend", "ruler": "bellmother",
+			"mandates": ["heavy_tithes", "veteran_levies", "iron_discipline"], "ai_role": "field", "ai_sacrifices": []},
+		{"id": "bell_watch", "name": "Bell Watch", "style": "balanced", "ruler": "bellmother",
+			"mandates": ["drilled_ranks", "iron_discipline"], "ai_role": "field", "ai_sacrifices": ["veteran_levies"]},
+	],
 	"candlewake": [
 		{"id": "the_long_procession", "name": "the Long Procession", "style": "keep", "ruler": "half_death",
 			"mandates": [], "ai_role": "field", "ai_sacrifices": ["kindling", "iron_discipline"]},
