@@ -187,15 +187,20 @@ static func _plunder_said(state: GameState, fid: String, dest: Province, text: S
 ## "income", "contested_with" ([faction ids]), "text"}; "ok" is false without the mandate.
 static func vassal(state: GameState, faction_id: String, orders: Array = [], viewer: String = "") -> Dictionary:
 	var f := state.find_faction(faction_id)
-	if f == null or not RulerRules.has_mandate(state, faction_id, RulerRules.SWORN_VASSALS):
+	var law := LeaderRules.vassal_mandate(state, faction_id)  # 12-31: Sworn Vassals, or Fealty by Law
+	var title := RulerRules.mandate_name(law)
+	if f == null or not RulerRules.has_mandate(state, faction_id, law):
 		return {"ok": false, "province": "", "income": 0, "contested_with": [], "text": "%s does not have Sworn Vassals." % (
 			f.faction_name if f else "That faction")}
 	var who := "you" if viewer.is_empty() or viewer == faction_id else f.faction_name
+	if not LeaderRules.takes_vassals(state, faction_id):
+		return {"ok": true, "province": "", "income": 0, "contested_with": [], "text":
+			"%s: nobody swears fealty to %s this turn. It is every other turn, so the next is turn %d." % [title, who, state.current_turn + 2]}
 	var board := projected_board(state, orders)
 	var picks := RulerRules.vassal_picks(state, board.owners, board.occupied)
 	if not picks.picks.has(faction_id):
 		return {"ok": true, "province": "", "income": 0, "contested_with": [], "text":
-			"Sworn Vassals: nobody swears fealty to %s this turn. No neutral province next to %s land can: %s." % [
+			title + ": nobody swears fealty to %s this turn. No neutral province next to %s land can: %s." % [
 				who, "your" if who == "you" else RulerRules._possessive(f.faction_name), _why_no_vassal(state, faction_id, board)]}
 	var p := state.find_province(picks.picks[faction_id])
 	var contested: Array = picks.contested.get(p.id, [])
@@ -208,13 +213,13 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 		for fid in others:
 			names.append(state.find_faction(fid).faction_name)
 		return {"ok": true, "province": p.id, "income": p.income, "contested_with": others, "text":
-			"Sworn Vassals: %s (%d gold) would swear fealty to %s, but the %s Sworn Vassals seeks it too, so it joins nobody this turn unless that changes." % [
+			title + ": %s (%d gold) would swear fealty to %s, but the %s Sworn Vassals seeks it too, so it joins nobody this turn unless that changes." % [
 				p.name, p.income, who, " and ".join(names.map(func(n): return RulerRules._possessive(n)))]}
 	var unless := "unless an army ends the turn there"
 	if is_fog_view(state):
 		unless = "unless an army ends the turn there, or one you can't see stands there now"  # M5-2 (§2.10): it picks on the truth
 	return {"ok": true, "province": p.id, "income": p.income, "contested_with": [], "text":
-		"Sworn Vassals: %s (%d gold) swears fealty to %s at the end of this turn, %s." % [p.name, p.income, who, unless]}
+		title + ": %s (%d gold) swears fealty to %s at the end of this turn, %s." % [p.name, p.income, who, unless]}
 
 
 ## Why no neutral next to `fid`'s land would swear (vassal, above): there is none left, a faction's army stands there, or its holder is of
@@ -222,6 +227,7 @@ static func vassal(state: GameState, faction_id: String, orders: Array = [], vie
 static func _why_no_vassal(state: GameState, fid: String, board: Dictionary) -> String:
 	var proud := 0
 	var taken := 0
+	var sites := 0  # 12-31: Fealty by Law
 	for p in state.provinces:
 		if not str(board.owners.get(p.id, "")).is_empty() or not p.neighbors.any(func(n): return str(board.owners.get(n, "")) == fid):
 			continue
@@ -229,9 +235,13 @@ static func _why_no_vassal(state: GameState, fid: String, board: Dictionary) -> 
 			taken += 1
 		elif NeutralRules.never_swears(state, p):
 			proud += 1
+		elif not LeaderRules.may_swear(state, fid, p):
+			sites += 1
 	var parts := []
 	if proud > 0:
 		parts.append("%d %s held by a strong guard, which never swears" % [proud, "is" if proud == 1 else "are"])
+	if sites > 0:
+		parts.append("%d %s a fort, a landmark or a prize" % [sites, "has" if sites == 1 else "have"])
 	if taken > 0:
 		parts.append("%d %s an army in it" % [taken, "has" if taken == 1 else "have"])
 	return ", and ".join(parts) if not parts.is_empty() else "none is left"
@@ -872,7 +882,7 @@ static func mandate_now(state: GameState, faction_id: String, mandate_id: String
 					owned += 1
 			return "%s: +%d gold per turn, %d from each of %s %s." % [lead, owned * RulerRules.TITHE_GOLD,
 				RulerRules.TITHE_GOLD, their, _count(owned, "province")]
-		RulerRules.SWORN_VASSALS:
+		RulerRules.SWORN_VASSALS, "fealty_by_law":
 			return vassal(state, faction_id, orders, viewer).text
 		RulerRules.KINGS_ROADS:
 			var reach := road_reach(state, faction_id)
@@ -902,6 +912,9 @@ static func mandate_now(state: GameState, faction_id: String, mandate_id: String
 			if picks.is_empty():
 				return "%s: no province of %s can grow into forest this turn." % [lead, "yours" if own else "its"]
 			return "%s: the Wild Spreads grows %s this turn." % [lead, RulerRules._and_list(picks.map(func(p): return String(p.name)))]
+	var now := LeaderRules.now_line(state, faction_id, mandate_id)  # 12-31: a leader's own
+	if not now.is_empty():
+		return "%s: %s" % [lead, now]
 	return "%s: it works in every battle %s fighters are in." % [lead, their]
 
 
@@ -1004,8 +1017,10 @@ static func _sacrifice_effects(after_state: GameState, faction_id: String, manda
 			else:
 				out.append("%s opens road moves at once: %s of yours can reach %s two steps away this turn." % [name,
 					_count(reach.armies, "army", "armies"), _count(reach.provinces, "province")])
-		RulerRules.SWORN_VASSALS:
+		RulerRules.SWORN_VASSALS, "fealty_by_law":
 			out.append(vassal(after_state, faction_id, orders).text)
+		_ when not LeaderRules.now_line(after_state, faction_id, mandate_id).is_empty():
+			out.append("%s: %s" % [name, LeaderRules.now_line(after_state, faction_id, mandate_id)])  # 12-31
 		_:
 			if area == "battle":
 				out.append("%s counts in this turn's battles too: %s" % [name, String(RulerRules.mandate_data(mandate_id).get("effect", ""))])

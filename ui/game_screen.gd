@@ -472,7 +472,7 @@ func _cue_report(delay_s: float) -> void:
 static func starting_state(game_config: Dictionary, errors = []) -> GameState:
 	var args := OS.get_cmdline_user_args()
 	var flags := {}
-	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters", "led_march"]:  # 12-22: "officers", hired commanders; 12-30: "led_march", units march only when led
+	for key in ["rulers", "paths", "sieges", "magic", "fog", "independents", "land_win", "officers", "casters", "led_march", "leaders"]:  # 12-31: "leaders", named leaders; 12-22: "officers", hired commanders; 12-30: "led_march", units march only when led
 		flags[key] = (true if game_config.get(key, false) else false) or args.has("--" + key)
 	flags["defense"] = (true if game_config.get("defense", false) else false) or args.has("--defense")  # 12-22: province defense (the new game screen ticks it)
 	flags["defense_strong"] = (true if game_config.get("defense_strong", false) else false) or args.has("--defense_strong")  # stronger levies, off
@@ -694,6 +694,7 @@ func _set_map_for(faction_id: String) -> void:
 		PaceData.shown = st.pace  # 12-22: the Codex quotes this game's research costs and recruit limits
 		RulesCodex.shown_upkeep = st.upkeep  # 12-23
 		RulesCodex.shown_livelihoods = st.livelihoods  # 12-30
+		LeaderRules.show_for(st)  # 12-31
 		_use_map(st.map_id)
 	var fog := st != null and st.is_view
 	map.set_fog(session.memory(eyes) if fog else {}, session.intel(eyes) if fog else {}, session.view_before(eyes) if fog else null)
@@ -982,6 +983,8 @@ static func ruler_lost_notice(events: Array, state: GameState, viewer: String) -
 		var name := RulerRules._cap(String(e.get("numbers", {}).get("name", "your ruler")))
 		var text := "%s Until the successor comes you have no ruler ability, no ruler in battle and no sacrifice; your mandates stay. The Ruler panel and the codex's Rulers page say more." % String(
 			e.get("text", ""))
+		if LeaderRules.on(state):
+			text += " Its signature sleeps too."  # 12-31
 		return {"title": "Your ruler fell at %s" % where, "text": text, "name": name}
 	return {}
 

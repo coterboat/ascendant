@@ -643,6 +643,9 @@ static func fight(sides_in: Array, ctx: Dictionary, rng: SeededRNG, record := fa
 	if kind == "province" and province != null and state is GameState:
 		for s in sides:
 			s.dread_lands = dread_lands_value(state, s.faction, province)  # M4-3: the Blood Pact's own land
+	if LeaderRules.on(state):
+		for s in sides:
+			s["leader"] = LeaderRules.side_rules(state, s)  # 12-31: what its leader's signature and own mandates do for it here
 	var env := {"terrain": terrain, "fort": fort, "kind": kind}
 	if ctx.has("siege"):
 		env["siege"] = ctx.siege  # M3c: walls and cover replace the flat fort bonus (_defense)
@@ -1448,6 +1451,10 @@ static func _defense(t: Dictionary, tside: Dictionary, _attacker: Dictionary, en
 	if int(t.get("horde", 0)) > 0:
 		for k in tside.lift.defense:
 			parts[k] = int(tside.lift.defense[k])  # 12-31 (WaxRules)
+	if tside.has("leader") and int(tside.leader.wild) > 0 and _ruler_standing(tside):  # 12-31: the Wild Walks
+		var wild := LeaderRules.wild_defense(int(parts.get("terrain", 0)))
+		if wild > 0:
+			parts[LeaderRules.WILD] = wild
 	for m in t.get("mods", {}).get("defense", []):
 		parts[m.key] = int(parts.get(m.key, 0)) + int(m.value)  # Royal Armories
 	var value: int = t.type.defense
@@ -1505,9 +1512,11 @@ static func _morale(sides: Array, si: int, standing: Array) -> Dictionary:
 			parts[k] = int(side.lift.morale[k])  # 12-31 (WaxRules): the hounds' cry, or the last of the elites gone
 	if bool(side.get("command_rule", false)):
 		# 12-22 (OfficerRules, games with hired commanders): more units than the side's standing leaders command cost it morale
-		var over := OfficerRules.overstretch(side.fighters)
+		var over := OfficerRules.overstretch(side.fighters, int(side.get("leader", {}).get("oath_units", 0)))
 		if over < 0:
 			parts[OfficerData.OVERSTRETCHED] = over
+	if side.has("leader"):
+		parts.merge(LeaderRules.morale_parts(side))  # 12-31: Knights' Oath, The Dead Walk
 	var value: int = side.base_morale
 	for p in parts:
 		value += parts[p]
@@ -2979,6 +2988,9 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 						words = {"done": "%s lifted the whole horde (+%d %s)" % [WaxRules.lift_name(k), int(gives.get(what, 0)), what],
 							"tail": ", worth about %d damage" % dmg, "brief": "%s (+%d %s to the horde)" % [Serial.cap(WaxRules.lift_name(k)), int(gives.get(what, 0)), what]}
 						codex = WaxRules.CODEX
+					elif k.begins_with(LeaderRules.PREFIX):
+						words = LeaderRules.battle_words(_poss(s.name), k, dmg)  # 12-31
+						codex = LeaderRules.part_codex(k)
 					if words.is_empty():
 						continue
 					c = String(words.done) + String(words.tail) if won else "even though %s" % words.done
@@ -3074,6 +3086,19 @@ static func _factors(sides: Array, env: Dictionary, wi: int, end: String, rounds
 					else "even though %s %s inspired the line" % [_poss(s.name), cname]
 			out.append({"id": "morale_" + key, "side": si, "faction": s.faction, "impact": impact, "clause": c,
 				"brief": "%s %s (%s)" % [_poss(s.name), cname, "+%d morale" % (COMMANDER_MORALE + (INSPIRE_MORALE if key == INSPIRE else 0))]})
+	# 12-31: a leader's morale parts (Knights' Oath, The Dead Walk), measured like Inspire.
+	for si in sides.size():
+		var s: Dictionary = sides[si]
+		for key in s.get("leader", {}).get("morale", {}):
+			var part := int(s.leader.morale[key])
+			var felt: Array = s.morale_log.filter(func(e): return e.parts.has(key))
+			if felt.is_empty():
+				continue
+			var held: bool = felt.any(func(e): return e.lost_pct < e.break_pct and e.lost_pct >= break_pct(e.morale - part))
+			var says := "%s gave %s +%d morale" % [LeaderRules.part_name(key), s.name, part]
+			out.append({"id": "morale_" + key, "side": si, "faction": s.faction, "impact": float(_hp(s)) if held else float(part) * 0.5,
+				"clause": (says + (" and kept the line from breaking" if held else "")) if si == wi else "even though %s" % says,
+				"brief": says, "codex": LeaderRules.part_codex(key)})
 	# M4-3: path morale parts in the base morale (the Celestial Host's Sunspears), measured like Inspire.
 	for si in sides.size():
 		var s: Dictionary = sides[si]

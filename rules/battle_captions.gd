@@ -561,6 +561,8 @@ static func _worth_phrase(battle_log: Dictionary, id: String, si: int, worth: in
 			return "%s rooted %s turned aside about %d damage" % [who, _trait_unit(battle_log, si, id), worth]
 		AutoBattleResolver.LIFEDRINKER:
 			return "%s %s drank back %d hp" % [who, _trait_unit(battle_log, si, id), worth]
+	if id.begins_with(LeaderRules.PREFIX):
+		return "%s turned aside about %d damage for %s" % [LeaderRules.part_name(id), worth, side]  # 12-31
 	if id.begins_with(AutoBattleResolver.PATH_PREFIX):
 		return "%s was worth about %d damage to %s" % [AscensionRules.part_name(id), worth, side]  # M4-3: a path part
 	if id.begins_with(AutoBattleResolver.MANDATE_PREFIX):

@@ -170,10 +170,11 @@ static func wake_step(state: GameState, events: Array, start: GameState = null) 
 				var scar: Dictionary = entry.get("scar", {})
 				if not scar.is_empty() and String(scar.faction) == p.owner:
 					entry.erase("scar")
-					entry["mark"] = {"faction": p.owner, "since_turn": e - threshold(state, p.owner, int(scar.stage))}
+					entry["mark"] = {"faction": p.owner, "since_turn": e - maxi(threshold(state, p.owner, int(scar.stage)), LeaderRules.wake_from(state, p.owner, p.id))}
 					events.append(relit_event(state, p.owner, p.id, int(scar.stage)))
 				else:
-					entry["mark"] = {"faction": p.owner, "since_turn": e - WaxRules.head_start(state, p.owner, p.id)}  # 12-31: 0 without a bright candle or a pillar beside it
+					# 12-31: the deeper of a bright candle or a pillar beside it (WaxRules) and Half-Death's signature (LeaderRules); 0 without either
+					entry["mark"] = {"faction": p.owner, "since_turn": e - maxi(WaxRules.head_start(state, p.owner, p.id), LeaderRules.wake_from(state, p.owner, p.id))}
 				fresh[p.id] = true
 			_store(state, p.id, entry)
 	for pid in _sorted_ids(state.marks):

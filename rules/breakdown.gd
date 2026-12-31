@@ -90,6 +90,8 @@ static func _modifier_rule(key: String) -> String:
 			return "Forge Tithe: every province with a fort you own earns more gold."
 		RulerRules.CUT_OFF:  # M3c
 			return "Cut off: while a real army besieges a fort, from the siege's second turn, it pays its owner nothing and its base income goes to the besiegers."
+		"stopped_clocks", "open_court":  # 12-31: a named leader's own mandates
+			return "%s: %s" % [RulerRules.mandate_name(key), String(RulerRules.mandate_data(key).effect)]
 		MarkRules.INCOME_KEY:  # CW-3
 			return MarkRules.income_rule()
 		WaxRules.INCOME_KEY:  # 12-31

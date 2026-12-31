@@ -1067,7 +1067,7 @@ func _add_leader(a: Army, box: Control) -> void:
 		text = "Leads %s" % TurnReportText.army_name(state, led.id, a.owner) if led != null else "Rides alone"
 		if led_only and led != null:
 			text = "%s %s · %d/%d units" % ["Leads" if led.commander == null else "Rides with", TurnReportText.army_name(state, led.id, a.owner), led.units.size(),
-				OfficerData.COMMAND_RULER + (OfficerRules.command_of(led.commander) if led.commander != null else 0)]
+				OfficerData.COMMAND_RULER + (LeaderRules.commands(state, led) if led.commander != null else 0)]
 		tip = OfficerRules.ruler_rule(state)
 	elif ruler_army != null:
 		text = "Led by %s" % RulerRules.current_name(state, a.owner)

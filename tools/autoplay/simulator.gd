@@ -216,7 +216,7 @@ static func play_game(game_seed: int, seat_factions: Array, policy_names: Array,
 	for i in policies.size():
 		policies[i].configure(game_seed, i, str(forced_sides[i]) if i < forced_sides.size() and forced_sides[i] != null else "")
 
-	if not _legacy_seats(seat_factions) or MapRegistry.resolve(str(options.get("map", ""))) != MapRegistry.DEFAULT:
+	if leaders_on(options) or not _legacy_seats(seat_factions) or MapRegistry.resolve(str(options.get("map", ""))) != MapRegistry.DEFAULT:
 		# CW-6 (#257): a game with the Candlewake is built the way GameScreen.starting_state builds it, through GameState.create;
 		# the Crown and the Clans keep the legacy constructors below, byte for byte.
 		var seated := _seated_start(game_seed, seat_factions, options, rngs, result)
@@ -315,6 +315,11 @@ static func tracks_on(options: Dictionary) -> bool:
 	return true if options.get("oath_track", OS.get_environment("ASCENDANT_RESEARCH") == "tracks") else false
 
 
+## 12-31: whether a game plays named leaders (LeaderRules): `options` {"leaders": bool}, else ASCENDANT_LEADERS=1.
+static func leaders_on(options: Dictionary) -> bool:
+	return true if options.get("leaders", OS.get_environment("ASCENDANT_LEADERS") == "1") else false
+
+
 static func deep_on(options: Dictionary) -> bool:
 	return true if options.get("deep_research", OS.get_environment("ASCENDANT_RESEARCH") == "deep") else false
 
@@ -339,6 +344,7 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		"officers": options.get("officers", OS.get_environment("ASCENDANT_OFFICERS") == "1"),  # 12-22: and hired commanders (OfficerRules)
 		"casters": options.get("casters", OS.get_environment("ASCENDANT_CASTERS") == "1"),  # 12-23: caster commanders
 		"led_march": options.get("led_march", OS.get_environment("ASCENDANT_LEDMARCH") == "1"),  # 12-30: units march only when led (counts only with hired commanders)
+		"leaders": leaders_on(options),  # 12-31: named leaders
 		"pace": str(options.get("pace", OS.get_environment("ASCENDANT_PACE")))}  # 12-22: and a pace; unset, Quick
 	if not str(options.get("tithe", "")).is_empty():
 		_error(result, 0, "setup: Tithe of Blood is for the Thornmane Clans' builds in a Crown–Clans game.")
@@ -348,13 +354,13 @@ static func _seated_start(game_seed: int, seat_factions: Array, options: Diction
 		var forced: Array = options.get("builds", [])
 		for i in seat_factions.size():
 			var fid := str(seat_factions[i])
-			var rolled := AIPlayer.choose_build(null, fid, rngs[i], seat_factions.size())  # the seat RNG's first draw, as in AISeat
+			var rolled := AIPlayer.choose_build(null, fid, rngs[i], seat_factions.size(), leaders_on(options))  # the seat RNG's first draw, as in AISeat
 			var pick = forced[i] if i < forced.size() else ""
 			if (pick is String and pick.is_empty()) or pick == null:
 				builds[fid] = rolled
 				result.builds[fid] = str(rolled.get("preset", ""))
 				continue
-			var parsed := parse_build(pick, fid)
+			var parsed := parse_build(pick, fid, leaders_on(options))
 			if parsed.has("error"):
 				_error(result, 0, "setup: seat %d: %s" % [i + 1, parsed.error])
 				return null
@@ -721,15 +727,15 @@ static func tithe_build(build: Dictionary, mode: String) -> Dictionary:
 ## ("ever_regent" keeps all 10 power; "fang_chieftain+iron_discipline+blood_frenzy+sworn_vassals"), or a
 ## build Dictionary {"ruler", "mandates"}. Returns {"id", "preset", "ruler", "mandates"} ("id" names the
 ## build in reports: the preset id, or the explicit text) or {"error": plain-language reason}.
-static func parse_build(arg, faction_id: String) -> Dictionary:
+static func parse_build(arg, faction_id: String, leaders: bool = false) -> Dictionary:
 	var build := {}
 	var id := ""
 	if arg is Dictionary:
-		build = RulerRules.normalize_build(arg)
+		build = RulerRules.normalize_build(arg, leaders)
 		id = "+".join([build.ruler] + build.mandates)
 	else:
 		var text := str(arg).strip_edges()
-		var preset := RulerRules.preset_build(text)
+		var preset := RulerRules.preset_build(text, leaders)
 		if not preset.is_empty():
 			build = preset
 			id = text
@@ -741,7 +747,7 @@ static func parse_build(arg, faction_id: String) -> Dictionary:
 					text, ", ".join(presets), RulerRules.rulers_for(faction_id)[0] if not RulerRules.rulers_for(faction_id).is_empty() else "ruler"]}
 			build = {"preset": "", "ruler": str(parts[0]), "mandates": parts.slice(1)}
 			id = "+".join(parts)
-	var errors := RulerRules.build_errors(faction_id, build)
+	var errors := RulerRules.build_errors(faction_id, build, leaders)
 	if not errors.is_empty():
 		return {"error": " ".join(errors)}
 	return {"id": id, "preset": str(build.get("preset", "")), "ruler": str(build.ruler), "mandates": build.mandates.duplicate()}
@@ -872,6 +878,9 @@ static func check_invariants(prev: GameState, state: GameState, events: Array) -
 			if numbers.has("spoils"):  # 12-30 (LivelihoodRules)
 				var taker := str(numbers.get("winner", ""))
 				harvested[taker] = int(harvested.get(taker, 0)) + int(numbers.spoils)
+			if numbers.has("red_raid"):  # 12-31 (LeaderRules)
+				var raider := str(numbers.get("winner", ""))
+				harvested[raider] = int(harvested.get(raider, 0)) + int(numbers.red_raid)
 		elif (type == "recruited" or type == "construction_started" or type == "defense_raised") and not fids.is_empty():
 			spent[fids[0]] = int(spent.get(fids[0], 0)) + int(numbers.get("cost", 0))  # M3c: Fortify orders are paid too
 		elif type == "harvest" and not fids.is_empty():  # 12-22: the dead raised for gold (DeadRules)

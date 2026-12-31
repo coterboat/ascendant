@@ -74,6 +74,8 @@ static func _add(fid: String, n: Dictionary, r: Dictionary) -> void:
 ## The deep node with this id (with "faction", "kind" "deep_<step>", "cost" Quick's list price, "codex"), or {}.
 static func node(node_id: String) -> Dictionary:
 	_index()
+	if not LeaderRules.shown.is_empty() and _by_id.has(node_id):
+		return LeaderRules.node_words(_by_id[node_id])  # 12-31: words only: what a step gives where a mandate is another leader's own
 	return _by_id.get(node_id, {})
 
 
@@ -247,7 +249,7 @@ static func breadth(state: GameState, faction_id: String) -> int:
 
 ## True when `node_id` costs the faction nothing: it gives a mandate's rule and the faction's ruler already holds that mandate.
 static func is_free(state: GameState, faction_id: String, node_id: String) -> bool:
-	var mid := String(node(node_id).get("effects", {}).get("mandate", ""))
+	var mid := LeaderRules.granted(state, faction_id, String(node(node_id).get("effects", {}).get("mandate", "")))
 	if mid.is_empty():
 		return false
 	var f := state.find_faction(faction_id)
@@ -264,7 +266,7 @@ static func price(state: GameState, faction_id: String, node_id: String) -> int:
 ## The price in lines, for the card's breakdown: [{"label", "value", "note"}], adding up to price().
 static func price_lines(state: GameState, faction_id: String, node_id: String) -> Array:
 	if is_free(state, faction_id, node_id):
-		return [{"label": "Your ruler already holds %s" % RulerRules.mandate_name(String(node(node_id).effects.mandate)), "value": 0,
+		return [{"label": "Your ruler already holds %s" % RulerRules.mandate_name(LeaderRules.granted(state, faction_id, String(node(node_id).effects.mandate))), "value": 0,
 			"note": "so this costs nothing"}]
 	var lines := [{"label": "%s %s" % [_a(step_name(node_id)), step_name(node_id)], "value": land_price(state, list_price(node_id, state.pace)),
 		"note": "its price at this game's pace" + (", on a land of %d provinces (%s than on 18)" % [state.provinces.size(),
@@ -416,7 +418,7 @@ static func effect_node(state: GameState, faction_id: String, key: String) -> St
 static func granted_mandates(state: GameState, faction_id: String) -> Array:
 	var out := []
 	for nid in _done(state, faction_id):
-		var mid := String(node(String(nid)).get("effects", {}).get("mandate", ""))
+		var mid := LeaderRules.granted(state, faction_id, String(node(String(nid)).get("effects", {}).get("mandate", "")))  # 12-31: never another leader's own
 		if not mid.is_empty() and not out.has(mid):
 			out.append(mid)
 	return out
@@ -594,14 +596,15 @@ static func research_parts(state: GameState, faction_id: String) -> Array:
 		parts.append({"key": String(own.id), "name": "%s (%d)" % [RulerRules._cap(String(own.name)), deep], "value": deep * int(own.per), "note": String(own.text)})
 	var court := 0
 	var ruler := RulerRules.ruler_army(state, faction_id)
-	if held and ruler != null and ruler.location == f.capital:
+	if ruler != null and ((held and ruler.location == f.capital) or LeaderRules.open_court(state, faction_id, ruler.location)):  # 12-31: Open Court, any fort
 		court = int(r.court)
 	var prize := NeutralRules.research_part(state, faction_id)  # the neutrals lane's prize provinces pay on a deep tree too
 	if not prize.is_empty():
 		parts.append(prize)
+	var place := "a fort of yours (Open Court)" if LeaderRules.on(state) and RulerRules.has_mandate(state, faction_id, "open_court") else "your capital"
 	parts.append({"key": "court", "name": "Your ruler holds court", "value": court,
-		"note": "%d while your ruler ends the turn in your capital" % int(r.court) if court > 0
-			else "your ruler is not in your capital: %d a turn while it is" % int(r.court)})
+		"note": "%d while your ruler ends the turn in %s" % [int(r.court), place] if court > 0
+			else "your ruler is not in %s: %d a turn while it is" % [place, int(r.court)]})
 	return parts
 
 

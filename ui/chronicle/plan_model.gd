@@ -159,7 +159,7 @@ static func vassal_line(c: OrdersController) -> String:
 		if String(v.province).is_empty():
 			return "\n" + String(v.text)
 		var p := c.view_state().find_province(String(v.province))
-		return "\nSworn Vassals: %s %s" % [p.name, "is sought by a rival too, so joins nobody" if not (v.contested_with as Array).is_empty() else "joins you this turn"]
+		return "\n%s: %s %s" % [RulerRules.mandate_name(LeaderRules.vassal_mandate(c.view_state(), c.faction_id)), p.name, "is sought by a rival too, so joins nobody" if not (v.contested_with as Array).is_empty() else "joins you this turn"]
 	return ""
 
 

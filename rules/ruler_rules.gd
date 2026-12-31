@@ -87,6 +87,9 @@ static func mandate_data(mandate_id: String) -> Dictionary:
 			if mandate_id == "tallow_levy" and not DeadRules.levy_text(RulesCodex.shown_harvest).is_empty():
 				return m.merged({"effect": DeadRules.levy_text(RulesCodex.shown_harvest)}, true)  # 12-22: only its words, for the screens
 			return m
+	var own := LeaderRules.mandate_row(mandate_id)  # 12-31: a named leader's own (games with GameState.leaders)
+	if not own.is_empty():
+		return own
 	for m in MandateData.TEST_MANDATES:  # M5-11: the balance check's do-nothing mandate (on no list anyone picks from)
 		if m.id == mandate_id:
 			return m
@@ -97,11 +100,11 @@ static func ability_data(ruler_id: String) -> Dictionary:
 	return RulerData.ABILITIES.get(ruler_data(ruler_id).get("ability", ""), {})
 
 
-## The preset with this id, with its "faction" added, or {}.
-static func preset_data(preset_id: String) -> Dictionary:
+## The preset with this id, with its "faction" added, or {}. 12-31: `leaders`, as a game with named leaders plays it (LeaderData.PRESETS).
+static func preset_data(preset_id: String, leaders: bool = false) -> Dictionary:
 	for table in [BuildPresetData.PRESETS, BuildPresetData.PREVIEW_PRESETS]:  # CW-2: and the presets behind a preview
 		for fid in table:
-			for p in _as_played(table[fid]):
+			for p in _as_played(table[fid], leaders):
 				if p.id == preset_id:
 					var out: Dictionary = p.duplicate(true)
 					out["faction"] = fid
@@ -122,7 +125,8 @@ static func rulers_for(faction_id: String) -> Array:
 ## build list. M4-2: given a `state` with paths, the list a ruler sacrifices from mid-game also has the
 ## mandates the faction's transformation opened (MandateData.PATH_MANDATES), last. A forsworn mandate stays
 ## on the list, so the sacrifice dialog can show why it can't be bought (sacrifice_check).
-static func available_mandates(faction_id: String, state: GameState = null) -> Array:
+## 12-31: `leader`, the ruler buying in a game with named leaders (given a `state`, read from it): LeaderRules.list_for.
+static func available_mandates(faction_id: String, state: GameState = null, leader: String = "") -> Array:
 	var shared := []
 	var own := []
 	for m in MandateData.MANDATES + MandateData.PREVIEW_MANDATES:  # CW-2: a preview faction's own come after its shared
@@ -139,17 +143,21 @@ static func available_mandates(faction_id: String, state: GameState = null) -> A
 			for m in MandateData.MAGIC_MANDATES:
 				if String(m.faction).is_empty() or m.faction == faction_id:
 					opened.append(m.id)
+	if LeaderRules.on(state):
+		leader = state.find_faction(faction_id).ruler_type
+	if not leader.is_empty():
+		return LeaderRules.list_for(leader, shared + own + opened)
 	return shared + own + opened
 
 
 ## The faction's preset dictionaries, in data order (an AI seat rolls an index into this list).
-static func presets_for(faction_id: String) -> Array:
-	return _preset_rows(faction_id).duplicate(true)
+static func presets_for(faction_id: String, leaders: bool = false) -> Array:
+	return _preset_rows(faction_id, leaders).duplicate(true)
 
 
 ## `faction_id`'s preset rows: BuildPresetData.PRESETS, or (CW-2) its preview's.
-static func _preset_rows(faction_id: String) -> Array:
-	return _as_played(BuildPresetData.PRESETS.get(faction_id, BuildPresetData.PREVIEW_PRESETS.get(faction_id, [])))
+static func _preset_rows(faction_id: String, leaders: bool = false) -> Array:
+	return _as_played(BuildPresetData.PRESETS.get(faction_id, BuildPresetData.PREVIEW_PRESETS.get(faction_id, [])), leaders)
 
 
 ## A proposal, off: the Clans' two weak presets also take Heavy Tithes (BuildPresetData.TITHED_CLANS), for people and the computer alike.
@@ -157,7 +165,9 @@ static func _preset_rows(faction_id: String) -> Array:
 static var tithed_clans := false
 
 
-static func _as_played(rows: Array) -> Array:
+static func _as_played(rows: Array, leaders: bool = false) -> Array:
+	if leaders:
+		return LeaderRules.presets(rows)
 	if not tithed_clans:
 		return rows
 	return rows.map(func(p): return p.merged({"mandates": BuildPresetData.TITHED_CLANS.get(p.id, p.mandates)}, true))
@@ -172,8 +182,8 @@ static func balanced_preset(faction_id: String) -> String:
 
 
 ## The build a preset stands for: {"preset", "ruler", "mandates"}, or {} for an unknown id.
-static func preset_build(preset_id: String) -> Dictionary:
-	var p := preset_data(preset_id)
+static func preset_build(preset_id: String, leaders: bool = false) -> Dictionary:
+	var p := preset_data(preset_id, leaders)
 	if p.is_empty():
 		return {}
 	return {"preset": p.id, "ruler": p.ruler, "mandates": p.mandates.duplicate()}
@@ -547,10 +557,13 @@ static func apply_mending_light(state: GameState, faction_id: String) -> Diction
 	var amount := ability_value(f.ruler_type, rank)
 	var armies: Array = state.armies.duplicate()
 	armies.sort_custom(func(a, b): return a.id < b.id)
+	var places := LeaderRules.mending_places(state, faction_id, regent.location)  # 12-31: the Sunstone, its own forts next door
 	var healed := []
 	var total := 0
 	for a in armies:
-		if a.owner != faction_id or a.location != regent.location:
+		if a.owner != faction_id or not places.has(a.location):
+			continue
+		if a.location != regent.location and not MagicRules.can_heal(state, faction_id, a.location):
 			continue
 		var members: Array = a.units.duplicate()
 		if a.commander != null:
@@ -694,6 +707,8 @@ static func mending_text(state: GameState, faction_id: String, info: Dictionary,
 		parts.append(("%s +%d" % [type_name, gains[type_name]]) if counts[type_name] == 1
 			else ("%d %s +%d" % [counts[type_name], type_name, gains[type_name]]))
 	var n: int = info.get("healed", []).size()
+	if info.get("healed", []).any(func(h): return state.find_army(h.army) != null and state.find_army(h.army).location != String(info.get("province", ""))):
+		place += " and its forts next door (the Sunstone)"  # 12-31
 	return "%s (rank %d, heal %d): %s healed %d wounded %s of the %s at %s, %d hit points in all (%s)." % [
 		ability_name(String(info.get("ruler", ""))), int(info.get("rank", 0)), int(info.get("amount", 0)),
 		String(info.get("name", "")), n, "fighter" if n == 1 else "fighters", _faction_name(state, faction_id), place,
@@ -844,9 +859,9 @@ static func build_of(state: GameState, faction_id: String) -> Dictionary:
 # --- builds (§2.1) --------------------------------------------------------------------------------
 
 ## A build as {"preset", "ruler", "mandates"} with string ids, from a build dictionary or a preset id.
-static func normalize_build(build) -> Dictionary:
+static func normalize_build(build, leaders: bool = false) -> Dictionary:
 	if build is String or build is StringName:
-		var p := preset_build(String(build))
+		var p := preset_build(String(build), leaders)
 		return p if not p.is_empty() else {"preset": String(build), "ruler": "", "mandates": []}
 	if build is Dictionary:
 		return {"preset": str(build.get("preset", "")), "ruler": str(build.get("ruler", "")),
@@ -873,13 +888,13 @@ static func kept_after(build) -> int:
 ## Why `build` is not a legal pre-game build for `faction_id`, one plain-language reason each; [] when
 ## it is legal. Checks: a ruler of that faction, known mandates, none twice, none exclusive to
 ## another faction, and a total cost within the pool of 10 (§2.1).
-static func build_errors(faction_id: String, build) -> Array:
+static func build_errors(faction_id: String, build, leaders: bool = false) -> Array:
 	var choices := rulers_for(faction_id)
 	if choices.is_empty():
 		return ["That faction is not in this game, so it has no rulers to choose from."]
 	var fname := _faction_display(faction_id)
 	if build is String or build is StringName:
-		var preset := preset_data(String(build))
+		var preset := preset_data(String(build), leaders)
 		var names := []
 		for p in _preset_rows(faction_id):
 			names.append(p.name)
@@ -890,7 +905,7 @@ static func build_errors(faction_id: String, build) -> Array:
 				_a(_faction_display(preset.faction)), _possessive(fname), _and_list(names)]]
 	elif not (build is Dictionary):
 		return ["A build names a ruler and the mandates it buys."]
-	var b := normalize_build(build)
+	var b := normalize_build(build, leaders)
 	var errors := []
 	var ruler_names := []
 	for rid in choices:
@@ -925,6 +940,10 @@ static func build_errors(faction_id: String, build) -> Array:
 			errors.append("%s is %s mandate, so the %s can't take it." % [md.name, _a(_faction_display(md.faction)), fname])
 		elif md.get("sacrifice_only", false):
 			errors.append(path_mandate_reason(mid, fname))
+		else:
+			var whose := LeaderRules.own_refusal(leaders, b.ruler, mid)  # 12-31: another leader's own
+			if not whose.is_empty():
+				errors.append(whose)
 		cost += int(md.cost)
 		parts.append("%s %d" % [md.name, int(md.cost)])
 	for mid in seen:  # M5-5: a mandate that excludes another (Tithe of Blood and Feast of Victory)
@@ -945,7 +964,7 @@ static func apply_build(state: GameState, faction_id: String, build) -> Array:
 	var f := state.find_faction(faction_id)
 	if f == null:
 		return ["That faction is not in this game."]
-	var errors := build_errors(faction_id, build)
+	var errors := build_errors(faction_id, build, state.leaders)
 	if state.current_turn != 0:
 		errors.append("Builds are chosen before the game starts. Later, mandates can only be bought by sacrifice.")
 	var capital := state.find_province(f.capital)
@@ -953,7 +972,7 @@ static func apply_build(state: GameState, faction_id: String, build) -> Array:
 		errors.append("The %s has no capital on this map for its ruler to start in." % f.faction_name)
 	if not errors.is_empty():
 		return errors
-	var b := normalize_build(build)
+	var b := normalize_build(build, state.leaders)
 	f.ruler_type = b.ruler
 	f.mandates = b.mandates.duplicate()
 	f.kept_power = kept_after(b)
@@ -1083,7 +1102,8 @@ static func mandate_battle_text(mandate_id: String) -> String:
 ## Great Thornmane fights in, while it stands (its value at the ruler's ability rank); 0 for any other
 ## ruler, a dead one, or a game without rulers. Not in border battles: the battle decides that.
 static func dread_value(state: GameState, faction_id: String) -> int:
-	return live_ability_value(state, faction_id, DREAD)
+	var value := live_ability_value(state, faction_id, DREAD)
+	return value + LeaderRules.dread_more(state, faction_id) if value > 0 else 0  # 12-31: Old Fear
 
 
 ## Gives every regular unit of `faction_id` its full maximum hp (unit_max_hp, so Veteran Levies counts):
@@ -1251,7 +1271,7 @@ static func road_destinations(state: GameState, faction_id: String, army_id: Str
 static func vassal_picks(state: GameState, owners: Dictionary, occupied: Dictionary) -> Dictionary:
 	var fids := []
 	for f in state.factions:
-		if has_mandate(state, f.id, SWORN_VASSALS):
+		if LeaderRules.takes_vassals(state, f.id):  # Sworn Vassals; 12-31: Fealty by Law, every other turn
 			fids.append(f.id)
 	fids.sort()
 	var provinces: Array = state.provinces.duplicate()
@@ -1262,7 +1282,7 @@ static func vassal_picks(state: GameState, owners: Dictionary, occupied: Diction
 		for p in provinces:
 			if not str(owners.get(p.id, "")).is_empty() or occupied.has(p.id):
 				continue
-			if NeutralRules.never_swears(state, p):
+			if NeutralRules.never_swears(state, p) or not LeaderRules.may_swear(state, fid, p):
 				continue  # 12-22: a Noonwatch swears to nobody
 			var borders_ours := false
 			for n in p.neighbors:
@@ -1332,6 +1352,7 @@ static func province_income_parts(state: GameState, province_id: String, ruler_a
 			mods.append({"key": FORGE_TITHE, "name": mandate_name(FORGE_TITHE), "value": fort_income,
 				"note": ("mandate: every keep or citadel you own earns %d more" if state.sieges
 					else "mandate: every province with a fort you own earns %d more") % fort_income})
+	mods.append_array(LeaderRules.income_parts(state, p, ruler_at))  # 12-31: Stopped Clocks, Open Court ([] without named leaders)
 	var total := p.income
 	for m in mods:
 		total += int(m.value)
@@ -1447,6 +1468,9 @@ static func sacrifice_check(state: GameState, faction_id: String, mandate_id: St
 	if not String(md.faction).is_empty() and md.faction != faction_id:
 		return _refusal("foreign_mandate", "%s is %s mandate, so the %s can't take it, not even by sacrifice." % [
 			md.name, _a(_faction_name(state, md.faction)), f.faction_name])
+	var whose := LeaderRules.own_refusal(state.leaders, f.ruler_type, mandate_id)  # 12-31: another leader's own
+	if not whose.is_empty():
+		return _refusal("leader_mandate", whose)
 	if f.mandates.has(mandate_id):
 		return _refusal("owned_mandate", "The %s already has %s. Each mandate can be taken only once." % [f.faction_name, md.name])
 	# M5-5: a mandate of magic only in a game with magic, and never with a mandate it excludes (either way round).
@@ -1735,6 +1759,10 @@ static func validate_factions(state: GameState, errors = null) -> bool:
 			seen[mid] = true
 			if not String(md.faction).is_empty() and md.faction != f.id:
 				_report(errors, "%s has %s, which only the %s can take." % [name, md.name, _faction_name(state, md.faction)])
+				ok = false
+			var whose := LeaderRules.own_refusal(state.leaders, f.ruler_type, mid)  # 12-31
+			if not whose.is_empty():
+				_report(errors, whose)
 				ok = false
 			if md.get("sacrifice_only", false) and not sacrificed.has(mid) and not state.view_relaxes(f.id):
 				_report(errors, "%s has %s without a sacrifice for it. %s" % [name, md.name, path_mandate_reason(mid, name)])

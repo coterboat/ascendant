@@ -120,6 +120,9 @@ var deep_research: bool = false
 ## 12-23: "Research: Two tracks" on top of deep_research: the Oath, Becoming and Height of a deep tree are paid in a deed currency
 ## (DeepPathData.OATH_TRACK) for a faction that has a row there. Saved only when true.
 var oath_track: bool = false
+## 12-31 (LeaderData, docs/design-notes/leaders-1230.md): named leaders: each ruler has a signature and two mandates of their own. Needs
+## rulers. Set before the builds are applied (create_seated), saved only when true.
+var leaders: bool = false
 var _free_holds: Faction = null  # IND-1: the Free Holds' faction object, made on first find_faction; never saved
 
 func _init(map_seed: int = 12345) -> void:
@@ -186,7 +189,7 @@ static func create(map_seed: int, faction_ids: Array, flags: Dictionary = {}, bu
 		_report(errors, msg)
 	if not problems.is_empty():
 		return null
-	if not _is_legacy_pair(faction_ids) or MapRegistry.resolve(map_id) != MapRegistry.DEFAULT:
+	if not _is_legacy_pair(faction_ids) or MapRegistry.resolve(map_id) != MapRegistry.DEFAULT or flags.get("leaders", false) == true:
 		return create_seated(map_seed, faction_ids, flags, builds, errors, map_id)
 	var on := systems(flags, builds)
 	var state: GameState
@@ -224,8 +227,9 @@ static func create_seated(map_seed: int, faction_ids: Array, flags: Dictionary =
 	state.map_id = MapRegistry.resolve(map_id)
 	if not state._seat(faction_ids, errors):
 		return null
+	state.leaders = on.leaders and on.rulers  # 12-31: before the builds, which it decides
 	if on.rulers:
-		var split := _magic_split(builds) if on.magic else [builds, {}]
+		var split := _magic_split(builds, state.leaders) if on.magic else [builds, {}]
 		if not state.setup_rulers(split[0], errors):
 			return null
 		if on.paths and not state.setup_paths(errors):
@@ -331,7 +335,7 @@ static func systems(flags: Dictionary, builds: Dictionary = {}) -> Dictionary:
 	var paths := magic or (true if flags.get("paths", false) else false)
 	var rulers := paths or (true if flags.get("rulers", false) else false) or not builds.is_empty()
 	var out := {"rulers": rulers, "paths": paths, "magic": magic}
-	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong", "casters", "deep_research", "oath_track", "led_march"]:  # 12-23: "casters", caster commanders
+	for key in ["sieges", "independents", "fog", "land_win", "defense", "defense_delay", "defense_strong", "casters", "deep_research", "oath_track", "led_march", "leaders"]:  # 12-23: "casters", caster commanders; 12-31: "leaders"
 		out[key] = true if flags.get(key, false) else false
 	return out
 
@@ -399,11 +403,11 @@ static func _is_legacy_pair(faction_ids: Array) -> bool:
 
 ## `builds` split as with_magic splits them: [each build without its mandates of magic, the builds that hold one (applied
 ## whole once magic is on)]. with_magic keeps its own copy: it is frozen.
-static func _magic_split(builds: Dictionary) -> Array:
+static func _magic_split(builds: Dictionary, with_leaders: bool = false) -> Array:
 	var plain := {}
 	var later := {}
 	for fid in builds:
-		var b := RulerRules.normalize_build(builds[fid])
+		var b := RulerRules.normalize_build(builds[fid], with_leaders)
 		var kept: Array = b.mandates.filter(func(m): return RulerRules.mandate_data(String(m)).get("magic", false) != true)
 		if kept.size() == b.mandates.size():
 			plain[fid] = builds[fid]
@@ -459,7 +463,7 @@ func setup_rulers(builds: Dictionary = {}, errors = null) -> bool:
 	var chosen := {}
 	for f in factions:
 		chosen[f.id] = builds.get(f.id, RulerRules.balanced_preset(f.id))
-		problems.append_array(RulerRules.build_errors(f.id, chosen[f.id]))
+		problems.append_array(RulerRules.build_errors(f.id, chosen[f.id], leaders))
 	if problems.is_empty():
 		for f in factions:
 			problems.append_array(RulerRules.apply_build(self, f.id, chosen[f.id]))
@@ -973,6 +977,8 @@ func to_dict() -> Dictionary:
 		d["deep_research"] = true  # 12-22: only a game that plays Research: Deep carries the key
 	if oath_track:
 		d["oath_track"] = true  # 12-23: only a game that plays Research: Two tracks carries the key
+	if leaders:
+		d["leaders"] = true  # 12-31: only a game with named leaders carries the key
 	if is_view:
 		d["is_view"] = true  # M5: only a player's view carries the key
 		d["view_of"] = view_of  # M5-1: whose view it is
@@ -1000,7 +1006,7 @@ static func from_dict(data, errors = null) -> GameState:
 	if sieges_flag == null:
 		return null
 	state.sieges = sieges_flag
-	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense", "defense_delay", "defense_strong", "deep_research", "oath_track"]:  # M5, IND-1: present only when set
+	for key in ["fog", "magic", "is_view", "independents", "land_win", "defense", "defense_delay", "defense_strong", "deep_research", "oath_track", "leaders"]:  # M5, IND-1: present only when set
 		var flag = Serial.expect(data, key, TYPE_BOOL, errors, WHO, false)
 		if flag == null:
 			return null
