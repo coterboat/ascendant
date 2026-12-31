@@ -599,7 +599,7 @@ class RowBox extends PanelContainer:
 			leader_chip.set_picked(not bool(row.ruler) and setup_screen.leader_pick == id)
 		var coming := ArmySetupRows.moving_into(row, setup_screen.picks, setup_screen.leader_pick)
 		var now := ArmySetupRows.command_of(row, 0)
-		var then := ArmySetupRows.command_of(row, ArmySetupRows.units_into(row, setup_screen.picks))
+		var then := ArmySetupRows.command_of(row, ArmySetupRows.units_into(row, setup_screen.picks), ArmySetupRows.horde_into(row, setup_screen.picks, ArmySetupRows.rows(setup_screen.map.board_state(), setup_screen._fid(), setup_screen.place)))
 		var shown: Dictionary = then if coming > 0 else now
 		count_label.text = String(shown.text) if coming == 0 or String(now.text) == String(then.text) else "%s  →  %s" % [now.short, then.short]
 		count_label.add_theme_color_override("font_color", UiPalette.NEGATIVE if int(shown.over) > 0 else UiPalette.TEXT_PRIMARY)

@@ -87,12 +87,12 @@ static func _row(board: GameState, a: Army, leader: Unit) -> Dictionary:
 	var extra := PackedStringArray()
 	if a != null:
 		for i in a.units.size():
-			units.append({"index": i, "unit": a.units[i]})
+			units.append({"index": i, "unit": a.units[i], "horde": WaxRules.is_waxen(board, a.owner) and WaxRules.is_horde(board, a.units[i].type.id)})  # 12-31
 		extra.append("Strength %d" % ArmyValue.of_army(a, board))
 		if a.engines > 0:
 			extra.append(SiegeRules.engines_text(a.owner, a.engines))
 	return {"key": a.id if a != null else "", "army_id": a.id if a != null else "", "ruler_army": "", "ruler": false, "garrison": false,
-		"leader": leader, "title": "", "subtitle": "", "empty": "", "extra": " · ".join(extra), "units": units, "command": -1}
+		"leader": leader, "title": "", "subtitle": "", "empty": "", "extra": " · ".join(extra), "units": units, "command": -1, "per": int(WaxRules.rule(board).get("command", 1))}
 
 
 static func kinds(units: Array) -> Array:
@@ -127,12 +127,24 @@ static func units_into(row: Dictionary, picks: Dictionary) -> int:
 	return moving_into(row, picks, "")
 
 
-## What the row's leader commands with `joining` fighters more. Without the rule (`command` -1), only the count.
-static func command_of(row: Dictionary, joining: int) -> Dictionary:
-	var n := joining
+## Of the picked fighters that would come to this row, how many are of the Candlewake's horde (WaxRules): several of them count as one.
+static func horde_into(row: Dictionary, picks: Dictionary, rows: Array) -> int:
+	var n := 0
+	for r in rows:
+		if String(r.army_id) != String(row.army_id):
+			n += r.units.filter(func(u): return bool(u.get("horde", false)) and Dictionary(picks.get(String(r.army_id), {})).has(u.index)).size()
+	return n
+
+
+## What the row's leader commands with `joining` fighters more (`horde` of them the Candlewake's horde). Without the rule (`command` -1), only the count.
+static func command_of(row: Dictionary, joining: int, horde: int = 0) -> Dictionary:
+	var n := joining - horde
 	for u in row.units:
-		if not u.unit.type.summoned:
+		if bool(u.get("horde", false)):
+			horde += 1
+		elif not u.unit.type.summoned:
 			n += 1
+	n += ceili(float(horde) / maxi(1, int(row.get("per", 1)))) if int(row.command) >= 0 else horde
 	if int(row.command) < 0:
 		return {"text": TooltipText.count(n, "fighter"), "short": str(n), "over": 0, "morale": 0, "effect": ""}
 	var over := maxi(n - int(row.command), 0)

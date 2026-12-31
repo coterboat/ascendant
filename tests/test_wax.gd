@@ -331,3 +331,49 @@ func test_orders_are_saved_and_read_back_and_every_word_is_there() -> void:
 	RulesCodex.shown_harvest = WAX
 	assert_true(RulesCodex.shown_for(WaxRules.CODEX, [WAKE]))
 	RulesCodex.shown_harvest = ""
+
+
+func test_a_player_who_lives_by_wax_reads_wax() -> void:
+	assert_eq(WaxWords.in_wax("Costs 12 gold. Gold: 40. A golden dawn at Goldwell."), "Costs 12 wax. Wax: 40. A golden dawn at Goldwell.")
+	WaxWords.show_for(true)
+	assert_eq(String(TranslationServer.translate("Recruit for 8 gold")), "Recruit for 8 wax")
+	assert_eq(String(TranslationServer.translate(WaxRules.codex_text(WAX))), WaxRules.codex_text(WAX), "the page that speaks of both keeps its words")
+	WaxWords.show_for(false)
+	assert_eq(String(TranslationServer.translate("Recruit for 8 gold")), "Recruit for 8 gold")
+
+
+func test_the_horde_needs_little_command() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "officers": true})
+	var types := []
+	for i in 12:
+		types.append("wickwardens")
+	var a := _army(s, WAKE, _field(s), types + ["hundred_wick"])
+	assert_eq(int(OfficerRules.armies_command(s, [a]).units), ceili(12.0 / int(_row().command)) + 1)
+	var row := {"army_id": a.id, "units": ArmySetupRows._row(s, a, null).units, "command": 6, "per": int(_row().command)}
+	assert_eq(int(ArmySetupRows.command_of(row, 0).over), 0, "the setup screen counts as the rules do")
+
+
+func test_the_computer_carries_pays_for_a_pillar_and_its_rival_snuffs() -> void:
+	var s := _game(WAX, {"rulers": true, "magic": true, "land_win": true})
+	s.current_turn = 9
+	var home := s.find_faction(WAKE).capital
+	var near: String = s.find_province(home).neighbors[0]
+	_own(s, near, WAKE, 9)
+	var a := _army(s, WAKE, near, ["wickwardens", "wickwardens", "gleaners"])
+	_pile(s, near, 8)
+	var ai := AIPlayer.new()
+	var plan := ai.plan_orders(s, WAKE, SeededRNG.new(3))
+	var ends := near
+	for o in plan:
+		if o is MoveOrder and o.army_id == a.id:
+			ends = o.to
+	var told := plan.filter(func(o): return o is WaxOrder and o.army_id == a.id and o.action == WaxOrder.CARRY)
+	assert_eq(told.size(), 1 if ends == near and String(ai._wick.host_dest) != near else 0, "a band beside home carries: %s" % [ai.last_plan_notes()])
+	var c := _game(WAX, {"rulers": true, "magic": true, "land_win": true})
+	c.current_turn = 9
+	var front: String = c.find_province(c.find_faction(CROWN).capital).neighbors[0]
+	_own(c, front, WAKE, 9)
+	c.find_faction(CROWN).gold = 200
+	c.armies = c.armies.filter(func(b): return b.owner != WAKE or b.location != front)
+	var answer := AIPlayer.new().plan_orders(c, CROWN, SeededRNG.new(3)).filter(func(o): return o is WaxOrder)
+	assert_eq(answer.map(func(o): return o.province), [front], "it snuffs the Wake at its door")

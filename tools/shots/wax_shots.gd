@@ -19,7 +19,6 @@ func _initialize() -> void:
 	for h in [WickPrimer.HINT, GameSettings.HINT_FIRST_GAME, "fog"]:
 		GameSettings.mark_hint_seen(h)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	root.gui_disable_input = true
 	_run()
 
 
@@ -37,8 +36,11 @@ func _put(s: GameState, owner: String, at: String, types: Array, flame: int = 2)
 
 
 func _snap(name: String) -> void:
-	await create_timer(2.5).timeout  # the card slides in and the camera glides
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false  # nothing is drawn while the camera settles: a software renderer is slow
+	await create_timer(2.5).timeout
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("shot ", name)
 
@@ -48,7 +50,7 @@ func _run() -> void:
 	ChronicleSettings.default_auto_open = "never"
 	game = load("res://ui/game_screen.tscn").instantiate()
 	root.add_child(game)
-	game.start_game({"players": [WAKE, CROWN], "seed": 7, "ai": {CROWN: "normal"}, "rulers": true, "sieges": true, "magic": true, "harvest": "procession_wax",
+	game.start_game({"players": [WAKE, CROWN], "seed": 7, "ai": {CROWN: "normal"}, "rulers": true, "sieges": true, "magic": true, "officers": true, "led_march": true, "harvest": "procession_wax",
 		"builds": {WAKE: "the_long_procession", CROWN: "warrior_king"}})
 	while not BattleStage3D.land_ready():
 		await process_frame
