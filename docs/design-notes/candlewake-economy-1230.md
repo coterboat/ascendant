@@ -66,6 +66,28 @@ decision nobody else in the game has.
 **The trap to design around** [idea]: win a battle, get stronger, win the next more easily. Carrying the dead slows the army, and pillars can be seen and
 broken, so the snowball has two places where a rival can cut it.
 
+## Hoard it or spend it (31 December)
+
+- Wax is both money and a hoard, "so that there's tension between hoarding versus spending on very powerful units or spells or abilities". The hoard has
+  "an ultimate goal or just a high number giving certain benefits as the goal, however we set it out to be". [Alex, typed]
+
+**The Great Candle** (name open) [idea]. Unspent wax is not a number in a corner: it is a candle standing in their capital, and it grows as they save.
+
+| wax held | while it stands that high |
+|---|---|
+| 75 | the Wake deepens a turn sooner everywhere |
+| 150 | one more of the dead rises against each invader of Deep Wake |
+| 300 | the crown of it: their ruler may begin the Ascension without holding half the land; in a game that ends by land, the Wake reaches one province past their border |
+
+- **Spending lowers it, and the benefit goes out with it.** That is the tension: a great unit, a great ritual or an emergency army is paid for out of the
+  same candle.
+- **Rivals see it.** Its height is known to all, as a stage and not a number. So saving is a threat the others can answer.
+- **It can be hurt.** Whoever takes the capital takes the wax. A rival who pays to snuff the Wake melts some of it.
+- **A dear thing to want on the other side,** or nobody ever spends: one great unit, one great spell and the pillars, priced so that each costs a stage.
+- **Numbers are first guesses.** In the 90 games of 30 December the Candlewake earned about 36 gold a turn on turn 10 and 52 on turn 20, so 300 is six or
+  seven turns of saving everything.
+- **The trap:** if the benefits pay for themselves, hoarding is always right. None of the three gives wax.
+
 ## Which harvest it stands on [Claude's proposal, 30 December; Alex: "use your own judgment from the data"]
 
 No harvest design was ever chosen. Five are in the New game screen, all off; the shipped rule is Half-Death's 1 or 2 a won battle, about 2% of the army.
