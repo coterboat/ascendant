@@ -192,13 +192,19 @@ static func top(state: GameState, p: Province) -> int:
 	return int(r.most) if builds(state, p.owner) else int(r.rest)
 
 
+## The quiet turns a point takes on `p`: `years`, or half of them (rounded up) where a landmark ripens its owner's land (12-31, the Reliquary).
+static func years_of(state: GameState, p: Province) -> int:
+	var years := int(_r(state).years)
+	return ceili(years / 2.0) if NeutralRules.ripens(p, p.owner) else years
+
+
 ## "4 of 5 in 3 turns, if nobody disturbs it", or that it is as high as it goes.
 static func growth_note(state: GameState, p: Province) -> String:
 	if p.prosperity >= top(state, p):
 		return "as prosperous as land gets" if p.prosperity >= most(state) else "as far as land grows by itself"
 	if SiegeRules.is_besieged(state, p.id):
 		return "besieged: it does not grow"
-	return "%d of %d in %s, if nobody takes it" % [p.prosperity + 1, most(state), TooltipText.count(int(_r(state).years) - p.tilled, "turn")]
+	return "%d of %d in %s, if nobody takes it" % [p.prosperity + 1, most(state), TooltipText.count(maxi(1, years_of(state, p) - p.tilled), "turn")]
 
 
 ## After the turn's income is paid: the eaten land loses its point and quiet land ripens. Returns, for the two peoples whose living it is,
@@ -217,7 +223,7 @@ static func turn_end(state: GameState) -> Dictionary:
 				p.prosperity -= 1
 		elif p.prosperity < top(state, p):
 			p.tilled += 1
-			if p.tilled >= int(r.years):
+			if p.tilled >= years_of(state, p):
 				p.tilled = 0
 				p.prosperity += 1
 		if p.prosperity != from and (eats(state, p.owner) or builds(state, p.owner)):
@@ -274,7 +280,7 @@ static func card_text(state: GameState, p: Province) -> String:
 	elif SiegeRules.is_besieged(state, p.id):
 		now = ", besieged"
 	elif p.prosperity < top(state, p):
-		now = ", grows in %s" % TooltipText.count(int(_r(state).years) - p.tilled, "turn")
+		now = ", grows in %s" % TooltipText.count(maxi(1, years_of(state, p) - p.tilled), "turn")
 	return "Prosperity: %d of %d%s" % [p.prosperity, most(state), now]
 
 
@@ -287,7 +293,9 @@ static func card_tip(state: GameState, p: Province) -> String:
 		said = "The Clans are eating it: %d gold a point, one point a turn, until it is down to %d." % [r.meal, r.floor] if left_to_eat(state, p) > 0 \
 			else "The Clans have stripped it. It pays them %d%% of its base income and nothing more; it grows again once somebody else holds it." % r.hold
 	else:
-		said = "It grows a point every %s nobody takes it: %s." % [TooltipText.count(int(r.years), "turn"), growth_note(state, p)]
+		said = "It grows a point every %s nobody takes it: %s." % [TooltipText.count(years_of(state, p), "turn"), growth_note(state, p)]
+		if years_of(state, p) < int(r.years):
+			said += " Other land takes %s: %s ripens it." % [TooltipText.count(int(r.years), "turn"), LandmarkData.row(p.landmark).name]
 		if builds(state, p.owner):
 			said += " It pays the Crown %s gold a turn for it now, %s at %d." % [LivelihoodRules._signed(int(r.pays[p.prosperity])), LivelihoodRules._signed(int(r.pays[r.most])), r.most]
 		else:

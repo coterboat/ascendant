@@ -14,6 +14,7 @@ paths, sizes and turns.
 | `rulers/<ruler_id>_<pose>.glb` | the 4 rulers, the same 4 poses plus `cheer` (§9.3's fifth ruler pose) | batch `asc-3d-factions` |
 | `buildings/<kind>[_<variant>].glb` | fortresses, forts, villages (`_a`, `_b`), the mill, the watchtower, war camps | batch `asc-3d-factions` |
 | `props/<kind>.glb` | instanced scenery: broadleaf and pine trees, rocks, standing stones | batch `asc-3d-factions` |
+| `landmarks/<id>.glb` | the landmarks (`data/landmarks.gd`), each made from its accepted picture; stand-ins from `review/landmark_models_1231`, not picks. Rows `landmark_<id>` in `world3d/models.json` | batch `asc-3d-landmarks` |
 | `probe/` | the 3D spike's three probe models (`world3d/` still loads them) | batch `asc-3d-probe` |
 
 `<faction>` is the faction id in `data/factions.gd` (`kingdom` = the Aurel Crown, `beasts` = the

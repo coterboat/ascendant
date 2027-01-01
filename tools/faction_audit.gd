@@ -42,7 +42,7 @@ const MARKS := {
 	"data/mandates.gd": [13, "safe: mandates by faction; Kindling and Tallow Levy (CW-2, #253) wait behind the preview (PREVIEW_MANDATES), and Tallow Levy's price names the Wickwardens"],
 	"data/marks.gd": [2, "safe: the Candlewake's mark (MarkData) and the unit that rises from it (CW-3): the engine is generic, and only the Candlewake mark the land in this milestone"],
 	"data/map.gd": [10, "safe: the map's two capitals and their neighbours, its description and layout, and the mirror's twin; the Candlewake take whichever is free (FactionData.capitals_for)"],
-	"data/landmarks.gd": [2, "safe: a landmark that speaks to one people names that faction by id in its row (speaks_to); the rule reads the id, so any faction can be named"],
+	"data/landmarks.gd": [3, "safe: a landmark that speaks to one people names that faction by id in its row (speaks_to); the rule reads the id, so any faction can be named"],
 	"rules/leader_rules.gd": [1, "safe (12-31): the codex page lists the leaders of the factions the game seats, and every people's when none is named"],
 	"rules/livelihood_rules.gd": [2, "safe (12-30): who lives by plunder and who by settled land is the rule itself; a faction it doesn't name earns as it always did, whoever is seated"],
 	"rules/neutral_rules.gd": [1, "safe: the doc comment of the landmarks' turn names the two peoples the first two sites speak to; the code reads LandmarkData's speaks_to"],

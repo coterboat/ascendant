@@ -889,6 +889,9 @@ func _grow_props() -> void:
 		_multi(Models.building_primitive("tree_broadleaf"), pl["broad"], "Broadleaf"),
 		_multi(Models.building_primitive("tree_pine"), pl["pine"], "Pines"),
 		_multi(Models.building_primitive("rock"), pl["rocks"], "Rocks")]
+	_prop_sets = []
+	for k in 3:
+		_prop_sets.append([(_prop_prims[k] as MultiMeshInstance3D).multimesh, pl[["broad", "pine", "rocks"][k]]])
 	_build_prop_models(pl)
 
 
@@ -935,6 +938,7 @@ func _build_prop_models(pl: Dictionary) -> void:
 			mi.material_override = mat
 			mi.visible = false
 			mi.set_meta("chunk", true)
+			_prop_sets.append([mm, list])
 			## close-in woods cast no shadow: the four shadow splits over every tree model were the
 			## board's dearest pass (measured); the canopy tile under them and the cel ramp keep the depth
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -960,7 +964,7 @@ func set_prop_models(on: bool) -> void:
 func set_building_shadows(on: bool) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for n in buildings.get_children():
-		if n is MultiMeshInstance3D and String(n.name).begins_with("Village"):
+		if n is MultiMeshInstance3D and (String(n.name).begins_with("Village") or String(n.name).begins_with("Landmark")):
 			(n as GeometryInstance3D).cast_shadow = mode
 	for id in forts.keys():
 		for ch in (forts[id]["node"] as Node).get_children():
@@ -1305,48 +1309,135 @@ func _place_villages() -> void:
 		buildings.add_child(mi)
 
 
-## 12-30: the landmarks (LandmarkData) with a model of their own on the land. The rest wear only their picture on the province's plate.
-const LANDMARK_MODELS := {"counting_stones": "standing_stones"}
-var landmark_nodes := {} ## province id -> its landmark's node
+## 12-31: the landmarks (LandmarkData) on the land: each wears the model of its row "landmark_<id>" in world3d/models.json. Where that file
+## is missing the Counting Stones are the woods' standing stones, as on 12-30, and any other is only the picture on its province's plate.
+const LANDMARK_FALLBACK := {"counting_stones": "standing_stones"}
+var landmarks_at := {} ## province id -> {"kind" (its row in the model table), "xf"}: the landmarks standing now
+var _prop_sets: Array = [] ## [a wood's or the rocks' MultiMesh, its transforms as planted]
+var _put_away: Array = [] ## [MultiMesh, index, transform]: the trees and rocks a landmark stands in place of now
+var _landmark_xfs := {} ## "province|kind" -> where it stands (landmark_xf, kept: a find must not hold the turn up)
+var _landmark_sets := {} ## kind -> its MultiMeshInstance3D: one mesh, one material and one draw however many stand
 
 
-## Stands each landmark's model in its province as `st` has them. In a game of landmarks the woods' standing stones, which are only
-## scenery, are put away: there, a ring of stones means the Counting Stones.
+## The model table's row landmark `id` is drawn by, or "" when it has no model on disk.
+static func landmark_kind(id: String) -> String:
+	for kind in ["landmark_" + id, String(LANDMARK_FALLBACK.get(id, ""))]:
+		if not id.is_empty() and not kind.is_empty() and not Models.building_variants(kind).is_empty():
+			return kind
+	return ""
+
+
+## Stands each landmark's model in its province as `st` has them. The board gives it the viewer's own state, and a landmark not found yet
+## is on no province (GameState.sites, which a view never carries), so a hidden one can't show. In a game of landmarks the woods'
+## standing stones, which are only scenery, are put away: there, a ring of stones means the Counting Stones.
 func set_landmarks(st: GameState) -> void:
+	var on := NeutralRules.hosts(st)
 	var want := {}
-	if NeutralRules.hosts(st):
+	if on:
 		for p in st.provinces:
-			var kind := String(LANDMARK_MODELS.get(p.landmark, ""))
-			if not kind.is_empty() and not Models.building_variants(kind).is_empty():
+			var kind := landmark_kind(p.landmark)
+			if not kind.is_empty():
 				want[p.id] = kind
-	for pid in landmark_nodes.keys():
-		if not want.has(pid):
-			(landmark_nodes[pid] as Node).queue_free()
-			landmark_nodes.erase(pid)
 	for pid in _village_at:
 		for v in _village_at[pid]:
-			if LANDMARK_MODELS.values().has(String(v.get("kind", ""))):
+			if LANDMARK_FALLBACK.values().has(String(v.get("kind", ""))):
 				var xf: Transform3D = v["xf"]
-				(v["mm"] as MultiMesh).set_instance_transform(int(v["k"]), Transform3D(Basis().scaled(Vector3.ONE * 0.001), xf.origin) if NeutralRules.hosts(st) else xf)
+				(v["mm"] as MultiMesh).set_instance_transform(int(v["k"]), Transform3D(Basis().scaled(Vector3.ONE * 0.001), xf.origin) if on else xf)
+	var now := {}
+	for pid in landmarks_at:
+		now[pid] = landmarks_at[pid].kind
+	if now == want:
+		return
+	landmarks_at = {}
+	var by_kind := {}
+	var rings: Array = []
 	for pid in want:
-		if landmark_nodes.has(pid):
-			continue
-		var row: Dictionary = Models.building_row(want[pid])
-		var spot := landmark_spot(terrain, pid, float(row.get("side", 24.0)) * 0.5)
-		var glb: Dictionary = Models.model_at(Models.building_variants(want[pid])[0])
-		if spot.is_empty() or glb.is_empty():
-			continue
-		var aabb: AABB = glb["aabb"]
-		var s: float = float(row.get("side", 24.0)) / maxf(aabb.size.x, aabb.size.z)
-		var c: Vector3 = aabb.get_center()
-		var mi := MeshInstance3D.new()
-		mi.name = "Landmark_" + String(pid)
-		mi.mesh = glb["mesh"]
-		mi.material_override = model_mat(Color.WHITE, glb["tex"], -1.0, false, float(row.get("tint", 0.92)), Color.WHITE, float(row.get("grade", BUILDING_GRADE)))
-		mi.transform = Transform3D(Basis(Vector3.UP, float(spot.yaw)).scaled(Vector3.ONE * s), terrain.ground_at(spot.pos) - Vector3(0, 0.25, 0)) \
-			* Transform3D(Basis(), Vector3(-c.x, -aabb.position.y, -c.z))
-		buildings.add_child(mi)
-		landmark_nodes[pid] = mi
+		var key := "%s|%s" % [pid, want[pid]]
+		if not _landmark_xfs.has(key):
+			_landmark_xfs[key] = landmark_xf(terrain, String(pid), want[pid])
+		var xf = _landmark_xfs[key]
+		if xf != null:
+			landmarks_at[pid] = {"kind": want[pid], "xf": xf}
+			var b: AABB = xf * (Models.model_at(Models.building_variants(want[pid])[0]).aabb as AABB)
+			rings.append([Vector2(b.get_center().x, b.get_center().z), maxf(b.size.x, b.size.z) * 0.5 + 5.0])
+			rings.append([rings[-1][0] + Vector2(0, float(rings[-1][1]) * 0.5), rings[-1][1]])  ## and on the camera's side of it, so no wood hides it
+			by_kind[want[pid]] = by_kind.get(want[pid], []) + [xf]
+	_make_way(rings)
+	for kind in _landmark_sets:
+		(_landmark_sets[kind] as Node3D).visible = by_kind.has(kind)
+	for kind in by_kind:
+		if not _landmark_sets.has(kind):
+			var glb: Dictionary = Models.model_at(Models.building_variants(kind)[0])
+			var row: Dictionary = Models.building_row(kind)
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "Landmark_" + String(kind)
+			mi.multimesh = MultiMesh.new()
+			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			mi.multimesh.use_custom_data = true
+			mi.multimesh.use_colors = true ## Models.whiten
+			mi.multimesh.mesh = glb["mesh"]
+			mi.material_override = model_mat(Color.WHITE, glb["tex"], -1.0, true, float(row.get("tint", 0.92)), Color.WHITE, float(row.get("grade", BUILDING_GRADE)))
+			_prop_mats.append(mi.material_override)
+			if not prop_outlines:
+				(mi.material_override as ShaderMaterial).next_pass = null
+			buildings.add_child(mi)
+			_landmark_sets[kind] = mi
+		var mm: MultiMesh = _landmark_sets[kind].multimesh
+		mm.instance_count = by_kind[kind].size()
+		Models.whiten(mm)
+		for k in mm.instance_count:
+			mm.set_instance_transform(k, by_kind[kind][k])
+			mm.set_instance_custom_data(k, Color(1, 1, 1, 1))
+
+
+## The trees and rocks within a landmark's ground (`rings`: [centre, radius]) make way for it, and those of the last call come back.
+func _make_way(rings: Array) -> void:
+	for was in _put_away:
+		(was[0] as MultiMesh).set_instance_transform(int(was[1]), was[2])
+	_put_away = []
+	if rings.is_empty():
+		return
+	for pair in _prop_sets:
+		var planted: Array = pair[1]
+		for k in planted.size():
+			var o: Vector3 = (planted[k] as Transform3D).origin
+			if rings.any(func(r): return Vector2(o.x, o.z).distance_squared_to(r[0]) < float(r[1]) * float(r[1])):
+				_put_away.append([pair[0], k, planted[k]])
+				(pair[0] as MultiMesh).set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.001), o))
+
+
+## Where and how a landmark drawn by `kind` stands in province `id` (its front to the camera, turned by its row's yaw; its mound's rim in
+## the ground), or null when the land has no place for it. Pure: the same land, the same spot.
+static func landmark_xf(t, id: String, kind: String):
+	var row: Dictionary = Models.building_row(kind)
+	var glb: Dictionary = Models.model_at(Models.building_variants(kind)[0])
+	if glb.is_empty():
+		return null
+	var side := float(row.get("side", 24.0))
+	var spot := {}
+	var size := 1.0
+	var dear := 40.0 if row.get("lie", false) else 120.0 ## what a smaller one costs against a better spot: a tall one hides rough ground
+	for shrink in [1.0, 0.85, 0.7]: ## a small or broken land takes a smaller one
+		var at := landmark_spot(t, id, side * 0.5 * shrink)
+		if not at.is_empty() and (spot.is_empty() or float(at.price) + (1.0 - shrink) * dear < float(spot.price) + (1.0 - size) * dear):
+			spot = at
+			size = shrink
+	if spot.is_empty():
+		return null
+	side *= size
+	var aabb: AABB = glb["aabb"]
+	var s := side / maxf(aabb.size.x, aabb.size.z)
+	var c := aabb.get_center()
+	var lie: Dictionary = spot.lie
+	var tilt := Basis() ## a low thing ("lie") lies on the slope; a tall one stands upright, its mound deeper in the high side
+	var down := float(row.get("sink", 0.25)) * side / float(row.get("side", 24.0))
+	if row.get("lie", false):
+		tilt = Basis(Quaternion(Vector3.UP, lie.up))
+		down -= float(lie.rough) * 0.35 ## clear of the bump it lies over
+	else:
+		down += float(lie.rise) * 0.3
+	return Transform3D(tilt * Basis(Vector3.UP, deg_to_rad(float(row.get("yaw", 0.0)))).scaled(Vector3.ONE * s), Vector3(spot.pos.x, float(lie.y) - down, spot.pos.y)) \
+		* Transform3D(Basis(), Vector3(-c.x, -aabb.position.y, -c.z))
 
 
 ## Where a landmark of radius `r` stands in province `id`: {"pos", "yaw"}, beside the stage, clear of the roads, the shore, the village
@@ -1357,20 +1448,65 @@ static func landmark_spot(t, id: String, r: float) -> Dictionary:
 		return {}
 	var taken: Array = [fort_spot(t, i)]
 	for v in plan_of(t)["villages"]:
-		if String(v["province"]) == id and not LANDMARK_MODELS.values().has(String(v["kind"])):
+		if String(v["province"]) == id and not LANDMARK_FALLBACK.values().has(String(v["kind"])):
 			taken.append([v["pos"], v["r"]])
 	var c: Vector2 = t.centres[i]
-	for reach in [2.0, 10.0, 18.0, 28.0]: ## as near the stage as it can stand
+	var best := {}
+	var least := INF
+	var war := fort_grounds(t, i)
+	for reach in [2.0, 7.0, 12.0, 18.0, 24.0, 30.0, 38.0, 46.0]: ## near the stage, and on level ground: on a slope the low side of its mound would stand clear of the grass
 		for k in 36:
 			var a := TAU * k / 36.0 + 0.6
 			var p: Vector2 = c + Vector2(cos(a), sin(a)) * (t.stage_r[i] + r + reach)
 			if t.province_at(p) != id or t.road_at(p) < r * 0.75 or t.border_at(p) < r + 3.0 or t.coast_at(p) < r or t.woods_at(p) > 0.2 \
 					or (1.0 - t.normal_at(p).y) > 0.2:
 				continue
-			if taken.all(func(tk): return p.distance_to(tk[0]) >= float(tk[1]) + r + 2.0):
+			if not taken.all(func(tk): return p.distance_to(tk[0]) >= float(tk[1]) + r + 2.0):
+				continue
+			var lie := ground_under(t, p, r)
+			var price: float = (0.0 if war.all(func(w): return p.distance_to(w[0]) >= float(w[1]) + r) else 60.0 if t.has_fort[i] else 12.0) + reach + maxf(0.0, float(lie.rise) - 2.5) * 2.0 + float(lie.rough) * 9.0
+			if price < least:
+				least = price
 				var to_c: Vector2 = (c - p).normalized()
-				return {"pos": p, "yaw": atan2(to_c.x, to_c.y)}
-	return {}
+				best = {"pos": p, "yaw": atan2(to_c.x, to_c.y), "lie": lie, "price": price}
+	return best
+
+
+## The ground a fort at its highest level and the war camp outside its gate take in province index `i` (Armies.camp_frame, Muster's first
+## row of slots): [[centre, radius]].
+static func fort_grounds(t, i: int) -> Array:
+	var at: Vector2 = fort_spot(t, i)[0]
+	var gate := gate_dir_of(t, t.ids[i])
+	var kit := nearest_capital_faction(t, i)
+	var out: Array = []
+	for kind in ["palisade", "fortress"]:
+		var half: float = float(Models.building_row(kind, kit).get("side", 40.0)) * 0.5 * Kit.fort_scale(kind)
+		out.append([at, half])
+		for k in 3:
+			out.append([at + gate * (half + 14.0) + Vector2(-gate.y, gate.x) * (13.4 + 14.2 * k), 11.0])
+	return out
+
+
+## The ground a round thing of radius `r` at `p` stands on: "y" (its mean height round the rim), "up" (the slope's normal), "rise" (how
+## much higher one side is than the other) and "rough" (how far the ground leaves that even slope).
+static func ground_under(t, p: Vector2, r: float) -> Dictionary:
+	var low := INF
+	var high := -INF
+	var sum := 0.0
+	var slope := Vector2.ZERO
+	for k in 8:
+		var way := Vector2.from_angle(TAU * k / 8.0)
+		var y: float = t.ground_at(p + way * r).y
+		low = minf(low, y)
+		high = maxf(high, y)
+		sum += y
+		slope += way * y / (4.0 * r)
+	var mean := sum / 8.0
+	var rough := 0.0
+	for k in 17: ## the rim, a ring half way in, and the middle
+		var at := Vector2.ZERO if k == 16 else Vector2.from_angle(TAU * k / 8.0) * r * (1.0 if k < 8 else 0.5)
+		rough = maxf(rough, absf(t.ground_at(p + at).y - mean - slope.dot(at)))
+	return {"y": mean, "up": Vector3(-slope.x, 1.0, -slope.y).normalized(), "rise": high - low, "rough": rough}
 
 
 ## A hamlet of cottages round every stage, off the roads (pure): three lists of transforms, one per

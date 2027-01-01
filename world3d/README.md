@@ -203,6 +203,9 @@ fails on a unit type without a row or a row whose model is missing).
   `village_<plains|forest|hills>` (with `variants`), `mill`, `watchtower`, `standing_stones`,
   `tree_broadleaf`, `tree_pine`, `rock`. A missing model always falls back to the primitive.
   A unit type with no row stands as Kit's generic figure.
+- **Landmarks:** `landmark_<id>` (`data/landmarks.gd`) stands beside the stage of the province that has it (`WorldView.set_landmarks`,
+  from the viewer's own state, so a hidden one shows only once found). `sink` puts its mound's rim in the ground, and `lie` tilts a low one to the slope it is on. No file: the Counting Stones are
+  `standing_stones`, any other is only the picture on its province's plate. The files there now are stand-ins, not the owner's picks.
 - A model is normalised from its AABB (feet at y = 0, facing -Z, `height` men tall), keeps only its base
   colour texture (drawn with the game's cel or lit material and the ink outline), and gets a base in the
   player's colour (and a gilt ring for a ruler): identity is drawn in code, never in the art.
