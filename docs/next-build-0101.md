@@ -57,5 +57,5 @@ The pillar's model is a stand-in; the three takes are `wax_pillar_0101` on the R
 
 What to notice: is a big horde fun to move, or a chore? Is there ever a reason not to spend? As the Crown, did you see what was coming?
 
-Computer against itself with wax on, 18 games: the Candlewake 8, the Crown 4, the Clans 3, and 3 with no winner by turn 60. A small sample, over
-your floor of a third.
+Computer against itself with wax on, 18 games, rivals raiding early: the Candlewake 8, the Clans 5, the Crown 2, and 3 with no winner by turn 60.
+It was 8 of 18 before the raids too, so both looks are over your floor of a third. The Crown is the one to watch: 6 wins in those 36 games.

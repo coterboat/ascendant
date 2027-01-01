@@ -133,11 +133,14 @@ Alex's target, 31 December: "winning a third of the games at minimum on average"
 |---|---|---|---|---|
 | first look: Crown / Clans / Candlewake | 4 / 1 / 0 | 1 / 3 / 2 | 2 / 1 / 3 | 7 / 5 / 5 |
 | the horde spreads out | 1 / 1 / 4 | 1 / 1 / 1 | 2 / 1 / 3 | 4 / 3 / 8 |
+| rivals raid early (to turn 24), the Reliquary in | 1 / 1 / 2 | 0 / 4 / 2 | 1 / 0 / 4 | 2 / 5 / 8 |
 
-- The rest had no winner at turn 60: one in the first look, three (all on Highnoon) in the second.
+- The rest had no winner at turn 60: one in the first look, three (all on Highnoon) in the second, three (two Noonfork, one Long March) in the third.
 - Between the two only the computer changed: its whole horde marched as one stack, so a rival took the map around the biggest army on it. Now a stack
   sends its spare leaders for land. No number was moved.
 - 44% is over the target, from 18 games only: six a map says little about any one map. Highnoon runs long.
+- The early raids did not bring it down (8 of 18 both times), and it won at least a third on each map. Left as it is. The Crown won 2 and 4 of the last
+  two looks' 18: watch it, but that is few games.
 
 ## Open questions for Alex
 - ASC-WAX-1: a load of 2 for each fighter, dropped if beaten (built), or a slower march?
