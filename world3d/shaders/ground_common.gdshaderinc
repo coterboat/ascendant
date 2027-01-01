@@ -264,14 +264,15 @@ Ground paint_ground() {
 			float paper = texture(grain_tex, mp / 9.0).r - 0.5;
 			vec3 flat_col = tone.rgb * (1.0 + paper * lift.w * 2.0);
 			lc = mix(flat_col, lc, lift.z);
-			// the mist: thin streaks stretched along their drift, two layers sliding past each other
+			// the mist: soft banks lying along their drift, two layers sliding past each other (1-1: they were narrow white streaks, which the
+			// sun's glare hid; over toned grass they read as smeared paint)
 			if (tx.x > 0.0) {
 				float t = TIME * 0.018 * fog_drift;
-				float m1 = texture(grain_tex, mp / vec2(150.0, 52.0) + vec2(t, t * 0.35)).g;
-				float m2 = texture(grain_tex, mp / vec2(95.0, 34.0) + vec2(-t * 0.7, t * 0.25) + vec2(0.37, 0.61)).g;
-				float mist = smoothstep(0.42, 0.74, m1 * 0.6 + m2 * 0.4);
-				veil_mist = mist * tx.x * 0.55;
-				lc = mix(lc, vec3(0.83, 0.88, 0.95), veil_mist);
+				float m1 = texture(grain_tex, mp / vec2(420.0, 230.0) + vec2(t, t * 0.35)).g;
+				float m2 = texture(grain_tex, mp / vec2(260.0, 130.0) + vec2(-t * 0.7, t * 0.25) + vec2(0.37, 0.61)).g;
+				float mist = smoothstep(0.36, 0.68, m1 * 0.6 + m2 * 0.4);
+				veil_mist = mist * tx.x * 0.42;
+				lc = mix(lc, vec3(0.66, 0.73, 0.80), veil_mist);
 			}
 			col = mix(col, clamp(lc, 0.0, 1.0), sand);
 			look_hatch = tx.y * sand;
@@ -332,7 +333,7 @@ Ground paint_ground() {
 			col = mix(col, lens_c, lk * 0.3);
 		}
 		// glimpsed land keeps its drifting mist over the lens
-		col = mix(col, vec3(0.83, 0.88, 0.95), veil_mist * sand * 0.8);
+		col = mix(col, vec3(0.66, 0.73, 0.80), veil_mist * sand * 0.8);
 	}
 	// owners: a wash of the owner's colour inside the province's edge
 	vec4 st = texture(owner_tex, vec2(prov_u(g.id), 0.5));
