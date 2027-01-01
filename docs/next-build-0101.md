@@ -59,3 +59,6 @@ What to notice: is a big horde fun to move, or a chore? Is there ever a reason n
 
 Computer against itself with wax on, 18 games, rivals raiding early: the Candlewake 8, the Clans 5, the Crown 2, and 3 with no winner by turn 60.
 It was 8 of 18 before the raids too, so both looks are over your floor of a third. The Crown is the one to watch: 6 wins in those 36 games.
+
+With named leaders on as well, the Candlewake runs hotter: 9 of 12, then 8 of 12 after the Dead Walk lost its morale bonus in wax games. Half-Death with
+the Dead Walk wins most of them, and most likely it is his armies marching with nobody to lead them. Try wax and named leaders one at a time first.
