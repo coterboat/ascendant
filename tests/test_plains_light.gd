@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## 12-31 (world3d/world_view.gd GRASS_TOP, ground_common.gdshaderinc held_grass).
 ## Plains in clear sight glared yellow, nobody's and the Candlewake's most of all: the sun's pass and the ambient pass added up to more
-## green than a screen has, and red went on up to meet it. This works the light out as WorldView.sunlit does. A headless run draws
+## green than a screen has, and red went on up to meet it. 1-1: the ground adds all its light in one pass now. This works it out as WorldView.sunlit does. A headless run draws
 ## nothing, so the picture itself is checked by eye (tools/shots/landmark_shots.gd --only=land --nofog).
 
 
@@ -15,8 +15,8 @@ func test_open_plains_keep_their_hue_under_the_sun() -> void:
 	b.build_now()
 	var wv = b.wv
 	var bare: Color = wv.Terrain3D.GROUND[wv.Terrain3D.TERRAINS.find("plains")]
-	var wax := bare.lerp(Color(0.86, 0.80, 0.67), 0.56)  # Deep Wake, as the shader mixes it
-	assert_true(wv.sunlit(bare).g > 1.2 and wv.sunlit(wax).r > 1.2, "as painted, both come to more than the screen can show (%s, %s)" % [wv.sunlit(bare), wv.sunlit(wax)])
+	var wax := bare.lerp(Color(0.86 * wv.WAX_TONE.x, 0.80 * wv.WAX_TONE.y, 0.67 * wv.WAX_TONE.z), 0.56)  # Deep Wake, as the shader mixes it
+	assert_true(wv.sunlit(bare).g < 1.0, "full paint is under what the screen can show (%s)" % wv.sunlit(bare))
 	var top: float = wv.gmat.get_shader_parameter("grass_top") if wv.gmat.get_shader_parameter("grass_top") != null else 1.0
 	var owners := {"nobody": Color.WHITE, "the gold seat": UiPalette.PLAYER_COLORS[2], "the sky seat": UiPalette.PLAYER_COLORS[3]}
 	for who in owners:
@@ -30,7 +30,7 @@ func test_open_plains_keep_their_hue_under_the_sun() -> void:
 	var held := src.find("held_grass(col, waxed)")
 	assert_true(held > src.find("col *= tint;") and held < src.find("float band = 1.0 - smoothstep(px * 4.2"), "the shader holds the tinted land, under every band and mark")
 	assert_true(src.contains("grass = 0.0; // a veil"), "and leaves veiled land as it is")
-	assert_true(wv.sunlit(bare * wv.MEADOW_TONE).g < 1.02, "meadows are painted light enough to stay green and dark enough to keep their grain")
+	assert_true(wv.sunlit(bare * wv.MEADOW_TONE).g < 0.95, "meadows are painted light enough to stay green and dark enough to keep their grain")
 	assert_eq(wv.gmat.get_shader_parameter("meadow_tone"), wv.MEADOW_TONE)
 	var hills: Color = wv.Terrain3D.GROUND[wv.Terrain3D.TERRAINS.find("hills")]
 	assert_true(wv.sunlit(hills * wv.HILL_TONE).r < 0.85, "dry hills too (%s)" % wv.sunlit(hills * wv.HILL_TONE))

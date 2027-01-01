@@ -159,3 +159,47 @@ func test_autoplay_is_real_and_deterministic() -> void:
 		if not Scenario.moves_of(turn).is_empty():
 			any_moves = true
 	assert_true(any_moves, "the AI moved armies in three turns")
+
+
+# --- 12-31: Look A's ground light ----------------------------------------------------------------------------
+# The Compatibility renderer adds a shadowed sun to the first pass in sRGB, so an ambient or a haze left to the engine there sent bright
+# plains past 255 and showed them yellow. Headless draws nothing: tools/shots/ground_light_check.gd measures the picture in a window.
+
+func _ground_vec(wv, key: String) -> Vector3:
+	return wv.gmat.get_shader_parameter(key)
+
+
+func test_the_cel_ground_leaves_no_light_to_the_engines_first_pass() -> void:
+	var src := FileAccess.get_file_as_string("res://world3d/shaders/ground_cel.gdshader")
+	var modes := src.substr(src.find("\nrender_mode")).get_slice(";", 0)
+	assert_true(modes.contains("ambient_light_disabled"), "the engine's ambient is off the ground")
+	assert_true(modes.contains("fog_disabled"), "and its distance fog")
+	var light := src.substr(src.find("void light()"))
+	assert_true(light.contains("+= ambient") and light.contains("haze_color * haze"), "both are added in the sun's own pass")
+
+
+func test_the_cel_grounds_ambient_and_haze_follow_the_environment() -> void:
+	var wv = preload("res://world3d/world_view.gd").new()
+	wv.setup(_terrain(), "cel")
+	var want := func(what: String) -> void:
+		var a: Color = wv.env.ambient_light_color.srgb_to_linear() * wv.env.ambient_light_energy
+		assert_true(_ground_vec(wv, "ambient").is_equal_approx(Vector3(a.r, a.g, a.b)), "%s: the ground's ambient is the environment's" % what)
+		assert_eq(float(wv.gmat.get_shader_parameter("haze_density")), wv.env.fog_density if wv.env.fog_enabled else 0.0, "%s: and its haze" % what)
+	want.call("as set up")
+	assert_true(_ground_vec(wv, "ambient").length() > 0.1 and float(wv.gmat.get_shader_parameter("haze_density")) > 0.0, "there is some of each")
+	var day := _ground_vec(wv, "ambient")
+	wv.set_yard_light(true)
+	want.call("the fortress close-up")
+	assert_true(_ground_vec(wv, "ambient").x > day.x, "the yard's fill light reaches the ground")
+	wv.set_yard_light(false)
+	wv.rig["span"] = 140.0
+	wv.apply_rig()
+	want.call("close in")
+	wv.set_effects(false)
+	want.call("effects off")
+	wv.set_effects(true)
+	want.call("effects on again")
+	wv.set_look("painted")
+	wv.set_look("cel")
+	want.call("after a look change")
+	wv.free()
