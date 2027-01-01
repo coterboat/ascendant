@@ -1,0 +1,75 @@
+{
+ "batch": "wax_pillar_0101",
+ "title": "The Candlewake's pillar of wax in 3D",
+ "items": [
+  {
+   "id": "model_wax_pillar",
+   "kind": "model",
+   "group": "pillar",
+   "label": "The pillar of wax: the model",
+   "file": "models/wax_pillar_t1.glb",
+   "takes": [
+    {
+     "file": "models/wax_pillar_t2.glb",
+     "label": "take 2"
+    },
+    {
+     "file": "models/wax_pillar_t3.glb",
+     "label": "take 3"
+    }
+   ],
+   "text": "Which one would you march across the map to break? 1 the drowned column; 2 the braid; 3 the candle altar.",
+   "target": "assets/models/candlewake/wax_pillar.glb",
+   "meta": {
+    "status": "candidate",
+    "context": "Take 3 is in the game as a stand-in, not a pick."
+   }
+  },
+  {
+   "id": "pic_wax_pillar",
+   "kind": "image",
+   "group": "pillar",
+   "label": "The pillar of wax: the picture each was made from",
+   "file": "pictures/wax_pillar_t1_c1.webp",
+   "takes": [
+    {
+     "file": "pictures/wax_pillar_t2_c1.webp",
+     "label": "take 2"
+    },
+    {
+     "file": "pictures/wax_pillar_t3_c1.webp",
+     "label": "take 3"
+    }
+   ],
+   "text": "The idea behind each model: 1 the drowned column; 2 the braid; 3 the candle altar.",
+   "target": "",
+   "meta": {
+    "status": "candidate",
+    "context": "Pick the model, not the picture, if they disagree."
+   }
+  },
+  {
+   "id": "board_wax_pillar",
+   "kind": "image",
+   "group": "pillar",
+   "label": "The pillar of wax: each on the board",
+   "file": "board/take1.jpg",
+   "takes": [
+    {
+     "file": "board/take2.jpg",
+     "label": "take 2"
+    },
+    {
+     "file": "board/take3.jpg",
+     "label": "take 3"
+    }
+   ],
+   "text": "Seen from play height: does it read at once as theirs, and as something to break?",
+   "target": "",
+   "meta": {
+    "status": "candidate",
+    "context": "Take numbers match the models."
+   }
+  }
+ ]
+}

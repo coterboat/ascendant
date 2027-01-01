@@ -167,3 +167,44 @@ func test_each_people_has_its_own_theme_and_battle_layers() -> void:
 		assert_true(a.has_event("music_map_" + fid), fid)
 		assert_true(a.has_layers("music_map_" + fid), "%s: the battle comes in over the theme" % fid)
 	a.free()
+
+
+## 1 Jan: a pillar of wax stands on its land for everyone: low while it rises, full height once it stands, gone when it is broken, and
+## never in a landmark it shares a province with.
+func test_a_pillar_of_wax_rises_on_the_land_and_goes() -> void:
+	var errors := []
+	var st := GameState.create(23, [CROWN, "candlewake"], {"independents": true, "neutrals": NeutralData.LANDMARKS, "harvest": "procession_wax", "rulers": true, "magic": true}, {}, errors)
+	assert_true(st != null, str(errors))
+	var map := load("res://ui/map_screen.tscn").instantiate() as MapScreen
+	map.set_state(st, CROWN)
+	var b := Board3D.new()
+	map.set_board(b)
+	b.build_now()
+	assert_true(b.wv.pillars_at.is_empty(), "none at the start")
+	var plain: int = b.wv._put_away.size()
+	var with_landmark: String = b.wv.landmarks_at.keys()[0]
+	var capitals := st.factions.map(func(f): return f.capital)
+	for p in st.provinces:
+		p.pillar = {"by": "candlewake", "left": 2} if not capitals.has(p.id) else {}
+	b.wv.set_pillars(st)
+	var stood: int = b.wv.pillars_at.size()
+	assert_true(stood >= st.provinces.size() - 4, "nearly every province has room for one: %d of %d" % [stood, st.provinces.size()])
+	assert_true(b.wv.pillars_at.has(with_landmark), "one shares a landmark's province")
+	for pid in b.wv.pillars_at:
+		if b.wv.landmarks_at.has(pid):
+			var mine: Array = WorldView._ground_of(WorldView.PILLAR_KIND, b.wv.pillars_at[pid].xf)
+			var its: Array = WorldView._ground_of(b.wv.landmarks_at[pid].kind, b.wv.landmarks_at[pid].xf)
+			assert_true((mine[0] as Vector2).distance_to(its[0]) >= float(mine[1]) + float(its[1]), "%s: clear of the landmark" % pid)
+	var low: float = b.wv.pillars_at[with_landmark].xf.basis.y.length()
+	st.find_province(with_landmark).pillar.left = 0
+	b.wv.set_pillars(st)
+	assert_true(b.wv.pillars_at[with_landmark].xf.basis.y.length() > low * 2.0, "standing, it is over twice as tall")
+	var set_of: MultiMeshInstance3D = b.wv._pillar_sets[WorldView.PILLAR_KIND]
+	assert_eq(set_of.multimesh.instance_count, stood, "one draw for all of them")
+	assert_true(set_of.visible and b.wv._put_away.size() > plain, "and the trees make way")
+	for p in st.provinces:
+		p.pillar = {}
+	b.wv.set_pillars(st)
+	assert_true(b.wv.pillars_at.is_empty() and not set_of.visible, "broken, they are gone")
+	assert_eq(b.wv._put_away.size(), plain, "and the trees are back")
+	map.free()

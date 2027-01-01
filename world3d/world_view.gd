@@ -1362,15 +1362,22 @@ func set_landmarks(st: GameState) -> void:
 			rings.append([Vector2(b.get_center().x, b.get_center().z), maxf(b.size.x, b.size.z) * 0.5 + 5.0])
 			rings.append([rings[-1][0] + Vector2(0, float(rings[-1][1]) * 0.5), rings[-1][1]])  ## and on the camera's side of it, so no wood hides it
 			by_kind[want[pid]] = by_kind.get(want[pid], []) + [xf]
-	_make_way(rings)
-	for kind in _landmark_sets:
-		(_landmark_sets[kind] as Node3D).visible = by_kind.has(kind)
+	_landmark_rings = rings
+	_make_way(_landmark_rings + _pillar_rings)
+	_draw_sets(_landmark_sets, by_kind, "Landmark_")
+
+
+## Draws what stands by kind (`by_kind`: {kind: [transforms]}) with `sets` (kind -> its MultiMeshInstance3D, made the first time): one
+## mesh, one material and one draw a kind. A kind with none standing is hidden.
+func _draw_sets(sets: Dictionary, by_kind: Dictionary, prefix: String) -> void:
+	for kind in sets:
+		(sets[kind] as Node3D).visible = by_kind.has(kind)
 	for kind in by_kind:
-		if not _landmark_sets.has(kind):
+		if not sets.has(kind):
 			var glb: Dictionary = Models.model_at(Models.building_variants(kind)[0])
 			var row: Dictionary = Models.building_row(kind)
 			var mi := MultiMeshInstance3D.new()
-			mi.name = "Landmark_" + String(kind)
+			mi.name = prefix + String(kind)
 			mi.multimesh = MultiMesh.new()
 			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			mi.multimesh.use_custom_data = true
@@ -1381,13 +1388,68 @@ func set_landmarks(st: GameState) -> void:
 			if not prop_outlines:
 				(mi.material_override as ShaderMaterial).next_pass = null
 			buildings.add_child(mi)
-			_landmark_sets[kind] = mi
-		var mm: MultiMesh = _landmark_sets[kind].multimesh
+			sets[kind] = mi
+		var mm: MultiMesh = sets[kind].multimesh
 		mm.instance_count = by_kind[kind].size()
 		Models.whiten(mm)
 		for k in mm.instance_count:
 			mm.set_instance_transform(k, by_kind[kind][k])
 			mm.set_instance_custom_data(k, Color(1, 1, 1, 1))
+
+
+## 1 Jan: the Candlewake's pillars of wax (WaxRules) on the land, for everyone, as the word on the plate is (PillarChip): low while one
+## rises, full height once it stands, gone when it is broken. Without its model there is only the word. Call it after set_landmarks:
+## a pillar keeps clear of the landmark it shares a province with.
+const PILLAR_KIND := "wax_pillar"
+const PILLAR_RISING := [1.0, 0.68, 0.42] ## its size with this many turns still to go
+var pillars_at := {} ## province id -> {"left", "xf"}: the pillars on the land now
+var _pillar_sets := {}
+var _pillar_rings: Array = [] ## the ground a pillar clears of trees and rocks (_make_way), beside the landmarks'
+var _landmark_rings: Array = []
+var _pillar_xfs := {} ## "province|the landmark there" -> where its pillar stands
+
+
+func set_pillars(st: GameState) -> void:
+	var want := {}
+	if WaxRules.on(st) and not Models.building_variants(PILLAR_KIND).is_empty():
+		for p in st.provinces:
+			if not p.pillar.is_empty():
+				want[p.id] = int(p.pillar.left)
+	var now := {}
+	for pid in pillars_at:
+		now[pid] = pillars_at[pid].left
+	if now == want:
+		return
+	pillars_at = {}
+	_pillar_rings = []
+	var xfs: Array = []
+	for pid in want:
+		var beside: Array = []
+		if landmarks_at.has(pid):
+			beside.append(_ground_of(landmarks_at[pid].kind, landmarks_at[pid].xf))
+		var key := "%s|%s" % [pid, landmarks_at[pid].kind if landmarks_at.has(pid) else ""]
+		if not _pillar_xfs.has(key):
+			_pillar_xfs[key] = landmark_xf(terrain, String(pid), PILLAR_KIND, beside)
+		var full = _pillar_xfs[key]
+		if full == null:
+			continue
+		var size: float = PILLAR_RISING[clampi(want[pid], 0, PILLAR_RISING.size() - 1)]
+		var box: AABB = Models.model_at(Models.building_variants(PILLAR_KIND)[0]).aabb
+		var foot: Vector3 = full * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		var xf := Transform3D(Basis(), foot) * Transform3D(Basis().scaled(Vector3.ONE * size), Vector3.ZERO) * Transform3D(Basis(), -foot) * (full as Transform3D)
+		pillars_at[pid] = {"left": want[pid], "xf": xf}
+		xfs.append(xf)
+		var ground := _ground_of(PILLAR_KIND, full)
+		_pillar_rings.append([ground[0], float(ground[1]) + 4.0])
+		_pillar_rings.append([ground[0] + Vector2(0, float(ground[1]) * 0.6), float(ground[1]) + 4.0])  ## and on the camera's side of it
+	_make_way(_landmark_rings + _pillar_rings)
+	_draw_sets(_pillar_sets, {PILLAR_KIND: xfs} if not xfs.is_empty() else {}, "Pillar_")
+
+
+## The round ground a model of `kind` takes where it stands at `xf`: [centre, radius].
+static func _ground_of(kind: String, xf: Transform3D) -> Array:
+	var b: AABB = xf * (Models.model_at(Models.building_variants(kind)[0]).aabb as AABB)
+	return [Vector2(b.get_center().x, b.get_center().z), maxf(b.size.x, b.size.z) * 0.5]
 
 
 ## The trees and rocks within a landmark's ground (`rings`: [centre, radius]) make way for it, and those of the last call come back.
@@ -1408,7 +1470,7 @@ func _make_way(rings: Array) -> void:
 
 ## Where and how a landmark drawn by `kind` stands in province `id` (its front to the camera, turned by its row's yaw; its mound's rim in
 ## the ground), or null when the land has no place for it. Pure: the same land, the same spot.
-static func landmark_xf(t, id: String, kind: String):
+static func landmark_xf(t, id: String, kind: String, beside: Array = []):
 	var row: Dictionary = Models.building_row(kind)
 	var glb: Dictionary = Models.model_at(Models.building_variants(kind)[0])
 	if glb.is_empty():
@@ -1418,7 +1480,7 @@ static func landmark_xf(t, id: String, kind: String):
 	var size := 1.0
 	var dear := 40.0 if row.get("lie", false) else 120.0 ## what a smaller one costs against a better spot: a tall one hides rough ground
 	for shrink in [1.0, 0.85, 0.7]: ## a small or broken land takes a smaller one
-		var at := landmark_spot(t, id, side * 0.5 * shrink)
+		var at := landmark_spot(t, id, side * 0.5 * shrink, beside)
 		if not at.is_empty() and (spot.is_empty() or float(at.price) + (1.0 - shrink) * dear < float(spot.price) + (1.0 - size) * dear):
 			spot = at
 			size = shrink
@@ -1442,11 +1504,11 @@ static func landmark_xf(t, id: String, kind: String):
 
 ## Where a landmark of radius `r` stands in province `id`: {"pos", "yaw"}, beside the stage, clear of the roads, the shore, the village
 ## and the place a fort would take; {} when the land has no such spot. Pure: the same land, the same spot.
-static func landmark_spot(t, id: String, r: float) -> Dictionary:
+static func landmark_spot(t, id: String, r: float, beside: Array = []) -> Dictionary:
 	var i: int = t.index_of(id)
 	if i < 0:
 		return {}
-	var taken: Array = [fort_spot(t, i)]
+	var taken: Array = [fort_spot(t, i)] + beside
 	for v in plan_of(t)["villages"]:
 		if String(v["province"]) == id and not LANDMARK_FALLBACK.values().has(String(v["kind"])):
 			taken.append([v["pos"], v["r"]])

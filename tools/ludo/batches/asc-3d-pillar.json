@@ -1,0 +1,110 @@
+{
+ "batch": "asc-3d-pillar",
+ "rid_prefix": "ascpil3d",
+ "cap": 60.0,
+ "note": "Written by tools/ludo/asc_3d_pillar.py (which holds the prompts; edit it, not this file).",
+ "style": {
+  "image": "",
+  "art_style": "Cel-Shaded",
+  "blocks": {
+   "object": "One tabletop terrain model for a fantasy strategy game, for a 3D model: %s. It rises from one low round spreading pool of hardened cream wax with a thick rounded rim. Chunky simplified shapes with every part thick and solid, a bold clear silhouette much taller than it is wide, bold dark outline, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole piece centred with clear space on every side, plain flat light grey background. No text, no letters."
+  }
+ },
+ "state": {
+  "balance_before": 1684.0,
+  "v": {},
+  "picks": {}
+ },
+ "assets": [
+  {
+   "id": "pic_wax_pillar_t1",
+   "stage": "pictures",
+   "kind": "image",
+   "unit": "wax_pillar",
+   "group": "pictures",
+   "n": 1,
+   "prompt": "One tabletop terrain model for a fantasy strategy game, for a 3D model: a huge thick pillar of dripping cream wax like a giant melted candle as tall as a tower, and half sunk in its sides, coated smooth in wax, a few soldiers' helmets, round shields, spear shafts and reaching gauntlets, and on its top one big solid pale lilac flame. It rises from one low round spreading pool of hardened cream wax with a thick rounded rim. Chunky simplified shapes with every part thick and solid, a bold clear silhouette much taller than it is wide, bold dark outline, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole piece centred with clear space on every side, plain flat light grey background. No text, no letters.",
+   "v": 1,
+   "type": "asset",
+   "art_style": "Cel-Shaded",
+   "style": false,
+   "augment": false,
+   "perspective": "High Angle",
+   "aspect": "ar_1_1",
+   "out": "review/wax_pillar_0101/pictures/wax_pillar_t1"
+  },
+  {
+   "id": "model_wax_pillar_t1",
+   "stage": "models",
+   "kind": "model3d",
+   "unit": "wax_pillar",
+   "group": "models",
+   "faces": 7000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "from_file": "review/wax_pillar_0101/pictures/wax_pillar_t1_c1.webp",
+   "v": 1,
+   "out": "review/wax_pillar_0101/raw/wax_pillar_t1"
+  },
+  {
+   "id": "pic_wax_pillar_t2",
+   "stage": "pictures",
+   "kind": "image",
+   "unit": "wax_pillar",
+   "group": "pictures",
+   "n": 1,
+   "prompt": "One tabletop terrain model for a fantasy strategy game, for a 3D model: three thick ropes of cream wax growing out of the ground and twisting around each other into one tall leaning spire, fat drips hanging from every turn, short candle stubs along the ropes, and on its tip one big solid pale lilac flame. It rises from one low round spreading pool of hardened cream wax with a thick rounded rim. Chunky simplified shapes with every part thick and solid, a bold clear silhouette much taller than it is wide, bold dark outline, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole piece centred with clear space on every side, plain flat light grey background. No text, no letters.",
+   "v": 1,
+   "type": "asset",
+   "art_style": "Cel-Shaded",
+   "style": false,
+   "augment": false,
+   "perspective": "High Angle",
+   "aspect": "ar_1_1",
+   "out": "review/wax_pillar_0101/pictures/wax_pillar_t2"
+  },
+  {
+   "id": "model_wax_pillar_t2",
+   "stage": "models",
+   "kind": "model3d",
+   "unit": "wax_pillar",
+   "group": "models",
+   "faces": 7000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "from_file": "review/wax_pillar_0101/pictures/wax_pillar_t2_c1.webp",
+   "v": 1,
+   "out": "review/wax_pillar_0101/raw/wax_pillar_t2"
+  },
+  {
+   "id": "pic_wax_pillar_t3",
+   "stage": "pictures",
+   "kind": "image",
+   "unit": "wax_pillar",
+   "group": "pictures",
+   "n": 1,
+   "prompt": "One tabletop terrain model for a fantasy strategy game, for a 3D model: a tall stepped tower of cream wax built up in four round tiers like a great melted wedding cake, thick drips running over every edge, fat candles with small solid pale lilac flames standing on the tiers, a dark hooded wax figure with folded hands at its heart, and on the very top one big solid pale lilac flame. It rises from one low round spreading pool of hardened cream wax with a thick rounded rim. Chunky simplified shapes with every part thick and solid, a bold clear silhouette much taller than it is wide, bold dark outline, flat saturated colours with one soft shadow tone, matte painted finish, even soft studio light, three-quarter view from a little above, the whole piece centred with clear space on every side, plain flat light grey background. No text, no letters.",
+   "v": 1,
+   "type": "asset",
+   "art_style": "Cel-Shaded",
+   "style": false,
+   "augment": false,
+   "perspective": "High Angle",
+   "aspect": "ar_1_1",
+   "out": "review/wax_pillar_0101/pictures/wax_pillar_t3"
+  },
+  {
+   "id": "model_wax_pillar_t3",
+   "stage": "models",
+   "kind": "model3d",
+   "unit": "wax_pillar",
+   "group": "models",
+   "faces": 7000,
+   "texture_size": 1024,
+   "texture_type": "pbr",
+   "from_file": "review/wax_pillar_0101/pictures/wax_pillar_t3_c1.webp",
+   "v": 1,
+   "out": "review/wax_pillar_0101/raw/wax_pillar_t3"
+  }
+ ]
+}

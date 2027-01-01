@@ -15,6 +15,7 @@ paths, sizes and turns.
 | `buildings/<kind>[_<variant>].glb` | fortresses, forts, villages (`_a`, `_b`), the mill, the watchtower, war camps | batch `asc-3d-factions` |
 | `props/<kind>.glb` | instanced scenery: broadleaf and pine trees, rocks, standing stones | batch `asc-3d-factions` |
 | `landmarks/<id>.glb` | the landmarks (`data/landmarks.gd`), each made from its accepted picture; stand-ins from `review/landmark_models_1231`, not picks. Rows `landmark_<id>` in `world3d/models.json` | batch `asc-3d-landmarks` |
+| `candlewake/wax_pillar.glb` | the Candlewake's pillar of wax (`WorldView.set_pillars`): a stand-in from `review/wax_pillar_0101`, not a pick. Row `wax_pillar` in `world3d/models.json` | batch `asc-3d-pillar` |
 | `probe/` | the 3D spike's three probe models (`world3d/` still loads them) | batch `asc-3d-probe` |
 
 `<faction>` is the faction id in `data/factions.gd` (`kingdom` = the Aurel Crown, `beasts` = the

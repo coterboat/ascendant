@@ -408,6 +408,7 @@ func _paint_owners(st: GameState) -> void:
 		wv.set_fort_colour(id, UiPalette.owner_color(st, p2.owner, seats) if p2 != null and not p2.owner.is_empty() else UiPalette.NEUTRAL)
 	wv.set_wake(WakeLook.of(st)) ## CW-8: the Wake on the land (marks are public), over the forts as they now stand
 	wv.set_landmarks(st) ## 12-30: the Counting Stones stand on their land
+	wv.set_pillars(st) ## 1 Jan: the pillars of wax, rising and standing
 	wv.set_rites(st) ## 12-23: the light on a Noonmark where a ruler ascends
 
 

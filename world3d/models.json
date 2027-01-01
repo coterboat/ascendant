@@ -81,6 +81,7 @@
 		"landmark_noonstone": {"model": "res://assets/models/landmarks/noonstone.glb", "fallback": "rock", "side": 20.0, "yaw": 0.0, "sink": 0.6, "lie": true, "tint": 0.72},
 		"landmark_elk_run": {"model": "res://assets/models/landmarks/elk_run.glb", "fallback": "rock", "side": 30.0, "yaw": 0.0, "sink": 1.5, "lie": true},
 		"landmark_reliquary": {"model": "res://assets/models/landmarks/reliquary.glb", "fallback": "rock", "side": 26.0, "yaw": 0.0, "sink": 1.2, "tint": 0.84},
+		"wax_pillar": {"model": "res://assets/models/candlewake/wax_pillar.glb", "fallback": "rock", "side": 25.0, "yaw": 0.0, "sink": 0.8, "tint": 0.9},
 		"palisade.kingdom": {"model": "", "fallback": "palisade", "side": 27.0, "yaw": 180.0, "key_hue": -1.0, "tint": 0.9},
 		"palisade_breached.kingdom": {"model": "", "fallback": "palisade", "side": 27.0, "yaw": 180.0},
 		"fort_damaged.kingdom": {"model": "", "fallback": "fort", "side": 42.0, "yaw": 180.0},
