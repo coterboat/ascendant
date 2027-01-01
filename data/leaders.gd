@@ -53,7 +53,7 @@ const MANDATES: Array[Dictionary] = [
 		"effect": "Your armies march without a leader, and your side has +2 morale in a battle where nobody leads it.",
 		"codex": "mandate_the_dead_walk"},
 	{"id": "stopped_clocks", "name": "Stopped Clocks", "faction": "candlewake", "leader": "half_death", "cost": 3, "area": "economy",
-		"effect": "While Half-Death lives, every rival province he stands in or next to earns its owner 2 less gold.",
+		"effect": "While Half-Death lives, every rival province he stands in or next to pays its owner 2 less each turn.",
 		"codex": "mandate_stopped_clocks"},
 	{"id": "lamps_behind", "name": "Lamps Behind", "faction": "candlewake", "leader": "mother_tallow", "cost": 2, "area": "map",
 		"effect": "Land you take shelters your flames for the next 2 turns, as a harbour does.",
