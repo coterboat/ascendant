@@ -22,7 +22,7 @@ void fragment() {
 	Ground g = paint_ground();
 	vec3 col = g.col;
 	// ink: a keyline on each province border (a halo of the owner's colour beside it), the coast
-	float px = max(length(fwidth(mp)), 0.05);
+	float px = max(px_of(mp), 0.05);
 	float bw = clamp(px * 1.1, 0.35, 1.6);
 	float line = 1.0 - smoothstep(bw * 0.6, bw * 0.6 + px, g.bdist);
 	float land = step(0.0, g.coast) * (1.0 - smoothstep(0.3, 0.5, g.slope));

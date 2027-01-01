@@ -31,6 +31,7 @@ const FOLD_EASE := 40.0 ## how far from a fold line (a mirror or a seam of the w
 const WARP := 40.0 ## how far the borders wander (units)
 const LAND_R := 112.0 ## continent disc radius round each centre
 const SEA := 255
+const SHORE_FAR := 40.0 ## how far inland the shader's coast distance is measured
 
 const TERRAINS := ["plains", "forest", "hills"]
 ## bare ground, sRGB (from the style bible's terrain anchors, a little lifted for lit 3D)
@@ -422,13 +423,45 @@ func _build(p_cell: float, p_seed: int) -> void:
 	for k in n:
 		var bd: float = border[k]
 		bsign[k] = clampf(bd if bd >= 4.0 or second[k] > idx[k] else -bd, -12.7, 12.7)
+	var shore := _shore()
 	for k in n:
 		dimg[k * 4] = idx[k]
-		dimg[k * 4 + 1] = clampi(int(128.0 + coast[k] * 2.0), 0, 255)
+		dimg[k * 4 + 1] = clampi(int(128.0 + shore[k] * 2.0), 0, 255)
 		dimg[k * 4 + 2] = clampi(int(round(128.0 + bsign[k] * 10.0)), 0, 255)
 		dimg[k * 4 + 3] = 255 if wall[k] == 1 else 0
 	data_image = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dimg)
 	millis = Time.get_ticks_msec() - t0
+
+
+## The coast distance the ground shader draws by: how far each cell really is from the sea, up to SHORE_FAR; `coast` beyond that and out at sea.
+## 1-1: `coast` is the field the land was cut from, noise and all, and dips well inland. A seat's border band and the selection's, drawn so many
+## pixels from "the coast", lay in blotches over whole provinces; at a game's start your own capital was white with them.
+func _shore() -> PackedFloat32Array:
+	var out := coast.duplicate()
+	var near: Array[int] = []
+	for k in w * h:
+		if idx[k] == SEA:
+			continue
+		out[k] = 63.0
+		if coast[k] < cell * 4.0:
+			var x := k % w
+			if (x > 0 and idx[k - 1] == SEA) or (x < w - 1 and idx[k + 1] == SEA) or (k >= w and idx[k - w] == SEA) or (k < (h - 1) * w and idx[k + w] == SEA):
+				out[k] = minf(coast[k], cell)
+				near.append(k)
+	while not near.is_empty():
+		var next: Array[int] = []
+		for k in near:
+			var x := k % w
+			var y := k / w
+			for dy in range(maxi(-y, -1), mini(h - 1 - y, 1) + 1):
+				for dx in range(maxi(-x, -1), mini(w - 1 - x, 1) + 1):
+					var j := k + dy * w + dx
+					var d := out[k] + cell * (1.4142 if dx != 0 and dy != 0 else 1.0)
+					if d < SHORE_FAR and idx[j] != SEA and d < out[j] - 0.001:
+						out[j] = d
+						next.append(j)
+		near = next
+	return out
 
 
 func _load_map() -> void:

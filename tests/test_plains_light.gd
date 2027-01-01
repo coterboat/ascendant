@@ -41,3 +41,26 @@ func test_open_plains_keep_their_hue_under_the_sun() -> void:
 	assert_eq(wv.gmat.get_shader_parameter("meadow_tone"), 1.0)
 	assert_eq(wv.gmat.get_shader_parameter("grass_top"), 1.0, "the painted look has a tonemap of its own")
 	map.free()
+
+
+func test_the_coast_the_ground_is_drawn_by_is_a_distance() -> void:
+	# 1-1: noise in it painted the selection and the seats' bands in blotches far inland
+	var terrain := load("res://world3d/terrain3d.gd")
+	var t = terrain.build()
+	var d: Image = t.data_image
+	for id in t.ids:
+		var c: Vector2 = t.centres[t.ids.find(id)]
+		var k: int = t._k(c)
+		assert_true(d.get_pixel(k % t.w, k / t.w).g8 >= 128 + 2 * 30, "%s's middle is far from the sea as drawn" % id)
+	var wrong := 0
+	for y in range(8, t.h - 8, 5):
+		for x in range(8, t.w - 8, 5):
+			var k: int = y * t.w + x
+			if t.idx[k] == 255 or d.get_pixel(x, y).g8 > 128 + 2 * 10:
+				continue
+			var sea := false
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					sea = sea or t.idx[k + dy * t.w + dx] == 255
+			wrong += 0 if sea else 1
+	assert_eq(wrong, 0, "no land away from the sea is drawn as shore")

@@ -96,6 +96,21 @@ float tufts(vec2 p, float step_w, float full, float px) {
 	return on * (1.0 - smoothstep(w, w + px, d)) * (1.0 - smoothstep(tall * 0.16, tall * 0.3, px));
 }
 
+// How much of the map one screen pixel covers at `p`, for what is drawn a constant number of pixels wide. 1-1: fwidth's sum grew many times over on
+// a slope seen edge-on, and the 4 px bands of a seat and of the selection swelled into blotches over whole hills (your own capital, selected as a game
+// starts, was white and brown). The narrow axis of the pixel's footprint is the same on a slope as on the flat; 1.55 is what fwidth gave there.
+// BAND_PX: the border distance is kept to 12.7 units, so a band five pixels wide may count no more than this to a pixel, or from high over a big map it
+// would take the whole province.
+const float BAND_PX = 2.4;
+float px_of(vec2 p) {
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
+	float a = dot(dx, dx);
+	float b = dot(dy, dy);
+	float c = dot(dx, dy);
+	return 1.55 * sqrt(max((a + b - sqrt((a - b) * (a - b) + 4.0 * c * c)) * 0.5, 0.0));
+}
+
 // Open grass with its meadows: `k` how much of the ground here is open grass.
 vec3 meadows(vec3 c, float k) {
 	if (k <= 0.01) {
@@ -112,7 +127,7 @@ vec3 meadows(vec3 c, float k) {
 	m *= mix(vec3(1.0), vec3(0.86, 0.92, 0.86), in_deep * meadow);
 	m *= mix(vec3(1.0), vec3(0.88, 0.93, 0.92), in_deeper * meadow);
 	m *= mix(vec3(1.0), vec3(0.97, 0.95, 0.82), in_dry * meadow);
-	float px = max(length(fwidth(mp)) * 0.7, 0.05);
+	float px = max(px_of(mp) * 0.7, 0.05);
 	float t = max(tufts(mp, 15.0, 0.42 + 0.3 * in_deep, px), tufts(mp + vec2(5.3, 8.1), 8.5, 0.35 + 0.3 * in_deep, px));
 	m *= mix(vec3(1.0), vec3(0.70, 0.80, 0.70), t * meadow);
 	return c * mix(vec3(1.0), m, k);
@@ -290,7 +305,7 @@ Ground paint_ground() {
 	if (lens_mode > 0 && g.id < 255) {
 		lens_a = texture(lens_tex, vec2(prov_u(g.id), 0.25));
 		lens_b = texture(lens_tex, vec2(prov_u(g.id), 0.75));
-		float pxl = max(length(fwidth(mp)), 0.05);
+		float pxl = clamp(px_of(mp), 0.05, BAND_PX);
 		float edl = min(g.bdist, max(g.coast, 0.0));
 		float l0 = luma(col);
 		vec3 mc = mix(col, vec3(l0), lens_mood.x);
@@ -363,7 +378,7 @@ Ground paint_ground() {
 	}
 	// UX-7: the Owner and Making lenses' own colour replaces the owner wash; under any other lens the owner keeps only its band and keyline
 	if (owner_shows) {
-		float px = max(length(fwidth(mp)), 0.05);
+		float px = clamp(px_of(mp), 0.05, BAND_PX);
 		float ed = min(g.bdist, max(g.coast, 0.0));
 		float k = sand * (1.0 - rocky * 2.0);
 		// over the tint, a stronger wash toward the province's edges, and the owner's inner band at about 4 px at any zoom, with an
@@ -380,7 +395,7 @@ Ground paint_ground() {
 	// fog of war, out of sight (UX-2): static hatch lines at 45 degrees and a constant screen size, like an old map's, kept off the
 	// owner's inner band
 	if (look_hatch > 0.0) {
-		float pxh = max(length(fwidth(mp)), 0.05);
+		float pxh = max(px_of(mp), 0.05);
 		float hh = fract((mp.x + mp.y) / (pxh * 11.0));
 		float hline = smoothstep(0.0, 0.08, hh) * (1.0 - smoothstep(0.20, 0.30, hh));
 		float hed = min(g.bdist, max(g.coast, 0.0));
@@ -388,7 +403,7 @@ Ground paint_ground() {
 	}
 	// UX-7, a lens's hatch or ring, over the veil and under the sweep and the marks (4.0, steps 5 to 7)
 	if (lens_mode > 0 && g.id < 255) {
-		float pxm = max(length(fwidth(mp)), 0.05);
+		float pxm = clamp(px_of(mp), 0.05, BAND_PX);
 		float edm = min(g.bdist, max(g.coast, 0.0));
 		if (lens_mode == 3 && lens_b.r > 0.0) {
 			// Threat: red-pencil hatching at the other 45 degrees from the veil's, denser for more strength, off the very edge
@@ -419,7 +434,7 @@ Ground paint_ground() {
 	// the board's highlights, drawn on the ground in code (STYLE_BIBLE.md 8.1: selection a white band,
 	// hover a cream one, at a constant screen width inside the province's edge, its coast included)
 	if (g.id < 255) {
-		float pxw = max(length(fwidth(mp)), 0.05);
+		float pxw = clamp(px_of(mp), 0.05, BAND_PX);
 		float edge_d = min(g.bdist, max(g.coast, 0.0));
 		vec4 mk = texture(mark_tex, vec2(prov_u(g.id), 0.5));
 		if (g.id == select_id) {
