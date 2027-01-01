@@ -19,6 +19,11 @@ git switch claude/determined-einstein-6f5sop && git pull
   2 gold a turn to whoever holds it, and Crown land there grows faster. All are stand-ins until you judge them (`landmark_models_1231` on the Review
   Table; start with the Reliquary's picture, since its model follows it).
 
+- **Borders.** A realm has one thin clean line around it. Your capital and a picked province were blotched white and brown before.
+- **Two faults fixed that stopped games.** Playing against the Clans in the fog, your own view could stop loading: it happened when they held Tithe of
+  Blood, researched the Great Raid, and you saw it work in a battle. And a wax game could stop when the Candlewake were knocked out with a pillar
+  standing. Both came from the computer's own test games. A save stuck on the first one should load now.
+
 ## Named leaders, off until you choose them
 
 New game, on the Rulers row: **Leaders: named**. Each of the six leaders gets one rule of their own, which sleeps while they are dead, and two mandates
@@ -44,9 +49,11 @@ New game, tick the Candlewake's preview box, then **Harvest: the Procession, for
 2. **Carry the dead home.** An army told to carry loads what it finds. At your capital or a pillar the load melts into wax; raised where it
    fell, it is a fighter now. Beaten on the way, it drops the load.
 3. **Hoard or spend.** Unspent wax burns in the Great Candle: 75, 150 and 300 each give something, and spending takes it back.
-4. **Raise a pillar.** 40 wax and a caster who stays two turns. It deepens the wax around it, and anyone can take it and sell it.
-5. **Against them:** snuff the wax beside your land for gold (the button is on their province's card), take the pillars, catch the carriers. Start early: on Normal
-   and up the computer now sends a raiding party at their land until turn 24, while their candle is small.
+4. **Raise a pillar.** 40 wax and a caster who stays two turns. It stands on the map for everyone to see, low while it rises. It deepens the wax around it, and anyone can take it and sell it.
+5. **Against them:** snuff the wax beside your land for gold (the button is on their province's card), take the pillars, catch the carriers. Start early: on
+   Normal and up the computer now sends a raiding party at their land until turn 24, while their candle is small.
+
+The pillar's model is a stand-in; the three takes are `wax_pillar_0101` on the Review Table.
 
 What to notice: is a big horde fun to move, or a chore? Is there ever a reason not to spend? As the Crown, did you see what was coming?
 
