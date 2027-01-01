@@ -28,14 +28,14 @@ const FORTRESS_SIDE := 76.0
 const SWEEP_TIME := 1.2 ## a capture's colour sweep, seconds at 1x
 const SWEEP_REACH := 170.0 ## how far the sweep's front runs from the arriving column
 const BUILDING_GRADE := 1.0 ## pale stone pulled to a warm grey on every building (a row's "grade" overrides)
-## 12-31: how light the ground shader may paint open plains in the cel look (ground_common.gdshaderinc, held_grass). 1-1: no limit, now that the
-## ground adds its ambient light and haze in the sun's own pass (sync_ground_light): full paint stays under what the screen can show (sunlit, below).
-const GRASS_TOP := 1.0
+## 12-31: how light the ground shader may paint open plains in the cel look (ground_common.gdshaderinc, held_grass). 1-1: only wax on plains reaches it, now that the
+## ground adds its ambient light and haze in the sun's own pass (sync_ground_light): full grass stays under what the screen can show (sunlit, below).
+const GRASS_TOP := 0.73
 const MEADOW_TONE := 0.94 ## what share of its colour open grass is painted in the cel look, so its grain and meadows show
 const HILL_TONE := 0.97 ## and the hills' dry grass, which went the same glaring yellow
 const ROAD_TONE := 0.82 ## and roads and sand
 const BAND_TONE := 0.82 ## and the gold seat's band at its borders
-const WAX_TONE := Vector3(0.94, 0.94, 1.28) ## and wax, cooler than it is painted: the sun is warm, and wax must stay pale
+const WAX_TONE := Vector3(1.04, 1.03, 1.28) ## and wax, cooler than it is painted: the sun is warm, and wax must stay pale
 const GLARE_TOP := 0.32 ## and the buildings' and props' lightest paint (linear, model_cel.gdshader)
 const HAZE := 0.07 ## the air's haze over the distance to the camera's aim: about the same share of the picture at every zoom
 const FOG_STILL_RUNG := 3 ## M5-3: from this quality rung the mist over glimpsed land stands still (UX-2)

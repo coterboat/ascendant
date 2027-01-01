@@ -15,6 +15,8 @@ git switch claude/lucid-turing-g6km93 && git pull
 - **Battle music.** The map theme and its harp step back as the battle grows: a little in a skirmish, a lot in a great battle, where the brass leads. They
   come back after. All three peoples. `docs/design-notes/faction-music-1230.md`.
 
+- **The pillar of wax** is the braid, take 2 of the three on the Review Table.
+
 To try: a small fight and then a big one with the sound on (both sides' armies worth 200, or a capital or two rulers, bring in everything); then the
 whole map with fog off. On your own graphics card, this prints PASS or FAIL for the light:
 

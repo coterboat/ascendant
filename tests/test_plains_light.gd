@@ -24,8 +24,11 @@ func test_open_plains_keep_their_hue_under_the_sun() -> void:
 		var grass: Color = wv.sunlit(wv.held_grass(bare * tint, 0.0, top))
 		assert_true(grass.g <= 1.0 and grass.g > 0.8, "%s: green is bright and not cut off (%.2f)" % [who, grass.g])
 		assert_true(grass.g - grass.r > 0.12, "%s: grass is green, not yellow (red %.2f, green %.2f)" % [who, grass.r, grass.g])
-		var waxed: Color = wv.sunlit(wv.held_grass(wax * tint, 0.56, top))
+		var wax_tint := Color.WHITE.lerp(((owners[who] as Color) * 1.25).clamp(), 0.3 * (1.0 - 0.85 * 0.56))  # wax takes less of it, as in the shader
+		var waxed: Color = wv.sunlit(wv.held_grass(wax * wax_tint, 0.56, top))
 		assert_true(maxf(waxed.r, waxed.g) <= 1.02 and waxed.b > 0.4, "%s: wax is not cut off (%s)" % [who, waxed])
+	var wood: Color = wv.sunlit(Color(0.86 * wv.WAX_TONE.x, 0.80 * wv.WAX_TONE.y, 0.67 * wv.WAX_TONE.z))
+	assert_true(wood.r >= wood.b, "wax itself is warm, never blue: a blue seat's waxed woods turned blue on 1-1 (%s)" % wood)
 	var src := FileAccess.get_file_as_string("res://world3d/shaders/ground_common.gdshaderinc")
 	var held := src.find("held_grass(col, waxed)")
 	assert_true(held > src.find("col *= tint;") and held < src.find("float band = 1.0 - smoothstep(px * 4.2"), "the shader holds the tinted land, under every band and mark")

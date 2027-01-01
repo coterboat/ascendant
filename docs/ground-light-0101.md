@@ -5,11 +5,11 @@ second with the first's meadows, tufts and roads kept, and its paint brought bac
 
 | Paint, as a share of its colour | build before | now |
 |---|---|---|
-| open grass | 0.80, and held under 0.625 | 0.94, no limit |
+| open grass | 0.80, and held under 0.625 | 0.94, limit 0.73 (grass stays under it) |
 | dry hills | 0.84 | 0.97 |
 | roads and sand | 0.68 | 0.82 |
 | the gold seat's band | 0.74 | 0.82 |
-| wax (red, green, blue) | 0.84, 0.84, 0.93 | 0.94, 0.94, 1.28 |
+| wax (red, green, blue) | 0.84, 0.84, 0.93 | 1.04, 1.03, 1.28 |
 
 **What you see.** Greens are richer; forests, rock and roads are deeper and stand apart more; shadows and figures in a battle read more clearly.
 The whole map is a little darker. Fogged land is nearly the same. Wax stays pale.
