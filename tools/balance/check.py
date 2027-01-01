@@ -108,6 +108,16 @@ def runs_of(seeds):
     return out
 
 
+def broke(log):
+    """The first script error in a game's log with its trace, or "". A script error stops Godot's run without ending it."""
+    with open(log, errors="replace") as f:
+        lines = f.read().split("\n")
+    for i, line in enumerate(lines):
+        if "SCRIPT ERROR" in line:
+            return "\n".join(lines[max(0, i - 12):i + 8])
+    return ""
+
+
 def play(map_id, duel, seeds, env, jobs):
     """Plays `seeds` (game numbers, 1-based) in up to `jobs` processes; returns rows in seed order."""
     if not seeds:
@@ -130,9 +140,17 @@ def play(map_id, duel, seeds, env, jobs):
             cmd = [godot(), "--headless", "--path", ROOT, "-s", "tools/autoplay/pace_trace.gd", "--", "--games", str(b), "--seed", "1",
                    "--from", str(a - 1), "--to", str(b), "--jsonl", out]
             cmd += ["--duel", ",".join(duel)] if duel else ["--map", map_id]
-            p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with open(out + ".log", "w") as log:
+                p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
+            p.log = out + ".log"
             running.append(p)
             procs.append(out)
+        for p in running:
+            why = broke(p.log)
+            if why:
+                for q in running:
+                    q.kill()
+                sys.exit("A game on %s broke, so the run stopped. Its log: %s\n%s" % (map_id or "the isle", p.log, why))
         running = [p for p in running if p.poll() is None]
         time.sleep(0.5)
     rows = []

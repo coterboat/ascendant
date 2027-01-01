@@ -211,6 +211,30 @@ func test_a_pillar_sinks_when_the_caster_leaves_and_is_sold_when_the_land_is_tak
 	assert_eq(int(_of(r3, "pillar_broken")[0].numbers.loot), int(_row().pillar.loot))
 
 
+## 1 Jan: land goes after the wake phase too. The Candlewake put out left a pillar on land nobody held, and that board would not load.
+func test_no_pillar_outlives_the_candlewake_put_out() -> void:
+	var errors := []
+	var s := GameState.create(23, [CROWN, WAKE, "beasts"], {"rulers": true, "magic": true, "harvest": WAX}, {}, errors, "noonfork")
+	assert_eq(errors, [], "a game of three builds")
+	var pid := _field(s)
+	_own(s, pid, WAKE, 9).pillar = {"by": WAKE, "left": 0}
+	var home := s.find_faction(WAKE).capital
+	for a in s.armies:
+		if a.owner == WAKE:
+			a.location = pid
+	_own(s, home, CROWN)
+	s.marks.erase(home)
+	_army(s, CROWN, home, ["spearmen"])
+	var r := _turn(s)
+	assert_eq(_of(r, "faction_out").size(), 1, "they are out")
+	assert_eq(r.new_state.find_province(pid).owner, "")
+	assert_eq(r.new_state.find_province(pid).pillar, {})
+	var broken := _of(r, "pillar_broken")
+	assert_eq(broken.size(), 1)
+	assert_true(String(broken[0].text).ends_with("is broken."), String(broken[0].text))
+	assert_true(GameState.from_dict(JSON.parse_string(JSON.stringify(r.new_state.to_dict()))) != null, "the board loads")
+
+
 func test_a_rival_snuffs_the_wake_beside_its_land() -> void:
 	var s := _game()
 	var pid := _field(s)

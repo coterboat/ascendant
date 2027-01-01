@@ -353,12 +353,14 @@ static func _pillar_turn(s: GameState, p: Province, events: Array, moved: Dictio
 	var stood := int(p.pillar.left) <= 0
 	if p.owner != by:
 		var loot := int(rule(s).pillar.loot) if stood and s.find_faction(p.owner) != null and not IndependentData.is_independent(p.owner) else 0
+		var end := "" if stood else " before it stood"
 		if loot > 0:
+			end = ": %s sell its wax for %d gold" % [EliminationRules.the_name(s, p.owner), loot]
 			s.find_faction(p.owner).gold += loot
 		p.pillar = {}
 		events.append(_event("pillar_broken", MarkRules.PHASE, [p.id], [by] + ([p.owner] if loot > 0 else []), [],
 			{"province": p.id, "faction": by, "by": p.owner, "loot": loot, "standing": stood, "why": "taken"},
-			"The Candlewake's pillar at %s is broken%s." % [p.name, ": %s sell its wax for %d gold" % [EliminationRules.the_name(s, p.owner), loot] if loot > 0 else " before it stood"]))
+			"The Candlewake's pillar at %s is broken%s." % [p.name, end]))
 		return
 	if stood:
 		return
@@ -396,8 +398,12 @@ static func stage_of(state: GameState, wax: int) -> int:
 	return n
 
 
-## The last thing in a turn: the Candle is what is left unspent now, and stays so until the next turn ends.
+## The last thing in a turn: pillars on land lost since the wake phase break, and the Candle is what is left unspent now, and stays so until the next turn ends.
 static func candle_step(s: GameState, events: Array) -> void:
+	if on(s):  # land can go after the wake phase too (a faction put out, a rite marched on): no pillar outlives its holder
+		for p in TurnResolver._sorted_provinces(s):
+			if not p.pillar.is_empty() and String(p.pillar.by) != p.owner:
+				_pillar_turn(s, p, events, {})
 	var f := s.find_faction(waxen(s)) if on(s) else null
 	if f == null:
 		return
