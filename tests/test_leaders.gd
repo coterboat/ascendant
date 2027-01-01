@@ -349,6 +349,11 @@ func test_the_dead_walk() -> void:
 	plain.find_faction(WAKE).mandates.clear()
 	assert_true(OfficerRules.needs_leader(plain, plain.find_army(a.id)))
 	assert_eq(int(_fight(s, WAKE, CROWN, false).morale.get(LeaderRules.UNLED, 0)), 2)
+	# 1 Jan: paid in wax, the horde still marches unled, but it keeps the weakness it was given: it breaks when its leaders die
+	var wax := _game({WAKE: _b("half_death", ["the_dead_walk"])}, ALL.merged({"harvest": "procession_wax"}, true), [WAKE, CROWN])
+	assert_true(WaxRules.is_waxen(wax, WAKE) and LeaderRules.marches_unled(wax, WAKE))
+	assert_eq(int(_fight(wax, WAKE, CROWN, false).morale.get(LeaderRules.UNLED, 0)), 0)
+	assert_true(LeaderRules.now_line(wax, WAKE, "the_dead_walk").contains("no morale"))
 
 
 func test_stopped_clocks() -> void:

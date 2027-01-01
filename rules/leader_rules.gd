@@ -361,7 +361,7 @@ static func now_line(state: GameState, faction_id: String, mandate_id: String) -
 		"red_raid":
 			return "it pays after a battle %s fights in, wins and lives through." % name
 		"the_dead_walk":
-			return "every army of yours marches without a leader, from now on."
+			return "every army of yours marches without a leader, from now on." + (" With wax paying for everything it gives no morale: kill what leads the horde and it still breaks." if WaxRules.is_waxen(state, faction_id) else "")
 		"old_fear":
 			return "Dread takes %d morale from every enemy side %s fights." % [RulerRules.dread_value(state, faction_id), name] if RulerRules.dread_value(state, faction_id) > 0 \
 				else "it sleeps until there is a Great Thornmane."
@@ -386,7 +386,7 @@ static func side_rules(state: GameState, side: Dictionary) -> Dictionary:
 	var morale := {}
 	if oath_morale(state, fid) > 0:
 		morale[OATH] = oath_morale(state, fid)
-	if marches_unled(state, fid):
+	if marches_unled(state, fid) and not WaxRules.is_waxen(state, fid):  # 1 Jan: a horde paid in wax falls apart when its leaders do (Alex, 12-31)
 		morale[UNLED] = LeaderData.UNLED_MORALE
 	return {"wild": LeaderData.WILD_DEFENSE if awake(state, fid, "thornmane_avatar") and not side.ruler_info.is_empty() else 0,
 		"oath_units": oath_units(state, fid), "morale": morale}

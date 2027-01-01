@@ -50,7 +50,7 @@ const MANDATES: Array[Dictionary] = [
 		"effect": "When you win a battle the Ninth Fang fought in and lived through, you gain 2 gold for every enemy fighter lost in it.",
 		"codex": "mandate_red_raid"},
 	{"id": "the_dead_walk", "name": "The Dead Walk", "faction": "candlewake", "leader": "half_death", "cost": 3, "area": "battle",
-		"effect": "Your armies march without a leader, and your side has +2 morale in a battle where nobody leads it.",
+		"effect": "Your armies march without a leader, and your side has +2 morale in a battle where nobody leads it. With wax paying for everything, only the march.",
 		"codex": "mandate_the_dead_walk"},
 	{"id": "stopped_clocks", "name": "Stopped Clocks", "faction": "candlewake", "leader": "half_death", "cost": 3, "area": "economy",
 		"effect": "While Half-Death lives, every rival province he stands in or next to pays its owner 2 less each turn.",

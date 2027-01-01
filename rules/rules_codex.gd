@@ -739,7 +739,7 @@ const ENTRIES := {
 	"mandate_the_dead_walk": {
 		"faction": "candlewake",
 		"title": "The Dead Walk",
-		"text": "Candlewake mandate, 3 power. Only in a game with named leaders, and only for Half-Death. " + LeaderData.MANDATES[5].effect + " In a game where armies march only when led, yours need nobody. The +2 morale counts in a battle where your side has no commander and no ruler, and again from the moment the last one falls. See Named leaders.",
+		"text": "Candlewake mandate, 3 power. Only in a game with named leaders, and only for Half-Death. " + LeaderData.MANDATES[5].effect + " In a game where armies march only when led, yours need nobody. The +2 morale counts in a battle where your side has no commander and no ruler, and again from the moment the last one falls. In a game where wax pays for everything there is no morale in it: kill what leads that horde and it breaks. See Named leaders.",
 	},
 	"mandate_stopped_clocks": {
 		"faction": "candlewake",
