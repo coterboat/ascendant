@@ -233,6 +233,42 @@ Why:
 - *Toward leaving mandates alone:* a bench where two leaders swap places in the same build already moves wins by more than chance. The one such swap I found on record, Tallow's build, did not.
 - *Against signatures:* players cannot say, after one game, what their leader's rule was.
 
+## What was built (12-31)
+
+Step one of Design 3, behind a switch: New game > Rulers > "Leaders: named" (off by default, quick start included; `-- --leaders` at launch, `ASCENDANT_LEADERS=1` on the bench). The table is `data/leaders.gd`, the rules are `rules/leader_rules.gd`, the tests `tests/test_leaders.gd`. "Raise your own" is not built.
+
+A signature works only while its leader lives. When he is dead, the ruler panel and the death notice say it sleeps until the successor arrives. Mandates already bought stay, but those that need the leader in person (Open Court, Old Fear, Red Raid, Stopped Clocks) wait for him too.
+
+| Leader | Signature | Own mandates (power) |
+|---|---|---|
+| King Corvane | **Knights' Oath**: each hired commander leads 2 more units. Without hired commanders, each gives +1 morale | Royal Armories (as before), King's Levy (3): Knights cost 16, not 20 |
+| The Ever-Regent | **The Sunstone**: Mending Light also heals in your own forts next door. Casts Sunlance from turn 1, as it already did | Open Court (2): court research from any own fort, or 2 gold without research. Fealty by Law (3): Sworn Vassals every other turn, never a fort, landmark or prize |
+| The Great Thornmane | **The Wild Walks**: his whole side has a forest's +2 defense, attacking too. It does not add to a real forest | Blood Frenzy (as before), Old Fear (2): Dread takes 1 morale more |
+| The Ninth Fang | **The Warband Answers**: can hire a commander where it stands | Muster Grounds (as before), Red Raid (3): 2 gold per enemy fighter lost in a battle it won and lived through |
+| Half-Death | **The Waking Step**: a province captured with him there is in Deep Wake at once | The Dead Walk (3): armies march without a leader, +2 morale when nobody leads the side. Stopped Clocks (3): rival provinces he is in or next to earn 2 less |
+| Mother Tallow | **The Sheltering Hands**: armies with her don't burn down on a quiet turn | Tallow Levy (as before), Lamps Behind (2): land you take is a harbour for 2 turns |
+
+**Changed from the table in Design 1**
+- *Half-Death's Nothing Wasted and Cold Hands are out.* The first leaned on the harvest rules, which are being rewritten, and its name is taken by a research node. The second was only a number. The Dead Walk and Stopped Clocks change where he goes and who marches.
+- *Sworn Vassals is sold to nobody* in such a game. Fealty by Law is its slower form.
+- *Deep research never hands out another leader's own mandate.* Horn of the Hundred Clans gives Great Thornmane Veteran Levies instead of Muster Grounds; where a node would give Half-Death Tallow Levy he gets Iron Discipline. The node's words say so. A mandate said to be one leader's alone has to be.
+- *The one new mandate per faction* the table asked for is not built.
+
+**The computer** has its own build and sacrifice list per preset in such a game (`LeaderData.PRESETS`), so it never asks for something it can't buy, and the Fang hires commanders in the field.
+
+**In the fog** you learn a rival's Stopped Clocks when it first takes gold from you: your income says so by name.
+
+**One short balance look** (30 games of three on Noonfork, the same seeds and presets, `check.py`, code 924fe86493d4)
+
+| | Crown | Clans | Candlewake | No winner | Median turns | Rival battles a game |
+|---|---|---|---|---|---|---|
+| Switch off | 15 (50%) | 10 (33%) | 3 (10%) | 2 | 32.5 | 15 |
+| Switch on | 11 (37%) | 14 (47%) | 5 (17%) | 0 | 36 | 17.5 |
+
+No rule violations and no errors in either. Thirty games can't tell these apart from luck (one faction's share moves by about 9 points either way by chance), so read it as "nothing broke". One thing to watch: Great Thornmane's build won 4 of 10 with the switch on and 1 of 10 with it off; the Fang's Clan Moot won 7 of 9, against 5 of 9.
+
+**Known overlaps:** Lamps Behind and the research node Lamp-Posts both shelter new land, so taking both wastes part of one. The Dead Walk only matters in full when "units march only when led" is on; without it, only the morale counts.
+
 ## Questions only you can answer
 1. **Is the leader someone you meet, or someone you make?** If "make" matters most to you, build step two at once.
 2. **Should losing your leader hurt your nation?** My pick: yes, the signature sleeps until the heir comes, and mandates stay.
