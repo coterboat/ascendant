@@ -486,3 +486,35 @@ func test_the_top_bar_says_where_the_candle_is_going() -> void:
 	map._update_gold_label()
 	assert_true(map.gold_label.text.contains("Candle"), map.gold_label.text)
 	map.free()
+
+
+func test_a_rival_harries_the_candlewake_early_and_not_late() -> void:
+	for turn in [8, AIWax.HARRY_UNTIL + 1]:
+		var s := _game(WAX, {"rulers": true, "magic": true, "land_win": true, "officers": true, "led_march": true, "sieges": true})
+		s.current_turn = turn
+		s.armies = s.armies.filter(func(b): return b.ruler != null)
+		var here := _field(s)
+		_own(s, here, CROWN)
+		var waxed: String = s.find_province(here).neighbors.filter(func(n): return s.find_province(n).owner == "" and s.find_faction(CROWN).capital != n)[0]
+		_own(s, waxed, WAKE)
+		for i in 3:
+			var a := _army(s, CROWN, here, ["knights", "knights", "crossbowmen"])
+			a.commander = Unit.new(OfficerRules.kinds(s.find_faction(CROWN))[0], CROWN)
+		var ai := AIPlayer.new()
+		var plan := ai.plan_orders(s, CROWN, SeededRNG.new(3))
+		var said := ai.last_plan_notes().any(func(n): return String(n).begins_with("Harrying the Candlewake"))
+		assert_eq(said, turn == 8, "turn %d: %s" % [turn, ai.last_plan_notes()])
+		if turn == 8:
+			assert_true(plan.any(func(o): return o is MoveOrder and o.to == waxed), "one of them takes it")
+
+
+func test_a_pillar_is_worth_going_for_to_a_rival() -> void:
+	var s := _game()
+	var ai := AIPlayer.new()
+	ai._state = s
+	ai._fid = CROWN
+	ai._wax.attach(ai)
+	var p := s.find_province(_field(s))
+	var plain: float = ai._wax.capture_bonus(p)
+	p.pillar = {"by": WAKE, "left": 0}
+	assert_eq(ai._wax.capture_bonus(p) - plain, AIWax.PILLAR_WORTH)

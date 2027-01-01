@@ -454,6 +454,7 @@ func plan_orders(state: GameState, faction_id: String, rng: SeededRNG, difficult
 	_leaders.send()  # 12-30: a commander with nobody to lead goes to the units that wait for one
 	_fog.scout()  # M5-4: a free scout army looks toward an objective it cannot see (nothing in a game without fog)
 	_wax.spread()  # 12-31: the spare leaders of a big stack go for land
+	_wax.harry()  # 1-1: and a rival's go to harry the Candlewake while its candle is small
 	_field_moves()
 	_wick.guard()  # CW-6: no army of ours ends the turn out of time to keep its flame, before the ruler picks its place
 	_cover_capital()  # newcomer round 3: an enemy army two moves off can't find the capital without a guard next turn
@@ -1629,8 +1630,8 @@ func _best_capture(g: Dictionary, is_main: bool, objective: String, claimed: Dic
 		score += land + _race.capture_bonus(p)
 		if _state.sieges:
 			score += _sieges.muster_value(p)  # M3c: a fort is a recruiting post
+		score += _wax.capture_bonus(p)  # 12-31: a rival's pillar, and early on any waxed land
 		if _wick.on:
-			score += _wax.capture_bonus(p)
 			score += _wick.capture_bonus(p)  # CW-6 (§8.1, §8.6): a fight feeds the flame; our cold wake relights at once
 		score *= hold_rate  # IND-1: a garrison's fight discounts the prize
 		if score > best_score:

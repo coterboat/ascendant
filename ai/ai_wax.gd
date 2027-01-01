@@ -25,6 +25,10 @@ const DETAIL_SHARE := 0.5
 const SPREAD_KEEP := 0.35  # the share of a stack's strength that stays together when its spare leaders go for land; strength grows faster than numbers (two bands of three are half of it)
 const SPREAD_REACH := 4  # how far off that land may be
 const LOAD_WORTH := 1.3  # an army carrying the dead is the better fight
+const HARRY_UNTIL := 24  # until this turn everyone else harries the Candlewake: its candle is small, its elites few, its land thinly held
+const HARRY_WORTH := 5.0  # what waxed land is worth on top until then, in the field moves' units: a third of a pillar
+const HARRY_REACH := 4  # how far a raiding party goes for it
+const HARRY_KEEP := 0.4  # the share of a stack's strength that stays when a party leaves it (strength grows faster than numbers: two bands of three are 0.44)
 
 var ai = null  # the AIPlayer (untyped: the two refer to each other)
 var on := false  # we live by wax
@@ -226,9 +230,59 @@ func step(g: Dictionary, is_main: bool) -> String:
 	return ""
 
 
-## What a capture of `p` is worth on top of the field moves' value: a rival's pillar there.
+## What a capture of `p` is worth on top of the field moves' value: a rival's pillar there, and early on any land of theirs (harry).
 func capture_bonus(p: Province) -> float:
-	return PILLAR_WORTH if against and p != null and not p.pillar.is_empty() else 0.0
+	if not against or p == null:
+		return 0.0
+	return (PILLAR_WORTH if not p.pillar.is_empty() else 0.0) + (HARRY_WORTH if _harrying() and p.owner == WaxRules.waxen(ai._state) else 0.0)
+
+
+func _harrying() -> bool:
+	return against and ai._level != "easy" and ai._state.current_turn <= HARRY_UNTIL
+
+
+## The owner, 12-31, on how to beat them: "definitely just harassing them early". While the candle is small everyone else keeps one raiding party on
+## the Candlewake's land: a led army the rest can spare goes for a province of theirs nobody stands in, a pillar's first, then the nearest. Land it
+## takes pays them nothing and its Wake is gone. The party goes on to the next when it can and comes away when it would be caught.
+func harry() -> void:
+	if not _harrying():
+		return
+	var who := WaxRules.waxen(ai._state)
+	var foes: Array = ai._units(ai._foes)
+	var best := {}
+	var groups: Array = ai._free_groups()
+	for i in groups.size():
+		var g: Dictionary = groups[i]
+		var here := String(g.loc)
+		for a in g.armies:
+			if a.commander == null or a.ruler != null or a.units.is_empty():
+				continue
+			var rest: Array = g.armies.filter(func(b): return b != a)
+			if i == 0 and rest.is_empty():
+				continue  # the main army is no raiding party
+			if not rest.is_empty() and (ai._power_units(ai._units(rest), foes) < HARRY_KEEP * float(g.power) or not ai._safe_at(rest, here)):
+				continue
+			if rest.is_empty() and here == String(ai._me.capital):
+				continue
+			for p in ai._sorted_provinces():
+				if p.owner != who or ai._is_enemy_capital(p.id) or claimed.has(p.id) or not ai._foes_at(p.id).is_empty():
+					continue
+				var d: int = ai._d(here, p.id)
+				if d < 1 or d > HARRY_REACH or ai._hold_rate([a], p.id) < ai._risk(float(AIPlayer.HOLD_ATTACK_RATE[ai._level])):
+					continue
+				var worth := (3.0 if not p.pillar.is_empty() else 0.0) - d
+				if not best.is_empty() and worth <= float(best.worth):
+					continue
+				var step: String = p.id if d == 1 else ai._step_toward(here, p.id, [a])
+				if step.is_empty() or not ai._safe_at([a], step):
+					continue
+				best = {"worth": worth, "army": a, "to": p.id, "step": step, "here": here}
+	if best.is_empty():
+		return
+	claimed[best.to] = true
+	ai._move(best.army, String(best.step), "")
+	ai._stats["wax_harry"] = int(ai._stats.get("wax_harry", 0)) + 1
+	ai._note("Harrying the Candlewake: %s from %s for %s, while its candle is small." % [ai._count_text([best.army]), ai._province_name(best.here), ai._province_name(best.to)])
 
 
 ## How much better a fight against `held` is for the dead they carry.
