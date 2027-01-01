@@ -153,7 +153,7 @@ static func levy(state: GameState, province_id: String) -> Army:
 	for i in living:
 		army.units.append(Unit.new(DenRules.fighter(state, p.owner, false), p.owner))
 	if asleep > 0:
-		var dead := TurnResolver.recruitable_type(state.find_faction(p.owner), "wickwardens")
+		var dead := TurnResolver.recruitable_type(state.find_faction(p.owner), String(WaxRules.rule(state).horde[0]))
 		for i in asleep:
 			army.units.append(Unit.new(dead, p.owner))
 	return army
