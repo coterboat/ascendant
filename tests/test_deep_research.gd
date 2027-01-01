@@ -429,6 +429,30 @@ func test_the_new_game_screen_picks_it() -> void:
 
 # --- the Thornmane Clans ---------------------------------------------------------------------------
 
+## 1 Jan: a rival that saw the Great Raid's healing at work noted Feast of Victory as a mandate. Beside Tithe of Blood that is a board no
+## game allows, so its own view stopped loading. What comes by research is learned as the step it came from.
+func test_a_rule_by_research_is_seen_as_its_step_never_as_a_mandate() -> void:
+	var s := _state(true, "standard", {"fog": true})
+	s.find_faction(CLANS).mandates.assign(["iron_discipline", "tithe_of_blood"])
+	s.find_faction(CLANS).kept_power = RulerData.POWER_POOL - RulerRules.mandate_cost("iron_discipline") - RulerRules.mandate_cost("tithe_of_blood")
+	RulerRules.ruler_army(s, CLANS).ruler.current_hp = 20  # its hit points go with the power it keeps
+	s = _with(s, [_c("The Great Raid")], CLANS)
+	assert_true(bool(RulerRules.battle_effects(s, CLANS).feast_of_victory), "the Great Raid heals the winners")
+	var seen: Array = RulerRules.battle_effects(s, CLANS).mandates.map(func(mid): return {"id": mid})
+	assert_true(seen.any(func(m): return m.id == "feast_of_victory"), "a battle's report names it: %s" % [seen])
+	var fight := {"type": "battle", "factions": [CLANS, CROWN], "numbers": {"report": {"sides": [{"faction": CLANS, "mandates": seen}]}, "log": {}}}
+	assert_true(FogRules.BATTLE_TYPES.has("battle"))
+	var intel := FogRules.learn(FogRules.new_intel(s, CROWN), CROWN, [fight], s)
+	assert_false(intel[CLANS].mandates.has("feast_of_victory"), "not a mandate of its ruler's")
+	assert_true(intel[CLANS].nodes.any(func(n): return n.node == _c("The Great Raid")), "but the step it came from")
+	assert_true(intel[CLANS].mandates.has("iron_discipline"), "what its ruler holds is learned as before")
+	intel[CLANS].mandates = ["feast_of_victory", "tithe_of_blood"]  # a game saved before this
+	var view := FogRules.view_state(s, CROWN, {}, intel)
+	assert_true(view != null, "the view loads")
+	if view != null:
+		assert_eq(Array(view.find_faction(CLANS).mandates), ["tithe_of_blood"])
+
+
 func test_the_clans_blood_road_swears_without_todays_oath() -> void:
 	var s := _state()
 	var levy := _with(s, [_c("Blood Levy")], CLANS)

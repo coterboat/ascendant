@@ -914,7 +914,7 @@ static func _rival_faction(state: GameState, f: Dictionary, known: Dictionary) -
 		if f.has(key):
 			c[key] = f[key].duplicate(true) if f[key] is Array else f[key]
 	if f.has("ruler_type"):
-		var mandates := known_mandates(known)
+		var mandates := known_mandates(known).filter(func(mid): return DeepResearch.mandate_node(state, String(f.id), mid).is_empty())  # a save from before 1 Jan may have noted one
 		c["ruler_type"] = f.ruler_type
 		c["kept_power"] = view_kept_power(known, mandates)
 		c["mandates"] = mandates
@@ -1279,8 +1279,12 @@ static func learn(intel: Dictionary, viewer: String, shown: Array, after: GameSt
 				var sf := String(sr.faction)
 				if not out.has(sf):
 					continue
-				for m in sr.get("mandates", []):
-					_learn_mandate(out[sf], String(m.get("id", "")))
+				for m in sr.get("mandates", []):  # 1 Jan: a rule it has by research is that step, never a mandate its ruler holds
+					var step := DeepResearch.mandate_node(after, sf, String(m.get("id", "")))
+					if step.is_empty():
+						_learn_mandate(out[sf], String(m.get("id", "")))
+					else:
+						_learn_node(out[sf], step, turn)
 				var r: Dictionary = sr.get("ruler", {})
 				if not r.is_empty():
 					_learn_kept(out[sf], int(r.kept_power), turn)

@@ -424,6 +424,17 @@ static func granted_mandates(state: GameState, faction_id: String) -> Array:
 	return out
 
 
+## The researched node `faction_id` has mandate `mandate_id`'s rule by, where its ruler doesn't hold the mandate; "" otherwise.
+static func mandate_node(state: GameState, faction_id: String, mandate_id: String) -> String:
+	var f := state.find_faction(faction_id)
+	if f == null or mandate_id.is_empty() or f.mandates.has(mandate_id):
+		return ""
+	for nid in _done(state, faction_id):
+		if LeaderRules.granted(state, faction_id, String(node(String(nid)).get("effects", {}).get("mandate", ""))) == mandate_id:
+			return String(nid)
+	return ""
+
+
 ## Kept power the faction's researched nodes gave its ruler in all (the Great Charter).
 static func power_granted(state: GameState, faction_id: String) -> int:
 	return effect_sum(state, faction_id, "ruler_power")
