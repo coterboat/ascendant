@@ -42,3 +42,12 @@ setting, to be moved by ear.
 
 The three ElevenLabs planning themes and their layers are installed (`map_<people>.ogg` with `_drums`, `_low`, `_high`), so the next build plays them. The
 pick between ElevenLabs and Ludo (`review/faction_music_1230`) is still Alex's, and nothing is recorded in the batch.
+
+## The theme steps back as the battle grows (1 January)
+
+Alex on the demos: really close, but the lute or harp is "a little bit too pronounced in the later, more intense battles"; "by the end, the loudest, most
+robust instruments take the foreground". The theme had stayed at full volume, 3 to 4 dB over every layer.
+
+Each layer in audio.json now has its own level (`volume_db`) and what the theme gives up when it comes in (`theme_db`): the theme is 2 dB down in a
+skirmish, 5 in a battle, 10 in a great one, and comes back after. The high brass is then about 11 dB over the theme; before, about 3 under.
+It is the whole theme that steps back: the harp is not a recording of its own. New demos: `review/faction_music_layers_0101/`.

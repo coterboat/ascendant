@@ -8,6 +8,7 @@ and cuts everything to the same whole number of bars, so theme and layers loop t
   python3 tools/music/battle_layers.py demo THEME.mp3 --meter 4 --who kingdom --out DIR     one mp3: the map, a skirmish, the map, a battle, the map,
                                                                                          a great battle, the map
   python3 tools/music/battle_layers.py install THEME.mp3 --meter 4 --who kingdom            the picked theme and its layers into assets/audio/music
+  python3 tools/music/battle_layers.py remix game --who kingdom --out DIR                   the demo again from the files in the game, at audio.json's levels
   python3 tools/music/battle_layers.py judge THEME.mp3 --meter 4 --who kingdom              how well beat and notes agree
 
 Needs numpy, ffmpeg, and: apt-get install fluidsynth fluid-soundfont-gm. --bpm N when the beat it finds is wrong (a waltz's is often 4/3 of it)."""
@@ -185,16 +186,30 @@ def demo(z,path):
     """a skirmish at 0:15 to 0:33, a battle at 0:45 to 1:08, a great battle at 1:20 to 1:46"""
     n=len(z["theme"]); s,b,g=(15.3,33),(45.2,68),(80.4,106)
     write(z["g"]*(z["theme"]+gate(n,[s,b,g])*z["drums"]+gate(n,[b,g])*z["low"]+gate(n,[g])*z["high"]),path,"-b:a","192k")
+# 1-1 (Alex): the bigger the battle, the further the theme and its harp step back and the more the heavy parts lead. In audio.json a layer's
+# "volume_db" is its own level, its "theme_db" what the theme loses when it is in (ui/audio.gd, theme_db): -2 in a skirmish, -5, then -10.
+MIX=[("drums",0,0,-2),("low",80,3,-3),("high",200,4,-5)]
+def rows(who): return [{"file":"music/map_%s_%s.ogg"%(who,k),"from":f,"volume_db":v,"theme_db":t} for k,f,v,t in MIX]
+def remix(who,root,path):
+    """the demo from the files in the game, at audio.json's levels: what the game plays. Prints how far each part is over the theme."""
+    e=json.load(open(os.path.join(root,"audio.json")))["events"]["music_map_"+who]; L=e["battle_layers"]; x=read(os.path.join(root,e["file"])); n=len(x)
+    s,b,g=(15.3,33),(45.2,68),(80.4,106); G=[gate(n,q) for q in ([s,b,g],[b,g],[g])]
+    duck=sum(l.get("theme_db",0)*a for l,a in zip(L,G)); y=x*10**(duck/20); ys=[read(os.path.join(root,l["file"]))*10**(l.get("volume_db",0)/20) for l in L]
+    for l,a,z in zip(L,G,ys): y=y+a*z
+    for nm,(a,b_) in (("skirmish",s),("battle",b),("great battle",g)):
+        q=slice(int((a+2)*SR),int(b_*SR)); print("%-10s %-12s theme %.1f dB, "%(who,nm,rms((x*10**(duck/20))[q])),", ".join("%s %+.1f over it"%(l["file"].split("_")[-1][:-4],rms((c*z)[q])-rms((x*10**(duck/20))[q])) for l,c,z in zip(L,G,ys) if c[q].max()>0),"| all %.1f, peak %.2f"%(rms(y[q]),np.abs(y[q]).max()))
+    write(y,path,"-b:a","192k")
 def main():
-    a=argparse.ArgumentParser(); a.add_argument("do",choices=["demo","install","judge"]); a.add_argument("theme"); a.add_argument("--meter",type=int,default=4)
+    a=argparse.ArgumentParser(); a.add_argument("do",choices=["demo","install","judge","remix"]); a.add_argument("theme",help="for remix: any word, the game's own files are used"); a.add_argument("--meter",type=int,default=4)
     a.add_argument("--who",default="kingdom"); a.add_argument("--bpm",type=float); a.add_argument("--out",default="."); a=a.parse_args()
+    if a.do=="remix": return remix(a.who,os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../assets/audio"),os.path.join(a.out,"map_%s_battle_demo_2.mp3"%a.who))
     z,m=build(a.theme,a.meter,a.who,a.bpm); print(m["key"],"%.2f bpm, %d bars, %.3f s; "%(m["bpm"],round(m["length"]/m["beat"]/a.meter),m["length"])," ".join(m["chords"]))
     if a.do=="judge": judge(z,m)
     if a.do=="demo": demo(z,os.path.join(a.out,os.path.basename(a.theme).rsplit(".",1)[0]+"_battle_demo.mp3"))
     if a.do=="install":
-        root=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../assets/audio"); rows=[]
+        root=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../assets/audio")
         for k in ("theme","drums","low","high"): write(z["g"]*z[k],os.path.join(root,"music","map_%s%s.ogg"%(a.who,"" if k=="theme" else "_"+k)),"-c:a","libvorbis","-q:a","5")
         p=os.path.join(root,"audio.json"); d=json.load(open(p)); e=d["events"]["music_map_"+a.who]; e["file"]="music/map_%s.ogg"%a.who
-        e["battle_layers"]=[{"file":"music/map_%s_%s.ogg"%(a.who,k),"from":f} for k,f in (("drums",0),("low",80),("high",200))]
+        e["battle_layers"]=rows(a.who)
         json.dump(d,open(p,"w"),indent=1,ensure_ascii=False); print("now import, and set loop=true on the four files' .import")
 if __name__=="__main__": main()

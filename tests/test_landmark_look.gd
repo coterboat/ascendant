@@ -166,6 +166,9 @@ func test_each_people_has_its_own_theme_and_battle_layers() -> void:
 	for fid in [CROWN, "beasts", "candlewake"]:
 		assert_true(a.has_event("music_map_" + fid), fid)
 		assert_true(a.has_layers("music_map_" + fid), "%s: the battle comes in over the theme" % fid)
+		var rows: Array = a.events["music_map_" + fid].battle_layers
+		var last: Dictionary = rows[-1]
+		assert_true(a.theme_db("music_map_" + fid, [1.0, 1.0, 1.0]) <= -9.0 and float(last.volume_db) >= 3.0, "%s: in a great battle the brass has the foreground, not the theme's harp" % fid)
 	a.free()
 
 

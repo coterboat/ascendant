@@ -351,6 +351,16 @@ func layer_gains(event: String) -> Array:
 	return out
 
 
+## 1-1 (Alex: the harp was "too pronounced" in the big battles; the strongest instruments should have the foreground by the end): how far the
+## theme under the layers steps back, in dB, with the layers at `gains`: each layer that comes in takes its "theme_db" off the theme.
+func theme_db(event: String, gains: Array) -> float:
+	var rows: Array = events.get(event, {}).get("battle_layers", [])
+	var db := 0.0
+	for i in mini(rows.size(), gains.size()):
+		db += float(rows[i].get("theme_db", 0.0)) * float(gains[i])
+	return db
+
+
 func in_mood() -> bool:
 	return not _moods.is_empty()
 
@@ -506,6 +516,7 @@ func _mix_layers(t: Dictionary, delta: float) -> void:
 func _set_layers(t: Dictionary) -> void:
 	var s: AudioStreamSynchronized = t.player.stream
 	var rows: Array = events[t.event].battle_layers
+	s.set_sync_stream_volume(0, theme_db(String(t.event), t.layers))
 	for i in rows.size():
 		var gain := float(t.layers[i])
 		s.set_sync_stream_volume(i + 1, float(rows[i].get("volume_db", 0.0)) + linear_to_db(gain) if gain > 0.0001 else SILENT_DB)

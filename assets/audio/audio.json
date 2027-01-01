@@ -49,15 +49,21 @@
    "battle_layers": [
     {
      "file": "music/map_kingdom_drums.ogg",
-     "from": 0
+     "from": 0,
+     "volume_db": 0,
+     "theme_db": -2
     },
     {
      "file": "music/map_kingdom_low.ogg",
-     "from": 80
+     "from": 80,
+     "volume_db": 3,
+     "theme_db": -3
     },
     {
      "file": "music/map_kingdom_high.ogg",
-     "from": 200
+     "from": 200,
+     "volume_db": 4,
+     "theme_db": -5
     }
    ]
   },
@@ -73,15 +79,21 @@
    "battle_layers": [
     {
      "file": "music/map_beasts_drums.ogg",
-     "from": 0
+     "from": 0,
+     "volume_db": 0,
+     "theme_db": -2
     },
     {
      "file": "music/map_beasts_low.ogg",
-     "from": 80
+     "from": 80,
+     "volume_db": 3,
+     "theme_db": -3
     },
     {
      "file": "music/map_beasts_high.ogg",
-     "from": 200
+     "from": 200,
+     "volume_db": 4,
+     "theme_db": -5
     }
    ]
   },
@@ -97,15 +109,21 @@
    "battle_layers": [
     {
      "file": "music/map_candlewake_drums.ogg",
-     "from": 0
+     "from": 0,
+     "volume_db": 0,
+     "theme_db": -2
     },
     {
      "file": "music/map_candlewake_low.ogg",
-     "from": 80
+     "from": 80,
+     "volume_db": 3,
+     "theme_db": -3
     },
     {
      "file": "music/map_candlewake_high.ogg",
-     "from": 200
+     "from": 200,
+     "volume_db": 4,
+     "theme_db": -5
     }
    ]
   },

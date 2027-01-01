@@ -141,7 +141,7 @@ func test_a_layered_theme_goes_on_through_a_battle() -> void:
 		"amb_battle": {"file": "ambiance/battle.mp3", "bus": "Ambiance"},
 		"music_map_beasts": {"file": "music/map.mp3", "bus": "Music", "battle_layers": [{"file": "music/no_layer_yet.mp3", "from": 0}]},
 		"music_map_kingdom": {"file": "music/map.mp3", "bus": "Music", "battle_layers": [
-			{"file": "music/battle.mp3", "from": 0}, {"file": "music/map.mp3", "from": 100}, {"file": "music/title.mp3", "from": 400}]}}}))
+			{"file": "music/battle.mp3", "from": 0, "theme_db": -2}, {"file": "music/map.mp3", "from": 100, "theme_db": -3}, {"file": "music/title.mp3", "from": 400, "theme_db": -5}]}}}))
 	f.close()
 	var a := _audio(true)
 	a.manifest_path = path
@@ -165,6 +165,13 @@ func test_a_layered_theme_goes_on_through_a_battle() -> void:
 	GameAudio.battle(false)
 	var s := a._stream("music_map_kingdom") as AudioStreamSynchronized
 	assert_eq(s.stream_count, 4, "one stream that starts the theme and its layers together")
+	var t := {"event": "music_map_kingdom", "player": AudioStreamPlayer.new()}
+	t.player.stream = s
+	for row in [[[0.0, 0.0, 0.0], 0.0], [[1.0, 0.0, 0.0], -2.0], [[1.0, 1.0, 0.0], -5.0], [[1.0, 1.0, 0.5], -7.5], [[1.0, 1.0, 1.0], -10.0], [[0.0, 0.0, 0.0], 0.0]]:
+		t["layers"] = row[0]
+		a._set_layers(t)
+		assert_true(absf(s.get_sync_stream_volume(0) - float(row[1])) < 0.01, "the theme steps back for what has come in, and comes back after: %s" % [row[0]])
+	t.player.free()
 	GameAudio.set_people("beasts")
 	GameAudio.battle(true, 100.0)
 	assert_eq(a.music_name, "music_battle", "a layer that isn't made yet: a battle theme, as before")

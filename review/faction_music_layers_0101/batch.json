@@ -1,0 +1,60 @@
+{
+ "batch": "faction_music_layers_0101",
+ "title": "Map to battle and back, remixed: the harp steps back, the brass leads",
+ "items": [
+  {
+   "id": "layers_kingdom_2",
+   "kind": "music",
+   "label": "Aurel Crown: map to battle and back",
+   "file": "map_kingdom_battle_demo_2.mp3",
+   "group": "kingdom",
+   "text": "The same notes, mixed again: the theme (harp or lute and all) steps back 2, 5, then 10 dB as the battle grows, and the low and high brass are louder. 0:00 the map; 0:15 a skirmish; 0:33 the map; 0:45 a battle; 1:08 the map; 1:20 a great battle; 1:46 the map.",
+   "takes": [
+    {
+     "file": "old_map_kingdom_eleven_battle_demo.mp3",
+     "label": "before (30 December)"
+    }
+   ],
+   "meta": {
+    "context": "Made from the files in the game at the game's own levels (tools/music/battle_layers.py remix).",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "layers_beasts_2",
+   "kind": "music",
+   "label": "Thornmane Clans: map to battle and back",
+   "file": "map_beasts_battle_demo_2.mp3",
+   "group": "beasts",
+   "text": "The same notes, mixed again: the theme (harp or lute and all) steps back 2, 5, then 10 dB as the battle grows, and the low and high brass are louder. 0:00 the map; 0:15 a skirmish; 0:33 the map; 0:45 a battle; 1:08 the map; 1:20 a great battle; 1:46 the map.",
+   "takes": [
+    {
+     "file": "old_map_beasts_eleven_battle_demo.mp3",
+     "label": "before (30 December)"
+    }
+   ],
+   "meta": {
+    "context": "Made from the files in the game at the game's own levels (tools/music/battle_layers.py remix).",
+    "status": "candidate"
+   }
+  },
+  {
+   "id": "layers_candlewake_2",
+   "kind": "music",
+   "label": "Candlewake: map to battle and back",
+   "file": "map_candlewake_battle_demo_2.mp3",
+   "group": "candlewake",
+   "text": "The same notes, mixed again: the theme (harp or lute and all) steps back 2, 5, then 10 dB as the battle grows, and the low and high brass are louder. 0:00 the map; 0:15 a skirmish; 0:33 the map; 0:45 a battle; 1:08 the map; 1:20 a great battle; 1:46 the map.",
+   "takes": [
+    {
+     "file": "old_map_candlewake_eleven_battle_demo.mp3",
+     "label": "before (30 December)"
+    }
+   ],
+   "meta": {
+    "context": "Made from the files in the game at the game's own levels (tools/music/battle_layers.py remix).",
+    "status": "candidate"
+   }
+  }
+ ]
+}
